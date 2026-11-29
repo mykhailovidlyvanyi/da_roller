@@ -8,6 +8,7 @@ class CharacterField extends StatelessWidget {
   final String hint;
   final TextInputType? keyboardType;
   final bool horizontal;
+  final ValueChanged<String>? onChanged;
 
   const CharacterField({
     super.key,
@@ -16,6 +17,7 @@ class CharacterField extends StatelessWidget {
     required this.hint,
     this.keyboardType,
     this.horizontal = false,
+    this.onChanged,
   });
 
   @override
@@ -34,6 +36,7 @@ class CharacterField extends StatelessWidget {
 
     final fieldWidget = TextField(
       controller: controller,
+      onChanged: onChanged,
       keyboardType: keyboardType,
       style: const TextStyle(color: Colors.white, fontSize: 15),
       decoration: InputDecoration(

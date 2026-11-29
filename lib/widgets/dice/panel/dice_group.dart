@@ -119,7 +119,7 @@ class DiceGroupState extends State<DiceGroup> {
       _activeIndices = List.of(indices);
       _rollCompleter = completer;
 
-      _selectedSingleDieIndex = roll.type == DiceRollType.single
+      _selectedSingleDieIndex = roll.type == DiceRollType.simple1d6roll
           ? roll.targetDieIndex
           : null;
 
@@ -138,14 +138,17 @@ class DiceGroupState extends State<DiceGroup> {
 
   List<int> _getDiceIndices(DiceRoll roll) {
     switch (roll.type) {
-      case DiceRollType.single:
-        return [roll.targetDieIndex!];
-
       case DiceRollType.attribute:
       case DiceRollType.attack:
+      case DiceRollType.simple3d6roll:
+      case DiceRollType.attributeGeneration:
+        return [0, 1, 2];
+
       case DiceRollType.damage:
-      case DiceRollType.panel:
         return List.generate(roll.diceCount, (index) => index);
+
+      case DiceRollType.simple1d6roll:
+        return [roll.targetDieIndex!];
     }
   }
 

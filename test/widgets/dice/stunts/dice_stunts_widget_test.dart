@@ -8,14 +8,16 @@ void main() {
   Widget createTestWidget({
     required bool isAttackRoll,
     required bool isRolling,
-    required List<int?> results,
+    required bool hasStunts,
+    int? stuntCount,
   }) {
     return MaterialApp(
       home: Scaffold(
         body: DiceStunts(
           isAttackRoll: isAttackRoll,
           isRolling: isRolling,
-          results: results,
+          hasStunts: hasStunts,
+          stuntCount: stuntCount,
         ),
       ),
     );
@@ -27,7 +29,8 @@ void main() {
         createTestWidget(
           isAttackRoll: false,
           isRolling: false,
-          results: [4, 4, 6],
+          hasStunts: true,
+          stuntCount: 6,
         ),
       );
 
@@ -39,7 +42,8 @@ void main() {
         createTestWidget(
           isAttackRoll: true,
           isRolling: true,
-          results: [4, 4, 6],
+          hasStunts: true,
+          stuntCount: 6,
         ),
       );
 
@@ -51,8 +55,18 @@ void main() {
         createTestWidget(
           isAttackRoll: true,
           isRolling: false,
-          results: [3, 4, 6],
+          hasStunts: false,
         ),
+      );
+
+      expect(find.text('Stunts'), findsNothing);
+    });
+
+    testWidgets('does not show stunts when stunt count is null', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(isAttackRoll: true, isRolling: false, hasStunts: true),
       );
 
       expect(find.text('Stunts'), findsNothing);
@@ -63,7 +77,8 @@ void main() {
         createTestWidget(
           isAttackRoll: true,
           isRolling: false,
-          results: [4, 4, 6],
+          hasStunts: true,
+          stuntCount: 6,
         ),
       );
 

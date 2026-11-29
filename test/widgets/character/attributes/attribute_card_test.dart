@@ -32,7 +32,7 @@ void main() {
 
   group('AttributeCard', () {
     testWidgets('displays attribute name and value', (tester) async {
-      const attribute = CharacterAttribute(name: 'STRENGTH', value: 3);
+      const attribute = CharacterAttribute(name: 'STRENGTH', baseValue: 3);
 
       await tester.pumpWidget(createTestWidget(attribute: attribute));
 
@@ -70,7 +70,7 @@ void main() {
     testWidgets('calls onRoll with attribute DiceRoll', (tester) async {
       DiceRoll? receivedRoll;
 
-      const attribute = CharacterAttribute(name: 'STRENGTH', value: 4);
+      const attribute = CharacterAttribute(name: 'STRENGTH', baseValue: 4);
 
       await tester.pumpWidget(
         createTestWidget(
@@ -89,6 +89,41 @@ void main() {
       expect(receivedRoll!.diceCount, 3);
       expect(receivedRoll!.modifier, 4);
       expect(receivedRoll!.modifierLabel, 'Attribute');
+    });
+
+    testWidgets('displays total value including bonuses', (tester) async {
+      const attribute = CharacterAttribute(
+        name: 'STRENGTH',
+        baseValue: 3,
+        bonuses: {'race': 2, 'background': 1},
+      );
+
+      await tester.pumpWidget(createTestWidget(attribute: attribute));
+
+      expect(find.text('6'), findsOneWidget);
+    });
+
+    testWidgets('uses total attribute value as roll modifier', (tester) async {
+      DiceRoll? receivedRoll;
+
+      const attribute = CharacterAttribute(
+        name: 'STRENGTH',
+        baseValue: 3,
+        bonuses: {'race': 2, 'background': 1},
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          attribute: attribute,
+          onRoll: (roll) => receivedRoll = roll,
+        ),
+      );
+
+      await tester.tap(find.text('6'));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(receivedRoll, isNotNull);
+      expect(receivedRoll!.modifier, 6);
     });
   });
 }

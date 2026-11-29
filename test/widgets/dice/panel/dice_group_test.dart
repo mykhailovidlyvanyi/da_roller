@@ -33,7 +33,7 @@ void main() {
       );
 
       final roll = key.currentState!.roll(
-        const DiceRoll(type: DiceRollType.panel, diceCount: 3),
+        const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
       );
 
       await tester.pump();
@@ -57,7 +57,7 @@ void main() {
 
       final roll = key.currentState!.roll(
         const DiceRoll(
-          type: DiceRollType.single,
+          type: DiceRollType.simple1d6roll,
           diceCount: 1,
           targetDieIndex: 1,
         ),
@@ -88,7 +88,7 @@ void main() {
       );
 
       final firstRoll = key.currentState!.roll(
-        const DiceRoll(type: DiceRollType.panel, diceCount: 3),
+        const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
       );
 
       await tester.pump();
@@ -97,7 +97,7 @@ void main() {
 
       final secondRoll = key.currentState!.roll(
         const DiceRoll(
-          type: DiceRollType.single,
+          type: DiceRollType.simple1d6roll,
           diceCount: 1,
           targetDieIndex: 0,
         ),
@@ -124,7 +124,7 @@ void main() {
               onSingleRollRequested: (index) {
                 key.currentState!.roll(
                   DiceRoll(
-                    type: DiceRollType.single,
+                    type: DiceRollType.simple1d6roll,
                     diceCount: 1,
                     targetDieIndex: index,
                   ),
@@ -138,7 +138,7 @@ void main() {
       // Roll the first die.
       final firstRoll = key.currentState!.roll(
         const DiceRoll(
-          type: DiceRollType.single,
+          type: DiceRollType.simple1d6roll,
           diceCount: 1,
           targetDieIndex: 0,
         ),
@@ -183,7 +183,7 @@ void main() {
               onSingleRollRequested: (index) {
                 key.currentState!.roll(
                   DiceRoll(
-                    type: DiceRollType.single,
+                    type: DiceRollType.simple1d6roll,
                     diceCount: 1,
                     targetDieIndex: index,
                   ),

@@ -7,46 +7,29 @@ import 'combat_column.dart';
 import 'combat_stat_card.dart';
 import '../common/section_title.dart';
 
-class CombatSection extends StatefulWidget {
+class CombatSection extends StatelessWidget {
+  final CharacterCombat combat;
   final int dexterity;
+  final ValueChanged<CharacterCombat> onChanged;
 
-  const CombatSection({super.key, required this.dexterity});
-
-  @override
-  State<CombatSection> createState() => _CombatSectionState();
-}
-
-class _CombatSectionState extends State<CombatSection> {
-  late final CharacterCombat _combat;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _combat = CharacterCombat(dexterity: widget.dexterity);
-  }
-
-  @override
-  void didUpdateWidget(covariant CombatSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.dexterity != widget.dexterity) {
-      _combat.dexterity = widget.dexterity;
-    }
-  }
+  const CombatSection({
+    super.key,
+    required this.combat,
+    required this.dexterity,
+    required this.onChanged,
+  });
 
   void _applyDamage(int? damageTaken) {
-    setState(() {
-      if (damageTaken != null) {
-        final damage = _combat.includeArmor
-            ? damageTaken - (_combat.armor - _combat.armorPenalty)
-            : damageTaken;
+    if (damageTaken != null) {
+      final damage = combat.includeArmor
+          ? damageTaken - (combat.armor - combat.armorPenalty)
+          : damageTaken;
 
-        _combat.currentHealth -= damage.clamp(0, _combat.currentHealth);
-      }
+      combat.currentHealth -= damage.clamp(0, combat.currentHealth);
+    }
 
-      _combat.damageTaken = null;
-    });
+    combat.damageTaken = null;
+    onChanged(combat);
   }
 
   Widget _stat({
@@ -81,25 +64,27 @@ class _CombatSectionState extends State<CombatSection> {
               children: [
                 _stat(
                   title: 'Defence',
-                  value: _combat.defence,
+                  value: 10 + dexterity,
                   onChanged: (_) {},
                   editable: false,
                 ),
                 _stat(
                   title: 'Shield bonus',
-                  value: _combat.shieldBonus,
+                  value: combat.shieldBonus,
                   onChanged: (v) {
                     if (v != null) {
-                      setState(() => _combat.shieldBonus = v);
+                      combat.shieldBonus = v;
+                      onChanged(combat);
                     }
                   },
                 ),
                 CombatStatCard(
                   title: 'Shield active',
                   isToggle: true,
-                  toggleValue: _combat.shieldActive,
+                  toggleValue: combat.shieldActive,
                   onToggleChanged: (v) {
-                    setState(() => _combat.shieldActive = v);
+                    combat.shieldActive = v;
+                    onChanged(combat);
                   },
                 ),
               ],
@@ -109,19 +94,21 @@ class _CombatSectionState extends State<CombatSection> {
               children: [
                 _stat(
                   title: 'Armor',
-                  value: _combat.armor,
+                  value: combat.armor,
                   onChanged: (v) {
                     if (v != null) {
-                      setState(() => _combat.armor = v);
+                      combat.armor = v;
+                      onChanged(combat);
                     }
                   },
                 ),
                 _stat(
                   title: 'Armor penalty',
-                  value: _combat.armorPenalty,
+                  value: combat.armorPenalty,
                   onChanged: (v) {
                     if (v != null) {
-                      setState(() => _combat.armorPenalty = v);
+                      combat.armorPenalty = v;
+                      onChanged(combat);
                     }
                   },
                 ),
@@ -133,22 +120,23 @@ class _CombatSectionState extends State<CombatSection> {
                 _stat(
                   key: const ValueKey('combat_speed'),
                   title: 'Speed',
-                  value: _combat.speed,
+                  value: combat.speed,
                   onChanged: (v) {
                     if (v != null) {
-                      setState(() => _combat.speed = v);
+                      combat.speed = v;
+                      onChanged(combat);
                     }
                   },
                 ),
                 _stat(
                   title: 'Charge',
-                  value: _combat.charge,
+                  value: combat.charge,
                   onChanged: (_) {},
                   editable: false,
                 ),
                 _stat(
                   title: 'Run',
-                  value: _combat.run,
+                  value: combat.run,
                   onChanged: (_) {},
                   editable: false,
                 ),
@@ -159,19 +147,21 @@ class _CombatSectionState extends State<CombatSection> {
               children: [
                 _stat(
                   title: 'Max health',
-                  value: _combat.maxHealth,
+                  value: combat.maxHealth,
                   onChanged: (v) {
                     if (v != null) {
-                      setState(() => _combat.maxHealth = v);
+                      combat.maxHealth = v;
+                      onChanged(combat);
                     }
                   },
                 ),
                 _stat(
                   title: 'Current health',
-                  value: _combat.currentHealth,
+                  value: combat.currentHealth,
                   onChanged: (v) {
                     if (v != null) {
-                      setState(() => _combat.currentHealth = v);
+                      combat.currentHealth = v;
+                      onChanged(combat);
                     }
                   },
                 ),
@@ -182,16 +172,18 @@ class _CombatSectionState extends State<CombatSection> {
               children: [
                 _stat(
                   title: 'Max mana',
-                  value: _combat.maxMana,
+                  value: combat.maxMana,
                   onChanged: (v) {
-                    setState(() => _combat.maxMana = v);
+                    combat.maxMana = v;
+                    onChanged(combat);
                   },
                 ),
                 _stat(
                   title: 'Current mana',
-                  value: _combat.currentMana,
+                  value: combat.currentMana,
                   onChanged: (v) {
-                    setState(() => _combat.currentMana = v);
+                    combat.currentMana = v;
+                    onChanged(combat);
                   },
                 ),
               ],
@@ -201,16 +193,17 @@ class _CombatSectionState extends State<CombatSection> {
               children: [
                 CombatStatCard(
                   title: 'Damage taken',
-                  value: _combat.damageTaken,
+                  value: combat.damageTaken,
                   isAlwaysEditing: true,
                   onValueChanged: _applyDamage,
                 ),
                 CombatStatCard(
                   title: 'Include armor',
                   isToggle: true,
-                  toggleValue: _combat.includeArmor,
+                  toggleValue: combat.includeArmor,
                   onToggleChanged: (v) {
-                    setState(() => _combat.includeArmor = v);
+                    combat.includeArmor = v;
+                    onChanged(combat);
                   },
                 ),
               ],

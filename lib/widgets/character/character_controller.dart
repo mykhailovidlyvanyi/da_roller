@@ -3,66 +3,126 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
-import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
 
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
-import 'package:da_roller/models/character/character_money.dart';
-
 class CharacterController extends StatefulWidget {
+  final Character character;
+  final ValueChanged<Character> onCharacterChanged;
   final ValueChanged<DiceRoll> onRoll;
 
-  const CharacterController({super.key, required this.onRoll});
+  const CharacterController({
+    super.key,
+    required this.character,
+    required this.onCharacterChanged,
+    required this.onRoll,
+  });
 
   @override
   State<CharacterController> createState() => _CharacterControllerState();
 }
 
 class _CharacterControllerState extends State<CharacterController> {
-  CharacterInventory _inventory = CharacterInventory();
-  CharacterEquipment _equipment = const CharacterEquipment();
-  CharacterMoney _money = CharacterMoney();
-  void _updateMoney(CharacterMoney money) {
+  late Character _character;
+
+  @override
+  void initState() {
+    super.initState();
+    _character = widget.character;
+  }
+
+  @override
+  void didUpdateWidget(covariant CharacterController oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.character.id != widget.character.id) {
+      _character = widget.character;
+    }
+  }
+
+  void _updateCharacter(Character character) {
     setState(() {
-      _money = money;
+      _character = character;
     });
+
+    widget.onCharacterChanged(_character);
+  }
+
+  void _updateCharacterInfo(CharacterInfo info) {
+    _updateCharacter(_character.copyWith(info: info));
+  }
+
+  void _updateAttributes(List<CharacterAttribute> attributes) {
+    _updateCharacter(_character.copyWith(attributes: attributes));
+  }
+
+  void _updateInventory(CharacterInventory inventory) {
+    _updateCharacter(_character.copyWith(inventory: inventory));
+  }
+
+  void _updateEquipment(CharacterEquipment equipment) {
+    _updateCharacter(_character.copyWith(equipment: equipment));
+  }
+
+  void _updateMoney(CharacterMoney money) {
+    _updateCharacter(_character.copyWith(money: money));
+  }
+
+  void _updateCombat(CharacterCombat combat) {
+    _updateCharacter(_character.copyWith(combat: combat));
   }
 
   void _updateAmmunitionStorage(AmmunitionStorage storage) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: storage,
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
+    final inventory = _character.inventory;
+    final equipment = _character.equipment;
 
-      final equippedAmmunitionId = _equipment.equippedAmmunitionId;
+    final equippedAmmunitionId = equipment.equippedAmmunitionId;
 
-      if (equippedAmmunitionId != null &&
-          !storage.stacks.any((stack) => stack.id == equippedAmmunitionId)) {
-        _equipment = CharacterEquipment(
-          equippedMeleeWeaponId: _equipment.equippedMeleeWeaponId,
-          equippedRangedWeaponId: _equipment.equippedRangedWeaponId,
-          equippedAmmunitionId: null,
-        );
-      }
-    });
+    final updatedEquipment =
+        equippedAmmunitionId != null &&
+            !storage.stacks.any((stack) => stack.id == equippedAmmunitionId)
+        ? CharacterEquipment(
+            equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
+            equippedRangedWeaponId: equipment.equippedRangedWeaponId,
+            equippedAmmunitionId: null,
+          )
+        : equipment;
+
+    _updateCharacter(
+      _character.copyWith(
+        inventory: CharacterInventory(
+          meleeWeapons: inventory.meleeWeapons,
+          rangedWeapons: inventory.rangedWeapons,
+          ammunitionStorage: storage,
+          miscellaneousItems: inventory.miscellaneousItems,
+        ),
+        equipment: updatedEquipment,
+      ),
+    );
   }
 
   void _rollRangedAttack(DiceRoll roll) {
-    final weaponId = _equipment.equippedRangedWeaponId;
+    final inventory = _character.inventory;
+    final equipment = _character.equipment;
+
+    final weaponId = equipment.equippedRangedWeaponId;
 
     RangedWeapon? equippedWeapon;
 
-    for (final weapon in _inventory.rangedWeapons) {
+    for (final weapon in inventory.rangedWeapons) {
       if (weapon.id == weaponId) {
         equippedWeapon = weapon;
         break;
@@ -76,11 +136,11 @@ class _CharacterControllerState extends State<CharacterController> {
       return;
     }
 
-    final ammunitionId = _equipment.equippedAmmunitionId;
+    final ammunitionId = equipment.equippedAmmunitionId;
 
     if (ammunitionId == null) return;
 
-    final stacks = [..._inventory.ammunitionStorage.stacks];
+    final stacks = [...inventory.ammunitionStorage.stacks];
 
     final stackIndex = stacks.indexWhere((stack) => stack.id == ammunitionId);
 
@@ -96,182 +156,218 @@ class _CharacterControllerState extends State<CharacterController> {
       quantity: stack.quantity - 1,
     );
 
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: AmmunitionStorage(stacks: stacks),
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
-    });
+    _updateCharacter(
+      _character.copyWith(
+        inventory: CharacterInventory(
+          meleeWeapons: inventory.meleeWeapons,
+          rangedWeapons: inventory.rangedWeapons,
+          ammunitionStorage: AmmunitionStorage(stacks: stacks),
+          miscellaneousItems: inventory.miscellaneousItems,
+        ),
+      ),
+    );
 
     widget.onRoll(roll);
   }
 
   void _addRangedWeapon(RangedWeapon weapon) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: [..._inventory.rangedWeapons, weapon],
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
-    });
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      CharacterInventory(
+        meleeWeapons: inventory.meleeWeapons,
+        rangedWeapons: [...inventory.rangedWeapons, weapon],
+        ammunitionStorage: inventory.ammunitionStorage,
+        miscellaneousItems: inventory.miscellaneousItems,
+      ),
+    );
   }
 
   void _updateRangedWeapon(RangedWeapon updatedWeapon) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: _inventory.rangedWeapons.map((weapon) {
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      CharacterInventory(
+        meleeWeapons: inventory.meleeWeapons,
+        rangedWeapons: inventory.rangedWeapons.map((weapon) {
           return weapon.id == updatedWeapon.id ? updatedWeapon : weapon;
         }).toList(),
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
-    });
+        ammunitionStorage: inventory.ammunitionStorage,
+        miscellaneousItems: inventory.miscellaneousItems,
+      ),
+    );
   }
 
   void _removeRangedWeapon(String weaponId) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: _inventory.rangedWeapons
-            .where((weapon) => weapon.id != weaponId)
-            .toList(),
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
+    final inventory = _character.inventory;
+    final equipment = _character.equipment;
 
-      if (_equipment.equippedRangedWeaponId == weaponId) {
-        _equipment = CharacterEquipment(
-          equippedMeleeWeaponId: _equipment.equippedMeleeWeaponId,
-          equippedRangedWeaponId: null,
-          equippedAmmunitionId: _equipment.equippedAmmunitionId,
-        );
-      }
-    });
+    final updatedEquipment = equipment.equippedRangedWeaponId == weaponId
+        ? CharacterEquipment(
+            equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
+            equippedRangedWeaponId: null,
+            equippedAmmunitionId: equipment.equippedAmmunitionId,
+          )
+        : equipment;
+
+    _updateCharacter(
+      _character.copyWith(
+        inventory: CharacterInventory(
+          meleeWeapons: inventory.meleeWeapons,
+          rangedWeapons: inventory.rangedWeapons
+              .where((weapon) => weapon.id != weaponId)
+              .toList(),
+          ammunitionStorage: inventory.ammunitionStorage,
+          miscellaneousItems: inventory.miscellaneousItems,
+        ),
+        equipment: updatedEquipment,
+      ),
+    );
   }
 
   void _addMeleeWeapon(MeleeWeapon weapon) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: [..._inventory.meleeWeapons, weapon],
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
-    });
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      CharacterInventory(
+        meleeWeapons: [...inventory.meleeWeapons, weapon],
+        rangedWeapons: inventory.rangedWeapons,
+        ammunitionStorage: inventory.ammunitionStorage,
+        miscellaneousItems: inventory.miscellaneousItems,
+      ),
+    );
   }
 
   void _updateMeleeWeapon(MeleeWeapon updatedWeapon) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons.map((weapon) {
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      CharacterInventory(
+        meleeWeapons: inventory.meleeWeapons.map((weapon) {
           return weapon.id == updatedWeapon.id ? updatedWeapon : weapon;
         }).toList(),
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
-    });
+        rangedWeapons: inventory.rangedWeapons,
+        ammunitionStorage: inventory.ammunitionStorage,
+        miscellaneousItems: inventory.miscellaneousItems,
+      ),
+    );
   }
 
   void _removeMeleeWeapon(String weaponId) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons
-            .where((weapon) => weapon.id != weaponId)
-            .toList(),
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems,
-      );
+    final inventory = _character.inventory;
+    final equipment = _character.equipment;
 
-      if (_equipment.equippedMeleeWeaponId == weaponId) {
-        _equipment = CharacterEquipment(
-          equippedMeleeWeaponId: null,
-          equippedRangedWeaponId: _equipment.equippedRangedWeaponId,
-          equippedAmmunitionId: _equipment.equippedAmmunitionId,
-        );
-      }
-    });
+    final updatedEquipment = equipment.equippedMeleeWeaponId == weaponId
+        ? CharacterEquipment(
+            equippedMeleeWeaponId: null,
+            equippedRangedWeaponId: equipment.equippedRangedWeaponId,
+            equippedAmmunitionId: equipment.equippedAmmunitionId,
+          )
+        : equipment;
+
+    _updateCharacter(
+      _character.copyWith(
+        inventory: CharacterInventory(
+          meleeWeapons: inventory.meleeWeapons
+              .where((weapon) => weapon.id != weaponId)
+              .toList(),
+          rangedWeapons: inventory.rangedWeapons,
+          ammunitionStorage: inventory.ammunitionStorage,
+          miscellaneousItems: inventory.miscellaneousItems,
+        ),
+        equipment: updatedEquipment,
+      ),
+    );
   }
 
   void _addMiscellaneousItem(MiscellaneousItem item) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: [..._inventory.miscellaneousItems, item],
-      );
-    });
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      CharacterInventory(
+        meleeWeapons: inventory.meleeWeapons,
+        rangedWeapons: inventory.rangedWeapons,
+        ammunitionStorage: inventory.ammunitionStorage,
+        miscellaneousItems: [...inventory.miscellaneousItems, item],
+      ),
+    );
   }
 
   void _updateMiscellaneousItem(MiscellaneousItem updatedItem) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems.map((item) {
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      CharacterInventory(
+        meleeWeapons: inventory.meleeWeapons,
+        rangedWeapons: inventory.rangedWeapons,
+        ammunitionStorage: inventory.ammunitionStorage,
+        miscellaneousItems: inventory.miscellaneousItems.map((item) {
           return item.id == updatedItem.id ? updatedItem : item;
         }).toList(),
-      );
-    });
+      ),
+    );
   }
 
   void _removeMiscellaneousItem(String itemId) {
-    setState(() {
-      _inventory = CharacterInventory(
-        meleeWeapons: _inventory.meleeWeapons,
-        rangedWeapons: _inventory.rangedWeapons,
-        ammunitionStorage: _inventory.ammunitionStorage,
-        miscellaneousItems: _inventory.miscellaneousItems
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      CharacterInventory(
+        meleeWeapons: inventory.meleeWeapons,
+        rangedWeapons: inventory.rangedWeapons,
+        ammunitionStorage: inventory.ammunitionStorage,
+        miscellaneousItems: inventory.miscellaneousItems
             .where((item) => item.id != itemId)
             .toList(),
-      );
-    });
+      ),
+    );
   }
 
   void _setEquippedMeleeWeapon(String? weaponId) {
-    setState(() {
-      _equipment = CharacterEquipment(
+    final equipment = _character.equipment;
+
+    _updateEquipment(
+      CharacterEquipment(
         equippedMeleeWeaponId: weaponId,
-        equippedRangedWeaponId: _equipment.equippedRangedWeaponId,
-        equippedAmmunitionId: _equipment.equippedAmmunitionId,
-      );
-    });
+        equippedRangedWeaponId: equipment.equippedRangedWeaponId,
+        equippedAmmunitionId: equipment.equippedAmmunitionId,
+      ),
+    );
   }
 
   void _setEquippedRangedWeapon(String? weaponId) {
-    setState(() {
-      _equipment = CharacterEquipment(
-        equippedMeleeWeaponId: _equipment.equippedMeleeWeaponId,
+    final equipment = _character.equipment;
+
+    _updateEquipment(
+      CharacterEquipment(
+        equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
         equippedRangedWeaponId: weaponId,
-        equippedAmmunitionId: _equipment.equippedAmmunitionId,
-      );
-    });
+        equippedAmmunitionId: equipment.equippedAmmunitionId,
+      ),
+    );
   }
 
   void _setEquippedAmmunition(String? stackId) {
-    setState(() {
-      _equipment = CharacterEquipment(
-        equippedMeleeWeaponId: _equipment.equippedMeleeWeaponId,
-        equippedRangedWeaponId: _equipment.equippedRangedWeaponId,
+    final equipment = _character.equipment;
+
+    _updateEquipment(
+      CharacterEquipment(
+        equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
+        equippedRangedWeaponId: equipment.equippedRangedWeaponId,
         equippedAmmunitionId: stackId,
-      );
-    });
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return CharacterSheet(
       onRoll: widget.onRoll,
-      inventory: _inventory,
-      equipment: _equipment,
-      money: _money,
+      info: _character.info,
+      onInfoChanged: _updateCharacterInfo,
+      inventory: _character.inventory,
+      equipment: _character.equipment,
+      money: _character.money,
       onMoneyChanged: _updateMoney,
       onAddMeleeWeapon: _addMeleeWeapon,
       onUpdateMeleeWeapon: _updateMeleeWeapon,
@@ -287,6 +383,10 @@ class _CharacterControllerState extends State<CharacterController> {
       onEquipRangedWeapon: _setEquippedRangedWeapon,
       onEquipAmmunition: _setEquippedAmmunition,
       onRangedAttack: _rollRangedAttack,
+      attributes: _character.attributes,
+      onAttributesChanged: _updateAttributes,
+      combat: _character.combat,
+      onCombatChanged: _updateCombat,
     );
   }
 }

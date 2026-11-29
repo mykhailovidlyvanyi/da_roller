@@ -6,6 +6,9 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -23,7 +26,9 @@ import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/widgets/character/money/money_section.dart';
 
-class CharacterSheet extends StatefulWidget {
+import 'package:da_roller/models/character/character_info.dart';
+
+class CharacterSheet extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
   final CharacterInventory inventory;
   final CharacterEquipment equipment;
@@ -51,6 +56,15 @@ class CharacterSheet extends StatefulWidget {
 
   final ValueChanged<DiceRoll> onRangedAttack;
 
+  final CharacterInfo info;
+  final ValueChanged<CharacterInfo> onInfoChanged;
+
+  final List<CharacterAttribute> attributes;
+  final ValueChanged<List<CharacterAttribute>> onAttributesChanged;
+
+  final CharacterCombat combat;
+  final ValueChanged<CharacterCombat> onCombatChanged;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -72,29 +86,28 @@ class CharacterSheet extends StatefulWidget {
     required this.money,
     required this.onMoneyChanged,
     required this.onRangedAttack,
+    required this.info,
+    required this.onInfoChanged,
+    required this.attributes,
+    required this.onAttributesChanged,
+    required this.combat,
+    required this.onCombatChanged,
   });
 
   @override
-  State<CharacterSheet> createState() => _CharacterSheetState();
-}
-
-class _CharacterSheetState extends State<CharacterSheet> {
-  int _dexterity = 0;
-
-  @override
   Widget build(BuildContext context) {
+    final dexterity = attributes
+        .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+        .value;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           flex: 1,
           child: AttributesSection(
-            onRoll: widget.onRoll,
-            onDexterityChanged: (value) {
-              setState(() {
-                _dexterity = value;
-              });
-            },
+            attributes: attributes,
+            onChanged: onAttributesChanged,
+            onRoll: onRoll,
           ),
         ),
         const SizedBox(width: 16),
@@ -107,33 +120,37 @@ class _CharacterSheetState extends State<CharacterSheet> {
               children: [
                 const CharacterHeader(),
                 const SizedBox(height: 24),
-                const CharacterInfoSection(),
+                CharacterInfoSection(info: info, onChanged: onInfoChanged),
                 const SizedBox(height: 32),
-                CombatSection(dexterity: _dexterity),
+                CombatSection(
+                  combat: combat,
+                  dexterity: dexterity,
+                  onChanged: onCombatChanged,
+                ),
                 const SizedBox(height: 20),
                 MeleeWeaponsSection(
-                  weapons: widget.inventory.meleeWeapons,
-                  onAddWeapon: widget.onAddMeleeWeapon,
-                  onUpdateWeapon: widget.onUpdateMeleeWeapon,
-                  onRemoveWeapon: widget.onRemoveMeleeWeapon,
-                  onRoll: widget.onRoll,
-                  equippedWeaponId: widget.equipment.equippedMeleeWeaponId,
-                  onEquipWeapon: widget.onEquipMeleeWeapon,
+                  weapons: inventory.meleeWeapons,
+                  onAddWeapon: onAddMeleeWeapon,
+                  onUpdateWeapon: onUpdateMeleeWeapon,
+                  onRemoveWeapon: onRemoveMeleeWeapon,
+                  onRoll: onRoll,
+                  equippedWeaponId: equipment.equippedMeleeWeaponId,
+                  onEquipWeapon: onEquipMeleeWeapon,
                 ),
                 const SizedBox(height: 16),
                 RangedWeaponsAndAmmunitionSection(
-                  onRoll: widget.onRoll,
-                  onRangedAttack: widget.onRangedAttack,
-                  weapons: widget.inventory.rangedWeapons,
-                  onAddWeapon: widget.onAddRangedWeapon,
-                  onUpdateWeapon: widget.onUpdateRangedWeapon,
-                  onRemoveWeapon: widget.onRemoveRangedWeapon,
-                  storage: widget.inventory.ammunitionStorage,
-                  onStorageChanged: widget.onAmmunitionStorageChanged,
-                  equippedWeaponId: widget.equipment.equippedRangedWeaponId,
-                  onEquipWeapon: widget.onEquipRangedWeapon,
-                  equippedAmmunitionId: widget.equipment.equippedAmmunitionId,
-                  onEquipAmmunition: widget.onEquipAmmunition,
+                  onRoll: onRoll,
+                  onRangedAttack: onRangedAttack,
+                  weapons: inventory.rangedWeapons,
+                  onAddWeapon: onAddRangedWeapon,
+                  onUpdateWeapon: onUpdateRangedWeapon,
+                  onRemoveWeapon: onRemoveRangedWeapon,
+                  storage: inventory.ammunitionStorage,
+                  onStorageChanged: onAmmunitionStorageChanged,
+                  equippedWeaponId: equipment.equippedRangedWeaponId,
+                  onEquipWeapon: onEquipRangedWeapon,
+                  equippedAmmunitionId: equipment.equippedAmmunitionId,
+                  onEquipAmmunition: onEquipAmmunition,
                 ),
                 const SizedBox(height: 32),
                 const SectionTitle(title: 'ABILITIES & TALENTS'),
@@ -145,29 +162,26 @@ class _CharacterSheetState extends State<CharacterSheet> {
                 const SectionTitle(title: 'EQUIPMENT'),
                 const SizedBox(height: 12),
                 InventorySection(
-                  inventory: widget.inventory,
-                  equipment: widget.equipment,
-                  onAddMeleeWeapon: widget.onAddMeleeWeapon,
-                  onAddRangedWeapon: widget.onAddRangedWeapon,
-                  onRemoveMeleeWeapon: widget.onRemoveMeleeWeapon,
-                  onRemoveRangedWeapon: widget.onRemoveRangedWeapon,
-                  onAmmunitionStorageChanged: widget.onAmmunitionStorageChanged,
-                  onEquipMeleeWeapon: widget.onEquipMeleeWeapon,
-                  onEquipRangedWeapon: widget.onEquipRangedWeapon,
-                  onEquipAmmunition: widget.onEquipAmmunition,
-                  onUpdateMeleeWeapon: widget.onUpdateMeleeWeapon,
-                  onUpdateRangedWeapon: widget.onUpdateRangedWeapon,
-                  onAddMiscellaneousItem: widget.onAddMiscellaneousItem,
-                  onUpdateMiscellaneousItem: widget.onUpdateMiscellaneousItem,
-                  onRemoveMiscellaneousItem: widget.onRemoveMiscellaneousItem,
+                  inventory: inventory,
+                  equipment: equipment,
+                  onAddMeleeWeapon: onAddMeleeWeapon,
+                  onAddRangedWeapon: onAddRangedWeapon,
+                  onRemoveMeleeWeapon: onRemoveMeleeWeapon,
+                  onRemoveRangedWeapon: onRemoveRangedWeapon,
+                  onAmmunitionStorageChanged: onAmmunitionStorageChanged,
+                  onEquipMeleeWeapon: onEquipMeleeWeapon,
+                  onEquipRangedWeapon: onEquipRangedWeapon,
+                  onEquipAmmunition: onEquipAmmunition,
+                  onUpdateMeleeWeapon: onUpdateMeleeWeapon,
+                  onUpdateRangedWeapon: onUpdateRangedWeapon,
+                  onAddMiscellaneousItem: onAddMiscellaneousItem,
+                  onUpdateMiscellaneousItem: onUpdateMiscellaneousItem,
+                  onRemoveMiscellaneousItem: onRemoveMiscellaneousItem,
                 ),
                 const SizedBox(height: 24),
                 const SectionTitle(title: 'MONEY'),
                 const SizedBox(height: 12),
-                MoneySection(
-                  money: widget.money,
-                  onChanged: widget.onMoneyChanged,
-                ),
+                MoneySection(money: money, onChanged: onMoneyChanged),
                 const SectionTitle(title: 'NOTES'),
                 const SizedBox(height: 12),
                 const PlaceholderSection(

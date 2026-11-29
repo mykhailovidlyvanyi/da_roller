@@ -1,0 +1,72 @@
+//lib/models/character/character_info.dart
+
+import 'dart:typed_data';
+
+class CharacterInfo {
+  final String name;
+  final String background;
+  final String characterClass;
+  final String age;
+  final String gender;
+  final String weight;
+  final String height;
+  final String appearance;
+  final String experience;
+  final String level;
+  final Uint8List? avatarBytes;
+  final String race;
+  final String goals;
+  final String relationships;
+
+  const CharacterInfo({
+    this.name = '',
+    this.background = '',
+    this.characterClass = '',
+    this.age = '',
+    this.gender = '',
+    this.weight = '',
+    this.height = '',
+    this.appearance = '',
+    this.experience = '',
+    this.level = '1',
+    this.avatarBytes,
+    this.race = '',
+    this.goals = '',
+    this.relationships = '',
+  });
+
+  CharacterInfo copyWith({
+    String? name,
+    String? background,
+    String? characterClass,
+    String? age,
+    String? gender,
+    String? weight,
+    String? height,
+    String? appearance,
+    String? experience,
+    String? level,
+    Uint8List? avatarBytes,
+    bool clearAvatar = false,
+    String? race,
+    String? goals,
+    String? relationships,
+  }) {
+    return CharacterInfo(
+      name: name ?? this.name,
+      background: background ?? this.background,
+      characterClass: characterClass ?? this.characterClass,
+      age: age ?? this.age,
+      gender: gender ?? this.gender,
+      weight: weight ?? this.weight,
+      height: height ?? this.height,
+      appearance: appearance ?? this.appearance,
+      experience: experience ?? this.experience,
+      level: level ?? this.level,
+      avatarBytes: clearAvatar ? null : avatarBytes ?? this.avatarBytes,
+      race: race ?? this.race,
+      goals: goals ?? this.goals,
+      relationships: relationships ?? this.relationships,
+    );
+  }
+}

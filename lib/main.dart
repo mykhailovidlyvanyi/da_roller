@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/dice_screen.dart';
+import 'screens/character_selection_screen.dart';
 
 void main() {
   runApp(const DiceRollerApp());
@@ -21,7 +21,7 @@ class DiceRollerApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF181818),
       ),
-      home: const DiceScreen(),
+      home: const CharacterSelectionScreen(),
     );
   }
 }

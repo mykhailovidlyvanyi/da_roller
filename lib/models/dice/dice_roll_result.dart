@@ -6,8 +6,17 @@ class DiceRollResult {
   final DiceRoll roll;
   final List<int> diceResults;
 
-  DiceRollResult({required this.roll, required List<int> diceResults})
-    : diceResults = List.unmodifiable(diceResults) {
+  final bool hasStunts;
+  final int? stuntCount;
+  final int? attributeValue;
+
+  DiceRollResult({
+    required this.roll,
+    required List<int> diceResults,
+    this.hasStunts = false,
+    this.stuntCount,
+    this.attributeValue,
+  }) : diceResults = List.unmodifiable(diceResults) {
     if (diceResults.length != roll.diceCount) {
       throw ArgumentError(
         'Expected ${roll.diceCount} dice results, '

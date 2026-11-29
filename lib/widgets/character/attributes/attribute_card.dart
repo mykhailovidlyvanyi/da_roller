@@ -72,7 +72,7 @@ class _AttributeCardState extends State<AttributeCard> {
   void _startValueEditing() {
     if (_isValueEditing) return;
 
-    _valueController.text = widget.attribute.value.toString();
+    _valueController.text = widget.attribute.baseValue.toString();
 
     setState(() {
       _isValueEditing = true;
@@ -84,7 +84,7 @@ class _AttributeCardState extends State<AttributeCard> {
 
     if (value == null) return;
 
-    widget.onChanged(widget.attribute.copyWith(value: value));
+    widget.onChanged(widget.attribute.copyWith(baseValue: value));
 
     setState(() {
       _isValueEditing = false;

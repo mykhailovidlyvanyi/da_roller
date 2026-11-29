@@ -6,7 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 class CharacterAvatar extends StatefulWidget {
-  const CharacterAvatar({super.key});
+  final Uint8List? avatarBytes;
+  final ValueChanged<Uint8List> onChanged;
+
+  const CharacterAvatar({
+    super.key,
+    required this.avatarBytes,
+    required this.onChanged,
+  });
 
   @override
   State<CharacterAvatar> createState() => _CharacterAvatarState();
@@ -14,8 +21,6 @@ class CharacterAvatar extends StatefulWidget {
 
 class _CharacterAvatarState extends State<CharacterAvatar> {
   final ImagePicker _imagePicker = ImagePicker();
-
-  Uint8List? _avatarBytes;
 
   Future<void> _pickAvatar() async {
     final XFile? image = await _imagePicker.pickImage(
@@ -28,9 +33,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
 
     if (!mounted) return;
 
-    setState(() {
-      _avatarBytes = bytes;
-    });
+    widget.onChanged(bytes);
   }
 
   @override
@@ -46,7 +49,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
           border: Border.all(color: Colors.white24),
         ),
         clipBehavior: Clip.antiAlias,
-        child: _avatarBytes == null
+        child: widget.avatarBytes == null
             ? const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -70,7 +73,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
             : Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.memory(_avatarBytes!, fit: BoxFit.cover),
+                  Image.memory(widget.avatarBytes!, fit: BoxFit.cover),
                   Positioned(
                     right: 6,
                     bottom: 6,

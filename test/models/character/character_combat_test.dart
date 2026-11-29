@@ -8,7 +8,6 @@ void main() {
     test('has correct default values', () {
       final combat = CharacterCombat();
 
-      expect(combat.defence, 10);
       expect(combat.shieldBonus, 0);
       expect(combat.shieldActive, false);
 

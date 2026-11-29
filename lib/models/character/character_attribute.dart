@@ -2,20 +2,35 @@
 
 class CharacterAttribute {
   final String name;
-  final int value;
+  final int baseValue;
+  final Map<String, int> bonuses;
   final String focus;
+  final bool isRolled;
 
   const CharacterAttribute({
     required this.name,
-    this.value = 0,
+    this.baseValue = 0,
+    this.bonuses = const {},
     this.focus = '',
+    this.isRolled = false,
   });
 
-  CharacterAttribute copyWith({String? name, int? value, String? focus}) {
+  int get value =>
+      baseValue + bonuses.values.fold(0, (sum, bonus) => sum + bonus);
+
+  CharacterAttribute copyWith({
+    String? name,
+    int? baseValue,
+    Map<String, int>? bonuses,
+    String? focus,
+    bool? isRolled,
+  }) {
     return CharacterAttribute(
       name: name ?? this.name,
-      value: value ?? this.value,
+      baseValue: baseValue ?? this.baseValue,
+      bonuses: bonuses ?? this.bonuses,
       focus: focus ?? this.focus,
+      isRolled: isRolled ?? this.isRolled,
     );
   }
 }

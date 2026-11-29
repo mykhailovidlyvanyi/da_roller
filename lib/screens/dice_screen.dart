@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/dice/dice_roll.dart';
 import '../models/dice/dice_set_skin.dart';
+import '../models/dice/dice_roll_result.dart';
+
+import '../models/character/character.dart';
 
 import '../services/dice_roll_service.dart';
 
 import '../widgets/dice/panel/dice_group.dart';
 import '../widgets/dice/panel/dice_panel.dart';
-
-import '../widgets/dice/stunts/dice_stunts.dart';
 
 import '../widgets/effects/confetti_overlay.dart';
 
@@ -19,7 +20,10 @@ import '../widgets/character/character_controller.dart';
 import 'skin_selection_screen.dart';
 
 class DiceScreen extends StatefulWidget {
-  const DiceScreen({super.key});
+  final Character? character;
+  final ValueChanged<Character>? onCharacterChanged;
+
+  const DiceScreen({super.key, this.character, this.onCharacterChanged});
 
   @override
   State<DiceScreen> createState() => _DiceScreenState();
@@ -29,12 +33,14 @@ class _DiceScreenState extends State<DiceScreen> {
   final _diceGroupKey = GlobalKey<DiceGroupState>();
   final _diceRollService = DiceRollService();
 
+  late Character _character;
+
   List<int?> _results = [null, null, null];
 
   bool _isRolling = false;
   bool _showConfetti = false;
 
-  int _stuntCount = 0;
+  DiceRollResult? _currentResult;
 
   int _diceCount = 3;
   int? _selectedModifier;
@@ -48,18 +54,44 @@ class _DiceScreenState extends State<DiceScreen> {
 
   bool get _isAttackRoll => _currentRoll?.type == DiceRollType.attack;
 
+  @override
+  void initState() {
+    super.initState();
+    _character = widget.character ?? Character();
+  }
+
+  @override
+  void didUpdateWidget(covariant DiceScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.character?.id != widget.character?.id &&
+        widget.character != null) {
+      _character = widget.character!;
+    }
+  }
+
+  void _onCharacterChanged(Character character) {
+    setState(() {
+      _character = character;
+    });
+
+    widget.onCharacterChanged?.call(character);
+  }
+
   Future<void> _executeRoll(DiceRoll roll) async {
     if (_isRolling) return;
 
     setState(() {
       _currentRoll = roll;
+      _currentResult = null;
+
       _diceCount = roll.diceCount;
 
       _selectedModifier = roll.modifierLabel == null ? null : roll.modifier;
 
       _modifierLabel = roll.modifierLabel ?? '';
 
-      _selectedSingleDieIndex = roll.type == DiceRollType.single
+      _selectedSingleDieIndex = roll.type == DiceRollType.simple1d6roll
           ? roll.targetDieIndex
           : null;
 
@@ -91,8 +123,9 @@ class _DiceScreenState extends State<DiceScreen> {
       );
 
       setState(() {
-        if (roll.type == DiceRollType.attack && hasStunts(result.diceResults)) {
-          _stuntCount = result.diceResults[2];
+        _currentResult = result;
+
+        if (result.hasStunts) {
           _showConfetti = true;
         }
       });
@@ -147,6 +180,7 @@ class _DiceScreenState extends State<DiceScreen> {
       setState(() {
         _selectedSkinSet = selectedSkinSet;
         _results = List.filled(_diceCount < 3 ? 3 : _diceCount, null);
+        _currentResult = null;
       });
     }
   }
@@ -161,7 +195,13 @@ class _DiceScreenState extends State<DiceScreen> {
         child: Stack(
           children: [
             // Character sheet
-            Positioned.fill(child: CharacterController(onRoll: _executeRoll)),
+            Positioned.fill(
+              child: CharacterController(
+                character: _character,
+                onCharacterChanged: _onCharacterChanged,
+                onRoll: _executeRoll,
+              ),
+            ),
 
             // Dark overlay
             if (_showConfetti)
@@ -175,7 +215,7 @@ class _DiceScreenState extends State<DiceScreen> {
             if (_showConfetti)
               Positioned.fill(
                 child: ConfettiOverlay(
-                  stuntCount: _stuntCount,
+                  stuntCount: _currentResult?.stuntCount ?? 0,
                   onComplete: _onConfettiComplete,
                 ),
               ),
@@ -198,14 +238,18 @@ class _DiceScreenState extends State<DiceScreen> {
                 onOpenSkinSelection: _openSkinSelection,
                 onRollAll: () {
                   _executeRoll(
-                    const DiceRoll(type: DiceRollType.panel, diceCount: 3),
+                    const DiceRoll(
+                      type: DiceRollType.simple3d6roll,
+                      diceCount: 3,
+                    ),
                   );
                 },
+                rollResult: _currentResult,
                 isAttackRoll: _isAttackRoll,
                 onSingleRollRequested: (index) {
                   _executeRoll(
                     DiceRoll(
-                      type: DiceRollType.single,
+                      type: DiceRollType.simple1d6roll,
                       diceCount: 1,
                       targetDieIndex: index,
                     ),

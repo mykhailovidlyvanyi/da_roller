@@ -1,24 +1,47 @@
 //test/widgets/character/attributes/attributes_section_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
 
 void main() {
-  int? updatedDexterity;
+  List<CharacterAttribute>? updatedAttributes;
+
+  List<CharacterAttribute> createDefaultAttributes() {
+    return [
+      'COMMUNICATION',
+      'CONSTITUTION',
+      'CUNNING',
+      'DEXTERITY',
+      'MAGIC',
+      'PERCEPTION',
+      'STRENGTH',
+      'WILLPOWER',
+    ].map((name) => CharacterAttribute(name: name)).toList();
+  }
 
   Widget createTestWidget() {
-    updatedDexterity = null;
+    updatedAttributes = null;
+
+    var attributes = createDefaultAttributes();
 
     return MaterialApp(
       home: Scaffold(
-        body: AttributesSection(
-          onRoll: (_) {},
-          onDexterityChanged: (value) {
-            updatedDexterity = value;
+        body: StatefulBuilder(
+          builder: (context, setState) {
+            return AttributesSection(
+              attributes: attributes,
+              onChanged: (value) {
+                setState(() {
+                  attributes = value;
+                  updatedAttributes = value;
+                });
+              },
+              onRoll: (_) {},
+            );
           },
         ),
       ),
@@ -69,9 +92,17 @@ void main() {
       await tester.pumpWidget(createTestWidget());
 
       expect(find.text('0'), findsNWidgets(8));
+
+      for (final attribute in updatedAttributes ?? createDefaultAttributes()) {
+        expect(attribute.baseValue, 0);
+        expect(attribute.bonuses, isEmpty);
+        expect(attribute.value, 0);
+      }
     });
 
-    testWidgets('updates only the selected attribute value', (tester) async {
+    testWidgets('updates only the selected attribute base value', (
+      tester,
+    ) async {
       await setLargeScreen(tester);
       await tester.pumpWidget(createTestWidget());
 
@@ -110,11 +141,23 @@ void main() {
 
       expect(find.text('0'), findsNWidgets(7));
 
-      // Changing Strength must not trigger the Dexterity callback.
-      expect(updatedDexterity, isNull);
+      final strength = updatedAttributes!.firstWhere(
+        (attribute) => attribute.name == 'STRENGTH',
+      );
+
+      expect(strength.baseValue, 5);
+      expect(strength.bonuses, isEmpty);
+      expect(strength.value, 5);
+
+      for (final attribute in updatedAttributes!) {
+        if (attribute.name != 'STRENGTH') {
+          expect(attribute.baseValue, 0);
+          expect(attribute.value, 0);
+        }
+      }
     });
 
-    testWidgets('notifies when Dexterity changes', (tester) async {
+    testWidgets('updates Dexterity base value', (tester) async {
       await setLargeScreen(tester);
       await tester.pumpWidget(createTestWidget());
 
@@ -141,12 +184,18 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(updatedDexterity, 5);
-
       expect(
         find.descendant(of: dexterityCard, matching: find.text('5')),
         findsOneWidget,
       );
+
+      final dexterity = updatedAttributes!.firstWhere(
+        (attribute) => attribute.name == 'DEXTERITY',
+      );
+
+      expect(dexterity.baseValue, 5);
+      expect(dexterity.bonuses, isEmpty);
+      expect(dexterity.value, 5);
     });
 
     testWidgets('updates only the selected attribute focus', (tester) async {
@@ -177,8 +226,20 @@ void main() {
 
       expect(find.text('Add focus...'), findsNWidgets(7));
 
-      // Changing Focus must not trigger the Dexterity callback.
-      expect(updatedDexterity, isNull);
+      final strength = updatedAttributes!.firstWhere(
+        (attribute) => attribute.name == 'STRENGTH',
+      );
+
+      expect(strength.focus, 'Melee combat');
+      expect(strength.baseValue, 0);
+      expect(strength.bonuses, isEmpty);
+      expect(strength.value, 0);
+
+      for (final attribute in updatedAttributes!) {
+        if (attribute.name != 'STRENGTH') {
+          expect(attribute.focus, '');
+        }
+      }
     });
   });
 }

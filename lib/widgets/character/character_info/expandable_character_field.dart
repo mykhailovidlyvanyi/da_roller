@@ -10,6 +10,7 @@ class ExpandableCharacterField extends StatefulWidget {
   final String hint;
   final TextInputType? keyboardType;
   final bool initiallyExpanded;
+  final ValueChanged<String>? onChanged;
 
   const ExpandableCharacterField({
     super.key,
@@ -18,6 +19,7 @@ class ExpandableCharacterField extends StatefulWidget {
     required this.hint,
     this.keyboardType,
     this.initiallyExpanded = true,
+    this.onChanged,
   });
 
   @override
@@ -76,6 +78,7 @@ class _ExpandableCharacterFieldState extends State<ExpandableCharacterField> {
             controller: widget.controller,
             hint: widget.hint,
             keyboardType: widget.keyboardType,
+            onChanged: widget.onChanged,
           ),
         ],
       ],

@@ -3,14 +3,30 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/models/character/character_combat.dart';
+
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 
 void main() {
   Widget createTestWidget({int dexterity = 0}) {
+    final combat = CharacterCombat();
+
     return MaterialApp(
       home: Scaffold(
-        body: SingleChildScrollView(child: CombatSection(dexterity: dexterity)),
+        body: StatefulBuilder(
+          builder: (context, setState) {
+            return SingleChildScrollView(
+              child: CombatSection(
+                combat: combat,
+                dexterity: dexterity,
+                onChanged: (_) {
+                  setState(() {});
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -2,12 +2,21 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/character/character_info.dart';
+
 import 'character_avatar.dart';
 import 'character_field.dart';
 import 'expandable_character_field.dart';
 
 class CharacterInfoSection extends StatefulWidget {
-  const CharacterInfoSection({super.key});
+  final CharacterInfo info;
+  final ValueChanged<CharacterInfo> onChanged;
+
+  const CharacterInfoSection({
+    super.key,
+    required this.info,
+    required this.onChanged,
+  });
 
   @override
   State<CharacterInfoSection> createState() => _CharacterInfoSectionState();
@@ -23,7 +32,48 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
   final _heightController = TextEditingController();
   final _appearanceController = TextEditingController();
   final _experienceController = TextEditingController();
-  final _levelController = TextEditingController(text: '1');
+  final _levelController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _syncControllers(widget.info);
+  }
+
+  @override
+  void didUpdateWidget(covariant CharacterInfoSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.info != widget.info) {
+      _syncControllers(widget.info);
+    }
+  }
+
+  void _syncControllers(CharacterInfo info) {
+    _setControllerText(_nameController, info.name);
+    _setControllerText(_backgroundController, info.background);
+    _setControllerText(_classController, info.characterClass);
+    _setControllerText(_ageController, info.age);
+    _setControllerText(_genderController, info.gender);
+    _setControllerText(_weightController, info.weight);
+    _setControllerText(_heightController, info.height);
+    _setControllerText(_appearanceController, info.appearance);
+    _setControllerText(_experienceController, info.experience);
+    _setControllerText(_levelController, info.level);
+  }
+
+  void _setControllerText(TextEditingController controller, String value) {
+    if (controller.text == value) return;
+
+    controller.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+  }
+
+  void _updateInfo(CharacterInfo updatedInfo) {
+    widget.onChanged(updatedInfo);
+  }
 
   @override
   void dispose() {
@@ -43,11 +93,11 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
 
   @override
   Widget build(BuildContext context) {
+    final info = widget.info;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Name, Background and Avatar
-
         Row(
           children: [
             Expanded(
@@ -58,29 +108,32 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                     controller: _nameController,
                     hint: 'Enter character name',
                     horizontal: true,
+                    onChanged: (value) =>
+                        _updateInfo(info.copyWith(name: value)),
                   ),
-
                   const SizedBox(height: 12),
-
                   CharacterField(
                     label: 'BACKGROUND',
                     controller: _backgroundController,
                     hint: 'Character background',
                     horizontal: true,
+                    onChanged: (value) =>
+                        _updateInfo(info.copyWith(background: value)),
                   ),
                 ],
               ),
             ),
-
             const SizedBox(width: 12),
-
-            const CharacterAvatar(),
+            CharacterAvatar(
+              avatarBytes: info.avatarBytes,
+              onChanged: (bytes) =>
+                  _updateInfo(info.copyWith(avatarBytes: bytes)),
+            ),
           ],
         ),
 
         const SizedBox(height: 12),
 
-        // Class, Experience and Level
         Row(
           children: [
             Expanded(
@@ -89,6 +142,8 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 controller: _classController,
                 hint: 'Class',
                 horizontal: true,
+                onChanged: (value) =>
+                    _updateInfo(info.copyWith(characterClass: value)),
               ),
             ),
             const SizedBox(width: 8),
@@ -99,6 +154,8 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 hint: 'XP',
                 keyboardType: TextInputType.number,
                 horizontal: true,
+                onChanged: (value) =>
+                    _updateInfo(info.copyWith(experience: value)),
               ),
             ),
             const SizedBox(width: 8),
@@ -109,6 +166,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 hint: '1',
                 keyboardType: TextInputType.number,
                 horizontal: true,
+                onChanged: (value) => _updateInfo(info.copyWith(level: value)),
               ),
             ),
           ],
@@ -116,7 +174,6 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
 
         const SizedBox(height: 12),
 
-        // Age, Gender, Weight and Height
         Row(
           children: [
             Expanded(
@@ -126,6 +183,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 hint: 'Age',
                 keyboardType: TextInputType.number,
                 horizontal: true,
+                onChanged: (value) => _updateInfo(info.copyWith(age: value)),
               ),
             ),
             const SizedBox(width: 8),
@@ -135,6 +193,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 controller: _genderController,
                 hint: 'Gender',
                 horizontal: true,
+                onChanged: (value) => _updateInfo(info.copyWith(gender: value)),
               ),
             ),
             const SizedBox(width: 8),
@@ -145,6 +204,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 hint: 'Weight',
                 keyboardType: TextInputType.number,
                 horizontal: true,
+                onChanged: (value) => _updateInfo(info.copyWith(weight: value)),
               ),
             ),
             const SizedBox(width: 8),
@@ -155,6 +215,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 hint: 'Height',
                 keyboardType: TextInputType.number,
                 horizontal: true,
+                onChanged: (value) => _updateInfo(info.copyWith(height: value)),
               ),
             ),
           ],
@@ -162,11 +223,11 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
 
         const SizedBox(height: 16),
 
-        // Appearance
         ExpandableCharacterField(
           label: 'APPEARANCE',
           controller: _appearanceController,
           hint: 'Describe character appearance',
+          onChanged: (value) => _updateInfo(info.copyWith(appearance: value)),
         ),
       ],
     );

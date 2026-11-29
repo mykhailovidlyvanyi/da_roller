@@ -1,6 +1,13 @@
 //lib/models/dice/dice_roll.dart
 
-enum DiceRollType { attribute, attack, damage, panel, single }
+enum DiceRollType {
+  attribute,
+  attack,
+  damage,
+  simple3d6roll,
+  simple1d6roll,
+  attributeGeneration,
+}
 
 class DiceRoll {
   final DiceRollType type;
@@ -17,7 +24,7 @@ class DiceRoll {
     this.targetDieIndex,
   }) : assert(diceCount > 0),
        assert(
-         type != DiceRollType.single ||
+         type != DiceRollType.simple1d6roll ||
              (diceCount == 1 &&
                  targetDieIndex != null &&
                  targetDieIndex >= 0 &&

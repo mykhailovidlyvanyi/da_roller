@@ -10,7 +10,11 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: CharacterAvatar())),
+        MaterialApp(
+          home: Scaffold(
+            body: CharacterAvatar(avatarBytes: null, onChanged: (_) {}),
+          ),
+        ),
       );
 
       expect(find.text('ADD PHOTO'), findsOneWidget);
@@ -19,7 +23,11 @@ void main() {
 
     testWidgets('uses circular shape', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: CharacterAvatar())),
+        MaterialApp(
+          home: Scaffold(
+            body: CharacterAvatar(avatarBytes: null, onChanged: (_) {}),
+          ),
+        ),
       );
 
       final circularContainer = find.byWidgetPredicate((widget) {

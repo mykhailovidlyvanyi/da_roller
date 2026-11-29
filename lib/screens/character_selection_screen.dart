@@ -1,0 +1,176 @@
+//lib/screens/character_selection_screen.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import '../models/character/character.dart';
+import '../models/character/character_info.dart';
+
+import 'package:da_roller/screens/character_creation_screen.dart';
+
+import 'dice_screen.dart';
+
+class CharacterSelectionScreen extends StatefulWidget {
+  const CharacterSelectionScreen({super.key});
+
+  @override
+  State<CharacterSelectionScreen> createState() =>
+      _CharacterSelectionScreenState();
+}
+
+class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
+  late final List<Character> _characters;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _characters = [Character(info: const CharacterInfo(name: 'Character 1'))];
+  }
+
+  Future<void> _createCharacter() async {
+    final character = await Navigator.of(context).push<Character>(
+      MaterialPageRoute(builder: (_) => const CharacterCreationScreen()),
+    );
+
+    if (!mounted || character == null) return;
+
+    setState(() {
+      _characters.add(character);
+    });
+
+    _openCharacter(character);
+  }
+
+  Future<void> _openCharacter(Character character) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DiceScreen(
+          character: character,
+          onCharacterChanged: _updateCharacter,
+        ),
+      ),
+    );
+  }
+
+  void _updateCharacter(Character updatedCharacter) {
+    final index = _characters.indexWhere(
+      (character) => character.id == updatedCharacter.id,
+    );
+
+    if (index == -1) return;
+
+    setState(() {
+      _characters[index] = updatedCharacter;
+    });
+  }
+
+  void _openDiceRoller() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const DiceScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF181818),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 24),
+
+                  const Text(
+                    'MY CHARACTERS',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  Expanded(
+                    child: _characters.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'No characters yet',
+                              style: TextStyle(color: Colors.white54),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: _characters.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final character = _characters[index];
+
+                              return Card(
+                                color: const Color(0xFF252525),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.all(16),
+                                  leading: CircleAvatar(
+                                    radius: 26,
+                                    backgroundImage:
+                                        character.info.avatarBytes != null
+                                        ? MemoryImage(
+                                            character.info.avatarBytes!,
+                                          )
+                                        : null,
+                                    child: character.info.avatarBytes == null
+                                        ? const Icon(Icons.person)
+                                        : null,
+                                  ),
+                                  title: Text(
+                                    character.info.name.isEmpty
+                                        ? 'Unnamed character'
+                                        : character.info.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  subtitle: const Text('Open character sheet'),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => _openCharacter(character),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+
+                  FilledButton.icon(
+                    onPressed: _createCharacter,
+                    icon: const Icon(Icons.person_add),
+                    label: const Text('CREATE NEW CHARACTER'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  OutlinedButton.icon(
+                    onPressed: _openDiceRoller,
+                    icon: const Icon(Icons.casino),
+                    label: const Text('OPEN DICE ROLLER'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

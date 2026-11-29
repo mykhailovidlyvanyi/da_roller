@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/dice/dice_set_skin.dart';
+import '../../../models/dice/dice_roll_result.dart';
 import 'dice_group.dart';
 import '../results/dice_results.dart';
 import 'dice_panel_actions.dart';
@@ -20,9 +21,9 @@ class DicePanel extends StatelessWidget {
   final int? modifier;
   final String modifierLabel;
   final VoidCallback onRollAll;
+  final DiceRollResult? rollResult;
   final bool isAttackRoll;
   final ValueChanged<int> onSingleRollRequested;
-
   final int? selectedSingleDieIndex;
 
   const DicePanel({
@@ -38,6 +39,7 @@ class DicePanel extends StatelessWidget {
     required this.modifier,
     required this.modifierLabel,
     required this.onRollAll,
+    required this.rollResult,
     required this.isAttackRoll,
     required this.onSingleRollRequested,
     required this.selectedSingleDieIndex,
@@ -75,7 +77,8 @@ class DicePanel extends StatelessWidget {
         final stunts = SizedBox(
           width: 72,
           child: DiceStunts(
-            results: results,
+            hasStunts: rollResult?.hasStunts ?? false,
+            stuntCount: rollResult?.stuntCount,
             isAttackRoll: isAttackRoll,
             isRolling: isRolling,
           ),

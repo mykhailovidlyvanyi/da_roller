@@ -1,0 +1,85 @@
+//lib/models/character/character.dart
+
+import 'package:uuid/uuid.dart';
+
+import 'character_info.dart';
+import 'character_attribute.dart';
+import 'character_combat.dart';
+import 'character_inventory.dart';
+import 'character_equipment.dart';
+import 'character_money.dart';
+
+const _uuid = Uuid();
+
+enum CharacterStatus { draft, completed }
+
+class Character {
+  final String id;
+  final CharacterStatus status;
+  final String? creationStepId;
+
+  final CharacterInfo info;
+  final List<CharacterAttribute> attributes;
+  final CharacterCombat combat;
+  final CharacterInventory inventory;
+  final CharacterEquipment equipment;
+  final CharacterMoney money;
+
+  Character({
+    String? id,
+    this.status = CharacterStatus.draft,
+    this.creationStepId,
+    CharacterInfo? info,
+    List<CharacterAttribute>? attributes,
+    CharacterCombat? combat,
+    CharacterInventory? inventory,
+    CharacterEquipment? equipment,
+    CharacterMoney? money,
+  }) : id = id ?? _uuid.v4(),
+       info = info ?? const CharacterInfo(),
+       attributes = attributes ?? _defaultAttributes(),
+       combat = combat ?? CharacterCombat(),
+       inventory = inventory ?? CharacterInventory(),
+       equipment = equipment ?? const CharacterEquipment(),
+       money = money ?? CharacterMoney();
+
+  static List<CharacterAttribute> _defaultAttributes() {
+    return [
+      'COMMUNICATION',
+      'CONSTITUTION',
+      'CUNNING',
+      'DEXTERITY',
+      'MAGIC',
+      'PERCEPTION',
+      'STRENGTH',
+      'WILLPOWER',
+    ].map((name) => CharacterAttribute(name: name)).toList();
+  }
+
+  Character copyWith({
+    String? id,
+    CharacterStatus? status,
+    String? creationStepId,
+    bool clearCreationStepId = false,
+    CharacterInfo? info,
+    List<CharacterAttribute>? attributes,
+    CharacterCombat? combat,
+    CharacterInventory? inventory,
+    CharacterEquipment? equipment,
+    CharacterMoney? money,
+  }) {
+    return Character(
+      id: id ?? this.id,
+      status: status ?? this.status,
+      creationStepId: clearCreationStepId
+          ? null
+          : creationStepId ?? this.creationStepId,
+      info: info ?? this.info,
+      attributes: attributes ?? this.attributes,
+      combat: combat ?? this.combat,
+      inventory: inventory ?? this.inventory,
+      equipment: equipment ?? this.equipment,
+      money: money ?? this.money,
+    );
+  }
+}
