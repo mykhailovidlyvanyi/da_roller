@@ -26,8 +26,7 @@ class CharacterController extends StatefulWidget {
 class _CharacterControllerState extends State<CharacterController> {
   CharacterInventory _inventory = CharacterInventory();
   CharacterEquipment _equipment = const CharacterEquipment();
-  CharacterMoney _money = const CharacterMoney();
-
+  CharacterMoney _money = CharacterMoney();
   void _updateMoney(CharacterMoney money) {
     setState(() {
       _money = money;

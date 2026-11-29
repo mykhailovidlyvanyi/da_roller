@@ -1,7 +1,7 @@
 //lib/widgets/character/money/money_section.dart
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../../../models/character/character_money.dart';
 
@@ -9,7 +9,11 @@ class MoneySection extends StatefulWidget {
   final CharacterMoney money;
   final ValueChanged<CharacterMoney> onChanged;
 
-  const MoneySection({super.key, required this.money, required this.onChanged});
+  const MoneySection({
+    super.key,
+    required this.money,
+    required this.onChanged,
+  });
 
   @override
   State<MoneySection> createState() => _MoneySectionState();
@@ -19,6 +23,8 @@ class _MoneySectionState extends State<MoneySection> {
   late final TextEditingController _goldController;
   late final TextEditingController _silverController;
   late final TextEditingController _copperController;
+
+  bool _showInsufficientFunds = false;
 
   @override
   void initState() {
@@ -40,10 +46,14 @@ class _MoneySectionState extends State<MoneySection> {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.money.totalCopperCoins != widget.money.totalCopperCoins) {
-      _updateController(_goldController, widget.money.goldCoins);
-      _updateController(_silverController, widget.money.silverCoins);
-      _updateController(_copperController, widget.money.copperCoins);
+      _updateControllers(widget.money);
     }
+  }
+
+  void _updateControllers(CharacterMoney money) {
+    _updateController(_goldController, money.goldCoins);
+    _updateController(_silverController, money.silverCoins);
+    _updateController(_copperController, money.copperCoins);
   }
 
   void _updateController(TextEditingController controller, int value) {
@@ -73,11 +83,7 @@ class _MoneySectionState extends State<MoneySection> {
       return currentTotal;
     }
 
-    if (input.startsWith('+')) {
-      return currentTotal + value * copperMultiplier;
-    }
-
-    if (input.startsWith('-')) {
+    if (input.startsWith('+') || input.startsWith('-')) {
       return currentTotal + value * copperMultiplier;
     }
 
@@ -110,9 +116,29 @@ class _MoneySectionState extends State<MoneySection> {
       currentTotal: updatedTotal,
     );
 
-    widget.onChanged(
-      CharacterMoney(totalCopperCoins: finalTotal < 0 ? 0 : finalTotal),
+    if (finalTotal < 0) {
+      setState(() {
+        _showInsufficientFunds = true;
+      });
+
+      _updateControllers(widget.money);
+      return;
+    }
+
+    final updatedMoney = CharacterMoney(
+      totalCopperCoins: finalTotal,
     );
+
+    if (finalTotal != currentTotal) {
+      setState(() {
+        _showInsufficientFunds = false;
+      });
+    }
+
+    // Normalize all fields, removing arithmetic signs.
+    _updateControllers(updatedMoney);
+
+    widget.onChanged(updatedMoney);
   }
 
   Widget _buildCoinField({
@@ -132,17 +158,27 @@ class _MoneySectionState extends State<MoneySection> {
           children: [
             Text(
               label,
-              style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 12),
+              style: const TextStyle(
+                color: Color(0xFFAAAAAA),
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: controller,
-              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                signed: true,
+              ),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^[+-]?\d*$')),
+                FilteringTextInputFormatter.allow(
+                  RegExp(r'^[+-]?\d*$'),
+                ),
               ],
               onSubmitted: (_) => _commitChanges(),
-              style: const TextStyle(color: Colors.white, fontSize: 16),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+              ),
               decoration: InputDecoration(
                 suffixText: abbreviation,
                 filled: true,
@@ -153,15 +189,21 @@ class _MoneySectionState extends State<MoneySection> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFF383838)),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF383838),
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFF383838)),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF383838),
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFF888888)),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF888888),
+                  ),
                 ),
               ),
             ),
@@ -185,28 +227,62 @@ class _MoneySectionState extends State<MoneySection> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFF242424),
-        border: Border.all(color: const Color(0xFF383838)),
+        border: Border.all(
+          color: const Color(0xFF383838),
+        ),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCoinField(
-            label: 'Gold Coins',
-            abbreviation: 'GC',
-            controller: _goldController,
+          Row(
+            children: [
+              _buildCoinField(
+                label: 'Gold Coins',
+                abbreviation: 'GC',
+                controller: _goldController,
+              ),
+              const SizedBox(width: 12),
+              _buildCoinField(
+                label: 'Silver Coins',
+                abbreviation: 'SC',
+                controller: _silverController,
+              ),
+              const SizedBox(width: 12),
+              _buildCoinField(
+                label: 'Copper Coins',
+                abbreviation: 'CC',
+                controller: _copperController,
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          _buildCoinField(
-            label: 'Silver Coins',
-            abbreviation: 'SC',
-            controller: _silverController,
-          ),
-          const SizedBox(width: 12),
-          _buildCoinField(
-            label: 'Copper Coins',
-            abbreviation: 'CC',
-            controller: _copperController,
-          ),
+          if (_showInsufficientFunds) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Insufficient funds.',
+                    style: TextStyle(
+                      color: Color(0xFFFF6B6B),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 16),
+                  color: const Color(0xFFFF6B6B),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () {
+                    setState(() {
+                      _showInsufficientFunds = false;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
