@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
 void main() {
@@ -22,6 +23,7 @@ void main() {
     String? equippedAmmunitionId,
   }) async {
     final weapons = <RangedWeapon>[];
+    String? equippedWeaponId;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -49,11 +51,19 @@ void main() {
                 onRemoveWeapon: (weaponId) {
                   setState(() {
                     weapons.removeWhere((weapon) => weapon.id == weaponId);
+
+                    if (equippedWeaponId == weaponId) {
+                      equippedWeaponId = null;
+                    }
                   });
                 },
                 onRoll: onRoll ?? (_) {},
-                equippedWeaponId: null,
-                onEquipWeapon: (_) {},
+                equippedWeaponId: equippedWeaponId,
+                onEquipWeapon: (weaponId) {
+                  setState(() {
+                    equippedWeaponId = weaponId;
+                  });
+                },
                 equippedAmmunitionId: equippedAmmunitionId,
               );
             },
@@ -113,6 +123,25 @@ void main() {
     await enterField(tester, 'Long Range', longRange);
   }
 
+  Future<void> selectReloadAction(
+    WidgetTester tester,
+    ReloadAction reload,
+  ) async {
+    if (reload == ReloadAction.none) return;
+
+    await tester.tap(find.text('N/A'));
+    await tester.pumpAndSettle();
+
+    final reloadLabel = switch (reload) {
+      ReloadAction.majorAction => 'Major Action',
+      ReloadAction.minorAction => 'Minor Action',
+      ReloadAction.none => 'N/A',
+    };
+
+    await tester.tap(find.text(reloadLabel).last);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openAddWeaponDialog(WidgetTester tester) async {
     await tester.tap(find.text('Add Weapon'));
     await tester.pumpAndSettle();
@@ -120,12 +149,37 @@ void main() {
     expect(find.text('Add Ranged Weapon'), findsOneWidget);
   }
 
-  Future<void> addTestWeapon(WidgetTester tester) async {
+  Future<void> addTestWeapon(
+    WidgetTester tester, {
+    ReloadAction reload = ReloadAction.none,
+  }) async {
     await openAddWeaponDialog(tester);
     await fillRequiredWeaponFields(tester);
+    await selectReloadAction(tester, reload);
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> equipTestWeapon(WidgetTester tester) async {
+    await tester.tap(find.byType(Radio<String>).first);
+    await tester.pumpAndSettle();
+  }
+
+  IconButton getRollButton(WidgetTester tester, String tooltip) {
+    return tester
+        .widgetList<IconButton>(find.byType(IconButton))
+        .firstWhere((button) => button.tooltip == tooltip);
+  }
+
+  void expectRollButtonsDisabled(WidgetTester tester) {
+    expect(getRollButton(tester, 'Roll attack').onPressed, isNull);
+    expect(getRollButton(tester, 'Roll damage').onPressed, isNull);
+  }
+
+  void expectRollButtonsEnabled(WidgetTester tester) {
+    expect(getRollButton(tester, 'Roll attack').onPressed, isNotNull);
+    expect(getRollButton(tester, 'Roll damage').onPressed, isNotNull);
   }
 
   testWidgets('shows empty state and Add Weapon button', (tester) async {
@@ -237,7 +291,7 @@ void main() {
     expect(find.text('No ranged weapons added'), findsOneWidget);
   });
 
-  testWidgets('disables attack and damage rolls without equipped ammunition', (
+  testWidgets('disables attack and damage rolls for unequipped weapons', (
     tester,
   ) async {
     await setTestScreenSize(tester);
@@ -245,18 +299,31 @@ void main() {
 
     await addTestWeapon(tester);
 
-    final buttons = tester.widgetList<IconButton>(find.byType(IconButton));
+    expectRollButtonsDisabled(tester);
+  });
 
-    final attackButton = buttons.firstWhere(
-      (button) => button.tooltip == 'Roll attack',
-    );
+  testWidgets('disables attack and damage rolls without equipped ammunition', (
+    tester,
+  ) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester);
 
-    final damageButton = buttons.firstWhere(
-      (button) => button.tooltip == 'Roll damage',
-    );
+    await addTestWeapon(tester, reload: ReloadAction.majorAction);
+    await equipTestWeapon(tester);
 
-    expect(attackButton.onPressed, isNull);
-    expect(damageButton.onPressed, isNull);
+    expectRollButtonsDisabled(tester);
+  });
+
+  testWidgets('allows rolls for equipped weapons with no reload requirement', (
+    tester,
+  ) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester);
+
+    await addTestWeapon(tester, reload: ReloadAction.none);
+    await equipTestWeapon(tester);
+
+    expectRollButtonsEnabled(tester);
   });
 
   testWidgets('sends an attack roll with the weapon attack bonus', (
@@ -273,11 +340,12 @@ void main() {
     );
 
     await openAddWeaponDialog(tester);
-
     await fillRequiredWeaponFields(tester, attackBonus: '4');
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
+
+    await equipTestWeapon(tester);
 
     await tester.tap(find.byTooltip('Roll attack'));
     await tester.pumpAndSettle();
@@ -303,7 +371,6 @@ void main() {
     );
 
     await openAddWeaponDialog(tester);
-
     await fillRequiredWeaponFields(
       tester,
       damageDice: '4',
@@ -312,6 +379,8 @@ void main() {
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
+
+    await equipTestWeapon(tester);
 
     await tester.tap(find.byTooltip('Roll damage'));
     await tester.pumpAndSettle();

@@ -51,6 +51,8 @@ class MeleeWeaponsSection extends StatelessWidget {
   }
 
   Widget _weaponRow(BuildContext context, MeleeWeapon weapon) {
+    final canRoll = weapon.id == equippedWeaponId;
+
     return EditableItemRow(
       cells: [
         Expanded(
@@ -93,19 +95,21 @@ class MeleeWeaponsSection extends StatelessWidget {
                   height: 36,
                 ),
                 tooltip: 'Roll attack',
-                onPressed: () {
-                  onRoll(
-                    DiceRoll(
-                      type: DiceRollType.attack,
-                      diceCount: 3,
-                      modifier: weapon.attackBonus,
-                      modifierLabel: 'Attack Bonus',
-                    ),
-                  );
-                },
-                icon: const Icon(
+                onPressed: canRoll
+                    ? () {
+                        onRoll(
+                          DiceRoll(
+                            type: DiceRollType.attack,
+                            diceCount: 3,
+                            modifier: weapon.attackBonus,
+                            modifierLabel: 'Attack Bonus',
+                          ),
+                        );
+                      }
+                    : null,
+                icon: Icon(
                   Icons.sports_martial_arts,
-                  color: Colors.orangeAccent,
+                  color: canRoll ? Colors.orangeAccent : Colors.white24,
                   size: 19,
                 ),
               ),
@@ -117,19 +121,21 @@ class MeleeWeaponsSection extends StatelessWidget {
                   height: 36,
                 ),
                 tooltip: 'Roll damage',
-                onPressed: () {
-                  onRoll(
-                    DiceRoll(
-                      type: DiceRollType.damage,
-                      diceCount: weapon.damageDice,
-                      modifier: weapon.damageModifier,
-                      modifierLabel: 'Damage Modifier',
-                    ),
-                  );
-                },
-                icon: const Icon(
+                onPressed: canRoll
+                    ? () {
+                        onRoll(
+                          DiceRoll(
+                            type: DiceRollType.damage,
+                            diceCount: weapon.damageDice,
+                            modifier: weapon.damageModifier,
+                            modifierLabel: 'Damage Modifier',
+                          ),
+                        );
+                      }
+                    : null,
+                icon: Icon(
                   Icons.heart_broken,
-                  color: Colors.redAccent,
+                  color: canRoll ? Colors.redAccent : Colors.white24,
                   size: 18,
                 ),
               ),

@@ -66,7 +66,9 @@ class RangedWeaponsSection extends StatelessWidget {
 
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
     final canRoll =
-        weapon.reload == ReloadAction.none || equippedAmmunitionId != null;
+        weapon.id == equippedWeaponId &&
+        (weapon.reload == ReloadAction.none || equippedAmmunitionId != null);
+
     return EditableItemRow(
       cells: [
         Expanded(
