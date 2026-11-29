@@ -23,6 +23,7 @@ class _MoneySectionState extends State<MoneySection> {
   @override
   void initState() {
     super.initState();
+
     _goldController = TextEditingController(
       text: widget.money.goldCoins.toString(),
     );
@@ -56,17 +57,61 @@ class _MoneySectionState extends State<MoneySection> {
     }
   }
 
+  int _getUpdatedBalance({
+    required String input,
+    required int currentValue,
+    required int copperMultiplier,
+    required int currentTotal,
+  }) {
+    if (input.isEmpty || input == '+' || input == '-') {
+      return currentTotal;
+    }
+
+    final value = int.tryParse(input);
+
+    if (value == null) {
+      return currentTotal;
+    }
+
+    if (input.startsWith('+')) {
+      return currentTotal + value * copperMultiplier;
+    }
+
+    if (input.startsWith('-')) {
+      return currentTotal + value * copperMultiplier;
+    }
+
+    final otherCoins = currentTotal - currentValue * copperMultiplier;
+
+    return otherCoins + value * copperMultiplier;
+  }
+
   void _commitChanges() {
-    final gold = int.tryParse(_goldController.text) ?? 0;
-    final silver = int.tryParse(_silverController.text) ?? 0;
-    final copper = int.tryParse(_copperController.text) ?? 0;
+    final currentTotal = widget.money.totalCopperCoins;
+
+    final newTotal = _getUpdatedBalance(
+      input: _goldController.text,
+      currentValue: widget.money.goldCoins,
+      copperMultiplier: 10000,
+      currentTotal: currentTotal,
+    );
+
+    final updatedTotal = _getUpdatedBalance(
+      input: _silverController.text,
+      currentValue: widget.money.silverCoins,
+      copperMultiplier: 100,
+      currentTotal: newTotal,
+    );
+
+    final finalTotal = _getUpdatedBalance(
+      input: _copperController.text,
+      currentValue: widget.money.copperCoins,
+      copperMultiplier: 1,
+      currentTotal: updatedTotal,
+    );
 
     widget.onChanged(
-      CharacterMoney.fromDenominations(
-        goldCoins: gold,
-        silverCoins: silver,
-        copperCoins: copper,
-      ),
+      CharacterMoney(totalCopperCoins: finalTotal < 0 ? 0 : finalTotal),
     );
   }
 
@@ -92,8 +137,10 @@ class _MoneySectionState extends State<MoneySection> {
             const SizedBox(height: 8),
             TextField(
               controller: controller,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^[+-]?\d*$')),
+              ],
               onSubmitted: (_) => _commitChanges(),
               style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
