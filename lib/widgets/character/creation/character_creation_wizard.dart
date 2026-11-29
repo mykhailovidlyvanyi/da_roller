@@ -7,13 +7,13 @@ import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_set_skin.dart';
+import 'package:da_roller/screens/skin_selection_screen.dart';
 import 'package:da_roller/services/character_creation_navigation.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/attributes_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
-
-import '../../../screens/skin_selection_screen.dart';
 
 class CharacterCreationWizard extends StatefulWidget {
   final Character character;
@@ -61,6 +61,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       case 'attributes':
         return _character.attributes.length == 8 &&
             _character.attributes.every((attribute) => attribute.isRolled);
+
+      case 'race':
+        return _character.info.race.isNotEmpty;
 
       default:
         return false;
@@ -249,6 +252,16 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           character: _character,
           isRolling: _isBusy,
           onRollAttribute: _rollAttribute,
+        );
+
+      case 'race':
+        return RaceStep(
+          selectedRace: _character.info.race,
+          onSelectRace: (race) {
+            _updateCharacter(
+              _character.copyWith(info: _character.info.copyWith(race: race)),
+            );
+          },
         );
 
       default:

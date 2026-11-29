@@ -1,0 +1,89 @@
+//test/widgets/character/creation/steps/race_step_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
+
+void main() {
+  Widget createTestWidget({
+    String selectedRace = '',
+    ValueChanged<String>? onSelectRace,
+  }) {
+    return MaterialApp(
+      home: Scaffold(
+        body: RaceStep(
+          selectedRace: selectedRace,
+          onSelectRace: onSelectRace ?? (_) {},
+        ),
+      ),
+    );
+  }
+
+  group('RaceStep', () {
+    testWidgets('displays all available races', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+
+      expect(find.text('Dwarf'), findsOneWidget);
+      expect(find.text('Human'), findsOneWidget);
+      expect(find.text('Qunari'), findsOneWidget);
+      expect(find.text('Elf'), findsOneWidget);
+    });
+
+    testWidgets('does not select any race by default', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+
+      expect(find.byIcon(Icons.check), findsNothing);
+    });
+
+    testWidgets('displays selected race', (tester) async {
+      await tester.pumpWidget(createTestWidget(selectedRace: 'Human'));
+
+      expect(find.byIcon(Icons.check), findsOneWidget);
+    });
+
+    testWidgets('calls onSelectRace when a race is tapped', (tester) async {
+      String? selectedRace;
+
+      await tester.pumpWidget(
+        createTestWidget(onSelectRace: (race) => selectedRace = race),
+      );
+
+      await tester.tap(find.text('Qunari'));
+
+      expect(selectedRace, 'Qunari');
+    });
+
+    testWidgets('updates selected race after tapping another race', (
+      tester,
+    ) async {
+      String selectedRace = 'Human';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              return Scaffold(
+                body: RaceStep(
+                  selectedRace: selectedRace,
+                  onSelectRace: (race) {
+                    setState(() => selectedRace = race);
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.check), findsOneWidget);
+
+      await tester.tap(find.text('Elf'));
+      await tester.pump();
+
+      expect(selectedRace, 'Elf');
+      expect(find.byIcon(Icons.check), findsOneWidget);
+    });
+  });
+}
