@@ -20,6 +20,8 @@ class RangedWeaponsSection extends StatelessWidget {
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
   final String? equippedAmmunitionId;
+  final ValueChanged<DiceRoll> onRangedAttack;
+  final bool hasAvailableAmmunition;
 
   const RangedWeaponsSection({
     super.key,
@@ -31,6 +33,8 @@ class RangedWeaponsSection extends StatelessWidget {
     required this.equippedWeaponId,
     required this.onEquipWeapon,
     required this.equippedAmmunitionId,
+    required this.onRangedAttack,
+    required this.hasAvailableAmmunition,
   });
 
   static const double _weaponRowHeight = 80;
@@ -67,7 +71,7 @@ class RangedWeaponsSection extends StatelessWidget {
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
     final canRoll =
         weapon.id == equippedWeaponId &&
-        (weapon.reload == ReloadAction.none || equippedAmmunitionId != null);
+        (weapon.reload == ReloadAction.none || hasAvailableAmmunition);
 
     return EditableItemRow(
       cells: [
@@ -123,7 +127,7 @@ class RangedWeaponsSection extends StatelessWidget {
                 tooltip: 'Roll attack',
                 onPressed: canRoll
                     ? () {
-                        onRoll(
+                        onRangedAttack(
                           DiceRoll(
                             type: DiceRollType.attack,
                             diceCount: 3,

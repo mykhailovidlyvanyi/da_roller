@@ -22,6 +22,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   final ValueChanged<String?> onEquipWeapon;
   final String? equippedAmmunitionId;
   final ValueChanged<String?> onEquipAmmunition;
+  final ValueChanged<DiceRoll> onRangedAttack;
 
   const RangedWeaponsAndAmmunitionSection({
     super.key,
@@ -36,6 +37,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     required this.onEquipWeapon,
     required this.equippedAmmunitionId,
     required this.onEquipAmmunition,
+    required this.onRangedAttack,
   });
 
   @override
@@ -52,9 +54,13 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           onUpdateWeapon: onUpdateWeapon,
           onRemoveWeapon: onRemoveWeapon,
           onRoll: onRoll,
+          onRangedAttack: onRangedAttack,
           equippedWeaponId: equippedWeaponId,
           onEquipWeapon: onEquipWeapon,
           equippedAmmunitionId: equippedAmmunitionId,
+          hasAvailableAmmunition: storage.stacks.any(
+            (stack) => stack.id == equippedAmmunitionId && stack.quantity > 0,
+          ),
         );
 
         final ammunition = AmmunitionStorageSection(

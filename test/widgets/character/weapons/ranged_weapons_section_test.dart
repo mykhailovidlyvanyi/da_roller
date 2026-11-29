@@ -21,6 +21,7 @@ void main() {
     WidgetTester tester, {
     ValueChanged<DiceRoll>? onRoll,
     String? equippedAmmunitionId,
+    bool hasAvailableAmmunition = false,
   }) async {
     final weapons = <RangedWeapon>[];
     String? equippedWeaponId;
@@ -58,6 +59,7 @@ void main() {
                   });
                 },
                 onRoll: onRoll ?? (_) {},
+                onRangedAttack: onRoll ?? (_) {},
                 equippedWeaponId: equippedWeaponId,
                 onEquipWeapon: (weaponId) {
                   setState(() {
@@ -65,6 +67,7 @@ void main() {
                   });
                 },
                 equippedAmmunitionId: equippedAmmunitionId,
+                hasAvailableAmmunition: hasAvailableAmmunition,
               );
             },
           ),

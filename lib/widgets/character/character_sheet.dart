@@ -49,6 +49,8 @@ class CharacterSheet extends StatefulWidget {
   final CharacterMoney money;
   final ValueChanged<CharacterMoney> onMoneyChanged;
 
+  final ValueChanged<DiceRoll> onRangedAttack;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -69,6 +71,7 @@ class CharacterSheet extends StatefulWidget {
     required this.onEquipAmmunition,
     required this.money,
     required this.onMoneyChanged,
+    required this.onRangedAttack,
   });
 
   @override
@@ -120,6 +123,7 @@ class _CharacterSheetState extends State<CharacterSheet> {
                 const SizedBox(height: 16),
                 RangedWeaponsAndAmmunitionSection(
                   onRoll: widget.onRoll,
+                  onRangedAttack: widget.onRangedAttack,
                   weapons: widget.inventory.rangedWeapons,
                   onAddWeapon: widget.onAddRangedWeapon,
                   onUpdateWeapon: widget.onUpdateRangedWeapon,

@@ -9,6 +9,8 @@ import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
@@ -53,6 +55,57 @@ class _CharacterControllerState extends State<CharacterController> {
         );
       }
     });
+  }
+
+  void _rollRangedAttack(DiceRoll roll) {
+    final weaponId = _equipment.equippedRangedWeaponId;
+
+    RangedWeapon? equippedWeapon;
+
+    for (final weapon in _inventory.rangedWeapons) {
+      if (weapon.id == weaponId) {
+        equippedWeapon = weapon;
+        break;
+      }
+    }
+
+    if (equippedWeapon == null) return;
+
+    if (equippedWeapon.reload == ReloadAction.none) {
+      widget.onRoll(roll);
+      return;
+    }
+
+    final ammunitionId = _equipment.equippedAmmunitionId;
+
+    if (ammunitionId == null) return;
+
+    final stacks = [..._inventory.ammunitionStorage.stacks];
+
+    final stackIndex = stacks.indexWhere((stack) => stack.id == ammunitionId);
+
+    if (stackIndex == -1 || stacks[stackIndex].quantity <= 0) {
+      return;
+    }
+
+    final stack = stacks[stackIndex];
+
+    stacks[stackIndex] = AmmunitionStack(
+      id: stack.id,
+      ammunition: stack.ammunition,
+      quantity: stack.quantity - 1,
+    );
+
+    setState(() {
+      _inventory = CharacterInventory(
+        meleeWeapons: _inventory.meleeWeapons,
+        rangedWeapons: _inventory.rangedWeapons,
+        ammunitionStorage: AmmunitionStorage(stacks: stacks),
+        miscellaneousItems: _inventory.miscellaneousItems,
+      );
+    });
+
+    widget.onRoll(roll);
   }
 
   void _addRangedWeapon(RangedWeapon weapon) {
@@ -233,6 +286,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onEquipMeleeWeapon: _setEquippedMeleeWeapon,
       onEquipRangedWeapon: _setEquippedRangedWeapon,
       onEquipAmmunition: _setEquippedAmmunition,
+      onRangedAttack: _rollRangedAttack,
     );
   }
 }
