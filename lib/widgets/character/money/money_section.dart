@@ -9,11 +9,7 @@ class MoneySection extends StatefulWidget {
   final CharacterMoney money;
   final ValueChanged<CharacterMoney> onChanged;
 
-  const MoneySection({
-    super.key,
-    required this.money,
-    required this.onChanged,
-  });
+  const MoneySection({super.key, required this.money, required this.onChanged});
 
   @override
   State<MoneySection> createState() => _MoneySectionState();
@@ -125,9 +121,7 @@ class _MoneySectionState extends State<MoneySection> {
       return;
     }
 
-    final updatedMoney = CharacterMoney(
-      totalCopperCoins: finalTotal,
-    );
+    final updatedMoney = CharacterMoney(totalCopperCoins: finalTotal);
 
     if (finalTotal != currentTotal) {
       setState(() {
@@ -158,27 +152,17 @@ class _MoneySectionState extends State<MoneySection> {
           children: [
             Text(
               label,
-              style: const TextStyle(
-                color: Color(0xFFAAAAAA),
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 12),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: controller,
-              keyboardType: const TextInputType.numberWithOptions(
-                signed: true,
-              ),
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                  RegExp(r'^[+-]?\d*$'),
-                ),
+                FilteringTextInputFormatter.allow(RegExp(r'^[+-]?\d*$')),
               ],
               onSubmitted: (_) => _commitChanges(),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
                 suffixText: abbreviation,
                 filled: true,
@@ -189,21 +173,15 @@ class _MoneySectionState extends State<MoneySection> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF383838),
-                  ),
+                  borderSide: const BorderSide(color: Color(0xFF383838)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF383838),
-                  ),
+                  borderSide: const BorderSide(color: Color(0xFF383838)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF888888),
-                  ),
+                  borderSide: const BorderSide(color: Color(0xFF888888)),
                 ),
               ),
             ),
@@ -227,9 +205,7 @@ class _MoneySectionState extends State<MoneySection> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFF242424),
-        border: Border.all(
-          color: const Color(0xFF383838),
-        ),
+        border: Border.all(color: const Color(0xFF383838)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -263,10 +239,7 @@ class _MoneySectionState extends State<MoneySection> {
                 const Expanded(
                   child: Text(
                     'Insufficient funds.',
-                    style: TextStyle(
-                      color: Color(0xFFFF6B6B),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Color(0xFFFF6B6B), fontSize: 12),
                   ),
                 ),
                 IconButton(

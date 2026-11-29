@@ -19,6 +19,7 @@ void main() {
   Future<void> pumpSection(
     WidgetTester tester, {
     ValueChanged<DiceRoll>? onRoll,
+    String? equippedAmmunitionId,
   }) async {
     final weapons = <RangedWeapon>[];
 
@@ -53,6 +54,7 @@ void main() {
                 onRoll: onRoll ?? (_) {},
                 equippedWeaponId: null,
                 onEquipWeapon: (_) {},
+                equippedAmmunitionId: equippedAmmunitionId,
               );
             },
           ),
@@ -235,6 +237,28 @@ void main() {
     expect(find.text('No ranged weapons added'), findsOneWidget);
   });
 
+  testWidgets('disables attack and damage rolls without equipped ammunition', (
+    tester,
+  ) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester);
+
+    await addTestWeapon(tester);
+
+    final buttons = tester.widgetList<IconButton>(find.byType(IconButton));
+
+    final attackButton = buttons.firstWhere(
+      (button) => button.tooltip == 'Roll attack',
+    );
+
+    final damageButton = buttons.firstWhere(
+      (button) => button.tooltip == 'Roll damage',
+    );
+
+    expect(attackButton.onPressed, isNull);
+    expect(damageButton.onPressed, isNull);
+  });
+
   testWidgets('sends an attack roll with the weapon attack bonus', (
     tester,
   ) async {
@@ -242,7 +266,11 @@ void main() {
 
     DiceRoll? receivedRoll;
 
-    await pumpSection(tester, onRoll: (roll) => receivedRoll = roll);
+    await pumpSection(
+      tester,
+      onRoll: (roll) => receivedRoll = roll,
+      equippedAmmunitionId: 'test-ammunition-id',
+    );
 
     await openAddWeaponDialog(tester);
 
@@ -268,7 +296,11 @@ void main() {
 
     DiceRoll? receivedRoll;
 
-    await pumpSection(tester, onRoll: (roll) => receivedRoll = roll);
+    await pumpSection(
+      tester,
+      onRoll: (roll) => receivedRoll = roll,
+      equippedAmmunitionId: 'test-ammunition-id',
+    );
 
     await openAddWeaponDialog(tester);
 

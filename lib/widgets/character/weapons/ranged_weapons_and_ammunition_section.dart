@@ -54,6 +54,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           onRoll: onRoll,
           equippedWeaponId: equippedWeaponId,
           onEquipWeapon: onEquipWeapon,
+          equippedAmmunitionId: equippedAmmunitionId,
         );
 
         final ammunition = AmmunitionStorageSection(

@@ -19,6 +19,7 @@ class RangedWeaponsSection extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
+  final String? equippedAmmunitionId;
 
   const RangedWeaponsSection({
     super.key,
@@ -29,6 +30,7 @@ class RangedWeaponsSection extends StatelessWidget {
     required this.onRoll,
     required this.equippedWeaponId,
     required this.onEquipWeapon,
+    required this.equippedAmmunitionId,
   });
 
   static const double _weaponRowHeight = 80;
@@ -63,6 +65,8 @@ class RangedWeaponsSection extends StatelessWidget {
   }
 
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
+    final canRoll =
+        weapon.reload == ReloadAction.none || equippedAmmunitionId != null;
     return EditableItemRow(
       cells: [
         Expanded(
@@ -115,19 +119,21 @@ class RangedWeaponsSection extends StatelessWidget {
                   height: 36,
                 ),
                 tooltip: 'Roll attack',
-                onPressed: () {
-                  onRoll(
-                    DiceRoll(
-                      type: DiceRollType.attack,
-                      diceCount: 3,
-                      modifier: weapon.attackBonus,
-                      modifierLabel: 'Attack Bonus',
-                    ),
-                  );
-                },
-                icon: const Icon(
+                onPressed: canRoll
+                    ? () {
+                        onRoll(
+                          DiceRoll(
+                            type: DiceRollType.attack,
+                            diceCount: 3,
+                            modifier: weapon.attackBonus,
+                            modifierLabel: 'Attack Bonus',
+                          ),
+                        );
+                      }
+                    : null,
+                icon: Icon(
                   Icons.sports_martial_arts,
-                  color: Colors.orangeAccent,
+                  color: canRoll ? Colors.orangeAccent : Colors.white24,
                   size: 19,
                 ),
               ),
@@ -139,19 +145,21 @@ class RangedWeaponsSection extends StatelessWidget {
                   height: 36,
                 ),
                 tooltip: 'Roll damage',
-                onPressed: () {
-                  onRoll(
-                    DiceRoll(
-                      type: DiceRollType.damage,
-                      diceCount: weapon.damageDice,
-                      modifier: weapon.damageModifier,
-                      modifierLabel: 'Damage Modifier',
-                    ),
-                  );
-                },
-                icon: const Icon(
+                onPressed: canRoll
+                    ? () {
+                        onRoll(
+                          DiceRoll(
+                            type: DiceRollType.damage,
+                            diceCount: weapon.damageDice,
+                            modifier: weapon.damageModifier,
+                            modifierLabel: 'Damage Modifier',
+                          ),
+                        );
+                      }
+                    : null,
+                icon: Icon(
                   Icons.heart_broken,
-                  color: Colors.redAccent,
+                  color: canRoll ? Colors.redAccent : Colors.white24,
                   size: 18,
                 ),
               ),
