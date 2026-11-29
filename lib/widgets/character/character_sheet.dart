@@ -20,6 +20,9 @@ import 'package:da_roller/widgets/character/common/section_title.dart';
 import 'package:da_roller/widgets/character/common/placeholder_section.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
 
+import 'package:da_roller/models/character/character_money.dart';
+import 'package:da_roller/widgets/character/money/money_section.dart';
+
 class CharacterSheet extends StatefulWidget {
   final ValueChanged<DiceRoll> onRoll;
   final CharacterInventory inventory;
@@ -43,6 +46,9 @@ class CharacterSheet extends StatefulWidget {
   final ValueChanged<String?> onEquipRangedWeapon;
   final ValueChanged<String?> onEquipAmmunition;
 
+  final CharacterMoney money;
+  final ValueChanged<CharacterMoney> onMoneyChanged;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -61,6 +67,8 @@ class CharacterSheet extends StatefulWidget {
     required this.onEquipMeleeWeapon,
     required this.onEquipRangedWeapon,
     required this.onEquipAmmunition,
+    required this.money,
+    required this.onMoneyChanged,
   });
 
   @override
@@ -150,6 +158,12 @@ class _CharacterSheetState extends State<CharacterSheet> {
                   onRemoveMiscellaneousItem: widget.onRemoveMiscellaneousItem,
                 ),
                 const SizedBox(height: 24),
+                const SectionTitle(title: 'MONEY'),
+                const SizedBox(height: 12),
+                MoneySection(
+                  money: widget.money,
+                  onChanged: widget.onMoneyChanged,
+                ),
                 const SectionTitle(title: 'NOTES'),
                 const SizedBox(height: 12),
                 const PlaceholderSection(

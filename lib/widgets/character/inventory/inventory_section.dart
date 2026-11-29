@@ -90,9 +90,9 @@ class InventorySection extends StatelessWidget {
   }
 
   Future<void> _editMeleeWeapon(
-      BuildContext context,
-      MeleeWeapon weapon,
-      ) async {
+    BuildContext context,
+    MeleeWeapon weapon,
+  ) async {
     final updatedWeapon = await MeleeWeaponEditor.show(
       context,
       existingWeapon: weapon,
@@ -104,9 +104,9 @@ class InventorySection extends StatelessWidget {
   }
 
   Future<void> _editRangedWeapon(
-      BuildContext context,
-      RangedWeapon weapon,
-      ) async {
+    BuildContext context,
+    RangedWeapon weapon,
+  ) async {
     final updatedWeapon = await RangedWeaponEditor.show(
       context,
       existingWeapon: weapon,
@@ -118,9 +118,9 @@ class InventorySection extends StatelessWidget {
   }
 
   Future<void> _editAmmunition(
-      BuildContext context,
-      AmmunitionStack stack,
-      ) async {
+    BuildContext context,
+    AmmunitionStack stack,
+  ) async {
     final updatedStack = await AmmunitionEditor.show(
       context,
       existingStack: stack,
@@ -136,9 +136,9 @@ class InventorySection extends StatelessWidget {
   }
 
   Future<void> _editMiscellaneousItem(
-      BuildContext context,
-      MiscellaneousItem item,
-      ) async {
+    BuildContext context,
+    MiscellaneousItem item,
+  ) async {
     final updatedItem = await MiscellaneousItemEditor.show(
       context,
       existingItem: item,
@@ -190,10 +190,10 @@ class InventorySection extends StatelessWidget {
   }
 
   Widget _buildItemTypeOption(
-      BuildContext context,
-      String title,
-      String value,
-      ) {
+    BuildContext context,
+    String title,
+    String value,
+  ) {
     return ListTile(
       title: Text(title, style: const TextStyle(color: Colors.white)),
       trailing: const Icon(Icons.chevron_right, color: Colors.white54),
@@ -250,9 +250,9 @@ class InventorySection extends StatelessWidget {
       child: onTap == null
           ? content
           : InkWell(
-        onTap: onTap,
-        child: Center(child: content),
-      ),
+              onTap: onTap,
+              child: Center(child: content),
+            ),
     );
   }
 
@@ -375,28 +375,28 @@ class InventorySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final meleeWeapons = [
       ...inventory.meleeWeapons.where(
-            (weapon) => weapon.id == equipment.equippedMeleeWeaponId,
+        (weapon) => weapon.id == equipment.equippedMeleeWeaponId,
       ),
       ...inventory.meleeWeapons.where(
-            (weapon) => weapon.id != equipment.equippedMeleeWeaponId,
+        (weapon) => weapon.id != equipment.equippedMeleeWeaponId,
       ),
     ];
 
     final rangedWeapons = [
       ...inventory.rangedWeapons.where(
-            (weapon) => weapon.id == equipment.equippedRangedWeaponId,
+        (weapon) => weapon.id == equipment.equippedRangedWeaponId,
       ),
       ...inventory.rangedWeapons.where(
-            (weapon) => weapon.id != equipment.equippedRangedWeaponId,
+        (weapon) => weapon.id != equipment.equippedRangedWeaponId,
       ),
     ];
 
     final ammunitionStacks = [
       ...inventory.ammunitionStorage.stacks.where(
-            (stack) => stack.id == equipment.equippedAmmunitionId,
+        (stack) => stack.id == equipment.equippedAmmunitionId,
       ),
       ...inventory.ammunitionStorage.stacks.where(
-            (stack) => stack.id != equipment.equippedAmmunitionId,
+        (stack) => stack.id != equipment.equippedAmmunitionId,
       ),
     ];
 
@@ -404,9 +404,9 @@ class InventorySection extends StatelessWidget {
 
     final totalItems =
         meleeWeapons.length +
-            rangedWeapons.length +
-            ammunitionStacks.length +
-            miscellaneousItems.length;
+        rangedWeapons.length +
+        ammunitionStacks.length +
+        miscellaneousItems.length;
 
     return Container(
       decoration: BoxDecoration(
@@ -428,7 +428,7 @@ class InventorySection extends StatelessWidget {
             )
           else ...[
             ...meleeWeapons.map(
-                  (weapon) => _buildRow(
+              (weapon) => _buildRow(
                 name: weapon.name,
                 type: 'Melee Weapon',
                 quantity: 1,
@@ -446,7 +446,7 @@ class InventorySection extends StatelessWidget {
               ),
             ),
             ...rangedWeapons.map(
-                  (weapon) => _buildRow(
+              (weapon) => _buildRow(
                 name: weapon.name,
                 type: 'Ranged Weapon',
                 quantity: 1,
@@ -464,7 +464,7 @@ class InventorySection extends StatelessWidget {
               ),
             ),
             ...ammunitionStacks.map(
-                  (stack) => _buildRow(
+              (stack) => _buildRow(
                 name: stack.ammunition.name,
                 type: 'Ammunition',
                 quantity: stack.quantity,
@@ -482,7 +482,7 @@ class InventorySection extends StatelessWidget {
               ),
             ),
             ...miscellaneousItems.map(
-                  (item) => _buildMiscellaneousRow(context, item),
+              (item) => _buildMiscellaneousRow(context, item),
             ),
           ],
           _buildAddItemButton(context),

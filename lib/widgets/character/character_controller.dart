@@ -12,6 +12,8 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
+import 'package:da_roller/models/character/character_money.dart';
+
 class CharacterController extends StatefulWidget {
   final ValueChanged<DiceRoll> onRoll;
 
@@ -24,6 +26,13 @@ class CharacterController extends StatefulWidget {
 class _CharacterControllerState extends State<CharacterController> {
   CharacterInventory _inventory = CharacterInventory();
   CharacterEquipment _equipment = const CharacterEquipment();
+  CharacterMoney _money = const CharacterMoney();
+
+  void _updateMoney(CharacterMoney money) {
+    setState(() {
+      _money = money;
+    });
+  }
 
   void _updateAmmunitionStorage(AmmunitionStorage storage) {
     setState(() {
@@ -210,6 +219,8 @@ class _CharacterControllerState extends State<CharacterController> {
       onRoll: widget.onRoll,
       inventory: _inventory,
       equipment: _equipment,
+      money: _money,
+      onMoneyChanged: _updateMoney,
       onAddMeleeWeapon: _addMeleeWeapon,
       onUpdateMeleeWeapon: _updateMeleeWeapon,
       onRemoveMeleeWeapon: _removeMeleeWeapon,
