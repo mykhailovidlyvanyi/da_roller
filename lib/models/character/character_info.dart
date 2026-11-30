@@ -21,6 +21,8 @@ class CharacterInfo {
   final String race;
   final String goals;
   final String relationships;
+  final bool isGreyWarden;
+  final bool isTranquil;
 
   const CharacterInfo({
     this.name = '',
@@ -41,6 +43,8 @@ class CharacterInfo {
     this.race = '',
     this.goals = '',
     this.relationships = '',
+    this.isGreyWarden = false,
+    this.isTranquil = false,
   });
 
   CharacterInfo copyWith({
@@ -63,6 +67,8 @@ class CharacterInfo {
     String? race,
     String? goals,
     String? relationships,
+    bool? isGreyWarden,
+    bool? isTranquil,
   }) {
     return CharacterInfo(
       name: name ?? this.name,
@@ -85,6 +91,8 @@ class CharacterInfo {
       race: race ?? this.race,
       goals: goals ?? this.goals,
       relationships: relationships ?? this.relationships,
+      isGreyWarden: isGreyWarden ?? this.isGreyWarden,
+      isTranquil: isTranquil ?? this.isTranquil,
     );
   }
 }

@@ -3,11 +3,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
-import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_background.dart';
+import 'package:da_roller/models/character/character_creation_steps.dart';
+import 'package:da_roller/models/character/character_focus.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -137,6 +139,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     return background;
   }
 
+  CharacterFocus _findFocusById(String id) {
+    return focuses.firstWhere(
+      (focus) => focus.id == id,
+      orElse: () => throw StateError('Unknown Focus ID: $id'),
+    );
+  }
+
   // Removes the Background bonus without affecting other bonuses.
   List<CharacterAttribute> _removeBackgroundAttributeBonus() {
     return _character.attributes.map((attribute) {
@@ -197,6 +206,22 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         availableLanguages.every(selectedLanguages.contains);
   }
 
+  // Returns Focus IDs available during character creation.
+  List<String> _getAvailableFocusIds({
+    required List<String> focusIds,
+    required String race,
+  }) {
+    return focusIds.where((id) {
+      final focus = _findFocusById(id);
+
+      return focus.isAvailableFor(
+        race: race,
+        isGreyWarden: false,
+        isTranquil: false,
+      );
+    }).toList();
+  }
+
   // Updates race or gender and validates the selected background benefits.
   void _updateRaceOrGender({String? race, String? gender}) {
     final updatedRace = race ?? _character.info.race;
@@ -234,8 +259,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final availableAttributes = background
         .getBackgroundBonusAttributeChooseOneForRace(updatedRace);
 
-    final availableFocuses = background.getBackgroundBonusFocusChooseOneForRace(
-      updatedRace,
+    final availableFocuses = _getAvailableFocusIds(
+      focusIds: background.getBackgroundBonusFocusChooseOneForRace(updatedRace),
+      race: updatedRace,
     );
 
     final availableClasses = background.getBackgroundClassChooseOneForRace(

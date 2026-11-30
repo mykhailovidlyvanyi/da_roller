@@ -3,7 +3,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/focuses.dart';
+
 import 'package:da_roller/models/character/character_background.dart';
+import 'package:da_roller/models/character/character_focus.dart';
 
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
@@ -52,6 +55,26 @@ class BackgroundStep extends StatelessWidget {
     }
 
     return null;
+  }
+
+  CharacterFocus _getFocusById(String id) {
+    return focuses.firstWhere(
+      (focus) => focus.id == id,
+      orElse: () => throw StateError('Unknown Focus ID: $id'),
+    );
+  }
+
+  List<CharacterFocus> _getAvailableFocuses(List<String> focusIds) {
+    return focusIds
+        .map(_getFocusById)
+        .where(
+          (focus) => focus.isAvailableFor(
+            race: selectedRace,
+            isGreyWarden: false,
+            isTranquil: false,
+          ),
+        )
+        .toList();
   }
 
   @override
@@ -145,8 +168,8 @@ class BackgroundStep extends StatelessWidget {
     final attributeOptions = background
         .getBackgroundBonusAttributeChooseOneForRace(selectedRace);
 
-    final focusOptions = background.getBackgroundBonusFocusChooseOneForRace(
-      selectedRace,
+    final focusOptions = _getAvailableFocuses(
+      background.getBackgroundBonusFocusChooseOneForRace(selectedRace),
     );
 
     final languageOptions = background
@@ -197,11 +220,9 @@ class BackgroundStep extends StatelessWidget {
             onSelected: onSelectAttribute,
           ),
 
-          _buildChooseOneSection(
-            title: 'Focus',
+          _buildFocusSection(
             options: focusOptions,
             selectedValue: selectedFocus,
-            onSelected: onSelectFocus,
           ),
 
           _buildLanguageSection(
@@ -217,6 +238,48 @@ class BackgroundStep extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildFocusSection({
+    required List<CharacterFocus> options,
+    required String selectedValue,
+  }) {
+    if (options.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Focus', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 4),
+            child: Text(
+              'Optional. Choose one or none.',
+              style: TextStyle(fontStyle: FontStyle.italic),
+            ),
+          ),
+          ...options.map((focus) {
+            final isSelected = selectedValue == focus.id;
+
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Icon(
+                isSelected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+              ),
+              title: Text(focus.displayName),
+              selected: isSelected,
+              onTap: () => onSelectFocus(isSelected ? '' : focus.id),
+            );
+          }),
+        ],
+      ),
     );
   }
 

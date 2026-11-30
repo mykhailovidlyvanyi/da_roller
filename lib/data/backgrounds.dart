@@ -30,8 +30,8 @@ SURFACE DWARF - 2D6 BENEFIT
     // benefits.
     backgroundBonusAttributeChooseOne: ['Constitution +1'],
     backgroundBonusFocusChooseOne: [
-      'Constitution (Endurance)',
-      'Communication (Bargaining)',
+      'constitution_stamina',
+      'communication_bargaining',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -65,9 +65,9 @@ HIGH-CASTE DWARF - 2D6 BENEFIT
     // benefits.
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
-      'Dexterity (Crafts)',
-      'Strength (Intimidation)',
-      'Strength (Might)',
+      'dexterity_crafting',
+      'strength_intimidation',
+      'strength_might',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -121,8 +121,8 @@ Low-Caste Dwarf
     // benefits.
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Persuasion)',
-      'Constitution (In Force)',
+      'communication_persuasion',
+      'constitution_stamina',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -176,8 +176,8 @@ Dust Dwarf
     // benefits.
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Deception)',
-      'Dexterity (Prestidigitation)',
+      'communication_deception',
+      'dexterity_legerdemain',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
     backgroundClassChooseOne: ['Rogue'],
@@ -230,8 +230,8 @@ Wanderer Antivanus
     // benefits.
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Bargaining)',
-      'Dexterity (Navigation)',
+      'communication_bargaining',
+      'cunning_navigation',
     ],
     backgroundBonusLanguageChooseAll: ['Antivan', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -288,8 +288,8 @@ BENEFIT (HUMAN)
     // benefits.
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: [
-      'Cunning (Natural Lore)',
-      'Willpower (Discipline)',
+      'cunning_natural_lore',
+      'willpower_self_discipline',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Mage'],
@@ -334,8 +334,8 @@ Fereldenian Artisan
     // benefits.
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
-      'Dexterity (Crafts)',
-      'Cunning (Religious Lore)',
+      'dexterity_crafting',
+      'cunning_religious_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -381,8 +381,8 @@ Avvar
     // benefits.
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Animal Handling)',
-      'Strength (Climbing)',
+      'communication_animal_handling',
+      'strength_climbing',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -426,7 +426,7 @@ Nevarran Adventurer
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
-    backgroundBonusFocusChooseOne: ['Strength (Might)', 'Willpower (Courage)'],
+    backgroundBonusFocusChooseOne: ['strength_might', 'willpower_courage'],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
@@ -470,7 +470,7 @@ Beresaad Qunari
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: ['Cunning (Qun)', 'Strength (Intimidation)'],
+    backgroundBonusFocusChooseOne: ['cunning_qun', 'strength_intimidation'],
     backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
     backgroundBonusCasteChooseOne: [],
@@ -521,8 +521,8 @@ Bourgeois of the Free Plains
     // benefits.
     backgroundBonusAttributeChooseOne: ['Cunning +1'],
     backgroundBonusFocusChooseOne: [
-      'Cunning (Assessment)',
-      'Communication (Bargaining)',
+      'cunning_evaluation',
+      'communication_bargaining',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -560,7 +560,7 @@ Converted Seharon
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
-    backgroundBonusFocusChooseOne: ['Cunning (Qun)', 'Willpower (Discipline)'],
+    backgroundBonusFocusChooseOne: ['cunning_qun', 'willpower_self_discipline'],
     backgroundBonusLanguageChooseAll: [
       'Qunlat',
       'Language of Commerce',
@@ -605,10 +605,7 @@ Fugitive Slave Elf
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: [
-      'Perception (Hearing)',
-      'Strength (Muscle)',
-    ],
+    backgroundBonusFocusChooseOne: ['perception_hearing', 'strength_might'],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue', 'Wizard'],
   ),
@@ -661,10 +658,7 @@ Urban Elf
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: [
-      'Dexterity (Stealth)',
-      'Perception (Vision)',
-    ],
+    backgroundBonusFocusChooseOne: ['dexterity_stealth', 'perception_seeing'],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
@@ -717,7 +711,7 @@ Valeano Elf
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
-    backgroundBonusFocusChooseOne: ['Dexterity (Bows)', 'Willpower (Courage)'],
+    backgroundBonusFocusChooseOne: ['dexterity_bows', 'willpower_courage'],
     backgroundBonusLanguageChooseAll: ['Language of Commerce', 'Elvish'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
@@ -754,8 +748,8 @@ Orlesian Student
     // benefits.
     backgroundBonusAttributeChooseOne: ['Cunning +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Persuasion)',
-      'Cunning (Research)',
+      'communication_persuasion',
+      'cunning_research',
     ],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -805,8 +799,8 @@ Orlesian Exile
     // benefits.
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Persuasion)',
-      'Cunning (Cultural Knowledge)',
+      'communication_persuasion',
+      'cunning_cultural_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -846,8 +840,8 @@ Fereldenian Free Man
     // benefits.
     backgroundBonusAttributeChooseOne: ['Constitution +1'],
     backgroundBonusFocusChooseOne: [
-      'Constitution (Stamina)',
-      'Willpower (Courage)',
+      'constitution_stamina',
+      'willpower_courage',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -902,8 +896,8 @@ Circle Wizard
     // benefits.
     backgroundBonusAttributeChooseOne: ['Magic +1'],
     backgroundBonusFocusChooseOne: [
-      'Cunning (Arcane Knowledge)',
-      'Cunning (Historical Knowledge)',
+      'cunning_arcane_lore',
+      'cunning_historical_lore',
     ],
     backgroundBonusLanguageChooseAll: [
       'Language of Commerce',
@@ -947,8 +941,8 @@ Rivaini Merchant
     // benefits.
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Seduction)',
-      'Dexterity (Acrobatics)',
+      'communication_seduction',
+      'dexterity_acrobatics',
     ],
     backgroundBonusLanguageChooseAll: ['Rivaini', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -984,8 +978,8 @@ Noble Fereldenian 2D6 BENEFIT
     // benefits.
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
-      'Cunning (Military Lore)',
-      'Strength (Intimidation)',
+      'cunning_military_lore',
+      'strength_intimidation',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -1023,8 +1017,8 @@ Noble Orlesian
     // benefits.
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Etiquette)',
-      'Strength (Intimidation)',
+      'communication_etiquette',
+      'strength_intimidation',
     ],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -1061,10 +1055,7 @@ Orlesian Plebeian
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: [
-      'Dexterity (Fighting)',
-      'Willpower (Faith)',
-    ],
+    backgroundBonusFocusChooseOne: ['dexterity_brawling', 'willpower_faith'],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
@@ -1100,8 +1091,8 @@ Awakened Sea Raider
     // benefits.
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
-      'Dexterity (Acrobatics)',
-      'Perception (Vision)',
+      'dexterity_acrobatics',
+      'perception_seeing',
     ],
     backgroundBonusLanguageChooseAll: [
       'Language of Commerce',
@@ -1147,10 +1138,7 @@ Wild Chasind
 
     // benefits.
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: [
-      'Dexterity (Stealth)',
-      'Strength (Climbing)',
-    ],
+    backgroundBonusFocusChooseOne: ['dexterity_stealth', 'strength_climbing'],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
@@ -1191,8 +1179,8 @@ Survivor Ander
     // benefits.
     backgroundBonusAttributeChooseOne: ['Constitution +1'],
     backgroundBonusFocusChooseOne: [
-      'Constitution (Stamina)',
-      'Strength (Climbing)',
+      'constitution_stamina',
+      'strength_climbing',
     ],
     backgroundBonusLanguageChooseAll: ['Ander', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],
@@ -1234,8 +1222,8 @@ Tal-Vashoth
     // benefits.
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
-      'Constitution (Stamina)',
-      'Strength (Intimidation)',
+      'constitution_stamina',
+      'strength_intimidation',
     ],
     backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue', 'Wizard'],
@@ -1279,8 +1267,8 @@ Tevinter, Altus
     // benefits.
     backgroundBonusAttributeChooseOne: ['Magic +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Leadership)',
-      'Cunning (Arcane Knowledge)',
+      'communication_leadership',
+      'cunning_arcane_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
     backgroundClassChooseOne: ['Wizard'],
@@ -1316,8 +1304,8 @@ Tevinter, Laetan
     // benefits.
     backgroundBonusAttributeChooseOne: ['Cunning +1'],
     backgroundBonusFocusChooseOne: [
-      'Communication (Deception)',
-      'Cunning (Arcane Knowledge)',
+      'communication_deception',
+      'cunning_arcane_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
     backgroundClassChooseOne: ['Wizard'],
@@ -1354,8 +1342,8 @@ Tevinter, Soporati
     // benefits.
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
-      'Constitution (Vigor)',
-      'Dexterity (Fighting)',
+      'constitution_stamina',
+      'dexterity_brawling',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
     backgroundClassChooseOne: ['Warrior', 'Rogue'],

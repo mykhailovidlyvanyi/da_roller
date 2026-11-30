@@ -91,8 +91,8 @@ void main() {
       expect(background.backgroundBonusAttributeChooseOne, ['Constitution +1']);
 
       expect(background.backgroundBonusFocusChooseOne, [
-        'Constitution (Endurance)',
-        'Communication (Bargaining)',
+        'constitution_stamina',
+        'communication_bargaining',
       ]);
 
       expect(background.backgroundBonusLanguageChooseAll, [
@@ -110,9 +110,9 @@ void main() {
 
       expect(background.backgroundBonusAttributeChooseOne, ['Strength +1']);
       expect(background.backgroundBonusFocusChooseOne, [
-        'Dexterity (Crafts)',
-        'Strength (Intimidation)',
-        'Strength (Might)',
+        'dexterity_crafting',
+        'strength_intimidation',
+        'strength_might',
       ]);
       expect(background.backgroundBonusLanguageChooseAll, [
         'Dwarven',
