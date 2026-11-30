@@ -14,8 +14,6 @@ void main() {
       expect(combat.armor, 0);
       expect(combat.armorPenalty, 0);
 
-      expect(combat.speed, 10);
-
       expect(combat.maxHealth, 30);
       expect(combat.currentHealth, 30);
 
@@ -24,26 +22,6 @@ void main() {
 
       expect(combat.damageTaken, isNull);
       expect(combat.includeArmor, true);
-    });
-
-    test('calculates charge as half of speed', () {
-      final combat = CharacterCombat();
-
-      expect(combat.charge, 5);
-
-      combat.speed = 40;
-
-      expect(combat.charge, 20);
-    });
-
-    test('calculates run as double speed', () {
-      final combat = CharacterCombat();
-
-      expect(combat.run, 20);
-
-      combat.speed = 40;
-
-      expect(combat.run, 80);
     });
 
     test('allows setting mana and damage values', () {
@@ -116,6 +94,46 @@ void main() {
 
         expect(combat.maxHealth, 0);
         expect(combat.currentHealth, 0);
+      });
+    });
+
+    group('Defence calculation', () {
+      test('calculates Defence without active shield', () {
+        final combat = CharacterCombat(shieldBonus: 2);
+
+        expect(combat.calculateDefence(4), 14);
+      });
+
+      test('includes shield bonus when shield is active', () {
+        final combat = CharacterCombat(shieldBonus: 2, shieldActive: true);
+
+        expect(combat.calculateDefence(4), 16);
+      });
+    });
+
+    group('Speed calculation', () {
+      final combat = CharacterCombat();
+
+      test('calculates base speed for each race', () {
+        expect(combat.calculateBaseSpeed('Dwarf'), 8);
+        expect(combat.calculateBaseSpeed('Elf'), 12);
+        expect(combat.calculateBaseSpeed('Human'), 10);
+        expect(combat.calculateBaseSpeed('Qunari'), 10);
+      });
+
+      test('includes Dexterity in Speed', () {
+        expect(combat.calculateSpeed(race: 'Elf', dexterity: 3), 15);
+      });
+
+      test('subtracts armor penalty from Speed', () {
+        final combat = CharacterCombat(armorPenalty: 2);
+
+        expect(combat.calculateSpeed(race: 'Human', dexterity: 3), 11);
+      });
+
+      test('calculates Charge and Run from Speed', () {
+        expect(combat.calculateCharge(13), 6);
+        expect(combat.calculateRun(13), 26);
       });
     });
   });

@@ -9,7 +9,7 @@ import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 
 void main() {
-  Widget createTestWidget({int dexterity = 0}) {
+  Widget createTestWidget({int dexterity = 0, String race = 'Human'}) {
     final combat = CharacterCombat();
 
     return MaterialApp(
@@ -20,6 +20,7 @@ void main() {
               child: CombatSection(
                 combat: combat,
                 dexterity: dexterity,
+                race: race,
                 onChanged: (_) {
                   setState(() {});
                 },
@@ -135,31 +136,99 @@ void main() {
       expect(find.text('20'), findsOneWidget);
     });
 
-    testWidgets('updates Charge and Run when Speed changes', (tester) async {
+    testWidgets('updates Speed when Armor penalty changes', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
-      final target = find.byKey(const ValueKey('combat_speed'));
+      final penaltyCard = find.ancestor(
+        of: find.text('Armor penalty'),
+        matching: find.byType(CombatStatCard),
+      );
 
-      await tester.tap(target);
+      await tester.tap(penaltyCard);
       await tester.pumpAndSettle();
 
       final field = find.descendant(
-        of: target,
+        of: penaltyCard,
         matching: find.byType(TextField),
       );
 
-      expect(field, findsOneWidget);
-
-      await tester.enterText(field, '40');
-
+      await tester.enterText(field, '2');
       await tester.tap(find.byIcon(Icons.check));
       await tester.pumpAndSettle();
 
-      expect(find.text('40'), findsOneWidget);
-      expect(find.text('20'), findsOneWidget);
-      expect(find.text('80'), findsOneWidget);
-      expect(find.text('15'), findsNothing);
-      expect(find.text('60'), findsNothing);
+      final speedCard = find.ancestor(
+        of: find.text('Speed'),
+        matching: find.byType(CombatStatCard),
+      );
+
+      expect(
+        find.descendant(of: speedCard, matching: find.text('8')),
+        findsOneWidget,
+      );
+
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('16'), findsOneWidget);
+    });
+
+    testWidgets('Armor penalty does not reduce incoming damage', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget());
+
+      // Set Armor to 5.
+      final armorCard = find.ancestor(
+        of: find.text('Armor'),
+        matching: find.byType(CombatStatCard),
+      );
+
+      await tester.tap(armorCard);
+      await tester.pumpAndSettle();
+
+      var field = find.descendant(
+        of: armorCard,
+        matching: find.byType(TextField),
+      );
+
+      await tester.enterText(field, '5');
+      await tester.tap(find.byIcon(Icons.check));
+      await tester.pumpAndSettle();
+
+      // Set Armor penalty to 2.
+      final penaltyCard = find.ancestor(
+        of: find.text('Armor penalty'),
+        matching: find.byType(CombatStatCard),
+      );
+
+      await tester.tap(penaltyCard);
+      await tester.pumpAndSettle();
+
+      field = find.descendant(
+        of: penaltyCard,
+        matching: find.byType(TextField),
+      );
+
+      await tester.enterText(field, '2');
+      await tester.tap(find.byIcon(Icons.check));
+      await tester.pumpAndSettle();
+
+      // Apply 8 damage. Only Armor (5) should mitigate it.
+      final damageField = find.byType(TextField);
+
+      await tester.enterText(damageField, '8');
+      await tester.pump();
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      final healthCard = find.ancestor(
+        of: find.text('Current health'),
+        matching: find.byType(CombatStatCard),
+      );
+
+      expect(
+        find.descendant(of: healthCard, matching: find.text('27')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('keeps Damage taken permanently editable', (tester) async {
@@ -311,6 +380,37 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.widget<TextField>(damageField).controller!.text, '');
+    });
+
+    testWidgets('Speed cannot be edited manually', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+
+      final speedCard = find.ancestor(
+        of: find.text('Speed'),
+        matching: find.byType(CombatStatCard),
+      );
+
+      await tester.tap(speedCard);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: speedCard, matching: find.byType(TextField)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('calculates Speed based on race and Dexterity', (tester) async {
+      await tester.pumpWidget(createTestWidget(race: 'Elf', dexterity: 3));
+
+      final speedCard = find.ancestor(
+        of: find.text('Speed'),
+        matching: find.byType(CombatStatCard),
+      );
+
+      expect(
+        find.descendant(of: speedCard, matching: find.text('15')),
+        findsOneWidget,
+      );
     });
   });
 }

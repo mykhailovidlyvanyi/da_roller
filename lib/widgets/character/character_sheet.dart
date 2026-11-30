@@ -126,6 +126,7 @@ class CharacterSheet extends StatelessWidget {
                   combat: combat,
                   dexterity: dexterity,
                   onChanged: onCombatChanged,
+                  race: info.race,
                 ),
                 const SizedBox(height: 20),
                 MeleeWeaponsSection(

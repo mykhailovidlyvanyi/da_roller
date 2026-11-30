@@ -10,19 +10,21 @@ import '../common/section_title.dart';
 class CombatSection extends StatelessWidget {
   final CharacterCombat combat;
   final int dexterity;
+  final String race;
   final ValueChanged<CharacterCombat> onChanged;
 
   const CombatSection({
     super.key,
     required this.combat,
     required this.dexterity,
+    required this.race,
     required this.onChanged,
   });
 
   void _applyDamage(int? damageTaken) {
     if (damageTaken != null) {
       final damage = combat.includeArmor
-          ? damageTaken - (combat.armor - combat.armorPenalty)
+          ? damageTaken - combat.armor
           : damageTaken;
 
       combat.currentHealth -= damage.clamp(0, combat.currentHealth);
@@ -50,6 +52,13 @@ class CombatSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final defence = combat.calculateDefence(dexterity);
+
+    final speed = combat.calculateSpeed(race: race, dexterity: dexterity);
+
+    final charge = combat.calculateCharge(speed);
+    final run = combat.calculateRun(speed);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -64,7 +73,7 @@ class CombatSection extends StatelessWidget {
               children: [
                 _stat(
                   title: 'Defence',
-                  value: 10 + dexterity,
+                  value: defence,
                   onChanged: (_) {},
                   editable: false,
                 ),
@@ -120,23 +129,19 @@ class CombatSection extends StatelessWidget {
                 _stat(
                   key: const ValueKey('combat_speed'),
                   title: 'Speed',
-                  value: combat.speed,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.speed = v;
-                      onChanged(combat);
-                    }
-                  },
+                  value: speed,
+                  onChanged: (_) {},
+                  editable: false,
                 ),
                 _stat(
                   title: 'Charge',
-                  value: combat.charge,
+                  value: charge,
                   onChanged: (_) {},
                   editable: false,
                 ),
                 _stat(
                   title: 'Run',
-                  value: combat.run,
+                  value: run,
                   onChanged: (_) {},
                   editable: false,
                 ),

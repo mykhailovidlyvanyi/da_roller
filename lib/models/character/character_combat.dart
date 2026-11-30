@@ -1,13 +1,10 @@
 //lib/models/character/character_combat.dart
-
 class CharacterCombat {
   int shieldBonus;
   bool shieldActive;
 
   int armor;
   int armorPenalty;
-
-  int speed;
 
   int _maxHealth;
   int _currentHealth;
@@ -23,7 +20,6 @@ class CharacterCombat {
     this.shieldActive = false,
     this.armor = 0,
     this.armorPenalty = 0,
-    this.speed = 10,
     int maxHealth = 30,
     int currentHealth = 30,
     this.maxMana,
@@ -46,7 +42,29 @@ class CharacterCombat {
     _currentHealth = value.clamp(0, _maxHealth);
   }
 
-  int get charge => speed ~/ 2;
+  int calculateDefence(int dexterity) {
+    return 10 + dexterity + (shieldActive ? shieldBonus : 0);
+  }
 
-  int get run => speed * 2;
+  int calculateBaseSpeed(String race) {
+    switch (race.trim().toLowerCase()) {
+      case 'dwarf':
+        return 8;
+      case 'elf':
+        return 12;
+      case 'human':
+      case 'qunari':
+        return 10;
+      default:
+        return 10;
+    }
+  }
+
+  int calculateSpeed({required String race, required int dexterity}) {
+    return calculateBaseSpeed(race) + dexterity - armorPenalty;
+  }
+
+  int calculateCharge(int speed) => speed ~/ 2;
+
+  int calculateRun(int speed) => speed * 2;
 }
