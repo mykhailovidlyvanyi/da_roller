@@ -3,95 +3,368 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/widgets/character/creation/steps/class_step.dart';
 
 void main() {
   Widget createTestWidget({
     required List<String> availableClasses,
     String selectedClass = '',
+    CharacterClassSelection? classSelection,
     ValueChanged<String>? onSelectClass,
+    ValueChanged<CharacterClassSelection>? onClassSelectionChanged,
   }) {
+    var currentSelection = classSelection ?? CharacterClassSelection();
+
     return MaterialApp(
       home: Scaffold(
-        body: ClassStep(
-          availableClasses: availableClasses,
-          selectedClass: selectedClass,
-          onSelectClass: onSelectClass ?? (_) {},
+        body: StatefulBuilder(
+          builder: (context, setState) {
+            return ClassStep(
+              availableClasses: availableClasses,
+              selectedClass: selectedClass,
+              classSelection: currentSelection,
+              onSelectClass: onSelectClass ?? (_) {},
+              onClassSelectionChanged: (selection) {
+                setState(() {
+                  currentSelection = selection;
+                });
+
+                onClassSelectionChanged?.call(selection);
+              },
+            );
+          },
         ),
       ),
     );
   }
 
+  Future<void> tapOption(WidgetTester tester, String option) async {
+    final finder = find.text(option);
+    await tester.ensureVisible(finder);
+    await tester.tap(finder);
+    await tester.pump();
+  }
+
   group('ClassStep', () {
-    testWidgets('displays all available classes', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(availableClasses: ['Warrior', 'Rogue', 'Mage']),
-      );
+    group('Class list', () {
+      testWidgets('displays all available classes', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(availableClasses: ['Warrior', 'Rogue', 'Mage']),
+        );
 
-      expect(find.text('Warrior'), findsOneWidget);
-      expect(find.text('Rogue'), findsOneWidget);
-      expect(find.text('Mage'), findsOneWidget);
+        expect(find.text('Warrior'), findsOneWidget);
+        expect(find.text('Rogue'), findsOneWidget);
+        expect(find.text('Mage'), findsOneWidget);
+      });
+
+      testWidgets('displays only available classes', (tester) async {
+        await tester.pumpWidget(createTestWidget(availableClasses: ['Rogue']));
+
+        expect(find.text('Rogue'), findsOneWidget);
+        expect(find.text('Warrior'), findsNothing);
+        expect(find.text('Mage'), findsNothing);
+      });
+
+      testWidgets('marks selected class', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Warrior', 'Rogue', 'Mage'],
+            selectedClass: 'Mage',
+          ),
+        );
+
+        final selectedTile = tester.widget<ListTile>(
+          find.ancestor(
+            of: find.text('Mage').first,
+            matching: find.byType(ListTile),
+          ),
+        );
+
+        expect(selectedTile.selected, isTrue);
+        expect(selectedTile.trailing, isA<Icon>());
+        expect((selectedTile.trailing as Icon).icon, Icons.check);
+      });
+
+      testWidgets('does not mark any class when none is selected', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(availableClasses: ['Warrior', 'Rogue', 'Mage']),
+        );
+
+        final tiles = tester.widgetList<ListTile>(find.byType(ListTile));
+
+        expect(tiles.every((tile) => tile.selected != true), isTrue);
+      });
+
+      testWidgets('calls onSelectClass when a class is tapped', (tester) async {
+        String? selectedClass;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Warrior', 'Rogue', 'Mage'],
+            onSelectClass: (value) => selectedClass = value,
+          ),
+        );
+
+        await tester.tap(find.text('Rogue'));
+
+        expect(selectedClass, 'Rogue');
+      });
+
+      testWidgets('displays empty state when no classes are available', (
+        tester,
+      ) async {
+        await tester.pumpWidget(createTestWidget(availableClasses: []));
+
+        expect(find.text('No classes available.'), findsOneWidget);
+        expect(find.byType(ListTile), findsNothing);
+      });
     });
 
-    testWidgets('displays only available classes', (tester) async {
-      await tester.pumpWidget(createTestWidget(availableClasses: ['Rogue']));
+    group('Warrior talent selection', () {
+      testWidgets(
+        'replaces the oldest selected talent when the selection limit is reached',
+        (tester) async {
+          CharacterClassSelection? updatedSelection;
 
-      expect(find.text('Rogue'), findsOneWidget);
-      expect(find.text('Warrior'), findsNothing);
-      expect(find.text('Mage'), findsNothing);
-    });
+          await tester.pumpWidget(
+            createTestWidget(
+              availableClasses: ['Warrior'],
+              selectedClass: 'Warrior',
+              onClassSelectionChanged: (value) {
+                updatedSelection = value;
+              },
+            ),
+          );
 
-    testWidgets('marks selected class', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(
-          availableClasses: ['Warrior', 'Rogue', 'Mage'],
-          selectedClass: 'Mage',
-        ),
+          await tapOption(tester, 'Style of Archery');
+
+          expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+            'Style of Archery',
+          ]);
+
+          await tapOption(tester, 'Dual Weapon Style');
+
+          expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+            'Style of Archery',
+            'Dual Weapon Style',
+          ]);
+
+          await tapOption(tester, 'Style of Single Weapon');
+
+          expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+            'Dual Weapon Style',
+            'Style of Single Weapon',
+          ]);
+        },
       );
 
-      final selectedTile = tester.widget<ListTile>(
-        find.ancestor(of: find.text('Mage'), matching: find.byType(ListTile)),
-      );
+      testWidgets('deselects a selected talent when tapped again', (
+        tester,
+      ) async {
+        CharacterClassSelection? updatedSelection;
 
-      expect(selectedTile.selected, isTrue);
-      expect(selectedTile.trailing, isA<Icon>());
-      expect((selectedTile.trailing as Icon).icon, Icons.check);
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Warrior'],
+            selectedClass: 'Warrior',
+            onClassSelectionChanged: (value) {
+              updatedSelection = value;
+            },
+          ),
+        );
+
+        await tapOption(tester, 'Style of Archery');
+        await tapOption(tester, 'Dual Weapon Style');
+        await tapOption(tester, 'Style of Archery');
+
+        expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+          'Dual Weapon Style',
+        ]);
+      });
     });
 
-    testWidgets('does not mark any class when none is selected', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        createTestWidget(availableClasses: ['Warrior', 'Rogue', 'Mage']),
-      );
+    group('Rogue talent selection', () {
+      testWidgets('replaces the previous talent with the new selection', (
+        tester,
+      ) async {
+        CharacterClassSelection? updatedSelection;
 
-      final tiles = tester.widgetList<ListTile>(find.byType(ListTile));
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Rogue'],
+            selectedClass: 'Rogue',
+            onClassSelectionChanged: (value) {
+              updatedSelection = value;
+            },
+          ),
+        );
 
-      expect(tiles.every((tile) => tile.selected != true), isTrue);
+        await tapOption(tester, 'Scouting');
+
+        expect(updatedSelection!.selectionsFor('Rogue Initial Talent'), [
+          'Scouting',
+        ]);
+
+        await tapOption(tester, 'Contacts');
+
+        expect(updatedSelection!.selectionsFor('Rogue Initial Talent'), [
+          'Contacts',
+        ]);
+      });
+
+      testWidgets('allows deselecting the selected talent', (tester) async {
+        CharacterClassSelection? updatedSelection;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Rogue'],
+            selectedClass: 'Rogue',
+            onClassSelectionChanged: (value) {
+              updatedSelection = value;
+            },
+          ),
+        );
+
+        await tapOption(tester, 'Scouting');
+        await tapOption(tester, 'Scouting');
+
+        expect(
+          updatedSelection!.selectionsFor('Rogue Initial Talent'),
+          isEmpty,
+        );
+      });
     });
 
-    testWidgets('calls onSelectClass when a class is tapped', (tester) async {
-      String? selectedClass;
+    group('Mage talent selection', () {
+      testWidgets('replaces the previous talent with the new selection', (
+        tester,
+      ) async {
+        CharacterClassSelection? updatedSelection;
 
-      await tester.pumpWidget(
-        createTestWidget(
-          availableClasses: ['Warrior', 'Rogue', 'Mage'],
-          onSelectClass: (value) => selectedClass = value,
-        ),
-      );
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Mage'],
+            selectedClass: 'Mage',
+            onClassSelectionChanged: (value) {
+              updatedSelection = value;
+            },
+          ),
+        );
 
-      await tester.tap(find.text('Rogue'));
+        await tapOption(tester, 'Knowledge');
 
-      expect(selectedClass, 'Rogue');
+        expect(updatedSelection!.selectionsFor('Mage Initial Talent'), [
+          'Knowledge',
+        ]);
+
+        await tapOption(tester, 'Linguistics');
+
+        expect(updatedSelection!.selectionsFor('Mage Initial Talent'), [
+          'Linguistics',
+        ]);
+      });
+
+      testWidgets('allows deselecting the selected talent', (tester) async {
+        CharacterClassSelection? updatedSelection;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Mage'],
+            selectedClass: 'Mage',
+            onClassSelectionChanged: (value) {
+              updatedSelection = value;
+            },
+          ),
+        );
+
+        await tapOption(tester, 'Knowledge');
+        await tapOption(tester, 'Knowledge');
+
+        expect(updatedSelection!.selectionsFor('Mage Initial Talent'), isEmpty);
+      });
     });
 
-    testWidgets('displays empty state when no classes are available', (
-      tester,
-    ) async {
-      await tester.pumpWidget(createTestWidget(availableClasses: []));
+    group('Warrior weapon group selection', () {
+      testWidgets(
+        'replaces the oldest selected weapon group when the limit is reached',
+        (tester) async {
+          CharacterClassSelection? updatedSelection;
 
-      expect(find.text('No classes available.'), findsOneWidget);
-      expect(find.byType(ListTile), findsNothing);
+          await tester.pumpWidget(
+            createTestWidget(
+              availableClasses: ['Warrior'],
+              selectedClass: 'Warrior',
+              onClassSelectionChanged: (value) {
+                updatedSelection = value;
+              },
+            ),
+          );
+
+          await tapOption(tester, 'Bows');
+          await tapOption(tester, 'Bludgeoning Weapons');
+          await tapOption(tester, 'Polearms');
+
+          expect(updatedSelection!.additionalWeaponGroups, [
+            WeaponGroup.bows,
+            WeaponGroup.bludgeoningWeapons,
+            WeaponGroup.polearms,
+          ]);
+
+          await tapOption(tester, 'Staves');
+
+          expect(updatedSelection!.additionalWeaponGroups, [
+            WeaponGroup.bludgeoningWeapons,
+            WeaponGroup.polearms,
+            WeaponGroup.staves,
+          ]);
+        },
+      );
+
+      testWidgets('deselects a selected weapon group when tapped again', (
+        tester,
+      ) async {
+        CharacterClassSelection? updatedSelection;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['Warrior'],
+            selectedClass: 'Warrior',
+            onClassSelectionChanged: (value) {
+              updatedSelection = value;
+            },
+          ),
+        );
+
+        await tapOption(tester, 'Bows');
+        await tapOption(tester, 'Bows');
+
+        expect(updatedSelection!.additionalWeaponGroups, isEmpty);
+      });
+
+      testWidgets(
+        'does not offer automatically granted Brawling as a selection',
+        (tester) async {
+          await tester.pumpWidget(
+            createTestWidget(
+              availableClasses: ['Warrior'],
+              selectedClass: 'Warrior',
+            ),
+          );
+
+          expect(find.text('Brawling'), findsOneWidget);
+          expect(
+            find.ancestor(
+              of: find.text('Brawling'),
+              matching: find.byType(FilterChip),
+            ),
+            findsNothing,
+          );
+        },
+      );
     });
   });
 }

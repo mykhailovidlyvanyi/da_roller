@@ -8,6 +8,7 @@ import 'character_combat.dart';
 import 'character_inventory.dart';
 import 'character_equipment.dart';
 import 'character_money.dart';
+import 'character_class_selection.dart';
 
 const _uuid = Uuid();
 
@@ -24,6 +25,7 @@ class Character {
   final CharacterInventory inventory;
   final CharacterEquipment equipment;
   final CharacterMoney money;
+  final CharacterClassSelection classSelection;
 
   Character({
     String? id,
@@ -35,13 +37,15 @@ class Character {
     CharacterInventory? inventory,
     CharacterEquipment? equipment,
     CharacterMoney? money,
+    CharacterClassSelection? classSelection,
   }) : id = id ?? _uuid.v4(),
        info = info ?? const CharacterInfo(),
        attributes = attributes ?? _defaultAttributes(),
        combat = combat ?? CharacterCombat(),
        inventory = inventory ?? CharacterInventory(),
        equipment = equipment ?? const CharacterEquipment(),
-       money = money ?? CharacterMoney();
+       money = money ?? CharacterMoney(),
+       classSelection = classSelection ?? CharacterClassSelection();
 
   static List<CharacterAttribute> _defaultAttributes() {
     return [
@@ -67,6 +71,7 @@ class Character {
     CharacterInventory? inventory,
     CharacterEquipment? equipment,
     CharacterMoney? money,
+    CharacterClassSelection? classSelection,
   }) {
     return Character(
       id: id ?? this.id,
@@ -80,6 +85,7 @@ class Character {
       inventory: inventory ?? this.inventory,
       equipment: equipment ?? this.equipment,
       money: money ?? this.money,
+      classSelection: classSelection ?? this.classSelection,
     );
   }
 }

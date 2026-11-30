@@ -1,5 +1,7 @@
 // lib/widgets/character/creation/character_creation_wizard.dart
 
+// lib/widgets/character/creation/character_creation_wizard.dart
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/backgrounds.dart';
@@ -9,6 +11,8 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_background.dart';
+import 'package:da_roller/models/character/character_class.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
@@ -100,10 +104,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       case 'class':
         return _getAvailableClasses(
-          race: _character.info.race,
-          gender: _character.info.gender,
-          backgroundName: _character.info.background,
-        ).contains(_character.info.characterClass);
+              race: _character.info.race,
+              gender: _character.info.gender,
+              backgroundName: _character.info.background,
+            ).contains(_character.info.characterClass) &&
+            _isClassSelectionComplete();
 
       default:
         return false;
@@ -154,6 +159,52 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }
 
     return background;
+  }
+
+  // Checks whether all required class selections have been completed.
+  bool _isClassSelectionComplete() {
+    final selectedClass = _character.info.characterClass;
+
+    if (selectedClass.isEmpty) return false;
+
+    CharacterClass? classData;
+
+    for (final characterClass in characterClassData) {
+      if (characterClass.name == selectedClass) {
+        classData = characterClass;
+        break;
+      }
+    }
+
+    if (classData == null) return false;
+
+    final weaponSelection = classData.additionalWeaponGroupSelection;
+
+    if (weaponSelection != null) {
+      final selectedGroups = _character.classSelection.additionalWeaponGroups;
+
+      if (selectedGroups.length != weaponSelection.selectionCount ||
+          selectedGroups.toSet().length != selectedGroups.length ||
+          !selectedGroups.every(weaponSelection.options.contains)) {
+        return false;
+      }
+    }
+
+    for (final power in classData.powers) {
+      if (power.selectionOptions.isEmpty) continue;
+
+      final selectedOptions = _character.classSelection.selectionsFor(
+        power.name,
+      );
+
+      if (selectedOptions.length != power.selectionCount ||
+          selectedOptions.toSet().length != selectedOptions.length ||
+          !selectedOptions.every(power.selectionOptions.contains)) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   // Returns classes available for the selected race, gender, and background.
@@ -520,6 +571,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  // Handles class weapon group and power selections.
+  void _updateClassSelection(CharacterClassSelection selection) {
+    _updateCharacter(_character.copyWith(classSelection: selection));
+  }
+
   void _selectLanguages(List<String> languages) {
     _updateCharacter(
       _character.copyWith(
@@ -751,7 +807,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             backgroundName: _character.info.background,
           ),
           selectedClass: _character.info.characterClass,
+          classSelection: _character.classSelection,
           onSelectClass: _selectClass,
+          onClassSelectionChanged: _updateClassSelection,
         );
 
       default:
