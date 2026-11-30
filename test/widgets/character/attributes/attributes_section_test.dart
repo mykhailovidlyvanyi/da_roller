@@ -95,7 +95,7 @@ void main() {
       expect(find.text('0'), findsNWidgets(8));
 
       for (final attribute in updatedAttributes ?? createDefaultAttributes()) {
-        expect(attribute.baseValue, 0);
+        expect(attribute.baseValue, null);
         expect(attribute.bonuses, isEmpty);
         expect(attribute.value, 0);
       }
@@ -152,7 +152,7 @@ void main() {
 
       for (final attribute in updatedAttributes!) {
         if (attribute.name != 'STRENGTH') {
-          expect(attribute.baseValue, 0);
+          expect(attribute.baseValue, null);
           expect(attribute.value, 0);
         }
       }
@@ -241,7 +241,7 @@ void main() {
         CharacterFocusSourceType.custom,
       );
 
-      expect(strength.baseValue, 0);
+      expect(strength.baseValue, isNull);
       expect(strength.bonuses, isEmpty);
       expect(strength.value, 0);
 

@@ -83,7 +83,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     switch (stepId) {
       case 'attributes':
         return _character.attributes.length == 8 &&
-            _character.attributes.every((attribute) => attribute.isRolled);
+            _character.attributes.every(
+              (attribute) => attribute.baseValue != null,
+            );
 
       case 'race':
         return _character.info.race.isNotEmpty;
@@ -557,7 +559,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
         updatedAttributes[attributeIndex] = attribute.copyWith(
           baseValue: result.attributeValue!,
-          isRolled: true,
         );
 
         final updatedCharacter = _character.copyWith(
@@ -592,7 +593,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   Future<void> _rollAttribute(int index) async {
     if (_isBusy) return;
 
-    if (_character.attributes[index].isRolled) return;
+    if (_character.attributes[index].baseValue != null) return;
 
     setState(() {
       _rollingAttributeIndex = index;

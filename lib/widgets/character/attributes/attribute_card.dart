@@ -33,29 +33,40 @@ class AttributeCard extends StatefulWidget {
 }
 
 class _AttributeCardState extends State<AttributeCard> {
+  static const String _backgroundBonusKey = 'background';
+
   final _valueController = TextEditingController();
 
   bool _isValueEditing = false;
   bool _isRolling = false;
 
   Timer? _rollTimer;
-  Timer? _removalTimer;
-  Timer? _additionTimer;
+
+  // Attribute value animation timers.
+  Timer? _valueRemovalTimer;
+  Timer? _valueAdditionTimer;
+
+  // Focus animation timers.
+  Timer? _focusRemovalTimer;
+  Timer? _focusAdditionTimer;
 
   int? _displayedValueOverride;
 
   bool _isValueAdded = false;
   bool _isValueRemoving = false;
-  bool _isRemovalFlashOn = true;
+  bool _isValueRemovalFlashOn = true;
 
   Set<String> _addedFocusKeys = {};
   List<CharacterFocusAssignment> _removedFocuses = [];
+  bool _isFocusRemovalFlashOn = true;
 
   @override
   void dispose() {
     _rollTimer?.cancel();
-    _removalTimer?.cancel();
-    _additionTimer?.cancel();
+    _valueRemovalTimer?.cancel();
+    _valueAdditionTimer?.cancel();
+    _focusRemovalTimer?.cancel();
+    _focusAdditionTimer?.cancel();
     _valueController.dispose();
     super.dispose();
   }
@@ -94,7 +105,7 @@ class _AttributeCardState extends State<AttributeCard> {
   void _startValueEditing() {
     if (_isValueEditing) return;
 
-    _valueController.text = widget.attribute.baseValue.toString();
+    _valueController.text = (widget.attribute.baseValue ?? 0).toString();
 
     setState(() {
       _isValueEditing = true;
@@ -119,11 +130,7 @@ class _AttributeCardState extends State<AttributeCard> {
     });
   }
 
-  // Attribute change animations
-
-  int _getBonusTotal(CharacterAttribute attribute) {
-    return attribute.bonuses.values.fold(0, (sum, bonus) => sum + bonus);
-  }
+  // Attribute and Focus animation helpers
 
   String _getFocusKey(CharacterFocusAssignment focus) {
     if (focus.customName != null) {
@@ -134,27 +141,34 @@ class _AttributeCardState extends State<AttributeCard> {
   }
 
   void _clearAnimations() {
-    _removalTimer?.cancel();
-    _additionTimer?.cancel();
+    _valueRemovalTimer?.cancel();
+    _valueAdditionTimer?.cancel();
+    _focusRemovalTimer?.cancel();
+    _focusAdditionTimer?.cancel();
 
     _displayedValueOverride = null;
 
     _isValueAdded = false;
     _isValueRemoving = false;
-    _isRemovalFlashOn = true;
+    _isValueRemovalFlashOn = true;
 
     _addedFocusKeys = {};
     _removedFocuses = [];
+    _isFocusRemovalFlashOn = true;
   }
 
-  void _startRemovalAnimation() {
-    _removalTimer?.cancel();
+  // Attribute value animations
 
-    _isRemovalFlashOn = true;
+  void _startValueRemovalAnimation() {
+    _valueRemovalTimer?.cancel();
+
+    _isValueRemovalFlashOn = true;
 
     var flashes = 0;
 
-    _removalTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) {
+    _valueRemovalTimer = Timer.periodic(const Duration(milliseconds: 200), (
+      timer,
+    ) {
       if (!mounted) {
         timer.cancel();
         return;
@@ -168,27 +182,73 @@ class _AttributeCardState extends State<AttributeCard> {
         setState(() {
           _displayedValueOverride = null;
           _isValueRemoving = false;
-          _isRemovalFlashOn = true;
-          _removedFocuses = [];
+          _isValueRemovalFlashOn = true;
         });
 
         return;
       }
 
       setState(() {
-        _isRemovalFlashOn = !_isRemovalFlashOn;
+        _isValueRemovalFlashOn = !_isValueRemovalFlashOn;
       });
     });
   }
 
-  void _startAdditionAnimation() {
-    _additionTimer?.cancel();
+  void _startValueAdditionAnimation() {
+    _valueAdditionTimer?.cancel();
 
-    _additionTimer = Timer(const Duration(milliseconds: 1500), () {
+    _valueAdditionTimer = Timer(const Duration(milliseconds: 1500), () {
       if (!mounted) return;
 
       setState(() {
         _isValueAdded = false;
+      });
+    });
+  }
+
+  // Focus animations
+
+  void _startFocusRemovalAnimation() {
+    _focusRemovalTimer?.cancel();
+
+    _isFocusRemovalFlashOn = true;
+
+    var flashes = 0;
+
+    _focusRemovalTimer = Timer.periodic(const Duration(milliseconds: 200), (
+      timer,
+    ) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      flashes++;
+
+      if (flashes >= 6) {
+        timer.cancel();
+
+        setState(() {
+          _removedFocuses = [];
+          _isFocusRemovalFlashOn = true;
+        });
+
+        return;
+      }
+
+      setState(() {
+        _isFocusRemovalFlashOn = !_isFocusRemovalFlashOn;
+      });
+    });
+  }
+
+  void _startFocusAdditionAnimation() {
+    _focusAdditionTimer?.cancel();
+
+    _focusAdditionTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+
+      setState(() {
         _addedFocusKeys = {};
       });
     });
@@ -207,28 +267,25 @@ class _AttributeCardState extends State<AttributeCard> {
     final oldAttribute = oldWidget.attribute;
     final newAttribute = widget.attribute;
 
-    final oldBonus = _getBonusTotal(oldAttribute);
-    final newBonus = _getBonusTotal(newAttribute);
+    // Detect the first attribute roll.
+    // Null means the attribute has not been rolled yet.
+    final isFirstRoll =
+        oldAttribute.baseValue == null && newAttribute.baseValue != null;
 
-    // Numeric bonus increased.
-    if (newBonus > oldBonus) {
-      _removalTimer?.cancel();
+    // Detect Background bonus changes independently of other bonuses.
+    final oldBackgroundBonus = oldAttribute.bonuses[_backgroundBonusKey];
+    final newBackgroundBonus = newAttribute.bonuses[_backgroundBonusKey];
 
-      _displayedValueOverride = null;
-      _isValueRemoving = false;
-      _isValueAdded = true;
+    final isBackgroundBonusAdded =
+        oldBackgroundBonus == null && newBackgroundBonus != null;
 
-      _startAdditionAnimation();
-    }
+    final isBackgroundBonusRemoved =
+        oldBackgroundBonus != null && newBackgroundBonus == null;
 
-    // Numeric bonus decreased.
-    if (newBonus < oldBonus) {
-      _additionTimer?.cancel();
-
-      _isValueAdded = false;
-      _displayedValueOverride = oldAttribute.value;
-      _isValueRemoving = true;
-    }
+    final isBackgroundBonusUpdated =
+        oldBackgroundBonus != null &&
+        newBackgroundBonus != null &&
+        oldBackgroundBonus != newBackgroundBonus;
 
     // Compare Focus assignments.
     final oldFocuses = oldAttribute.focuses;
@@ -240,19 +297,57 @@ class _AttributeCardState extends State<AttributeCard> {
     final addedKeys = newKeys.difference(oldKeys);
     final removedKeys = oldKeys.difference(newKeys);
 
+    // Attribute value animations are triggered only by attribute changes.
+    final hasValueAddition =
+        isFirstRoll || isBackgroundBonusAdded || isBackgroundBonusUpdated;
+
+    final hasValueRemoval = isBackgroundBonusRemoved;
+
+    if (hasValueAddition) {
+      _valueRemovalTimer?.cancel();
+
+      _displayedValueOverride = null;
+      _isValueRemoving = false;
+      _isValueRemovalFlashOn = true;
+
+      _isValueAdded = true;
+
+      _startValueAdditionAnimation();
+    }
+
+    if (hasValueRemoval) {
+      _valueAdditionTimer?.cancel();
+
+      _isValueAdded = false;
+
+      _displayedValueOverride = oldAttribute.value;
+      _isValueRemoving = true;
+
+      _startValueRemovalAnimation();
+    }
+
+    // Focus animations affect only Focus text.
     if (addedKeys.isNotEmpty) {
+      _focusRemovalTimer?.cancel();
+
+      _removedFocuses = [];
+      _isFocusRemovalFlashOn = true;
+
       _addedFocusKeys = addedKeys;
-      _startAdditionAnimation();
+
+      _startFocusAdditionAnimation();
     }
 
     if (removedKeys.isNotEmpty) {
+      _focusAdditionTimer?.cancel();
+
+      _addedFocusKeys = {};
+
       _removedFocuses = oldFocuses
           .where((focus) => removedKeys.contains(_getFocusKey(focus)))
           .toList();
-    }
 
-    if (newBonus < oldBonus || removedKeys.isNotEmpty) {
-      _startRemovalAnimation();
+      _startFocusRemovalAnimation();
     }
   }
 
@@ -306,7 +401,7 @@ class _AttributeCardState extends State<AttributeCard> {
     final isAdded = _addedFocusKeys.contains(focusKey);
 
     final color = isRemoved
-        ? (_isRemovalFlashOn ? Colors.redAccent : Colors.white)
+        ? (_isFocusRemovalFlashOn ? Colors.redAccent : Colors.white)
         : isAdded
         ? Colors.greenAccent
         : Colors.white;
@@ -362,7 +457,7 @@ class _AttributeCardState extends State<AttributeCard> {
                             duration: const Duration(milliseconds: 100),
                             style: TextStyle(
                               color: _isValueRemoving
-                                  ? (_isRemovalFlashOn
+                                  ? (_isValueRemovalFlashOn
                                         ? Colors.redAccent
                                         : Colors.white)
                                   : _isValueAdded

@@ -12,7 +12,7 @@ void main() {
       const attribute = CharacterAttribute(name: 'STRENGTH');
 
       expect(attribute.name, 'STRENGTH');
-      expect(attribute.baseValue, 0);
+      expect(attribute.baseValue, null);
       expect(attribute.bonuses, isEmpty);
       expect(attribute.focuses, isEmpty);
       expect(attribute.value, 0);

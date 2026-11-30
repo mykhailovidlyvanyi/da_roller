@@ -44,7 +44,7 @@ class AttributesStep extends StatelessWidget {
         return ListTile(
           title: Text(attribute.name),
           subtitle: focusNames.isEmpty ? null : Text(focusNames.join(', ')),
-          trailing: attribute.isRolled
+          trailing: attribute.baseValue != null
               ? Text(
                   attribute.value.toString(),
                   style: Theme.of(context).textTheme.titleLarge,
