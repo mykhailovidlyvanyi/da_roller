@@ -7,6 +7,9 @@ class CharacterInfo {
   final String background;
   final String additionalBenefit;
   final String characterClass;
+  final String backgroundBonusAttribute;
+  final String backgroundBonusFocus;
+  final List<String> backgroundBonusLanguages;
   final String age;
   final String gender;
   final String weight;
@@ -24,6 +27,9 @@ class CharacterInfo {
     this.background = '',
     this.additionalBenefit = '',
     this.characterClass = '',
+    this.backgroundBonusAttribute = '',
+    this.backgroundBonusFocus = '',
+    this.backgroundBonusLanguages = const [],
     this.age = '',
     this.gender = '',
     this.weight = '',
@@ -42,6 +48,9 @@ class CharacterInfo {
     String? background,
     String? additionalBenefit,
     String? characterClass,
+    String? backgroundBonusAttribute,
+    String? backgroundBonusFocus,
+    List<String>? backgroundBonusLanguages,
     String? age,
     String? gender,
     String? weight,
@@ -60,6 +69,11 @@ class CharacterInfo {
       background: background ?? this.background,
       additionalBenefit: additionalBenefit ?? this.additionalBenefit,
       characterClass: characterClass ?? this.characterClass,
+      backgroundBonusAttribute:
+          backgroundBonusAttribute ?? this.backgroundBonusAttribute,
+      backgroundBonusFocus: backgroundBonusFocus ?? this.backgroundBonusFocus,
+      backgroundBonusLanguages:
+          backgroundBonusLanguages ?? this.backgroundBonusLanguages,
       age: age ?? this.age,
       gender: gender ?? this.gender,
       weight: weight ?? this.weight,

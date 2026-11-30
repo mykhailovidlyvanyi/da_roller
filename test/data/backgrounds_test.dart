@@ -82,5 +82,57 @@ void main() {
         );
       }
     });
+
+    test('Surface Dwarf has the expected optional benefits', () {
+      final background = backgrounds.firstWhere(
+        (background) => background.name == 'Surface Dwarf',
+      );
+
+      expect(background.backgroundBonusAttributeChooseOne, ['Constitution +1']);
+
+      expect(background.backgroundBonusFocusChooseOne, [
+        'Constitution (Endurance)',
+        'Communication (Bargaining)',
+      ]);
+
+      expect(background.backgroundBonusLanguageChooseAll, [
+        'Dwarven',
+        'Language of Business',
+      ]);
+
+      expect(background.backgroundClassChooseOne, ['Warrior', 'Rogue']);
+    });
+
+    test('other backgrounds do not have optional benefits', () {
+      final otherBackgrounds = backgrounds.where(
+        (background) => background.name != 'Surface Dwarf',
+      );
+
+      for (final background in otherBackgrounds) {
+        expect(
+          background.backgroundBonusAttributeChooseOne,
+          isEmpty,
+          reason: '${background.name} should not have attribute bonuses',
+        );
+
+        expect(
+          background.backgroundBonusFocusChooseOne,
+          isEmpty,
+          reason: '${background.name} should not have focus bonuses',
+        );
+
+        expect(
+          background.backgroundClassChooseOne,
+          isEmpty,
+          reason: '${background.name} should not have class options',
+        );
+
+        expect(
+          background.backgroundBonusLanguageChooseAll,
+          isEmpty,
+          reason: '${background.name} should not have language bonuses',
+        );
+      }
+    });
   });
 }

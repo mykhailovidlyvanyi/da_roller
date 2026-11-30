@@ -71,15 +71,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return _character.info.race.isNotEmpty;
 
       case 'background':
-        final background = _getSelectedBackground();
-
-        if (background == null) return false;
-
-        final possibleBenefits = background
-            .getPossibleAdditionalBenefitsForRace(_character.info.race);
-
-        return possibleBenefits.isEmpty ||
-            possibleBenefits.contains(_character.info.additionalBenefit);
+        return _getSelectedBackground() != null;
 
       default:
         return false;
@@ -98,10 +90,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     });
   }
 
-  // Finds the currently selected background.
-  CharacterBackground? _getSelectedBackground() {
+  CharacterBackground? _findBackgroundByName(String name) {
     for (final background in backgrounds) {
-      if (background.name == _character.info.background) {
+      if (background.name == name) {
         return background;
       }
     }
@@ -109,35 +100,36 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     return null;
   }
 
+  CharacterBackground? _getSelectedBackground() {
+    final background = _findBackgroundByName(_character.info.background);
+
+    if (background == null ||
+        !background.isAvailableForRace(_character.info.race)) {
+      return null;
+    }
+
+    return background;
+  }
+
   // Handles race selection and validates the current background.
   void _selectRace(String race) {
-    final currentBackground = _getSelectedBackground();
+    final currentBackground = _findBackgroundByName(_character.info.background);
 
-    var backgroundName = _character.info.background;
-    var additionalBenefit = _character.info.additionalBenefit;
-
-    if (currentBackground != null) {
-      final isAvailable = currentBackground.isAvailableForRace(race);
-
-      if (!isAvailable) {
-        backgroundName = '';
-        additionalBenefit = '';
-      } else {
-        final possibleBenefits = currentBackground
-            .getPossibleAdditionalBenefitsForRace(race);
-
-        if (!possibleBenefits.contains(additionalBenefit)) {
-          additionalBenefit = '';
-        }
-      }
-    }
+    final backgroundName =
+        currentBackground != null && currentBackground.isAvailableForRace(race)
+        ? currentBackground.name
+        : '';
 
     _updateCharacter(
       _character.copyWith(
         info: _character.info.copyWith(
           race: race,
           background: backgroundName,
-          additionalBenefit: additionalBenefit,
+          additionalBenefit: '',
+          characterClass: '',
+          backgroundBonusAttribute: '',
+          backgroundBonusFocus: '',
+          backgroundBonusLanguages: [],
         ),
       ),
     );
@@ -152,16 +144,45 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         info: _character.info.copyWith(
           background: background,
           additionalBenefit: '',
+          characterClass: '',
+          backgroundBonusAttribute: '',
+          backgroundBonusFocus: '',
+          backgroundBonusLanguages: [],
         ),
       ),
     );
   }
 
-  // Handles additional benefit selection.
-  void _selectAdditionalBenefit(String benefit) {
+  void _selectAttribute(String attribute) {
     _updateCharacter(
       _character.copyWith(
-        info: _character.info.copyWith(additionalBenefit: benefit),
+        info: _character.info.copyWith(backgroundBonusAttribute: attribute),
+      ),
+    );
+  }
+
+  void _selectFocus(String focus) {
+    _updateCharacter(
+      _character.copyWith(
+        info: _character.info.copyWith(backgroundBonusFocus: focus),
+      ),
+    );
+  }
+
+  void _selectClass(String characterClass) {
+    _updateCharacter(
+      _character.copyWith(
+        info: _character.info.copyWith(characterClass: characterClass),
+      ),
+    );
+  }
+
+  void _selectLanguages(List<String> languages) {
+    _updateCharacter(
+      _character.copyWith(
+        info: _character.info.copyWith(
+          backgroundBonusLanguages: List<String>.of(languages),
+        ),
       ),
     );
   }
@@ -348,9 +369,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return BackgroundStep(
           selectedRace: _character.info.race,
           selectedBackground: _character.info.background,
-          selectedAdditionalBenefit: _character.info.additionalBenefit,
+          selectedAttribute: _character.info.backgroundBonusAttribute,
+          selectedFocus: _character.info.backgroundBonusFocus,
+          selectedClass: _character.info.characterClass,
+          selectedLanguages: _character.info.backgroundBonusLanguages,
           onSelectBackground: _selectBackground,
-          onSelectAdditionalBenefit: _selectAdditionalBenefit,
+          onSelectAttribute: _selectAttribute,
+          onSelectFocus: _selectFocus,
+          onSelectClass: _selectClass,
+          onSelectLanguages: _selectLanguages,
         );
 
       default:

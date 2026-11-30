@@ -8,18 +8,31 @@ import 'package:da_roller/models/character/character_background.dart';
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
   final String selectedBackground;
-  final String selectedAdditionalBenefit;
+
+  final String selectedAttribute;
+  final String selectedFocus;
+  final String selectedClass;
+  final List<String> selectedLanguages;
 
   final ValueChanged<String> onSelectBackground;
-  final ValueChanged<String> onSelectAdditionalBenefit;
+  final ValueChanged<String> onSelectAttribute;
+  final ValueChanged<String> onSelectFocus;
+  final ValueChanged<String> onSelectClass;
+  final ValueChanged<List<String>> onSelectLanguages;
 
   const BackgroundStep({
     super.key,
     required this.selectedRace,
     required this.selectedBackground,
-    required this.selectedAdditionalBenefit,
+    required this.selectedAttribute,
+    required this.selectedFocus,
+    required this.selectedClass,
+    required this.selectedLanguages,
     required this.onSelectBackground,
-    required this.onSelectAdditionalBenefit,
+    required this.onSelectAttribute,
+    required this.onSelectFocus,
+    required this.onSelectClass,
+    required this.onSelectLanguages,
   });
 
   List<CharacterBackground> get _availableBackgrounds {
@@ -67,17 +80,10 @@ class BackgroundStep extends StatelessWidget {
           children: [
             Expanded(
               flex: 2,
-              child: SingleChildScrollView(
-                child: backgroundList,
-              ),
+              child: SingleChildScrollView(child: backgroundList),
             ),
             const SizedBox(width: 16),
-            Expanded(
-              flex: 7,
-              child: SingleChildScrollView(
-                child: details,
-              ),
-            ),
+            Expanded(flex: 7, child: SingleChildScrollView(child: details)),
           ],
         );
       },
@@ -133,11 +139,29 @@ class BackgroundStep extends StatelessWidget {
   }
 
   Widget _buildBackgroundDetails(CharacterBackground background) {
-    final benefits = background.getBenefitsForRace(selectedRace);
+    final attributeOptions = background
+        .getBackgroundBonusAttributeChooseOneForRace(selectedRace);
 
-    final additionalBenefits = background.getPossibleAdditionalBenefitsForRace(
+    final focusOptions = background.getBackgroundBonusFocusChooseOneForRace(
       selectedRace,
     );
+
+    final languageOptions = background
+        .getBackgroundBonusLanguageChooseAllForRace(selectedRace);
+
+    final classOptions = background.getBackgroundClassChooseOneForRace(
+      selectedRace,
+    );
+
+    final hasBenefits =
+        attributeOptions.isNotEmpty ||
+        focusOptions.isNotEmpty ||
+        languageOptions.isNotEmpty ||
+        classOptions.isNotEmpty;
+
+    final hasAllLanguagesSelected =
+        languageOptions.isNotEmpty &&
+        languageOptions.every(selectedLanguages.contains);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,54 +179,123 @@ class BackgroundStep extends StatelessWidget {
         const SizedBox(height: 8),
         Text(background.description),
 
-        const SizedBox(height: 24),
+        if (hasBenefits) ...[
+          const SizedBox(height: 24),
+          const Text(
+            'Optional benefits',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
 
-        const Text('Benefits', style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-
-        if (benefits.isEmpty)
-          const Text('No guaranteed benefits.')
-        else
-          ...benefits.map(
-            (benefit) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: const Icon(Icons.check_circle_outline),
-              title: Text(benefit),
-            ),
+          _buildChooseOneSection(
+            title: 'Attribute',
+            options: attributeOptions,
+            selectedValue: selectedAttribute,
+            onSelected: onSelectAttribute,
           ),
 
-        const SizedBox(height: 24),
+          _buildChooseOneSection(
+            title: 'Focus',
+            options: focusOptions,
+            selectedValue: selectedFocus,
+            onSelected: onSelectFocus,
+          ),
 
-        const Text(
-          'Possible additional benefits',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 4),
-        const Text('Choose one benefit.'),
+          _buildLanguageSection(
+            languages: languageOptions,
+            isSelected: hasAllLanguagesSelected,
+          ),
 
-        const SizedBox(height: 8),
+          _buildChooseOneSection(
+            title: 'Class',
+            options: classOptions,
+            selectedValue: selectedClass,
+            onSelected: onSelectClass,
+          ),
+        ],
+      ],
+    );
+  }
 
-        if (additionalBenefits.isEmpty)
-          const Text('No additional benefits available.')
-        else
-          ...additionalBenefits.map((benefit) {
-            final isSelected = selectedAdditionalBenefit == benefit;
+  Widget _buildChooseOneSection({
+    required String title,
+    required List<String> options,
+    required String selectedValue,
+    required ValueChanged<String> onSelected,
+  }) {
+    if (options.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 4),
+            child: Text(
+              'Optional. Choose one or none.',
+              style: TextStyle(fontStyle: FontStyle.italic),
+            ),
+          ),
+          ...options.map((option) {
+            final isSelected = selectedValue == option;
 
             return ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: Text(benefit),
-              selected: isSelected,
               leading: Icon(
                 isSelected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
               ),
-              onTap: () => onSelectAdditionalBenefit(benefit),
+              title: Text(option),
+              selected: isSelected,
+              onTap: () => onSelected(isSelected ? '' : option),
             );
           }),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLanguageSection({
+    required List<String> languages,
+    required bool isSelected,
+  }) {
+    if (languages.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Languages',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 4),
+            child: Text(
+              'Optional. Receive all listed languages.',
+              style: TextStyle(fontStyle: FontStyle.italic),
+            ),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: isSelected,
+            title: Text(languages.join(', ')),
+            onChanged: (value) {
+              onSelectLanguages(value == true ? languages : []);
+            },
+          ),
+        ],
+      ),
     );
   }
 }

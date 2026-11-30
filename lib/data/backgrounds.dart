@@ -12,12 +12,7 @@ Although the two fortress-cities remain strong, the dwarven ranks have been dwin
 However, one caste exists separately from the others: the surface dwarves. They play a vital role, but the other dwarves despise them. Surface dwarves are largely merchants, trading goods and raw materials with humans and elves. They supply ore, gems, high-quality steel, finely manufactured goods, and the precious mineral lyrium.
 Dwarven adventurers and travelers also belong to the surface caste. In Orzammar and Kal Sharok, dwarves of this caste are below all others, except for the casteless and criminals. It is ironic that the most famous dwarven adventurers in the lands of humans have no prestige in their homeland.
 
-PLAYING WITH A SURFACE DWARF
-• Add 1 to your Constitution. Dwarves are known for their resilience.
-• Choose one of the following focuses: CONSTITUTION (ENDURANCE) or COMMUNICATION (BARGAINING).
-• You are able to speak and read the Dwarven language and the language of business.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get the same result, repeat the roll.
+Roll twice on the benefits table. If you get the same result, repeat the roll.
 
 SURFACE DWARF - 2D6 BENEFIT
 2: Strength +1
@@ -29,7 +24,17 @@ SURFACE DWARF - 2D6 BENEFIT
 10-11: Focus: WILLPOWER (COURAGE)
 12: Willpower +1
 ''',
+
+    // Optional benefits.
+    backgroundBonusAttributeChooseOne: ['Constitution +1'],
+    backgroundBonusFocusChooseOne: [
+      'Constitution (Endurance)',
+      'Communication (Bargaining)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
+
   CharacterBackground(
     name: 'High-Caste Dwarf',
     availableRaces: ['Dwarf'],

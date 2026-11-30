@@ -7,36 +7,63 @@ class CharacterBackground {
   // Races allowed to select this background.
   final List<String> availableRaces;
 
-  // Benefits received by every race.
-  final List<String> benefits;
+  // Optional benefits: choose one.
+  final List<String> backgroundBonusAttributeChooseOne;
+  final List<String> backgroundBonusFocusChooseOne;
+  final List<String> backgroundClassChooseOne;
 
-  // Additional guaranteed benefits depending on race.
-  final Map<String, List<String>> raceSpecificBenefits;
+  // Optional languages: choose all or none.
+  final List<String> backgroundBonusLanguageChooseAll;
 
-  // Benefits the player can choose one from.
-  final List<String> possibleAdditionalBenefits;
+  // Race-specific optional benefits: choose one.
+  final Map<String, List<String>> raceSpecificBackgroundBonusAttributeChooseOne;
+  final Map<String, List<String>> raceSpecificBackgroundBonusFocusChooseOne;
+  final Map<String, List<String>> raceSpecificBackgroundClassChooseOne;
 
-  // Additional choices depending on race.
-  final Map<String, List<String>> raceSpecificPossibleAdditionalBenefits;
+  // Race-specific optional languages: choose all or none.
+  final Map<String, List<String>> raceSpecificBackgroundBonusLanguageChooseAll;
 
   const CharacterBackground({
     required this.name,
     required this.description,
     required this.availableRaces,
-    this.benefits = const [],
-    this.raceSpecificBenefits = const {},
-    this.possibleAdditionalBenefits = const [],
-    this.raceSpecificPossibleAdditionalBenefits = const {},
+    this.backgroundBonusAttributeChooseOne = const [],
+    this.backgroundBonusFocusChooseOne = const [],
+    this.backgroundClassChooseOne = const [],
+    this.backgroundBonusLanguageChooseAll = const [],
+    this.raceSpecificBackgroundBonusAttributeChooseOne = const {},
+    this.raceSpecificBackgroundBonusFocusChooseOne = const {},
+    this.raceSpecificBackgroundClassChooseOne = const {},
+    this.raceSpecificBackgroundBonusLanguageChooseAll = const {},
   });
 
-  List<String> getBenefitsForRace(String race) {
-    return [...benefits, ...raceSpecificBenefits[race] ?? []];
+  // Optional benefits: choose one.
+  List<String> getBackgroundBonusAttributeChooseOneForRace(String race) {
+    return [
+      ...backgroundBonusAttributeChooseOne,
+      ...(raceSpecificBackgroundBonusAttributeChooseOne[race] ?? []),
+    ];
   }
 
-  List<String> getPossibleAdditionalBenefitsForRace(String race) {
+  List<String> getBackgroundBonusFocusChooseOneForRace(String race) {
     return [
-      ...possibleAdditionalBenefits,
-      ...raceSpecificPossibleAdditionalBenefits[race] ?? [],
+      ...backgroundBonusFocusChooseOne,
+      ...(raceSpecificBackgroundBonusFocusChooseOne[race] ?? []),
+    ];
+  }
+
+  List<String> getBackgroundClassChooseOneForRace(String race) {
+    return [
+      ...backgroundClassChooseOne,
+      ...(raceSpecificBackgroundClassChooseOne[race] ?? []),
+    ];
+  }
+
+  // Optional languages: choose all or none.
+  List<String> getBackgroundBonusLanguageChooseAllForRace(String race) {
+    return [
+      ...backgroundBonusLanguageChooseAll,
+      ...(raceSpecificBackgroundBonusLanguageChooseAll[race] ?? []),
     ];
   }
 
