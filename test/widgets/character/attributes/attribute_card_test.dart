@@ -1,9 +1,10 @@
-//test/services/dice_service_test.dart
+//test/widgets/character/attributes/attribute_card_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
 
@@ -49,9 +50,9 @@ void main() {
     });
 
     testWidgets('displays focus when provided', (tester) async {
-      const attribute = CharacterAttribute(
+      final attribute = CharacterAttribute(
         name: 'STRENGTH',
-        focus: 'Melee combat',
+        focuses: [CharacterFocusAssignment.custom('Melee combat')],
       );
 
       await tester.pumpWidget(createTestWidget(attribute: attribute));

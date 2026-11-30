@@ -1,7 +1,10 @@
 //test/widgets/character/attributes/character_attribute_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 
 void main() {
   group('CharacterAttribute', () {
@@ -11,23 +14,24 @@ void main() {
       expect(attribute.name, 'STRENGTH');
       expect(attribute.baseValue, 0);
       expect(attribute.bonuses, isEmpty);
+      expect(attribute.focuses, isEmpty);
       expect(attribute.value, 0);
-      expect(attribute.focus, '');
     });
 
     test('should create attribute with custom values', () {
-      const attribute = CharacterAttribute(
+      final attribute = CharacterAttribute(
         name: 'STRENGTH',
         baseValue: 3,
         bonuses: {'race': 2, 'background': 1},
-        focus: 'Melee combat',
+        focuses: [CharacterFocusAssignment.custom('Melee combat')],
       );
 
       expect(attribute.name, 'STRENGTH');
       expect(attribute.baseValue, 3);
       expect(attribute.bonuses, {'race': 2, 'background': 1});
       expect(attribute.value, 6);
-      expect(attribute.focus, 'Melee combat');
+      expect(attribute.focuses, hasLength(1));
+      expect(attribute.focuses.single.customName, 'Melee combat');
     });
 
     test('should calculate total value without bonuses', () {
@@ -47,11 +51,11 @@ void main() {
     });
 
     test('copyWith should update baseValue', () {
-      const attribute = CharacterAttribute(
+      final attribute = CharacterAttribute(
         name: 'STRENGTH',
         baseValue: 2,
         bonuses: {'race': 1},
-        focus: 'Melee combat',
+        focuses: [CharacterFocusAssignment.custom('Melee combat')],
       );
 
       final updated = attribute.copyWith(baseValue: 4);
@@ -60,7 +64,7 @@ void main() {
       expect(updated.value, 5);
       expect(updated.bonuses, {'race': 1});
       expect(updated.name, 'STRENGTH');
-      expect(updated.focus, 'Melee combat');
+      expect(updated.focuses.single.customName, 'Melee combat');
     });
 
     test('copyWith should update bonuses', () {
@@ -79,12 +83,27 @@ void main() {
       expect(attribute.value, 3);
     });
 
-    test('copyWith should update focus', () {
+    test('copyWith should update focuses', () {
       const attribute = CharacterAttribute(name: 'STRENGTH', baseValue: 2);
 
-      final updated = attribute.copyWith(focus: 'Archery');
+      final updated = attribute.copyWith(
+        focuses: [
+          CharacterFocusAssignment(
+            focusId: 'strength_archery',
+            source: CharacterFocusSource(
+              type: CharacterFocusSourceType.background,
+              id: 'soldier',
+            ),
+          ),
+        ],
+      );
 
-      expect(updated.focus, 'Archery');
+      expect(updated.focuses, hasLength(1));
+      expect(updated.focuses.single.focusId, 'strength_archery');
+      expect(
+        updated.focuses.single.source.type,
+        CharacterFocusSourceType.background,
+      );
       expect(updated.name, 'STRENGTH');
       expect(updated.baseValue, 2);
       expect(updated.value, 2);

@@ -1,4 +1,4 @@
-//lib/widgets/character/creation/character_creation_wizard.dart
+// lib/widgets/character/creation/character_creation_wizard.dart
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +10,8 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_focus.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -156,6 +158,64 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }).toList();
   }
 
+  // Removes Focus assignments granted by a Background.
+  List<CharacterAttribute> _removeBackgroundFocusAssignments(
+    List<CharacterAttribute> attributes,
+  ) {
+    return attributes.map((attribute) {
+      return attribute.copyWith(
+        focuses: attribute.focuses
+            .where(
+              (focus) =>
+                  focus.source.type != CharacterFocusSourceType.background,
+            )
+            .toList(),
+      );
+    }).toList();
+  }
+
+  // Applies the selected Background Focus to its corresponding attribute.
+  List<CharacterAttribute> _applyBackgroundFocus(
+    List<CharacterAttribute> attributes, {
+    required String focusId,
+    required String backgroundId,
+  }) {
+    final updatedAttributes = _removeBackgroundFocusAssignments(attributes);
+
+    if (focusId.isEmpty) return updatedAttributes;
+
+    final selectedFocus = _findFocusById(focusId);
+
+    // Do not create a duplicate if the Focus is already assigned
+    // through another source.
+    final alreadyAssigned = updatedAttributes.any(
+      (attribute) =>
+          attribute.focuses.any((assignment) => assignment.focusId == focusId),
+    );
+
+    if (alreadyAssigned) return updatedAttributes;
+
+    return updatedAttributes.map((attribute) {
+      if (attribute.name.toLowerCase() !=
+          selectedFocus.attribute.toLowerCase()) {
+        return attribute;
+      }
+
+      return attribute.copyWith(
+        focuses: [
+          ...attribute.focuses,
+          CharacterFocusAssignment(
+            focusId: selectedFocus.id,
+            source: CharacterFocusSource(
+              type: CharacterFocusSourceType.background,
+              id: backgroundId,
+            ),
+          ),
+        ],
+      );
+    }).toList();
+  }
+
   // Parses an attribute benefit, e.g. "Constitution +1".
   ({String attributeName, int bonus})? _parseBackgroundAttributeBonus(
     String benefit,
@@ -237,10 +297,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     if (!isBackgroundAvailable) {
       _updateCharacter(
         _character.copyWith(
-          attributes: _removeBackgroundAttributeBonus(),
+          attributes: _removeBackgroundFocusAssignments(
+            _removeBackgroundAttributeBonus(),
+          ),
           info: _character.info.copyWith(
             race: updatedRace,
-            gender: updatedGender,
+            gender: gender ?? _character.info.gender,
             background: '',
             additionalBenefit: '',
             characterClass: '',
@@ -293,16 +355,20 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? selectedLanguages
         : <String>[];
 
-    final updatedAttributes = validAttribute.isEmpty
-        ? _removeBackgroundAttributeBonus()
-        : _applyBackgroundAttributeBonus(validAttribute);
+    final updatedAttributes = _applyBackgroundFocus(
+      validAttribute.isEmpty
+          ? _removeBackgroundAttributeBonus()
+          : _applyBackgroundAttributeBonus(validAttribute),
+      focusId: validFocus,
+      backgroundId: background.name,
+    );
 
     _updateCharacter(
       _character.copyWith(
         attributes: updatedAttributes,
         info: _character.info.copyWith(
           race: updatedRace,
-          gender: updatedGender,
+          gender: gender ?? _character.info.gender,
           background: background.name,
           backgroundBonusAttribute: validAttribute,
           backgroundBonusFocus: validFocus,
@@ -333,7 +399,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     _updateCharacter(
       _character.copyWith(
-        attributes: _removeBackgroundAttributeBonus(),
+        attributes: _removeBackgroundFocusAssignments(
+          _removeBackgroundAttributeBonus(),
+        ),
         info: _character.info.copyWith(
           background: background,
           additionalBenefit: '',
@@ -360,9 +428,21 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  // Handles Background Focus selection.
   void _selectFocus(String focus) {
+    final background = _getSelectedBackground();
+
+    final updatedAttributes = background == null
+        ? _removeBackgroundFocusAssignments(_character.attributes)
+        : _applyBackgroundFocus(
+            _character.attributes,
+            focusId: focus,
+            backgroundId: background.name,
+          );
+
     _updateCharacter(
       _character.copyWith(
+        attributes: updatedAttributes,
         info: _character.info.copyWith(backgroundBonusFocus: focus),
       ),
     );

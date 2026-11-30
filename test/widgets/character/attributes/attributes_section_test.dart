@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
@@ -198,7 +199,7 @@ void main() {
       expect(dexterity.value, 5);
     });
 
-    testWidgets('updates only the selected attribute focus', (tester) async {
+    testWidgets('updates only the selected attribute focuses', (tester) async {
       await setLargeScreen(tester);
       await tester.pumpWidget(createTestWidget());
 
@@ -216,6 +217,9 @@ void main() {
 
       await tester.enterText(find.byType(TextField).last, 'Melee combat');
 
+      await tester.tap(find.byTooltip('Add focus'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
@@ -230,14 +234,20 @@ void main() {
         (attribute) => attribute.name == 'STRENGTH',
       );
 
-      expect(strength.focus, 'Melee combat');
+      expect(strength.focuses, hasLength(1));
+      expect(strength.focuses.single.customName, 'Melee combat');
+      expect(
+        strength.focuses.single.source.type,
+        CharacterFocusSourceType.custom,
+      );
+
       expect(strength.baseValue, 0);
       expect(strength.bonuses, isEmpty);
       expect(strength.value, 0);
 
       for (final attribute in updatedAttributes!) {
         if (attribute.name != 'STRENGTH') {
-          expect(attribute.focus, '');
+          expect(attribute.focuses, isEmpty);
         }
       }
     });

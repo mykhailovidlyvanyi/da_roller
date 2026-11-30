@@ -1,17 +1,19 @@
 //lib/models/character/character_attribute.dart
 
+import 'character_focus_assignment.dart';
+
 class CharacterAttribute {
   final String name;
   final int baseValue;
   final Map<String, int> bonuses;
-  final String focus;
+  final List<CharacterFocusAssignment> focuses;
   final bool isRolled;
 
   const CharacterAttribute({
     required this.name,
     this.baseValue = 0,
     this.bonuses = const {},
-    this.focus = '',
+    this.focuses = const [],
     this.isRolled = false,
   });
 
@@ -22,14 +24,14 @@ class CharacterAttribute {
     String? name,
     int? baseValue,
     Map<String, int>? bonuses,
-    String? focus,
+    List<CharacterFocusAssignment>? focuses,
     bool? isRolled,
   }) {
     return CharacterAttribute(
       name: name ?? this.name,
       baseValue: baseValue ?? this.baseValue,
       bonuses: bonuses ?? this.bonuses,
-      focus: focus ?? this.focus,
+      focuses: focuses ?? this.focuses,
       isRolled: isRolled ?? this.isRolled,
     );
   }
