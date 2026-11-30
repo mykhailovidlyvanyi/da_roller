@@ -607,7 +607,7 @@ Fugitive Slave Elf
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: ['perception_hearing', 'strength_might'],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Wizard'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Mage'],
   ),
 
   CharacterBackground(
@@ -848,7 +848,7 @@ Fereldenian Free Man
   ),
 
   CharacterBackground(
-    name: 'Circle Wizard',
+    name: 'Circle Mage',
     availableRaces: ['Human', 'Elf'],
     description: '''
 In ancient times, the use of magic was forbidden outside the Tevinter
@@ -871,7 +871,7 @@ Circle is a capital crime
 
 • Roll twice through the benefits table and use the column of your race (elf or human). If you get a value Same, repeat the rolling.
 
-Circle Wizard
+Circle Mage
 2D6 BENEFIT (ELF)
 2 Communication +1
 3-4 Speak Elvish
@@ -904,7 +904,7 @@ Circle Wizard
       'Language of your homeland',
       'Ancient Tevinter (read only)',
     ],
-    backgroundClassChooseOne: ['Wizard'],
+    backgroundClassChooseOne: ['Mage'],
   ),
 
   CharacterBackground(
@@ -1226,7 +1226,7 @@ Tal-Vashoth
       'strength_intimidation',
     ],
     backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Wizard'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Mage'],
     backgroundBonusResistance: [
       BackgroundResistance(
         type: 'Magic',
@@ -1271,7 +1271,7 @@ Tevinter, Altus
       'cunning_arcane_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Wizard'],
+    backgroundClassChooseOne: ['Mage'],
   ),
 
   CharacterBackground(
@@ -1308,7 +1308,7 @@ Tevinter, Laetan
       'cunning_arcane_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Wizard'],
+    backgroundClassChooseOne: ['Mage'],
   ),
 
   CharacterBackground(

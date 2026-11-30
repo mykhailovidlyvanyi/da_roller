@@ -31,7 +31,7 @@ void main() {
           'Orlesian Student',
           'Orlesian Exile',
           'Free Man (Woman) Fereldenian (a)',
-          'Circle Wizard',
+          'Circle Mage',
           'Rivaini Merchant',
           'Noble Fereldenian',
           'Noble Orlesian',
@@ -150,7 +150,7 @@ void main() {
       for (final background in backgrounds) {
         for (final characterClass in background.backgroundClassChooseOne) {
           expect(
-            ['Warrior', 'Rogue', 'Wizard', 'Mage'],
+            ['Warrior', 'Rogue', 'Mage'],
             contains(characterClass),
             reason: '${background.name}: invalid class $characterClass',
           );

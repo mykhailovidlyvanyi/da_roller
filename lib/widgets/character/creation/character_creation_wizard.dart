@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character.dart';
@@ -24,6 +25,7 @@ import 'package:da_roller/services/dice_roll_service.dart';
 
 import 'package:da_roller/widgets/character/creation/steps/attributes_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/class_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/gender_step.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
@@ -96,6 +98,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       case 'background':
         return _getSelectedBackground() != null;
 
+      case 'class':
+        return _getAvailableClasses(
+          race: _character.info.race,
+          gender: _character.info.gender,
+          backgroundName: _character.info.background,
+        ).contains(_character.info.characterClass);
+
       default:
         return false;
     }
@@ -145,6 +154,28 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }
 
     return background;
+  }
+
+  // Returns classes available for the selected race, gender, and background.
+  // If the Background does not restrict classes, all character classes are available.
+  List<String> _getAvailableClasses({
+    required String race,
+    required String gender,
+    required String backgroundName,
+  }) {
+    final background = _findBackgroundByName(backgroundName);
+
+    if (background == null ||
+        !background.isAvailableForRace(race) ||
+        !background.isAvailableForGender(gender)) {
+      return characterClasses;
+    }
+
+    final backgroundClasses = background.getBackgroundClassChooseOneForRace(
+      race,
+    );
+
+    return backgroundClasses.isEmpty ? characterClasses : backgroundClasses;
   }
 
   CharacterFocus _findFocusById(String id) {
@@ -301,6 +332,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         currentBackground.isAvailableForGender(updatedGender);
 
     if (!isBackgroundAvailable) {
+      final validClass =
+          characterClasses.contains(_character.info.characterClass)
+          ? _character.info.characterClass
+          : '';
+
       _updateCharacter(
         _character.copyWith(
           attributes: _removeBackgroundFocusAssignments(
@@ -308,10 +344,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           ),
           info: _character.info.copyWith(
             race: updatedRace,
-            gender: gender ?? _character.info.gender,
+            gender: updatedGender,
             background: '',
             additionalBenefit: '',
-            characterClass: '',
+            characterClass: validClass,
             backgroundBonusAttribute: '',
             backgroundBonusFocus: '',
             backgroundBonusLanguages: [],
@@ -332,8 +368,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       race: updatedRace,
     );
 
-    final availableClasses = background.getBackgroundClassChooseOneForRace(
-      updatedRace,
+    final availableClasses = _getAvailableClasses(
+      race: updatedRace,
+      gender: updatedGender,
+      backgroundName: background.name,
     );
 
     final availableLanguages = background
@@ -374,7 +412,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         attributes: updatedAttributes,
         info: _character.info.copyWith(
           race: updatedRace,
-          gender: gender ?? _character.info.gender,
+          gender: updatedGender,
           background: background.name,
           backgroundBonusAttribute: validAttribute,
           backgroundBonusFocus: validFocus,
@@ -403,6 +441,17 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   void _selectBackground(String background) {
     if (background == _character.info.background) return;
 
+    final availableClasses = _getAvailableClasses(
+      race: _character.info.race,
+      gender: _character.info.gender,
+      backgroundName: background,
+    );
+
+    final selectedClass =
+        availableClasses.contains(_character.info.characterClass)
+        ? _character.info.characterClass
+        : '';
+
     _updateCharacter(
       _character.copyWith(
         attributes: _removeBackgroundFocusAssignments(
@@ -411,7 +460,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         info: _character.info.copyWith(
           background: background,
           additionalBenefit: '',
-          characterClass: '',
+          characterClass: selectedClass,
           backgroundBonusAttribute: '',
           backgroundBonusFocus: '',
           backgroundBonusLanguages: [],
@@ -454,7 +503,16 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  // Handles Class selection.
   void _selectClass(String characterClass) {
+    final availableClasses = _getAvailableClasses(
+      race: _character.info.race,
+      gender: _character.info.gender,
+      backgroundName: _character.info.background,
+    );
+
+    if (!availableClasses.contains(characterClass)) return;
+
     _updateCharacter(
       _character.copyWith(
         info: _character.info.copyWith(characterClass: characterClass),
@@ -678,13 +736,22 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           selectedBackground: _character.info.background,
           selectedAttribute: _character.info.backgroundBonusAttribute,
           selectedFocus: _character.info.backgroundBonusFocus,
-          selectedClass: _character.info.characterClass,
           selectedLanguages: _character.info.backgroundBonusLanguages,
           onSelectBackground: _selectBackground,
           onSelectAttribute: _selectAttribute,
           onSelectFocus: _selectFocus,
-          onSelectClass: _selectClass,
           onSelectLanguages: _selectLanguages,
+        );
+
+      case 'class':
+        return ClassStep(
+          availableClasses: _getAvailableClasses(
+            race: _character.info.race,
+            gender: _character.info.gender,
+            backgroundName: _character.info.background,
+          ),
+          selectedClass: _character.info.characterClass,
+          onSelectClass: _selectClass,
         );
 
       default:

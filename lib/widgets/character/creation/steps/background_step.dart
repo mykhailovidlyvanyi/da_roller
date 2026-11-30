@@ -15,13 +15,11 @@ class BackgroundStep extends StatelessWidget {
 
   final String selectedAttribute;
   final String selectedFocus;
-  final String selectedClass;
   final List<String> selectedLanguages;
 
   final ValueChanged<String> onSelectBackground;
   final ValueChanged<String> onSelectAttribute;
   final ValueChanged<String> onSelectFocus;
-  final ValueChanged<String> onSelectClass;
   final ValueChanged<List<String>> onSelectLanguages;
 
   const BackgroundStep({
@@ -31,12 +29,10 @@ class BackgroundStep extends StatelessWidget {
     required this.selectedBackground,
     required this.selectedAttribute,
     required this.selectedFocus,
-    required this.selectedClass,
     required this.selectedLanguages,
     required this.onSelectBackground,
     required this.onSelectAttribute,
     required this.onSelectFocus,
-    required this.onSelectClass,
     required this.onSelectLanguages,
   });
 
@@ -175,15 +171,10 @@ class BackgroundStep extends StatelessWidget {
     final languageOptions = background
         .getBackgroundBonusLanguageChooseAllForRace(selectedRace);
 
-    final classOptions = background.getBackgroundClassChooseOneForRace(
-      selectedRace,
-    );
-
     final hasBenefits =
         attributeOptions.isNotEmpty ||
         focusOptions.isNotEmpty ||
-        languageOptions.isNotEmpty ||
-        classOptions.isNotEmpty;
+        languageOptions.isNotEmpty;
 
     final hasAllLanguagesSelected =
         languageOptions.isNotEmpty &&
@@ -228,13 +219,6 @@ class BackgroundStep extends StatelessWidget {
           _buildLanguageSection(
             languages: languageOptions,
             isSelected: hasAllLanguagesSelected,
-          ),
-
-          _buildChooseOneSection(
-            title: 'Class',
-            options: classOptions,
-            selectedValue: selectedClass,
-            onSelected: onSelectClass,
           ),
         ],
       ],
