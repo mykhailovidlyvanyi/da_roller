@@ -13,6 +13,7 @@ class AttributesSection extends StatelessWidget {
   final ValueChanged<List<CharacterAttribute>> onChanged;
   final ValueChanged<DiceRoll> onRoll;
   final bool readOnly;
+  final int animationResetToken;
 
   const AttributesSection({
     super.key,
@@ -20,6 +21,7 @@ class AttributesSection extends StatelessWidget {
     required this.onChanged,
     required this.onRoll,
     this.readOnly = false,
+    this.animationResetToken = 0,
   });
 
   void _updateAttribute(int index, CharacterAttribute updatedAttribute) {
@@ -53,6 +55,7 @@ class AttributesSection extends StatelessWidget {
                   key: ValueKey(attribute.name),
                   attribute: attribute,
                   readOnly: readOnly,
+                  animationResetToken: animationResetToken,
                   onChanged: readOnly
                       ? (_) {}
                       : (updatedAttribute) {

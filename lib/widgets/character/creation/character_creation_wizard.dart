@@ -72,6 +72,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
   DiceSetSkin _selectedSkinSet = DiceSetSkin.classic;
 
+  // Incremented when navigating between creation steps to reset text animations.
+  int _attributeAnimationResetToken = 0;
+
   bool get _isBusy => _isRolling || _rollingAttributeIndex != null;
 
   bool get _isAttackRoll => _currentRoll?.type == DiceRollType.attack;
@@ -106,6 +109,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     return AttributesSection(
       attributes: _character.attributes,
       readOnly: true,
+      animationResetToken: _attributeAnimationResetToken,
       onChanged: (_) {},
       onRoll: (_) {},
     );
@@ -483,7 +487,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       return;
     }
 
-    _updateCharacter(_character.copyWith(creationStepId: nextStep.id));
+    setState(() {
+      _attributeAnimationResetToken++;
+      _character = _character.copyWith(creationStepId: nextStep.id);
+    });
+
+    widget.onCharacterChanged(_character);
   }
 
   void _goBack() {
@@ -493,7 +502,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     if (previousStep == null) return;
 
-    _updateCharacter(_character.copyWith(creationStepId: previousStep.id));
+    setState(() {
+      _attributeAnimationResetToken++;
+      _character = _character.copyWith(creationStepId: previousStep.id);
+    });
+
+    widget.onCharacterChanged(_character);
   }
 
   Future<void> _executeRoll(DiceRoll roll, {int? attributeIndex}) async {

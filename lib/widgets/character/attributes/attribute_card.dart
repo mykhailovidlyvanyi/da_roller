@@ -17,6 +17,7 @@ class AttributeCard extends StatefulWidget {
   final ValueChanged<CharacterAttribute> onChanged;
   final ValueChanged<DiceRoll> onRoll;
   final bool readOnly;
+  final int animationResetToken;
 
   const AttributeCard({
     super.key,
@@ -24,6 +25,7 @@ class AttributeCard extends StatefulWidget {
     required this.onChanged,
     required this.onRoll,
     this.readOnly = false,
+    this.animationResetToken = 0,
   });
 
   @override
@@ -37,10 +39,23 @@ class _AttributeCardState extends State<AttributeCard> {
   bool _isRolling = false;
 
   Timer? _rollTimer;
+  Timer? _removalTimer;
+  Timer? _additionTimer;
+
+  int? _displayedValueOverride;
+
+  bool _isValueAdded = false;
+  bool _isValueRemoving = false;
+  bool _isRemovalFlashOn = true;
+
+  Set<String> _addedFocusKeys = {};
+  List<CharacterFocusAssignment> _removedFocuses = [];
 
   @override
   void dispose() {
     _rollTimer?.cancel();
+    _removalTimer?.cancel();
+    _additionTimer?.cancel();
     _valueController.dispose();
     super.dispose();
   }
@@ -104,6 +119,143 @@ class _AttributeCardState extends State<AttributeCard> {
     });
   }
 
+  // Attribute change animations
+
+  int _getBonusTotal(CharacterAttribute attribute) {
+    return attribute.bonuses.values.fold(0, (sum, bonus) => sum + bonus);
+  }
+
+  String _getFocusKey(CharacterFocusAssignment focus) {
+    if (focus.customName != null) {
+      return 'custom:${focus.customName!.toLowerCase()}';
+    }
+
+    return 'focus:${focus.focusId}';
+  }
+
+  void _clearAnimations() {
+    _removalTimer?.cancel();
+    _additionTimer?.cancel();
+
+    _displayedValueOverride = null;
+
+    _isValueAdded = false;
+    _isValueRemoving = false;
+    _isRemovalFlashOn = true;
+
+    _addedFocusKeys = {};
+    _removedFocuses = [];
+  }
+
+  void _startRemovalAnimation() {
+    _removalTimer?.cancel();
+
+    _isRemovalFlashOn = true;
+
+    var flashes = 0;
+
+    _removalTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      flashes++;
+
+      if (flashes >= 6) {
+        timer.cancel();
+
+        setState(() {
+          _displayedValueOverride = null;
+          _isValueRemoving = false;
+          _isRemovalFlashOn = true;
+          _removedFocuses = [];
+        });
+
+        return;
+      }
+
+      setState(() {
+        _isRemovalFlashOn = !_isRemovalFlashOn;
+      });
+    });
+  }
+
+  void _startAdditionAnimation() {
+    _additionTimer?.cancel();
+
+    _additionTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+
+      setState(() {
+        _isValueAdded = false;
+        _addedFocusKeys = {};
+      });
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant AttributeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // Reset animations when moving between creation steps.
+    if (oldWidget.animationResetToken != widget.animationResetToken) {
+      _clearAnimations();
+      return;
+    }
+
+    final oldAttribute = oldWidget.attribute;
+    final newAttribute = widget.attribute;
+
+    final oldBonus = _getBonusTotal(oldAttribute);
+    final newBonus = _getBonusTotal(newAttribute);
+
+    // Numeric bonus increased.
+    if (newBonus > oldBonus) {
+      _removalTimer?.cancel();
+
+      _displayedValueOverride = null;
+      _isValueRemoving = false;
+      _isValueAdded = true;
+
+      _startAdditionAnimation();
+    }
+
+    // Numeric bonus decreased.
+    if (newBonus < oldBonus) {
+      _additionTimer?.cancel();
+
+      _isValueAdded = false;
+      _displayedValueOverride = oldAttribute.value;
+      _isValueRemoving = true;
+    }
+
+    // Compare Focus assignments.
+    final oldFocuses = oldAttribute.focuses;
+    final newFocuses = newAttribute.focuses;
+
+    final oldKeys = oldFocuses.map(_getFocusKey).toSet();
+    final newKeys = newFocuses.map(_getFocusKey).toSet();
+
+    final addedKeys = newKeys.difference(oldKeys);
+    final removedKeys = oldKeys.difference(newKeys);
+
+    if (addedKeys.isNotEmpty) {
+      _addedFocusKeys = addedKeys;
+      _startAdditionAnimation();
+    }
+
+    if (removedKeys.isNotEmpty) {
+      _removedFocuses = oldFocuses
+          .where((focus) => removedKeys.contains(_getFocusKey(focus)))
+          .toList();
+    }
+
+    if (newBonus < oldBonus || removedKeys.isNotEmpty) {
+      _startRemovalAnimation();
+    }
+  }
+
   // Focus
 
   Future<void> _editFocus() async {
@@ -145,6 +297,31 @@ class _AttributeCardState extends State<AttributeCard> {
     return assignment.focusId;
   }
 
+  Widget _buildFocusText(
+    CharacterFocusAssignment focus, {
+    bool isRemoved = false,
+  }) {
+    final focusKey = _getFocusKey(focus);
+
+    final isAdded = _addedFocusKeys.contains(focusKey);
+
+    final color = isRemoved
+        ? (_isRemovalFlashOn ? Colors.redAccent : Colors.white)
+        : isAdded
+        ? Colors.greenAccent
+        : Colors.white;
+
+    return AnimatedDefaultTextStyle(
+      duration: const Duration(milliseconds: 100),
+      style: TextStyle(color: color, fontSize: 10),
+      child: Text(
+        _getFocusName(focus),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
   // Attribute value widget
 
   Widget _buildValue() {
@@ -181,12 +358,23 @@ class _AttributeCardState extends State<AttributeCard> {
                           onSubmitted: (_) => _saveValue(),
                         )
                       : Center(
-                          child: Text(
-                            widget.attribute.value.toString(),
-                            style: const TextStyle(
-                              color: Colors.white,
+                          child: AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 100),
+                            style: TextStyle(
+                              color: _isValueRemoving
+                                  ? (_isRemovalFlashOn
+                                        ? Colors.redAccent
+                                        : Colors.white)
+                                  : _isValueAdded
+                                  ? Colors.greenAccent
+                                  : Colors.white,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
+                            ),
+                            child: Text(
+                              (_displayedValueOverride ??
+                                      widget.attribute.value)
+                                  .toString(),
                             ),
                           ),
                         ),
@@ -253,22 +441,20 @@ class _AttributeCardState extends State<AttributeCard> {
                 letterSpacing: 0.5,
               ),
             ),
-            if (attributeFocuses.isEmpty)
+
+            if (attributeFocuses.isEmpty && _removedFocuses.isEmpty)
               const Text(
                 'Add focus...',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: Colors.white24, fontSize: 10),
               )
-            else
-              ...attributeFocuses.map(
-                (focus) => Text(
-                  _getFocusName(focus),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 10),
-                ),
+            else ...[
+              ...attributeFocuses.map((focus) => _buildFocusText(focus)),
+              ..._removedFocuses.map(
+                (focus) => _buildFocusText(focus, isRemoved: true),
               ),
+            ],
           ],
         ),
       ),
