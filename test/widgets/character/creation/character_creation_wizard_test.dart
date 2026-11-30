@@ -11,12 +11,14 @@ void main() {
   Widget createTestWidget({
     required Character character,
     ValueChanged<Character>? onCompleted,
+    ValueChanged<Character>? onCharacterChanged,
   }) {
     return MaterialApp(
       home: Scaffold(
         body: CharacterCreationWizard(
           character: character,
           onCompleted: onCompleted ?? (_) {},
+          onCharacterChanged: onCharacterChanged ?? (_) {},
         ),
       ),
     );

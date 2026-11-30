@@ -11,12 +11,14 @@ class AttributeCard extends StatefulWidget {
   final CharacterAttribute attribute;
   final ValueChanged<CharacterAttribute> onChanged;
   final ValueChanged<DiceRoll> onRoll;
+  final bool readOnly;
 
   const AttributeCard({
     super.key,
     required this.attribute,
     required this.onChanged,
     required this.onRoll,
+    this.readOnly = false,
   });
 
   @override
@@ -119,8 +121,10 @@ class _AttributeCardState extends State<AttributeCard> {
   Widget _buildValue() {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _isValueEditing ? null : _rollDice,
-      onDoubleTap: _isValueEditing ? null : _startValueEditing,
+      onTap: _isValueEditing || widget.readOnly ? null : _rollDice,
+      onDoubleTap: _isValueEditing || widget.readOnly
+          ? null
+          : _startValueEditing,
       child: Stack(
         children: [
           Positioned.fill(
@@ -199,7 +203,7 @@ class _AttributeCardState extends State<AttributeCard> {
   Widget _buildFocus() {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onDoubleTap: _editFocus,
+      onDoubleTap: widget.readOnly ? null : _editFocus,
       child: Padding(
         padding: const EdgeInsets.only(right: 8),
         child: Column(

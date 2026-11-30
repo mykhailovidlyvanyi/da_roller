@@ -5,8 +5,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 
-class CharacterCreationScreen extends StatelessWidget {
+class CharacterCreationScreen extends StatefulWidget {
   const CharacterCreationScreen({super.key});
+
+  @override
+  State<CharacterCreationScreen> createState() =>
+      _CharacterCreationScreenState();
+}
+
+class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
+  late Character _character;
+
+  @override
+  void initState() {
+    super.initState();
+    _character = Character();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +30,12 @@ class CharacterCreationScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: CharacterCreationWizard(
-            character: Character(),
+            character: _character,
+            onCharacterChanged: (character) {
+              setState(() {
+                _character = character;
+              });
+            },
             onCompleted: (character) {
               Navigator.of(context).pop(character);
             },

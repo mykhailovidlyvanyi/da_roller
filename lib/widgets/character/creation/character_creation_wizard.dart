@@ -11,23 +11,30 @@ import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_set_skin.dart';
+
 import 'package:da_roller/screens/skin_selection_screen.dart';
+
 import 'package:da_roller/services/character_creation_navigation.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
+
 import 'package:da_roller/widgets/character/creation/steps/attributes_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
+import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
+
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
 class CharacterCreationWizard extends StatefulWidget {
   final Character character;
   final ValueChanged<Character> onCompleted;
+  final ValueChanged<Character> onCharacterChanged;
 
   const CharacterCreationWizard({
     super.key,
     required this.character,
     required this.onCompleted,
+    required this.onCharacterChanged,
   });
 
   @override
@@ -84,10 +91,21 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     _character = widget.character;
   }
 
+  Widget _buildAttributesPreview() {
+    return AttributesSection(
+      attributes: _character.attributes,
+      readOnly: true,
+      onChanged: (_) {},
+      onRoll: (_) {},
+    );
+  }
+
   void _updateCharacter(Character character) {
     setState(() {
       _character = character;
     });
+
+    widget.onCharacterChanged(character);
   }
 
   CharacterBackground? _findBackgroundByName(String name) {
@@ -267,11 +285,17 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           isRolled: true,
         );
 
+        final updatedCharacter = _character.copyWith(
+          attributes: updatedAttributes,
+        );
+
         setState(() {
           _currentResult = result;
           _isRolling = false;
-          _character = _character.copyWith(attributes: updatedAttributes);
+          _character = updatedCharacter;
         });
+
+        widget.onCharacterChanged(updatedCharacter);
       } else {
         setState(() {
           _currentResult = result;
@@ -395,36 +419,61 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         LinearProgressIndicator(value: _navigation.getProgress(currentStep.id)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Text(
           currentStep.title,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Expanded(
-          child: Column(
-            children: [
-              Expanded(child: _buildCurrentStep(currentStep)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Row(
-                  children: [
-                    if (canGoBack)
-                      OutlinedButton(
-                        onPressed: _isBusy ? null : _goBack,
-                        child: const Text('BACK'),
-                      ),
-                    const Spacer(),
-                    ElevatedButton(
-                      onPressed: _isBusy || !isCurrentStepComplete
-                          ? null
-                          : _goNext,
-                      child: const Text('NEXT'),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 800;
+
+              final rightColumn = Column(
+                children: [
+                  Expanded(child: _buildCurrentStep(currentStep)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    child: Row(
+                      children: [
+                        if (canGoBack)
+                          OutlinedButton(
+                            onPressed: _isBusy ? null : _goBack,
+                            child: const Text('BACK'),
+                          ),
+                        const Spacer(),
+                        ElevatedButton(
+                          onPressed: _isBusy || !isCurrentStepComplete
+                              ? null
+                              : _goNext,
+                          child: const Text('NEXT'),
+                        ),
+                      ],
                     ),
+                  ),
+                ],
+              );
+
+              if (isWide) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: 280, child: _buildAttributesPreview()),
+                    const SizedBox(width: 16),
+                    Expanded(child: rightColumn),
                   ],
-                ),
-              ),
-            ],
+                );
+              }
+
+              return Column(
+                children: [
+                  SizedBox(height: 220, child: _buildAttributesPreview()),
+                  const Divider(),
+                  Expanded(child: rightColumn),
+                ],
+              );
+            },
           ),
         ),
         DicePanel(

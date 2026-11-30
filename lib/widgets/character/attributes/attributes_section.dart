@@ -12,12 +12,14 @@ class AttributesSection extends StatelessWidget {
   final List<CharacterAttribute> attributes;
   final ValueChanged<List<CharacterAttribute>> onChanged;
   final ValueChanged<DiceRoll> onRoll;
+  final bool readOnly;
 
   const AttributesSection({
     super.key,
     required this.attributes,
     required this.onChanged,
     required this.onRoll,
+    this.readOnly = false,
   });
 
   void _updateAttribute(int index, CharacterAttribute updatedAttribute) {
@@ -50,10 +52,13 @@ class AttributesSection extends StatelessWidget {
                 return AttributeCard(
                   key: ValueKey(attribute.name),
                   attribute: attribute,
-                  onChanged: (updatedAttribute) {
-                    _updateAttribute(index, updatedAttribute);
-                  },
-                  onRoll: onRoll,
+                  readOnly: readOnly,
+                  onChanged: readOnly
+                      ? (_) {}
+                      : (updatedAttribute) {
+                          _updateAttribute(index, updatedAttribute);
+                        },
+                  onRoll: readOnly ? (_) {} : onRoll,
                 );
               },
             ),
