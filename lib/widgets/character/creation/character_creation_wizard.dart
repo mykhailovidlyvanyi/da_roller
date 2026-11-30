@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/data/backgrounds.dart';
 
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_background.dart';
 
@@ -43,6 +44,8 @@ class CharacterCreationWizard extends StatefulWidget {
 }
 
 class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
+  static const String _backgroundBonusKey = 'background';
+
   final _navigation = const CharacterCreationNavigation();
   final _diceGroupKey = GlobalKey<DiceGroupState>();
   final _diceRollService = DiceRollService();
@@ -129,6 +132,55 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     return background;
   }
 
+  // Removes the Background bonus without affecting other bonuses.
+  List<CharacterAttribute> _removeBackgroundAttributeBonus() {
+    return _character.attributes.map((attribute) {
+      final bonuses = Map<String, int>.of(attribute.bonuses);
+      bonuses.remove(_backgroundBonusKey);
+
+      return attribute.copyWith(bonuses: bonuses);
+    }).toList();
+  }
+
+  // Parses an attribute benefit, e.g. "Constitution +1".
+  ({String attributeName, int bonus})? _parseBackgroundAttributeBonus(
+    String benefit,
+  ) {
+    final match = RegExp(r'^(.+?)\s*([+-]\d+)$').firstMatch(benefit.trim());
+
+    if (match == null) return null;
+
+    final attributeName = match.group(1)?.trim();
+    final bonus = int.tryParse(match.group(2) ?? '');
+
+    if (attributeName == null ||
+        attributeName.isEmpty ||
+        bonus == null ||
+        bonus == 0) {
+      return null;
+    }
+
+    return (attributeName: attributeName.toUpperCase(), bonus: bonus);
+  }
+
+  // Applies the selected Background bonus to the corresponding attribute.
+  List<CharacterAttribute> _applyBackgroundAttributeBonus(String benefit) {
+    final updatedAttributes = _removeBackgroundAttributeBonus();
+    final parsedBonus = _parseBackgroundAttributeBonus(benefit);
+
+    if (parsedBonus == null) return updatedAttributes;
+
+    return updatedAttributes.map((attribute) {
+      if (attribute.name.toUpperCase() != parsedBonus.attributeName) {
+        return attribute;
+      }
+
+      return attribute.copyWith(
+        bonuses: {...attribute.bonuses, _backgroundBonusKey: parsedBonus.bonus},
+      );
+    }).toList();
+  }
+
   // Handles race selection and validates the current background.
   void _selectRace(String race) {
     final currentBackground = _findBackgroundByName(_character.info.background);
@@ -138,14 +190,35 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? currentBackground.name
         : '';
 
+    final selectedAttribute = backgroundName.isEmpty
+        ? ''
+        : _character.info.backgroundBonusAttribute;
+
+    final availableAttributes = backgroundName.isEmpty
+        ? <String>[]
+        : currentBackground!.getBackgroundBonusAttributeChooseOneForRace(race);
+
+    final isAttributeStillAvailable =
+        selectedAttribute.isNotEmpty &&
+        availableAttributes.contains(selectedAttribute);
+
+    final validSelectedAttribute = isAttributeStillAvailable
+        ? selectedAttribute
+        : '';
+
+    final updatedAttributes = validSelectedAttribute.isEmpty
+        ? _removeBackgroundAttributeBonus()
+        : _applyBackgroundAttributeBonus(validSelectedAttribute);
+
     _updateCharacter(
       _character.copyWith(
+        attributes: updatedAttributes,
         info: _character.info.copyWith(
           race: race,
           background: backgroundName,
           additionalBenefit: '',
           characterClass: '',
-          backgroundBonusAttribute: '',
+          backgroundBonusAttribute: validSelectedAttribute,
           backgroundBonusFocus: '',
           backgroundBonusLanguages: [],
         ),
@@ -159,6 +232,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     _updateCharacter(
       _character.copyWith(
+        attributes: _removeBackgroundAttributeBonus(),
         info: _character.info.copyWith(
           background: background,
           additionalBenefit: '',
@@ -171,9 +245,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  // Handles Background attribute benefit selection.
   void _selectAttribute(String attribute) {
+    final updatedAttributes = attribute.isEmpty
+        ? _removeBackgroundAttributeBonus()
+        : _applyBackgroundAttributeBonus(attribute);
+
     _updateCharacter(
       _character.copyWith(
+        attributes: updatedAttributes,
         info: _character.info.copyWith(backgroundBonusAttribute: attribute),
       ),
     );
