@@ -2,8 +2,12 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/backgrounds.dart';
+
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
+import 'package:da_roller/models/character/character_background.dart';
+
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_set_skin.dart';
@@ -11,6 +15,7 @@ import 'package:da_roller/screens/skin_selection_screen.dart';
 import 'package:da_roller/services/character_creation_navigation.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/attributes_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
@@ -65,6 +70,17 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       case 'race':
         return _character.info.race.isNotEmpty;
 
+      case 'background':
+        final background = _getSelectedBackground();
+
+        if (background == null) return false;
+
+        final possibleBenefits = background
+            .getPossibleAdditionalBenefitsForRace(_character.info.race);
+
+        return possibleBenefits.isEmpty ||
+            possibleBenefits.contains(_character.info.additionalBenefit);
+
       default:
         return false;
     }
@@ -80,6 +96,74 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     setState(() {
       _character = character;
     });
+  }
+
+  // Finds the currently selected background.
+  CharacterBackground? _getSelectedBackground() {
+    for (final background in backgrounds) {
+      if (background.name == _character.info.background) {
+        return background;
+      }
+    }
+
+    return null;
+  }
+
+  // Handles race selection and validates the current background.
+  void _selectRace(String race) {
+    final currentBackground = _getSelectedBackground();
+
+    var backgroundName = _character.info.background;
+    var additionalBenefit = _character.info.additionalBenefit;
+
+    if (currentBackground != null) {
+      final isAvailable = currentBackground.isAvailableForRace(race);
+
+      if (!isAvailable) {
+        backgroundName = '';
+        additionalBenefit = '';
+      } else {
+        final possibleBenefits = currentBackground
+            .getPossibleAdditionalBenefitsForRace(race);
+
+        if (!possibleBenefits.contains(additionalBenefit)) {
+          additionalBenefit = '';
+        }
+      }
+    }
+
+    _updateCharacter(
+      _character.copyWith(
+        info: _character.info.copyWith(
+          race: race,
+          background: backgroundName,
+          additionalBenefit: additionalBenefit,
+        ),
+      ),
+    );
+  }
+
+  // Handles background selection.
+  void _selectBackground(String background) {
+    if (background == _character.info.background) return;
+
+    _updateCharacter(
+      _character.copyWith(
+        info: _character.info.copyWith(
+          background: background,
+          additionalBenefit: '',
+        ),
+      ),
+    );
+  }
+
+  // Handles additional benefit selection.
+  void _selectAdditionalBenefit(String benefit) {
+    _updateCharacter(
+      _character.copyWith(
+        info: _character.info.copyWith(additionalBenefit: benefit),
+      ),
+    );
   }
 
   void _goNext() {
@@ -257,11 +341,16 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       case 'race':
         return RaceStep(
           selectedRace: _character.info.race,
-          onSelectRace: (race) {
-            _updateCharacter(
-              _character.copyWith(info: _character.info.copyWith(race: race)),
-            );
-          },
+          onSelectRace: _selectRace,
+        );
+
+      case 'background':
+        return BackgroundStep(
+          selectedRace: _character.info.race,
+          selectedBackground: _character.info.background,
+          selectedAdditionalBenefit: _character.info.additionalBenefit,
+          onSelectBackground: _selectBackground,
+          onSelectAdditionalBenefit: _selectAdditionalBenefit,
         );
 
       default:
