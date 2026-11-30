@@ -2,6 +2,8 @@
 
 import 'package:da_roller/models/character/character_background.dart';
 
+import '../models/character/background_resistance.dart';
+
 const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     name: 'Surface Dwarf',
@@ -47,6 +49,8 @@ Since dwarves of higher castes hold privileged positions in Orzammar, it is rare
 If you want to play a high-caste dwarf who has left Orzammar, talk to your DM about the circumstances of their departure, and whether it will lead to the loss of their caste if they return home.
 PLAYING AS A HIGH-CASTE DWARF
 
+• Roll twice on the benefits table. If you get the same result, repeat the roll.
+
 HIGH-CASTE DWARF - 2D6 BENEFIT
 2: Willpower +1
 3-4: Focus: WILLPOWER (COURAGE)
@@ -56,16 +60,26 @@ HIGH-CASTE DWARF - 2D6 BENEFIT
 9: Focus: CUNNING (ENGINEERING)
 10-11: Focus: CONSTITUTION (STAMINA)
 12: Constitution +1
-
-• Choose a caste: artisan, craftsman, or warrior.
-• Add 1 to your Strength. You must be strong to survive Orzammar's society.
-• Choose one of the following focuses: DEXTERITY (CRAFTS), STRENGTH (INTIMIDATION) or STRENGTH (MIGHT).
-• You possess resistance to magic, a side effect of growing up in an environment rich in lyrium. You receive a +2 bonus on ability tests to resist the effects of spells and other magical attacks.
-• You are able to speak and read the Dwarven language and the language of business.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get the same result, repeat the roll.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Strength +1'],
+    backgroundBonusFocusChooseOne: [
+      'Dexterity (Crafts)',
+      'Strength (Intimidation)',
+      'Strength (Might)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundBonusCasteChooseOne: ['Artisan', 'Craftsman', 'Warrior'],
+    backgroundBonusResistance: [
+      BackgroundResistance(
+        type: 'Magic',
+        bonus: 2,
+        description:
+            'Ability tests to resist spells and other magical attacks.',
+      ),
+    ],
   ),
 
   CharacterBackground(
@@ -90,6 +104,8 @@ serfs.
 you, although they too sell their knowledge to human nations for
 gold and other riches.
 
+Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Low-Caste Dwarf
 2D6 BENEFIT
 2 Perception +1
@@ -100,24 +116,25 @@ Low-Caste Dwarf
 9 Focus: CONSTITUTION (DRINKING)
 10-11 Focus: STRENGTH ( MUSCLE POWER)
 12 Strength +1
-
-Playing as a low-caste dwarf
-• Choose a caste: merchant, miner, or servant.
-• Add 1 to your Communication. Caste Members
-Shorter people need to make friends to get ahead in life.
-• Choose one of the following focuses: COMMUNICATION (PERSUADE-
-SÃO) or CONSTITUTION (IN FORCE).
-• You possess resistance to magic, a side effect of
-grow in an environment rich in lyrium. You receive
-a +2 bonus on skill checks to resist the
-Effects of spells and other magical attacks.
-You are able to speak and read the Dwarven language and the language of
-business.
-Choose one of the following classes: warrior or rogue.
-Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Communication +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Persuasion)',
+      'Constitution (In Force)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundBonusCasteChooseOne: ['Merchant', 'Miner', 'Servant'],
+    backgroundBonusResistance: [
+      BackgroundResistance(
+        type: 'Magic',
+        bonus: 2,
+        description:
+            'Ability tests to resist spells and other magical attacks.',
+      ),
+    ],
   ),
 
   CharacterBackground(
@@ -142,6 +159,8 @@ there is anything surprising about dwarven society, it is the fact that so
 many dust dwarves remain in a city that treats them like trash. Those who
 escape to the surface, however, rarely look back.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Dust Dwarf
 2D6 BENEFIT
 2 Perception +1
@@ -152,21 +171,23 @@ Dust Dwarf
 9 Focus: COMMUNICATION (BAGGING)
 10-11 Focus: Cunning (Evaluation)
 12 Cunning +1
-
-Add 1 to your Dexterity. Dust dwarves need to be quick to survive in the
-slums of Orzammar.
-• Choose one of the following focuses: COMMUNICATION (DECEPTION)
-or DEXTERITY (PRESTIGITAL SKILL).
-• You possess resistance to magic, a side effect of growing up in an
-environment rich in lyrium. You receive a +2 bonus on ability checks
-to resist the effects of spells and other magical attacks.
-• You are able to speak and read the Dwarven language and the language of
-business.
-• Choose the rogue class.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Deception)',
+      'Dexterity (Prestidigitation)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundClassChooseOne: ['Rogue'],
+    backgroundBonusResistance: [
+      BackgroundResistance(
+        type: 'Magic',
+        bonus: 2,
+        description: 'Ability checks to resist the effects of spells and other magical attacks.',
+      ),
+    ],
   ),
 
   CharacterBackground(
@@ -192,6 +213,8 @@ Thedas, they are frequently found in port cities and other commercial
 centers. The Ravens also export their services. They are valued for their
 skill, discretion, and professionalism.
 
+Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Wanderer Antivanus
 2D6 BENEFIT
 2 Cunning +1
@@ -202,17 +225,16 @@ Wanderer Antivanus
 9 Focus: DEXTERITY (INITIATIVE)
 10-11 Focus: PERCEPTION (HEARING)
 12 Perception +1
-
-Playing with an anti-vane wanderer
-• Add 1 to your Communication. Antivanos are expressive and love to talk.
-• Choose one of the following focuses: COMMUNICATION (BARGA-
-NHA) or ASSÚCIA (NAVIGATION).
-• You are able to speak and read Antivano and the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Communication +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Bargaining)',
+      'Dexterity (Navigation)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Antivan', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -239,6 +261,8 @@ If you play as an apostate, you must use your powers carefully so as not
 to attract unwanted attention from the Circle of Mages or the Templar Choir.
 This can be difficult, but it can also lead to great stories.
 
+Roll twice through the benefits table and use the column of your race (elf or human). If you get a value Same, repeat the rolling.
+
 Apostate
 2D6 BENEFIT (ELF)
 2 Cunning +1
@@ -259,20 +283,16 @@ BENEFIT (HUMAN)
 9 Focus: DEXTERITY (RIDE)
 10-11 Focus: COMMUNICATION (SCAM)
 12 Cunning +1
-
-Playing with an apostate
-• Add 1 to your Will. An apostate needs strength.
-out of a desire to avoid possession.
-• Choose one of the following focuses: CUNNING (KNOWLEDGE)
-NATURAL) or WILL (DISCIPLINE).
-• Choose your race: human or elf.
-• You are able to speak and read the language of commerce.
-• Choose the mage class.
-• Scroll twice through the benefits table and use the column
-of your race (elf or human). If you get a value
-Same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Willpower +1'],
+    backgroundBonusFocusChooseOne: [
+      'Cunning (Natural Lore)',
+      'Willpower (Discipline)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Mage'],
   ),
 
   CharacterBackground(
@@ -297,6 +317,8 @@ to their craft house or to the Chorus. But there are always those who seek
 more from life—like the armorer in search of rare metals, the caravan leader
 trying to open new trade routes, or the priest looking for ancient artifacts.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Fereldenian Artisan
 2D6 BENEFIT
 2 Communication +1
@@ -307,18 +329,16 @@ Fereldenian Artisan
 9 Focus: ASTUTENESS (BREWERY)
 10-11 Focus: STRENGTH (FORCESTERY)
 12 Strength +1
-
-Playing as a Fereldenian craftsman
-• Add 1 to your Dexterity. Artisans are skilled with
-the hands.
-• Choose one of the following focuses: DEXTERITY (CRAFTS) or CUNNING
-( RELIGIOUS KNOWLEDGE).
-• You are able to speak and read the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
+    backgroundBonusFocusChooseOne: [
+      'Dexterity (Crafts)',
+      'Cunning (Religious Lore)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -344,6 +364,8 @@ Avvars
 They learned to attack quickly and return to their territory before they could
 suffer a retaliation.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Avvar
 2D6 BENEFIT
 2 Dexterity +1
@@ -354,22 +376,20 @@ Avvar
 9 Focus: STRENGTH ( MUSCLE POWER)
 10-11 Focus: CONSTITUTION (IN FORCE)
 12 Constitution +1
-
-Playing with an avvar
-• Add 1 to your Strength. The avvars must be strong to survive in the
-mountains.
-• Choose one of the following focuses: COMMUNICATION (DEALING)
-(WITH ANIMALS) or STRENGTH (CLIMBING).
-• You are able to speak the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Strength +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Animal Handling)',
+      'Strength (Climbing)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
-    name: 'Snowy Adventurer',
+    name: 'Nevarran Adventurer',
     availableRaces: ['Human'],
     description: '''
 Nevarra was once part of the Free Plains, and it still could have been,
@@ -390,7 +410,9 @@ eradicated these beasts. The romanticism of these feats exerts a strong
 influence on young people, and many seek adventures across Thedas.
 They hope one day to be celebrated in songs and statues in their homeland.
 
-Snowy Adventurer
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
+Nevarran Adventurer
 2D6 BENEFIT
 2 Communication +1
 3-4 Focus: COMMUNICATION (LEADERSHIP)
@@ -400,23 +422,19 @@ Snowy Adventurer
 9 Focus: STRENGTH (JUMP)
 10-11 Focus: CONSTITUTION (IN FORCE)
 12 Constitution +1
-
-Playing as a snowy adventurer
-• Add 1 to your Willpower. It takes great inner strength to face the
-challenges of Thedas.
-• Choose one of the following focuses: STRENGTH ( MUSCLE POWER)
-or WILLPOWER (COURAGE).
-• You are able to speak and read Orlesian and the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Willpower +1'],
+    backgroundBonusFocusChooseOne: ['Strength (Might)', 'Willpower (Courage)'],
+    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
     name: 'Beresaad Qunari',
     availableRaces: ['Qunari'],
+    availableGenders: ['Male'],
     description: '''
 It is fair to say that the humans of Thedas have little understanding
 of the Qunari. To outsiders, they appear as a diabolical race of giants
@@ -436,6 +454,8 @@ to understand the orders that brought you to Ferelden. Beresaad soldiers
 are sometimes absent for years, but at some point they must give a report.
 This is something you'll have to deal with at some point.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Beresaad Qunari
 2D6 BENEFIT
 2 Constitution +1
@@ -446,21 +466,21 @@ Beresaad Qunari
 9 Focus: Cunning ( Historical Knowledge)
 10-11 Focus: STRENGTH ( MUSCLE POWER)
 12 Strength +1
-
-Playing with a beresaad qunari
-• Add 1 to your Strength. The Qunari are large.
-• Choose one of the following focuses: CUNNING (QUN) or STRENGTH
-(INTIMIDATION).
-• You are able to speak and read Qunlat and the language of commerce.
-• You are male. Qunari women do not join the army.
-• Like all Qunari, you are susceptible to magic. You suffer a -1 penalty
-on all ability checks to resist spells and other magical effects, such
-as the powers of magic items.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Strength +1'],
+    backgroundBonusFocusChooseOne: ['Cunning (Qun)', 'Strength (Intimidation)'],
+    backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundBonusCasteChooseOne: [],
+    backgroundBonusResistance: [
+      BackgroundResistance(
+        type: 'Magic',
+        bonus: -1,
+        description: 'Ability tests to resist spells and other magical effects, including powers of magic items.',
+      ),
+    ],
   ),
 
   CharacterBackground(
@@ -484,6 +504,8 @@ the Grand Tournament stops in one place for an entire year to hold a Weapons
 Competition. People from all over Thedas travel to the Free Plains to watch or
 compete in this legendary event.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Bourgeois of the Free Plains
 2D6 BENEFIT
 2 Constitution +1
@@ -494,23 +516,21 @@ Bourgeois of the Free Plains
 9 Focus: COMMUNICATION (DECEPTION)
 10-11 Focus: DEXTERITY (PRESTIGITAL SKILLS)
 12 Dexterity +1
-
-Playing with a bourgeois from the Free Plains
-• Add 1 to your Cunning. A sharp mind is necessary to succeed in the
-Free Plains.
-• Choose one of the following focuses: CUNNING (ASSESSMENT) or
-COMMUNICATION (BAGGING).
-• You are able to speak and read the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Cunning +1'],
+    backgroundBonusFocusChooseOne: [
+      'Cunning (Assessment)',
+      'Communication (Bargaining)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
     name: 'Converted Seheron',
-    availableRaces: ['Human'],
+    availableRaces: ['Human', 'Elf'],
     description: '''
 Converted Seheron
 Seheron is a jungle-dominated island north of the Tevinter Imperium.
@@ -524,6 +544,8 @@ much higher status as a result. If playing as a seheron convert, read about
 Qunari beliefs on page 184. This background may also represent rivaini
 converts, as Qun had considerable influence there.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Converted Seharon
 2D6 BENEFIT
 2 Perception +1
@@ -534,22 +556,17 @@ Converted Seharon
 9 Focus: COMMUNICATION (PERSUASION)
 10-11 Focus: PERCEPTION (EMPATHY)
 12 Strength +1
-
-Playing with a converted seheron
-• Add 1 to your Willpower. Willpower is necessary.
-to accept the demands of Qun.
-• Choose one of the following focuses: CUNNING (QUN) or
-WILLPOWER (DISCIPLINE).
-• Choose your race: human or elf. Most of the
-The Qun, converted into Seheron, is composed of elves, but some
-humans also embrace it.
-• You are able to speak and read Qunlat and the language of commerce.
-If you are a Rivaini convert, you also speak and read Rivaini.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Willpower +1'],
+    backgroundBonusFocusChooseOne: ['Cunning (Qun)', 'Willpower (Discipline)'],
+    backgroundBonusLanguageChooseAll: [
+      'Qunlat',
+      'Language of Commerce',
+      'Rivaini',
+    ],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -571,6 +588,8 @@ owners go to extremes to recover their "property" (especially those who
 know magic), even pursuing slaves into other nations. It is difficult for
 fugitives to feel free with the threat of recapture hanging over their heads.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Fugitive Slave Elf
 2D6 BENEFIT
 2 Communication +1
@@ -582,18 +601,16 @@ Fugitive Slave Elf
 10-11 Focus: WILLPOWER (DISCIPLINE)
 12 Willpower +1
 
-Playing as a runaway elf slave
-• Add 1 to your Strength. Only the strong survive.
-servitude in the Tevinter Empire.
-• Choose one of the following focuses: PERCEPTION (HEARING) or
-STRENGTH ( MUSCLE POWER).
-• You are able to speak and read Tevinter and the language of commerce.
-• Choose one of the following classes: warrior, rogue, or
-wizard.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Strength +1'],
+    backgroundBonusFocusChooseOne: [
+      'Perception (Hearing)',
+      'Strength (Muscle)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Wizard'],
   ),
 
   CharacterBackground(
@@ -628,6 +645,8 @@ They live in segregated sections of cities, known as alien areas. Bitter
 and oppressed, many turn to crime. These criminals only reinforce the
 prejudice that most humans have towards urban elves.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Urban Elf
 2D6 BENEFIT
 2 Cunning +1
@@ -638,18 +657,16 @@ Urban Elf
 9 Focus: COMMUNICATION (DECEPTION)
 10-11 Focus: DEXTERITY (BOWS)
 12 Communication +1
-
-Playing as an urban elf
-• Add 1 to your Dexterity. The urban elves guard the
-natural agility of their breed.
-• Choose one of the following focuses: DEXTERITY (STEALTH)
-or PERCEPTION (VISION).
-• You are able to speak and read the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
+    backgroundBonusFocusChooseOne: [
+      'Dexterity (Stealth)',
+      'Perception (Vision)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -683,6 +700,8 @@ and do not stay in one place for long. Rumors say they have
 rediscovered the secrets of elven magic, but no human has ever
 witnessed it
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Valeano Elf
 2D6 BENEFIT
 2 Communication +1
@@ -694,18 +713,13 @@ Valeano Elf
 10-11 Focus: DEXTERITY (RIDING)
 12 Perception +1
 
-Playing as a Valean elf
-• Add 1 to your Willpower. The stubbornness of the Valean elves.
-It's legendary.
-• Choose one of the following focuses: DEXTERITY (BOWS) or
-WILLPOWER (COURAGE).
-• You are able to speak and read the language of commerce. You are able to
-speak Elvish.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Willpower +1'],
+    backgroundBonusFocusChooseOne: ['Dexterity (Bows)', 'Willpower (Courage)'],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce', 'Elvish'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -723,6 +737,8 @@ Note: You can use this background to represent nobles from other
 nations who come to the University of Orlais to study. Speaking and reading
 Orlesian is a requirement, as most classes are taught in that language.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Orlesian Student
 2D6 BENEFIT
 2 Perception +1
@@ -733,19 +749,16 @@ Orlesian Student
 9 Focus: Cunning (CULTURAL KNOWLEDGE )
 10-11 Focus: WILLPOWER (DISCIPLINE)
 12 Dexterity +1
-
-Playing with an Orlesian student
-• Add 1 to your Cunning. Intelligence is valued at university.
-• Choose one of the following focuses: COMMUNICATION (PERSUASION)
-or CUNNING (RESEARCH).
-• You are able to speak and read Orlesian and the language of commerce.
-If you come from another nation, you also speak the language of that country
-(if there is one).
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Cunning +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Persuasion)',
+      'Cunning (Research)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -774,6 +787,8 @@ is to leave Orlais, at least for a while. Some people are formally exiled for
 real or alleged crimes, while others choose to wander Thedas until conditions
 at court change. Such exiled Orlesians can be found anywhere in Thedas.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Orlesian Exile
 2D6 BENEFIT
 2 Perception +1
@@ -785,18 +800,16 @@ Orlesian Exile
 10-11 Weapon Group: Light Blades*
 12 Dexterity +1
 *If you already receive rewards for your class, you gain the DEXTERITY (LIGHT BLADES) focus.
-
-Playing with an Orlesian exile
-• Add 1 to your Communication. Orlesians are skilled at
-use of language.
-• Choose one of the following focuses: COMMUNICATION (PERSUASION)
-or ASTUTENESS ( CULTURAL KNOWLEDGE ).
-• You are able to speak and read Orlesian and the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Communication +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Persuasion)',
+      'Cunning (Cultural Knowledge)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -816,6 +829,8 @@ farmers, and so on. Free men are not rich, but they are proud and
 pragmatic. In Ferelden, an ambitious free man can rise socially, and many
 have already made that climb.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Fereldenian Free Man
 2D6 BENEFIT
 2 Communication +1
@@ -826,19 +841,16 @@ Fereldenian Free Man
 9 Focus: STRENGTH (DRIVING)
 10-11 Focus: CONSTITUTION (SWIMMING)
 12 Strength +1
-
-Playing with a free Ferelden man
-• Add 1 to your Constitution. The people of Ferelden des-
-descends from robust barbarians.
-• Choose one of the following focuses: CONSTITUTION (IN FORCE) or
-WILLPOWER (COURAGE).
-• You are able to speak and read the language of commerce — or,
-What do you call it, the king's tongue?
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Constitution +1'],
+    backgroundBonusFocusChooseOne: [
+      'Constitution (Stamina)',
+      'Willpower (Courage)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -863,6 +875,8 @@ We are taken to the towers for training, teaching them how to protect
 themselves against demonic possession. The practice of magic outside of a
 Circle is a capital crime
 
+• Roll twice through the benefits table and use the column of your race (elf or human). If you get a value Same, repeat the rolling.
+
 Circle Wizard
 2D6 BENEFIT (ELF)
 2 Communication +1
@@ -883,24 +897,20 @@ Circle Wizard
 9 Focus: CONSTITUTION (FORCE)
 10-11 Focus: Cunning (RELIGIOUS KNOWLEDGE)
 12 Constitution +1
-
-Playing as a Circle mage
-• Add 1 to your Magic. This represents training.
-that you received from your Circle.
-• Choose one of the following focuses: CUNNING (KNOWLEDGE)
-ARCANE) or ASTUTENESS ( HISTORICAL KNOWLEDGE).
-Choose your race: human or elf. Most of the
-The mages of the Circle are human, but some elves join them.
-to a Circle so as not to become apostates.
-• You are able to speak and read both the language of commerce and the
-language of your homeland, if they are different. You are able to
-read in old television.
-• Choose the mage class.
-• Scroll twice through the benefits table and use the column
-of your race (elf or human). If you get a value
-Same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Magic +1'],
+    backgroundBonusFocusChooseOne: [
+      'Cunning (Arcane Knowledge)',
+      'Cunning (Historical Knowledge)',
+    ],
+    backgroundBonusLanguageChooseAll: [
+      'Language of Commerce',
+      'Language of your homeland',
+      'Ancient Tevinter (read only)',
+    ],
+    backgroundClassChooseOne: ['Wizard'],
   ),
 
   CharacterBackground(
@@ -919,6 +929,9 @@ and a smuggler is blurred. The Rivaini are accustomed to being treated as
 inferiors, but they possess a spirit that no force in Thedas has been able to
 break.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
+
 Rivaini Merchant
 2D6 BENEFIT
 2 Willpower +1
@@ -929,18 +942,16 @@ Rivaini Merchant
 9 Focus: Cunning (Evaluation)
 10-11 Focus: STRENGTH (SCALING)
 12 Cunning +1
-
-Playing with a Rivaini merchant
-• Add 1 to your Dexterity. The hands of the rivaini are so
-as quick as their tongues.
-• Choose one of the following focuses: COMMUNICATION (SEDUCTION)
-or DEXTERITY (ACROBATICS).
-• You are able to speak and read Rivaini and the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Seduction)',
+      'Dexterity (Acrobatics)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Rivaini', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -957,6 +968,8 @@ swear direct allegiance to a bann, arl, teyrn, or the king/queen. Many
 young nobles, knowing they will not inherit a position unless an older
 brother dies, turn to adventuring to gain a reputation.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Noble Fereldenian 2D6 BENEFIT
 2 Constitution +1
 3-4 Focus: Cunning (Heraldry)
@@ -966,19 +979,16 @@ Noble Fereldenian 2D6 BENEFIT
 9 Focus: COMMUNICATION (LEADERSHIp
 10-11 Focus: Cunning ( Historical Knowledge
 12 Dexterity +1
-
-Playing as a Fereldenian nobleman
-• Add 1 to your Strength. Nobles in Ferelden must be
-strongholds to protect their people.
-• Choose one of the following focuses: CUNNING (KNOWLEDGE)
-MILITARY) or FORCE (INTIMIDATION).
-• You are able to speak and read the language of commerce — or,
-What do you call it, the king's tongue?
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Strength +1'],
+    backgroundBonusFocusChooseOne: [
+      'Cunning (Military Lore)',
+      'Strength (Intimidation)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -996,6 +1006,8 @@ The nobles of Ferelden find all this ridiculous, but of course the Orlesians
 think the Fereldenians are silly country bumpkins whose opinions are as
 laughable as they are irrelevant.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Noble Orlesian
 2D6 BENEFIT
 2 Constitution +1
@@ -1006,18 +1018,16 @@ Noble Orlesian
 9 Focus: Cunning (Heraldry)
 10-11 Focus: COMMUNICATION (PERSUASION)
 12 Cunning +1
-
-Playing with an Orlesian nobleman
-• Add 1 to your Communication. In Orlais, the only thing
-Worse than being spoken ill of is not being spoken of at all.
-• Choose one of the following focuses: COMMUNICATION (ETIQUETTE)
-or FORCE (INTIMIDATION).
-You are able to speak and read Orlesian and the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Communication +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Etiquette)',
+      'Strength (Intimidation)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -1035,6 +1045,8 @@ travel within the empire and even beyond. The difference between even the
 successful commoner and the opulent nobility is very evident to outsiders
 and observers.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Orlesian Plebeian
 2D6 BENEFIT
 2 Communication +1
@@ -1045,17 +1057,16 @@ Orlesian Plebeian
 9 Focus: DEXTERITY (PRESTIGITAL SKILLS)
 10-11 Focus: COMMUNICATION (DECEPTION)
 12 Constitution +1
-
-Playing with an Orlesian commoner
-• Add 1 to your Dexterity. Life moves at a fast pace in Orlais.
-• Choose one of the following focuses: DEXTERITY (FIGHTING) or
-WILLPOWER (FAITH).
-• You are able to speak and read Orlesian and the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
+    backgroundBonusFocusChooseOne: [
+      'Dexterity (Fighting)',
+      'Willpower (Faith)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -1072,6 +1083,8 @@ the pirates found their strength together and kept the raiders active. This is
 not to say that the raiders do not fight each other, but any threat to them as
 a whole is repelled with a violent and unified response.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling
+
 Awakened Sea Raider
 2D6 BENEFIT
 2 Constitution +1
@@ -1082,18 +1095,21 @@ Awakened Sea Raider
 9 Focus: CUNNING (NAVIGATION)
 10-11 Focus: CONSTITUTION (ROWING)
 12 Strength +1
-
-Playing as a raider from the Awakened Sea
-• Add 1 to your Dexterity. A sailor's life demands agility.
-• Choose one of the following focuses: DEXTERITY (ACROBATICS) or
-PERCEPTION (VISION).
-• You can speak and read the language of commerce and one of the
-following languages: Antivano, Orlesian, or Rivaini.
-Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
+    backgroundBonusFocusChooseOne: [
+      'Dexterity (Acrobatics)',
+      'Perception (Vision)',
+    ],
+    backgroundBonusLanguageChooseAll: [
+      'Language of Commerce',
+      'Antivan',
+      'Orlesian',
+      'Rivaini',
+    ],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -1115,6 +1131,8 @@ surround them. They live in stilt houses and trade with the Fereldenians to
 the south. Some Fereldenians still consider the Chasind a threat and fear the
 day when a charismatic figure will unite them again.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Wild Chasind
 2D6 BENEFIT
 2 Cunning +1
@@ -1125,18 +1143,16 @@ Wild Chasind
 9 Focus: DEXTERITY (FIGHTING)
 10-11 Focus: STRENGTH (JUMP)
 12 Strength +1
-
-Playing with a wild chasind
-• Add 1 to your Dexterity. Chasind move as
-Ghosts in the wastelands.
-• Choose one of the following focuses: DEXTERITY (STEALTH)
-or STRENGTH (SCALING).
-• You are able to speak the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
+    backgroundBonusFocusChooseOne: [
+      'Dexterity (Stealth)',
+      'Strength (Climbing)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -1158,6 +1174,8 @@ A surprising number of Anders choose to remain in this cruel environment,
 but those who flee to other parts of Thedas are quite capable of taking care
 of themselves.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Survivor Ander
 2D6 BENEFIT
 2 Dexterity +1
@@ -1168,18 +1186,16 @@ Survivor Ander
 9 Focus: DEXTERITY (FIGHTING)
 10-11 Focus: WILLPOWER (COURAGE)
 12 Perception +1
-
-Playing with a survivor ander
-• Add 1 to your Constitution. Anders must be strong.
-Choose one of the following focuses: CONSTITUTION (IN FORCE) or
-STRENGTH (SCALING).
-• You are able to speak and read the Ander language and the language of
-business.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Constitution +1'],
+    backgroundBonusFocusChooseOne: [
+      'Constitution (Stamina)',
+      'Strength (Climbing)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Ander', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 
   CharacterBackground(
@@ -1201,6 +1217,8 @@ Many work as mercenaries, others become raiders, pirates, or even slaves.
 Wandering groups of Tal-Vashoth are not uncommon in the north and pose
 problems for Qunari and human communities.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling
+
 Tal-Vashoth
 2D6 BENEFIT
 2 Willpower +1
@@ -1211,22 +1229,23 @@ Tal-Vashoth
 9 Focus: CONSTITUTION (SWIMMING)
 10-11 Focus: STRENGTH (SCALING)
 12 Strength +1
-
-Playing with a tal-vashoth
-• Add 1 to your Strength. The Tal-Vashoth delight in
-His physical superiority.
-• Choose one of the following focuses: CONSTITUTION (IN FORCE) or
-FORCE (INTIMIDATION).
-• You are able to speak and read Qunlat and the language of commerce.
-• You are susceptible to magic. You suffer a penalty.
--1 penalty on skill checks to resist spells and
-other magical effects, such as the powers of magical items.
-• Choose one of the following classes: warrior, rogue
-or wizard.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Strength +1'],
+    backgroundBonusFocusChooseOne: [
+      'Constitution (Stamina)',
+      'Strength (Intimidation)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Wizard'],
+    backgroundBonusResistance: [
+      BackgroundResistance(
+        type: 'Magic',
+        bonus: -1,
+        description: 'Ability tests to resist spells and other magical effects, including powers of magic items.',
+      ),
+    ],
   ),
 
   CharacterBackground(
@@ -1243,6 +1262,8 @@ the enslaved elves and brought the Song of Light to the north, the mages
 were in check for a time, but no longer. The Altus are the noble mages who
 rule the Imperium.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Tevinter, Altus
 2D6 BENEFIT
 2 Cunning +1
@@ -1253,18 +1274,16 @@ Tevinter, Altus
 9 Focus: Cunning ( Historical Knowledge)
 10-11 Focus: COMMUNICATION (ETIQUETTE)
 12 Strength +1
-
-Playing with an altus tevinter
-• Add 1 to your Magic. The bloodlines of mages are cultivated in Tevinter,
-and noble families are the strongest.
-• Choose one of the following focuses: COMMUNICATION (LEADERSHIP)
-or CUNNING ( ARCONE KNOWLEDGE).
-• You are able to speak and read Tevinter and the language of commerce.
-• Choose the mage class.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Magic +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Leadership)',
+      'Cunning (Arcane Knowledge)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Wizard'],
   ),
 
   CharacterBackground(
@@ -1280,6 +1299,8 @@ Identified in their youth and trained to serve, some question the old ways
 and embark on a life of adventure in other nations of Thedas. Outside the
 Imperium, few understand the difference between the altus and the laetans.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Tevinter, Laetan
 2D6 BENEFIT
 2 Constitution +1
@@ -1290,17 +1311,16 @@ Tevinter, Laetan
 9 Focus: COMMUNICATION (PERSUASION)
 10-11 Focus: ASTUTENESS (CULTURAL KNOWLEDGE )
 12 Communication +1
-
-Playing with a Laetan Tevinter
-• Add 1 to your Cunning. Laetans must be clever to progress in Tevinter.
-• Choose one of the following focuses: COMMUNICATION (DECEPTION)
-or CUNNING ( ARCANA KNOWLEDGE).
-• You are able to speak and read Tevinter and the language of commerce.
-• Choose the mage class.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Cunning +1'],
+    backgroundBonusFocusChooseOne: [
+      'Communication (Deception)',
+      'Cunning (Arcane Knowledge)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Wizard'],
   ),
 
   CharacterBackground(
@@ -1317,6 +1337,8 @@ Andraste and venerate the Imperial Choir, the emphasis on magic as a
 positive force, sometimes even revered in prayers, can be shocking to
 people from other parts of Thedas.
 
+• Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
+
 Tevinter, Soporati
 2D6 BENEFIT
 2 Perception +1
@@ -1327,17 +1349,15 @@ Tevinter, Soporati
 9 Focus: STRENGTH (DRIVING)
 10-11 Focus: COMMUNICATION (DEALING WITH ANIMALS)
 12 Willpower +1
-
-Playing with a soporati tevinter
-• Add 1 to your Strength. The commoners of Tevinter retain the toughness
-that helped build an empire.
-• Choose one of the following focuses: CONSTITUTION (VIGOR) or
-DEXTERITY (FIGHTING).
-• You are able to speak and read Tevinter and the language of commerce.
-• Choose one of the following classes: warrior or rogue.
-• Roll twice on the benefits table. If you get
-If the value is the same, repeat the scrolling.
-
 ''',
+
+    // benefits.
+    backgroundBonusAttributeChooseOne: ['Strength +1'],
+    backgroundBonusFocusChooseOne: [
+      'Constitution (Vigor)',
+      'Dexterity (Fighting)',
+    ],
+    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundClassChooseOne: ['Warrior', 'Rogue'],
   ),
 ];

@@ -77,7 +77,7 @@ void main() {
       await tester.tap(find.text('NEXT'));
       await tester.pump();
 
-      expect(find.text('Background'), findsOneWidget);
+      expect(find.text('Gender'), findsOneWidget);
     });
 
     testWidgets('preserves selected race when returning to race step', (

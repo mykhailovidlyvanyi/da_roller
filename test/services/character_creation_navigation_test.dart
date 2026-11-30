@@ -57,11 +57,11 @@ void main() {
 
   group('getProgress', () {
     test('returns progress for the first step', () {
-      expect(navigation.getProgress('attributes'), 1 / 8);
+      expect(navigation.getProgress('attributes'), 1 / 9);
     });
 
     test('returns progress for a middle step', () {
-      expect(navigation.getProgress('class'), 4 / 8);
+      expect(navigation.getProgress('class'), 5 / 9);
     });
 
     test('returns 100% progress for the last step', () {

@@ -21,7 +21,7 @@ void main() {
           'Apostate',
           'Fereldenian Artisan',
           'Avvar',
-          'Snowy Adventurer',
+          'Nevarran Adventurer',
           'Beresaad Qunari',
           'Bourgeois of Free Plains',
           'Converted Seheron',
@@ -83,7 +83,7 @@ void main() {
       }
     });
 
-    test('Surface Dwarf has the expected optional benefits', () {
+    test('Surface Dwarf has the expected benefits', () {
       final background = backgrounds.firstWhere(
         (background) => background.name == 'Surface Dwarf',
       );
@@ -103,35 +103,58 @@ void main() {
       expect(background.backgroundClassChooseOne, ['Warrior', 'Rogue']);
     });
 
-    test('other backgrounds do not have optional benefits', () {
-      final otherBackgrounds = backgrounds.where(
-        (background) => background.name != 'Surface Dwarf',
+    test('High-Caste Dwarf has the expected benefits', () {
+      final background = backgrounds.firstWhere(
+        (background) => background.name == 'High-Caste Dwarf',
       );
 
-      for (final background in otherBackgrounds) {
-        expect(
-          background.backgroundBonusAttributeChooseOne,
-          isEmpty,
-          reason: '${background.name} should not have attribute bonuses',
-        );
+      expect(background.backgroundBonusAttributeChooseOne, ['Strength +1']);
+      expect(background.backgroundBonusFocusChooseOne, [
+        'Dexterity (Crafts)',
+        'Strength (Intimidation)',
+        'Strength (Might)',
+      ]);
+      expect(background.backgroundBonusLanguageChooseAll, [
+        'Dwarven',
+        'Language of Business',
+      ]);
+      expect(background.backgroundClassChooseOne, ['Warrior', 'Rogue']);
+      expect(background.backgroundBonusCasteChooseOne, [
+        'Artisan',
+        'Craftsman',
+        'Warrior',
+      ]);
+      expect(background.backgroundBonusResistance, hasLength(1));
+    });
 
-        expect(
-          background.backgroundBonusFocusChooseOne,
-          isEmpty,
-          reason: '${background.name} should not have focus bonuses',
-        );
+    test('Beresaad Qunari is restricted to male Qunari', () {
+      final background = backgrounds.firstWhere(
+        (background) => background.name == 'Beresaad Qunari',
+      );
 
-        expect(
-          background.backgroundClassChooseOne,
-          isEmpty,
-          reason: '${background.name} should not have class options',
-        );
+      expect(background.availableRaces, ['Qunari']);
+      expect(background.availableGenders, ['Male']);
+      expect(background.backgroundBonusResistance, hasLength(1));
+    });
 
-        expect(
-          background.backgroundBonusLanguageChooseAll,
-          isEmpty,
-          reason: '${background.name} should not have language bonuses',
-        );
+    test('Tal-Vashoth has the expected restrictions and resistance', () {
+      final background = backgrounds.firstWhere(
+        (background) => background.name == 'Tal-Vashoth',
+      );
+
+      expect(background.availableRaces, ['Qunari']);
+      expect(background.backgroundBonusResistance, hasLength(1));
+    });
+
+    test('all backgrounds have valid class options when defined', () {
+      for (final background in backgrounds) {
+        for (final characterClass in background.backgroundClassChooseOne) {
+          expect(
+            ['Warrior', 'Rogue', 'Wizard', 'Mage'],
+            contains(characterClass),
+            reason: '${background.name}: invalid class $characterClass',
+          );
+        }
       }
     });
   });

@@ -7,6 +7,7 @@ import 'package:da_roller/models/character/character_background.dart';
 
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
+  final String selectedGender;
   final String selectedBackground;
 
   final String selectedAttribute;
@@ -23,6 +24,7 @@ class BackgroundStep extends StatelessWidget {
   const BackgroundStep({
     super.key,
     required this.selectedRace,
+    required this.selectedGender,
     required this.selectedBackground,
     required this.selectedAttribute,
     required this.selectedFocus,
@@ -36,9 +38,10 @@ class BackgroundStep extends StatelessWidget {
   });
 
   List<CharacterBackground> get _availableBackgrounds {
-    return backgrounds
-        .where((background) => background.isAvailableForRace(selectedRace))
-        .toList();
+    return backgrounds.where((background) {
+      return background.isAvailableForRace(selectedRace) &&
+          background.isAvailableForGender(selectedGender);
+    }).toList();
   }
 
   CharacterBackground? get _currentBackground {
@@ -95,7 +98,7 @@ class BackgroundStep extends StatelessWidget {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(16),
-          child: Text('No backgrounds available for this race.'),
+          child: Text('No backgrounds available for this race and gender.'),
         ),
       );
     }

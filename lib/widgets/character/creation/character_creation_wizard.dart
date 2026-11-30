@@ -21,6 +21,7 @@ import 'package:da_roller/services/dice_roll_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/attributes_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/gender_step.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
@@ -80,6 +81,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       case 'race':
         return _character.info.race.isNotEmpty;
 
+      case 'gender':
+        return _character.info.gender.isNotEmpty;
+
       case 'background':
         return _getSelectedBackground() != null;
 
@@ -125,7 +129,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final background = _findBackgroundByName(_character.info.background);
 
     if (background == null ||
-        !background.isAvailableForRace(_character.info.race)) {
+        !background.isAvailableForRace(_character.info.race) ||
+        !background.isAvailableForGender(_character.info.gender)) {
       return null;
     }
 
@@ -181,49 +186,119 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }).toList();
   }
 
-  // Handles race selection and validates the current background.
-  void _selectRace(String race) {
+  // Checks whether the selected languages still match the background options.
+  bool _areLanguagesStillAvailable(
+    List<String> selectedLanguages,
+    List<String> availableLanguages,
+  ) {
+    if (selectedLanguages.isEmpty) return true;
+
+    return selectedLanguages.length == availableLanguages.length &&
+        availableLanguages.every(selectedLanguages.contains);
+  }
+
+  // Updates race or gender and validates the selected background benefits.
+  void _updateRaceOrGender({String? race, String? gender}) {
+    final updatedRace = race ?? _character.info.race;
+    final updatedGender = gender ?? _character.info.gender;
+
     final currentBackground = _findBackgroundByName(_character.info.background);
 
-    final backgroundName =
-        currentBackground != null && currentBackground.isAvailableForRace(race)
-        ? currentBackground.name
-        : '';
+    final isBackgroundAvailable =
+        currentBackground != null &&
+        currentBackground.isAvailableForRace(updatedRace) &&
+        currentBackground.isAvailableForGender(updatedGender);
 
-    final selectedAttribute = backgroundName.isEmpty
-        ? ''
-        : _character.info.backgroundBonusAttribute;
+    if (!isBackgroundAvailable) {
+      _updateCharacter(
+        _character.copyWith(
+          attributes: _removeBackgroundAttributeBonus(),
+          info: _character.info.copyWith(
+            race: updatedRace,
+            gender: updatedGender,
+            background: '',
+            additionalBenefit: '',
+            characterClass: '',
+            backgroundBonusAttribute: '',
+            backgroundBonusFocus: '',
+            backgroundBonusLanguages: [],
+          ),
+        ),
+      );
 
-    final availableAttributes = backgroundName.isEmpty
-        ? <String>[]
-        : currentBackground!.getBackgroundBonusAttributeChooseOneForRace(race);
+      return;
+    }
 
-    final isAttributeStillAvailable =
-        selectedAttribute.isNotEmpty &&
-        availableAttributes.contains(selectedAttribute);
+    final background = currentBackground;
 
-    final validSelectedAttribute = isAttributeStillAvailable
+    final availableAttributes = background
+        .getBackgroundBonusAttributeChooseOneForRace(updatedRace);
+
+    final availableFocuses = background.getBackgroundBonusFocusChooseOneForRace(
+      updatedRace,
+    );
+
+    final availableClasses = background.getBackgroundClassChooseOneForRace(
+      updatedRace,
+    );
+
+    final availableLanguages = background
+        .getBackgroundBonusLanguageChooseAllForRace(updatedRace);
+
+    final selectedAttribute = _character.info.backgroundBonusAttribute;
+    final selectedFocus = _character.info.backgroundBonusFocus;
+    final selectedClass = _character.info.characterClass;
+    final selectedLanguages = _character.info.backgroundBonusLanguages;
+
+    final validAttribute = availableAttributes.contains(selectedAttribute)
         ? selectedAttribute
         : '';
 
-    final updatedAttributes = validSelectedAttribute.isEmpty
+    final validFocus = availableFocuses.contains(selectedFocus)
+        ? selectedFocus
+        : '';
+
+    final validClass = availableClasses.contains(selectedClass)
+        ? selectedClass
+        : '';
+
+    final validLanguages =
+        _areLanguagesStillAvailable(selectedLanguages, availableLanguages)
+        ? selectedLanguages
+        : <String>[];
+
+    final updatedAttributes = validAttribute.isEmpty
         ? _removeBackgroundAttributeBonus()
-        : _applyBackgroundAttributeBonus(validSelectedAttribute);
+        : _applyBackgroundAttributeBonus(validAttribute);
 
     _updateCharacter(
       _character.copyWith(
         attributes: updatedAttributes,
         info: _character.info.copyWith(
-          race: race,
-          background: backgroundName,
-          additionalBenefit: '',
-          characterClass: '',
-          backgroundBonusAttribute: validSelectedAttribute,
-          backgroundBonusFocus: '',
-          backgroundBonusLanguages: [],
+          race: updatedRace,
+          gender: updatedGender,
+          background: background.name,
+          backgroundBonusAttribute: validAttribute,
+          backgroundBonusFocus: validFocus,
+          characterClass: validClass,
+          backgroundBonusLanguages: validLanguages,
         ),
       ),
     );
+  }
+
+  // Handles race selection and validates the current background.
+  void _selectRace(String race) {
+    if (race == _character.info.race) return;
+
+    _updateRaceOrGender(race: race);
+  }
+
+  // Handles gender selection and validates the current background.
+  void _selectGender(String gender) {
+    if (gender == _character.info.gender) return;
+
+    _updateRaceOrGender(gender: gender);
   }
 
   // Handles background selection.
@@ -469,9 +544,16 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onSelectRace: _selectRace,
         );
 
+      case 'gender':
+        return GenderStep(
+          selectedGender: _character.info.gender,
+          onSelectGender: _selectGender,
+        );
+
       case 'background':
         return BackgroundStep(
           selectedRace: _character.info.race,
+          selectedGender: _character.info.gender,
           selectedBackground: _character.info.background,
           selectedAttribute: _character.info.backgroundBonusAttribute,
           selectedFocus: _character.info.backgroundBonusFocus,

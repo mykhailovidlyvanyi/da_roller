@@ -10,6 +10,7 @@ class CharacterCreationStep {
 const characterCreationSteps = [
   CharacterCreationStep(id: 'attributes', title: 'Attributes'),
   CharacterCreationStep(id: 'race', title: 'Race'),
+  CharacterCreationStep(id: 'gender', title: 'Gender'),
   CharacterCreationStep(id: 'background', title: 'Background'),
   CharacterCreationStep(id: 'class', title: 'Class'),
   CharacterCreationStep(id: 'defence-and-speed', title: 'Defence and Speed'),
