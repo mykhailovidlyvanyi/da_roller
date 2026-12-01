@@ -126,8 +126,11 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             const SizedBox(width: 12),
             CharacterAvatar(
               avatarBytes: info.avatarBytes,
-              onChanged: (bytes) =>
-                  _updateInfo(info.copyWith(avatarBytes: bytes)),
+              onChanged: (bytes) => _updateInfo(
+                bytes == null
+                    ? info.copyWith(clearAvatar: true)
+                    : info.copyWith(avatarBytes: bytes),
+              ),
             ),
           ],
         ),

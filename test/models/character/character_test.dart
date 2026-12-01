@@ -1,5 +1,7 @@
 //test/models/character/character_test.dart
 
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/models/character/character.dart';
@@ -82,6 +84,23 @@ void main() {
       final updatedCharacter = character.copyWith(clearCreationStepId: true);
 
       expect(updatedCharacter.creationStepId, isNull);
+    });
+
+    test('preserves avatar when character is completed', () {
+      final avatarBytes = Uint8List.fromList([1, 2, 3]);
+
+      final character = Character(
+        info: CharacterInfo(name: 'Test Character', avatarBytes: avatarBytes),
+      );
+
+      final completedCharacter = character.copyWith(
+        status: CharacterStatus.completed,
+        clearCreationStepId: true,
+      );
+
+      expect(completedCharacter.status, CharacterStatus.completed);
+      expect(completedCharacter.info.avatarBytes, avatarBytes);
+      expect(character.info.avatarBytes, avatarBytes);
     });
   });
 }

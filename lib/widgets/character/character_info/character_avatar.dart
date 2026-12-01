@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 class CharacterAvatar extends StatefulWidget {
   final Uint8List? avatarBytes;
-  final ValueChanged<Uint8List> onChanged;
+  final ValueChanged<Uint8List?> onChanged;
 
   const CharacterAvatar({
     super.key,
@@ -22,24 +22,55 @@ class CharacterAvatar extends StatefulWidget {
 class _CharacterAvatarState extends State<CharacterAvatar> {
   final ImagePicker _imagePicker = ImagePicker();
 
+  bool _isPickingImage = false;
+
   Future<void> _pickAvatar() async {
-    final XFile? image = await _imagePicker.pickImage(
-      source: ImageSource.gallery,
-    );
+    if (_isPickingImage) return;
 
-    if (image == null) return;
+    setState(() {
+      _isPickingImage = true;
+    });
 
-    final bytes = await image.readAsBytes();
+    try {
+      final image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1200,
+        maxHeight: 1200,
+      );
 
-    if (!mounted) return;
+      if (image == null || !mounted) return;
 
-    widget.onChanged(bytes);
+      final bytes = await image.readAsBytes();
+
+      if (!mounted) return;
+
+      widget.onChanged(bytes);
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to select character image.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPickingImage = false;
+        });
+      }
+    }
+  }
+
+  void _removeAvatar() {
+    widget.onChanged(null);
   }
 
   @override
   Widget build(BuildContext context) {
+    final avatarBytes = widget.avatarBytes;
+
     return GestureDetector(
-      onTap: _pickAvatar,
+      onTap: _isPickingImage ? null : _pickAvatar,
       child: Container(
         height: 116,
         width: 116,
@@ -49,19 +80,19 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
           border: Border.all(color: Colors.white24),
         ),
         clipBehavior: Clip.antiAlias,
-        child: widget.avatarBytes == null
-            ? const Column(
+        child: avatarBytes == null || avatarBytes.isEmpty
+            ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.add_a_photo_outlined,
                     color: Colors.white54,
                     size: 28,
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
-                    'ADD PHOTO',
-                    style: TextStyle(
+                    _isPickingImage ? 'LOADING...' : 'ADD PHOTO',
+                    style: const TextStyle(
                       color: Colors.white54,
                       fontSize: 10,
                       letterSpacing: 1,
@@ -73,20 +104,32 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
             : Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.memory(widget.avatarBytes!, fit: BoxFit.cover),
+                  Image.memory(
+                    avatarBytes,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white54,
+                      );
+                    },
+                  ),
                   Positioned(
                     right: 6,
                     bottom: 6,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Colors.black54,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.edit_outlined,
-                        color: Colors.white,
-                        size: 18,
+                    child: GestureDetector(
+                      onTap: _removeAvatar,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ),
                     ),
                   ),

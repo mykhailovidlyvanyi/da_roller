@@ -1,5 +1,7 @@
 //test/models/character/character_info_test.dart
 
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/models/character/character_info.dart';
@@ -51,6 +53,36 @@ void main() {
       expect(updatedInfo.race, 'Qunari');
       expect(updatedInfo.goals, 'Find my family');
       expect(updatedInfo.relationships, 'Childhood friend');
+    });
+
+    test('stores avatar bytes', () {
+      final avatarBytes = Uint8List.fromList([1, 2, 3]);
+
+      final characterInfo = CharacterInfo(avatarBytes: avatarBytes);
+
+      expect(characterInfo.avatarBytes, avatarBytes);
+    });
+
+    test('copyWith preserves avatar when updating other fields', () {
+      final avatarBytes = Uint8List.fromList([1, 2, 3]);
+
+      final characterInfo = CharacterInfo(avatarBytes: avatarBytes);
+
+      final updatedInfo = characterInfo.copyWith(name: 'Test Character');
+
+      expect(updatedInfo.avatarBytes, avatarBytes);
+      expect(updatedInfo.name, 'Test Character');
+    });
+
+    test('copyWith clears avatar when clearAvatar is true', () {
+      final avatarBytes = Uint8List.fromList([1, 2, 3]);
+
+      final characterInfo = CharacterInfo(avatarBytes: avatarBytes);
+
+      final updatedInfo = characterInfo.copyWith(clearAvatar: true);
+
+      expect(updatedInfo.avatarBytes, isNull);
+      expect(characterInfo.avatarBytes, avatarBytes);
     });
   });
 }
