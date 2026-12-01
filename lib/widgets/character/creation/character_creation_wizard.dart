@@ -17,6 +17,7 @@ import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
+import 'package:da_roller/widgets/character/creation/steps/name_and_appearance_step.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -109,6 +110,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
               backgroundName: _character.info.background,
             ).contains(_character.info.characterClass) &&
             _isClassSelectionComplete();
+
+      case 'defence-and-speed':
+        return true;
+
+      case 'name-and-appearances':
+        return _character.info.name.trim().isNotEmpty;
 
       default:
         return false;
@@ -810,6 +817,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           classSelection: _character.classSelection,
           onSelectClass: _selectClass,
           onClassSelectionChanged: _updateClassSelection,
+        );
+
+      case 'name-and-appearances':
+        return NameAndAppearanceStep(
+          info: _character.info,
+          onChanged: (info) {
+            _updateCharacter(_character.copyWith(info: info));
+          },
         );
 
       default:
