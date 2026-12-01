@@ -8,6 +8,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/equipment_step.dart';
+import 'package:da_roller/data/equipment_catalog.dart';
 
 Widget createTestWidget({
   required Character character,
@@ -75,6 +76,65 @@ Future<void> tapButtonInRow(
   final button = find.descendant(
     of: row,
     matching: find.widgetWithText(TextButton, buttonLabel),
+  );
+
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapOtherEquipmentButton(
+  WidgetTester tester, {
+  required String categoryName,
+  required String itemName,
+}) async {
+  final categoryTitle = find.text(categoryName);
+
+  await tester.scrollUntilVisible(
+    categoryTitle,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+
+  final expansionTile = find
+      .ancestor(of: categoryTitle, matching: find.byType(ExpansionTile))
+      .first;
+
+  // Expand the category only if the requested item is not already visible
+  // inside it. ExpansionTile may preserve its expanded state after rebuild.
+  var itemTitle = find.descendant(
+    of: expansionTile,
+    matching: find.text(itemName),
+  );
+
+  if (itemTitle.evaluate().isEmpty) {
+    await tester.ensureVisible(categoryTitle);
+    await tester.pumpAndSettle();
+    await tester.tap(categoryTitle);
+    await tester.pumpAndSettle();
+
+    itemTitle = find.descendant(
+      of: expansionTile,
+      matching: find.text(itemName),
+    );
+  }
+
+  await tester.scrollUntilVisible(
+    itemTitle,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+
+  final row = find
+      .ancestor(of: itemTitle, matching: find.byType(ListTile))
+      .last;
+
+  final button = find.descendant(
+    of: row,
+    matching: find.widgetWithText(TextButton, 'Buy'),
   );
 
   await tester.ensureVisible(button);
@@ -285,5 +345,233 @@ void main() {
       expect(updatedCharacter!.equipment.equippedAmmunitionId, arrows.id);
       expect(updatedCharacter!.money.totalCopperCoins, 800);
     });
+
+    testWidgets('buys a new miscellaneous item and deducts money', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      final character = Character(
+        info: const CharacterInfo(characterClass: 'Warrior'),
+        money: CharacterMoney(totalCopperCoins: 3000),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      await tapOtherEquipmentButton(
+        tester,
+        categoryName: 'Travel & Adventure',
+        itemName: 'Whistle',
+      );
+
+      expect(updatedCharacter, isNotNull);
+
+      final purchasedItem = updatedCharacter!.inventory.miscellaneousItems
+          .firstWhere((item) => item.name == 'Whistle');
+
+      expect(purchasedItem.quantity, 1);
+      expect(purchasedItem.cost, 2200);
+      expect(updatedCharacter!.money.totalCopperCoins, 800);
+    });
+
+    testWidgets(
+      'increases quantity when buying an existing miscellaneous item',
+      (tester) async {
+        Character? updatedCharacter;
+
+        final character = Character(
+          info: const CharacterInfo(characterClass: 'Warrior'),
+          money: CharacterMoney(totalCopperCoins: 5000),
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            character: character,
+            onChanged: (updated) => updatedCharacter = updated,
+          ),
+        );
+
+        await tapOtherEquipmentButton(
+          tester,
+          categoryName: 'Travel & Adventure',
+          itemName: 'Whistle',
+        );
+
+        // EquipmentStep receives the original character on every build,
+        // so use the updated character to verify the second purchase.
+        final firstPurchase = updatedCharacter!;
+        updatedCharacter = null;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            character: firstPurchase,
+            onChanged: (updated) => updatedCharacter = updated,
+          ),
+        );
+
+        await tapOtherEquipmentButton(
+          tester,
+          categoryName: 'Travel & Adventure',
+          itemName: 'Whistle',
+        );
+
+        expect(updatedCharacter, isNotNull);
+
+        final whistles = updatedCharacter!.inventory.miscellaneousItems
+            .where((item) => item.name == 'Whistle')
+            .toList();
+
+        expect(whistles, hasLength(1));
+        expect(whistles.single.quantity, 2);
+        expect(updatedCharacter!.money.totalCopperCoins, 600);
+      },
+    );
+
+    testWidgets('does not buy miscellaneous item without enough money', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      final character = Character(
+        info: const CharacterInfo(characterClass: 'Warrior'),
+        money: CharacterMoney(totalCopperCoins: 2199),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('Travel & Adventure'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Travel & Adventure'));
+      await tester.pumpAndSettle();
+
+      final whistleTitle = find.text('Whistle');
+
+      await tester.scrollUntilVisible(
+        whistleTitle,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      final row = find
+          .ancestor(of: whistleTitle, matching: find.byType(ListTile))
+          .first;
+
+      final buyButton = find.descendant(
+        of: row,
+        matching: find.widgetWithText(TextButton, 'Buy'),
+      );
+
+      expect(tester.widget<TextButton>(buyButton).onPressed, isNull);
+      expect(updatedCharacter, isNull);
+      expect(character.money.totalCopperCoins, 2199);
+      expect(character.inventory.miscellaneousItems, isEmpty);
+    });
+
+    testWidgets('allows buying miscellaneous item with exact amount', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      final character = Character(
+        info: const CharacterInfo(characterClass: 'Warrior'),
+        money: CharacterMoney(totalCopperCoins: 50000),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      await tapOtherEquipmentButton(
+        tester,
+        categoryName: 'Travel & Adventure',
+        itemName: 'Compass',
+      );
+
+      expect(updatedCharacter, isNotNull);
+
+      final compass = updatedCharacter!.inventory.miscellaneousItems.firstWhere(
+        (item) => item.name == 'Compass',
+      );
+
+      expect(compass.quantity, 1);
+      expect(updatedCharacter!.money.totalCopperCoins, 0);
+    });
+
+    testWidgets('increases quantity of starting Backpack when buying one', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          info: const CharacterInfo(characterClass: 'Warrior'),
+          money: CharacterMoney(totalCopperCoins: 900),
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      await tapOtherEquipmentButton(
+        tester,
+        categoryName: 'Transport & Storage',
+        itemName: 'Backpack',
+      );
+
+      expect(updatedCharacter, isNotNull);
+
+      final backpacks = updatedCharacter!.inventory.miscellaneousItems
+          .where((item) => item.name == 'Backpack')
+          .toList();
+
+      expect(backpacks, hasLength(1));
+      expect(backpacks.single.quantity, 2);
+      expect(updatedCharacter!.money.totalCopperCoins, 0);
+    });
+
+    test(
+      'all miscellaneous equipment has a price and unique category names',
+      () {
+        for (final category in EquipmentCatalog.otherEquipment.entries) {
+          final items = category.value;
+          final names = items.map((item) => item.name).toList();
+
+          expect(
+            items.every((item) => item.cost != null),
+            isTrue,
+            reason: '${category.key} contains an item without a price.',
+          );
+
+          expect(
+            names.toSet().length,
+            names.length,
+            reason: '${category.key} contains duplicate item names.',
+          );
+        }
+      },
+    );
   });
 }

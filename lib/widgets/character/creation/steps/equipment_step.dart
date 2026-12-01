@@ -14,6 +14,7 @@ import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/models/character/miscellaneous_item.dart';
 
 class EquipmentStep extends StatelessWidget {
   final Character character;
@@ -256,6 +257,45 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
+  void _buyMiscellaneousItem(MiscellaneousItem item) {
+    final cost = item.cost;
+
+    if (cost == null || character.money.totalCopperCoins < cost) {
+      return;
+    }
+
+    final items = [...character.inventory.miscellaneousItems];
+
+    final existingIndex = items.indexWhere(
+      (existing) => existing.name == item.name,
+    );
+
+    if (existingIndex >= 0) {
+      final existing = items[existingIndex];
+
+      items[existingIndex] = MiscellaneousItem(
+        id: existing.id,
+        name: existing.name,
+        quantity: existing.quantity + 1,
+        cost: item.cost,
+        details: existing.details,
+      );
+    } else {
+      items.add(
+        MiscellaneousItem(name: item.name, quantity: 1, cost: item.cost),
+      );
+    }
+
+    onChanged(
+      character.copyWith(
+        inventory: character.inventory.copyWith(miscellaneousItems: items),
+        money: CharacterMoney(
+          totalCopperCoins: character.money.totalCopperCoins - cost,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -274,6 +314,8 @@ class EquipmentStep extends StatelessWidget {
         _buildShieldSection(),
         const SizedBox(height: 24),
         _buildAmmunitionSection(),
+        const SizedBox(height: 24),
+        _buildOtherEquipmentSection(),
       ],
     );
   }
@@ -629,6 +671,39 @@ class EquipmentStep extends StatelessWidget {
                   ? null
                   : () => _buyAmmunition(name),
               child: const Text('Buy 20'),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildOtherEquipmentSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('Other Equipment'),
+        ...EquipmentCatalog.otherEquipment.entries.map((category) {
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ExpansionTile(
+              title: Text(category.key),
+              children: category.value.map((item) {
+                final cost = item.cost!;
+                final canAfford = character.money.totalCopperCoins >= cost;
+
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  title: Text(item.name),
+                  subtitle: Text(_formatCost(cost)),
+                  trailing: TextButton(
+                    onPressed: !_hasStartingMoney || !canAfford
+                        ? null
+                        : () => _buyMiscellaneousItem(item),
+                    child: const Text('Buy'),
+                  ),
+                );
+              }).toList(),
             ),
           );
         }),
