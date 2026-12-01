@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/background/backgrounds.dart';
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/focuses.dart';
 

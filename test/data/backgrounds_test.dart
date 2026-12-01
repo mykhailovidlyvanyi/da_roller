@@ -1,9 +1,9 @@
 //test/data/backgrounds_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:da_roller/data/background_descriptions.dart';
-import 'package:da_roller/data/background_names.dart';
-import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/background/background_descriptions.dart';
+import 'package:da_roller/data/background/background_names.dart';
+import 'package:da_roller/data/background/backgrounds.dart';
 
 void main() {
   group('Backgrounds', () {

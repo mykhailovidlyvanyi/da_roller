@@ -2,9 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/backgrounds.dart';
-import 'package:da_roller/data/background_descriptions.dart';
-import 'package:da_roller/data/background_names.dart';
+import 'package:da_roller/data/background/backgrounds.dart';
+import 'package:da_roller/data/background/background_descriptions.dart';
+import 'package:da_roller/data/background/background_names.dart';
 import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character_background.dart';

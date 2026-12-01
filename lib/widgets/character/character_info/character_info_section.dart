@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/background_names.dart';
+import 'package:da_roller/data/background/background_names.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 import 'package:da_roller/widgets/character/character_info/character_avatar.dart';
