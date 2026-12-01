@@ -44,5 +44,17 @@ void main() {
 
       expect(classStep.title, 'Class');
     });
+
+    test('contains Goals and Relationships as the last step', () {
+      expect(characterCreationSteps.last.id, 'goals-and-relationships');
+    });
+
+    test('has the expected Goals and Relationships step title', () {
+      final step = characterCreationSteps.firstWhere(
+        (step) => step.id == 'goals-and-relationships',
+      );
+
+      expect(step.title, 'Goals and Relationships');
+    });
   });
 }

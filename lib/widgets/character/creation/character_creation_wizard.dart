@@ -15,6 +15,7 @@ import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
+import 'package:da_roller/widgets/character/creation/steps/goals_and_relationships_step.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -119,6 +120,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       case 'equipment':
         return _character.money.totalCopperCoins > 0;
+
+      case 'goals-and-relationships':
+        return true;
 
       default:
         return false;
@@ -872,6 +876,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onChanged: _updateCharacter,
           onRollStartingMoney: _rollStartingMoney,
           isRolling: _isBusy,
+        );
+
+      case 'goals-and-relationships':
+        return GoalsAndRelationshipsStep(
+          info: _character.info,
+          onChanged: (info) {
+            _updateCharacter(_character.copyWith(info: info));
+          },
         );
 
       default:
