@@ -15,6 +15,7 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/widgets/character/money/money_section.dart';
 
 class EquipmentStep extends StatelessWidget {
   final Character character;
@@ -78,24 +79,6 @@ class EquipmentStep extends StatelessWidget {
     if (copper == 0) return '$silver SC';
 
     return '$silver SC $copper CC';
-  }
-
-  String _formatMoney(CharacterMoney money) {
-    final parts = <String>[];
-
-    if (money.goldCoins > 0) {
-      parts.add('${money.goldCoins} GC');
-    }
-
-    if (money.silverCoins > 0) {
-      parts.add('${money.silverCoins} SC');
-    }
-
-    if (money.copperCoins > 0) {
-      parts.add('${money.copperCoins} CC');
-    }
-
-    return parts.isEmpty ? '0 CC' : parts.join(' ');
   }
 
   void _addWeapon(Weapon weapon) {
@@ -403,11 +386,10 @@ class EquipmentStep extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildSectionTitle('Starting Money'),
-            Text(
-              _hasStartingMoney
-                  ? _formatMoney(character.money)
-                  : '50 SC + 3d6 SC',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            MoneySection(
+              money: character.money,
+              onChanged: (_) {},
+              readOnly: true,
             ),
             const SizedBox(height: 8),
             if (!_hasStartingMoney)

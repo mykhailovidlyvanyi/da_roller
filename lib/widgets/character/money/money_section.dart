@@ -8,8 +8,14 @@ import '../../../models/character/character_money.dart';
 class MoneySection extends StatefulWidget {
   final CharacterMoney money;
   final ValueChanged<CharacterMoney> onChanged;
+  final bool readOnly;
 
-  const MoneySection({super.key, required this.money, required this.onChanged});
+  const MoneySection({
+    super.key,
+    required this.money,
+    required this.onChanged,
+    this.readOnly = false,
+  });
 
   @override
   State<MoneySection> createState() => _MoneySectionState();
@@ -89,6 +95,8 @@ class _MoneySectionState extends State<MoneySection> {
   }
 
   void _commitChanges() {
+    if (widget.readOnly) return;
+
     final currentTotal = widget.money.totalCopperCoins;
 
     final newTotal = _getUpdatedBalance(
@@ -143,7 +151,7 @@ class _MoneySectionState extends State<MoneySection> {
     return Expanded(
       child: Focus(
         onFocusChange: (hasFocus) {
-          if (!hasFocus) {
+          if (!hasFocus && !widget.readOnly) {
             _commitChanges();
           }
         },
@@ -157,11 +165,13 @@ class _MoneySectionState extends State<MoneySection> {
             const SizedBox(height: 8),
             TextField(
               controller: controller,
+              readOnly: widget.readOnly,
+              showCursor: !widget.readOnly,
               keyboardType: const TextInputType.numberWithOptions(signed: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^[+-]?\d*$')),
-              ],
-              onSubmitted: (_) => _commitChanges(),
+              inputFormatters: widget.readOnly
+                  ? null
+                  : [FilteringTextInputFormatter.allow(RegExp(r'^[+-]?\d*$'))],
+              onSubmitted: widget.readOnly ? null : (_) => _commitChanges(),
               style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
                 suffixText: abbreviation,
@@ -232,7 +242,7 @@ class _MoneySectionState extends State<MoneySection> {
               ),
             ],
           ),
-          if (_showInsufficientFunds) ...[
+          if (_showInsufficientFunds && !widget.readOnly) ...[
             const SizedBox(height: 12),
             Row(
               children: [
