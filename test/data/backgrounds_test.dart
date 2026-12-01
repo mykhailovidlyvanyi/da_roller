@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/background_descriptions.dart';
 
 void main() {
   group('Backgrounds', () {
@@ -50,7 +51,7 @@ void main() {
     test('all backgrounds have a name, description and race restriction', () {
       for (final background in backgrounds) {
         expect(background.name.trim(), isNotEmpty);
-        expect(background.description.trim(), isNotEmpty);
+        expect(backgroundDescriptions[background.name]!.trim(), isNotEmpty);
         expect(background.availableRaces, isNotEmpty);
       }
     });

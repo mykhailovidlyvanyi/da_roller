@@ -7,6 +7,7 @@ import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_focus.dart';
+import 'package:da_roller/data/background_descriptions.dart';
 
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
@@ -186,7 +187,7 @@ class BackgroundStep extends StatelessWidget {
           const SizedBox(height: 16),
           _buildSectionTitle('Description'),
           const SizedBox(height: 8),
-          Text(background.description),
+          Text(backgroundDescriptions[background.name] ?? ''),
         ],
       );
     }
@@ -202,7 +203,7 @@ class BackgroundStep extends StatelessWidget {
 
         _buildSectionTitle('Description'),
         const SizedBox(height: 8),
-        Text(background.description),
+        Text(backgroundDescriptions[background.name] ?? ''),
 
         const SizedBox(height: 24),
         _buildSectionTitle('Optional Benefits'),
