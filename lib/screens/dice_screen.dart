@@ -22,8 +22,14 @@ import 'skin_selection_screen.dart';
 class DiceScreen extends StatefulWidget {
   final Character? character;
   final ValueChanged<Character>? onCharacterChanged;
+  final VoidCallback onBackToCharacters;
 
-  const DiceScreen({super.key, this.character, this.onCharacterChanged});
+  const DiceScreen({
+    super.key,
+    this.character,
+    this.onCharacterChanged,
+    required this.onBackToCharacters,
+  });
 
   @override
   State<DiceScreen> createState() => _DiceScreenState();
@@ -196,10 +202,22 @@ class _DiceScreenState extends State<DiceScreen> {
           children: [
             // Character sheet
             Positioned.fill(
+              top: 56,
               child: CharacterController(
                 character: _character,
                 onCharacterChanged: _onCharacterChanged,
                 onRoll: _executeRoll,
+              ),
+            ),
+
+            // Back to character selection
+            Positioned(
+              top: 4,
+              left: 8,
+              child: IconButton(
+                onPressed: widget.onBackToCharacters,
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Back to characters',
               ),
             ),
 

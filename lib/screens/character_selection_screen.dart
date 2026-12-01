@@ -48,6 +48,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
         builder: (_) => DiceScreen(
           character: character,
           onCharacterChanged: _updateCharacter,
+          onBackToCharacters: _returnToCharacterSelection,
         ),
       ),
     );
@@ -68,8 +69,15 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   void _openDiceRoller() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const DiceScreen()),
+      MaterialPageRoute(
+        builder: (_) =>
+            DiceScreen(onBackToCharacters: _returnToCharacterSelection),
+      ),
     );
+  }
+
+  void _returnToCharacterSelection() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override
@@ -86,7 +94,6 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 24),
-
                   const Text(
                     'MY CHARACTERS',
                     style: TextStyle(
@@ -95,9 +102,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                       letterSpacing: 1.5,
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
                   Expanded(
                     child: _characters.isEmpty
                         ? const Center(
@@ -145,7 +150,6 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                             },
                           ),
                   ),
-
                   FilledButton.icon(
                     onPressed: _createCharacter,
                     icon: const Icon(Icons.person_add),
@@ -154,9 +158,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 18),
                     ),
                   ),
-
                   const SizedBox(height: 12),
-
                   OutlinedButton.icon(
                     onPressed: _openDiceRoller,
                     icon: const Icon(Icons.casino),
