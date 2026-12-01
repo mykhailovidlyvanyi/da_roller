@@ -1,7 +1,5 @@
 // lib/widgets/character/creation/character_creation_wizard.dart
 
-// lib/widgets/character/creation/character_creation_wizard.dart
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/backgrounds.dart';
@@ -17,7 +15,6 @@ import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
-import 'package:da_roller/widgets/character/creation/steps/name_and_appearance_step.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -26,14 +23,17 @@ import 'package:da_roller/models/dice/dice_set_skin.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
 import 'package:da_roller/services/character_creation_navigation.dart';
+import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
 
+import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/creation/steps/attributes_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/class_step.dart';
-import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/equipment_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/gender_step.dart';
-import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
+import 'package:da_roller/widgets/character/creation/steps/name_and_appearance_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
@@ -116,6 +116,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       case 'name-and-appearances':
         return _character.info.name.trim().isNotEmpty;
+
+      case 'equipment':
+        return _character.money.totalCopperCoins > 0;
 
       default:
         return false;
@@ -610,12 +613,23 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       return;
     }
 
+    var updatedCharacter = _character;
+
+    if (nextStep.id == 'equipment') {
+      updatedCharacter =
+          CharacterEquipmentService.addMandatoryStartingEquipment(
+            updatedCharacter,
+          );
+    }
+
+    updatedCharacter = updatedCharacter.copyWith(creationStepId: nextStep.id);
+
     setState(() {
       _attributeAnimationResetToken++;
-      _character = _character.copyWith(creationStepId: nextStep.id);
+      _character = updatedCharacter;
     });
 
-    widget.onCharacterChanged(_character);
+    widget.onCharacterChanged(updatedCharacter);
   }
 
   void _goBack() {
@@ -625,15 +639,23 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     if (previousStep == null) return;
 
+    final updatedCharacter = _character.copyWith(
+      creationStepId: previousStep.id,
+    );
+
     setState(() {
       _attributeAnimationResetToken++;
-      _character = _character.copyWith(creationStepId: previousStep.id);
+      _character = updatedCharacter;
     });
 
-    widget.onCharacterChanged(_character);
+    widget.onCharacterChanged(updatedCharacter);
   }
 
-  Future<void> _executeRoll(DiceRoll roll, {int? attributeIndex}) async {
+  Future<void> _executeRoll(
+    DiceRoll roll, {
+    int? attributeIndex,
+    ValueChanged<DiceRollResult>? onCompleted,
+  }) async {
     if (_isRolling) return;
 
     setState(() {
@@ -698,6 +720,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           _currentResult = result;
           _isRolling = false;
         });
+
+        onCompleted?.call(result);
       }
     } catch (error) {
       if (!mounted) return;
@@ -709,6 +733,21 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Unable to roll dice: $error')));
     }
+  }
+
+  Future<void> _rollStartingMoney() async {
+    if (_isBusy || _character.money.totalCopperCoins > 0) return;
+
+    await _executeRoll(
+      const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
+      onCompleted: (result) {
+        final money = CharacterEquipmentService.createStartingMoney(
+          result.total,
+        );
+
+        _updateCharacter(_character.copyWith(money: money));
+      },
+    );
   }
 
   Future<void> _rollAttribute(int index) async {
@@ -825,6 +864,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onChanged: (info) {
             _updateCharacter(_character.copyWith(info: info));
           },
+        );
+
+      case 'equipment':
+        return EquipmentStep(
+          character: _character,
+          onChanged: _updateCharacter,
+          onRollStartingMoney: _rollStartingMoney,
+          isRolling: _isBusy,
         );
 
       default:

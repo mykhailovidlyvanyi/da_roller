@@ -91,25 +91,16 @@ class _CharacterControllerState extends State<CharacterController> {
 
     final equippedAmmunitionId = equipment.equippedAmmunitionId;
 
-    final updatedEquipment =
+    final shouldUnequipAmmunition =
         equippedAmmunitionId != null &&
-            !storage.stacks.any((stack) => stack.id == equippedAmmunitionId)
-        ? CharacterEquipment(
-            equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
-            equippedRangedWeaponId: equipment.equippedRangedWeaponId,
-            equippedAmmunitionId: null,
-          )
-        : equipment;
+        !storage.stacks.any((stack) => stack.id == equippedAmmunitionId);
 
     _updateCharacter(
       _character.copyWith(
-        inventory: CharacterInventory(
-          meleeWeapons: inventory.meleeWeapons,
-          rangedWeapons: inventory.rangedWeapons,
-          ammunitionStorage: storage,
-          miscellaneousItems: inventory.miscellaneousItems,
-        ),
-        equipment: updatedEquipment,
+        inventory: inventory.copyWith(ammunitionStorage: storage),
+        equipment: shouldUnequipAmmunition
+            ? equipment.copyWith(clearEquippedAmmunitionId: true)
+            : equipment,
       ),
     );
   }
@@ -156,15 +147,8 @@ class _CharacterControllerState extends State<CharacterController> {
       quantity: stack.quantity - 1,
     );
 
-    _updateCharacter(
-      _character.copyWith(
-        inventory: CharacterInventory(
-          meleeWeapons: inventory.meleeWeapons,
-          rangedWeapons: inventory.rangedWeapons,
-          ammunitionStorage: AmmunitionStorage(stacks: stacks),
-          miscellaneousItems: inventory.miscellaneousItems,
-        ),
-      ),
+    _updateInventory(
+      inventory.copyWith(ammunitionStorage: AmmunitionStorage(stacks: stacks)),
     );
 
     widget.onRoll(roll);
@@ -174,12 +158,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
 
     _updateInventory(
-      CharacterInventory(
-        meleeWeapons: inventory.meleeWeapons,
-        rangedWeapons: [...inventory.rangedWeapons, weapon],
-        ammunitionStorage: inventory.ammunitionStorage,
-        miscellaneousItems: inventory.miscellaneousItems,
-      ),
+      inventory.copyWith(rangedWeapons: [...inventory.rangedWeapons, weapon]),
     );
   }
 
@@ -187,13 +166,10 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
 
     _updateInventory(
-      CharacterInventory(
-        meleeWeapons: inventory.meleeWeapons,
+      inventory.copyWith(
         rangedWeapons: inventory.rangedWeapons.map((weapon) {
           return weapon.id == updatedWeapon.id ? updatedWeapon : weapon;
         }).toList(),
-        ammunitionStorage: inventory.ammunitionStorage,
-        miscellaneousItems: inventory.miscellaneousItems,
       ),
     );
   }
@@ -203,22 +179,15 @@ class _CharacterControllerState extends State<CharacterController> {
     final equipment = _character.equipment;
 
     final updatedEquipment = equipment.equippedRangedWeaponId == weaponId
-        ? CharacterEquipment(
-            equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
-            equippedRangedWeaponId: null,
-            equippedAmmunitionId: equipment.equippedAmmunitionId,
-          )
+        ? equipment.copyWith(clearEquippedRangedWeaponId: true)
         : equipment;
 
     _updateCharacter(
       _character.copyWith(
-        inventory: CharacterInventory(
-          meleeWeapons: inventory.meleeWeapons,
+        inventory: inventory.copyWith(
           rangedWeapons: inventory.rangedWeapons
               .where((weapon) => weapon.id != weaponId)
               .toList(),
-          ammunitionStorage: inventory.ammunitionStorage,
-          miscellaneousItems: inventory.miscellaneousItems,
         ),
         equipment: updatedEquipment,
       ),
@@ -229,12 +198,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
 
     _updateInventory(
-      CharacterInventory(
-        meleeWeapons: [...inventory.meleeWeapons, weapon],
-        rangedWeapons: inventory.rangedWeapons,
-        ammunitionStorage: inventory.ammunitionStorage,
-        miscellaneousItems: inventory.miscellaneousItems,
-      ),
+      inventory.copyWith(meleeWeapons: [...inventory.meleeWeapons, weapon]),
     );
   }
 
@@ -242,13 +206,10 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
 
     _updateInventory(
-      CharacterInventory(
+      inventory.copyWith(
         meleeWeapons: inventory.meleeWeapons.map((weapon) {
           return weapon.id == updatedWeapon.id ? updatedWeapon : weapon;
         }).toList(),
-        rangedWeapons: inventory.rangedWeapons,
-        ammunitionStorage: inventory.ammunitionStorage,
-        miscellaneousItems: inventory.miscellaneousItems,
       ),
     );
   }
@@ -258,22 +219,15 @@ class _CharacterControllerState extends State<CharacterController> {
     final equipment = _character.equipment;
 
     final updatedEquipment = equipment.equippedMeleeWeaponId == weaponId
-        ? CharacterEquipment(
-            equippedMeleeWeaponId: null,
-            equippedRangedWeaponId: equipment.equippedRangedWeaponId,
-            equippedAmmunitionId: equipment.equippedAmmunitionId,
-          )
+        ? equipment.copyWith(clearEquippedMeleeWeaponId: true)
         : equipment;
 
     _updateCharacter(
       _character.copyWith(
-        inventory: CharacterInventory(
+        inventory: inventory.copyWith(
           meleeWeapons: inventory.meleeWeapons
               .where((weapon) => weapon.id != weaponId)
               .toList(),
-          rangedWeapons: inventory.rangedWeapons,
-          ammunitionStorage: inventory.ammunitionStorage,
-          miscellaneousItems: inventory.miscellaneousItems,
         ),
         equipment: updatedEquipment,
       ),
@@ -284,10 +238,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
 
     _updateInventory(
-      CharacterInventory(
-        meleeWeapons: inventory.meleeWeapons,
-        rangedWeapons: inventory.rangedWeapons,
-        ammunitionStorage: inventory.ammunitionStorage,
+      inventory.copyWith(
         miscellaneousItems: [...inventory.miscellaneousItems, item],
       ),
     );
@@ -297,10 +248,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
 
     _updateInventory(
-      CharacterInventory(
-        meleeWeapons: inventory.meleeWeapons,
-        rangedWeapons: inventory.rangedWeapons,
-        ammunitionStorage: inventory.ammunitionStorage,
+      inventory.copyWith(
         miscellaneousItems: inventory.miscellaneousItems.map((item) {
           return item.id == updatedItem.id ? updatedItem : item;
         }).toList(),
@@ -312,10 +260,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
 
     _updateInventory(
-      CharacterInventory(
-        meleeWeapons: inventory.meleeWeapons,
-        rangedWeapons: inventory.rangedWeapons,
-        ammunitionStorage: inventory.ammunitionStorage,
+      inventory.copyWith(
         miscellaneousItems: inventory.miscellaneousItems
             .where((item) => item.id != itemId)
             .toList(),
@@ -327,10 +272,9 @@ class _CharacterControllerState extends State<CharacterController> {
     final equipment = _character.equipment;
 
     _updateEquipment(
-      CharacterEquipment(
+      equipment.copyWith(
         equippedMeleeWeaponId: weaponId,
-        equippedRangedWeaponId: equipment.equippedRangedWeaponId,
-        equippedAmmunitionId: equipment.equippedAmmunitionId,
+        clearEquippedMeleeWeaponId: weaponId == null,
       ),
     );
   }
@@ -339,10 +283,9 @@ class _CharacterControllerState extends State<CharacterController> {
     final equipment = _character.equipment;
 
     _updateEquipment(
-      CharacterEquipment(
-        equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
+      equipment.copyWith(
         equippedRangedWeaponId: weaponId,
-        equippedAmmunitionId: equipment.equippedAmmunitionId,
+        clearEquippedRangedWeaponId: weaponId == null,
       ),
     );
   }
@@ -351,10 +294,9 @@ class _CharacterControllerState extends State<CharacterController> {
     final equipment = _character.equipment;
 
     _updateEquipment(
-      CharacterEquipment(
-        equippedMeleeWeaponId: equipment.equippedMeleeWeaponId,
-        equippedRangedWeaponId: equipment.equippedRangedWeaponId,
+      equipment.copyWith(
         equippedAmmunitionId: stackId,
+        clearEquippedAmmunitionId: stackId == null,
       ),
     );
   }
