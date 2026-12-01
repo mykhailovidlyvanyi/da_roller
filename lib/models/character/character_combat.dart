@@ -1,4 +1,15 @@
 //lib/models/character/character_combat.dart
+
+// TODO: Rework Defence and Speed calculations when implementing talents.
+//
+// - Apply Armor Training when calculating armor penalties.
+// - Calculate Speed from race, Dexterity, and the applicable armor penalty.
+// - Calculate Defence from Dexterity and the equipped shield bonus.
+// - Derive Armor Rating and Armor Penalty from equipped armor.
+// - Derive Shield Bonus from the equipped shield.
+// - Reconsider storing armor and shield stats as editable CharacterCombat fields.
+// - Add tests for trained and untrained armor usage.
+
 class CharacterCombat {
   int shieldBonus;
   bool shieldActive;

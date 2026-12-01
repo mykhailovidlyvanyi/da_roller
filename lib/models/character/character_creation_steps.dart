@@ -13,7 +13,6 @@ const characterCreationSteps = [
   CharacterCreationStep(id: 'gender', title: 'Gender'),
   CharacterCreationStep(id: 'background', title: 'Background'),
   CharacterCreationStep(id: 'class', title: 'Class'),
-  CharacterCreationStep(id: 'defence-and-speed', title: 'Defence and Speed'),
   CharacterCreationStep(
     id: 'name-and-appearances',
     title: 'Name and Appearances',

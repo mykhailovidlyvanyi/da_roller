@@ -25,18 +25,6 @@ void main() {
       expect(classIndex, backgroundIndex + 1);
     });
 
-    test('contains Defence and Speed after Class step', () {
-      final classIndex = characterCreationSteps.indexWhere(
-        (step) => step.id == 'class',
-      );
-
-      final defenceIndex = characterCreationSteps.indexWhere(
-        (step) => step.id == 'defence-and-speed',
-      );
-
-      expect(defenceIndex, classIndex + 1);
-    });
-
     test('has the expected Class step title', () {
       final classStep = characterCreationSteps.firstWhere(
         (step) => step.id == 'class',

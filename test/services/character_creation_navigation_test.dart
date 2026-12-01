@@ -57,11 +57,21 @@ void main() {
 
   group('getProgress', () {
     test('returns progress for the first step', () {
-      expect(navigation.getProgress('attributes'), 1 / 9);
+      expect(
+        navigation.getProgress('attributes'),
+        1 / characterCreationSteps.length,
+      );
     });
 
     test('returns progress for a middle step', () {
-      expect(navigation.getProgress('class'), 5 / 9);
+      final classIndex = characterCreationSteps.indexWhere(
+        (step) => step.id == 'class',
+      );
+
+      expect(
+        navigation.getProgress('class'),
+        (classIndex + 1) / characterCreationSteps.length,
+      );
     });
 
     test('returns 100% progress for the last step', () {

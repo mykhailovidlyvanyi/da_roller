@@ -163,26 +163,6 @@ void main() {
       expect(nextButton.onPressed, isNotNull);
     });
 
-    testWidgets('moves to Defence and Speed after completing class selection', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        createTestWidget(
-          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
-        ),
-      );
-
-      await tester.tap(find.text('Rogue'));
-      await tester.pump();
-
-      await selectRogueTalent(tester);
-
-      await tester.tap(find.text('NEXT'));
-      await tester.pump();
-
-      expect(find.text('Defence and Speed'), findsOneWidget);
-    });
-
     testWidgets(
       'preserves selected class and talent when returning to Class step',
       (tester) async {
@@ -199,6 +179,8 @@ void main() {
 
         await tester.tap(find.text('NEXT'));
         await tester.pump();
+
+        expect(find.text('Name and Appearances'), findsOneWidget);
 
         await tester.tap(find.text('BACK'));
         await tester.pump();

@@ -127,9 +127,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             ).contains(_character.info.characterClass) &&
             _isClassSelectionComplete();
 
-      case 'defence-and-speed':
-        return true;
-
       case 'name-and-appearances':
         return _character.info.name.trim().isNotEmpty;
 
