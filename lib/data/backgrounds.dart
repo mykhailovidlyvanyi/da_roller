@@ -9,7 +9,14 @@ const List<CharacterBackground> backgrounds = [
     name: 'Surface Dwarf',
     availableRaces: ['Dwarf'],
     description: '''
-In ancient times, the dwarves ruled a vast subterranean empire. They had many cities, all connected by the Deep Roads that stretched beneath the surface. Today, only two dwarven cities remain: Orzammar, in the Frostback Mountains, and the distant Kal Sharok. Both wage an endless war against the darkspawn who conquered the ancient dwarven lands. Although the two fortress-cities remain strong, the dwarven ranks have been dwindling over the last thousand years. In general, Orzammar and Kal Sharok devote their attention to themselves. Dwarven society is rigid and caste-based, and its politics are cruel. However, one caste exists separately from the others: the surface dwarves. They play a vital role, but the other dwarves despise them. Surface dwarves are largely merchants, trading goods and raw materials with humans and elves. They supply ore, gems, high-quality steel, finely manufactured goods, and the precious mineral lyrium. Dwarven adventurers and travelers also belong to the surface caste. In Orzammar and Kal Sharok, dwarves of this caste are below all others, except for the casteless and criminals. It is ironic that the most famous dwarven adventurers in the lands of humans have no prestige in their homeland.
+In ancient times, the dwarves ruled a vast underground empire. They had many cities, all connected by the Deep Roads, which stretched far beneath the surface. Today, only two dwarven cities remain: Orzammar, in the Frostback Mountains, and the distant Kal-Sharok. Both wage an endless war against the darkspawn that conquered the old dwarven lands.
+
+Although both fortress-cities remain strong, the dwarven population has been dwindling over the past thousand years. For the most part, Orzammar and Kal-Sharok focus on their own affairs. Dwarven society is rigid and caste-based, and its politics are ruthless.
+
+However, one caste exists apart from all the others: the Surface Dwarves. They play a vital role, yet, strangely, the other dwarves look down on them. Surface Dwarves are primarily merchants, trading goods and raw materials with humans and elves. They supply ore, gemstones, high-quality steel, finely crafted goods, and the precious mineral lyrium.
+
+Dwarven adventurers and travelers also belong to the Surface caste. In Orzammar and Kal-Sharok, members of this caste rank below all others, except the casteless and criminals. Ironically, the most renowned dwarven adventurers in the lands of humans hold little prestige in their homeland.
+
 
 Roll twice on the benefits table. If you get the same result, repeat the roll.
 
@@ -35,10 +42,19 @@ SURFACE DWARF - 2D6 BENEFIT
   ),
 
   CharacterBackground(
-    name: 'High-Caste Dwarf',
+    name: 'High-Born Dwarf',
     availableRaces: ['Dwarf'],
     description: '''
-At the top of dwarven society are the noble houses, whose feuds and struggles date back many generations. The rest of the population is divided into castes. At the top layer are the warrior caste, the artificer caste, and the artisan caste. The warrior caste is the most respected. Warriors fight an endless war against the darkspawn in the Deep Roads and make up the ranks of common soldiers of the noble houses. There are so many warriors that the caste is divided into sub-castes, including officers, soldiers, and guards. The artisan caste is next in order of importance—how would the warriors fight without weapons and armor? Finally, there is the caste of artisans. They are also highly valued in dwarven society, because they are the builders and creators who make Orzammar function. Since dwarves of higher castes hold privileged positions in Orzammar, it is rare for them to leave for the surface. Some are exiled for committing crimes or being on the wrong side of a feud between houses. Others may be sent on missions to human lands, though this is uncommon. If you want to play a high-caste dwarf who has left Orzammar, talk to your DM about the circumstances of their departure, and whether it will lead to the loss of their caste if they return home.
+At the top of dwarven society are the noble houses, whose feuds and rivalries date back many generations. The rest of the population is divided into castes. The upper tier consists of the warrior caste, the artisan caste, and the smith caste.
+
+The warrior caste is the most respected. Warriors fight an endless war against the darkspawn in the Deep Roads and make up the rank-and-file soldiers serving the noble houses. There are so many warriors that the caste is divided into subcastes, including officers, soldiers, and guards.
+
+The artisan caste is next in importance. After all, how could the warriors fight without weapons and armor? Finally, there is the smith caste. Its members are also highly valued in dwarven society, as they are the builders and creators who keep Orzammar running.
+
+Since dwarves of the upper castes enjoy privileged positions in Orzammar, they rarely venture to the surface. Some are exiled for committing crimes or for siding with the losing faction in a dispute between noble houses. Others may be sent on missions to human lands, although this is uncommon.
+
+If you want to play a high-caste dwarf who has left Orzammar, discuss the circumstances of your departure with your Game Master, including whether returning home would mean losing your caste.
+
 
 • Roll twice on the benefits table. If you get the same result, repeat the roll.
 
@@ -74,10 +90,17 @@ HIGH-CASTE DWARF - 2D6 BENEFIT
   ),
 
   CharacterBackground(
-    name: 'Low-Caste Dwarf',
+    name: 'Low-Born Dwarf',
     availableRaces: ['Dwarf'],
     description: '''
-The dwarves of the miner, merchant, and servant castes do the hard work, day after day, that keeps Orzammar running. The miner caste is the most... The most respected of the three, especially the miners who do the dangerous work of mining lyrium. The caste of Merchants are next in order of importance, as they bring money into the city and arrange valuable trade deals. The servant caste is the lowest, although even they are superior to the surface dwarves and the casteless. This group includes members of the merchant caste, who are more likely to leave Orzammar or become adventurers. Trade agreements often lead to contact with humans, and the surface dwarves were originally part of the merchant caste. Sometimes, a merchant will reunite with their relatives on the surface despite the loss of status. This happens more rarely with miners and serfs. you, although they too sell their knowledge to human nations for gold and other riches.
+The dwarves of the miner, merchant, and servant castes perform the hard labor day after day that keeps Orzammar running.
+
+The miner caste is the most respected of the three, especially those who undertake the dangerous work of mining lyrium. The merchant caste comes next in importance, as its members bring wealth to the city and negotiate valuable trade agreements. The servant caste ranks lowest, although even its members stand above Surface Dwarves and the casteless.
+
+Of these groups, members of the merchant caste are the most likely to leave Orzammar or become adventurers. Trade agreements frequently bring them into contact with humans, and Surface Dwarves originally belonged to the merchant caste. Sometimes, a merchant joins their relatives on the surface despite the loss of status this entails.
+
+This is less common among miners and servants, although they too may sell their skills and knowledge to human nations in exchange for gold and other riches.
+
 
 Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -113,10 +136,15 @@ Low-Caste Dwarf
   ),
 
   CharacterBackground(
-    name: 'Dust Dwarf',
+    name: 'Duster',
     availableRaces: ['Dwarf'],
     description: '''
-Dwarven society in Orzammar is rigidly hierarchical. Most dwarves belong to a caste, with nobles at the top and servants below. But there is a subclass of dwarves who have no caste. They are known as dust dwarves (or dust folk), because of their neighborhood in Orzammar—the City of Dust. These dwarves have lost their caste or are descendants of those who have lost it. They receive no protection from the law and are forbidden from doing any work controlled by a caste. In practice, this means that almost no legal work is open to them. They cannot be miners, artisans, merchants, or even servants. To survive in the City of Dust, most have little choice but to turn to crime. Many work for Carta, a powerful organized crime cartel that controls a veritable illegal economy in the slums. Dust dwarves are the most likely to leave Orzammar. They have little to lose by going to the surface, as they no longer have a caste. If there is anything surprising about dwarven society, it is the fact that so many dust dwarves remain in a city that treats them like trash. Those who escape to the surface, however, rarely look back.
+Dwarven society in Orzammar is strictly hierarchical. Most dwarves belong to a caste, with the nobles at the top and the servants at the bottom. However, there is an underclass of dwarves who have no caste. They are known as Dusters, or Dust Towners, named after their neighborhood in Orzammar: Dust Town.
+
+These dwarves have lost their caste or are descended from those who have. They receive no protection under the law and are forbidden from performing any work controlled by a caste. In practice, this means that almost no legal employment is available to them. They cannot be miners, artisans, merchants, or even servants. To survive in Dust Town, most have little choice but to turn to crime. Many work for the Carta, a powerful organized crime syndicate that controls a thriving illegal economy in the slums.
+
+Dusters are the dwarves most likely to leave Orzammar. They have little to lose by venturing to the surface, since they have no caste to begin with. If anything about dwarven society is surprising, it is that so many Dusters remain in a city that treats them like garbage. Those who escape to the surface, however, rarely look back.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -150,10 +178,19 @@ Dust Dwarf
   ),
 
   CharacterBackground(
-    name: 'Wanderer Antivanus',
+    name: 'Antivan Wanderer',
     availableRaces: ['Human'],
     description: '''
-Antiva is the coastal nation north of Ferelden and east of the Tevinter Imperium. Although technically a monarchy, Antiva is actually ruled by its merchant princes. It produces nothing noteworthy besides its excellent wine—thus, trade is its way of life. Antiva is famous for its merchants and sailors, though it has little warrior tradition. Antivans are said to be good at everything except fighting. Or, at least, fighting on the battlefield. In fact, they excel at dirty fighting, and Antiva is home to the most notorious association of assassins, thieves, and spies in Thedas: the House of Ravens. The Ravens are an inseparable part of Antiva's political structure, though the identities of the wealthy and powerful who govern its council are kept secret. The system seems anarchic, but the House of Ravens has proven to be a valuable safeguard for Antivaan independence. Although the nation has no organized army, the leaders of any invading force know the Ravens will come after them. This is a deterrent to would-be conquerors. As Antivans trade throughout Thedas, they are frequently found in port cities and other commercial centers. The Ravens also export their services. They are valued for their skill, discretion, and professionalism.
+Antiva is the coastal nation north of Ferelden and east of the Tevinter Imperium. Although technically a monarchy, Antiva is actually ruled by its merchant princes. It produces little of note beyond its excellent wine, so trade is its way of life.
+
+Antiva is famous for its merchants and sailors, though it has little warrior tradition. It is said that Antivans are good at everything except fighting. Or, at least, fighting on the battlefield. In truth, they excel at fighting dirty, and Antiva is home to the most notorious association of assassins, thieves, and spies in all of Thedas: the House of Crows.
+
+The Crows are an inseparable part of Antiva's political structure, although the identities of the wealthy and powerful figures who govern their council remain secret. The system may seem anarchic, but the House of Crows has proven to be a valuable safeguard of Antivan independence.
+
+Although the nation has no organized army, the leaders of any invading force know that the Crows will come for them. This serves as a deterrent to would-be conquerors.
+
+Since Antivans trade throughout Thedas, they are frequently found in port cities and other commercial centers. The Crows also export their services. They are highly valued for their expertise, discretion, and professionalism.
+
 
 Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -183,7 +220,16 @@ Wanderer Antivanus
     name: 'Apostate',
     availableRaces: ['Human', 'Elf'],
     description: '''
-In nations outside the Tevinter Imperium (including Fe-relden), only members of the Circle of Mages can legally practice magic. Those who violate the law are known as apostates. The Circle of Mages has the duty to find humans and elves with magical power and train them before they become a danger to themselves and others. All those who practice magic risk demonic possession and may transform into abominations—and there is always the risk that any mage will turn to the forbidden arts practiced by the mages of the Tevinter Imperium, the dangerous blood magic, which depends on sacrifices and subverts the minds of other men. This is why there are Choir Templars in each tower of the Circle, and why the Templars hunt apostates. Although the law treats all apostates the same way, the category is broad. Some are self-taught magicians who discovered how to use magic through trial and error. Some come from traditions predating the formation o  the Circle of Magicians, such as witches or shamans. Others are rebels who oppose the Circle of Magicians, the Choir, or both. They resent the law and prefer to follow their own path, despite the risks. If you play as an apostate, you must use your powers carefully so as not to attract unwanted attention from the Circle of Mages or the Templar Choir. This can be difficult, but it can also lead to great stories.
+In nations outside the Tevinter Imperium (including Ferelden), only members of the Circle of Magi are legally permitted to practice magic. Those who break this law are known as apostates.
+
+The Circle of Magi is responsible for finding humans and elves with magical abilities and training them before they become a danger to themselves and others. All who practice magic risk demonic possession and may become abominations. There is also always the danger that a mage might turn to the forbidden arts once practiced by the magisters of the Tevinter Imperium: the dangerous magic of blood magic, which relies on sacrifice and allows its practitioners to control the minds of others.
+
+This is why Chantry templars are stationed in every Circle tower, and why templars hunt down apostates.
+
+Although the law treats all apostates alike, the category encompasses many different kinds of people. Some are self-taught mages who discovered how to use magic through trial and error. Others come from traditions that predate the formation of the Circle of Magi, such as witches and shamans. Still others are rebels who oppose the Circle of Magi, the Chantry, or both. They resent the restrictions imposed by the law and prefer to follow their own path, regardless of the risks.
+
+If you play an apostate, you must use your powers carefully to avoid attracting unwanted attention from the Circle of Magi or the Chantry templars. This can be difficult, but it can also lead to great stories.
+
 
 Roll twice through the benefits table and use the column of your race (elf or human). If you get a value Same, repeat the rolling.
 
@@ -220,26 +266,17 @@ BENEFIT (HUMAN)
   ),
 
   CharacterBackground(
-    name: 'Fereldenian Artisan',
+    name: 'Fereldan Artisan',
     availableRaces: ['Human'],
     description: '''
-The artisan class in Ferelden is essentially the class
-Middle class: above freemen but below the nobility. The class is divided into
-guild-like organizations called craft houses. Most of these groups are in fact
-engaged in some kind of craft (blacksmithing, carpentry, construction, etc.),
-but there are two exceptions. First, the Merchant Craft House is an organization
-of merchants.
-Surface dwarves originally founded it, as the barbarians of Ferelden looked
-down on intermediaries. The dwarves are still the leaders, but most of the day-
-to-day work is done by Fereldenians nowadays. Second, the Chorus is
-considered part of the artisan class. This gives the priests an honored position,
-but not as much political influence as the Chorus would like. In other nations
-(particularly Orlais), the Chorus has much greater political power.
-Fereldenian artisans, unlike freemen, do not usually become adventurers.
-Their routines are generally more stable, and most of them have obligations
-to their craft house or to the Chorus. But there are always those who seek
-more from life—like the armorer in search of rare metals, the caravan leader
-trying to open new trade routes, or the priest looking for ancient artifacts.
+The artisan class in Ferelden is essentially the middle class: above the freemen but below the nobility. It is divided into guild-like organizations called craft houses. Most of these groups are dedicated to a particular trade (blacksmithing, carpentry, construction, and so on), but there are two exceptions.
+
+First, the Merchants' Craft House is an organization of traders. It was originally founded by Surface Dwarves, since the Fereldan barbarians looked down on middlemen. Dwarves still hold the leadership positions, but most of the day-to-day work is now done by Fereldans.
+
+Second, the Chantry is considered part of the artisan class. This gives priests an honored position, but not as much political influence as the Chantry would like. In other nations, particularly Orlais, the Chantry wields considerably more political power.
+
+Unlike freemen, Fereldan artisans rarely become adventurers. Their lives tend to be more settled, and most have obligations to their craft house or the Chantry. Still, there are always those who seek something more out of life, such as an armorer searching for rare metals, a caravan master looking to establish new trade routes, or a priest seeking ancient artifacts.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -269,24 +306,14 @@ Fereldenian Artisan
     name: 'Avvar',
     availableRaces: ['Human'],
     description: '''
-The Avvars are a rustic and robust people who live in the Coldback
-Mountains. In the past, they were one of the many barbarian tribes that lived
-in and around Ferelden. When the Alamarri clans united four hundred years
-ago under the first king of Ferelden, the Avvars refused to join them. The
-Avvars were too independent, proud, and stubborn to bow to any king. Their
-raids on the lowlands led to many long and bitter wars, but they were unable
-to stand against the forces of Ferelden. The Avvars were driven back to their
-mountains, but no commander dared to confront them on their own territory.
-Since then, a tense peace has existed with Ferelden.
-Nowadays, the Avvars are quite isolated in the Cold Back Mountains.
-They trade with the
-Dwarves and some descend to the lowlands to work as mercenaries or
-adventurers. Most people in Ferelden consider them savage barbarians, while
-the Avvars see their old enemies as weak and corrupt. Thus, it is not a great
-surprise that there are sporadic attacks coming from the Coldback, but the
-Avvars
-They learned to attack quickly and return to their territory before they could
-suffer a retaliation.
+The Avvars are a rugged and hardy people who live in the Frostback Mountains. In the past, they were one of many barbarian tribes inhabiting the region of Ferelden and its surrounding lands. When the Alamarri clans united under the first King of Ferelden four hundred years ago, the Avvars refused to join them. They were too independent, proud, and stubborn to bow to any king.
+
+Their raids on the lowlands led to many long and bitter wars, but they were unable to stand against the forces of Ferelden. The Avvars were driven back into their mountains, but no commander dared to challenge them on their own territory. Since then, an uneasy peace has existed between the Avvars and Ferelden.
+
+Today, the Avvars remain largely isolated in the Frostback Mountains. They trade with the dwarves, and some venture down into the lowlands to work as mercenaries or adventurers.
+
+Most people in Ferelden consider them savage barbarians, while the Avvars view their old enemies as weak and corrupt. It is therefore no surprise that occasional raids still come down from the Frostbacks. However, the Avvars have learned to strike quickly and retreat to their own territory before their enemies can retaliate.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -316,23 +343,16 @@ Avvar
     name: 'Nevarran Adventurer',
     availableRaces: ['Human'],
     description: '''
-Nevarra was once part of the Free Plains, and it still could have been,
-were it not for the military prowess of the Pentaghast clan. A series of
-strong rulers and brilliant commanders allowed Nevarra to expand and
-become a powerful nation in its own right. This was solidified in the
-Blessed Era, when Nevarra defeated Orlais in war and conquered the
-mineral-rich hills to the west.
-Despite Nevarra's military tradition, few thought this emerging nation could
-defeat the empire and its
-Famous chevaliers. The hills remain under Nevarran control, but are
-troublesome territory. The Nevarrans levy heavy taxes on their new
-subjects, and Orlais stirs up discontent.
-The Nevarrans are proud of their heroic tradition, and this is celebrated
-in statues throughout the country. Nevarra is famous for its dragon
-hunters. Until the beginning of the current era, it was thought that they had
-eradicated these beasts. The romanticism of these feats exerts a strong
-influence on young people, and many seek adventures across Thedas.
-They hope one day to be celebrated in songs and statues in their homeland.
+Nevarra was once part of the Free Marches, and it might still be today if not for the military genius of the Pentaghast clan. A succession of strong rulers and brilliant commanders allowed Nevarra to expand and become a powerful nation in its own right.
+
+This was cemented in the Blessed Age, when Nevarra defeated Orlais in a war and conquered the mineral-rich hills to the west. Despite Nevarra's military tradition, few believed this emerging nation could defeat the empire and its famed chevaliers.
+
+The hills remain under Nevarran control, but they are a troublesome territory. The Nevarrans impose heavy taxes on their new subjects, while Orlais actively encourages discontent.
+
+The Nevarrans take great pride in their heroic traditions, which are celebrated through statues found throughout the country. Nevarra is famous for its dragon hunters. Until the beginning of the current age, it was believed that they had eradicated these beasts.
+
+The romanticism surrounding these heroic deeds has a strong influence on the young, and many set out in search of adventure throughout Thedas. They hope that one day they, too, will be celebrated in songs and statues in their homeland.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -360,23 +380,16 @@ Nevarran Adventurer
     availableRaces: ['Qunari'],
     availableGenders: ['Male'],
     description: '''
-It is fair to say that the humans of Thedas have little understanding
-of the Qunari. To outsiders, they appear as a diabolical race of giants
-dedicated to conquest. It is often assumed that the Qunari live under a
-military dictatorship. This is understandable, because it is their military
-leader, the Arishok, who handles diplomacy with foreign nations.
-However, the Qunari do not have a dedicated group of diplomats. Instead,
-they have the beresaad, the vanguard of the Qunari people. The beresaad
-are soldiers first and foremost, and they see the world from a military point
-of view. They are entrusted with the task of entering foreign lands and
-negotiating with humans, elves, and dwarves. Sometimes these are formal
-diplomatic missions. In other cases, the arishok sends the beresaad to do
-intelligence work or investigate specific aspects of foreign cultures.
-Beresaad soldiers always have a mission, even if its nature isn't
-apparent. If you choose this background, you must work with your master
-to understand the orders that brought you to Ferelden. Beresaad soldiers
-are sometimes absent for years, but at some point they must give a report.
-This is something you'll have to deal with at some point.
+It is fair to say that the humans of Thedas have little understanding of the Qunari. To outsiders, they appear to be a diabolical race of giants devoted to conquest. It is often assumed that the Qunari live under a military dictatorship. This is understandable, since their military leader, the Arishok, is the one who handles diplomacy with foreign nations.
+
+However, the Qunari have no dedicated group of diplomats. Instead, they have the Beresaad, the vanguard of the Qunari people. The Beresaad are soldiers first and foremost, and they view the world through a military lens. They are tasked with entering foreign lands and negotiating with humans, elves, and dwarves.
+
+Sometimes these are formal diplomatic missions. In other cases, the Arishok sends the Beresaad to conduct intelligence operations or investigate specific aspects of foreign cultures.
+
+The Beresaad always have a mission, even if its true nature is not immediately apparent. If you choose this background, you should work with your Game Master to determine the orders that brought you to Ferelden.
+
+Beresaad soldiers sometimes remain away from home for years, but at some point they must submit a report. This is something you will need to deal with eventually.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -408,25 +421,19 @@ Beresaad Qunari
   ),
 
   CharacterBackground(
-    name: 'Bourgeois of Free Plains',
+    name: 'Free Marcher Burgher',
     availableRaces: ['Human'],
     description: '''
-Bourgeois of Free Plains
-North of Ferelden, across the Waking Sea, lie the Free Plains. This
-confederation of city-states is known as the breadbasket of Thedas, due to
-its fertile lands and abundant crops. The Free Plains lack a central government,
-and for the most part, the cities that comprise them are involved in small
-disputes over trade, tariffs, and territory. However, when threatened by an
-external power, the Plains unite and mobilize armies capable of rivaling those
-of their neighbors. The main cities of the Free Plains are Ansburg, Hercynian,
-Kirk's Wall, Markham, Ostwick, Starkhaven, and Tantervale.
-The bourgeoisie are dynamic people. They are great merchants,
-but also fierce defenders of their cities.
-Some hone their martial skills to compete in the Grand Tournament, a
-competition and fair that travels from city to city. Roughly every three years,
-the Grand Tournament stops in one place for an entire year to hold a Weapons
-Competition. People from all over Thedas travel to the Free Plains to watch or
-compete in this legendary event.
+North of Ferelden, across the Waking Sea, lie the Free Marches. This confederation of city-states is known as the breadbasket of Thedas, thanks to its fertile lands and abundant crops.
+
+The Free Marches have no central government, and most of the time, their constituent cities are caught up in petty disputes over trade, tariffs, and territory. However, when threatened by an outside power, the Marches unite and muster armies capable of rivaling those of their neighbors.
+
+The major cities of the Free Marches are Ansburg, Hercinia, Kirkwall, Markham, Ostwick, Starkhaven, and Tantervale.
+
+Burghers are a dynamic people. They are great merchants, but also fierce defenders of their cities. Some hone their martial skills to compete in the Grand Tourney, a competition and fair that travels from city to city.
+
+Approximately every three years, the Grand Tourney settles in one location for an entire year to host a Grand Arms Competition. People from all across Thedas travel to the Free Marches to watch or compete in this legendary event.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -453,20 +460,15 @@ Bourgeois of the Free Plains
   ),
 
   CharacterBackground(
-    name: 'Converted Seheron',
+    name: 'Seheron Convert',
     availableRaces: ['Human', 'Elf'],
     description: '''
-Converted Seheron
-Seheron is a jungle-dominated island north of the Tevinter Imperium.
-It was part of the Imperium for many centuries, but the Qunari conquered it
-in the Age of Steel. Since then, the Imperial Choir has launched countless
-offensives against the Qunari on Seheron, and the fighting has been fierce.
-When it was part of the Imperium, Seheron had a large population of
-enslaved elves.
-Many of these (and some humans as well) converted to Qun and enjoy a
-much higher status as a result. If playing as a seheron convert, read about
-Qunari beliefs on page 184. This background may also represent rivaini
-converts, as Qun had considerable influence there.
+Seheron is a jungle-covered island north of the Tevinter Imperium. It was part of the Imperium for many centuries, but the Qunari conquered it during the Steel Age. Since then, the Imperial Chantry has launched countless offensives against the Qunari in Seheron, and the fighting has been fierce.
+
+When Seheron was part of the Imperium, it had a large population of elven slaves. Many of them (along with some humans) converted to the Qun and enjoy a much higher status as a result.
+
+If you play a Seheron convert, read about Qunari beliefs on page 184. This background can also represent Rivaini converts, since the Qun has had a significant influence there.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -494,23 +496,19 @@ Converted Seharon
   ),
 
   CharacterBackground(
-    name: 'Fugitive Slave Elf',
+    name: 'Escaped Tevinter Slave',
     availableRaces: ['Elf'],
     description: '''
-The elves were enslaved when the Tevinter Imperium conquered the
-ancient kingdom of Arlathan. After suffering five hundred years of servitude,
-Andraste helped to free the elves, and the rebellious slaves helped to defeat
-Tevinter.
-This was supposed to be the end of slavery in Thedas, but it wasn't. The
-Tevinter Imperium slowly reverted to its old ways, and today slavery is
-openly practiced there. In fact, in some alien territories, elves sell themselves
-or their relatives to support their families. Tevinter slave hunters operate
-secretly throughout Thedas, kidnapping elves and others and sending
-them back to the Imperium for a handsome profit. Most who manage to
-escape slavery flee Tevinter, as fugitives are not treated kindly. Some slave
-owners go to extremes to recover their "property" (especially those who
-know magic), even pursuing slaves into other nations. It is difficult for
-fugitives to feel free with the threat of recapture hanging over their heads.
+Elves were enslaved when the Tevinter Imperium conquered the ancient kingdom of Arlathan. After five hundred years of servitude, Andraste helped free the elves, and the rebel slaves played a part in defeating Tevinter.
+
+This should have marked the end of slavery in Thedas, but it did not. The Tevinter Imperium gradually returned to its old ways, and slavery is now openly practiced there once again. In fact, in some alienages, elves sell themselves or their relatives into slavery to support their families.
+
+Tevinter slave hunters operate in secret throughout Thedas, kidnapping elves and others and sending them back to the Imperium for substantial profits.
+
+Most who manage to escape slavery flee Tevinter, as escaped slaves are shown little mercy. Some slave owners go to extreme lengths to reclaim their "property" (especially those who possess magical abilities), even pursuing escaped slaves into other nations.
+
+It is difficult for fugitives to feel truly free when the threat of recapture constantly hangs over their heads.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -535,36 +533,25 @@ Fugitive Slave Elf
   ),
 
   CharacterBackground(
-    name: 'Urban Elf',
+    name: 'City Elf',
     availableRaces: ['Elf'],
     description: '''
-Over two millennia ago, the elves and dwarves were the greatest
-powers in Thedas. The elves ruled the land, and the dwarves,
-everything beneath it. The elves spent centuries becoming...
-They were masters of magic and the arts, and were said to be nearly
-immortal. When humans arrived in Thedas, the elves aided them,
-despite what they considered their rude and impatient behavior. The
-elves were shocked when the diseases brought by humans began to
-kill them. They were horrified to discover that mere proximity to humans
-shortened their lifespan and made them mortal. They attempted to
-isolate themselves from the rest of Thedas, but the then-rising Tevinter
-Imperium attacked them with its legions and blood magic. The elven
-kingdom of Arlathan fell, and the survivors spent the next five hundred
-years as slaves of the Imperium.
-When freedom arrived, it was brief. The new land of the elves, the
-Vales, attempted to resurrect the lost culture of Arla-than. This included
-worship of the ancient elven pantheon—something the Chorus did not
-tolerate. The new religion declared a March
-Enraged against the Vales, accusing the elves of blood magic and forbidden
-rituals. For the second time, the elves lost their nation. Some of the survivors
-became wanderers (see VALEAN ELF ), but the rest were absorbed by the
-various human kingdoms. Here, the so-called urban elves still live, as second-
-class citizens, generally working as servants and laborers. Few remember the
-culture of their ancestors, even fewer know how to speak Elvish, and almost
-none live longer than a human nowadays.
-They live in segregated sections of cities, known as alien areas. Bitter
-and oppressed, many turn to crime. These criminals only reinforce the
-prejudice that most humans have towards urban elves.
+More than two thousand years ago, the elves and dwarves were the greatest powers in Thedas. The elves ruled the land, while the dwarves ruled everything beneath it. The elves spent centuries mastering magic and the arts, and were said to be almost immortal.
+
+When humans first arrived in Thedas, the elves helped them, despite considering their behavior crude and impatient. The elves were shocked when the diseases carried by humans began to kill them. Even more horrifying was the discovery that simply being near humans shortened their lives and made them mortal.
+
+They tried to isolate themselves from the rest of Thedas, but the rising Tevinter Imperium attacked them with its legions and blood magic. The elven kingdom of Arlathan fell, and the survivors spent the next five hundred years enslaved by the Imperium.
+
+When freedom finally came, it was short-lived. The elves' new homeland, the Dales, sought to revive the lost culture of Arlathan. This included worshipping the ancient elven pantheon, something the Chantry would not tolerate.
+
+The new religion declared an Exalted March against the Dales, accusing the elves of practicing blood magic and forbidden rituals. For the second time, the elves lost their homeland.
+
+Some survivors became wanderers (see DALISH ELF), while the rest were absorbed into the various human kingdoms.
+
+These so-called City Elves still live among humans as second-class citizens, generally working as servants and laborers. Few remember their ancestors' culture, even fewer can speak Elvish, and almost none live longer than humans today.
+
+They inhabit segregated sections of cities known as alienages. Bitter and oppressed, many turn to crime. These criminals only reinforce the prejudice most humans hold against City Elves.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -588,35 +575,21 @@ Urban Elf
   ),
 
   CharacterBackground(
-    name: 'Valeano Elf',
+    name: 'Dalish Elf',
     availableRaces: ['Elf'],
     description: '''
-After five hundred years of slavery, the elves won their freedom
-as part of a rebellion against the Tevinter Imperium. Meanwhile, the
-freed humans of the south...
-They seized the lands that had belonged to the Imperium, and the
-human leader Andraste gifted the elves with a region in southern
-Orlais. There they established the Vales, a new elven land to replace
-the long-destroyed kingdom of Arlathan.
-In the Valleys, elven culture was reborn. The elves returned to
-worshiping their ancient pantheon, which ultimately led to their downfall.
-The Chorus in the Orlesian Empire did not accept such heresy and
-declared an Exalted March against the Vales. A second elven nation
-was destroyed, and most of the survivors went to live in human lands,
-becoming urban elves.
-But the leaders of the Vales refused to bow to humans. Instead,
-they chose a life of exile. These Valean families descend from some of
-the oldest elven families, and they hold a strong sense of duty to their
-people. They have taken upon themselves the responsibility of
-preserving elven culture and knowledge—so that, when the day comes
-that the elves once again have their nation, they can teach the ancient
-ways to their urban brethren.
-Meanwhile, they roam in finely adorned carriages they call "aravel."
-Referred to as land ships by humans, the aravel are pulled by halla,
-white deer native to Arlathan. The Valean elves travel in small groups
-and do not stay in one place for long. Rumors say they have
-rediscovered the secrets of elven magic, but no human has ever
-witnessed it
+After five hundred years of slavery, the elves won their freedom as part of a rebellion against the Tevinter Imperium. While the freed humans of the south claimed the lands that had once belonged to the Imperium, the human leader Andraste gifted the elves a region in southern Orlais. There, they established the Dales, a new elven homeland intended to replace the long-destroyed kingdom of Arlathan.
+
+In the Dales, elven culture was reborn. The elves returned to worshipping their ancient pantheon, which ultimately led to their downfall. The Chantry in the Orlesian Empire would not tolerate such heresy and declared an Exalted March against the Dales. A second elven nation was destroyed, and most of the survivors settled in human lands, becoming City Elves.
+
+However, the leaders of the Dales refused to bow to humans. Instead, they chose a life of exile. These Dalish families descend from some of the oldest elven bloodlines and maintain a strong sense of duty toward their people.
+
+They have taken upon themselves the responsibility of preserving elven culture and knowledge, so that when the day comes for the elves to reclaim their own nation, they can teach the ancient ways to their City Elf kin.
+
+In the meantime, they wander in finely decorated wagons called aravels. Known to humans as landships, the aravels are pulled by halla, white deer native to Arlathan.
+
+Dalish Elves travel in small groups and rarely remain in one place for long. Rumors claim they have rediscovered the secrets of elven magic, but no human has ever witnessed such a thing.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -641,19 +614,15 @@ Valeano Elf
   ),
 
   CharacterBackground(
-    name: 'Orlesian Student',
+    name: 'Orlesian Scholar',
     availableRaces: ['Human'],
     description: '''
-The University of Orlais in Val Royeaux is a rare institution in war-torn
-Thedas. While the Circles of Mages are centers of learning, they are focused
-on magic. The university is a secular school where nobles from all over Thedas
-enjoy the best education money can buy. Since the eldest sons tend to pursue
-military careers, it is often the younger sons who go to the university. Thought
-at the University is always freer than in the Choir, and this leads to occasional
-conflicts with fundamentalists from the Choir.
-Note: You can use this background to represent nobles from other
-nations who come to the University of Orlais to study. Speaking and reading
-Orlesian is a requirement, as most classes are taught in that language.
+The University of Orlais in Val Royeaux is a rare institution in Thedas, a land often ravaged by war. Although the Circles of Magi are centers of learning, their focus is exclusively on magic. The university, by contrast, is a secular institution where nobles from across Thedas enjoy the finest education money can buy.
+
+Since eldest children tend to pursue military careers, it is often the younger children who attend university. Intellectual freedom at the University is far greater than within the Chantry, which occasionally leads to conflicts with Chantry fundamentalists.
+
+Note: You can use this background to represent nobles from other nations who have come to the University of Orlais to study. Speaking and reading Orlesian is a requirement, as most classes are taught in that language.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -683,27 +652,18 @@ Orlesian Student
     name: 'Orlesian Exile',
     availableRaces: ['Human'],
     description: '''
-Orlais is the most powerful and cultured nation in Thedas. Empress
-Celene I rules in the glorious city of Val Royeaux.
-The Andraste Choir is also based in the city. Its
-The leader, the Divine, rules from her throne in the Grand Cathedral, one of
-the most impressive buildings in Thedas. In Orlais, secular and religious
-power meet, and it is not always clear where one ends and the other begins.
-However, despite the empire's power, Orlais has faced serious setbacks in
-the last sixty years. First, it lost a war with Nevarra over valuable territory.
-Then, the Orlesians were defeated in Ferelden, ending their occupation. The
-situation remained tense for some years, but King Maric normalized relations
-with Orlais, and the threat of renewed war disappeared.
+Orlais is the most powerful and cultured nation in Thedas. Empress Celene I rules from the glorious city of Val Royeaux. The Chantry of Andraste is also headquartered there. Its leader, the Divine, presides from her throne in the Grand Cathedral, one of the most impressive buildings in all of Thedas.
 
-Within Orlais, and Val Royeaux in particular, nobles play an endless
-game of status and politics. Salon gossip can end a man's life as quickly as
-a sword stroke. The volatile nature of factions and fashion can ruin a family
-one year, only for it to return triumphant the next.
-m
-As in any game, there are losers, and sometimes the wisest course of action
-is to leave Orlais, at least for a while. Some people are formally exiled for
-real or alleged crimes, while others choose to wander Thedas until conditions
-at court change. Such exiled Orlesians can be found anywhere in Thedas.
+In Orlais, secular and religious powers are intertwined, and it is not always clear where one ends and the other begins.
+
+Despite the empire's power, Orlais has suffered serious setbacks over the past sixty years. First, it lost a war against Nevarra over valuable territory. Later, the Orlesians were defeated in Ferelden, bringing their occupation to an end. Tensions remained high for several years, but King Maric eventually normalized relations with Orlais, and the threat of renewed war faded.
+
+Within Orlais, and particularly in Val Royeaux, the nobility engages in an endless game of status and politics. Gossip in the salons can end a man's life as quickly as a sword thrust. The shifting nature of factions and fashion can ruin a family in one year, only for it to return triumphant the next.
+
+As in any game, there are losers, and sometimes the wisest choice is to leave Orlais, at least for a while. Some are formally exiled for actual or alleged crimes, while others choose to wander Thedas until circumstances at court change.
+
+Such Orlesian exiles can be found anywhere in Thedas.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -731,21 +691,15 @@ Orlesian Exile
   ),
 
   CharacterBackground(
-    name: 'Free Man (Woman) Fereldenian (a)',
+    name: 'Fereldan Freeman (Freewoman)',
     availableRaces: ['Human'],
     description: '''
-Ferelden, described in detail in CHAPTER 7, is a young kingdom,
-founded by human barbarians four hundred years ago. The Alamarri tribes
-had arrived in the region long before that, but they were so fragmented that
-it took extraordinary events for them to unite and form Ferelden. Now it is
-an emerging nation, hoping to become a great country.
-The nobles rule Ferelden, and the artisans and priestesses have a
-strong influence over them. However, the majority of the population is
-composed of free men. As the name indicates, these are not slaves or serfs,
-but men and women who enjoy freedom. They are soldiers, merchants,
-farmers, and so on. Free men are not rich, but they are proud and
-pragmatic. In Ferelden, an ambitious free man can rise socially, and many
-have already made that climb.
+Ferelden, described in detail in Chapter 7, is a young kingdom founded by human barbarians four hundred years ago. The Alamarri tribes had arrived in the region long before that, but they were so fragmented that only extraordinary events could bring them together to form Ferelden. Today, it is an emerging nation with ambitions of becoming a great country.
+
+The nobility rules Ferelden, with artisans and Chantry priestesses wielding considerable influence over them. However, the majority of the population consists of freemen and freewomen. As the name suggests, they are neither slaves nor servants, but men and women who enjoy their freedom. They include soldiers, merchants, farmers, and many others.
+
+Freemen are not wealthy, but they are proud and pragmatic. In Ferelden, an ambitious freeman can rise through the social ranks, and many have already done so.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -775,23 +729,10 @@ Fereldenian Free Man
     name: 'Circle Mage',
     availableRaces: ['Human', 'Elf'],
     description: '''
-In ancient times, the use of magic was forbidden outside the Tevinter
-Empire, and those who practiced it were hunted.
-This only worsened with the rise of the Chorus, as the new religion denounced
-magic as corrupt and evil. Magic, of course, was also very useful, especially
-in the fight against the spawn of darkness. This led to a compromise, in which
-mages could legally practice magic—but only under the supervision of the
-Chorus. Blood magic, the practice of the terrible malefi carum, remained
-strictly forbidden.
-During the Second Scourge, the mages proved their worth and helped
-save humanity. This earned them some autonomy, and thus the first Circle of
-Mages was born. Although there are still Templars of the Chorus positioned
-in each tower of the Circle, the mages themselves police those gifted with
-magical power. Mages of the Circle find humans and elves with magical talent
-and take them away.
-We are taken to the towers for training, teaching them how to protect
-themselves against demonic possession. The practice of magic outside of a
-Circle is a capital crime
+In ancient times, the practice of magic was forbidden everywhere outside the Tevinter Imperium, and those who wielded it were hunted down. This only worsened with the rise of the Chant, as the new religion denounced magic as corrupt and evil. Magic, however, was also extremely useful, particularly in the fight against the darkspawn. This led to a compromise: mages were allowed to practice magic legally, but only under the supervision of the Chant. Blood magic, the practice of the terrible maleficarum, remained strictly forbidden.
+
+During the Second Blight, mages proved their worth and helped save humanity. This earned them a degree of autonomy, leading to the creation of the first Circle of Magi. Although Chantry Templars are still stationed in every Circle tower, mages themselves are responsible for policing those gifted with magical abilities. Circle mages seek out humans and elves with magical talent and bring them to the towers for training, where they are taught how to protect themselves against demonic possession. Practicing magic outside a Circle is a capital crime.
+
 
 • Roll twice through the benefits table and use the column of your race (elf or human). If you get a value Same, repeat the rolling.
 
@@ -835,17 +776,12 @@ Circle Mage
     name: 'Rivaini Merchant',
     availableRaces: ['Human'],
     description: '''
-Rivain is the nation northeast of Thedas that was once part of the
-Tevinter Imperium. Although it survived two Scourges on its soil, Rivain was
-conquered by the Qunari invasion in the Age of Steel. Three Exalted Marches
-later, the Qunari were driven back to a single city, Kont-aar.
-The Chorus then turned its forces to the Rivaini, for these people continued to
-follow their ancient ways and honor their traditional seers. Nowadays, Rivain
-is a center of trade, even with the Qunari. Where there is shipping there is
-smuggling and piracy, of course, and sometimes the line between a merchant
-and a smuggler is blurred. The Rivaini are accustomed to being treated as
-inferiors, but they possess a spirit that no force in Thedas has been able to
-break.
+Rivain is a nation in northeastern Thedas that was once part of the Tevinter Imperium. Although it survived two Blights on its own soil, Rivain was conquered by the Qunari invasion during the Steel Age. Three Exalted Marches later, the Qunari were driven back to a single city, Kont-aar.
+
+The Chant then turned its attention to the Rivaini, as they continued to follow their ancient traditions and honor their traditional seers. Today, Rivain is a hub of trade, even with the Qunari. Where there is seafaring, there is inevitably smuggling and piracy, and sometimes the line between merchant and smuggler is blurred.
+
+The Rivaini are accustomed to being treated as lesser people, but they possess a spirit that no force in Thedas has ever been able to break.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -873,18 +809,13 @@ Rivaini Merchant
   ),
 
   CharacterBackground(
-    name: 'Noble Fereldenian',
+    name: 'Fereldan Noble',
     availableRaces: ['Human'],
     description: '''
-Nobility in Ferelden is hereditary, but not exclusive. It is possible for
-commoners to become nobles through actions and services, which
-contrasts sharply with nations like Orlais.
-Perhaps the most famous example is Loghain Mac Tir, who rose from
-nothing to become one of the teyrns of Ferelden.
-The most common nobles in Ferelden are knights, heavy soldiers who
-swear direct allegiance to a bann, arl, teyrn, or the king/queen. Many
-young nobles, knowing they will not inherit a position unless an older
-brother dies, turn to adventuring to gain a reputation.
+The Fereldan nobility is hereditary, but not exclusive. Commoners can rise to become nobles through their deeds and service, a stark contrast to nations such as Orlais. Perhaps the most famous example is Loghain Mac Tir, who rose from humble beginnings to become one of Ferelden's teyrns.
+
+The most common nobles in Ferelden are knights: heavily armored soldiers who swear allegiance directly to a bann, arl, teyrn, or the king or queen. Many young nobles, knowing they will not inherit a title unless an older sibling dies, turn to adventuring to make a name for themselves.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -910,19 +841,13 @@ Noble Fereldenian 2D6 BENEFIT
   ),
 
   CharacterBackground(
-    name: 'Noble Orlesian',
+    name: 'Orlesian Noble',
     availableRaces: ['Human'],
     description: '''
-Nowhere in Thedas is a better place to be a noble than Orlais. There
-they sit atop the social order, unchallenged by the commoners who rule.
-Perhaps it is a blessing for the common people that the nobles spend most
-of their time engaged in the Great Game—an endless battle for power,
-prestige, and status among the nobility. Although
-This sometimes leads to bloodshed, but the true battlefields of the Game
-are the balls, the ballroom, and the court.
-The nobles of Ferelden find all this ridiculous, but of course the Orlesians
-think the Fereldenians are silly country bumpkins whose opinions are as
-laughable as they are irrelevant.
+There is no better place in Thedas to be a noble than Orlais. Here, nobles stand at the very top of the social order, unquestioned by the commoners they rule. Perhaps it is a blessing for the common folk that nobles spend most of their time engaged in the Grand Game - an endless struggle for power, prestige, and status among the nobility.
+
+Although this sometimes leads to bloodshed, the true battlegrounds of the Game are the ballrooms, salons, and royal court. Fereldan nobles consider all this ridiculous, but of course, the Orlesians regard Fereldans as foolish country bumpkins whose opinions are as laughable as they are irrelevant.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -949,19 +874,13 @@ Noble Orlesian
   ),
 
   CharacterBackground(
-    name: 'Orlesian Plebeian',
+    name: 'Orlesian Commoner',
     availableRaces: ['Human'],
     description: '''
-The commoners in Orlais lead a difficult life. The nobility rules, and the
-chevaliers have the power of life and death over any commoner. The majority
-of the population of Orlais consists of serfs—employees tied to estates, with
-little or no social mobility. They spend their lives within a few kilometers of
-where they were born and have little hope that their children will have better
-lives than theirs. In the cities, there is an emerging middle class of merchants
-and traders. They have more wealth and opportunity than the serfs, and many
-travel within the empire and even beyond. The difference between even the
-successful commoner and the opulent nobility is very evident to outsiders
-and observers.
+Commoners in Orlais lead difficult lives. The nobility rules over them, and chevaliers hold the power of life and death over any commoner. Most of Orlais's population consists of serfs - laborers bound to estates, with little or no social mobility. They spend their lives within a few miles of where they were born and have little hope that their children will enjoy better lives than they do.
+
+In the cities, an emerging middle class of merchants and traders enjoys greater wealth and opportunities than the serfs. Many travel throughout the empire and even beyond its borders. Yet the divide between even the most successful commoner and the opulent nobility is glaringly obvious to outsiders and observers alike.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -985,18 +904,13 @@ Orlesian Plebeian
   ),
 
   CharacterBackground(
-    name: 'Looter of the Awakened Sea',
+    name: 'Awakening Sea Reaver',
     availableRaces: ['Human'],
     description: '''
-The raiders of the Awakened Sea are pirates. Although there were
-once many independent pirate chieftains operating in the Awakened Sea,
-during the Exalted Marches against the Qunari, the nations of Thedas
-needed naval support for the war. Pirate ships arrived together as the
-Armada Felicisima and provided crucial support in the conflict. At the end
-of the Exalted Marches, most people expected the Armada to disband, but
-the pirates found their strength together and kept the raiders active. This is
-not to say that the raiders do not fight each other, but any threat to them as
-a whole is repelled with a violent and unified response.
+The reavers of the Awakening Sea are pirates. Although many independent pirate captains once operated throughout the Awakening Sea, the nations of Thedas needed naval support during the Exalted Marches against the Qunari. The pirate ships joined forces as the Felicisima Armada and provided vital support to the war effort.
+
+When the Exalted Marches ended, most people expected the Armada to disband. However, the pirates had discovered their strength in unity and kept the reavers together. This does not mean the reavers never fight among themselves, but any threat to them as a whole is met with a swift and violent united response.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling
 
@@ -1028,23 +942,15 @@ Awakened Sea Raider
   ),
 
   CharacterBackground(
-    name: 'Wild chasind',
+    name: 'Chasind Wildling',
     availableRaces: ['Human'],
     description: '''
-The Chasind are a barbarian people who live south of Ferel-den, in the
-Korcari Wastes. Although on several occasions the Chasind have joined the
-Avvars and the Alamarri to fight against the Tevinter Imperium, the
-Fereldenians have more memories of them.
-It is said that ages ago the Chasind conquered the Alamarri, the ancestors of
-the modern Fereldenians, until they rebelled. Later, the legendary witch
-Flemeth led an army of Chasind to Ferelden to avenge the bann who had
-been her husband. Although Flemeth is said to have been killed on that
-occasion, many claim that she and her daughters (the Witches of the Wastes)
-still live among the Chasind.
-Today, the Chasind are a more peaceful people, but many superstitions
-surround them. They live in stilt houses and trade with the Fereldenians to
-the south. Some Fereldenians still consider the Chasind a threat and fear the
-day when a charismatic figure will unite them again.
+The Chasind are a barbarian people who live south of Ferelden, in the Korcari Wilds. Although the Chasind have joined forces with the Avvars and Alamarri on several occasions to fight the Tevinter Imperium, Fereldans have stronger memories of the many times these "savages" invaded their lands.
+
+It is said that ages ago, the Chasind conquered the Alamarri, ancestors of modern-day Fereldans, until the latter rebelled. Later, the legendary witch Flemeth led an army of Chasind into Ferelden to avenge herself on the bann who had been her husband. Although Flemeth is said to have been killed during that invasion, many claim that she and her daughters, the Witches of the Wilds, still live among the Chasind.
+
+Today, the Chasind are a more peaceful people, though many superstitions surround them. They live in stilt houses and trade with the people of southern Ferelden. Some Fereldans still consider the Chasind a threat and fear the day when a charismatic leader might unite them once more.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -1068,23 +974,17 @@ Wild Chasind
   ),
 
   CharacterBackground(
-    name: 'Survivor ander',
+    name: 'Ander Survivor',
     availableRaces: ['Human'],
     description: '''
-Anderfels is a nation in northwestern Thedas, far from Ferelden. It is
-home to the Grey Wardens' headquarters, Weisshaupt Keep, and the only
-nation in which the Wardens maintain significant political influence.
-No region of Thedas paid a higher price for defeating the Scourges. Anderfels,
-once part of the Tevinter Imperium, was the center of three Scourges, and its
-steppes still...
-They did not recover. The Scourges poisoned the land to such an extent that
-the fields are still completely devoid of life. Furthermore, even with the defeat
-of the old Scourges, the people of Ander could not rest in peace. Invasions
-Darkspawn have been common there since the Divine Age. This has made
-Anderfels a nation of survivors. You must be strong to become an adult there.
-A surprising number of Anders choose to remain in this cruel environment,
-but those who flee to other parts of Thedas are quite capable of taking care
-of themselves.
+The Anderfels is a nation in northwestern Thedas, far from Ferelden. It is home to the headquarters of the Grey Wardens, the fortress of Weisshaupt, and is the only nation where the Wardens maintain significant political influence.
+
+No region of Thedas has paid a higher price for defeating the Blights. Once part of the Tevinter Imperium, the Anderfels was the center of three Blights, and its steppes have yet to recover. The Blights poisoned the land so thoroughly that entire fields remain utterly devoid of life.
+
+Furthermore, even after the old Blights were defeated, the people of the Anderfels could not live in peace. Darkspawn incursions have been common there since the Divine Age. This has made the Anderfels a nation of survivors. You must be strong to reach adulthood there.
+
+A surprising number of Anders choose to remain in this harsh environment, but those who flee to other parts of Thedas are more than capable of looking after themselves.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -1114,20 +1014,12 @@ Survivor Ander
     name: 'Tal-Vashoth',
     availableRaces: ['Qunari'],
     description: '''
-The Qunari people follow a philosophy known as Qun.
-Before adopting her, they were a barbaric and violent people.
-The Qun transformed these barbarians into thinkers, though still warriors.
-However, there are Qunari who reject the Qun. Some want to return to the
-old ways, while others only want to live by their own rules. These rebels are
-known as vashoth, or “the grays,” and must leave the Qunari lands before
-they are re-educated or punished. Such exiles are no longer considered
-part of the Qunari people. As a provocation, they call themselves Tal-
-Vashoth, or “the true grays.” Many worship the ancient animistic gods of
-their people and see themselves as the true heirs to their ancestors' legacy.
-The Tal-Vashoth live in foreign lands and survive as best they can.
-Many work as mercenaries, others become raiders, pirates, or even slaves.
-Wandering groups of Tal-Vashoth are not uncommon in the north and pose
-problems for Qunari and human communities.
+The Qunari follow a philosophy known as the Qun. Before adopting it, they were a barbaric and violent people. The Qun transformed these barbarians into thinkers, though they remained warriors. However, some Qunari reject the Qun. Some wish to return to the old ways, while others simply want to live by their own rules.
+
+These rebels are known as vashoth, or "the grey ones", and must leave Qunari lands before they are re-educated or punished. Such exiles are no longer considered part of the Qunari people. As an act of defiance, they call themselves Tal-Vashoth, or "the true grey ones". Many worship their people's ancient animist gods and see themselves as the true heirs to their ancestors' legacy.
+
+The Tal-Vashoth live in foreign lands and survive however they can. Many work as mercenaries, while others become reavers, pirates, or even slaves. Wandering bands of Tal-Vashoth are not uncommon in the north and often cause trouble for both Qunari and human communities.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling
 
@@ -1161,18 +1053,13 @@ Tal-Vashoth
   ),
 
   CharacterBackground(
-    name: 'Tevinter, Altus',
+    name: 'Tevinter Altus',
     availableRaces: ['Human'],
     description: '''
-The Tevinter Imperium is one of the few places in Thedas where
-mages are not under the control of the Chorus. In fact, this was one of the
-causes of the Schism. Tevinter has its own Chorus, although it is a far less
-powerful institution than the Chorus centered in Orlais. In ancient times, the
-Imperium was ruled by magistrates, though it is said that their arrogance
-led to the creation of the darkspawn and the Scourges. After Andraste freed
-the enslaved elves and brought the Song of Light to the north, the mages
-were in check for a time, but no longer. The Altus are the noble mages who
-rule the Imperium.
+The Tevinter Imperium is one of the few places in Thedas where mages are not under the control of the Chantry. Indeed, this was one of the causes of the Schism. Tevinter has its own Chantry, though it is a far less powerful institution than the Chantry centered in Orlais.
+
+In ancient times, the Imperium was ruled by the Magisters, whose arrogance is said to have brought about the creation of the darkspawn and the Blights. After Andraste freed the elven slaves and brought the Chant of Light north, the mages were kept in check for a time, but no longer. The Altus are the noble mages who rule the Imperium.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -1199,17 +1086,13 @@ Tevinter, Altus
   ),
 
   CharacterBackground(
-    name: 'Tevinter, Laetan',
+    name: 'Tevinter Laetan',
     availableRaces: ['Human'],
     description: '''
-The altus are mages with the power and prestige of the old noble families
-of Tevinter, but they are not the only magic users in the Imperium. The laetans
-are mages from the mundane class (the soporati). Although they do not have
-all the advantages of the altus, their magical powers still place them ahead of
-most citizens of Tevinter. They are
-Identified in their youth and trained to serve, some question the old ways
-and embark on a life of adventure in other nations of Thedas. Outside the
-Imperium, few understand the difference between the altus and the laetans.
+The Altus are mages who possess the power and prestige of Tevinter's old noble families, but they are not the only magic-users in the Imperium. The Laetans are mages who come from the mundane class, known as the Soporati. Although they lack all the privileges enjoyed by the Altus, their magical abilities still place them above most Tevinter citizens.
+
+They are identified in their youth and trained to serve. Some question the old ways and set out to seek adventure in other nations of Thedas. Outside the Imperium, few understand the difference between the Altus and the Laetans.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -1236,18 +1119,13 @@ Tevinter, Laetan
   ),
 
   CharacterBackground(
-    name: 'Tevinter, Soporati',
+    name: 'Tevinter Soporati',
     availableRaces: ['Human'],
     description: '''
-Being a commoner in the Tevinter Imperium isn't as bad as in Orlais
-—since slavery is still legal in the Imperium, slaves have the worst jobs.
-The commoners of Tevinter, known as soporati, or more injuriously as
-mundanes, work hard but benefit from the existence of a despised
-underclass. Many soporati become soldiers, as the Imperium is always on
-the verge of conflict with the Qunari in Seheron. Although they follow
-Andraste and venerate the Imperial Choir, the emphasis on magic as a
-positive force, sometimes even revered in prayers, can be shocking to
-people from other parts of Thedas.
+Being a commoner in the Tevinter Imperium is not as bad as being one in Orlais. Since slavery is still legal in the Imperium, slaves are forced to do the worst jobs. Tevinter commoners, known as Soporati, or more insultingly as mundanes, work hard but benefit from the existence of a despised underclass.
+
+Many Soporati become soldiers, as the Imperium is almost constantly on the brink of conflict with the Qunari in Seheron. Although they follow Andraste and worship at the Imperial Chantry, the emphasis placed on magic as a positive force, sometimes even revered in prayers, can be shocking to people from other parts of Thedas.
+
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 

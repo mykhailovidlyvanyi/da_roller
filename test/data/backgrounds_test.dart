@@ -14,35 +14,35 @@ void main() {
         backgrounds.map((background) => background.name).toSet(),
         equals({
           'Surface Dwarf',
-          'High-Caste Dwarf',
-          'Low-Caste Dwarf',
-          'Dust Dwarf',
-          'Wanderer Antivanus',
+          'High-Born Dwarf',
+          'Low-Born Dwarf',
+          'Duster',
+          'Antivan Wanderer',
           'Apostate',
-          'Fereldenian Artisan',
+          'Fereldan Artisan',
           'Avvar',
           'Nevarran Adventurer',
           'Beresaad Qunari',
-          'Bourgeois of Free Plains',
-          'Converted Seheron',
-          'Fugitive Slave Elf',
-          'Urban Elf',
-          'Valeano Elf',
-          'Orlesian Student',
+          'Free Marcher Burgher',
+          'Seheron Convert',
+          'Escaped Tevinter Slave',
+          'City Elf',
+          'Dalish Elf',
+          'Orlesian Scholar',
           'Orlesian Exile',
-          'Free Man (Woman) Fereldenian (a)',
+          'Fereldan Freeman (Freewoman)',
           'Circle Mage',
           'Rivaini Merchant',
-          'Noble Fereldenian',
-          'Noble Orlesian',
-          'Orlesian Plebeian',
-          'Looter of the Awakened Sea',
-          'Wild chasind',
-          'Survivor ander',
+          'Fereldan Noble',
+          'Orlesian Noble',
+          'Orlesian Commoner',
+          'Awakening Sea Reaver',
+          'Chasind Wildling',
+          'Ander Survivor',
           'Tal-Vashoth',
-          'Tevinter, Altus',
-          'Tevinter, Laetan',
-          'Tevinter, Soporati',
+          'Tevinter Altus',
+          'Tevinter Laetan',
+          'Tevinter Soporati',
         }),
       );
     });
@@ -103,9 +103,9 @@ void main() {
       expect(background.backgroundClassChooseOne, ['Warrior', 'Rogue']);
     });
 
-    test('High-Caste Dwarf has the expected benefits', () {
+    test('High-Born Dwarf has the expected benefits', () {
       final background = backgrounds.firstWhere(
-        (background) => background.name == 'High-Caste Dwarf',
+        (background) => background.name == 'High-Born Dwarf',
       );
 
       expect(background.backgroundBonusAttributeChooseOne, ['Strength +1']);

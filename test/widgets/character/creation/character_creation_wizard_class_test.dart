@@ -69,7 +69,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Dust Dwarf'),
+          character: createCharacter(race: 'Dwarf', background: 'Duster'),
         ),
       );
 
@@ -110,7 +110,7 @@ void main() {
         createTestWidget(
           character: createCharacter(
             race: 'Dwarf',
-            background: 'Dust Dwarf',
+            background: 'Duster',
             characterClass: 'Warrior',
           ),
         ),
@@ -125,7 +125,7 @@ void main() {
     testWidgets('disables NEXT when no class is selected', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Dust Dwarf'),
+          character: createCharacter(race: 'Dwarf', background: 'Duster'),
         ),
       );
 
@@ -141,7 +141,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Dust Dwarf'),
+          character: createCharacter(race: 'Dwarf', background: 'Duster'),
         ),
       );
 
@@ -168,7 +168,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Dust Dwarf'),
+          character: createCharacter(race: 'Dwarf', background: 'Duster'),
         ),
       );
 
@@ -188,7 +188,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            character: createCharacter(race: 'Dwarf', background: 'Dust Dwarf'),
+            character: createCharacter(race: 'Dwarf', background: 'Duster'),
           ),
         );
 

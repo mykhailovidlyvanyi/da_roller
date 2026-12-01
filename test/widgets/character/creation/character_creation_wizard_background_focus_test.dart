@@ -127,7 +127,7 @@ void main() {
 
       expect(getBackgroundFocuses(updatedCharacter!), hasLength(1));
 
-      await tapVisible(tester, find.text('High-Caste Dwarf'));
+      await tapVisible(tester, find.text('High-Born Dwarf'));
 
       expect(getBackgroundFocuses(updatedCharacter!), isEmpty);
     });
