@@ -9,10 +9,7 @@ const List<CharacterBackground> backgrounds = [
     name: 'Surface Dwarf',
     availableRaces: ['Dwarf'],
     description: '''
-In ancient times, the dwarves ruled a vast subterranean empire. They had many cities, all connected by the Deep Roads that stretched beneath the surface. Today, only two dwarven cities remain: Orzammar, in the Frostback Mountains, and the distant Kal Sharok. Both wage an endless war against the darkspawn who conquered the ancient dwarven lands.
-Although the two fortress-cities remain strong, the dwarven ranks have been dwindling over the last thousand years. In general, Orzammar and Kal Sharok devote their attention to themselves. Dwarven society is rigid and caste-based, and its politics are cruel.
-However, one caste exists separately from the others: the surface dwarves. They play a vital role, but the other dwarves despise them. Surface dwarves are largely merchants, trading goods and raw materials with humans and elves. They supply ore, gems, high-quality steel, finely manufactured goods, and the precious mineral lyrium.
-Dwarven adventurers and travelers also belong to the surface caste. In Orzammar and Kal Sharok, dwarves of this caste are below all others, except for the casteless and criminals. It is ironic that the most famous dwarven adventurers in the lands of humans have no prestige in their homeland.
+In ancient times, the dwarves ruled a vast subterranean empire. They had many cities, all connected by the Deep Roads that stretched beneath the surface. Today, only two dwarven cities remain: Orzammar, in the Frostback Mountains, and the distant Kal Sharok. Both wage an endless war against the darkspawn who conquered the ancient dwarven lands. Although the two fortress-cities remain strong, the dwarven ranks have been dwindling over the last thousand years. In general, Orzammar and Kal Sharok devote their attention to themselves. Dwarven society is rigid and caste-based, and its politics are cruel. However, one caste exists separately from the others: the surface dwarves. They play a vital role, but the other dwarves despise them. Surface dwarves are largely merchants, trading goods and raw materials with humans and elves. They supply ore, gems, high-quality steel, finely manufactured goods, and the precious mineral lyrium. Dwarven adventurers and travelers also belong to the surface caste. In Orzammar and Kal Sharok, dwarves of this caste are below all others, except for the casteless and criminals. It is ironic that the most famous dwarven adventurers in the lands of humans have no prestige in their homeland.
 
 Roll twice on the benefits table. If you get the same result, repeat the roll.
 
@@ -41,13 +38,7 @@ SURFACE DWARF - 2D6 BENEFIT
     name: 'High-Caste Dwarf',
     availableRaces: ['Dwarf'],
     description: '''
-At the top of dwarven society are the noble houses, whose feuds and struggles date back many generations. The rest of the population is divided into castes. At the top layer are the warrior caste, the artificer caste, and the artisan caste.
-The warrior caste is the most respected. Warriors fight an endless war against the darkspawn in the Deep Roads and make up the ranks of common soldiers of the noble houses. There are so many warriors that the caste is divided into sub-castes, including officers, soldiers, and guards.
-The artisan caste is next in order of importance—how would the warriors fight without weapons and armor?
-Finally, there is the caste of artisans. They are also highly valued in dwarven society, because they are the builders and creators who make Orzammar function.
-Since dwarves of higher castes hold privileged positions in Orzammar, it is rare for them to leave for the surface. Some are exiled for committing crimes or being on the wrong side of a feud between houses. Others may be sent on missions to human lands, though this is uncommon.
-If you want to play a high-caste dwarf who has left Orzammar, talk to your DM about the circumstances of their departure, and whether it will lead to the loss of their caste if they return home.
-PLAYING AS A HIGH-CASTE DWARF
+At the top of dwarven society are the noble houses, whose feuds and struggles date back many generations. The rest of the population is divided into castes. At the top layer are the warrior caste, the artificer caste, and the artisan caste. The warrior caste is the most respected. Warriors fight an endless war against the darkspawn in the Deep Roads and make up the ranks of common soldiers of the noble houses. There are so many warriors that the caste is divided into sub-castes, including officers, soldiers, and guards. The artisan caste is next in order of importance—how would the warriors fight without weapons and armor? Finally, there is the caste of artisans. They are also highly valued in dwarven society, because they are the builders and creators who make Orzammar function. Since dwarves of higher castes hold privileged positions in Orzammar, it is rare for them to leave for the surface. Some are exiled for committing crimes or being on the wrong side of a feud between houses. Others may be sent on missions to human lands, though this is uncommon. If you want to play a high-caste dwarf who has left Orzammar, talk to your DM about the circumstances of their departure, and whether it will lead to the loss of their caste if they return home.
 
 • Roll twice on the benefits table. If you get the same result, repeat the roll.
 
@@ -86,23 +77,7 @@ HIGH-CASTE DWARF - 2D6 BENEFIT
     name: 'Low-Caste Dwarf',
     availableRaces: ['Dwarf'],
     description: '''
-The dwarves of the miner, merchant, and servant castes do the hard
-work, day after day, that keeps Orzammar running. The miner caste is the
-most...
-The most respected of the three, especially the miners who do the
-dangerous work of mining lyrium. The caste of
-Merchants are next in order of importance, as they bring money
-into the city and arrange valuable trade deals. The servant caste is
-the lowest, although even they are superior to the surface dwarves
-and the casteless.
-This group includes members of the merchant caste, who are more likely
-to leave Orzammar or become adventurers. Trade agreements often lead to
-contact with humans, and the surface dwarves were originally part of the
-merchant caste. Sometimes, a merchant will reunite with their relatives on the
-surface despite the loss of status. This happens more rarely with miners and
-serfs.
-you, although they too sell their knowledge to human nations for
-gold and other riches.
+The dwarves of the miner, merchant, and servant castes do the hard work, day after day, that keeps Orzammar running. The miner caste is the most... The most respected of the three, especially the miners who do the dangerous work of mining lyrium. The caste of Merchants are next in order of importance, as they bring money into the city and arrange valuable trade deals. The servant caste is the lowest, although even they are superior to the surface dwarves and the casteless. This group includes members of the merchant caste, who are more likely to leave Orzammar or become adventurers. Trade agreements often lead to contact with humans, and the surface dwarves were originally part of the merchant caste. Sometimes, a merchant will reunite with their relatives on the surface despite the loss of status. This happens more rarely with miners and serfs. you, although they too sell their knowledge to human nations for gold and other riches.
 
 Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -141,23 +116,7 @@ Low-Caste Dwarf
     name: 'Dust Dwarf',
     availableRaces: ['Dwarf'],
     description: '''
-Dwarven society in Orzammar is rigidly hierarchical.
-Most dwarves belong to a caste, with nobles at the top and servants
-below. But there is a subclass of dwarves who have no caste. They are
-known as dust dwarves (or dust folk), because of their neighborhood in
-Orzammar—the City of Dust. These dwarves have lost their caste or are
-descendants of those who have lost it. They receive no protection from
-the law and are forbidden from doing any work controlled by a caste. In
-practice, this means that almost no legal work is open to them. They
-cannot be miners, artisans, merchants, or even servants. To survive in the
-City of Dust, most have little choice but to turn to crime. Many work for
-Carta, a powerful organized crime cartel that controls a veritable illegal
-economy in the slums.
-Dust dwarves are the most likely to leave Orzammar. They have
-little to lose by going to the surface, as they no longer have a caste. If
-there is anything surprising about dwarven society, it is the fact that so
-many dust dwarves remain in a city that treats them like trash. Those who
-escape to the surface, however, rarely look back.
+Dwarven society in Orzammar is rigidly hierarchical. Most dwarves belong to a caste, with nobles at the top and servants below. But there is a subclass of dwarves who have no caste. They are known as dust dwarves (or dust folk), because of their neighborhood in Orzammar—the City of Dust. These dwarves have lost their caste or are descendants of those who have lost it. They receive no protection from the law and are forbidden from doing any work controlled by a caste. In practice, this means that almost no legal work is open to them. They cannot be miners, artisans, merchants, or even servants. To survive in the City of Dust, most have little choice but to turn to crime. Many work for Carta, a powerful organized crime cartel that controls a veritable illegal economy in the slums. Dust dwarves are the most likely to leave Orzammar. They have little to lose by going to the surface, as they no longer have a caste. If there is anything surprising about dwarven society, it is the fact that so many dust dwarves remain in a city that treats them like trash. Those who escape to the surface, however, rarely look back.
 
 • Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -194,24 +153,7 @@ Dust Dwarf
     name: 'Wanderer Antivanus',
     availableRaces: ['Human'],
     description: '''
-Antiva is the coastal nation north of Ferelden and east of the Tevinter
-Imperium. Although technically a monarchy, Antiva is actually ruled by its
-merchant princes. It produces nothing noteworthy besides its excellent
-wine—thus, trade is its way of life.
-Antiva is famous for its merchants and sailors, though it has little warrior
-tradition. Antivans are said to be good at everything except fighting. Or, at
-least, fighting on the battlefield. In fact, they excel at dirty fighting, and
-Antiva is home to the most notorious association of assassins, thieves,
-and spies in Thedas: the House of Ravens. The Ravens are an inseparable
-part of Antiva's political structure, though the identities of the wealthy and
-powerful who govern its council are kept secret. The system seems
-anarchic, but the House of Ravens has proven to be a valuable safeguard
-for Antivaan independence. Although the nation has no organized army,
-the leaders of any invading force know the Ravens will come after them.
-This is a deterrent to would-be conquerors. As Antivans trade throughout
-Thedas, they are frequently found in port cities and other commercial
-centers. The Ravens also export their services. They are valued for their
-skill, discretion, and professionalism.
+Antiva is the coastal nation north of Ferelden and east of the Tevinter Imperium. Although technically a monarchy, Antiva is actually ruled by its merchant princes. It produces nothing noteworthy besides its excellent wine—thus, trade is its way of life. Antiva is famous for its merchants and sailors, though it has little warrior tradition. Antivans are said to be good at everything except fighting. Or, at least, fighting on the battlefield. In fact, they excel at dirty fighting, and Antiva is home to the most notorious association of assassins, thieves, and spies in Thedas: the House of Ravens. The Ravens are an inseparable part of Antiva's political structure, though the identities of the wealthy and powerful who govern its council are kept secret. The system seems anarchic, but the House of Ravens has proven to be a valuable safeguard for Antivaan independence. Although the nation has no organized army, the leaders of any invading force know the Ravens will come after them. This is a deterrent to would-be conquerors. As Antivans trade throughout Thedas, they are frequently found in port cities and other commercial centers. The Ravens also export their services. They are valued for their skill, discretion, and professionalism.
 
 Roll twice on the benefits table. If you get If the value is the same, repeat the rolling.
 
@@ -241,25 +183,7 @@ Wanderer Antivanus
     name: 'Apostate',
     availableRaces: ['Human', 'Elf'],
     description: '''
-In nations outside the Tevinter Imperium (including Fe-relden), only
-members of the Circle of Mages can legally practice magic. Those who violate
-the law are known as apostates. The Circle of Mages has the duty to find
-humans and elves with magical power and train them before they become a
-danger to themselves and others. All those who practice magic risk demonic
-possession and may transform into abominations—and there is always the
-risk that any mage will turn to the forbidden arts practiced by the mages of the
-Tevinter Imperium, the dangerous blood magic, which depends on sacrifices
-and subverts the minds of other men. This is why there are Choir Templars in
-each tower of the Circle, and why the Templars hunt apostates.
-Although the law treats all apostates the same way, the category is
-broad. Some are self-taught magicians who discovered how to use magic
-through trial and error. Some come from traditions predating the formation of
-the Circle of Magicians, such as witches or shamans. Others are rebels who
-oppose the Circle of Magicians, the Choir, or both. They resent the law and
-prefer to follow their own path, despite the risks.
-If you play as an apostate, you must use your powers carefully so as not
-to attract unwanted attention from the Circle of Mages or the Templar Choir.
-This can be difficult, but it can also lead to great stories.
+In nations outside the Tevinter Imperium (including Fe-relden), only members of the Circle of Mages can legally practice magic. Those who violate the law are known as apostates. The Circle of Mages has the duty to find humans and elves with magical power and train them before they become a danger to themselves and others. All those who practice magic risk demonic possession and may transform into abominations—and there is always the risk that any mage will turn to the forbidden arts practiced by the mages of the Tevinter Imperium, the dangerous blood magic, which depends on sacrifices and subverts the minds of other men. This is why there are Choir Templars in each tower of the Circle, and why the Templars hunt apostates. Although the law treats all apostates the same way, the category is broad. Some are self-taught magicians who discovered how to use magic through trial and error. Some come from traditions predating the formation o  the Circle of Magicians, such as witches or shamans. Others are rebels who oppose the Circle of Magicians, the Choir, or both. They resent the law and prefer to follow their own path, despite the risks. If you play as an apostate, you must use your powers carefully so as not to attract unwanted attention from the Circle of Mages or the Templar Choir. This can be difficult, but it can also lead to great stories.
 
 Roll twice through the benefits table and use the column of your race (elf or human). If you get a value Same, repeat the rolling.
 

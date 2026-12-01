@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/character/character_attribute.dart';
 import '../../../models/dice/dice_roll.dart';
 
+import 'attribute_animation_controller.dart';
 import 'attribute_card.dart';
 import '../common/section_title.dart';
 
@@ -13,7 +14,7 @@ class AttributesSection extends StatelessWidget {
   final ValueChanged<List<CharacterAttribute>> onChanged;
   final ValueChanged<DiceRoll> onRoll;
   final bool readOnly;
-  final int animationResetToken;
+  final AttributeAnimationController? animationController;
 
   const AttributesSection({
     super.key,
@@ -21,7 +22,7 @@ class AttributesSection extends StatelessWidget {
     required this.onChanged,
     required this.onRoll,
     this.readOnly = false,
-    this.animationResetToken = 0,
+    this.animationController,
   });
 
   void _updateAttribute(int index, CharacterAttribute updatedAttribute) {
@@ -55,7 +56,7 @@ class AttributesSection extends StatelessWidget {
                   key: ValueKey(attribute.name),
                   attribute: attribute,
                   readOnly: readOnly,
-                  animationResetToken: animationResetToken,
+                  animationController: animationController,
                   onChanged: readOnly
                       ? (_) {}
                       : (updatedAttribute) {

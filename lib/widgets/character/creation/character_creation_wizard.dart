@@ -12,11 +12,12 @@ import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
-import 'package:da_roller/widgets/character/creation/steps/goals_and_relationships_step.dart';
-
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_set_skin.dart';
@@ -27,19 +28,20 @@ import 'package:da_roller/services/character_creation_navigation.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
 
+import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
+import 'package:da_roller/widgets/character/creation/character_creation_stepper.dart';
 import 'package:da_roller/widgets/character/creation/steps/attributes_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/class_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/equipment_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/gender_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/goals_and_relationships_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/name_and_appearance_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
-
-import 'package:da_roller/widgets/character/creation/character_creation_stepper.dart';
 
 class CharacterCreationWizard extends StatefulWidget {
   final Character character;
@@ -65,6 +67,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   final _diceGroupKey = GlobalKey<DiceGroupState>();
   final _diceRollService = DiceRollService();
 
+  final _attributeAnimationController = AttributeAnimationController();
+
   late Character _character;
 
   List<int?> _results = [null, null, null];
@@ -82,12 +86,21 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
   DiceSetSkin _selectedSkinSet = DiceSetSkin.classic;
 
-  // Incremented when navigating between creation steps to reset text animations.
-  int _attributeAnimationResetToken = 0;
-
   bool get _isBusy => _isRolling || _rollingAttributeIndex != null;
 
   bool get _isAttackRoll => _currentRoll?.type == DiceRollType.attack;
+
+  @override
+  void initState() {
+    super.initState();
+    _character = widget.character;
+  }
+
+  @override
+  void dispose() {
+    _attributeAnimationController.dispose();
+    super.dispose();
+  }
 
   bool _isStepComplete(String stepId) {
     switch (stepId) {
@@ -131,23 +144,88 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _character = widget.character;
-  }
-
   Widget _buildAttributesPreview() {
     return AttributesSection(
       attributes: _character.attributes,
       readOnly: true,
-      animationResetToken: _attributeAnimationResetToken,
+      animationController: _attributeAnimationController,
       onChanged: (_) {},
       onRoll: (_) {},
     );
   }
 
+  // Attribute change detection
+
+  bool _attributesHaveChanged(
+    List<CharacterAttribute> oldAttributes,
+    List<CharacterAttribute> newAttributes,
+  ) {
+    if (oldAttributes.length != newAttributes.length) return true;
+
+    for (var i = 0; i < oldAttributes.length; i++) {
+      final oldAttribute = oldAttributes[i];
+      final newAttribute = newAttributes[i];
+
+      if (oldAttribute.name != newAttribute.name ||
+          oldAttribute.baseValue != newAttribute.baseValue) {
+        return true;
+      }
+
+      if (!_mapsAreEqual(oldAttribute.bonuses, newAttribute.bonuses)) {
+        return true;
+      }
+
+      if (!_focusesAreEqual(oldAttribute.focuses, newAttribute.focuses)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  bool _mapsAreEqual(Map<String, int> first, Map<String, int> second) {
+    if (first.length != second.length) return false;
+
+    for (final entry in first.entries) {
+      if (second[entry.key] != entry.value) return false;
+    }
+
+    return true;
+  }
+
+  bool _focusesAreEqual(
+    List<CharacterFocusAssignment> first,
+    List<CharacterFocusAssignment> second,
+  ) {
+    if (first.length != second.length) return false;
+
+    for (var i = 0; i < first.length; i++) {
+      final firstFocus = first[i];
+      final secondFocus = second[i];
+
+      if (firstFocus.focusId != secondFocus.focusId ||
+          firstFocus.customName != secondFocus.customName ||
+          firstFocus.source.type != secondFocus.source.type ||
+          firstFocus.source.id != secondFocus.source.id) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  void _notifyAttributeChanges(
+    List<CharacterAttribute> oldAttributes,
+    List<CharacterAttribute> newAttributes,
+  ) {
+    if (!_attributesHaveChanged(oldAttributes, newAttributes)) return;
+
+    _attributeAnimationController.update(oldAttributes, newAttributes);
+  }
+
   void _updateCharacter(Character character) {
+    _notifyAttributeChanges(_character.attributes, character.attributes);
+
     setState(() {
       _character = character;
     });
@@ -224,7 +302,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Returns classes available for the selected race, gender, and background.
-  // If the Background does not restrict classes, all character classes are available.
   List<String> _getAvailableClasses({
     required String race,
     required String gender,
@@ -253,8 +330,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Removes the Background bonus without affecting other bonuses.
-  List<CharacterAttribute> _removeBackgroundAttributeBonus() {
-    return _character.attributes.map((attribute) {
+  List<CharacterAttribute> _removeBackgroundAttributeBonus(
+    List<CharacterAttribute> attributes,
+  ) {
+    return attributes.map((attribute) {
       final bonuses = Map<String, int>.of(attribute.bonuses);
       bonuses.remove(_backgroundBonusKey);
 
@@ -342,8 +421,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Applies the selected Background bonus to the corresponding attribute.
-  List<CharacterAttribute> _applyBackgroundAttributeBonus(String benefit) {
-    final updatedAttributes = _removeBackgroundAttributeBonus();
+  List<CharacterAttribute> _applyBackgroundAttributeBonus(
+    List<CharacterAttribute> attributes,
+    String benefit,
+  ) {
+    final updatedAttributes = _removeBackgroundAttributeBonus(attributes);
     final parsedBonus = _parseBackgroundAttributeBonus(benefit);
 
     if (parsedBonus == null) return updatedAttributes;
@@ -404,11 +486,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           ? _character.info.characterClass
           : '';
 
+      final attributesWithoutBackgroundBenefits =
+          _removeBackgroundFocusAssignments(
+            _removeBackgroundAttributeBonus(_character.attributes),
+          );
+
       _updateCharacter(
         _character.copyWith(
-          attributes: _removeBackgroundFocusAssignments(
-            _removeBackgroundAttributeBonus(),
-          ),
+          attributes: attributesWithoutBackgroundBenefits,
           info: _character.info.copyWith(
             race: updatedRace,
             gender: updatedGender,
@@ -466,10 +551,19 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? selectedLanguages
         : <String>[];
 
+    final attributesWithoutOldBonus = _removeBackgroundAttributeBonus(
+      _character.attributes,
+    );
+
+    final attributesWithBonus = validAttribute.isEmpty
+        ? attributesWithoutOldBonus
+        : _applyBackgroundAttributeBonus(
+            attributesWithoutOldBonus,
+            validAttribute,
+          );
+
     final updatedAttributes = _applyBackgroundFocus(
-      validAttribute.isEmpty
-          ? _removeBackgroundAttributeBonus()
-          : _applyBackgroundAttributeBonus(validAttribute),
+      attributesWithBonus,
       focusId: validFocus,
       backgroundId: background.name,
     );
@@ -519,11 +613,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? _character.info.characterClass
         : '';
 
+    final attributesWithoutBackgroundBenefits =
+        _removeBackgroundFocusAssignments(
+          _removeBackgroundAttributeBonus(_character.attributes),
+        );
+
     _updateCharacter(
       _character.copyWith(
-        attributes: _removeBackgroundFocusAssignments(
-          _removeBackgroundAttributeBonus(),
-        ),
+        attributes: attributesWithoutBackgroundBenefits,
         info: _character.info.copyWith(
           background: background,
           additionalBenefit: '',
@@ -539,8 +636,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   // Handles Background attribute benefit selection.
   void _selectAttribute(String attribute) {
     final updatedAttributes = attribute.isEmpty
-        ? _removeBackgroundAttributeBonus()
-        : _applyBackgroundAttributeBonus(attribute);
+        ? _removeBackgroundAttributeBonus(_character.attributes)
+        : _applyBackgroundAttributeBonus(_character.attributes, attribute);
 
     _updateCharacter(
       _character.copyWith(
@@ -602,6 +699,65 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  // Resets all data selected on the current creation step.
+  Character _resetStepData(Character character, String stepId) {
+    switch (stepId) {
+      case 'race':
+        return character.copyWith(info: character.info.copyWith(race: ''));
+
+      case 'gender':
+        return character.copyWith(info: character.info.copyWith(gender: ''));
+
+      case 'background':
+        return character.copyWith(
+          attributes: _removeBackgroundFocusAssignments(
+            _removeBackgroundAttributeBonus(character.attributes),
+          ),
+          info: character.info.copyWith(
+            background: '',
+            additionalBenefit: '',
+            backgroundBonusAttribute: '',
+            backgroundBonusFocus: '',
+            backgroundBonusLanguages: [],
+          ),
+        );
+
+      case 'class':
+        return character.copyWith(
+          info: character.info.copyWith(characterClass: ''),
+          classSelection: CharacterClassSelection(),
+        );
+
+      case 'name-and-appearances':
+        return character.copyWith(
+          info: character.info.copyWith(
+            name: '',
+            age: '',
+            weight: '',
+            height: '',
+            appearance: '',
+            experience: '',
+            clearAvatar: true,
+          ),
+        );
+
+      case 'equipment':
+        return character.copyWith(
+          inventory: CharacterInventory(),
+          equipment: const CharacterEquipment(),
+          money: CharacterMoney(),
+        );
+
+      case 'goals-and-relationships':
+        return character.copyWith(
+          info: character.info.copyWith(goals: '', relationships: ''),
+        );
+
+      default:
+        return character;
+    }
+  }
+
   void _goNext() {
     final currentStep = _navigation.getCurrentStep(_character.creationStepId);
 
@@ -630,31 +786,34 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     updatedCharacter = updatedCharacter.copyWith(creationStepId: nextStep.id);
 
+    // Moving forward should clear any previous attribute animations.
+    _attributeAnimationController.reset();
+
     setState(() {
-      _attributeAnimationResetToken++;
       _character = updatedCharacter;
     });
 
     widget.onCharacterChanged(updatedCharacter);
   }
 
+  // Returns to the previous step and resets the current step's data.
   void _goBack() {
     if (_isBusy) return;
 
-    final previousStep = _navigation.getPreviousStep(_character.creationStepId);
+    final currentStep = _navigation.getCurrentStep(_character.creationStepId);
+
+    final previousStep = _navigation.getPreviousStep(currentStep.id);
 
     if (previousStep == null) return;
 
-    final updatedCharacter = _character.copyWith(
-      creationStepId: previousStep.id,
-    );
+    final updatedCharacter = _resetStepData(
+      _character,
+      currentStep.id,
+    ).copyWith(creationStepId: previousStep.id);
 
-    setState(() {
-      _attributeAnimationResetToken++;
-      _character = updatedCharacter;
-    });
-
-    widget.onCharacterChanged(updatedCharacter);
+    // _updateCharacter detects attribute changes and animates removed bonuses
+    // and Focus assignments.
+    _updateCharacter(updatedCharacter);
   }
 
   Future<void> _executeRoll(
@@ -703,7 +862,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       );
 
       if (attributeIndex != null) {
-        final updatedAttributes = List.of(_character.attributes);
+        final updatedAttributes = List<CharacterAttribute>.of(
+          _character.attributes,
+        );
         final attribute = updatedAttributes[attributeIndex];
 
         updatedAttributes[attributeIndex] = attribute.copyWith(
@@ -713,6 +874,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         final updatedCharacter = _character.copyWith(
           attributes: updatedAttributes,
         );
+
+        _notifyAttributeChanges(_character.attributes, updatedAttributes);
 
         setState(() {
           _currentResult = result;

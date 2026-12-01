@@ -7,17 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/character/character_attribute.dart';
 import '../../../models/character/character_focus_assignment.dart';
 import '../../../models/character/character_focus_source.dart';
-
 import '../../../models/dice/dice_roll.dart';
 
 import '../../../data/focuses.dart';
+import 'attribute_animation_controller.dart';
 
 class AttributeCard extends StatefulWidget {
   final CharacterAttribute attribute;
   final ValueChanged<CharacterAttribute> onChanged;
   final ValueChanged<DiceRoll> onRoll;
   final bool readOnly;
-  final int animationResetToken;
+  final AttributeAnimationController? animationController;
 
   const AttributeCard({
     super.key,
@@ -25,7 +25,7 @@ class AttributeCard extends StatefulWidget {
     required this.onChanged,
     required this.onRoll,
     this.readOnly = false,
-    this.animationResetToken = 0,
+    this.animationController,
   });
 
   @override
@@ -33,7 +33,10 @@ class AttributeCard extends StatefulWidget {
 }
 
 class _AttributeCardState extends State<AttributeCard> {
-  static const String _backgroundBonusKey = 'background';
+  AttributeAnimationController? _animationController;
+
+  int _lastAnimationId = 0;
+  int _lastResetVersion = 0;
 
   final _valueController = TextEditingController();
 
@@ -42,11 +45,9 @@ class _AttributeCardState extends State<AttributeCard> {
 
   Timer? _rollTimer;
 
-  // Attribute value animation timers.
   Timer? _valueRemovalTimer;
   Timer? _valueAdditionTimer;
 
-  // Focus animation timers.
   Timer? _focusRemovalTimer;
   Timer? _focusAdditionTimer;
 
@@ -61,14 +62,107 @@ class _AttributeCardState extends State<AttributeCard> {
   bool _isFocusRemovalFlashOn = true;
 
   @override
+  void initState() {
+    super.initState();
+    _subscribeToAnimationController(widget.animationController);
+  }
+
+  @override
   void dispose() {
+    _unsubscribeFromAnimationController();
+
     _rollTimer?.cancel();
     _valueRemovalTimer?.cancel();
     _valueAdditionTimer?.cancel();
     _focusRemovalTimer?.cancel();
     _focusAdditionTimer?.cancel();
+
     _valueController.dispose();
+
     super.dispose();
+  }
+
+  // Animation controller
+
+  void _subscribeToAnimationController(
+    AttributeAnimationController? controller,
+  ) {
+    _animationController = controller;
+
+    if (controller == null) return;
+
+    _lastResetVersion = controller.resetVersion;
+    controller.addListener(_handleAnimationControllerUpdate);
+  }
+
+  void _unsubscribeFromAnimationController() {
+    _animationController?.removeListener(_handleAnimationControllerUpdate);
+    _animationController = null;
+  }
+
+  void _handleAnimationControllerUpdate() {
+    if (!mounted) return;
+
+    final controller = _animationController;
+    if (controller == null) return;
+
+    if (_lastResetVersion != controller.resetVersion) {
+      _lastResetVersion = controller.resetVersion;
+      _lastAnimationId = 0;
+
+      setState(_clearAnimations);
+      return;
+    }
+
+    final animation = controller.animationFor(widget.attribute.name);
+
+    if (animation == null || animation.id == _lastAnimationId) {
+      return;
+    }
+
+    _lastAnimationId = animation.id;
+
+    setState(() {
+      if (animation.valueAdded) {
+        _valueRemovalTimer?.cancel();
+
+        _displayedValueOverride = null;
+        _isValueRemoving = false;
+        _isValueRemovalFlashOn = true;
+        _isValueAdded = true;
+
+        _startValueAdditionAnimation();
+      }
+
+      if (animation.hasValueRemoval) {
+        _valueAdditionTimer?.cancel();
+
+        _isValueAdded = false;
+        _displayedValueOverride = animation.removedValue;
+        _isValueRemoving = true;
+
+        _startValueRemovalAnimation();
+      }
+
+      if (animation.addedFocusKeys.isNotEmpty) {
+        _focusRemovalTimer?.cancel();
+
+        _removedFocuses = [];
+        _isFocusRemovalFlashOn = true;
+        _addedFocusKeys = animation.addedFocusKeys;
+
+        _startFocusAdditionAnimation();
+      }
+
+      if (animation.hasFocusRemoval) {
+        _focusAdditionTimer?.cancel();
+
+        _addedFocusKeys = {};
+        _removedFocuses = animation.removedFocuses;
+
+        _startFocusRemovalAnimation();
+      }
+    });
   }
 
   // Dice roll
@@ -100,7 +194,7 @@ class _AttributeCardState extends State<AttributeCard> {
     });
   }
 
-  // Attribute value
+  // Attribute value editing
 
   void _startValueEditing() {
     if (_isValueEditing) return;
@@ -130,7 +224,7 @@ class _AttributeCardState extends State<AttributeCard> {
     });
   }
 
-  // Attribute and Focus animation helpers
+  // Animation helpers
 
   String _getFocusKey(CharacterFocusAssignment focus) {
     if (focus.customName != null) {
@@ -258,100 +352,18 @@ class _AttributeCardState extends State<AttributeCard> {
   void didUpdateWidget(covariant AttributeCard oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    // Reset animations when moving between creation steps.
-    if (oldWidget.animationResetToken != widget.animationResetToken) {
+    if (oldWidget.animationController != widget.animationController) {
+      _unsubscribeFromAnimationController();
+
+      _lastAnimationId = 0;
+      _lastResetVersion = 0;
+
       _clearAnimations();
-      return;
-    }
-
-    final oldAttribute = oldWidget.attribute;
-    final newAttribute = widget.attribute;
-
-    // Detect the first attribute roll.
-    // Null means the attribute has not been rolled yet.
-    final isFirstRoll =
-        oldAttribute.baseValue == null && newAttribute.baseValue != null;
-
-    // Detect Background bonus changes independently of other bonuses.
-    final oldBackgroundBonus = oldAttribute.bonuses[_backgroundBonusKey];
-    final newBackgroundBonus = newAttribute.bonuses[_backgroundBonusKey];
-
-    final isBackgroundBonusAdded =
-        oldBackgroundBonus == null && newBackgroundBonus != null;
-
-    final isBackgroundBonusRemoved =
-        oldBackgroundBonus != null && newBackgroundBonus == null;
-
-    final isBackgroundBonusUpdated =
-        oldBackgroundBonus != null &&
-        newBackgroundBonus != null &&
-        oldBackgroundBonus != newBackgroundBonus;
-
-    // Compare Focus assignments.
-    final oldFocuses = oldAttribute.focuses;
-    final newFocuses = newAttribute.focuses;
-
-    final oldKeys = oldFocuses.map(_getFocusKey).toSet();
-    final newKeys = newFocuses.map(_getFocusKey).toSet();
-
-    final addedKeys = newKeys.difference(oldKeys);
-    final removedKeys = oldKeys.difference(newKeys);
-
-    // Attribute value animations are triggered only by attribute changes.
-    final hasValueAddition =
-        isFirstRoll || isBackgroundBonusAdded || isBackgroundBonusUpdated;
-
-    final hasValueRemoval = isBackgroundBonusRemoved;
-
-    if (hasValueAddition) {
-      _valueRemovalTimer?.cancel();
-
-      _displayedValueOverride = null;
-      _isValueRemoving = false;
-      _isValueRemovalFlashOn = true;
-
-      _isValueAdded = true;
-
-      _startValueAdditionAnimation();
-    }
-
-    if (hasValueRemoval) {
-      _valueAdditionTimer?.cancel();
-
-      _isValueAdded = false;
-
-      _displayedValueOverride = oldAttribute.value;
-      _isValueRemoving = true;
-
-      _startValueRemovalAnimation();
-    }
-
-    // Focus animations affect only Focus text.
-    if (addedKeys.isNotEmpty) {
-      _focusRemovalTimer?.cancel();
-
-      _removedFocuses = [];
-      _isFocusRemovalFlashOn = true;
-
-      _addedFocusKeys = addedKeys;
-
-      _startFocusAdditionAnimation();
-    }
-
-    if (removedKeys.isNotEmpty) {
-      _focusAdditionTimer?.cancel();
-
-      _addedFocusKeys = {};
-
-      _removedFocuses = oldFocuses
-          .where((focus) => removedKeys.contains(_getFocusKey(focus)))
-          .toList();
-
-      _startFocusRemovalAnimation();
+      _subscribeToAnimationController(widget.animationController);
     }
   }
 
-  // Focus
+  // Focus editing
 
   Future<void> _editFocus() async {
     final currentFocuses = widget.attribute.focuses;
@@ -477,7 +489,6 @@ class _AttributeCardState extends State<AttributeCard> {
               ],
             ),
           ),
-
           if (_isValueEditing)
             Positioned(
               bottom: 0,
@@ -536,7 +547,6 @@ class _AttributeCardState extends State<AttributeCard> {
                 letterSpacing: 0.5,
               ),
             ),
-
             if (attributeFocuses.isEmpty && _removedFocuses.isEmpty)
               const Text(
                 'Add focus...',
@@ -591,9 +601,7 @@ class _AttributeCardState extends State<AttributeCard> {
               ),
             ),
           ),
-
           const SizedBox(height: 2),
-
           LayoutBuilder(
             builder: (context, constraints) {
               final isNarrow = constraints.maxWidth < 150;
@@ -623,14 +631,12 @@ class _AttributeCardState extends State<AttributeCard> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(child: SizedBox(height: 42, child: _buildValue())),
-
                     Container(
                       width: 1,
                       height: 42,
                       margin: const EdgeInsets.symmetric(horizontal: 8),
                       color: Colors.white10,
                     ),
-
                     Expanded(child: _buildFocus()),
                   ],
                 ),
@@ -833,9 +839,7 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
                   style: TextStyle(color: Colors.white38, fontSize: 13),
                 ),
               ),
-
             const SizedBox(height: 12),
-
             Row(
               children: [
                 Expanded(

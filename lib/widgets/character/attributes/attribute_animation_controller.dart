@@ -1,0 +1,131 @@
+//lib/widgets/character/attributes/attribute_animation_controller.dart
+
+import 'package:flutter/foundation.dart';
+
+import '../../../models/character/character_attribute.dart';
+import '../../../models/character/character_focus_assignment.dart';
+
+class AttributeAnimation {
+  final int id;
+  final bool valueAdded;
+  final int? removedValue;
+  final Set<String> addedFocusKeys;
+  final List<CharacterFocusAssignment> removedFocuses;
+
+  const AttributeAnimation({
+    required this.id,
+    this.valueAdded = false,
+    this.removedValue,
+    this.addedFocusKeys = const {},
+    this.removedFocuses = const [],
+  });
+
+  bool get hasValueRemoval => removedValue != null;
+
+  bool get hasFocusRemoval => removedFocuses.isNotEmpty;
+}
+
+/// Detects attribute changes and notifies AttributeCards when an animation
+/// should be played. Visual effects and their timers remain inside AttributeCard.
+class AttributeAnimationController extends ChangeNotifier {
+  final Map<String, AttributeAnimation> _animations = {};
+
+  int _nextAnimationId = 0;
+  int _resetVersion = 0;
+
+  int get resetVersion => _resetVersion;
+
+  AttributeAnimation? animationFor(String attributeName) {
+    return _animations[attributeName];
+  }
+
+  /// Compares two attribute snapshots and publishes animations for changes.
+  void update(
+    List<CharacterAttribute> previousAttributes,
+    List<CharacterAttribute> updatedAttributes,
+  ) {
+    final previousByName = {
+      for (final attribute in previousAttributes) attribute.name: attribute,
+    };
+
+    var hasChanges = false;
+
+    for (final updatedAttribute in updatedAttributes) {
+      final previousAttribute = previousByName[updatedAttribute.name];
+
+      if (previousAttribute == null) continue;
+
+      final valueAdded =
+          previousAttribute.baseValue == null &&
+          updatedAttribute.baseValue != null;
+
+      final previousBackgroundBonus = previousAttribute.bonuses['background'];
+      final updatedBackgroundBonus = updatedAttribute.bonuses['background'];
+
+      final hasBackgroundBonusRemoval =
+          previousBackgroundBonus != null && updatedBackgroundBonus == null;
+
+      final hasBackgroundBonusIncrease =
+          updatedBackgroundBonus != null &&
+          (previousBackgroundBonus == null ||
+              updatedBackgroundBonus > previousBackgroundBonus);
+
+      final addedFocusKeys = _getFocusKeys(updatedAttribute.focuses)
+          .difference(_getFocusKeys(previousAttribute.focuses));
+
+      final previousFocusKeys = _getFocusKeys(previousAttribute.focuses);
+      final updatedFocusKeys = _getFocusKeys(updatedAttribute.focuses);
+
+      final removedFocusKeys = previousFocusKeys.difference(updatedFocusKeys);
+
+      final removedFocuses = previousAttribute.focuses
+          .where((focus) => removedFocusKeys.contains(_getFocusKey(focus)))
+          .toList();
+
+      final shouldAnimate =
+          valueAdded ||
+          hasBackgroundBonusRemoval ||
+          hasBackgroundBonusIncrease ||
+          addedFocusKeys.isNotEmpty ||
+          removedFocuses.isNotEmpty;
+
+      if (!shouldAnimate) continue;
+
+      final animation = AttributeAnimation(
+        id: ++_nextAnimationId,
+        valueAdded: valueAdded || hasBackgroundBonusIncrease,
+        removedValue: hasBackgroundBonusRemoval
+            ? previousAttribute.value
+            : null,
+        addedFocusKeys: addedFocusKeys,
+        removedFocuses: removedFocuses,
+      );
+
+      _animations[updatedAttribute.name] = animation;
+      hasChanges = true;
+    }
+
+    if (hasChanges) {
+      notifyListeners();
+    }
+  }
+
+  /// Clears active animations, for example when moving forward in the wizard.
+  void reset() {
+    _animations.clear();
+    _resetVersion++;
+    notifyListeners();
+  }
+
+  Set<String> _getFocusKeys(List<CharacterFocusAssignment> focuses) {
+    return focuses.map(_getFocusKey).toSet();
+  }
+
+  String _getFocusKey(CharacterFocusAssignment focus) {
+    if (focus.customName != null) {
+      return 'custom:${focus.customName!.toLowerCase()}';
+    }
+
+    return 'focus:${focus.focusId}';
+  }
+}
