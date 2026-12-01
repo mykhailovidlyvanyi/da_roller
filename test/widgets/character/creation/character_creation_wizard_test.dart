@@ -7,6 +7,10 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_money.dart';
 
+import 'package:da_roller/models/character/character_focus_source.dart';
+
+import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
+
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 
 void main() {
@@ -101,6 +105,185 @@ void main() {
       expect(find.text('Race'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsOneWidget);
     });
+  });
+
+  group('CharacterCreationWizard - Background navigation', () {
+    testWidgets(
+      'removes Background Attribute bonus and Focus with visible animations when navigating back',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1000);
+        tester.view.devicePixelRatio = 1;
+
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        Character? updatedCharacter;
+
+        final character = Character(creationStepId: 'race');
+
+        await tester.pumpWidget(
+          createTestWidget(
+            character: character,
+            onCharacterChanged: (character) {
+              updatedCharacter = character;
+            },
+          ),
+        );
+
+        // Race: select Dwarf.
+        expect(find.text('Race'), findsOneWidget);
+        expect(find.text('Dwarf'), findsOneWidget);
+
+        await tester.tap(find.text('Dwarf'));
+        await tester.pump();
+
+        expect(updatedCharacter, isNotNull);
+        expect(updatedCharacter!.info.race, 'Dwarf');
+
+        await tester.tap(find.text('NEXT'));
+        await tester.pump();
+
+        // Gender: select Male.
+        expect(find.text('Gender'), findsOneWidget);
+        expect(find.text('Male'), findsOneWidget);
+
+        await tester.tap(find.text('Male'));
+        await tester.pump();
+
+        expect(updatedCharacter!.info.gender, 'Male');
+
+        await tester.tap(find.text('NEXT'));
+        await tester.pump();
+
+        // Background: verify that Surface Dwarf is available.
+        expect(find.text('Background'), findsOneWidget);
+        expect(updatedCharacter!.info.race, 'Dwarf');
+        expect(updatedCharacter!.info.gender, 'Male');
+        expect(find.text('Surface Dwarf'), findsOneWidget);
+
+        await tester.tap(find.text('Surface Dwarf'));
+        await tester.pumpAndSettle();
+
+        // Select the Stamina Focus.
+        await tester.ensureVisible(find.text('Constitution (Stamina)'));
+        await tester.tap(find.text('Constitution (Stamina)'));
+        await tester.pumpAndSettle();
+
+        // Verify that both benefits have been applied.
+        expect(updatedCharacter, isNotNull);
+
+        final selectedCharacter = updatedCharacter!;
+        final constitution = selectedCharacter.attributes.firstWhere(
+          (attribute) => attribute.name == 'CONSTITUTION',
+        );
+
+        expect(selectedCharacter.info.backgroundId, 'surface_dwarf');
+        expect(
+          selectedCharacter.info.backgroundBonusAttribute,
+          'Constitution +1',
+        );
+        expect(
+          selectedCharacter.info.backgroundBonusFocus,
+          'constitution_stamina',
+        );
+
+        expect(constitution.bonuses['background'], 1);
+        expect(constitution.value, 1);
+
+        expect(
+          constitution.focuses.any(
+            (focus) =>
+                focus.focusId == 'constitution_stamina' &&
+                focus.source.type == CharacterFocusSourceType.background,
+          ),
+          isTrue,
+        );
+
+        // Find the Constitution card in the Attributes preview.
+        // Find the Constitution card in the Attributes preview.
+        final constitutionCard = find.byWidgetPredicate(
+          (widget) =>
+              widget is AttributeCard &&
+              widget.attribute.name == 'CONSTITUTION',
+        );
+
+        expect(constitutionCard, findsOneWidget);
+
+        expect(constitutionCard, findsOneWidget);
+
+        // Both benefits must be visible before navigating back.
+        expect(
+          find.descendant(of: constitutionCard, matching: find.text('1')),
+          findsOneWidget,
+        );
+
+        expect(
+          find.descendant(of: constitutionCard, matching: find.text('Stamina')),
+          findsOneWidget,
+        );
+
+        // Navigate back from Background to Gender.
+        await tester.tap(find.text('BACK'));
+        await tester.pump();
+
+        expect(find.text('Gender'), findsOneWidget);
+        expect(updatedCharacter, isNotNull);
+
+        final characterAfterBack = updatedCharacter!;
+        final constitutionAfterBack = characterAfterBack.attributes.firstWhere(
+          (attribute) => attribute.name == 'CONSTITUTION',
+        );
+
+        // Verify that the Background data has been removed.
+        expect(characterAfterBack.info.backgroundId, '');
+        expect(characterAfterBack.info.backgroundBonusAttribute, '');
+        expect(characterAfterBack.info.backgroundBonusFocus, '');
+        expect(characterAfterBack.info.backgroundBonusLanguages, isEmpty);
+
+        expect(
+          constitutionAfterBack.bonuses.containsKey('background'),
+          isFalse,
+        );
+        expect(constitutionAfterBack.value, 0);
+
+        expect(
+          constitutionAfterBack.focuses.any(
+            (focus) => focus.source.type == CharacterFocusSourceType.background,
+          ),
+          isFalse,
+        );
+
+        // The removed value and Focus remain visible during their animations.
+        expect(
+          find.descendant(of: constitutionCard, matching: find.text('1')),
+          findsOneWidget,
+        );
+
+        expect(
+          find.descendant(of: constitutionCard, matching: find.text('Stamina')),
+          findsOneWidget,
+        );
+
+        // Wait for the removal animations to finish.
+        await tester.pump(const Duration(milliseconds: 1300));
+
+        // The old value and Focus should now be gone from the UI.
+        expect(
+          find.descendant(of: constitutionCard, matching: find.text('1')),
+          findsNothing,
+        );
+
+        expect(
+          find.descendant(of: constitutionCard, matching: find.text('Stamina')),
+          findsNothing,
+        );
+
+        expect(
+          find.descendant(of: constitutionCard, matching: find.text('0')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('CharacterCreationWizard - Goals and Relationships step', () {

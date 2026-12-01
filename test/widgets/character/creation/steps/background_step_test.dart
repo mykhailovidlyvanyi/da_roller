@@ -1,0 +1,435 @@
+//test/widgets/character/creation/steps/background_step_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/background_descriptions.dart';
+import 'package:da_roller/data/background_names.dart';
+import 'package:da_roller/data/focuses.dart';
+
+import 'package:da_roller/models/character/character_focus.dart';
+
+import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
+
+void main() {
+  Widget createTestWidget({
+    String race = 'Dwarf',
+    String gender = 'Male',
+    String backgroundId = '',
+    String attribute = '',
+    String focus = '',
+    List<String> languages = const [],
+    ValueChanged<String>? onSelectBackground,
+    ValueChanged<String>? onSelectAttribute,
+    ValueChanged<String>? onSelectFocus,
+    ValueChanged<List<String>>? onSelectLanguages,
+  }) {
+    return MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 600,
+          child: BackgroundStep(
+            selectedRace: race,
+            selectedGender: gender,
+            selectedBackgroundId: backgroundId,
+            selectedAttribute: attribute,
+            selectedFocus: focus,
+            selectedLanguages: languages,
+            onSelectBackground: onSelectBackground ?? (_) {},
+            onSelectAttribute: onSelectAttribute ?? (_) {},
+            onSelectFocus: onSelectFocus ?? (_) {},
+            onSelectLanguages: onSelectLanguages ?? (_) {},
+          ),
+        ),
+      ),
+    );
+  }
+
+  CharacterFocus getFocus(String id) {
+    return focuses.firstWhere((focus) => focus.id == id);
+  }
+
+  List<CharacterFocus> getAvailableFocuses(List<String> focusIds, String race) {
+    return focusIds
+        .map(getFocus)
+        .where(
+          (focus) => focus.isAvailableFor(
+            race: race,
+            isGreyWarden: false,
+            isTranquil: false,
+          ),
+        )
+        .toList();
+  }
+
+  group('BackgroundStep - Background list', () {
+    testWidgets('displays backgrounds available for selected race', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget(race: 'Dwarf'));
+
+      expect(find.text(backgroundNames['surface_dwarf']!), findsOneWidget);
+      expect(find.text(backgroundNames['high_born_dwarf']!), findsOneWidget);
+      expect(find.text(backgroundNames['low_born_dwarf']!), findsOneWidget);
+
+      expect(find.text(backgroundNames['antivan_wanderer']!), findsNothing);
+    });
+
+    testWidgets('filters backgrounds by selected gender', (tester) async {
+      await tester.pumpWidget(createTestWidget(race: 'Qunari', gender: 'Male'));
+
+      expect(find.text(backgroundNames['beresaad_qunari']!), findsOneWidget);
+      expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
+
+      await tester.pumpWidget(
+        createTestWidget(race: 'Qunari', gender: 'Female'),
+      );
+
+      expect(find.text(backgroundNames['beresaad_qunari']!), findsNothing);
+      expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
+    });
+
+    testWidgets('marks selected background', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      final selectedTile = tester.widget<ListTile>(
+        find.ancestor(
+          of: find.text(backgroundNames['surface_dwarf']!),
+          matching: find.byType(ListTile),
+        ),
+      );
+
+      expect(selectedTile.selected, isTrue);
+      expect(selectedTile.trailing, isA<Icon>());
+    });
+
+    testWidgets('calls callback when background is selected', (tester) async {
+      String? selectedBackground;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          onSelectBackground: (value) {
+            selectedBackground = value;
+          },
+        ),
+      );
+
+      await tester.tap(find.text(backgroundNames['surface_dwarf']!));
+
+      expect(selectedBackground, 'surface_dwarf');
+    });
+
+    testWidgets('displays empty state when no backgrounds are available', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget(race: 'Unknown Race'));
+
+      expect(
+        find.text('No backgrounds available for this race and gender.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('BackgroundStep - Background details', () {
+    testWidgets('displays placeholder when no background is selected', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget());
+
+      expect(find.text('Choose a background'), findsOneWidget);
+      expect(
+        find.text(
+          'Select a background from the list to see '
+          'its description and benefits.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('displays selected background name and description', (
+      tester,
+    ) async {
+      const backgroundId = 'surface_dwarf';
+
+      await tester.pumpWidget(createTestWidget(backgroundId: backgroundId));
+
+      expect(find.text(backgroundNames[backgroundId]!), findsWidgets);
+      expect(find.text(backgroundDescriptions[backgroundId]!), findsOneWidget);
+      expect(find.text('Description'), findsOneWidget);
+    });
+
+    testWidgets('displays Optional Benefits for background with benefits', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      expect(find.text('Optional Benefits'), findsOneWidget);
+      expect(find.text('Attribute'), findsOneWidget);
+      expect(find.text('Focus'), findsOneWidget);
+      expect(find.text('Languages'), findsOneWidget);
+    });
+  });
+
+  group('BackgroundStep - Attribute benefit', () {
+    testWidgets('displays available attribute options', (tester) async {
+      const backgroundId = 'surface_dwarf';
+
+      await tester.pumpWidget(createTestWidget(backgroundId: backgroundId));
+
+      final background = backgrounds.firstWhere(
+        (background) => background.id == backgroundId,
+      );
+
+      final attributes = background.getBackgroundBonusAttributeChooseOneForRace(
+        'Dwarf',
+      );
+
+      for (final attribute in attributes) {
+        expect(find.text(attribute), findsOneWidget);
+      }
+    });
+
+    testWidgets('marks selected attribute', (tester) async {
+      const backgroundId = 'surface_dwarf';
+      const selectedAttribute = 'Constitution +1';
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: backgroundId,
+          attribute: selectedAttribute,
+        ),
+      );
+
+      final chip = tester.widget<FilterChip>(
+        find.ancestor(
+          of: find.text(selectedAttribute),
+          matching: find.byType(FilterChip),
+        ),
+      );
+
+      expect(chip.selected, isTrue);
+    });
+
+    testWidgets('shows selected attribute count', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          attribute: 'Constitution +1',
+        ),
+      );
+
+      expect(find.text('Choose one or none (1/1 selected):'), findsOneWidget);
+    });
+  });
+
+  group('BackgroundStep - Focus benefit', () {
+    testWidgets('displays available focus options', (tester) async {
+      const backgroundId = 'surface_dwarf';
+
+      await tester.pumpWidget(createTestWidget(backgroundId: backgroundId));
+
+      final background = backgrounds.firstWhere(
+        (background) => background.id == backgroundId,
+      );
+
+      final focusIds = background.getBackgroundBonusFocusChooseOneForRace(
+        'Dwarf',
+      );
+
+      final availableFocuses = getAvailableFocuses(focusIds, 'Dwarf');
+
+      for (final focus in availableFocuses) {
+        expect(find.text(focus.displayName), findsOneWidget);
+      }
+    });
+
+    testWidgets('starts with no focus selected', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      expect(find.text('Choose one or none (0/1 selected):'), findsNWidgets(2));
+
+      final selectedChips = tester
+          .widgetList<FilterChip>(find.byType(FilterChip))
+          .where((chip) => chip.selected)
+          .toList();
+
+      expect(selectedChips, isEmpty);
+    });
+
+    testWidgets('calls callback when focus is selected', (tester) async {
+      const backgroundId = 'surface_dwarf';
+      String? selectedFocus;
+
+      final background = backgrounds.firstWhere(
+        (background) => background.id == backgroundId,
+      );
+
+      final availableFocuses = getAvailableFocuses(
+        background.getBackgroundBonusFocusChooseOneForRace('Dwarf'),
+        'Dwarf',
+      );
+
+      final firstFocus = availableFocuses.first;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: backgroundId,
+          onSelectFocus: (value) {
+            selectedFocus = value;
+          },
+        ),
+      );
+
+      final focusFinder = find.text(firstFocus.displayName);
+
+      await tester.ensureVisible(focusFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(focusFinder);
+      await tester.pumpAndSettle();
+
+      expect(selectedFocus, firstFocus.id);
+    });
+
+    testWidgets(
+      'calls callback with empty value when selected focus is tapped again',
+      (tester) async {
+        const backgroundId = 'surface_dwarf';
+        String? selectedFocus;
+
+        final background = backgrounds.firstWhere(
+          (background) => background.id == backgroundId,
+        );
+
+        final firstFocus = getAvailableFocuses(
+          background.getBackgroundBonusFocusChooseOneForRace('Dwarf'),
+          'Dwarf',
+        ).first;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            backgroundId: backgroundId,
+            focus: firstFocus.id,
+            onSelectFocus: (value) {
+              selectedFocus = value;
+            },
+          ),
+        );
+
+        final focusFinder = find.text(firstFocus.displayName);
+
+        await tester.ensureVisible(focusFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(focusFinder);
+        await tester.pumpAndSettle();
+
+        expect(selectedFocus, '');
+      },
+    );
+
+    testWidgets(
+      'calls callback with another focus when a different one is selected',
+      (tester) async {
+        const backgroundId = 'surface_dwarf';
+        String? selectedFocus;
+
+        final background = backgrounds.firstWhere(
+          (background) => background.id == backgroundId,
+        );
+
+        final availableFocuses = getAvailableFocuses(
+          background.getBackgroundBonusFocusChooseOneForRace('Dwarf'),
+          'Dwarf',
+        );
+
+        expect(availableFocuses.length, greaterThan(1));
+
+        final firstFocus = availableFocuses[0];
+        final secondFocus = availableFocuses[1];
+
+        await tester.pumpWidget(
+          createTestWidget(
+            backgroundId: backgroundId,
+            focus: firstFocus.id,
+            onSelectFocus: (value) {
+              selectedFocus = value;
+            },
+          ),
+        );
+
+        final focusFinder = find.text(secondFocus.displayName);
+
+        await tester.ensureVisible(focusFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(focusFinder);
+        await tester.pumpAndSettle();
+
+        expect(selectedFocus, secondFocus.id);
+      },
+    );
+  });
+
+  group('BackgroundStep - Languages benefit', () {
+    testWidgets('displays all available languages', (tester) async {
+      const backgroundId = 'surface_dwarf';
+
+      await tester.pumpWidget(createTestWidget(backgroundId: backgroundId));
+
+      final background = backgrounds.firstWhere(
+        (background) => background.id == backgroundId,
+      );
+
+      final languages = background.getBackgroundBonusLanguageChooseAllForRace(
+        'Dwarf',
+      );
+
+      expect(find.text(languages.join(', ')), findsOneWidget);
+    });
+
+    testWidgets('marks languages as selected when all are selected', (
+      tester,
+    ) async {
+      const backgroundId = 'surface_dwarf';
+      const languages = ['Dwarven', 'Language of Business'];
+
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: backgroundId, languages: languages),
+      );
+
+      final chip = tester.widget<FilterChip>(
+        find.ancestor(
+          of: find.text(languages.join(', ')),
+          matching: find.byType(FilterChip),
+        ),
+      );
+
+      expect(chip.selected, isTrue);
+      expect(
+        find.text('Receive all listed languages (2/2 selected):'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows languages as not selected when list is incomplete', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: 'surface_dwarf', languages: ['Dwarven']),
+      );
+
+      final chip = tester.widget<FilterChip>(
+        find.ancestor(
+          of: find.text('Dwarven, Language of Business'),
+          matching: find.byType(FilterChip),
+        ),
+      );
+
+      expect(chip.selected, isFalse);
+      expect(
+        find.text('Receive all listed languages (0/2 selected):'),
+        findsOneWidget,
+      );
+    });
+  });
+}

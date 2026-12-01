@@ -119,7 +119,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return _character.info.gender.isNotEmpty;
 
       case 'background':
-        return _getSelectedBackground() != null;
+        return _isBackgroundSelectionComplete();
 
       case 'class':
         return _getAvailableClasses(
@@ -255,6 +255,45 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }
 
     return background;
+  }
+
+  // Checks whether the selected Background benefits are complete.
+  bool _isBackgroundSelectionComplete() {
+    final background = _getSelectedBackground();
+
+    if (background == null) return false;
+
+    final availableAttributes = background
+        .getBackgroundBonusAttributeChooseOneForRace(_character.info.race);
+
+    final availableFocuses = _getAvailableFocusIds(
+      focusIds: background.getBackgroundBonusFocusChooseOneForRace(
+        _character.info.race,
+      ),
+      race: _character.info.race,
+    );
+
+    final availableLanguages = background
+        .getBackgroundBonusLanguageChooseAllForRace(_character.info.race);
+
+    final backgroundBonusAttribute = _character.info.backgroundBonusAttribute;
+
+    final backgroundBonusFocus = _character.info.backgroundBonusFocus;
+    final backgroundBonusLanguages = _character.info.backgroundBonusLanguages;
+
+    final isAttributeValid = availableAttributes.isEmpty
+        ? backgroundBonusAttribute.isEmpty
+        : availableAttributes.contains(backgroundBonusAttribute);
+
+    final isFocusValid = availableFocuses.isEmpty
+        ? backgroundBonusFocus.isEmpty
+        : availableFocuses.contains(backgroundBonusFocus);
+
+    final isLanguagesValid =
+        backgroundBonusLanguages.length == availableLanguages.length &&
+        availableLanguages.every(backgroundBonusLanguages.contains);
+
+    return isAttributeValid && isFocusValid && isLanguagesValid;
   }
 
   // Checks whether all required class selections have been completed.
@@ -443,17 +482,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }).toList();
   }
 
-  // Checks whether the selected languages still match the background options.
-  bool _areLanguagesStillAvailable(
-    List<String> selectedLanguages,
-    List<String> availableLanguages,
-  ) {
-    if (selectedLanguages.isEmpty) return true;
-
-    return selectedLanguages.length == availableLanguages.length &&
-        availableLanguages.every(selectedLanguages.contains);
-  }
-
   // Returns Focus IDs available during character creation.
   List<String> _getAvailableFocusIds({
     required List<String> focusIds,
@@ -534,11 +562,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final selectedAttribute = _character.info.backgroundBonusAttribute;
     final selectedFocus = _character.info.backgroundBonusFocus;
     final selectedClass = _character.info.characterClass;
-    final selectedLanguages = _character.info.backgroundBonusLanguages;
 
-    final validAttribute = availableAttributes.contains(selectedAttribute)
+    final backgroundBonusAttribute =
+        availableAttributes.contains(selectedAttribute)
         ? selectedAttribute
-        : '';
+        : availableAttributes.isEmpty
+        ? ''
+        : availableAttributes.first;
 
     final validFocus = availableFocuses.contains(selectedFocus)
         ? selectedFocus
@@ -548,20 +578,17 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? selectedClass
         : '';
 
-    final validLanguages =
-        _areLanguagesStillAvailable(selectedLanguages, availableLanguages)
-        ? selectedLanguages
-        : <String>[];
+    final backgroundBonusLanguages = List<String>.of(availableLanguages);
 
     final attributesWithoutOldBonus = _removeBackgroundAttributeBonus(
       _character.attributes,
     );
 
-    final attributesWithBonus = validAttribute.isEmpty
+    final attributesWithBonus = backgroundBonusAttribute.isEmpty
         ? attributesWithoutOldBonus
         : _applyBackgroundAttributeBonus(
             attributesWithoutOldBonus,
-            validAttribute,
+            backgroundBonusAttribute,
           );
 
     final updatedAttributes = _applyBackgroundFocus(
@@ -577,10 +604,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           race: updatedRace,
           gender: updatedGender,
           backgroundId: background.id,
-          backgroundBonusAttribute: validAttribute,
+          backgroundBonusAttribute: backgroundBonusAttribute,
           backgroundBonusFocus: validFocus,
           characterClass: validClass,
-          backgroundBonusLanguages: validLanguages,
+          backgroundBonusLanguages: backgroundBonusLanguages,
         ),
       ),
     );
@@ -623,36 +650,69 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? _character.info.characterClass
         : '';
 
+    final availableAttributes = background
+        .getBackgroundBonusAttributeChooseOneForRace(_character.info.race);
+
+    final backgroundBonusAttribute = availableAttributes.isEmpty
+        ? ''
+        : availableAttributes.first;
+
+    final backgroundBonusLanguages = background
+        .getBackgroundBonusLanguageChooseAllForRace(_character.info.race);
+
     final attributesWithoutBackgroundBenefits =
         _removeBackgroundFocusAssignments(
           _removeBackgroundAttributeBonus(_character.attributes),
         );
 
+    final updatedAttributes = backgroundBonusAttribute.isEmpty
+        ? attributesWithoutBackgroundBenefits
+        : _applyBackgroundAttributeBonus(
+            attributesWithoutBackgroundBenefits,
+            backgroundBonusAttribute,
+          );
+
     _updateCharacter(
       _character.copyWith(
-        attributes: attributesWithoutBackgroundBenefits,
+        attributes: updatedAttributes,
         info: _character.info.copyWith(
           backgroundId: background.id,
           additionalBenefit: '',
           characterClass: selectedClass,
-          backgroundBonusAttribute: '',
+          backgroundBonusAttribute: backgroundBonusAttribute,
           backgroundBonusFocus: '',
-          backgroundBonusLanguages: [],
+          backgroundBonusLanguages: backgroundBonusLanguages,
         ),
       ),
     );
   }
 
-  // Handles Background attribute benefit selection.
+  // Keeps the Background Attribute automatically selected.
   void _selectAttribute(String attribute) {
-    final updatedAttributes = attribute.isEmpty
+    final background = _getSelectedBackground();
+
+    if (background == null) return;
+
+    final availableAttributes = background
+        .getBackgroundBonusAttributeChooseOneForRace(_character.info.race);
+
+    final backgroundBonusAttribute = availableAttributes.isEmpty
+        ? ''
+        : availableAttributes.first;
+
+    final updatedAttributes = backgroundBonusAttribute.isEmpty
         ? _removeBackgroundAttributeBonus(_character.attributes)
-        : _applyBackgroundAttributeBonus(_character.attributes, attribute);
+        : _applyBackgroundAttributeBonus(
+            _character.attributes,
+            backgroundBonusAttribute,
+          );
 
     _updateCharacter(
       _character.copyWith(
         attributes: updatedAttributes,
-        info: _character.info.copyWith(backgroundBonusAttribute: attribute),
+        info: _character.info.copyWith(
+          backgroundBonusAttribute: backgroundBonusAttribute,
+        ),
       ),
     );
   }
@@ -661,13 +721,22 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   void _selectFocus(String focus) {
     final background = _getSelectedBackground();
 
-    final updatedAttributes = background == null
-        ? _removeBackgroundFocusAssignments(_character.attributes)
-        : _applyBackgroundFocus(
-            _character.attributes,
-            focusId: focus,
-            backgroundId: background.id,
-          );
+    if (background == null) return;
+
+    final availableFocuses = _getAvailableFocusIds(
+      focusIds: background.getBackgroundBonusFocusChooseOneForRace(
+        _character.info.race,
+      ),
+      race: _character.info.race,
+    );
+
+    if (focus.isNotEmpty && !availableFocuses.contains(focus)) return;
+
+    final updatedAttributes = _applyBackgroundFocus(
+      _character.attributes,
+      focusId: focus,
+      backgroundId: background.id,
+    );
 
     _updateCharacter(
       _character.copyWith(
@@ -699,11 +768,19 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     _updateCharacter(_character.copyWith(classSelection: selection));
   }
 
+  // Keeps all Background Languages automatically selected.
   void _selectLanguages(List<String> languages) {
+    final background = _getSelectedBackground();
+
+    if (background == null) return;
+
+    final backgroundBonusLanguages = background
+        .getBackgroundBonusLanguageChooseAllForRace(_character.info.race);
+
     _updateCharacter(
       _character.copyWith(
         info: _character.info.copyWith(
-          backgroundBonusLanguages: List<String>.of(languages),
+          backgroundBonusLanguages: List<String>.of(backgroundBonusLanguages),
         ),
       ),
     );
@@ -809,6 +886,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Returns to the previous step and resets the current step's data.
+
   void _goBack() {
     if (_isBusy) return;
 
@@ -828,7 +906,19 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       currentStep.id,
     ).copyWith(creationStepId: previousStep.id);
 
-    _attributeAnimationController.reset();
+    final attributesChanged = _attributesHaveChanged(
+      _character.attributes,
+      updatedCharacter.attributes,
+    );
+
+    if (attributesChanged) {
+      _notifyAttributeChanges(
+        _character.attributes,
+        updatedCharacter.attributes,
+      );
+    } else {
+      _attributeAnimationController.reset();
+    }
 
     setState(() {
       _character = updatedCharacter;

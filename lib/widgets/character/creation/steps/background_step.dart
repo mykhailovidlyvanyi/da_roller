@@ -254,35 +254,41 @@ class BackgroundStep extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Text(
-            'Choose one or none '
-            '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
-            style: const TextStyle(fontStyle: FontStyle.italic),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: options.map((option) {
-              final isSelected = selectedValue == option;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Choose one or none '
+              '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: options.map((option) {
+                final isSelected = selectedValue == option;
 
-              return FilterChip(
-                label: Text(option),
-                selected: isSelected,
-                onSelected: (_) {
-                  onSelected(isSelected ? '' : option);
-                },
-              );
-            }).toList(),
-          ),
-        ],
+                return FilterChip(
+                  label: Text(option),
+                  selected: isSelected,
+                  onSelected: (_) {
+                    onSelected(isSelected ? '' : option);
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -295,35 +301,41 @@ class BackgroundStep extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Focus', style: TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Text(
-            'Choose one or none '
-            '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
-            style: const TextStyle(fontStyle: FontStyle.italic),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: options.map((focus) {
-              final isSelected = selectedValue == focus.id;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Focus',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Choose one or none '
+              '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: options.map((focus) {
+                final isSelected = selectedValue == focus.id;
 
-              return FilterChip(
-                label: Text(focus.displayName),
-                selected: isSelected,
-                onSelected: (_) {
-                  onSelectFocus(isSelected ? '' : focus.id);
-                },
-              );
-            }).toList(),
-          ),
-        ],
+                return FilterChip(
+                  label: Text(focus.displayName),
+                  selected: isSelected,
+                  onSelected: (_) {
+                    onSelectFocus(isSelected ? '' : focus.id);
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -336,36 +348,40 @@ class BackgroundStep extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Languages',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Receive all listed languages '
-            '(${isSelected ? languages.length : 0}/${languages.length} selected):',
-            style: const TextStyle(fontStyle: FontStyle.italic),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilterChip(
-                label: Text(languages.join(', ')),
-                selected: isSelected,
-                onSelected: (_) {
-                  onSelectLanguages(isSelected ? [] : languages);
-                },
-              ),
-            ],
-          ),
-        ],
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Languages',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Receive all listed languages '
+              '(${isSelected ? languages.length : 0}/'
+              '${languages.length} selected):',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilterChip(
+                  label: Text(languages.join(', ')),
+                  selected: isSelected,
+                  onSelected: (_) {
+                    onSelectLanguages(isSelected ? [] : languages);
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
