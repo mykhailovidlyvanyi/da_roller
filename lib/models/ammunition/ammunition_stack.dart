@@ -10,10 +10,12 @@ class AmmunitionStack {
   final String id;
   final Ammunition ammunition;
   final int quantity;
+  final int purchasedQuantity;
 
   AmmunitionStack({
     String? id,
     required this.ammunition,
     required this.quantity,
+    this.purchasedQuantity = 0,
   }) : id = id ?? _uuid.v4();
 }

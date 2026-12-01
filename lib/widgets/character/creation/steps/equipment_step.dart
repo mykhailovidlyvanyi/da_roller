@@ -8,13 +8,13 @@ import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_money.dart';
+import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
-import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
-import 'package:da_roller/models/character/miscellaneous_item.dart';
 
 class EquipmentStep extends StatelessWidget {
   final Character character;
@@ -29,6 +29,12 @@ class EquipmentStep extends StatelessWidget {
     required this.onRollStartingMoney,
     required this.isRolling,
   });
+
+  int _getMiscellaneousItemQuantity(String name) {
+    return character.inventory.miscellaneousItems
+        .where((item) => item.name == name)
+        .fold(0, (total, item) => total + item.quantity);
+  }
 
   bool get _hasStartingMoney => character.money.totalCopperCoins > 0;
 
@@ -208,10 +214,46 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  void _buyAmmunition(String name) {
-    final cost = EquipmentCatalog.ammunitionCosts[name];
+  // Ammunition purchase and pricing.
 
-    if (cost == null || character.money.totalCopperCoins < cost) {
+  int _getAmmunitionUnitCost(String name) {
+    final packCost = EquipmentCatalog.ammunitionCosts[name]!;
+    return (packCost + 19) ~/ 20;
+  }
+
+  int _getAmmunitionPurchasedQuantity(String name) {
+    return character.inventory.ammunitionStorage.stacks
+        .where((stack) => stack.ammunition.name == name)
+        .fold(0, (total, stack) => total + stack.purchasedQuantity);
+  }
+
+  void _changeAmmunitionQuantity(String name, int change) {
+    if (change != 1 && change != -1) return;
+
+    final unitCost = _getAmmunitionUnitCost(name);
+    final stacks = [...character.inventory.ammunitionStorage.stacks];
+
+    final existingIndex = stacks.indexWhere(
+      (stack) => stack.ammunition.name == name,
+    );
+
+    final existing = existingIndex >= 0 ? stacks[existingIndex] : null;
+    final purchasedQuantity = existing?.purchasedQuantity ?? 0;
+
+    // The first purchase adds 20 units. Further purchases add one.
+    final quantityChange = change > 0 ? (purchasedQuantity == 0 ? 20 : 1) : -1;
+
+    // Free ammunition cannot be sold.
+    if (change < 0 && purchasedQuantity == 0) {
+      return;
+    }
+
+    final transactionCost = quantityChange > 0
+        ? quantityChange * unitCost
+        : -unitCost;
+
+    if (transactionCost > 0 &&
+        character.money.totalCopperCoins < transactionCost) {
       return;
     }
 
@@ -219,50 +261,57 @@ class EquipmentStep extends StatelessWidget {
         ? EquipmentCatalog.arrows
         : EquipmentCatalog.bolts;
 
-    final stacks = [...character.inventory.ammunitionStorage.stacks];
+    final newQuantity = (existing?.quantity ?? 0) + quantityChange;
+    final newPurchasedQuantity = purchasedQuantity + quantityChange;
 
-    final existingIndex = stacks.indexWhere(
-      (stack) => stack.ammunition.name == name,
-    );
+    String? stackId;
 
-    String stackId;
-
-    if (existingIndex >= 0) {
-      final existing = stacks[existingIndex];
-
+    if (newQuantity == 0) {
+      stacks.removeAt(existingIndex);
+    } else if (existing != null) {
       stacks[existingIndex] = AmmunitionStack(
         id: existing.id,
         ammunition: existing.ammunition,
-        quantity: existing.quantity + 20,
+        quantity: newQuantity,
+        purchasedQuantity: newPurchasedQuantity,
       );
-
       stackId = existing.id;
     } else {
-      final newStack = AmmunitionStack(ammunition: ammunition, quantity: 20);
+      final newStack = AmmunitionStack(
+        ammunition: ammunition,
+        quantity: newQuantity,
+        purchasedQuantity: newPurchasedQuantity,
+      );
 
       stacks.add(newStack);
       stackId = newStack.id;
     }
+
+    final equipment =
+        newQuantity == 0 &&
+            character.equipment.equippedAmmunitionId == existing?.id
+        ? character.equipment.copyWith(clearEquippedAmmunitionId: true)
+        : character.equipment.equippedAmmunitionId == null && stackId != null
+        ? character.equipment.copyWith(equippedAmmunitionId: stackId)
+        : character.equipment;
 
     onChanged(
       character.copyWith(
         inventory: character.inventory.copyWith(
           ammunitionStorage: AmmunitionStorage(stacks: stacks),
         ),
-        equipment: character.equipment.copyWith(equippedAmmunitionId: stackId),
+        equipment: equipment,
         money: CharacterMoney(
-          totalCopperCoins: character.money.totalCopperCoins - cost,
+          totalCopperCoins: character.money.totalCopperCoins - transactionCost,
         ),
       ),
     );
   }
 
-  void _buyMiscellaneousItem(MiscellaneousItem item) {
+  void _changeMiscellaneousItemQuantity(MiscellaneousItem item, int change) {
     final cost = item.cost;
 
-    if (cost == null || character.money.totalCopperCoins < cost) {
-      return;
-    }
+    if (cost == null) return;
 
     final items = [...character.inventory.miscellaneousItems];
 
@@ -270,19 +319,35 @@ class EquipmentStep extends StatelessWidget {
       (existing) => existing.name == item.name,
     );
 
-    if (existingIndex >= 0) {
+    final currentQuantity = existingIndex >= 0
+        ? items[existingIndex].quantity
+        : 0;
+
+    if (change > 0 && character.money.totalCopperCoins < cost) {
+      return;
+    }
+
+    if (change < 0 && currentQuantity == 0) {
+      return;
+    }
+
+    final newQuantity = currentQuantity + change;
+
+    if (newQuantity == 0) {
+      items.removeAt(existingIndex);
+    } else if (existingIndex >= 0) {
       final existing = items[existingIndex];
 
       items[existingIndex] = MiscellaneousItem(
         id: existing.id,
         name: existing.name,
-        quantity: existing.quantity + 1,
-        cost: item.cost,
+        quantity: newQuantity,
+        cost: existing.cost,
         details: existing.details,
       );
     } else {
       items.add(
-        MiscellaneousItem(name: item.name, quantity: 1, cost: item.cost),
+        MiscellaneousItem(name: item.name, quantity: newQuantity, cost: cost),
       );
     }
 
@@ -290,7 +355,7 @@ class EquipmentStep extends StatelessWidget {
       character.copyWith(
         inventory: character.inventory.copyWith(miscellaneousItems: items),
         money: CharacterMoney(
-          totalCopperCoins: character.money.totalCopperCoins - cost,
+          totalCopperCoins: character.money.totalCopperCoins - (change * cost),
         ),
       ),
     );
@@ -655,23 +720,53 @@ class EquipmentStep extends StatelessWidget {
           ),
         const Divider(),
         const Text(
-          'Available for purchase (20 per pack)',
+          'Available for purchase',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         ...['Arrows', 'Bolts'].map((name) {
-          final cost = EquipmentCatalog.ammunitionCosts[name]!;
+          final unitCost = _getAmmunitionUnitCost(name);
+          final quantity = _getAmmunitionPurchasedQuantity(name);
+          final purchaseQuantity = quantity == 0 ? 20 : 1;
+          final purchaseCost = unitCost * purchaseQuantity;
+          final canAfford = character.money.totalCopperCoins >= purchaseCost;
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(name),
-            subtitle: Text(_formatCost(cost)),
-            trailing: TextButton(
-              onPressed:
-                  !_hasStartingMoney || character.money.totalCopperCoins < cost
-                  ? null
-                  : () => _buyAmmunition(name),
-              child: const Text('Buy 20'),
+            subtitle: Text(
+              quantity == 0
+                  ? '${_formatCost(purchaseCost)} for 20'
+                  : '${_formatCost(unitCost)} per unit',
             ),
+            trailing: quantity == 0
+                ? TextButton(
+                    onPressed: !_hasStartingMoney || !canAfford
+                        ? null
+                        : () => _changeAmmunitionQuantity(name, 1),
+                    child: const Text('Buy 20'),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: () => _changeAmmunitionQuantity(name, -1),
+                        icon: const Icon(Icons.remove),
+                      ),
+                      Text(
+                        '$quantity',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: !_hasStartingMoney || !canAfford
+                            ? null
+                            : () => _changeAmmunitionQuantity(name, 1),
+                        icon: const Icon(Icons.add),
+                      ),
+                    ],
+                  ),
           );
         }),
       ],
@@ -690,18 +785,46 @@ class EquipmentStep extends StatelessWidget {
               title: Text(category.key),
               children: category.value.map((item) {
                 final cost = item.cost!;
+                final quantity = _getMiscellaneousItemQuantity(item.name);
                 final canAfford = character.money.totalCopperCoins >= cost;
 
                 return ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   title: Text(item.name),
                   subtitle: Text(_formatCost(cost)),
-                  trailing: TextButton(
-                    onPressed: !_hasStartingMoney || !canAfford
-                        ? null
-                        : () => _buyMiscellaneousItem(item),
-                    child: const Text('Buy'),
-                  ),
+                  trailing: quantity == 0
+                      ? TextButton(
+                          onPressed: !_hasStartingMoney || !canAfford
+                              ? null
+                              : () => _changeMiscellaneousItemQuantity(item, 1),
+                          child: const Text('Buy'),
+                        )
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () =>
+                                  _changeMiscellaneousItemQuantity(item, -1),
+                              icon: const Icon(Icons.remove),
+                            ),
+                            Text(
+                              '$quantity',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: !_hasStartingMoney || !canAfford
+                                  ? null
+                                  : () => _changeMiscellaneousItemQuantity(
+                                      item,
+                                      1,
+                                    ),
+                              icon: const Icon(Icons.add),
+                            ),
+                          ],
+                        ),
                 );
               }).toList(),
             ),

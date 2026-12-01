@@ -3,12 +3,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/equipment_step.dart';
-import 'package:da_roller/data/equipment_catalog.dart';
 
 Widget createTestWidget({
   required Character character,
@@ -68,7 +68,6 @@ Future<void> tapButtonInRow(
   await tester.pumpAndSettle();
 
   final listTile = find.ancestor(of: title, matching: find.byType(ListTile));
-
   final card = find.ancestor(of: title, matching: find.byType(Card));
 
   final row = listTile.evaluate().isNotEmpty ? listTile.first : card.first;
@@ -81,6 +80,41 @@ Future<void> tapButtonInRow(
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapAmmunitionAddButton(
+  WidgetTester tester, {
+  required String name,
+}) async {
+  final scrollable = find.byType(Scrollable).first;
+
+  await tester.scrollUntilVisible(
+    find.text('Ammunition'),
+    300,
+    scrollable: scrollable,
+  );
+  await tester.pumpAndSettle();
+
+  await tester.scrollUntilVisible(
+    find.text('Available for purchase'),
+    200,
+    scrollable: scrollable,
+  );
+  await tester.pumpAndSettle();
+
+  final ammunitionRow = find
+      .ancestor(of: find.text(name).last, matching: find.byType(ListTile))
+      .first;
+
+  final addButton = find.descendant(
+    of: ammunitionRow,
+    matching: find.byIcon(Icons.add),
+  );
+
+  await tester.ensureVisible(addButton);
+  await tester.pumpAndSettle();
+  await tester.tap(addButton);
   await tester.pumpAndSettle();
 }
 
@@ -102,8 +136,6 @@ Future<void> tapOtherEquipmentButton(
       .ancestor(of: categoryTitle, matching: find.byType(ExpansionTile))
       .first;
 
-  // Expand the category only if the requested item is not already visible
-  // inside it. ExpansionTile may preserve its expanded state after rebuild.
   var itemTitle = find.descendant(
     of: expansionTile,
     matching: find.text(itemName),
@@ -130,12 +162,24 @@ Future<void> tapOtherEquipmentButton(
 
   final row = find
       .ancestor(of: itemTitle, matching: find.byType(ListTile))
-      .last;
+      .first;
 
-  final button = find.descendant(
+  final buyButton = find.descendant(
     of: row,
     matching: find.widgetWithText(TextButton, 'Buy'),
   );
+
+  Finder button;
+
+  if (buyButton.evaluate().isNotEmpty) {
+    button = buyButton;
+  } else {
+    final addIcon = find.descendant(of: row, matching: find.byIcon(Icons.add));
+
+    button = find
+        .ancestor(of: addIcon, matching: find.byType(IconButton))
+        .first;
+  }
 
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
@@ -341,9 +385,71 @@ void main() {
       final arrows = updatedCharacter!.inventory.ammunitionStorage.stacks
           .firstWhere((stack) => stack.ammunition.name == 'Arrows');
 
+      final packCost = EquipmentCatalog.ammunitionCosts['Arrows']!;
+      final unitCost = (packCost + 19) ~/ 20;
+      final firstPurchaseCost = unitCost * 20;
+
       expect(arrows.quantity, 20);
+      expect(arrows.purchasedQuantity, 20);
       expect(updatedCharacter!.equipment.equippedAmmunitionId, arrows.id);
-      expect(updatedCharacter!.money.totalCopperCoins, 800);
+      expect(
+        updatedCharacter!.money.totalCopperCoins,
+        1000 - firstPurchaseCost,
+      );
+    });
+
+    testWidgets('buys additional arrows one at a time', (tester) async {
+      Character? updatedCharacter;
+
+      final character = Character(
+        info: const CharacterInfo(characterClass: 'Rogue'),
+        money: CharacterMoney(totalCopperCoins: 1000),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      // First purchase: 20 arrows.
+      await tapButtonInRow(tester, rowTitle: 'Arrows', buttonLabel: 'Buy 20');
+
+      expect(updatedCharacter, isNotNull);
+
+      final firstPurchase = updatedCharacter!;
+      final packCost = EquipmentCatalog.ammunitionCosts['Arrows']!;
+      final unitCost = (packCost + 19) ~/ 20;
+
+      final firstStack = firstPurchase.inventory.ammunitionStorage.stacks
+          .firstWhere((stack) => stack.ammunition.name == 'Arrows');
+
+      expect(firstStack.quantity, 20);
+      expect(firstStack.purchasedQuantity, 20);
+      expect(firstPurchase.money.totalCopperCoins, 1000 - unitCost * 20);
+
+      // Rebuild using the updated character.
+      updatedCharacter = null;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: firstPurchase,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      // Second purchase: one additional arrow.
+      await tapAmmunitionAddButton(tester, name: 'Arrows');
+
+      expect(updatedCharacter, isNotNull);
+
+      final secondStack = updatedCharacter!.inventory.ammunitionStorage.stacks
+          .firstWhere((stack) => stack.ammunition.name == 'Arrows');
+
+      expect(secondStack.quantity, 21);
+      expect(secondStack.purchasedQuantity, 21);
+      expect(updatedCharacter!.money.totalCopperCoins, 1000 - unitCost * 21);
     });
 
     testWidgets('buys a new miscellaneous item and deducts money', (
@@ -402,8 +508,6 @@ void main() {
           itemName: 'Whistle',
         );
 
-        // EquipmentStep receives the original character on every build,
-        // so use the updated character to verify the second purchase.
         final firstPurchase = updatedCharacter!;
         updatedCharacter = null;
 
