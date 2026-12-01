@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:da_roller/data/backgrounds.dart';
 import 'package:da_roller/data/character_name_suggestions.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
@@ -28,9 +29,13 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
   CharacterInfo get info => widget.info;
 
   List<CharacterNameSuggestionGroup> get _suggestions {
+    final background = backgrounds.where(
+      (background) => background.id == info.backgroundId,
+    );
+
     return getCharacterNameSuggestions(
       race: info.race,
-      background: info.background,
+      background: background.isEmpty ? '' : background.first.name,
     );
   }
 

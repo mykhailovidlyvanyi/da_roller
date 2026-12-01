@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 class CharacterInfo {
   final String name;
-  final String background;
+  final String backgroundId;
   final String additionalBenefit;
   final String characterClass;
   final String backgroundBonusAttribute;
@@ -26,7 +26,7 @@ class CharacterInfo {
 
   const CharacterInfo({
     this.name = '',
-    this.background = '',
+    this.backgroundId = '',
     this.additionalBenefit = '',
     this.characterClass = '',
     this.backgroundBonusAttribute = '',
@@ -49,7 +49,7 @@ class CharacterInfo {
 
   CharacterInfo copyWith({
     String? name,
-    String? background,
+    String? backgroundId,
     String? additionalBenefit,
     String? characterClass,
     String? backgroundBonusAttribute,
@@ -72,7 +72,7 @@ class CharacterInfo {
   }) {
     return CharacterInfo(
       name: name ?? this.name,
-      background: background ?? this.background,
+      backgroundId: backgroundId ?? this.backgroundId,
       additionalBenefit: additionalBenefit ?? this.additionalBenefit,
       characterClass: characterClass ?? this.characterClass,
       backgroundBonusAttribute:

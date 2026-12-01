@@ -30,7 +30,7 @@ void main() {
             weight: '65 kg',
             appearance: 'Tall with dark hair',
             race: 'Human',
-            background: 'Fereldenian Artisan',
+            backgroundId: 'fereldan_artisan',
           ),
           onChanged: (_) {},
         ),
@@ -54,7 +54,7 @@ void main() {
         buildSubject(
           info: const CharacterInfo(
             race: 'Dwarf',
-            background: 'Low-Caste Dwarf',
+            backgroundId: 'low_born_dwarf',
             gender: 'Male',
           ),
           onChanged: (_) {},
@@ -74,7 +74,7 @@ void main() {
         buildSubject(
           info: const CharacterInfo(
             race: 'Dwarf',
-            background: 'Low-Caste Dwarf',
+            backgroundId: 'low_born_dwarf',
             gender: 'Female',
           ),
           onChanged: (_) {},
@@ -94,7 +94,7 @@ void main() {
         buildSubject(
           info: const CharacterInfo(
             race: 'Dwarf',
-            background: 'Low-Caste Dwarf',
+            backgroundId: 'low_born_dwarf',
           ),
           onChanged: (_) {},
         ),
@@ -112,7 +112,7 @@ void main() {
           info: const CharacterInfo(
             gender: 'Male',
             race: 'Human',
-            background: 'Fereldenian Artisan',
+            backgroundId: 'fereldan_artisan',
           ),
           onChanged: (_) {},
         ),
@@ -136,7 +136,7 @@ void main() {
             age: '30',
             gender: 'Female',
             race: 'Human',
-            background: 'Fereldenian Artisan',
+            backgroundId: 'fereldan_artisan',
             goals: 'Become a Grey Warden',
           ),
           onChanged: (info) {
@@ -155,7 +155,7 @@ void main() {
       expect(updatedInfo!.age, '30');
       expect(updatedInfo!.gender, 'Female');
       expect(updatedInfo!.race, 'Human');
-      expect(updatedInfo!.background, 'Fereldenian Artisan');
+      expect(updatedInfo!.backgroundId, 'fereldan_artisan');
       expect(updatedInfo!.goals, 'Become a Grey Warden');
     });
 
@@ -168,7 +168,7 @@ void main() {
             name: 'Aveline',
             gender: 'Female',
             race: 'Human',
-            background: 'Fereldenian Artisan',
+            backgroundId: 'fereldan_artisan',
           ),
           onChanged: (info) {
             updatedInfo = info;
@@ -194,7 +194,7 @@ void main() {
         buildSubject(
           info: const CharacterInfo(
             race: 'Unknown',
-            background: 'Unknown background',
+            backgroundId: 'unknown_background',
           ),
           onChanged: (_) {},
         ),

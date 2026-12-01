@@ -27,7 +27,7 @@ void main() {
   Character createCharacter({
     String race = '',
     String gender = '',
-    String background = '',
+    String backgroundId = '',
     String characterClass = '',
   }) {
     return Character(
@@ -35,7 +35,7 @@ void main() {
       info: CharacterInfo(
         race: race,
         gender: gender,
-        background: background,
+        backgroundId: backgroundId,
         characterClass: characterClass,
       ),
     );
@@ -69,7 +69,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Duster'),
+          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
         ),
       );
 
@@ -84,7 +84,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Human', background: 'Apostate'),
+          character: createCharacter(race: 'Human', backgroundId: 'apostate'),
         ),
       );
 
@@ -110,7 +110,7 @@ void main() {
         createTestWidget(
           character: createCharacter(
             race: 'Dwarf',
-            background: 'Duster',
+            backgroundId: 'duster',
             characterClass: 'Warrior',
           ),
         ),
@@ -125,7 +125,7 @@ void main() {
     testWidgets('disables NEXT when no class is selected', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Duster'),
+          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
         ),
       );
 
@@ -141,7 +141,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Duster'),
+          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
         ),
       );
 
@@ -168,7 +168,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', background: 'Duster'),
+          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
         ),
       );
 
@@ -188,7 +188,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            character: createCharacter(race: 'Dwarf', background: 'Duster'),
+            character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
           ),
         );
 

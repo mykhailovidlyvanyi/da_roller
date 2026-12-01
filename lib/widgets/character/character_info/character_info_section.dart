@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/backgrounds.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 import 'character_avatar.dart';
@@ -51,7 +52,14 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
 
   void _syncControllers(CharacterInfo info) {
     _setControllerText(_nameController, info.name);
-    _setControllerText(_backgroundController, info.background);
+
+    final background = backgrounds.where(
+      (background) => background.id == info.backgroundId,
+    );
+
+    final backgroundName = background.isEmpty ? '' : background.first.name;
+
+    _setControllerText(_backgroundController, backgroundName);
     _setControllerText(_classController, info.characterClass);
     _setControllerText(_ageController, info.age);
     _setControllerText(_genderController, info.gender);
@@ -117,8 +125,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                     controller: _backgroundController,
                     hint: 'Character background',
                     horizontal: true,
-                    onChanged: (value) =>
-                        _updateInfo(info.copyWith(background: value)),
+                    readOnly: true,
                   ),
                 ],
               ),

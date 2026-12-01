@@ -8,6 +8,7 @@ class CharacterField extends StatelessWidget {
   final String hint;
   final TextInputType? keyboardType;
   final bool horizontal;
+  final bool readOnly;
   final ValueChanged<String>? onChanged;
 
   const CharacterField({
@@ -17,6 +18,7 @@ class CharacterField extends StatelessWidget {
     required this.hint,
     this.keyboardType,
     this.horizontal = false,
+    this.readOnly = false,
     this.onChanged,
   });
 
@@ -38,6 +40,7 @@ class CharacterField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       keyboardType: keyboardType,
+      readOnly: readOnly,
       style: const TextStyle(color: Colors.white, fontSize: 15),
       decoration: InputDecoration(
         hintText: hint,

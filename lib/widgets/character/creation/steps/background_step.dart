@@ -3,16 +3,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/background_descriptions.dart';
 import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_focus.dart';
-import 'package:da_roller/data/background_descriptions.dart';
 
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
   final String selectedGender;
-  final String selectedBackground;
+  final String selectedBackgroundId;
 
   final String selectedAttribute;
   final String selectedFocus;
@@ -27,7 +27,7 @@ class BackgroundStep extends StatelessWidget {
     super.key,
     required this.selectedRace,
     required this.selectedGender,
-    required this.selectedBackground,
+    required this.selectedBackgroundId,
     required this.selectedAttribute,
     required this.selectedFocus,
     required this.selectedLanguages,
@@ -46,7 +46,7 @@ class BackgroundStep extends StatelessWidget {
 
   CharacterBackground? get _currentBackground {
     for (final background in _availableBackgrounds) {
-      if (background.name == selectedBackground) {
+      if (background.id == selectedBackgroundId) {
         return background;
       }
     }
@@ -126,13 +126,13 @@ class BackgroundStep extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: availableBackgrounds.map((background) {
-        final isSelected = selectedBackground == background.name;
+        final isSelected = selectedBackgroundId == background.id;
 
         return ListTile(
           title: Text(background.name),
           selected: isSelected,
           trailing: isSelected ? const Icon(Icons.check) : null,
-          onTap: () => onSelectBackground(background.name),
+          onTap: () => onSelectBackground(background.id),
         );
       }).toList(),
     );
