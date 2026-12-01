@@ -2,10 +2,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/character/character_combat.dart';
-import 'combat_column.dart';
-import 'combat_stat_card.dart';
-import '../common/section_title.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/widgets/character/combat/combat_column.dart';
+import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
+import 'package:da_roller/widgets/character/common/section_title.dart';
 
 class CombatSection extends StatelessWidget {
   final CharacterCombat combat;

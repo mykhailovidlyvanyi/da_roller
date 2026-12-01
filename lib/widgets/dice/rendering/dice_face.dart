@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/dice/dice_skin.dart';
+import 'package:da_roller/models/dice/dice_skin.dart';
 
 class DiceFace extends StatelessWidget {
   final int value;

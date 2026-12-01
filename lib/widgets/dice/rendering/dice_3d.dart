@@ -7,8 +7,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/dice/dice_skin.dart';
-import '../../../services/dice_service.dart';
+import 'package:da_roller/models/dice/dice_skin.dart';
+import 'package:da_roller/services/dice_service.dart';
 
 class Dice3D extends StatefulWidget {
   final DiceSkin skin;

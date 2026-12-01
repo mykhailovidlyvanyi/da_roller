@@ -1,6 +1,6 @@
 //lib/models/weapons/melee_weapon.dart
 
-import 'weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 
 class MeleeWeapon extends Weapon {
   MeleeWeapon({

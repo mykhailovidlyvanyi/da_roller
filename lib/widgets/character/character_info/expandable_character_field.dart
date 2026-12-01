@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'character_field.dart';
+import 'package:da_roller/widgets/character/character_info/character_field.dart';
 
 class ExpandableCharacterField extends StatefulWidget {
   final String label;

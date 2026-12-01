@@ -2,12 +2,12 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/dice/dice_set_skin.dart';
-import '../../../models/dice/dice_roll_result.dart';
-import 'dice_group.dart';
-import '../results/dice_results.dart';
-import 'dice_panel_actions.dart';
-import '../stunts/dice_stunts.dart';
+import 'package:da_roller/models/dice/dice_set_skin.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/widgets/dice/panel/dice_group.dart';
+import 'package:da_roller/widgets/dice/results/dice_results.dart';
+import 'package:da_roller/widgets/dice/panel/dice_panel_actions.dart';
+import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
 
 class DicePanel extends StatelessWidget {
   final GlobalKey<DiceGroupState> diceGroupKey;

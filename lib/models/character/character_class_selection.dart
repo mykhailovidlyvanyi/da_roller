@@ -1,6 +1,6 @@
 //lib/models/character/character_class_selection.dart
 
-import '../../data/weapon_groups.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 class CharacterClassSelection {
   /// Additional weapon groups selected by the player.

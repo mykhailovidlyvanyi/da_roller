@@ -1,7 +1,7 @@
 //lib/services/dice_roll_service.dart
 
-import '../models/dice/dice_roll.dart';
-import '../models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 
 class DiceRollService {
   DiceRollResult createResult({

@@ -2,12 +2,12 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/character/character_attribute.dart';
-import '../../../models/dice/dice_roll.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
 
-import 'attribute_animation_controller.dart';
-import 'attribute_card.dart';
-import '../common/section_title.dart';
+import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
+import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
+import 'package:da_roller/widgets/character/common/section_title.dart';
 
 class AttributesSection extends StatelessWidget {
   final List<CharacterAttribute> attributes;

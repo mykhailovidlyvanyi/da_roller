@@ -1,6 +1,6 @@
 //lib/models/character/character_attribute.dart
 
-import 'character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 
 class CharacterAttribute {
   final String name;

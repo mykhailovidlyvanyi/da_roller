@@ -4,13 +4,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/dice/dice_roll.dart';
-import '../../../models/dice/dice_set_skin.dart';
-import '../../../models/dice/dice_skin.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_set_skin.dart';
+import 'package:da_roller/models/dice/dice_skin.dart';
 
-import '../../../services/dice_service.dart';
+import 'package:da_roller/services/dice_service.dart';
 
-import '../rendering/dice_3d.dart';
+import 'package:da_roller/widgets/dice/rendering/dice_3d.dart';
 
 class DiceGroup extends StatefulWidget {
   final int diceCount;

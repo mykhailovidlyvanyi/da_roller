@@ -3,7 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../../../models/character/character_money.dart';
+import 'package:da_roller/models/character/character_money.dart';
 
 class MoneySection extends StatefulWidget {
   final CharacterMoney money;

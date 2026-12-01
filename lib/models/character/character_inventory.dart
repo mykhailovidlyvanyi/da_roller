@@ -1,12 +1,12 @@
 //lib/models/character/character_inventory.dart
 
-import 'miscellaneous_item.dart';
-import '../ammunition/ammunition_storage.dart';
-import '../equipment/armor.dart';
-import '../equipment/shield.dart';
-import '../weapons/melee_weapon.dart';
-import '../weapons/ranged_weapon.dart';
-import '../weapons/weapon_attribute.dart';
+import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
 

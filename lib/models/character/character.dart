@@ -2,13 +2,13 @@
 
 import 'package:uuid/uuid.dart';
 
-import 'character_info.dart';
-import 'character_attribute.dart';
-import 'character_combat.dart';
-import 'character_inventory.dart';
-import 'character_equipment.dart';
-import 'character_money.dart';
-import 'character_class_selection.dart';
+import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_money.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
 
 const _uuid = Uuid();
 

@@ -2,8 +2,8 @@
 
 import 'package:flutter/foundation.dart';
 
-import '../../../models/character/character_attribute.dart';
-import '../../../models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 
 class AttributeAnimation {
   final int id;

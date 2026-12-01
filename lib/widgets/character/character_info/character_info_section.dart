@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/data/background_names.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
-import 'character_avatar.dart';
-import 'character_field.dart';
-import 'expandable_character_field.dart';
+import 'package:da_roller/widgets/character/character_info/character_avatar.dart';
+import 'package:da_roller/widgets/character/character_info/character_field.dart';
+import 'package:da_roller/widgets/character/character_info/expandable_character_field.dart';
 
 class CharacterInfoSection extends StatefulWidget {
   final CharacterInfo info;

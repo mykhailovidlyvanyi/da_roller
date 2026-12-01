@@ -2,7 +2,7 @@
 
 import 'package:da_roller/models/character/character_background.dart';
 
-import '../models/character/background_resistance.dart';
+import 'package:da_roller/models/character/background_resistance.dart';
 
 const List<CharacterBackground> backgrounds = [
   CharacterBackground(

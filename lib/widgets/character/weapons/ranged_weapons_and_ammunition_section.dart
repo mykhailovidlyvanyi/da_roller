@@ -1,12 +1,12 @@
 //lib/widgets/character/weapons/ranged_weapons_and_ammunition_section.dart
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/ammunition/ammunition_storage.dart';
-import '../../../models/dice/dice_roll.dart';
-import '../../../models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
-import 'ammunition_storage_section.dart';
-import 'ranged_weapons_section.dart';
+import 'package:da_roller/widgets/character/weapons/ammunition_storage_section.dart';
+import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
 class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;

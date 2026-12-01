@@ -1,6 +1,6 @@
 //lib/models/character/character_background.dart
 
-import 'background_resistance.dart';
+import 'package:da_roller/models/character/background_resistance.dart';
 
 class CharacterBackground {
   final String id;

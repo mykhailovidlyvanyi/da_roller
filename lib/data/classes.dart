@@ -4,7 +4,7 @@ import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/character/starting_resource.dart';
 
-import 'weapon_groups.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 const List<String> characterClasses = ['Warrior', 'Rogue', 'Mage'];
 

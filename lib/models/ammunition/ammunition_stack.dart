@@ -2,7 +2,7 @@
 
 import 'package:uuid/uuid.dart';
 
-import 'ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition.dart';
 
 const _uuid = Uuid();
 

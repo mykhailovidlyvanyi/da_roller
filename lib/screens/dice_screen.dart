@@ -2,22 +2,22 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../models/dice/dice_roll.dart';
-import '../models/dice/dice_set_skin.dart';
-import '../models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_set_skin.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 
-import '../models/character/character.dart';
+import 'package:da_roller/models/character/character.dart';
 
-import '../services/dice_roll_service.dart';
+import 'package:da_roller/services/dice_roll_service.dart';
 
-import '../widgets/dice/panel/dice_group.dart';
-import '../widgets/dice/panel/dice_panel.dart';
+import 'package:da_roller/widgets/dice/panel/dice_group.dart';
+import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
-import '../widgets/effects/confetti_overlay.dart';
+import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 
-import '../widgets/character/character_controller.dart';
+import 'package:da_roller/widgets/character/character_controller.dart';
 
-import 'skin_selection_screen.dart';
+import 'package:da_roller/screens/skin_selection_screen.dart';
 
 class DiceScreen extends StatefulWidget {
   final Character? character;

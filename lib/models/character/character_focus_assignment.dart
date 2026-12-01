@@ -2,7 +2,7 @@
 
 import 'package:uuid/uuid.dart';
 
-import 'character_focus_source.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 
 const _uuid = Uuid();
 

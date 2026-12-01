@@ -1,6 +1,6 @@
 //lib/models/dice/dice_roll_result.dart
 
-import 'dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
 
 class DiceRollResult {
   final DiceRoll roll;

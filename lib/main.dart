@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/character_selection_screen.dart';
+import 'package:da_roller/screens/character_selection_screen.dart';
 
 void main() {
   runApp(const DiceRollerApp());

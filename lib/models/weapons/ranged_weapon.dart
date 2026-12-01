@@ -1,7 +1,7 @@
 //lib/models/weapons/ranged_weapon.dart
 
-import 'weapon.dart';
-import 'reload_action.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 
 class RangedWeapon extends Weapon {
   final int shortRange;

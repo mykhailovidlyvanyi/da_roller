@@ -1,6 +1,6 @@
 //lib/models/dice/dice_set_skin.dart
 
-import 'dice_skin.dart';
+import 'package:da_roller/models/dice/dice_skin.dart';
 
 class DiceSetSkin {
   final String id;

@@ -1,9 +1,9 @@
 //lib/models/character/character_class.dart
 
-import '../../data/weapon_groups.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
-import 'class_power.dart';
-import 'starting_resource.dart';
+import 'package:da_roller/models/character/class_power.dart';
+import 'package:da_roller/models/character/starting_resource.dart';
 
 class WeaponGroupSelection {
   final List<WeaponGroup> options;

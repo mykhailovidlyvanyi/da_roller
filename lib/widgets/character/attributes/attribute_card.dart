@@ -4,13 +4,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/character/character_attribute.dart';
-import '../../../models/character/character_focus_assignment.dart';
-import '../../../models/character/character_focus_source.dart';
-import '../../../models/dice/dice_roll.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
 
-import '../../../data/focuses.dart';
-import 'attribute_animation_controller.dart';
+import 'package:da_roller/data/focuses.dart';
+import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 
 class AttributeCard extends StatefulWidget {
   final CharacterAttribute attribute;

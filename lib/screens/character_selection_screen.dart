@@ -2,12 +2,12 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../models/character/character.dart';
-import '../models/character/character_info.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_info.dart';
 
 import 'package:da_roller/screens/character_creation_screen.dart';
 
-import 'dice_screen.dart';
+import 'package:da_roller/screens/dice_screen.dart';
 
 class CharacterSelectionScreen extends StatefulWidget {
   const CharacterSelectionScreen({super.key});

@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'header_cell.dart';
+import 'package:da_roller/widgets/character/common/header_cell.dart';
 
 class TableHeader extends StatelessWidget {
   final String title;

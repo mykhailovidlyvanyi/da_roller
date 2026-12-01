@@ -4,7 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
 
-import 'weapon_attribute.dart';
+import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
 const _uuid = Uuid();
 

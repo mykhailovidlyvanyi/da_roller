@@ -1,6 +1,6 @@
 //lib/models/ammunition/ammunition_storage.dart
 
-import 'ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 
 class AmmunitionStorage {
   final List<AmmunitionStack> stacks;
