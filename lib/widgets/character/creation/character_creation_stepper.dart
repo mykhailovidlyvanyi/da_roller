@@ -7,14 +7,14 @@ import 'package:da_roller/models/character/character_creation_steps.dart';
 class CharacterCreationStepper extends StatelessWidget {
   final List<CharacterCreationStep> steps;
   final String currentStepId;
-  final bool Function(String stepId) isStepComplete;
+  final bool Function(String stepId) isStepCompleted;
   static const Color _completedColor = Color(0xFF78A889);
 
   const CharacterCreationStepper({
     super.key,
     required this.steps,
     required this.currentStepId,
-    required this.isStepComplete,
+    required this.isStepCompleted,
   });
 
   @override
@@ -148,7 +148,7 @@ class CharacterCreationStepper extends StatelessWidget {
       return Theme.of(context).colorScheme.primary;
     }
 
-    if (isStepComplete(steps[index].id)) {
+    if (isStepCompleted(steps[index].id)) {
       return _completedColor;
     }
 

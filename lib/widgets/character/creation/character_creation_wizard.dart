@@ -63,6 +63,8 @@ class CharacterCreationWizard extends StatefulWidget {
 class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   static const String _backgroundBonusKey = 'background';
 
+  final Set<String> _completedSteps = {};
+
   final _navigation = const CharacterCreationNavigation();
   final _diceGroupKey = GlobalKey<DiceGroupState>();
   final _diceRollService = DiceRollService();
@@ -102,7 +104,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     super.dispose();
   }
 
-  bool _isStepComplete(String stepId) {
+  bool _areRequiredFieldsCompleted(String stepId) {
     switch (stepId) {
       case 'attributes':
         return _character.attributes.length == 8 &&
@@ -151,7 +153,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
-  // Attribute change detection
+  // Attribute change detection.
 
   bool _attributesHaveChanged(
     List<CharacterAttribute> oldAttributes,
@@ -766,12 +768,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }
   }
 
+  // Marks the current step as completed and moves to the next step.
   void _goNext() {
     final currentStep = _navigation.getCurrentStep(_character.creationStepId);
 
-    if (_isBusy || !_isStepComplete(currentStep.id)) return;
+    if (_isBusy || !_areRequiredFieldsCompleted(currentStep.id)) return;
 
     final nextStep = _navigation.getNextStep(currentStep.id);
+
+    _completedSteps.add(currentStep.id);
 
     if (nextStep == null) {
       final completedCharacter = _character.copyWith(
@@ -794,7 +799,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     updatedCharacter = updatedCharacter.copyWith(creationStepId: nextStep.id);
 
-    // Moving forward should clear any previous attribute animations.
     _attributeAnimationController.reset();
 
     setState(() {
@@ -809,19 +813,28 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     if (_isBusy) return;
 
     final currentStep = _navigation.getCurrentStep(_character.creationStepId);
+    final currentIndex = _navigation.steps.indexWhere(
+      (step) => step.id == currentStep.id,
+    );
 
-    final previousStep = _navigation.getPreviousStep(currentStep.id);
+    if (currentIndex <= 0) return;
 
-    if (previousStep == null) return;
+    final previousStep = _navigation.steps[currentIndex - 1];
+
+    _completedSteps.remove(currentStep.id);
 
     final updatedCharacter = _resetStepData(
       _character,
       currentStep.id,
     ).copyWith(creationStepId: previousStep.id);
 
-    // _updateCharacter detects attribute changes and animates removed bonuses
-    // and Focus assignments.
-    _updateCharacter(updatedCharacter);
+    _attributeAnimationController.reset();
+
+    setState(() {
+      _character = updatedCharacter;
+    });
+
+    widget.onCharacterChanged(updatedCharacter);
   }
 
   Future<void> _executeRoll(
@@ -1068,7 +1081,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   Widget build(BuildContext context) {
     final currentStep = _navigation.getCurrentStep(_character.creationStepId);
     final canGoBack = _navigation.canGoPrevious(currentStep.id);
-    final isCurrentStepComplete = _isStepComplete(currentStep.id);
+    final areRequiredFieldsCompleted = _areRequiredFieldsCompleted(
+      currentStep.id,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1076,7 +1091,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         CharacterCreationStepper(
           steps: _navigation.steps,
           currentStepId: currentStep.id,
-          isStepComplete: _isStepComplete,
+          isStepCompleted: (stepId) => _completedSteps.contains(stepId),
         ),
         const SizedBox(height: 12),
         Expanded(
@@ -1098,7 +1113,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
                           ),
                         const Spacer(),
                         ElevatedButton(
-                          onPressed: _isBusy || !isCurrentStepComplete
+                          onPressed: _isBusy || !areRequiredFieldsCompleted
                               ? null
                               : _goNext,
                           child: const Text('NEXT'),
