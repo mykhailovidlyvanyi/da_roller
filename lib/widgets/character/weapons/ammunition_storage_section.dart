@@ -6,7 +6,7 @@ import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
-import 'package:da_roller/models/weapons/weapon_group.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/widgets/character/common/ammunition_editor.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
@@ -74,24 +74,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
   }
 
   String _weaponGroupLabel(WeaponGroup group) {
-    switch (group) {
-      case WeaponGroup.axes:
-        return 'Axes';
-      case WeaponGroup.bludgeons:
-        return 'Bludgeons';
-      case WeaponGroup.bows:
-        return 'Bows';
-      case WeaponGroup.brawling:
-        return 'Brawling';
-      case WeaponGroup.heavyBlades:
-        return 'Heavy Blades';
-      case WeaponGroup.lightBlades:
-        return 'Light Blades';
-      case WeaponGroup.spear:
-        return 'Spear';
-      case WeaponGroup.staves:
-        return 'Staves';
-    }
+    return group.displayName;
   }
 
   String _compatibleGroupsLabel(Ammunition ammunition) {

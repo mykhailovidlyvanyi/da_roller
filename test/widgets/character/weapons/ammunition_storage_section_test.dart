@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/widgets/character/weapons/ammunition_storage_section.dart';
 
-import 'package:da_roller/models/weapons/weapon_group.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 class AmmunitionTestHost extends StatefulWidget {
   const AmmunitionTestHost({super.key});

@@ -6,11 +6,27 @@ enum WeaponGroup {
   bludgeoningWeapons,
   polearms,
   staves,
+  dueling,
   lightBlades,
   heavyBlades,
   spears,
   cavalryLances,
-  axes,
+  axes;
+
+  static const List<WeaponGroup> meleeGroups = [
+    axes,
+    bludgeoningWeapons,
+    brawling,
+    polearms,
+    staves,
+    dueling,
+    lightBlades,
+    heavyBlades,
+    spears,
+    cavalryLances,
+  ];
+
+  static const List<WeaponGroup> rangedGroups = [bows, lightBlades];
 }
 
 extension WeaponGroupExtension on WeaponGroup {
@@ -21,6 +37,7 @@ extension WeaponGroupExtension on WeaponGroup {
       WeaponGroup.bludgeoningWeapons => 'Bludgeoning Weapons',
       WeaponGroup.polearms => 'Polearms',
       WeaponGroup.staves => 'Staves',
+      WeaponGroup.dueling => 'Dueling',
       WeaponGroup.lightBlades => 'Light Blades',
       WeaponGroup.heavyBlades => 'Heavy Blades',
       WeaponGroup.spears => 'Spears',

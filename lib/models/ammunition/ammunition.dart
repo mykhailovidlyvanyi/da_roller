@@ -1,6 +1,6 @@
 //lib/models/ammunition/ammunition.dart
 
-import '../weapons/weapon_group.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 class Ammunition {
   final String name;

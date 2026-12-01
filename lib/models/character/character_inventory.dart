@@ -5,7 +5,8 @@ import '../ammunition/ammunition_storage.dart';
 import '../weapons/melee_weapon.dart';
 import '../weapons/ranged_weapon.dart';
 import '../weapons/weapon_attribute.dart';
-import '../weapons/weapon_group.dart';
+
+import 'package:da_roller/data/weapon_groups.dart';
 
 class CharacterInventory {
   final List<MeleeWeapon> meleeWeapons;

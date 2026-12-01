@@ -3,7 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/weapons/melee_weapon.dart';
-import 'package:da_roller/models/weapons/weapon_group.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
@@ -293,24 +293,7 @@ class MeleeWeaponEditor {
   }
 
   static String _weaponGroupLabel(WeaponGroup group) {
-    switch (group) {
-      case WeaponGroup.axes:
-        return 'Axes';
-      case WeaponGroup.bludgeons:
-        return 'Bludgeons';
-      case WeaponGroup.bows:
-        return 'Bows';
-      case WeaponGroup.brawling:
-        return 'Brawling';
-      case WeaponGroup.heavyBlades:
-        return 'Heavy Blades';
-      case WeaponGroup.lightBlades:
-        return 'Light Blades';
-      case WeaponGroup.spear:
-        return 'Spear';
-      case WeaponGroup.staves:
-        return 'Staves';
-    }
+    return group.displayName;
   }
 
   static String _weaponAttributeLabel(WeaponAttribute attribute) {
