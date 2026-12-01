@@ -83,7 +83,6 @@ class BackgroundStep extends StatelessWidget {
         final isNarrow = constraints.maxWidth < 700;
 
         final backgroundList = _buildBackgroundList(availableBackgrounds);
-
         final details = currentBackground == null
             ? _buildPlaceholder()
             : _buildBackgroundDetails(currentBackground);
@@ -176,9 +175,21 @@ class BackgroundStep extends StatelessWidget {
         focusOptions.isNotEmpty ||
         languageOptions.isNotEmpty;
 
-    final hasAllLanguagesSelected =
-        languageOptions.isNotEmpty &&
-        languageOptions.every(selectedLanguages.contains);
+    if (!hasBenefits) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            background.name,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 16),
+          _buildSectionTitle('Description'),
+          const SizedBox(height: 8),
+          Text(background.description),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,82 +200,35 @@ class BackgroundStep extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        const Text(
-          'Description',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        _buildSectionTitle('Description'),
         const SizedBox(height: 8),
         Text(background.description),
 
-        if (hasBenefits) ...[
-          const SizedBox(height: 24),
-          const Text(
-            'Optional benefits',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
+        const SizedBox(height: 24),
+        _buildSectionTitle('Optional Benefits'),
+        const SizedBox(height: 12),
 
-          _buildChooseOneSection(
-            title: 'Attribute',
-            options: attributeOptions,
-            selectedValue: selectedAttribute,
-            onSelected: onSelectAttribute,
-          ),
+        _buildChooseOneSection(
+          title: 'Attribute',
+          options: attributeOptions,
+          selectedValue: selectedAttribute,
+          onSelected: onSelectAttribute,
+        ),
 
-          _buildFocusSection(
-            options: focusOptions,
-            selectedValue: selectedFocus,
-          ),
+        _buildFocusSection(options: focusOptions, selectedValue: selectedFocus),
 
-          _buildLanguageSection(
-            languages: languageOptions,
-            isSelected: hasAllLanguagesSelected,
-          ),
-        ],
+        _buildLanguageSection(
+          languages: languageOptions,
+          isSelected:
+              languageOptions.isNotEmpty &&
+              languageOptions.every(selectedLanguages.contains),
+        ),
       ],
     );
   }
 
-  Widget _buildFocusSection({
-    required List<CharacterFocus> options,
-    required String selectedValue,
-  }) {
-    if (options.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Focus', style: TextStyle(fontWeight: FontWeight.w600)),
-          const Padding(
-            padding: EdgeInsets.only(top: 4, bottom: 4),
-            child: Text(
-              'Optional. Choose one or none.',
-              style: TextStyle(fontStyle: FontStyle.italic),
-            ),
-          ),
-          ...options.map((focus) {
-            final isSelected = selectedValue == focus.id;
-
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: Icon(
-                isSelected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-              ),
-              title: Text(focus.displayName),
-              selected: isSelected,
-              onTap: () => onSelectFocus(isSelected ? '' : focus.id),
-            );
-          }),
-        ],
-      ),
-    );
+  Widget _buildSectionTitle(String title) {
+    return Text(title, style: const TextStyle(fontWeight: FontWeight.bold));
   }
 
   Widget _buildChooseOneSection({
@@ -283,29 +247,69 @@ class BackgroundStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          const Padding(
-            padding: EdgeInsets.only(top: 4, bottom: 4),
-            child: Text(
-              'Optional. Choose one or none.',
-              style: TextStyle(fontStyle: FontStyle.italic),
-            ),
+          const SizedBox(height: 6),
+          Text(
+            'Choose one or none '
+            '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
+            style: const TextStyle(fontStyle: FontStyle.italic),
           ),
-          ...options.map((option) {
-            final isSelected = selectedValue == option;
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: options.map((option) {
+              final isSelected = selectedValue == option;
 
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: Icon(
-                isSelected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-              ),
-              title: Text(option),
-              selected: isSelected,
-              onTap: () => onSelected(isSelected ? '' : option),
-            );
-          }),
+              return FilterChip(
+                label: Text(option),
+                selected: isSelected,
+                onSelected: (_) {
+                  onSelected(isSelected ? '' : option);
+                },
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFocusSection({
+    required List<CharacterFocus> options,
+    required String selectedValue,
+  }) {
+    if (options.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Focus', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text(
+            'Choose one or none '
+            '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
+            style: const TextStyle(fontStyle: FontStyle.italic),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: options.map((focus) {
+              final isSelected = selectedValue == focus.id;
+
+              return FilterChip(
+                label: Text(focus.displayName),
+                selected: isSelected,
+                onSelected: (_) {
+                  onSelectFocus(isSelected ? '' : focus.id);
+                },
+              );
+            }).toList(),
+          ),
         ],
       ),
     );
@@ -328,21 +332,25 @@ class BackgroundStep extends StatelessWidget {
             'Languages',
             style: TextStyle(fontWeight: FontWeight.w600),
           ),
-          const Padding(
-            padding: EdgeInsets.only(top: 4, bottom: 4),
-            child: Text(
-              'Optional. Receive all listed languages.',
-              style: TextStyle(fontStyle: FontStyle.italic),
-            ),
+          const SizedBox(height: 6),
+          Text(
+            'Receive all listed languages '
+            '(${isSelected ? languages.length : 0}/${languages.length} selected):',
+            style: const TextStyle(fontStyle: FontStyle.italic),
           ),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: isSelected,
-            title: Text(languages.join(', ')),
-            onChanged: (value) {
-              onSelectLanguages(value == true ? languages : []);
-            },
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilterChip(
+                label: Text(languages.join(', ')),
+                selected: isSelected,
+                onSelected: (_) {
+                  onSelectLanguages(isSelected ? [] : languages);
+                },
+              ),
+            ],
           ),
         ],
       ),
