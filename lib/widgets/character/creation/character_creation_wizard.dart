@@ -39,6 +39,8 @@ import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
+import 'package:da_roller/widgets/character/creation/character_creation_stepper.dart';
+
 class CharacterCreationWizard extends StatefulWidget {
   final Character character;
   final ValueChanged<Character> onCompleted;
@@ -900,11 +902,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LinearProgressIndicator(value: _navigation.getProgress(currentStep.id)),
-        const SizedBox(height: 12),
-        Text(
-          currentStep.title,
-          style: Theme.of(context).textTheme.headlineSmall,
+        CharacterCreationStepper(
+          steps: _navigation.steps,
+          currentStepId: currentStep.id,
+          isStepComplete: _isStepComplete,
         ),
         const SizedBox(height: 12),
         Expanded(

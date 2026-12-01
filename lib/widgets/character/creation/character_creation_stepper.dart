@@ -1,0 +1,157 @@
+//lib/widgets/character/creation/character_creation_stepper.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/models/character/character_creation_steps.dart';
+
+class CharacterCreationStepper extends StatelessWidget {
+  final List<CharacterCreationStep> steps;
+  final String currentStepId;
+  final bool Function(String stepId) isStepComplete;
+  static const Color _completedColor = Color(0xFF78A889);
+
+  const CharacterCreationStepper({
+    super.key,
+    required this.steps,
+    required this.currentStepId,
+    required this.isStepComplete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (steps.isEmpty) return const SizedBox.shrink();
+
+    final currentIndex = steps.indexWhere((step) => step.id == currentStepId);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stepWidth = constraints.maxWidth / steps.length;
+        final isCompact = stepWidth < 65;
+
+        final circleSize = isCompact ? 22.0 : 28.0;
+        final lineHeight = 2.0;
+        final spacing = isCompact ? 4.0 : 6.0;
+        final fontSize = isCompact ? 8.0 : 11.0;
+
+        return Column(
+          children: [
+            SizedBox(
+              height: circleSize,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    left: stepWidth / 2,
+                    right: stepWidth / 2,
+                    child: Container(
+                      height: lineHeight,
+                      decoration: BoxDecoration(
+                        color: Colors.grey,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: stepWidth / 2,
+                    right: stepWidth / 2,
+                    child: FractionallySizedBox(
+                      widthFactor: steps.length > 1
+                          ? currentIndex / (steps.length - 1)
+                          : 0,
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        height: lineHeight,
+                        decoration: BoxDecoration(
+                          color: _completedColor,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < steps.length; i++)
+                        SizedBox(
+                          width: stepWidth,
+                          child: Center(
+                            child: _buildCircle(
+                              context,
+                              i,
+                              circleSize,
+                              fontSize,
+                              currentIndex,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: spacing),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < steps.length; i++)
+                  SizedBox(
+                    width: stepWidth,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1),
+                      child: Text(
+                        steps[i].title,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: fontSize,
+                          fontWeight: i == currentIndex
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          color: _getStepColor(context, i, currentIndex),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCircle(
+    BuildContext context,
+    int index,
+    double size,
+    double fontSize,
+    int currentIndex,
+  ) {
+    final color = _getStepColor(context, index, currentIndex);
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      alignment: Alignment.center,
+      child: Text(
+        '${index + 1}',
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: fontSize,
+        ),
+      ),
+    );
+  }
+
+  Color _getStepColor(BuildContext context, int index, int currentIndex) {
+    if (index == currentIndex) {
+      return Theme.of(context).colorScheme.primary;
+    }
+
+    if (isStepComplete(steps[index].id)) {
+      return _completedColor;
+    }
+
+    return Colors.grey;
+  }
+}
