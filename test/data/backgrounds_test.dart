@@ -1,8 +1,9 @@
 //test/data/backgrounds_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:da_roller/data/backgrounds.dart';
 import 'package:da_roller/data/background_descriptions.dart';
+import 'package:da_roller/data/background_names.dart';
+import 'package:da_roller/data/backgrounds.dart';
 
 void main() {
   group('Backgrounds', () {
@@ -10,48 +11,66 @@ void main() {
       expect(backgrounds, hasLength(30));
     });
 
-    test('contains all expected background names', () {
+    test('contains all expected background IDs', () {
       expect(
-        backgrounds.map((background) => background.name).toSet(),
+        backgrounds.map((background) => background.id).toSet(),
         equals({
-          'Surface Dwarf',
-          'High-Born Dwarf',
-          'Low-Born Dwarf',
-          'Duster',
-          'Antivan Wanderer',
-          'Apostate',
-          'Fereldan Artisan',
-          'Avvar',
-          'Nevarran Adventurer',
-          'Beresaad Qunari',
-          'Free Marcher Burgher',
-          'Seheron Convert',
-          'Escaped Tevinter Slave',
-          'City Elf',
-          'Dalish Elf',
-          'Orlesian Scholar',
-          'Orlesian Exile',
-          'Fereldan Freeman (Freewoman)',
-          'Circle Mage',
-          'Rivaini Merchant',
-          'Fereldan Noble',
-          'Orlesian Noble',
-          'Orlesian Commoner',
-          'Awakening Sea Reaver',
-          'Chasind Wildling',
-          'Ander Survivor',
-          'Tal-Vashoth',
-          'Tevinter Altus',
-          'Tevinter Laetan',
-          'Tevinter Soporati',
+          'surface_dwarf',
+          'high_born_dwarf',
+          'low_born_dwarf',
+          'duster',
+          'antivan_wanderer',
+          'apostate',
+          'fereldan_artisan',
+          'avvar',
+          'nevarran_adventurer',
+          'beresaad_qunari',
+          'free_marcher_burgher',
+          'seheron_convert',
+          'escaped_tevinter_slave',
+          'city_elf',
+          'dalish_elf',
+          'orlesian_scholar',
+          'orlesian_exile',
+          'fereldan_freeman',
+          'circle_mage',
+          'rivaini_merchant',
+          'fereldan_noble',
+          'orlesian_noble',
+          'orlesian_commoner',
+          'awakening_sea_reaver',
+          'chasind_wildling',
+          'ander_survivor',
+          'tal_vashoth',
+          'tevinter_altus',
+          'tevinter_laetan',
+          'tevinter_soporati',
         }),
       );
     });
 
     test('all backgrounds have a name, description and race restriction', () {
       for (final background in backgrounds) {
-        expect(background.name.trim(), isNotEmpty);
-        expect(backgroundDescriptions[background.name]!.trim(), isNotEmpty);
+        expect(
+          backgroundNames[background.id]?.trim(),
+          isNotNull,
+          reason: '${background.id}: missing name',
+        );
+        expect(
+          backgroundNames[background.id]!.trim(),
+          isNotEmpty,
+          reason: '${background.id}: empty name',
+        );
+        expect(
+          backgroundDescriptions[background.id]?.trim(),
+          isNotNull,
+          reason: '${background.id}: missing description',
+        );
+        expect(
+          backgroundDescriptions[background.id]!.trim(),
+          isNotEmpty,
+          reason: '${background.id}: empty description',
+        );
         expect(background.availableRaces, isNotEmpty);
       }
     });
@@ -61,32 +80,32 @@ void main() {
         expect(
           background.isAvailableForRace('Dwarf'),
           background.availableRaces.contains('Dwarf'),
-          reason: '${background.name}: incorrect Dwarf availability',
+          reason: '${background.id}: incorrect Dwarf availability',
         );
 
         expect(
           background.isAvailableForRace('Human'),
           background.availableRaces.contains('Human'),
-          reason: '${background.name}: incorrect Human availability',
+          reason: '${background.id}: incorrect Human availability',
         );
 
         expect(
           background.isAvailableForRace('Elf'),
           background.availableRaces.contains('Elf'),
-          reason: '${background.name}: incorrect Elf availability',
+          reason: '${background.id}: incorrect Elf availability',
         );
 
         expect(
           background.isAvailableForRace('Qunari'),
           background.availableRaces.contains('Qunari'),
-          reason: '${background.name}: incorrect Qunari availability',
+          reason: '${background.id}: incorrect Qunari availability',
         );
       }
     });
 
     test('Surface Dwarf has the expected benefits', () {
       final background = backgrounds.firstWhere(
-        (background) => background.name == 'Surface Dwarf',
+        (background) => background.id == 'surface_dwarf',
       );
 
       expect(background.backgroundBonusAttributeChooseOne, ['Constitution +1']);
@@ -106,7 +125,7 @@ void main() {
 
     test('High-Born Dwarf has the expected benefits', () {
       final background = backgrounds.firstWhere(
-        (background) => background.name == 'High-Born Dwarf',
+        (background) => background.id == 'high_born_dwarf',
       );
 
       expect(background.backgroundBonusAttributeChooseOne, ['Strength +1']);
@@ -130,7 +149,7 @@ void main() {
 
     test('Beresaad Qunari is restricted to male Qunari', () {
       final background = backgrounds.firstWhere(
-        (background) => background.name == 'Beresaad Qunari',
+        (background) => background.id == 'beresaad_qunari',
       );
 
       expect(background.availableRaces, ['Qunari']);
@@ -140,7 +159,7 @@ void main() {
 
     test('Tal-Vashoth has the expected restrictions and resistance', () {
       final background = backgrounds.firstWhere(
-        (background) => background.name == 'Tal-Vashoth',
+        (background) => background.id == 'tal_vashoth',
       );
 
       expect(background.availableRaces, ['Qunari']);
@@ -153,7 +172,7 @@ void main() {
           expect(
             ['Warrior', 'Rogue', 'Mage'],
             contains(characterClass),
-            reason: '${background.name}: invalid class $characterClass',
+            reason: '${background.id}: invalid class $characterClass',
           );
         }
       }

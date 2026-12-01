@@ -5,10 +5,10 @@ import 'package:da_roller/data/character_name_suggestions.dart';
 
 void main() {
   group('getCharacterNameSuggestions', () {
-    test('returns dwarf suggestions for dwarf backgrounds', () {
+    test('returns dwarf suggestions for any dwarf background', () {
       final result = getCharacterNameSuggestions(
         race: 'Dwarf',
-        background: 'Low-Caste Dwarf',
+        backgroundId: 'low_born_dwarf',
       );
 
       expect(result, hasLength(1));
@@ -21,10 +21,10 @@ void main() {
       );
     });
 
-    test('returns Fereldenian suggestions for Urban Elf', () {
+    test('returns Fereldenian suggestions for City Elf', () {
       final result = getCharacterNameSuggestions(
         race: 'Elf',
-        background: 'Urban Elf',
+        backgroundId: 'city_elf',
       );
 
       expect(result, hasLength(1));
@@ -33,10 +33,10 @@ void main() {
       expect(result.first.maleNames, contains('Alistair'));
     });
 
-    test('returns elven suggestions with clan names for Valeano Elf', () {
+    test('returns elven suggestions with clan names for Dalish Elf', () {
       final result = getCharacterNameSuggestions(
         race: 'Elf',
-        background: 'Valeano Elf',
+        backgroundId: 'dalish_elf',
       );
 
       expect(result, hasLength(1));
@@ -52,7 +52,7 @@ void main() {
     test('returns elven suggestions for other elf backgrounds', () {
       final result = getCharacterNameSuggestions(
         race: 'Elf',
-        background: 'Apostate',
+        backgroundId: 'apostate',
       );
 
       expect(result, hasLength(1));
@@ -62,7 +62,7 @@ void main() {
     test('returns Avvar suggestions for Avvar background', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Avvar',
+        backgroundId: 'avvar',
       );
 
       expect(result, hasLength(1));
@@ -75,10 +75,10 @@ void main() {
       );
     });
 
-    test('returns Antivan suggestions for Antivan background', () {
+    test('returns Antivan suggestions for Antivan Wanderer', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Wanderer Antivanus',
+        backgroundId: 'antivan_wanderer',
       );
 
       expect(result, hasLength(1));
@@ -87,10 +87,10 @@ void main() {
       expect(result.first.maleNames, contains('Gianni'));
     });
 
-    test('returns Nevarran suggestions for Nevarran background', () {
+    test('returns Nevarran suggestions for Nevarran Adventurer', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Nevarran Adventurer',
+        backgroundId: 'nevarran_adventurer',
       );
 
       expect(result, hasLength(1));
@@ -102,7 +102,7 @@ void main() {
     test('returns Orlesian suggestions for Orlesian backgrounds', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Noble Orlesian',
+        backgroundId: 'orlesian_noble',
       );
 
       expect(result, hasLength(1));
@@ -115,7 +115,7 @@ void main() {
     test('returns Tevinter suggestions for Tevinter backgrounds', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Tevinter, Altus',
+        backgroundId: 'tevinter_altus',
       );
 
       expect(result, hasLength(1));
@@ -124,20 +124,20 @@ void main() {
       expect(result.first.maleNames, contains('Dorian'));
     });
 
-    test('returns Free Marches suggestions for Free Marches background', () {
+    test('returns Free Marches suggestions for Free Marcher Burgher', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Bourgeois of Free Plains',
+        backgroundId: 'free_marcher_burgher',
       );
 
       expect(result, hasLength(1));
       expect(result.first.title, 'Free Marches names');
     });
 
-    test('returns Rivaini suggestions for Rivaini background', () {
+    test('returns Rivaini suggestions for Rivaini Merchant', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Rivaini Merchant',
+        backgroundId: 'rivaini_merchant',
       );
 
       expect(result, hasLength(1));
@@ -145,10 +145,10 @@ void main() {
       expect(result.first.femaleNames, contains('Isabela'));
     });
 
-    test('returns Chasind suggestions for Chasind background', () {
+    test('returns Chasind suggestions for Chasind Wildling', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Wild chasind',
+        backgroundId: 'chasind_wildling',
       );
 
       expect(result, hasLength(1));
@@ -157,10 +157,10 @@ void main() {
       expect(result.first.maleNames, contains('Drystan'));
     });
 
-    test('returns Ander suggestions for Ander background', () {
+    test('returns Ander suggestions for Ander Survivor', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Survivor ander',
+        backgroundId: 'ander_survivor',
       );
 
       expect(result, hasLength(1));
@@ -172,7 +172,7 @@ void main() {
     test('returns Beresaad ranks for Beresaad Qunari', () {
       final result = getCharacterNameSuggestions(
         race: 'Qunari',
-        background: 'Beresaad Qunari',
+        backgroundId: 'beresaad_qunari',
       );
 
       expect(result, hasLength(1));
@@ -183,7 +183,7 @@ void main() {
     test('returns Tal-Vashoth names for Tal-Vashoth', () {
       final result = getCharacterNameSuggestions(
         race: 'Qunari',
-        background: 'Tal-Vashoth',
+        backgroundId: 'tal_vashoth',
       );
 
       expect(result, hasLength(1));
@@ -191,10 +191,10 @@ void main() {
       expect(result.first.additionalExamples['Examples'], contains('Taam-kas'));
     });
 
-    test('returns mixed suggestions for Converted Seheron', () {
+    test('returns mixed suggestions for Seheron Convert', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Converted Seheron',
+        backgroundId: 'seheron_convert',
       );
 
       expect(result.map((group) => group.title).toList(), [
@@ -206,7 +206,7 @@ void main() {
     test('returns fallback suggestions for an unknown human background', () {
       final result = getCharacterNameSuggestions(
         race: 'Human',
-        background: 'Unknown background',
+        backgroundId: 'unknown_background',
       );
 
       expect(result.map((group) => group.title).toList(), [
@@ -218,7 +218,7 @@ void main() {
     test('returns no suggestions for an unknown race', () {
       final result = getCharacterNameSuggestions(
         race: 'Unknown',
-        background: 'Unknown background',
+        backgroundId: 'unknown_background',
       );
 
       expect(result, isEmpty);
@@ -227,12 +227,12 @@ void main() {
     test('returns the same dwarf suggestions regardless of background', () {
       final first = getCharacterNameSuggestions(
         race: 'Dwarf',
-        background: 'Surface Dwarf',
+        backgroundId: 'surface_dwarf',
       );
 
       final second = getCharacterNameSuggestions(
         race: 'Dwarf',
-        background: 'High-Caste Dwarf',
+        backgroundId: 'high_born_dwarf',
       );
 
       expect(first.first.femaleNames, second.first.femaleNames);

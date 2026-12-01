@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/backgrounds.dart';
 import 'package:da_roller/data/background_descriptions.dart';
+import 'package:da_roller/data/background_names.dart';
 import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character_background.dart';
@@ -52,6 +53,14 @@ class BackgroundStep extends StatelessWidget {
     }
 
     return null;
+  }
+
+  String _getBackgroundName(String id) {
+    return backgroundNames[id] ?? id;
+  }
+
+  String _getBackgroundDescription(String id) {
+    return backgroundDescriptions[id] ?? '';
   }
 
   CharacterFocus _getFocusById(String id) {
@@ -129,7 +138,7 @@ class BackgroundStep extends StatelessWidget {
         final isSelected = selectedBackgroundId == background.id;
 
         return ListTile(
-          title: Text(background.name),
+          title: Text(_getBackgroundName(background.id)),
           selected: isSelected,
           trailing: isSelected ? const Icon(Icons.check) : null,
           onTap: () => onSelectBackground(background.id),
@@ -161,6 +170,9 @@ class BackgroundStep extends StatelessWidget {
   }
 
   Widget _buildBackgroundDetails(CharacterBackground background) {
+    final backgroundName = _getBackgroundName(background.id);
+    final backgroundDescription = _getBackgroundDescription(background.id);
+
     final attributeOptions = background
         .getBackgroundBonusAttributeChooseOneForRace(selectedRace);
 
@@ -181,13 +193,13 @@ class BackgroundStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            background.name,
+            backgroundName,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           _buildSectionTitle('Description'),
           const SizedBox(height: 8),
-          Text(backgroundDescriptions[background.name] ?? ''),
+          Text(backgroundDescription),
         ],
       );
     }
@@ -196,14 +208,14 @@ class BackgroundStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          background.name,
+          backgroundName,
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
 
         _buildSectionTitle('Description'),
         const SizedBox(height: 8),
-        Text(backgroundDescriptions[background.name] ?? ''),
+        Text(backgroundDescription),
 
         const SizedBox(height: 24),
         _buildSectionTitle('Optional Benefits'),

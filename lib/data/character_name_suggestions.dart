@@ -343,66 +343,66 @@ const _talVashoth = CharacterNameSuggestionGroup(
 /// A culturally specific background can override that convention.
 List<CharacterNameSuggestionGroup> getCharacterNameSuggestions({
   required String race,
-  required String background,
+  required String backgroundId,
 }) {
   switch (race) {
     case 'Dwarf':
       return [_dwarf];
 
     case 'Elf':
-      switch (background) {
-        case 'Urban Elf':
+      switch (backgroundId) {
+        case 'city_elf':
           return [_ferelden];
-        case 'Valeano Elf':
+        case 'dalish_elf':
           return [_elf];
-        case 'Converted Seheron':
+        case 'seheron_convert':
           return [_tevinter, _talVashoth];
         default:
           return [_elf];
       }
 
     case 'Qunari':
-      switch (background) {
-        case 'Beresaad Qunari':
+      switch (backgroundId) {
+        case 'beresaad_qunari':
           return [_beresaad];
-        case 'Tal-Vashoth':
+        case 'tal_vashoth':
           return [_talVashoth];
         default:
           return [_beresaad, _talVashoth];
       }
 
     case 'Human':
-      switch (background) {
-        case 'Wanderer Antivanus':
+      switch (backgroundId) {
+        case 'antivan_wanderer':
           return [_antivan];
-        case 'Fereldenian Artisan':
-        case 'Free Man (Woman) Fereldenian (a)':
-        case 'Noble Fereldenian':
+        case 'fereldan_artisan':
+        case 'fereldan_freeman':
+        case 'fereldan_noble':
           return [_ferelden];
-        case 'Avvar':
+        case 'avvar':
           return [_avvar];
-        case 'Nevarran Adventurer':
+        case 'nevarran_adventurer':
           return [_nevarran];
-        case 'Bourgeois of Free Plains':
+        case 'free_marcher_burgher':
           return [_freeMarches];
-        case 'Orlesian Student':
-        case 'Orlesian Exile':
-        case 'Noble Orlesian':
-        case 'Orlesian Plebeian':
+        case 'orlesian_scholar':
+        case 'orlesian_exile':
+        case 'orlesian_noble':
+        case 'orlesian_commoner':
           return [_orlesian];
-        case 'Rivaini Merchant':
+        case 'rivaini_merchant':
           return [_rivaini];
-        case 'Looter of the Awakened Sea':
+        case 'awakening_sea_reaver':
           return [_freeMarches, _rivaini];
-        case 'Wild chasind':
+        case 'chasind_wildling':
           return [_chasind];
-        case 'Survivor ander':
+        case 'ander_survivor':
           return [_ander];
-        case 'Tevinter, Altus':
-        case 'Tevinter, Laetan':
-        case 'Tevinter, Soporati':
+        case 'tevinter_altus':
+        case 'tevinter_laetan':
+        case 'tevinter_soporati':
           return [_tevinter];
-        case 'Converted Seheron':
+        case 'seheron_convert':
           return [_tevinter, _talVashoth];
         default:
           return [_ferelden, _freeMarches];

@@ -4,7 +4,6 @@ import 'background_resistance.dart';
 
 class CharacterBackground {
   final String id;
-  final String name;
 
   // Races allowed to select this background.
   final List<String> availableRaces;
@@ -38,7 +37,6 @@ class CharacterBackground {
 
   const CharacterBackground({
     required this.id,
-    required this.name,
     required this.availableRaces,
     this.backgroundBonusAttributeChooseOne = const [],
     this.backgroundBonusFocusChooseOne = const [],

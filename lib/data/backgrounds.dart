@@ -7,7 +7,6 @@ import '../models/character/background_resistance.dart';
 const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'surface_dwarf',
-    name: 'Surface Dwarf',
     availableRaces: ['Dwarf'],
     backgroundBonusAttributeChooseOne: ['Constitution +1'],
     backgroundBonusFocusChooseOne: [
@@ -20,7 +19,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'high_born_dwarf',
-    name: 'High-Born Dwarf',
     availableRaces: ['Dwarf'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
@@ -43,7 +41,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'low_born_dwarf',
-    name: 'Low-Born Dwarf',
     availableRaces: ['Dwarf'],
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
@@ -65,7 +62,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'duster',
-    name: 'Duster',
     availableRaces: ['Dwarf'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
@@ -85,7 +81,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'antivan_wanderer',
-    name: 'Antivan Wanderer',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
@@ -98,7 +93,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'apostate',
-    name: 'Apostate',
     availableRaces: ['Human', 'Elf'],
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: [
@@ -111,7 +105,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'fereldan_artisan',
-    name: 'Fereldan Artisan',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
@@ -124,7 +117,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'avvar',
-    name: 'Avvar',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
@@ -137,7 +129,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'nevarran_adventurer',
-    name: 'Nevarran Adventurer',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['strength_might', 'willpower_courage'],
@@ -147,7 +138,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'beresaad_qunari',
-    name: 'Beresaad Qunari',
     availableRaces: ['Qunari'],
     availableGenders: ['Male'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
@@ -166,7 +156,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'free_marcher_burgher',
-    name: 'Free Marcher Burgher',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Cunning +1'],
     backgroundBonusFocusChooseOne: [
@@ -179,7 +168,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'seheron_convert',
-    name: 'Seheron Convert',
     availableRaces: ['Human', 'Elf'],
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['cunning_qun', 'willpower_self_discipline'],
@@ -193,7 +181,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'escaped_tevinter_slave',
-    name: 'Escaped Tevinter Slave',
     availableRaces: ['Elf'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: ['perception_hearing', 'strength_might'],
@@ -203,7 +190,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'city_elf',
-    name: 'City Elf',
     availableRaces: ['Elf'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_stealth', 'perception_seeing'],
@@ -213,7 +199,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'dalish_elf',
-    name: 'Dalish Elf',
     availableRaces: ['Elf'],
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['dexterity_bows', 'willpower_courage'],
@@ -223,7 +208,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'orlesian_scholar',
-    name: 'Orlesian Scholar',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Cunning +1'],
     backgroundBonusFocusChooseOne: [
@@ -236,7 +220,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'orlesian_exile',
-    name: 'Orlesian Exile',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
@@ -249,7 +232,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'fereldan_freeman',
-    name: 'Fereldan Freeman (Freewoman)',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Constitution +1'],
     backgroundBonusFocusChooseOne: [
@@ -262,7 +244,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'circle_mage',
-    name: 'Circle Mage',
     availableRaces: ['Human', 'Elf'],
     backgroundBonusAttributeChooseOne: ['Magic +1'],
     backgroundBonusFocusChooseOne: [
@@ -279,7 +260,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'rivaini_merchant',
-    name: 'Rivaini Merchant',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
@@ -292,7 +272,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'fereldan_noble',
-    name: 'Fereldan Noble',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
@@ -305,7 +284,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'orlesian_noble',
-    name: 'Orlesian Noble',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Communication +1'],
     backgroundBonusFocusChooseOne: [
@@ -318,7 +296,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'orlesian_commoner',
-    name: 'Orlesian Commoner',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_brawling', 'willpower_faith'],
@@ -328,7 +305,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'awakening_sea_reaver',
-    name: 'Awakening Sea Reaver',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: [
@@ -346,7 +322,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'chasind_wildling',
-    name: 'Chasind Wildling',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_stealth', 'strength_climbing'],
@@ -356,7 +331,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'ander_survivor',
-    name: 'Ander Survivor',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Constitution +1'],
     backgroundBonusFocusChooseOne: [
@@ -369,7 +343,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'tal_vashoth',
-    name: 'Tal-Vashoth',
     availableRaces: ['Qunari'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [
@@ -389,7 +362,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'tevinter_altus',
-    name: 'Tevinter Altus',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Magic +1'],
     backgroundBonusFocusChooseOne: [
@@ -402,7 +374,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'tevinter_laetan',
-    name: 'Tevinter Laetan',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Cunning +1'],
     backgroundBonusFocusChooseOne: [
@@ -415,7 +386,6 @@ const List<CharacterBackground> backgrounds = [
 
   CharacterBackground(
     id: 'tevinter_soporati',
-    name: 'Tevinter Soporati',
     availableRaces: ['Human'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: [

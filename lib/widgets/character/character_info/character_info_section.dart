@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/backgrounds.dart';
+import 'package:da_roller/data/background_names.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 import 'character_avatar.dart';
@@ -53,11 +53,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
   void _syncControllers(CharacterInfo info) {
     _setControllerText(_nameController, info.name);
 
-    final background = backgrounds.where(
-      (background) => background.id == info.backgroundId,
-    );
-
-    final backgroundName = background.isEmpty ? '' : background.first.name;
+    final backgroundName = backgroundNames[info.backgroundId] ?? '';
 
     _setControllerText(_backgroundController, backgroundName);
     _setControllerText(_classController, info.characterClass);

@@ -8,12 +8,10 @@ void main() {
     test('allows creating a background without optional benefits', () {
       const background = CharacterBackground(
         id: 'test_background',
-        name: 'Test Background',
         availableRaces: ['Human'],
       );
 
       expect(background.id, 'test_background');
-      expect(background.name, 'Test Background');
       expect(background.backgroundBonusAttributeChooseOne, isEmpty);
       expect(background.backgroundBonusFocusChooseOne, isEmpty);
       expect(background.backgroundClassChooseOne, isEmpty);
@@ -37,7 +35,6 @@ void main() {
     test('combines common and race-specific attribute bonuses', () {
       const background = CharacterBackground(
         id: 'test_background',
-        name: 'Test Background',
         availableRaces: ['Human', 'Dwarf'],
         backgroundBonusAttributeChooseOne: ['Constitution +1'],
         raceSpecificBackgroundBonusAttributeChooseOne: {
@@ -58,7 +55,6 @@ void main() {
     test('combines common and race-specific focus bonuses', () {
       const background = CharacterBackground(
         id: 'test_background',
-        name: 'Test Background',
         availableRaces: ['Human', 'Dwarf'],
         backgroundBonusFocusChooseOne: ['Communication (Bargaining)'],
         raceSpecificBackgroundBonusFocusChooseOne: {
@@ -75,7 +71,6 @@ void main() {
     test('combines common and race-specific class options', () {
       const background = CharacterBackground(
         id: 'test_background',
-        name: 'Test Background',
         availableRaces: ['Human', 'Dwarf'],
         backgroundClassChooseOne: ['Warrior'],
         raceSpecificBackgroundClassChooseOne: {
@@ -92,7 +87,6 @@ void main() {
     test('combines common and race-specific languages', () {
       const background = CharacterBackground(
         id: 'test_background',
-        name: 'Test Background',
         availableRaces: ['Human', 'Dwarf'],
         backgroundBonusLanguageChooseAll: ['Common'],
         raceSpecificBackgroundBonusLanguageChooseAll: {
@@ -109,7 +103,6 @@ void main() {
     test('returns only common bonuses for races without specific bonuses', () {
       const background = CharacterBackground(
         id: 'test_background',
-        name: 'Test Background',
         availableRaces: ['Human', 'Dwarf'],
         backgroundBonusAttributeChooseOne: ['Constitution +1'],
         raceSpecificBackgroundBonusAttributeChooseOne: {
@@ -125,7 +118,6 @@ void main() {
     test('checks race availability', () {
       const background = CharacterBackground(
         id: 'test_background',
-        name: 'Test Background',
         availableRaces: ['Dwarf'],
       );
 
