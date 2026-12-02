@@ -11,6 +11,7 @@ import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
+import 'package:da_roller/models/character/character_talent.dart';
 
 const _uuid = Uuid();
 
@@ -28,10 +29,14 @@ class Character {
   final CharacterEquipment equipment;
   final CharacterMoney money;
   final CharacterClassSelection classSelection;
+
   // TODO: Track weapon proficiencies by source (e.g. background, class,
   // talents, abilities) so changing one source does not remove proficiencies
   // granted by other sources.
   final List<WeaponGroup> weaponProficiencies;
+
+  // Each entry represents one acquired talent level.
+  final List<CharacterTalent> talents;
 
   Character({
     String? id,
@@ -45,6 +50,7 @@ class Character {
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
     List<WeaponGroup>? weaponProficiencies,
+    List<CharacterTalent>? talents,
   }) : id = id ?? _uuid.v4(),
        info = info ?? const CharacterInfo(),
        attributes = attributes ?? _defaultAttributes(),
@@ -53,7 +59,8 @@ class Character {
        equipment = equipment ?? const CharacterEquipment(),
        money = money ?? CharacterMoney(),
        classSelection = classSelection ?? CharacterClassSelection(),
-       weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []);
+       weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []),
+       talents = List.unmodifiable(talents ?? const []);
 
   static List<CharacterAttribute> _defaultAttributes() {
     return [
@@ -101,6 +108,7 @@ class Character {
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
     List<WeaponGroup>? weaponProficiencies,
+    List<CharacterTalent>? talents,
   }) {
     return Character(
       id: id ?? this.id,
@@ -116,6 +124,7 @@ class Character {
       money: money ?? this.money,
       classSelection: classSelection ?? this.classSelection,
       weaponProficiencies: weaponProficiencies ?? this.weaponProficiencies,
+      talents: talents ?? this.talents,
     );
   }
 }

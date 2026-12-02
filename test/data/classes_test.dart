@@ -8,6 +8,9 @@ import 'package:da_roller/data/l10n/character_class/character_class_name_transla
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
 
 import 'package:da_roller/models/character/character_class.dart';
+import 'package:da_roller/models/character/class_power.dart';
+
+import 'package:da_roller/models/talents/talent_level.dart';
 
 void main() {
   CharacterClass findClass(String classId) {
@@ -68,6 +71,14 @@ void main() {
       }
     });
 
+    test('all class powers are available at level 1', () {
+      for (final characterClass in characterClassData) {
+        for (final power in characterClass.powers) {
+          expect(power.level, 1, reason: '${characterClass.id}: ${power.name}');
+        }
+      }
+    });
+
     test('Warrior has the correct starting resources and weapon groups', () {
       final warrior = findClass('warrior');
 
@@ -125,8 +136,28 @@ void main() {
       );
 
       expect(power.selectionCount, 2);
-      expect(power.selectionOptions, hasLength(6));
-      expect(power.rank, 'Novice');
+      expect(power.selectionOptions, [
+        'archery_style',
+        'dual_weapon_style',
+        'single_weapon_style',
+        'thrown_weapon_style',
+        'two_handed_style',
+        'weapon_and_shield_style',
+      ]);
+      expect(power.rank, TalentLevel.novice);
+    });
+
+    test('Warrior automatically receives Novice Armor Training', () {
+      final warrior = findClass('warrior');
+
+      final power = warrior.powers.firstWhere(
+        (power) => power.name == 'Armor Training',
+      );
+
+      expect(power.type, ClassPowerType.armor);
+      expect(power.talentId, 'armor_training');
+      expect(power.rank, TalentLevel.novice);
+      expect(power.selectionOptions, isEmpty);
     });
 
     test('Rogue has one initial talent selection', () {
@@ -137,8 +168,8 @@ void main() {
       );
 
       expect(power.selectionCount, 1);
-      expect(power.selectionOptions, ['Scouting', 'Contacts', 'Thievery']);
-      expect(power.rank, 'Novice');
+      expect(power.selectionOptions, ['scouting', 'contacts', 'thievery']);
+      expect(power.rank, TalentLevel.novice);
     });
 
     test('Mage has one initial talent selection', () {
@@ -149,8 +180,8 @@ void main() {
       );
 
       expect(power.selectionCount, 1);
-      expect(power.selectionOptions, ['Chirurgy', 'Knowledge', 'Linguistics']);
-      expect(power.rank, 'Novice');
+      expect(power.selectionOptions, ['surgery', 'knowledge', 'linguistics']);
+      expect(power.rank, TalentLevel.novice);
     });
 
     test('all selectable power names are unique', () {

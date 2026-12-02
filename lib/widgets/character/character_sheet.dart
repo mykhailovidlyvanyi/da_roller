@@ -32,6 +32,9 @@ import 'package:da_roller/widgets/character/money/money_section.dart';
 
 import 'package:da_roller/models/character/character_info.dart';
 
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
+
 class CharacterSheet extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
   final CharacterInventory inventory;
@@ -71,6 +74,8 @@ class CharacterSheet extends StatelessWidget {
 
   final List<WeaponGroup> weaponProficiencies;
 
+  final List<CharacterTalent> talents;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -99,6 +104,7 @@ class CharacterSheet extends StatelessWidget {
     required this.combat,
     required this.onCombatChanged,
     required this.weaponProficiencies,
+    required this.talents,
   });
 
   @override
@@ -167,9 +173,7 @@ class CharacterSheet extends StatelessWidget {
                 const SizedBox(height: 32),
                 const SectionTitle(title: 'ABILITIES & TALENTS'),
                 const SizedBox(height: 12),
-                const PlaceholderSection(
-                  text: 'Abilities and talents will appear here',
-                ),
+                TalentsSection(talents: talents),
                 const SizedBox(height: 24),
                 const SectionTitle(title: 'EQUIPMENT'),
                 const SizedBox(height: 12),

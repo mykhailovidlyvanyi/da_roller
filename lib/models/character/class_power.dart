@@ -1,5 +1,7 @@
 //lib/models/character/class_power.dart
 
+import 'package:da_roller/models/talents/talent_level.dart';
+
 enum ClassPowerType { combat, armor, talent, magic, resource }
 
 class ClassPower {
@@ -7,22 +9,23 @@ class ClassPower {
   final String description;
   final int level;
   final ClassPowerType type;
+  final TalentLevel? rank;
 
-  /// Rank of a talent, e.g. Novice.
-  final String? rank;
+  /// ID of a talent granted automatically by this class power.
+  final String? talentId;
 
-  /// Options available when this power requires a choice.
+  /// IDs of talents available for selection.
   final List<String> selectionOptions;
 
-  /// Number of options the player must select.
   final int selectionCount;
 
   const ClassPower({
     required this.name,
     required this.description,
-    this.level = 1,
-    this.type = ClassPowerType.combat,
+    required this.level,
+    required this.type,
     this.rank,
+    this.talentId,
     this.selectionOptions = const [],
     this.selectionCount = 0,
   });

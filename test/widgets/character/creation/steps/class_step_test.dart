@@ -143,24 +143,24 @@ void main() {
             ),
           );
 
-          await tapOption(tester, 'Style of Archery');
+          await tapOption(tester, 'Archery Style');
 
           expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
-            'Style of Archery',
+            'archery_style',
           ]);
 
           await tapOption(tester, 'Dual Weapon Style');
 
           expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
-            'Style of Archery',
-            'Dual Weapon Style',
+            'archery_style',
+            'dual_weapon_style',
           ]);
 
-          await tapOption(tester, 'Style of Single Weapon');
+          await tapOption(tester, 'Single Weapon Style');
 
           expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
-            'Dual Weapon Style',
-            'Style of Single Weapon',
+            'dual_weapon_style',
+            'single_weapon_style',
           ]);
         },
       );
@@ -180,12 +180,12 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Style of Archery');
+        await tapOption(tester, 'Archery Style');
         await tapOption(tester, 'Dual Weapon Style');
-        await tapOption(tester, 'Style of Archery');
+        await tapOption(tester, 'Archery Style');
 
         expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
-          'Dual Weapon Style',
+          'dual_weapon_style',
         ]);
       });
     });
@@ -209,13 +209,13 @@ void main() {
         await tapOption(tester, 'Scouting');
 
         expect(updatedSelection!.selectionsFor('Rogue Initial Talent'), [
-          'Scouting',
+          'scouting',
         ]);
 
         await tapOption(tester, 'Contacts');
 
         expect(updatedSelection!.selectionsFor('Rogue Initial Talent'), [
-          'Contacts',
+          'contacts',
         ]);
       });
 
@@ -261,14 +261,25 @@ void main() {
         await tapOption(tester, 'Knowledge');
 
         expect(updatedSelection!.selectionsFor('Mage Initial Talent'), [
-          'Knowledge',
+          'knowledge',
         ]);
 
         await tapOption(tester, 'Linguistics');
 
         expect(updatedSelection!.selectionsFor('Mage Initial Talent'), [
-          'Linguistics',
+          'linguistics',
         ]);
+      });
+
+      testWidgets('displays Surgery instead of the old Chirurgy name', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(availableClasses: ['mage'], selectedClass: 'mage'),
+        );
+
+        expect(find.text('Surgery'), findsOneWidget);
+        expect(find.text('Chirurgy'), findsNothing);
       });
 
       testWidgets('allows deselecting the selected talent', (tester) async {

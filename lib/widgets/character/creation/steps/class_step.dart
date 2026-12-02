@@ -13,6 +13,9 @@ import 'package:da_roller/data/l10n/character_class/character_class_name_transla
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
+import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
+
 class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
   final String selectedClass;
@@ -45,6 +48,16 @@ class ClassStep extends StatelessWidget {
   String _getWeaponGroupName(WeaponGroup group, String languageCode) {
     return weaponGroupNameTranslations[languageCode]?[group] ??
         weaponGroupNameTranslations['en']![group]!;
+  }
+
+  String _getTalentName(String talentId) {
+    return talentNameTranslations['talent.$talentId.name'] ??
+        _formatAttribute(talentId);
+  }
+
+  String _getTalentLevelName(TalentLevel level) {
+    final name = level.name;
+    return '${name[0].toUpperCase()}${name.substring(1)}';
   }
 
   void _updateWeaponProficiencies(CharacterClass characterClass) {
@@ -402,7 +415,8 @@ class ClassStep extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (power.rank != null) Chip(label: Text(power.rank!)),
+                if (power.rank != null)
+                  Chip(label: Text(_getTalentLevelName(power.rank!))),
               ],
             ),
             const SizedBox(height: 8),
@@ -423,7 +437,7 @@ class ClassStep extends StatelessWidget {
                   final isSelected = selectedOptions.contains(option);
 
                   return FilterChip(
-                    label: Text(option),
+                    label: Text(_getTalentName(option)),
                     selected: isSelected,
                     onSelected: (_) => _togglePowerOption(power, option),
                   );

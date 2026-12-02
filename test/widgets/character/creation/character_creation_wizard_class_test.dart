@@ -225,7 +225,7 @@ void main() {
 
       expect(nextButton.onPressed, isNull);
 
-      await selectClassOption(tester, 'Style of Archery');
+      await selectClassOption(tester, 'Archery Style');
 
       nextButton = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'NEXT'),

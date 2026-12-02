@@ -1,0 +1,326 @@
+//lib/data/talents/talents.dart
+
+import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/talents/talent.dart';
+import 'package:da_roller/models/talents/talent_prerequisite.dart';
+
+const _warrior = 'warrior';
+const _rogue = 'rogue';
+const _mage = 'mage';
+
+const _allClasses = [_warrior, _rogue, _mage];
+
+TalentPrerequisite _and(List<TalentPrerequisite> conditions) {
+  return TalentPrerequisiteGroup(
+    operator: TalentPrerequisiteOperator.and,
+    conditions: conditions,
+  );
+}
+
+TalentPrerequisite _or(List<TalentPrerequisite> conditions) {
+  return TalentPrerequisiteGroup(
+    operator: TalentPrerequisiteOperator.or,
+    conditions: conditions,
+  );
+}
+
+TalentPrerequisite _attribute(String id, int minimumValue) {
+  return TalentPrerequisiteCondition(
+    type: TalentConditionType.attribute,
+    id: id,
+    comparison: TalentComparison.greaterThanOrEqual,
+    value: minimumValue,
+  );
+}
+
+TalentPrerequisite _focus(String id) {
+  return TalentPrerequisiteCondition(
+    type: TalentConditionType.focus,
+    id: id,
+    comparison: TalentComparison.equals,
+    value: true,
+  );
+}
+
+TalentPrerequisite _race(String id) {
+  return TalentPrerequisiteCondition(
+    type: TalentConditionType.race,
+    id: id,
+    comparison: TalentComparison.equals,
+    value: true,
+  );
+}
+
+TalentPrerequisite _tranquil() {
+  return const TalentPrerequisiteCondition(
+    type: TalentConditionType.characterProperty,
+    id: 'isTranquil',
+    comparison: TalentComparison.equals,
+    value: true,
+  );
+}
+
+TalentPrerequisite _weaponGroup(WeaponGroup group) {
+  return TalentPrerequisiteCondition(
+    type: TalentConditionType.weaponGroup,
+    id: group.name,
+    comparison: TalentComparison.equals,
+    value: true,
+  );
+}
+
+TalentPrerequisite _trainedInAnyWeaponGroup(List<WeaponGroup> groups) {
+  return _or(groups.map(_weaponGroup).toList());
+}
+
+Talent _talent({
+  required String id,
+  required List<String> classIds,
+  TalentPrerequisite? prerequisites,
+}) {
+  return Talent(
+    id: id,
+    nameId: 'talent.$id.name',
+    classIds: classIds,
+    prerequisites: prerequisites,
+  );
+}
+
+final List<Talent> talentData = [
+  // Scouting
+  _talent(
+    id: 'scouting',
+    classIds: [_rogue],
+    prerequisites: _attribute('DEXTERITY', 2),
+  ),
+
+  // Surgery
+  _talent(
+    id: 'surgery',
+    classIds: _allClasses,
+    prerequisites: _focus('cunning_healing'),
+  ),
+
+  // Command
+  _talent(
+    id: 'command',
+    classIds: [_warrior, _mage],
+    prerequisites: _attribute('COMMUNICATION', 2),
+  ),
+
+  // Knowledge
+  _talent(
+    id: 'knowledge',
+    classIds: _allClasses,
+    prerequisites: _attribute('CUNNING', 2),
+  ),
+
+  // Contacts
+  _talent(
+    id: 'contacts',
+    classIds: _allClasses,
+    prerequisites: _attribute('COMMUNICATION', 1),
+  ),
+
+  // Rune Crafting
+  _talent(
+    id: 'rune_crafting',
+    classIds: _allClasses,
+    prerequisites: _and([
+      _or([_race('dwarf'), _tranquil()]),
+      _attribute('CUNNING', 3),
+      _focus('cunning_enchantment'),
+    ]),
+  ),
+
+  // Two-Handed Style
+  _talent(
+    id: 'two_handed_style',
+    classIds: [_warrior],
+    prerequisites: _and([
+      _attribute('STRENGTH', 3),
+      _trainedInAnyWeaponGroup([
+        WeaponGroup.bludgeoningWeapons,
+        WeaponGroup.heavyBlades,
+        WeaponGroup.spears,
+        WeaponGroup.axes,
+      ]),
+    ]),
+  ),
+
+  // Dual Weapon Style
+  _talent(
+    id: 'dual_weapon_style',
+    classIds: [_warrior, _rogue],
+    prerequisites: _attribute('DEXTERITY', 2),
+  ),
+
+  // Polearm Style
+  _talent(
+    id: 'polearm_style',
+    classIds: [_warrior],
+    prerequisites: _trainedInAnyWeaponGroup([
+      WeaponGroup.polearms,
+      WeaponGroup.spears,
+    ]),
+  ),
+
+  // Weapon and Shield Style
+  _talent(
+    id: 'weapon_and_shield_style',
+    classIds: [_warrior],
+    prerequisites: _attribute('STRENGTH', 2),
+  ),
+
+  // Single Weapon Style
+  _talent(
+    id: 'single_weapon_style',
+    classIds: [_warrior, _rogue],
+    prerequisites: _attribute('PERCEPTION', 2),
+  ),
+
+  // Archery Style
+  _talent(
+    id: 'archery_style',
+    classIds: [_warrior, _rogue],
+    prerequisites: _weaponGroup(WeaponGroup.bows),
+  ),
+
+  // Thrown Weapon Style
+  _talent(
+    id: 'thrown_weapon_style',
+    classIds: [_warrior, _rogue],
+    prerequisites: _trainedInAnyWeaponGroup([
+      WeaponGroup.lightBlades,
+      WeaponGroup.spears,
+      WeaponGroup.axes,
+    ]),
+  ),
+
+  // Mounted Combat Style
+  _talent(
+    id: 'mounted_combat_style',
+    classIds: [_warrior],
+    prerequisites: _focus('dexterity_riding'),
+  ),
+
+  // Unarmed Style
+  _talent(
+    id: 'unarmed_style',
+    classIds: _allClasses,
+    prerequisites: _weaponGroup(WeaponGroup.brawling),
+  ),
+
+  // Trap-Making
+  _talent(
+    id: 'trap_making',
+    classIds: _allClasses,
+    prerequisites: _focus('dexterity_crafting'),
+  ),
+
+  // Poison-Making
+  _talent(
+    id: 'poison_making',
+    classIds: _allClasses,
+    prerequisites: _focus('cunning_poison_lore'),
+  ),
+
+  // Carousing
+  _talent(
+    id: 'carousing',
+    classIds: _allClasses,
+    prerequisites: _and([
+      _attribute('COMMUNICATION', 1),
+      _attribute('CONSTITUTION', 1),
+    ]),
+  ),
+
+  // Thievery
+  _talent(
+    id: 'thievery',
+    classIds: [_rogue],
+    prerequisites: _attribute('DEXTERITY', 3),
+  ),
+
+  // Riding
+  _talent(
+    id: 'riding',
+    classIds: _allClasses,
+    prerequisites: _focus('dexterity_riding'),
+  ),
+
+  // Intrigue
+  _talent(
+    id: 'intrigue',
+    classIds: _allClasses,
+    prerequisites: _attribute('COMMUNICATION', 2),
+  ),
+
+  // Linguistics
+  _talent(id: 'linguistics', classIds: _allClasses),
+
+  // Creation Magic
+  _talent(
+    id: 'creation_magic',
+    classIds: [_mage],
+    prerequisites: _focus('magic_creation'),
+  ),
+
+  // Entropy Magic
+  _talent(
+    id: 'entropy_magic',
+    classIds: [_mage],
+    prerequisites: _focus('magic_entropy'),
+  ),
+
+  // Spirit Magic
+  _talent(
+    id: 'spirit_magic',
+    classIds: [_mage],
+    prerequisites: _focus('magic_spirit'),
+  ),
+
+  // Primal Magic
+  _talent(
+    id: 'primal_magic',
+    classIds: [_mage],
+    prerequisites: _focus('magic_primal'),
+  ),
+
+  // Music
+  _talent(
+    id: 'music',
+    classIds: _allClasses,
+    prerequisites: _or([
+      _focus('cunning_musical_lore'),
+      _focus('communication_performance'),
+    ]),
+  ),
+
+  // Observation
+  _talent(
+    id: 'observation',
+    classIds: _allClasses,
+    prerequisites: _attribute('PERCEPTION', 3),
+  ),
+
+  // Oratory
+  _talent(
+    id: 'oratory',
+    classIds: _allClasses,
+    prerequisites: _focus('communication_persuasion'),
+  ),
+
+  // Quick Reflexes
+  _talent(
+    id: 'quick_reflexes',
+    classIds: _allClasses,
+    prerequisites: _attribute('DEXTERITY', 2),
+  ),
+
+  // Armor Training
+  _talent(id: 'armor_training', classIds: [_warrior]),
+
+  // Animal Training
+  _talent(id: 'animal_training', classIds: _allClasses),
+];

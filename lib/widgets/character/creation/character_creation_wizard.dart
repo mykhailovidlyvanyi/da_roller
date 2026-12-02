@@ -30,6 +30,8 @@ import 'package:da_roller/services/dice_roll_service.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
 
+import 'package:da_roller/services/talents/character_talent_service.dart';
+
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_stepper.dart';
@@ -863,9 +865,16 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     _completedSteps.add(currentStep.id);
 
     if (nextStep == null) {
+      final talents = CharacterTalentService.syncClassTalents(
+        currentTalents: _character.talents,
+        characterClassId: _character.info.characterClassId,
+        classSelection: _character.classSelection,
+      );
+
       final completedCharacter = _character.copyWith(
         status: CharacterStatus.completed,
         clearCreationStepId: true,
+        talents: talents,
       );
 
       widget.onCompleted(completedCharacter);
