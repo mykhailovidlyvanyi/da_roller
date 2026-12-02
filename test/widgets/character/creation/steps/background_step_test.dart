@@ -7,6 +7,7 @@ import 'package:da_roller/data/background/backgrounds.dart';
 import 'package:da_roller/data/background/background_descriptions.dart';
 import 'package:da_roller/data/background/background_names.dart';
 import 'package:da_roller/data/focuses.dart';
+import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 
 import 'package:da_roller/models/character/character_focus.dart';
 
@@ -48,6 +49,11 @@ void main() {
 
   CharacterFocus getFocus(String id) {
     return focuses.firstWhere((focus) => focus.id == id);
+  }
+
+  String getFocusName(CharacterFocus focus) {
+    final name = getCharacterFocusName(focus.id, 'en');
+    return '${focus.attribute} ($name)';
   }
 
   List<CharacterFocus> getAvailableFocuses(List<String> focusIds, String race) {
@@ -241,7 +247,7 @@ void main() {
       final availableFocuses = getAvailableFocuses(focusIds, 'dwarf');
 
       for (final focus in availableFocuses) {
-        expect(find.text(focus.displayName), findsOneWidget);
+        expect(find.text(getFocusName(focus)), findsOneWidget);
       }
     });
 
@@ -282,7 +288,7 @@ void main() {
         ),
       );
 
-      final focusFinder = find.text(firstFocus.displayName);
+      final focusFinder = find.text(getFocusName(firstFocus));
 
       await tester.ensureVisible(focusFinder);
       await tester.pumpAndSettle();
@@ -317,7 +323,7 @@ void main() {
           ),
         );
 
-        final focusFinder = find.text(firstFocus.displayName);
+        final focusFinder = find.text(getFocusName(firstFocus));
 
         await tester.ensureVisible(focusFinder);
         await tester.pumpAndSettle();
@@ -358,7 +364,7 @@ void main() {
           ),
         );
 
-        final focusFinder = find.text(secondFocus.displayName);
+        final focusFinder = find.text(getFocusName(secondFocus));
 
         await tester.ensureVisible(focusFinder);
         await tester.pumpAndSettle();

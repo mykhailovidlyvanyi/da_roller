@@ -2,7 +2,6 @@
 
 class CharacterFocus {
   final String id;
-  final String name;
   final String attribute;
 
   final bool requiresGreyWarden;
@@ -11,14 +10,11 @@ class CharacterFocus {
 
   const CharacterFocus({
     required this.id,
-    required this.name,
     required this.attribute,
     this.requiresGreyWarden = false,
     this.requiredRaces = const [],
     this.requiresTranquil = false,
   });
-
-  String get displayName => '$attribute ($name)';
 
   bool isAvailableFor({
     required String race,

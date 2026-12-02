@@ -41,10 +41,9 @@ void main() {
       }
     });
 
-    test('all focuses have non-empty IDs, names, and attributes', () {
+    test('all focuses have non-empty IDs and attributes', () {
       for (final focus in focuses) {
         expect(focus.id, isNotEmpty);
-        expect(focus.name, isNotEmpty);
         expect(focus.attribute, isNotEmpty);
       }
     });
