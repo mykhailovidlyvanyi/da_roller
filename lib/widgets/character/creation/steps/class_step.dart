@@ -9,6 +9,9 @@ import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/character/starting_resource.dart';
 
+import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
+import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
+
 class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
   final String selectedClass;
@@ -27,8 +30,8 @@ class ClassStep extends StatelessWidget {
 
   CharacterClass? get _currentClass {
     for (final characterClass in characterClassData) {
-      if (characterClass.name == selectedClass &&
-          availableClasses.contains(characterClass.name)) {
+      if (characterClass.id == selectedClass &&
+          availableClasses.contains(characterClass.id)) {
         return characterClass;
       }
     }
@@ -97,15 +100,16 @@ class ClassStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentClass = _currentClass;
+    final languageCode = Localizations.localeOf(context).languageCode;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final isNarrow = constraints.maxWidth < 700;
 
-        final classList = _buildClassList();
+        final classList = _buildClassList(languageCode);
         final details = currentClass == null
             ? _buildPlaceholder()
-            : _buildClassDetails(currentClass);
+            : _buildClassDetails(currentClass, languageCode);
 
         if (isNarrow) {
           return SingleChildScrollView(
@@ -128,7 +132,7 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  Widget _buildClassList() {
+  Widget _buildClassList(String languageCode) {
     if (availableClasses.isEmpty) {
       return const Center(
         child: Padding(
@@ -141,14 +145,14 @@ class ClassStep extends StatelessWidget {
     return ListView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      children: availableClasses.map((characterClass) {
-        final isSelected = selectedClass == characterClass;
+      children: availableClasses.map((classId) {
+        final isSelected = selectedClass == classId;
 
         return ListTile(
-          title: Text(characterClass),
+          title: Text(getCharacterClassName(classId, languageCode)),
           selected: isSelected,
           trailing: isSelected ? const Icon(Icons.check) : null,
-          onTap: () => onSelectClass(characterClass),
+          onTap: () => onSelectClass(classId),
         );
       }).toList(),
     );
@@ -176,19 +180,22 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  Widget _buildClassDetails(CharacterClass characterClass) {
+  Widget _buildClassDetails(
+    CharacterClass characterClass,
+    String languageCode,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          characterClass.name,
+          getCharacterClassName(characterClass.id, languageCode),
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
 
         _buildSectionTitle('Description'),
         const SizedBox(height: 8),
-        Text(characterClass.description),
+        Text(getCharacterClassDescription(characterClass.id, languageCode)),
 
         const SizedBox(height: 24),
         _buildSectionTitle('Attributes'),

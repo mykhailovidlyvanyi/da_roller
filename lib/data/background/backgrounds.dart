@@ -14,7 +14,7 @@ const List<CharacterBackground> backgrounds = [
       'communication_bargaining',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -27,7 +27,7 @@ const List<CharacterBackground> backgrounds = [
       'strength_might',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: ['Artisan', 'Craftsman', 'Warrior'],
     backgroundBonusResistance: [
       BackgroundResistance(
@@ -48,7 +48,7 @@ const List<CharacterBackground> backgrounds = [
       'constitution_stamina',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: ['Merchant', 'Miner', 'Servant'],
     backgroundBonusResistance: [
       BackgroundResistance(
@@ -69,7 +69,7 @@ const List<CharacterBackground> backgrounds = [
       'dexterity_legerdemain',
     ],
     backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
-    backgroundClassChooseOne: ['Rogue'],
+    backgroundClassChooseOne: ['rogue'],
     backgroundBonusResistance: [
       BackgroundResistance(
         type: 'Magic',
@@ -88,7 +88,7 @@ const List<CharacterBackground> backgrounds = [
       'cunning_navigation',
     ],
     backgroundBonusLanguageChooseAll: ['Antivan', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -100,7 +100,7 @@ const List<CharacterBackground> backgrounds = [
       'willpower_self_discipline',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Mage'],
+    backgroundClassChooseOne: ['mage'],
   ),
 
   CharacterBackground(
@@ -112,7 +112,7 @@ const List<CharacterBackground> backgrounds = [
       'cunning_religious_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -124,7 +124,7 @@ const List<CharacterBackground> backgrounds = [
       'strength_climbing',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -133,7 +133,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['strength_might', 'willpower_courage'],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -143,7 +143,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: ['cunning_qun', 'strength_intimidation'],
     backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: [],
     backgroundBonusResistance: [
       BackgroundResistance(
@@ -163,7 +163,7 @@ const List<CharacterBackground> backgrounds = [
       'communication_bargaining',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -176,7 +176,7 @@ const List<CharacterBackground> backgrounds = [
       'Language of Commerce',
       'Rivaini',
     ],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -185,7 +185,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: ['perception_hearing', 'strength_might'],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Mage'],
+    backgroundClassChooseOne: ['warrior', 'rogue', 'mage'],
   ),
 
   CharacterBackground(
@@ -194,7 +194,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_stealth', 'perception_seeing'],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -203,7 +203,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['dexterity_bows', 'willpower_courage'],
     backgroundBonusLanguageChooseAll: ['Language of Commerce', 'Elvish'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -215,7 +215,7 @@ const List<CharacterBackground> backgrounds = [
       'cunning_research',
     ],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -227,7 +227,7 @@ const List<CharacterBackground> backgrounds = [
       'cunning_cultural_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -239,7 +239,7 @@ const List<CharacterBackground> backgrounds = [
       'willpower_courage',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -255,7 +255,7 @@ const List<CharacterBackground> backgrounds = [
       'Language of your homeland',
       'Ancient Tevinter (read only)',
     ],
-    backgroundClassChooseOne: ['Mage'],
+    backgroundClassChooseOne: ['mage'],
   ),
 
   CharacterBackground(
@@ -267,7 +267,7 @@ const List<CharacterBackground> backgrounds = [
       'dexterity_acrobatics',
     ],
     backgroundBonusLanguageChooseAll: ['Rivaini', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -279,7 +279,7 @@ const List<CharacterBackground> backgrounds = [
       'strength_intimidation',
     ],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -291,7 +291,7 @@ const List<CharacterBackground> backgrounds = [
       'strength_intimidation',
     ],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -300,7 +300,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_brawling', 'willpower_faith'],
     backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -317,7 +317,7 @@ const List<CharacterBackground> backgrounds = [
       'Orlesian',
       'Rivaini',
     ],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -326,7 +326,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_stealth', 'strength_climbing'],
     backgroundBonusLanguageChooseAll: ['Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -338,7 +338,7 @@ const List<CharacterBackground> backgrounds = [
       'strength_climbing',
     ],
     backgroundBonusLanguageChooseAll: ['Ander', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
   CharacterBackground(
@@ -350,7 +350,7 @@ const List<CharacterBackground> backgrounds = [
       'strength_intimidation',
     ],
     backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue', 'Mage'],
+    backgroundClassChooseOne: ['warrior', 'rogue', 'mage'],
     backgroundBonusResistance: [
       BackgroundResistance(
         type: 'Magic',
@@ -369,7 +369,7 @@ const List<CharacterBackground> backgrounds = [
       'cunning_arcane_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Mage'],
+    backgroundClassChooseOne: ['mage'],
   ),
 
   CharacterBackground(
@@ -381,7 +381,7 @@ const List<CharacterBackground> backgrounds = [
       'cunning_arcane_lore',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Mage'],
+    backgroundClassChooseOne: ['mage'],
   ),
 
   CharacterBackground(
@@ -393,6 +393,6 @@ const List<CharacterBackground> backgrounds = [
       'dexterity_brawling',
     ],
     backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
-    backgroundClassChooseOne: ['Warrior', 'Rogue'],
+    backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 ];

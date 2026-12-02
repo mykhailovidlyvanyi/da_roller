@@ -51,7 +51,7 @@ void main() {
     group('Class list', () {
       testWidgets('displays all available classes', (tester) async {
         await tester.pumpWidget(
-          createTestWidget(availableClasses: ['Warrior', 'Rogue', 'Mage']),
+          createTestWidget(availableClasses: ['warrior', 'rogue', 'mage']),
         );
 
         expect(find.text('Warrior'), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
       });
 
       testWidgets('displays only available classes', (tester) async {
-        await tester.pumpWidget(createTestWidget(availableClasses: ['Rogue']));
+        await tester.pumpWidget(createTestWidget(availableClasses: ['rogue']));
 
         expect(find.text('Rogue'), findsOneWidget);
         expect(find.text('Warrior'), findsNothing);
@@ -70,8 +70,8 @@ void main() {
       testWidgets('marks selected class', (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Warrior', 'Rogue', 'Mage'],
-            selectedClass: 'Mage',
+            availableClasses: ['warrior', 'rogue', 'mage'],
+            selectedClass: 'mage',
           ),
         );
 
@@ -91,7 +91,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(
-          createTestWidget(availableClasses: ['Warrior', 'Rogue', 'Mage']),
+          createTestWidget(availableClasses: ['warrior', 'rogue', 'mage']),
         );
 
         final tiles = tester.widgetList<ListTile>(find.byType(ListTile));
@@ -104,14 +104,14 @@ void main() {
 
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Warrior', 'Rogue', 'Mage'],
+            availableClasses: ['warrior', 'rogue', 'mage'],
             onSelectClass: (value) => selectedClass = value,
           ),
         );
 
         await tester.tap(find.text('Rogue'));
 
-        expect(selectedClass, 'Rogue');
+        expect(selectedClass, 'rogue');
       });
 
       testWidgets('displays empty state when no classes are available', (
@@ -132,8 +132,8 @@ void main() {
 
           await tester.pumpWidget(
             createTestWidget(
-              availableClasses: ['Warrior'],
-              selectedClass: 'Warrior',
+              availableClasses: ['warrior'],
+              selectedClass: 'warrior',
               onClassSelectionChanged: (value) {
                 updatedSelection = value;
               },
@@ -169,8 +169,8 @@ void main() {
 
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Warrior'],
-            selectedClass: 'Warrior',
+            availableClasses: ['warrior'],
+            selectedClass: 'warrior',
             onClassSelectionChanged: (value) {
               updatedSelection = value;
             },
@@ -195,8 +195,8 @@ void main() {
 
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Rogue'],
-            selectedClass: 'Rogue',
+            availableClasses: ['rogue'],
+            selectedClass: 'rogue',
             onClassSelectionChanged: (value) {
               updatedSelection = value;
             },
@@ -221,8 +221,8 @@ void main() {
 
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Rogue'],
-            selectedClass: 'Rogue',
+            availableClasses: ['rogue'],
+            selectedClass: 'rogue',
             onClassSelectionChanged: (value) {
               updatedSelection = value;
             },
@@ -247,8 +247,8 @@ void main() {
 
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Mage'],
-            selectedClass: 'Mage',
+            availableClasses: ['mage'],
+            selectedClass: 'mage',
             onClassSelectionChanged: (value) {
               updatedSelection = value;
             },
@@ -273,8 +273,8 @@ void main() {
 
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Mage'],
-            selectedClass: 'Mage',
+            availableClasses: ['mage'],
+            selectedClass: 'mage',
             onClassSelectionChanged: (value) {
               updatedSelection = value;
             },
@@ -296,8 +296,8 @@ void main() {
 
           await tester.pumpWidget(
             createTestWidget(
-              availableClasses: ['Warrior'],
-              selectedClass: 'Warrior',
+              availableClasses: ['warrior'],
+              selectedClass: 'warrior',
               onClassSelectionChanged: (value) {
                 updatedSelection = value;
               },
@@ -331,8 +331,8 @@ void main() {
 
         await tester.pumpWidget(
           createTestWidget(
-            availableClasses: ['Warrior'],
-            selectedClass: 'Warrior',
+            availableClasses: ['warrior'],
+            selectedClass: 'warrior',
             onClassSelectionChanged: (value) {
               updatedSelection = value;
             },
@@ -350,8 +350,8 @@ void main() {
         (tester) async {
           await tester.pumpWidget(
             createTestWidget(
-              availableClasses: ['Warrior'],
-              selectedClass: 'Warrior',
+              availableClasses: ['warrior'],
+              selectedClass: 'warrior',
             ),
           );
 

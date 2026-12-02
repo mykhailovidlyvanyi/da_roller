@@ -120,7 +120,7 @@ void main() {
         'Language of Business',
       ]);
 
-      expect(background.backgroundClassChooseOne, ['Warrior', 'Rogue']);
+      expect(background.backgroundClassChooseOne, ['warrior', 'rogue']);
     });
 
     test('High-Born Dwarf has the expected benefits', () {
@@ -138,7 +138,7 @@ void main() {
         'Dwarven',
         'Language of Business',
       ]);
-      expect(background.backgroundClassChooseOne, ['Warrior', 'Rogue']);
+      expect(background.backgroundClassChooseOne, ['warrior', 'rogue']);
       expect(background.backgroundBonusCasteChooseOne, [
         'Artisan',
         'Craftsman',
@@ -170,7 +170,7 @@ void main() {
       for (final background in backgrounds) {
         for (final characterClass in background.backgroundClassChooseOne) {
           expect(
-            ['Warrior', 'Rogue', 'Mage'],
+            ['warrior', 'rogue', 'mage'],
             contains(characterClass),
             reason: '${background.id}: invalid class $characterClass',
           );

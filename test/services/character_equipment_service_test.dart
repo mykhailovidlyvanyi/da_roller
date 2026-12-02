@@ -15,7 +15,7 @@ void main() {
     group('getAvailableWeaponGroups', () {
       test('returns automatically granted groups for Warrior', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
         );
 
         final groups = CharacterEquipmentService.getAvailableWeaponGroups(
@@ -28,7 +28,7 @@ void main() {
 
       test('includes additional groups selected by Warrior', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
           classSelection: CharacterClassSelection(
             additionalWeaponGroups: [
               WeaponGroup.bows,
@@ -56,7 +56,7 @@ void main() {
 
       test('returns automatically granted groups for Rogue', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Rogue'),
+          info: const CharacterInfo(characterClassId: 'rogue'),
         );
 
         final groups = CharacterEquipmentService.getAvailableWeaponGroups(
@@ -77,7 +77,7 @@ void main() {
 
       test('returns automatically granted groups for Mage', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Mage'),
+          info: const CharacterInfo(characterClassId: 'mage'),
         );
 
         final groups = CharacterEquipmentService.getAvailableWeaponGroups(
@@ -90,7 +90,7 @@ void main() {
 
       test('returns an empty list for an unknown class', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Unknown'),
+          info: const CharacterInfo(characterClassId: 'unknown'),
         );
 
         expect(
@@ -103,7 +103,7 @@ void main() {
     group('getAvailableMeleeWeapons', () {
       test('returns only weapons from available groups', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
           classSelection: CharacterClassSelection(
             additionalWeaponGroups: [WeaponGroup.heavyBlades],
           ),
@@ -129,7 +129,7 @@ void main() {
     group('getAvailableRangedWeapons', () {
       test('returns ranged weapons from available groups', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Mage'),
+          info: const CharacterInfo(characterClassId: 'mage'),
         );
 
         final weapons = CharacterEquipmentService.getAvailableRangedWeapons(
@@ -141,7 +141,7 @@ void main() {
 
       test('includes bows for Rogue', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Rogue'),
+          info: const CharacterInfo(characterClassId: 'rogue'),
         );
 
         final weapons = CharacterEquipmentService.getAvailableRangedWeapons(
@@ -156,7 +156,7 @@ void main() {
     group('starting equipment', () {
       test('returns Heavy Leather Armour for Warrior', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
         );
 
         final armor = CharacterEquipmentService.getStartingArmor(character);
@@ -169,7 +169,7 @@ void main() {
 
       test('returns Light Leather Armour for Rogue', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Rogue'),
+          info: const CharacterInfo(characterClassId: 'rogue'),
         );
 
         final armor = CharacterEquipmentService.getStartingArmor(character);
@@ -182,7 +182,7 @@ void main() {
 
       test('does not assign armour to Mage', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Mage'),
+          info: const CharacterInfo(characterClassId: 'mage'),
         );
 
         expect(CharacterEquipmentService.getStartingArmor(character), isNull);
@@ -190,7 +190,7 @@ void main() {
 
       test('returns a required Staff for Mage', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Mage'),
+          info: const CharacterInfo(characterClassId: 'mage'),
         );
 
         final staff = CharacterEquipmentService.getRequiredStartingWeapon(
@@ -204,9 +204,9 @@ void main() {
       });
 
       test('does not require a weapon for Warrior or Rogue', () {
-        for (final characterClass in ['Warrior', 'Rogue']) {
+        for (final characterClassId in ['warrior', 'rogue']) {
           final character = Character(
-            info: CharacterInfo(characterClass: characterClass),
+            info: CharacterInfo(characterClassId: characterClassId),
           );
 
           expect(
@@ -218,7 +218,7 @@ void main() {
 
       test('returns Medium Shield when talent is selected', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
           classSelection: CharacterClassSelection(
             powerSelections: {
               'Warrior Initial Talents': [
@@ -238,7 +238,7 @@ void main() {
 
       test('does not return a shield without the talent', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
         );
 
         expect(CharacterEquipmentService.getStartingShield(character), isNull);
@@ -249,7 +249,7 @@ void main() {
       test('returns true when Strength is below minimum', () {
         final weapon = CharacterEquipmentService.getAvailableMeleeWeapons(
           Character(
-            info: const CharacterInfo(characterClass: 'Warrior'),
+            info: const CharacterInfo(characterClassId: 'warrior'),
             classSelection: CharacterClassSelection(
               additionalWeaponGroups: [WeaponGroup.heavyBlades],
             ),
@@ -265,7 +265,7 @@ void main() {
       test('returns false when Strength meets minimum', () {
         final weapon = CharacterEquipmentService.getAvailableMeleeWeapons(
           Character(
-            info: const CharacterInfo(characterClass: 'Warrior'),
+            info: const CharacterInfo(characterClassId: 'warrior'),
             classSelection: CharacterClassSelection(
               additionalWeaponGroups: [WeaponGroup.heavyBlades],
             ),
@@ -280,7 +280,7 @@ void main() {
 
       test('returns false when weapon has no minimum Strength', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Mage'),
+          info: const CharacterInfo(characterClassId: 'mage'),
         );
 
         final staff = CharacterEquipmentService.getAvailableMeleeWeapons(
@@ -351,7 +351,7 @@ void main() {
     group('addMandatoryStartingEquipment', () {
       test('adds and equips Heavy Leather Armour for Warrior', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
         );
 
         final result = CharacterEquipmentService.addMandatoryStartingEquipment(
@@ -367,7 +367,7 @@ void main() {
 
       test('does not duplicate Mage starting equipment', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Mage'),
+          info: const CharacterInfo(characterClassId: 'mage'),
         );
 
         final firstResult =
@@ -393,7 +393,7 @@ void main() {
 
       test('adds and equips Medium Shield when talent is selected', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
           classSelection: CharacterClassSelection(
             powerSelections: {
               'Warrior Initial Talents': ['Style of Weapon and Shield'],
@@ -414,7 +414,7 @@ void main() {
 
       test('adds and equips Light Leather Armour for Rogue', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Rogue'),
+          info: const CharacterInfo(characterClassId: 'rogue'),
         );
 
         final result = CharacterEquipmentService.addMandatoryStartingEquipment(
@@ -463,7 +463,7 @@ void main() {
 
       test('adds and equips Mage Staff', () {
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Mage'),
+          info: const CharacterInfo(characterClassId: 'mage'),
         );
 
         final result = CharacterEquipmentService.addMandatoryStartingEquipment(

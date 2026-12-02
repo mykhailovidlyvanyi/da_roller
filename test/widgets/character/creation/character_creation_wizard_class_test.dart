@@ -28,7 +28,7 @@ void main() {
     String race = '',
     String gender = '',
     String backgroundId = '',
-    String characterClass = '',
+    String characterClassId = '',
   }) {
     return Character(
       creationStepId: 'class',
@@ -36,7 +36,7 @@ void main() {
         race: race,
         gender: gender,
         backgroundId: backgroundId,
-        characterClass: characterClass,
+        characterClassId: characterClassId,
       ),
     );
   }
@@ -111,7 +111,7 @@ void main() {
           character: createCharacter(
             race: 'dwarf',
             backgroundId: 'duster',
-            characterClass: 'Warrior',
+            characterClassId: 'warrior',
           ),
         ),
       );

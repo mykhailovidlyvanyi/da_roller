@@ -169,7 +169,7 @@ class CharacterEquipmentService {
 
   static CharacterClass? getCharacterClass(Character character) {
     for (final characterClass in characterClassData) {
-      if (characterClass.name == character.info.characterClass) {
+      if (characterClass.id == character.info.characterClassId) {
         return characterClass;
       }
     }
@@ -223,9 +223,9 @@ class CharacterEquipmentService {
   // ---------------------------------------------------------------------------
 
   static Armor? getStartingArmor(Character character) {
-    final armorName = switch (character.info.characterClass) {
-      'Warrior' => 'Heavy Leather Armour',
-      'Rogue' => 'Light Leather Armour',
+    final armorName = switch (character.info.characterClassId) {
+      'warrior' => 'Heavy Leather Armour',
+      'rogue' => 'Light Leather Armour',
       _ => null,
     };
 
@@ -263,7 +263,7 @@ class CharacterEquipmentService {
   // ---------------------------------------------------------------------------
 
   static MeleeWeapon? getRequiredStartingWeapon(Character character) {
-    if (character.info.characterClass != 'Mage') {
+    if (character.info.characterClassId != 'mage') {
       return null;
     }
 

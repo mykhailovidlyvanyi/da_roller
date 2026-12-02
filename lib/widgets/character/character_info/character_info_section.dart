@@ -9,6 +9,8 @@ import 'package:da_roller/widgets/character/character_info/character_avatar.dart
 import 'package:da_roller/widgets/character/character_info/character_field.dart';
 import 'package:da_roller/widgets/character/character_info/expandable_character_field.dart';
 
+import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
+
 class CharacterInfoSection extends StatefulWidget {
   final CharacterInfo info;
   final ValueChanged<CharacterInfo> onChanged;
@@ -56,7 +58,13 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
     final backgroundName = backgroundNames[info.backgroundId] ?? '';
 
     _setControllerText(_backgroundController, backgroundName);
-    _setControllerText(_classController, info.characterClass);
+
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final className = info.characterClassId.isEmpty
+        ? ''
+        : getCharacterClassName(info.characterClassId, languageCode);
+    _setControllerText(_classController, className);
+
     _setControllerText(_ageController, info.age);
     _setControllerText(_genderController, info.gender);
     _setControllerText(_weightController, info.weight);
@@ -148,8 +156,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
                 controller: _classController,
                 hint: 'Class',
                 horizontal: true,
-                onChanged: (value) =>
-                    _updateInfo(info.copyWith(characterClass: value)),
+                readOnly: true,
               ),
             ),
             const SizedBox(width: 8),

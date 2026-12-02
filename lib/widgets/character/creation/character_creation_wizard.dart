@@ -126,7 +126,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
               race: _character.info.race,
               gender: _character.info.gender,
               backgroundId: _character.info.backgroundId,
-            ).contains(_character.info.characterClass) &&
+            ).contains(_character.info.characterClassId) &&
             _isClassSelectionComplete();
 
       case 'name-and-appearances':
@@ -298,14 +298,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
   // Checks whether all required class selections have been completed.
   bool _isClassSelectionComplete() {
-    final selectedClass = _character.info.characterClass;
+    final selectedClassId = _character.info.characterClassId;
 
-    if (selectedClass.isEmpty) return false;
+    if (selectedClassId.isEmpty) return false;
 
     CharacterClass? classData;
 
     for (final characterClass in characterClassData) {
-      if (characterClass.name == selectedClass) {
+      if (characterClass.id == selectedClassId) {
         classData = characterClass;
         break;
       }
@@ -512,8 +512,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     if (!isBackgroundAvailable) {
       final validClass =
-          characterClasses.contains(_character.info.characterClass)
-          ? _character.info.characterClass
+          characterClasses.contains(_character.info.characterClassId)
+          ? _character.info.characterClassId
           : '';
 
       final attributesWithoutBackgroundBenefits =
@@ -529,7 +529,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             gender: updatedGender,
             backgroundId: '',
             additionalBenefit: '',
-            characterClass: validClass,
+            characterClassId: validClass,
             backgroundBonusAttribute: '',
             backgroundBonusFocus: '',
             backgroundBonusLanguages: [],
@@ -561,7 +561,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     final selectedAttribute = _character.info.backgroundBonusAttribute;
     final selectedFocus = _character.info.backgroundBonusFocus;
-    final selectedClass = _character.info.characterClass;
+    final selectedClass = _character.info.characterClassId;
 
     final backgroundBonusAttribute =
         availableAttributes.contains(selectedAttribute)
@@ -606,7 +606,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           backgroundId: background.id,
           backgroundBonusAttribute: backgroundBonusAttribute,
           backgroundBonusFocus: validFocus,
-          characterClass: validClass,
+          characterClassId: validClass,
           backgroundBonusLanguages: backgroundBonusLanguages,
         ),
       ),
@@ -646,8 +646,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
 
     final selectedClass =
-        availableClasses.contains(_character.info.characterClass)
-        ? _character.info.characterClass
+        availableClasses.contains(_character.info.characterClassId)
+        ? _character.info.characterClassId
         : '';
 
     final availableAttributes = background
@@ -678,7 +678,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         info: _character.info.copyWith(
           backgroundId: background.id,
           additionalBenefit: '',
-          characterClass: selectedClass,
+          characterClassId: selectedClass,
           backgroundBonusAttribute: backgroundBonusAttribute,
           backgroundBonusFocus: '',
           backgroundBonusLanguages: backgroundBonusLanguages,
@@ -747,18 +747,18 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Handles Class selection.
-  void _selectClass(String characterClass) {
+  void _selectClass(String classId) {
     final availableClasses = _getAvailableClasses(
       race: _character.info.race,
       gender: _character.info.gender,
       backgroundId: _character.info.backgroundId,
     );
 
-    if (!availableClasses.contains(characterClass)) return;
+    if (!availableClasses.contains(classId)) return;
 
     _updateCharacter(
       _character.copyWith(
-        info: _character.info.copyWith(characterClass: characterClass),
+        info: _character.info.copyWith(characterClassId: classId),
       ),
     );
   }
@@ -811,7 +811,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       case 'class':
         return character.copyWith(
-          info: character.info.copyWith(characterClass: ''),
+          info: character.info.copyWith(characterClassId: ''),
           classSelection: CharacterClassSelection(),
         );
 
@@ -1132,7 +1132,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             gender: _character.info.gender,
             backgroundId: _character.info.backgroundId,
           ),
-          selectedClass: _character.info.characterClass,
+          selectedClass: _character.info.characterClassId,
           classSelection: _character.classSelection,
           onSelectClass: _selectClass,
           onClassSelectionChanged: _updateClassSelection,

@@ -1,7 +1,6 @@
 //lib/models/character/character_class.dart
 
 import 'package:da_roller/data/weapon_groups.dart';
-
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/character/starting_resource.dart';
 
@@ -17,8 +16,6 @@ class WeaponGroupSelection {
 
 class CharacterClass {
   final String id;
-  final String name;
-  final String description;
 
   /// Attribute names use the same uppercase format as CharacterAttribute.
   final List<String> primaryAttributes;
@@ -37,8 +34,6 @@ class CharacterClass {
 
   const CharacterClass({
     required this.id,
-    required this.name,
-    required this.description,
     required this.primaryAttributes,
     required this.secondaryAttributes,
     required this.startingHealth,

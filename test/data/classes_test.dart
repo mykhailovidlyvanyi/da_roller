@@ -4,23 +4,25 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
+import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
 
 import 'package:da_roller/models/character/character_class.dart';
 
 void main() {
-  CharacterClass findClass(String name) {
+  CharacterClass findClass(String classId) {
     return characterClassData.firstWhere(
-      (characterClass) => characterClass.name == name,
+      (characterClass) => characterClass.id == classId,
     );
   }
 
   group('Character class definitions', () {
-    test('contains Warrior, Rogue, and Mage', () {
-      expect(characterClasses, ['Warrior', 'Rogue', 'Mage']);
-      expect(characterClassData.map((characterClass) => characterClass.name), [
-        'Warrior',
-        'Rogue',
-        'Mage',
+    test('contains Warrior, Rogue, and Mage IDs', () {
+      expect(characterClasses, ['warrior', 'rogue', 'mage']);
+      expect(characterClassData.map((characterClass) => characterClass.id), [
+        'warrior',
+        'rogue',
+        'mage',
       ]);
     });
 
@@ -29,13 +31,13 @@ void main() {
         expect(
           characterClass.primaryAttributes,
           hasLength(3),
-          reason: '${characterClass.name} should have 3 primary attributes',
+          reason: '${characterClass.id} should have 3 primary attributes',
         );
 
         expect(
           characterClass.secondaryAttributes,
           hasLength(5),
-          reason: '${characterClass.name} should have 5 secondary attributes',
+          reason: '${characterClass.id} should have 5 secondary attributes',
         );
 
         expect(
@@ -43,14 +45,23 @@ void main() {
             characterClass.secondaryAttributes.toSet(),
           ),
           isEmpty,
-          reason: '${characterClass.name} has duplicate attribute assignments',
+          reason: '${characterClass.id} has duplicate attribute assignments',
         );
       }
     });
 
-    test('every class has a description and starting health', () {
+    test('every class has a translated name and description', () {
       for (final characterClass in characterClassData) {
-        expect(characterClass.description, isNotEmpty);
+        expect(getCharacterClassName(characterClass.id, 'en'), isNotEmpty);
+        expect(
+          getCharacterClassDescription(characterClass.id, 'en'),
+          isNotEmpty,
+        );
+      }
+    });
+
+    test('every class has valid starting health', () {
+      for (final characterClass in characterClassData) {
         expect(characterClass.startingHealth.baseValue, greaterThan(0));
         expect(characterClass.startingHealth.diceCount, 1);
         expect(characterClass.startingHealth.diceSides, 6);
@@ -58,7 +69,7 @@ void main() {
     });
 
     test('Warrior has the correct starting resources and weapon groups', () {
-      final warrior = findClass('Warrior');
+      final warrior = findClass('warrior');
 
       expect(warrior.startingHealth.baseValue, 30);
       expect(warrior.startingHealth.attributeName, isNull);
@@ -76,7 +87,7 @@ void main() {
     });
 
     test('Rogue has the correct starting health and weapon groups', () {
-      final rogue = findClass('Rogue');
+      final rogue = findClass('rogue');
 
       expect(rogue.startingHealth.baseValue, 25);
       expect(rogue.startingHealth.attributeName, 'CONSTITUTION');
@@ -92,7 +103,7 @@ void main() {
     });
 
     test('Mage has the correct starting health, mana, and weapon groups', () {
-      final mage = findClass('Mage');
+      final mage = findClass('mage');
 
       expect(mage.startingHealth.baseValue, 20);
       expect(mage.startingHealth.attributeName, 'CONSTITUTION');
@@ -107,7 +118,7 @@ void main() {
     });
 
     test('Warrior has two initial talent selections', () {
-      final warrior = findClass('Warrior');
+      final warrior = findClass('warrior');
 
       final power = warrior.powers.firstWhere(
         (power) => power.name == 'Warrior Initial Talents',
@@ -119,7 +130,7 @@ void main() {
     });
 
     test('Rogue has one initial talent selection', () {
-      final rogue = findClass('Rogue');
+      final rogue = findClass('rogue');
 
       final power = rogue.powers.firstWhere(
         (power) => power.name == 'Rogue Initial Talent',
@@ -131,7 +142,7 @@ void main() {
     });
 
     test('Mage has one initial talent selection', () {
-      final mage = findClass('Mage');
+      final mage = findClass('mage');
 
       final power = mage.powers.firstWhere(
         (power) => power.name == 'Mage Initial Talent',

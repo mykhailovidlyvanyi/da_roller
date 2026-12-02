@@ -191,7 +191,7 @@ void main() {
   group('EquipmentStep', () {
     testWidgets('displays common starting equipment', (tester) async {
       final character = CharacterEquipmentService.addMandatoryStartingEquipment(
-        Character(info: const CharacterInfo(characterClass: 'Warrior')),
+        Character(info: const CharacterInfo(characterClassId: 'warrior')),
       );
 
       await tester.pumpWidget(
@@ -213,7 +213,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Rogue'),
+        info: const CharacterInfo(characterClassId: 'rogue'),
       );
 
       await tester.pumpWidget(
@@ -238,7 +238,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Rogue'),
+        info: const CharacterInfo(characterClassId: 'rogue'),
       );
 
       await tester.pumpWidget(
@@ -275,7 +275,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Warrior'),
+        info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 10000),
       );
 
@@ -306,7 +306,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Warrior'),
+        info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 10000),
       );
 
@@ -339,7 +339,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Warrior'),
+        info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 1000),
       );
 
@@ -367,7 +367,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Rogue'),
+        info: const CharacterInfo(characterClassId: 'rogue'),
         money: CharacterMoney(totalCopperCoins: 1000),
       );
 
@@ -402,7 +402,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Rogue'),
+        info: const CharacterInfo(characterClassId: 'rogue'),
         money: CharacterMoney(totalCopperCoins: 1000),
       );
 
@@ -458,7 +458,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Warrior'),
+        info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 3000),
       );
 
@@ -491,7 +491,7 @@ void main() {
         Character? updatedCharacter;
 
         final character = Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
           money: CharacterMoney(totalCopperCoins: 5000),
         );
 
@@ -542,7 +542,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Warrior'),
+        info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 2199),
       );
 
@@ -593,7 +593,7 @@ void main() {
       Character? updatedCharacter;
 
       final character = Character(
-        info: const CharacterInfo(characterClass: 'Warrior'),
+        info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 50000),
       );
 
@@ -627,7 +627,7 @@ void main() {
 
       final character = CharacterEquipmentService.addMandatoryStartingEquipment(
         Character(
-          info: const CharacterInfo(characterClass: 'Warrior'),
+          info: const CharacterInfo(characterClassId: 'warrior'),
           money: CharacterMoney(totalCopperCoins: 900),
         ),
       );
