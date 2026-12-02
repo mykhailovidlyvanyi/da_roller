@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
@@ -64,6 +65,152 @@ void main() {
   }
 
   group('CharacterCreationWizard - Class step', () {
+    testWidgets('updates weapon proficiencies when class changes', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(race: 'human'),
+          onCharacterChanged: (character) {
+            updatedCharacter = character;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('Warrior'));
+      await tester.pump();
+
+      expect(updatedCharacter, isNotNull);
+      expect(
+        updatedCharacter!.weaponProficiencies,
+        equals([WeaponGroup.brawling]),
+      );
+
+      await tester.tap(find.text('Mage'));
+      await tester.pump();
+
+      expect(
+        updatedCharacter!.weaponProficiencies,
+        containsAll([WeaponGroup.brawling, WeaponGroup.staves]),
+      );
+      expect(
+        updatedCharacter!.weaponProficiencies,
+        isNot(contains(WeaponGroup.bows)),
+      );
+    });
+
+    testWidgets('includes additional weapon groups selected for Warrior', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(race: 'human'),
+          onCharacterChanged: (character) {
+            updatedCharacter = character;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('Warrior'));
+      await tester.pump();
+
+      await selectClassOption(tester, 'Archery Style');
+      await selectClassOption(tester, 'Dual Weapon Style');
+      await selectClassOption(tester, 'Bows');
+      await selectClassOption(tester, 'Bludgeoning Weapons');
+      await selectClassOption(tester, 'Polearms');
+
+      expect(updatedCharacter, isNotNull);
+      expect(
+        updatedCharacter!.weaponProficiencies,
+        containsAll([
+          WeaponGroup.brawling,
+          WeaponGroup.bows,
+          WeaponGroup.bludgeoningWeapons,
+          WeaponGroup.polearms,
+        ]),
+      );
+    });
+
+    testWidgets('preserves additional weapon groups after selection updates', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(race: 'human'),
+          onCharacterChanged: (character) {
+            updatedCharacter = character;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('Warrior'));
+      await tester.pump();
+
+      await selectClassOption(tester, 'Archery Style');
+      await selectClassOption(tester, 'Dual Weapon Style');
+      await selectClassOption(tester, 'Bows');
+      await selectClassOption(tester, 'Bludgeoning Weapons');
+      await selectClassOption(tester, 'Polearms');
+
+      final initialProficiencies = updatedCharacter!.weaponProficiencies;
+
+      // Update the class selection without changing the selected groups.
+      await selectClassOption(tester, 'Archery Style');
+
+      expect(
+        updatedCharacter!.weaponProficiencies,
+        containsAll([
+          WeaponGroup.brawling,
+          WeaponGroup.bows,
+          WeaponGroup.bludgeoningWeapons,
+          WeaponGroup.polearms,
+        ]),
+      );
+
+      expect(
+        updatedCharacter!.weaponProficiencies,
+        isNot(contains(WeaponGroup.staves)),
+      );
+
+      expect(
+        updatedCharacter!.weaponProficiencies.toSet(),
+        equals(initialProficiencies.toSet()),
+      );
+    });
+
+    testWidgets('does not duplicate weapon proficiencies', (tester) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(race: 'human'),
+          onCharacterChanged: (character) {
+            updatedCharacter = character;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('Warrior'));
+      await tester.pump();
+
+      await selectClassOption(tester, 'Archery Style');
+      await selectClassOption(tester, 'Dual Weapon Style');
+      await selectClassOption(tester, 'Bows');
+      await selectClassOption(tester, 'Bludgeoning Weapons');
+      await selectClassOption(tester, 'Polearms');
+
+      final proficiencies = updatedCharacter!.weaponProficiencies;
+
+      expect(proficiencies.length, proficiencies.toSet().length);
+    });
+
     testWidgets('displays only classes allowed by selected background', (
       tester,
     ) async {

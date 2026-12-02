@@ -29,10 +29,6 @@ class Character {
   final CharacterEquipment equipment;
   final CharacterMoney money;
   final CharacterClassSelection classSelection;
-
-  // TODO: Track weapon proficiencies by source (e.g. background, class,
-  // talents, abilities) so changing one source does not remove proficiencies
-  // granted by other sources.
   final List<WeaponGroup> weaponProficiencies;
 
   // Each entry represents one acquired talent level.

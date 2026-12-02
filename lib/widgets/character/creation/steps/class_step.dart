@@ -22,7 +22,6 @@ class ClassStep extends StatelessWidget {
   final CharacterClassSelection classSelection;
   final ValueChanged<String> onSelectClass;
   final ValueChanged<CharacterClassSelection> onClassSelectionChanged;
-  final ValueChanged<List<WeaponGroup>> onWeaponProficienciesChanged;
 
   const ClassStep({
     super.key,
@@ -31,7 +30,6 @@ class ClassStep extends StatelessWidget {
     required this.classSelection,
     required this.onSelectClass,
     required this.onClassSelectionChanged,
-    required this.onWeaponProficienciesChanged,
   });
 
   CharacterClass? get _currentClass {
@@ -60,15 +58,6 @@ class ClassStep extends StatelessWidget {
     return '${name[0].toUpperCase()}${name.substring(1)}';
   }
 
-  void _updateWeaponProficiencies(CharacterClass characterClass) {
-    final proficiencies = {
-      ...characterClass.weaponGroups,
-      ...classSelection.additionalWeaponGroups,
-    }.toList();
-
-    onWeaponProficienciesChanged(proficiencies);
-  }
-
   void _toggleWeaponGroup(CharacterClass characterClass, WeaponGroup group) {
     final selection = characterClass.additionalWeaponGroupSelection;
 
@@ -91,13 +80,6 @@ class ClassStep extends StatelessWidget {
     onClassSelectionChanged(
       classSelection.copyWith(additionalWeaponGroups: updatedGroups),
     );
-
-    final proficiencies = {
-      ...characterClass.weaponGroups,
-      ...updatedGroups,
-    }.toList();
-
-    onWeaponProficienciesChanged(proficiencies);
   }
 
   void _togglePowerOption(ClassPower power, String option) {
@@ -191,14 +173,6 @@ class ClassStep extends StatelessWidget {
           trailing: isSelected ? const Icon(Icons.check) : null,
           onTap: () {
             onSelectClass(classId);
-
-            final characterClass = characterClassData.firstWhere(
-              (characterClass) =>
-                  characterClass.id == classId &&
-                  availableClasses.contains(characterClass.id),
-            );
-
-            _updateWeaponProficiencies(characterClass);
           },
         );
       }).toList(),

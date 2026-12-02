@@ -68,6 +68,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   static const String _backgroundBonusKey = 'background';
 
   final Set<String> _completedSteps = {};
+  final Map<String, CharacterClassSelection> _classSelections = {};
 
   final _navigation = const CharacterCreationNavigation();
   final _diceGroupKey = GlobalKey<DiceGroupState>();
@@ -99,7 +100,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   @override
   void initState() {
     super.initState();
+
     _character = widget.character;
+
+    final selectedClassId = _character.info.characterClassId;
+
+    if (selectedClassId.isNotEmpty) {
+      _classSelections[selectedClassId] = _character.classSelection;
+    }
   }
 
   @override
@@ -234,6 +242,53 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     });
 
     widget.onCharacterChanged(character);
+  }
+
+  // Collects weapon proficiencies granted by all character creation sources.
+  List<WeaponGroup> _getWeaponProficiencies(Character character) {
+    final proficiencies = <WeaponGroup>{};
+
+    final selectedClassId = character.info.characterClassId;
+
+    final availableClasses = _getAvailableClasses(
+      race: character.info.race,
+      gender: character.info.gender,
+      backgroundId: character.info.backgroundId,
+    );
+
+    if (availableClasses.contains(selectedClassId)) {
+      for (final characterClass in characterClassData) {
+        if (characterClass.id != selectedClassId) continue;
+
+        // Weapon proficiencies granted automatically by the class.
+        proficiencies.addAll(characterClass.weaponGroups);
+
+        // Additional weapon groups selected for the class.
+        final selection = characterClass.additionalWeaponGroupSelection;
+
+        if (selection != null) {
+          proficiencies.addAll(
+            character.classSelection.additionalWeaponGroups.where(
+              selection.options.contains,
+            ),
+          );
+        }
+
+        break;
+      }
+    }
+
+    // TODO: Add weapon proficiencies granted by other sources:
+    // race, background, talents, abilities, etc.
+
+    return proficiencies.toList();
+  }
+
+  // Recalculates the final weapon proficiency list.
+  Character _withUpdatedWeaponProficiencies(Character character) {
+    return character.copyWith(
+      weaponProficiencies: _getWeaponProficiencies(character),
+    );
   }
 
   // Finds a Background using its stable ID.
@@ -502,7 +557,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }).toList();
   }
 
-  // Updates race or gender and validates the selected background benefits.
+  // Updates race or gender and validates the selected background and class.
   void _updateRaceOrGender({String? race, String? gender}) {
     final updatedRace = race ?? _character.info.race;
     final updatedGender = gender ?? _character.info.gender;
@@ -525,22 +580,26 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             _removeBackgroundAttributeBonus(_character.attributes),
           );
 
-      _updateCharacter(
-        _character.copyWith(
-          attributes: attributesWithoutBackgroundBenefits,
-          info: _character.info.copyWith(
-            race: updatedRace,
-            gender: updatedGender,
-            backgroundId: '',
-            additionalBenefit: '',
-            characterClassId: validClass,
-            backgroundBonusAttribute: '',
-            backgroundBonusFocus: '',
-            backgroundBonusLanguages: [],
-          ),
+      var updatedCharacter = _character.copyWith(
+        attributes: attributesWithoutBackgroundBenefits,
+        info: _character.info.copyWith(
+          race: updatedRace,
+          gender: updatedGender,
+          backgroundId: '',
+          additionalBenefit: '',
+          characterClassId: validClass,
+          backgroundBonusAttribute: '',
+          backgroundBonusFocus: '',
+          backgroundBonusLanguages: [],
         ),
+        classSelection: validClass.isEmpty
+            ? CharacterClassSelection()
+            : _character.classSelection,
       );
 
+      updatedCharacter = _withUpdatedWeaponProficiencies(updatedCharacter);
+
+      _updateCharacter(updatedCharacter);
       return;
     }
 
@@ -601,20 +660,25 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       backgroundId: background.id,
     );
 
-    _updateCharacter(
-      _character.copyWith(
-        attributes: updatedAttributes,
-        info: _character.info.copyWith(
-          race: updatedRace,
-          gender: updatedGender,
-          backgroundId: background.id,
-          backgroundBonusAttribute: backgroundBonusAttribute,
-          backgroundBonusFocus: validFocus,
-          characterClassId: validClass,
-          backgroundBonusLanguages: backgroundBonusLanguages,
-        ),
+    var updatedCharacter = _character.copyWith(
+      attributes: updatedAttributes,
+      info: _character.info.copyWith(
+        race: updatedRace,
+        gender: updatedGender,
+        backgroundId: background.id,
+        backgroundBonusAttribute: backgroundBonusAttribute,
+        backgroundBonusFocus: validFocus,
+        characterClassId: validClass,
+        backgroundBonusLanguages: backgroundBonusLanguages,
       ),
+      classSelection: validClass.isEmpty
+          ? CharacterClassSelection()
+          : _character.classSelection,
     );
+
+    updatedCharacter = _withUpdatedWeaponProficiencies(updatedCharacter);
+
+    _updateCharacter(updatedCharacter);
   }
 
   // Handles race selection and validates the current background.
@@ -654,12 +718,28 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? _character.info.characterClassId
         : '';
 
+    final classSelection = selectedClass == _character.info.characterClassId
+        ? _character.classSelection
+        : CharacterClassSelection();
+
     final availableAttributes = background
         .getBackgroundBonusAttributeChooseOneForRace(_character.info.race);
 
     final backgroundBonusAttribute = availableAttributes.isEmpty
         ? ''
         : availableAttributes.first;
+
+    final availableFocuses = _getAvailableFocusIds(
+      focusIds: background.getBackgroundBonusFocusChooseOneForRace(
+        _character.info.race,
+      ),
+      race: _character.info.race,
+    );
+
+    final backgroundBonusFocus =
+        availableFocuses.contains(_character.info.backgroundBonusFocus)
+        ? _character.info.backgroundBonusFocus
+        : '';
 
     final backgroundBonusLanguages = background
         .getBackgroundBonusLanguageChooseAllForRace(_character.info.race);
@@ -669,26 +749,35 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           _removeBackgroundAttributeBonus(_character.attributes),
         );
 
-    final updatedAttributes = backgroundBonusAttribute.isEmpty
+    final attributesWithBonus = backgroundBonusAttribute.isEmpty
         ? attributesWithoutBackgroundBenefits
         : _applyBackgroundAttributeBonus(
             attributesWithoutBackgroundBenefits,
             backgroundBonusAttribute,
           );
 
-    _updateCharacter(
-      _character.copyWith(
-        attributes: updatedAttributes,
-        info: _character.info.copyWith(
-          backgroundId: background.id,
-          additionalBenefit: '',
-          characterClassId: selectedClass,
-          backgroundBonusAttribute: backgroundBonusAttribute,
-          backgroundBonusFocus: '',
-          backgroundBonusLanguages: backgroundBonusLanguages,
-        ),
-      ),
+    final updatedAttributes = _applyBackgroundFocus(
+      attributesWithBonus,
+      focusId: backgroundBonusFocus,
+      backgroundId: background.id,
     );
+
+    var updatedCharacter = _character.copyWith(
+      attributes: updatedAttributes,
+      info: _character.info.copyWith(
+        backgroundId: background.id,
+        additionalBenefit: '',
+        backgroundBonusAttribute: backgroundBonusAttribute,
+        backgroundBonusFocus: backgroundBonusFocus,
+        characterClassId: selectedClass,
+        backgroundBonusLanguages: backgroundBonusLanguages,
+      ),
+      classSelection: classSelection,
+    );
+
+    updatedCharacter = _withUpdatedWeaponProficiencies(updatedCharacter);
+
+    _updateCharacter(updatedCharacter);
   }
 
   // Keeps the Background Attribute automatically selected.
@@ -751,6 +840,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Handles Class selection.
+  // Handles Class selection.
   void _selectClass(String classId) {
     final availableClasses = _getAvailableClasses(
       race: _character.info.race,
@@ -759,22 +849,40 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
 
     if (!availableClasses.contains(classId)) return;
+    if (classId == _character.info.characterClassId) return;
 
-    _updateCharacter(
-      _character.copyWith(
-        info: _character.info.copyWith(characterClassId: classId),
-      ),
+    // Save the current class selections before switching.
+    final currentClassId = _character.info.characterClassId;
+
+    if (currentClassId.isNotEmpty) {
+      _classSelections[currentClassId] = _character.classSelection;
+    }
+
+    // Restore previously saved selections or create an empty selection.
+    final restoredSelection =
+        _classSelections[classId] ?? CharacterClassSelection();
+
+    _classSelections[classId] = restoredSelection;
+
+    final updatedCharacter = _character.copyWith(
+      info: _character.info.copyWith(characterClassId: classId),
+      classSelection: restoredSelection,
     );
+
+    _updateCharacter(_withUpdatedWeaponProficiencies(updatedCharacter));
   }
 
   // Handles class weapon group and power selections.
   void _updateClassSelection(CharacterClassSelection selection) {
-    _updateCharacter(_character.copyWith(classSelection: selection));
-  }
+    final currentClassId = _character.info.characterClassId;
 
-  // Handles class weapon group proficiencies.
-  void _updateWeaponProficiencies(List<WeaponGroup> proficiencies) {
-    _updateCharacter(_character.copyWith(weaponProficiencies: proficiencies));
+    if (currentClassId.isNotEmpty) {
+      _classSelections[currentClassId] = selection;
+    }
+
+    final updatedCharacter = _character.copyWith(classSelection: selection);
+
+    _updateCharacter(_withUpdatedWeaponProficiencies(updatedCharacter));
   }
 
   // Keeps all Background Languages automatically selected.
@@ -819,9 +927,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         );
 
       case 'class':
-        return character.copyWith(
-          info: character.info.copyWith(characterClassId: ''),
-          classSelection: CharacterClassSelection(),
+        return _withUpdatedWeaponProficiencies(
+          character.copyWith(
+            info: character.info.copyWith(characterClassId: ''),
+            classSelection: CharacterClassSelection(),
+          ),
         );
 
       case 'name-and-appearances':
@@ -916,6 +1026,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final previousStep = _navigation.steps[currentIndex - 1];
 
     _completedSteps.remove(currentStep.id);
+
+    if (currentStep.id == 'class') {
+      _classSelections.clear();
+    }
 
     final updatedCharacter = _resetStepData(
       _character,
@@ -1152,7 +1266,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           classSelection: _character.classSelection,
           onSelectClass: _selectClass,
           onClassSelectionChanged: _updateClassSelection,
-          onWeaponProficienciesChanged: _updateWeaponProficiencies,
         );
 
       case 'name-and-appearances':
