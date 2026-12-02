@@ -9,6 +9,8 @@ import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+
 class MeleeWeaponEditor {
   static Future<MeleeWeapon?> show(
     BuildContext context, {
@@ -293,7 +295,7 @@ class MeleeWeaponEditor {
   }
 
   static String _weaponGroupLabel(WeaponGroup group) {
-    return group.displayName;
+    return weaponGroupNameTranslations['en']![group]!;
   }
 
   static String _weaponAttributeLabel(WeaponAttribute attribute) {

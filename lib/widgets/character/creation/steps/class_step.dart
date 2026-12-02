@@ -11,6 +11,7 @@ import 'package:da_roller/models/character/starting_resource.dart';
 
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
@@ -37,6 +38,11 @@ class ClassStep extends StatelessWidget {
     }
 
     return null;
+  }
+
+  String _getWeaponGroupName(WeaponGroup group, String languageCode) {
+    return weaponGroupNameTranslations[languageCode]?[group] ??
+        weaponGroupNameTranslations['en']![group]!;
   }
 
   void _toggleWeaponGroup(CharacterClass characterClass, WeaponGroup group) {
@@ -225,7 +231,7 @@ class ClassStep extends StatelessWidget {
         const SizedBox(height: 24),
         _buildSectionTitle('Weapon Groups'),
         const SizedBox(height: 8),
-        _buildWeaponGroups(characterClass),
+        _buildWeaponGroups(characterClass, languageCode),
 
         const SizedBox(height: 24),
         _buildSectionTitle('Class Powers - Level 1'),
@@ -300,7 +306,10 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  Widget _buildWeaponGroups(CharacterClass characterClass) {
+  Widget _buildWeaponGroups(
+    CharacterClass characterClass,
+    String languageCode,
+  ) {
     final selection = characterClass.additionalWeaponGroupSelection;
 
     return Column(
@@ -310,7 +319,7 @@ class ClassStep extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: characterClass.weaponGroups.map((group) {
-            return Chip(label: Text(group.displayName));
+            return Chip(label: Text(_getWeaponGroupName(group, languageCode)));
           }).toList(),
         ),
         if (selection != null) ...[
@@ -332,7 +341,7 @@ class ClassStep extends StatelessWidget {
               );
 
               return FilterChip(
-                label: Text(group.displayName),
+                label: Text(_getWeaponGroupName(group, languageCode)),
                 selected: isSelected,
                 onSelected: (_) => _toggleWeaponGroup(characterClass, group),
               );

@@ -9,6 +9,8 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+
 class AmmunitionEditor {
   static Future<AmmunitionStack?> show(
     BuildContext context, {
@@ -142,6 +144,6 @@ class AmmunitionEditor {
   }
 
   static String _weaponGroupLabel(WeaponGroup group) {
-    return group.displayName;
+    return weaponGroupNameTranslations['en']![group]!;
   }
 }

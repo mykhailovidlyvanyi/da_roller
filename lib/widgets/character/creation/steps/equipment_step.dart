@@ -17,6 +17,8 @@ import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/money/money_section.dart';
 
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+
 class EquipmentStep extends StatelessWidget {
   final Character character;
   final ValueChanged<Character> onChanged;
@@ -79,6 +81,10 @@ class EquipmentStep extends StatelessWidget {
     if (copper == 0) return '$silver SC';
 
     return '$silver SC $copper CC';
+  }
+
+  String _getWeaponGroupName(WeaponGroup group) {
+    return weaponGroupNameTranslations['en']![group]!;
   }
 
   void _addWeapon(Weapon weapon) {
@@ -466,7 +472,7 @@ class EquipmentStep extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${weapon.weaponGroup?.displayName ?? 'Unknown group'}'
+                      '${weapon.weaponGroup == null ? 'Unknown group' : _getWeaponGroupName(weapon.weaponGroup!)}'
                       ' • ${weapon.damageDice}d6'
                       '${weapon.damageModifier >= 0 ? '+' : ''}'
                       '${weapon.damageModifier}',

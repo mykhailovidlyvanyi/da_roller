@@ -13,6 +13,8 @@ import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+
 class AmmunitionStorageSection extends StatefulWidget {
   final AmmunitionStorage storage;
   final ValueChanged<AmmunitionStorage> onStorageChanged;
@@ -74,7 +76,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
   }
 
   String _weaponGroupLabel(WeaponGroup group) {
-    return group.displayName;
+    return weaponGroupNameTranslations['en']![group]!;
   }
 
   String _compatibleGroupsLabel(Ammunition ammunition) {
