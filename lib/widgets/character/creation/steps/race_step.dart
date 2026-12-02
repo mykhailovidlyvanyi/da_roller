@@ -2,7 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/races.dart';
-import 'package:da_roller/data/l10n/character_race_translations.dart';
+import 'package:da_roller/data/l10n/character_race/character_race_translations.dart';
 
 class RaceStep extends StatelessWidget {
   final String selectedRace;

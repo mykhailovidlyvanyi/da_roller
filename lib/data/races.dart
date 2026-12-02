@@ -1,4 +1,4 @@
-//lib/data/races.dart
+//lib/data/l10n/character_race/character_race_translations.dart
 
 import 'package:da_roller/models/character/character_race.dart';
 

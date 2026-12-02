@@ -12,6 +12,8 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 
+import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
+
 class AttributeCard extends StatefulWidget {
   final CharacterAttribute attribute;
   final ValueChanged<CharacterAttribute> onChanged;
@@ -395,9 +397,11 @@ class _AttributeCardState extends State<AttributeCard> {
       return assignment.customName!;
     }
 
+    final languageCode = Localizations.localeOf(context).languageCode;
+
     for (final focus in focuses) {
       if (focus.id == assignment.focusId) {
-        return focus.name;
+        return getCharacterFocusName(focus.id, languageCode);
       }
     }
 

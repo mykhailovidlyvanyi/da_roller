@@ -3,13 +3,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/background/background_names.dart';
+import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 import 'package:da_roller/widgets/character/character_info/character_avatar.dart';
 import 'package:da_roller/widgets/character/character_info/character_field.dart';
 import 'package:da_roller/widgets/character/character_info/expandable_character_field.dart';
-
-import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 
 class CharacterInfoSection extends StatefulWidget {
   final CharacterInfo info;
@@ -37,10 +36,18 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
   final _experienceController = TextEditingController();
   final _levelController = TextEditingController();
 
+  String? _languageCode;
+
   @override
-  void initState() {
-    super.initState();
-    _syncControllers(widget.info);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    if (_languageCode != languageCode) {
+      _languageCode = languageCode;
+      _syncControllers(widget.info, languageCode);
+    }
   }
 
   @override
@@ -48,18 +55,16 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.info != widget.info) {
-      _syncControllers(widget.info);
+      _syncControllers(widget.info, _languageCode ?? 'en');
     }
   }
 
-  void _syncControllers(CharacterInfo info) {
+  void _syncControllers(CharacterInfo info, String languageCode) {
     _setControllerText(_nameController, info.name);
 
     final backgroundName = backgroundNames[info.backgroundId] ?? '';
-
     _setControllerText(_backgroundController, backgroundName);
 
-    final languageCode = Localizations.localeOf(context).languageCode;
     final className = info.characterClassId.isEmpty
         ? ''
         : getCharacterClassName(info.characterClassId, languageCode);

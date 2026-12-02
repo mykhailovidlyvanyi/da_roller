@@ -10,6 +10,8 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 
+import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
+
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
   final String selectedGender;
@@ -85,6 +87,7 @@ class BackgroundStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = Localizations.localeOf(context).languageCode;
     final availableBackgrounds = _availableBackgrounds;
     final currentBackground = _currentBackground;
 
@@ -95,7 +98,10 @@ class BackgroundStep extends StatelessWidget {
         final backgroundList = _buildBackgroundList(availableBackgrounds);
         final details = currentBackground == null
             ? _buildPlaceholder()
-            : _buildBackgroundDetails(currentBackground);
+            : _buildBackgroundDetails(
+                currentBackground,
+                languageCode: languageCode,
+              );
 
         if (isNarrow) {
           return SingleChildScrollView(
@@ -169,7 +175,10 @@ class BackgroundStep extends StatelessWidget {
     );
   }
 
-  Widget _buildBackgroundDetails(CharacterBackground background) {
+  Widget _buildBackgroundDetails(
+    CharacterBackground background, {
+    required String languageCode,
+  }) {
     final backgroundName = _getBackgroundName(background.id);
     final backgroundDescription = _getBackgroundDescription(background.id);
 
@@ -228,7 +237,11 @@ class BackgroundStep extends StatelessWidget {
           onSelected: onSelectAttribute,
         ),
 
-        _buildFocusSection(options: focusOptions, selectedValue: selectedFocus),
+        _buildFocusSection(
+          options: focusOptions,
+          selectedValue: selectedFocus,
+          languageCode: languageCode,
+        ),
 
         _buildLanguageSection(
           languages: languageOptions,
@@ -296,6 +309,7 @@ class BackgroundStep extends StatelessWidget {
   Widget _buildFocusSection({
     required List<CharacterFocus> options,
     required String selectedValue,
+    required String languageCode,
   }) {
     if (options.isEmpty) {
       return const SizedBox.shrink();
@@ -326,7 +340,9 @@ class BackgroundStep extends StatelessWidget {
                 final isSelected = selectedValue == focus.id;
 
                 return FilterChip(
-                  label: Text(focus.displayName),
+                  label: Text(
+                    '${focus.attribute} (${getCharacterFocusName(focus.id, languageCode)})',
+                  ),
                   selected: isSelected,
                   onSelected: (_) {
                     onSelectFocus(isSelected ? '' : focus.id);
