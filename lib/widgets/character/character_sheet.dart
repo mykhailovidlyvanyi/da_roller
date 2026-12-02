@@ -23,6 +23,10 @@ import 'package:da_roller/widgets/character/common/section_title.dart';
 import 'package:da_roller/widgets/character/common/placeholder_section.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
+
+import 'package:da_roller/widgets/character/weapon_proficiencies_section/weapon_proficiencies_section.dart';
+
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/widgets/character/money/money_section.dart';
 
@@ -65,6 +69,8 @@ class CharacterSheet extends StatelessWidget {
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
 
+  final List<WeaponGroup> weaponProficiencies;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -92,6 +98,7 @@ class CharacterSheet extends StatelessWidget {
     required this.onAttributesChanged,
     required this.combat,
     required this.onCombatChanged,
+    required this.weaponProficiencies,
   });
 
   @override
@@ -153,6 +160,10 @@ class CharacterSheet extends StatelessWidget {
                   equippedAmmunitionId: equipment.equippedAmmunitionId,
                   onEquipAmmunition: onEquipAmmunition,
                 ),
+                const SizedBox(height: 24),
+                const SectionTitle(title: 'WEAPON PROFICIENCIES'),
+                const SizedBox(height: 12),
+                WeaponProficienciesSection(proficiencies: weaponProficiencies),
                 const SizedBox(height: 32),
                 const SectionTitle(title: 'ABILITIES & TALENTS'),
                 const SizedBox(height: 12),

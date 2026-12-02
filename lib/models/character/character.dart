@@ -2,6 +2,8 @@
 
 import 'package:uuid/uuid.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
+
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -26,6 +28,10 @@ class Character {
   final CharacterEquipment equipment;
   final CharacterMoney money;
   final CharacterClassSelection classSelection;
+  // TODO: Track weapon proficiencies by source (e.g. background, class,
+  // talents, abilities) so changing one source does not remove proficiencies
+  // granted by other sources.
+  final List<WeaponGroup> weaponProficiencies;
 
   Character({
     String? id,
@@ -38,6 +44,7 @@ class Character {
     CharacterEquipment? equipment,
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
+    List<WeaponGroup>? weaponProficiencies,
   }) : id = id ?? _uuid.v4(),
        info = info ?? const CharacterInfo(),
        attributes = attributes ?? _defaultAttributes(),
@@ -45,7 +52,8 @@ class Character {
        inventory = inventory ?? CharacterInventory(),
        equipment = equipment ?? const CharacterEquipment(),
        money = money ?? CharacterMoney(),
-       classSelection = classSelection ?? CharacterClassSelection();
+       classSelection = classSelection ?? CharacterClassSelection(),
+       weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []);
 
   static List<CharacterAttribute> _defaultAttributes() {
     return [
@@ -60,6 +68,26 @@ class Character {
     ].map((name) => CharacterAttribute(name: name)).toList();
   }
 
+  bool isProficientWith(WeaponGroup group) {
+    return weaponProficiencies.contains(group);
+  }
+
+  Character addWeaponProficiency(WeaponGroup group) {
+    if (isProficientWith(group)) return this;
+
+    return copyWith(weaponProficiencies: [...weaponProficiencies, group]);
+  }
+
+  Character removeWeaponProficiency(WeaponGroup group) {
+    if (!isProficientWith(group)) return this;
+
+    return copyWith(
+      weaponProficiencies: weaponProficiencies
+          .where((proficiency) => proficiency != group)
+          .toList(),
+    );
+  }
+
   Character copyWith({
     String? id,
     CharacterStatus? status,
@@ -72,6 +100,7 @@ class Character {
     CharacterEquipment? equipment,
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
+    List<WeaponGroup>? weaponProficiencies,
   }) {
     return Character(
       id: id ?? this.id,
@@ -86,6 +115,7 @@ class Character {
       equipment: equipment ?? this.equipment,
       money: money ?? this.money,
       classSelection: classSelection ?? this.classSelection,
+      weaponProficiencies: weaponProficiencies ?? this.weaponProficiencies,
     );
   }
 }

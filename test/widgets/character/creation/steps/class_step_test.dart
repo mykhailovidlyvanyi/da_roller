@@ -14,6 +14,7 @@ void main() {
     CharacterClassSelection? classSelection,
     ValueChanged<String>? onSelectClass,
     ValueChanged<CharacterClassSelection>? onClassSelectionChanged,
+    ValueChanged<List<WeaponGroup>>? onWeaponProficienciesChanged,
   }) {
     var currentSelection = classSelection ?? CharacterClassSelection();
 
@@ -24,6 +25,8 @@ void main() {
             return ClassStep(
               availableClasses: availableClasses,
               selectedClass: selectedClass,
+              onWeaponProficienciesChanged:
+                  onWeaponProficienciesChanged ?? (_) {},
               classSelection: currentSelection,
               onSelectClass: onSelectClass ?? (_) {},
               onClassSelectionChanged: (selection) {

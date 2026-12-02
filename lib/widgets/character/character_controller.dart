@@ -329,6 +329,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onAttributesChanged: _updateAttributes,
       combat: _character.combat,
       onCombatChanged: _updateCombat,
+      weaponProficiencies: _character.weaponProficiencies,
     );
   }
 }

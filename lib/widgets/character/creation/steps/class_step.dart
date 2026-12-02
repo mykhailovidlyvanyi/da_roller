@@ -19,6 +19,7 @@ class ClassStep extends StatelessWidget {
   final CharacterClassSelection classSelection;
   final ValueChanged<String> onSelectClass;
   final ValueChanged<CharacterClassSelection> onClassSelectionChanged;
+  final ValueChanged<List<WeaponGroup>> onWeaponProficienciesChanged;
 
   const ClassStep({
     super.key,
@@ -27,6 +28,7 @@ class ClassStep extends StatelessWidget {
     required this.classSelection,
     required this.onSelectClass,
     required this.onClassSelectionChanged,
+    required this.onWeaponProficienciesChanged,
   });
 
   CharacterClass? get _currentClass {
@@ -43,6 +45,15 @@ class ClassStep extends StatelessWidget {
   String _getWeaponGroupName(WeaponGroup group, String languageCode) {
     return weaponGroupNameTranslations[languageCode]?[group] ??
         weaponGroupNameTranslations['en']![group]!;
+  }
+
+  void _updateWeaponProficiencies(CharacterClass characterClass) {
+    final proficiencies = {
+      ...characterClass.weaponGroups,
+      ...classSelection.additionalWeaponGroups,
+    }.toList();
+
+    onWeaponProficienciesChanged(proficiencies);
   }
 
   void _toggleWeaponGroup(CharacterClass characterClass, WeaponGroup group) {
@@ -67,6 +78,13 @@ class ClassStep extends StatelessWidget {
     onClassSelectionChanged(
       classSelection.copyWith(additionalWeaponGroups: updatedGroups),
     );
+
+    final proficiencies = {
+      ...characterClass.weaponGroups,
+      ...updatedGroups,
+    }.toList();
+
+    onWeaponProficienciesChanged(proficiencies);
   }
 
   void _togglePowerOption(ClassPower power, String option) {
@@ -158,7 +176,17 @@ class ClassStep extends StatelessWidget {
           title: Text(getCharacterClassName(classId, languageCode)),
           selected: isSelected,
           trailing: isSelected ? const Icon(Icons.check) : null,
-          onTap: () => onSelectClass(classId),
+          onTap: () {
+            onSelectClass(classId);
+
+            final characterClass = characterClassData.firstWhere(
+              (characterClass) =>
+                  characterClass.id == classId &&
+                  availableClasses.contains(characterClass.id),
+            );
+
+            _updateWeaponProficiencies(characterClass);
+          },
         );
       }).toList(),
     );

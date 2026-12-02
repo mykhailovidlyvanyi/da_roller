@@ -28,6 +28,8 @@ import 'package:da_roller/services/character_creation_navigation.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
+
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_stepper.dart';
@@ -768,6 +770,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     _updateCharacter(_character.copyWith(classSelection: selection));
   }
 
+  // Handles class weapon group proficiencies.
+  void _updateWeaponProficiencies(List<WeaponGroup> proficiencies) {
+    _updateCharacter(_character.copyWith(weaponProficiencies: proficiencies));
+  }
+
   // Keeps all Background Languages automatically selected.
   void _selectLanguages(List<String> languages) {
     final background = _getSelectedBackground();
@@ -1136,6 +1143,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           classSelection: _character.classSelection,
           onSelectClass: _selectClass,
           onClassSelectionChanged: _updateClassSelection,
+          onWeaponProficienciesChanged: _updateWeaponProficiencies,
         );
 
       case 'name-and-appearances':
