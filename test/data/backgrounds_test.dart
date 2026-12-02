@@ -78,27 +78,27 @@ void main() {
     test('all backgrounds are available only for their assigned races', () {
       for (final background in backgrounds) {
         expect(
-          background.isAvailableForRace('Dwarf'),
-          background.availableRaces.contains('Dwarf'),
-          reason: '${background.id}: incorrect Dwarf availability',
+          background.isAvailableForRace('dwarf'),
+          background.availableRaces.contains('dwarf'),
+          reason: '${background.id}: incorrect dwarf availability',
         );
 
         expect(
-          background.isAvailableForRace('Human'),
-          background.availableRaces.contains('Human'),
-          reason: '${background.id}: incorrect Human availability',
+          background.isAvailableForRace('human'),
+          background.availableRaces.contains('human'),
+          reason: '${background.id}: incorrect human availability',
         );
 
         expect(
-          background.isAvailableForRace('Elf'),
-          background.availableRaces.contains('Elf'),
-          reason: '${background.id}: incorrect Elf availability',
+          background.isAvailableForRace('elf'),
+          background.availableRaces.contains('elf'),
+          reason: '${background.id}: incorrect elf availability',
         );
 
         expect(
-          background.isAvailableForRace('Qunari'),
-          background.availableRaces.contains('Qunari'),
-          reason: '${background.id}: incorrect Qunari availability',
+          background.isAvailableForRace('qunari'),
+          background.availableRaces.contains('qunari'),
+          reason: '${background.id}: incorrect qunari availability',
         );
       }
     });
@@ -152,7 +152,7 @@ void main() {
         (background) => background.id == 'beresaad_qunari',
       );
 
-      expect(background.availableRaces, ['Qunari']);
+      expect(background.availableRaces, ['qunari']);
       expect(background.availableGenders, ['Male']);
       expect(background.backgroundBonusResistance, hasLength(1));
     });
@@ -162,7 +162,7 @@ void main() {
         (background) => background.id == 'tal_vashoth',
       );
 
-      expect(background.availableRaces, ['Qunari']);
+      expect(background.availableRaces, ['qunari']);
       expect(background.backgroundBonusResistance, hasLength(1));
     });
 

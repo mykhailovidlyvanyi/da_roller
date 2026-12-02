@@ -113,7 +113,7 @@ const List<CharacterFocus> focuses = [
     id: 'cunning_enchantment',
     name: 'Enchantment',
     attribute: 'Cunning',
-    requiredRaces: ['Dwarf'],
+    requiredRaces: ['dwarf'],
     requiresTranquil: true,
   ),
   CharacterFocus(

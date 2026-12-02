@@ -138,7 +138,7 @@ void main() {
         await tester.pump();
 
         expect(updatedCharacter, isNotNull);
-        expect(updatedCharacter!.info.race, 'Dwarf');
+        expect(updatedCharacter!.info.race, 'dwarf');
 
         await tester.tap(find.text('NEXT'));
         await tester.pump();
@@ -157,7 +157,7 @@ void main() {
 
         // Background: verify that Surface Dwarf is available.
         expect(find.text('Background'), findsOneWidget);
-        expect(updatedCharacter!.info.race, 'Dwarf');
+        expect(updatedCharacter!.info.race, 'dwarf');
         expect(updatedCharacter!.info.gender, 'Male');
         expect(find.text('Surface Dwarf'), findsOneWidget);
 
@@ -200,14 +200,11 @@ void main() {
         );
 
         // Find the Constitution card in the Attributes preview.
-        // Find the Constitution card in the Attributes preview.
         final constitutionCard = find.byWidgetPredicate(
           (widget) =>
               widget is AttributeCard &&
               widget.attribute.name == 'CONSTITUTION',
         );
-
-        expect(constitutionCard, findsOneWidget);
 
         expect(constitutionCard, findsOneWidget);
 

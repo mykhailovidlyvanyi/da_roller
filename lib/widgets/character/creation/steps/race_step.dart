@@ -1,6 +1,8 @@
 //lib/widgets/character/creation/steps/race_step.dart
-
 import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/data/races.dart';
+import 'package:da_roller/data/l10n/character_race_translations.dart';
 
 class RaceStep extends StatelessWidget {
   final String selectedRace;
@@ -12,19 +14,21 @@ class RaceStep extends StatelessWidget {
     required this.onSelectRace,
   });
 
-  static const List<String> races = ['Dwarf', 'Human', 'Qunari', 'Elf'];
+  String _getDisplayName(String nameId) {
+    return characterRaceTranslations['en']?[nameId] ?? nameId;
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       children: races.map((race) {
-        final isSelected = selectedRace == race;
+        final isSelected = selectedRace == race.id;
 
         return ListTile(
-          title: Text(race),
+          title: Text(_getDisplayName(race.nameId)),
           selected: isSelected,
           trailing: isSelected ? const Icon(Icons.check) : null,
-          onTap: () => onSelectRace(race),
+          onTap: () => onSelectRace(race.id),
         );
       }).toList(),
     );

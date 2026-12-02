@@ -7,7 +7,7 @@ void main() {
   group('getCharacterNameSuggestions', () {
     test('returns dwarf suggestions for any dwarf background', () {
       final result = getCharacterNameSuggestions(
-        race: 'Dwarf',
+        race: 'dwarf',
         backgroundId: 'low_born_dwarf',
       );
 
@@ -23,7 +23,7 @@ void main() {
 
     test('returns Fereldenian suggestions for City Elf', () {
       final result = getCharacterNameSuggestions(
-        race: 'Elf',
+        race: 'elf',
         backgroundId: 'city_elf',
       );
 
@@ -35,7 +35,7 @@ void main() {
 
     test('returns elven suggestions with clan names for Dalish Elf', () {
       final result = getCharacterNameSuggestions(
-        race: 'Elf',
+        race: 'elf',
         backgroundId: 'dalish_elf',
       );
 
@@ -51,7 +51,7 @@ void main() {
 
     test('returns elven suggestions for other elf backgrounds', () {
       final result = getCharacterNameSuggestions(
-        race: 'Elf',
+        race: 'elf',
         backgroundId: 'apostate',
       );
 
@@ -61,7 +61,7 @@ void main() {
 
     test('returns Avvar suggestions for Avvar background', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'avvar',
       );
 
@@ -77,7 +77,7 @@ void main() {
 
     test('returns Antivan suggestions for Antivan Wanderer', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'antivan_wanderer',
       );
 
@@ -89,7 +89,7 @@ void main() {
 
     test('returns Nevarran suggestions for Nevarran Adventurer', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'nevarran_adventurer',
       );
 
@@ -101,7 +101,7 @@ void main() {
 
     test('returns Orlesian suggestions for Orlesian backgrounds', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'orlesian_noble',
       );
 
@@ -114,7 +114,7 @@ void main() {
 
     test('returns Tevinter suggestions for Tevinter backgrounds', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'tevinter_altus',
       );
 
@@ -126,7 +126,7 @@ void main() {
 
     test('returns Free Marches suggestions for Free Marcher Burgher', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'free_marcher_burgher',
       );
 
@@ -136,7 +136,7 @@ void main() {
 
     test('returns Rivaini suggestions for Rivaini Merchant', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'rivaini_merchant',
       );
 
@@ -147,7 +147,7 @@ void main() {
 
     test('returns Chasind suggestions for Chasind Wildling', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'chasind_wildling',
       );
 
@@ -159,7 +159,7 @@ void main() {
 
     test('returns Ander suggestions for Ander Survivor', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'ander_survivor',
       );
 
@@ -171,7 +171,7 @@ void main() {
 
     test('returns Beresaad ranks for Beresaad Qunari', () {
       final result = getCharacterNameSuggestions(
-        race: 'Qunari',
+        race: 'qunari',
         backgroundId: 'beresaad_qunari',
       );
 
@@ -182,7 +182,7 @@ void main() {
 
     test('returns Tal-Vashoth names for Tal-Vashoth', () {
       final result = getCharacterNameSuggestions(
-        race: 'Qunari',
+        race: 'qunari',
         backgroundId: 'tal_vashoth',
       );
 
@@ -193,7 +193,7 @@ void main() {
 
     test('returns mixed suggestions for Seheron Convert', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'seheron_convert',
       );
 
@@ -205,7 +205,7 @@ void main() {
 
     test('returns fallback suggestions for an unknown human background', () {
       final result = getCharacterNameSuggestions(
-        race: 'Human',
+        race: 'human',
         backgroundId: 'unknown_background',
       );
 
@@ -217,7 +217,7 @@ void main() {
 
     test('returns no suggestions for an unknown race', () {
       final result = getCharacterNameSuggestions(
-        race: 'Unknown',
+        race: 'unknown',
         backgroundId: 'unknown_background',
       );
 
@@ -226,12 +226,12 @@ void main() {
 
     test('returns the same dwarf suggestions regardless of background', () {
       final first = getCharacterNameSuggestions(
-        race: 'Dwarf',
+        race: 'dwarf',
         backgroundId: 'surface_dwarf',
       );
 
       final second = getCharacterNameSuggestions(
-        race: 'Dwarf',
+        race: 'dwarf',
         backgroundId: 'high_born_dwarf',
       );
 

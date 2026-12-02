@@ -346,10 +346,10 @@ List<CharacterNameSuggestionGroup> getCharacterNameSuggestions({
   required String backgroundId,
 }) {
   switch (race) {
-    case 'Dwarf':
+    case 'dwarf':
       return [_dwarf];
 
-    case 'Elf':
+    case 'elf':
       switch (backgroundId) {
         case 'city_elf':
           return [_ferelden];
@@ -361,7 +361,7 @@ List<CharacterNameSuggestionGroup> getCharacterNameSuggestions({
           return [_elf];
       }
 
-    case 'Qunari':
+    case 'qunari':
       switch (backgroundId) {
         case 'beresaad_qunari':
           return [_beresaad];
@@ -371,7 +371,7 @@ List<CharacterNameSuggestionGroup> getCharacterNameSuggestions({
           return [_beresaad, _talVashoth];
       }
 
-    case 'Human':
+    case 'human':
       switch (backgroundId) {
         case 'antivan_wanderer':
           return [_antivan];

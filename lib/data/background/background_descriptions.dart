@@ -1,4 +1,4 @@
-// lib/data/background_descriptions.dart
+// lib/data/background/background_descriptions.dart
 
 const Map<String, String> backgroundDescriptions = {
   'surface_dwarf': '''

@@ -14,7 +14,7 @@ import 'package:da_roller/widgets/character/creation/steps/background_step.dart'
 
 void main() {
   Widget createTestWidget({
-    String race = 'Dwarf',
+    String race = 'dwarf',
     String gender = 'Male',
     String backgroundId = '',
     String attribute = '',
@@ -67,7 +67,7 @@ void main() {
     testWidgets('displays backgrounds available for selected race', (
       tester,
     ) async {
-      await tester.pumpWidget(createTestWidget(race: 'Dwarf'));
+      await tester.pumpWidget(createTestWidget(race: 'dwarf'));
 
       expect(find.text(backgroundNames['surface_dwarf']!), findsOneWidget);
       expect(find.text(backgroundNames['high_born_dwarf']!), findsOneWidget);
@@ -77,13 +77,13 @@ void main() {
     });
 
     testWidgets('filters backgrounds by selected gender', (tester) async {
-      await tester.pumpWidget(createTestWidget(race: 'Qunari', gender: 'Male'));
+      await tester.pumpWidget(createTestWidget(race: 'qunari', gender: 'Male'));
 
       expect(find.text(backgroundNames['beresaad_qunari']!), findsOneWidget);
       expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
 
       await tester.pumpWidget(
-        createTestWidget(race: 'Qunari', gender: 'Female'),
+        createTestWidget(race: 'qunari', gender: 'Female'),
       );
 
       expect(find.text(backgroundNames['beresaad_qunari']!), findsNothing);
@@ -123,7 +123,7 @@ void main() {
     testWidgets('displays empty state when no backgrounds are available', (
       tester,
     ) async {
-      await tester.pumpWidget(createTestWidget(race: 'Unknown Race'));
+      await tester.pumpWidget(createTestWidget(race: 'unknown'));
 
       expect(
         find.text('No backgrounds available for this race and gender.'),
@@ -183,7 +183,7 @@ void main() {
       );
 
       final attributes = background.getBackgroundBonusAttributeChooseOneForRace(
-        'Dwarf',
+        'dwarf',
       );
 
       for (final attribute in attributes) {
@@ -235,10 +235,10 @@ void main() {
       );
 
       final focusIds = background.getBackgroundBonusFocusChooseOneForRace(
-        'Dwarf',
+        'dwarf',
       );
 
-      final availableFocuses = getAvailableFocuses(focusIds, 'Dwarf');
+      final availableFocuses = getAvailableFocuses(focusIds, 'dwarf');
 
       for (final focus in availableFocuses) {
         expect(find.text(focus.displayName), findsOneWidget);
@@ -267,8 +267,8 @@ void main() {
       );
 
       final availableFocuses = getAvailableFocuses(
-        background.getBackgroundBonusFocusChooseOneForRace('Dwarf'),
-        'Dwarf',
+        background.getBackgroundBonusFocusChooseOneForRace('dwarf'),
+        'dwarf',
       );
 
       final firstFocus = availableFocuses.first;
@@ -303,8 +303,8 @@ void main() {
         );
 
         final firstFocus = getAvailableFocuses(
-          background.getBackgroundBonusFocusChooseOneForRace('Dwarf'),
-          'Dwarf',
+          background.getBackgroundBonusFocusChooseOneForRace('dwarf'),
+          'dwarf',
         ).first;
 
         await tester.pumpWidget(
@@ -339,8 +339,8 @@ void main() {
         );
 
         final availableFocuses = getAvailableFocuses(
-          background.getBackgroundBonusFocusChooseOneForRace('Dwarf'),
-          'Dwarf',
+          background.getBackgroundBonusFocusChooseOneForRace('dwarf'),
+          'dwarf',
         );
 
         expect(availableFocuses.length, greaterThan(1));
@@ -381,7 +381,7 @@ void main() {
       );
 
       final languages = background.getBackgroundBonusLanguageChooseAllForRace(
-        'Dwarf',
+        'dwarf',
       );
 
       expect(find.text(languages.join(', ')), findsOneWidget);

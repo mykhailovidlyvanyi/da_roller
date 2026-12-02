@@ -1,5 +1,4 @@
 //test/widgets/character/creation/steps/name_and_appearance_step_test.dart
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,7 +28,7 @@ void main() {
             height: '175 cm',
             weight: '65 kg',
             appearance: 'Tall with dark hair',
-            race: 'Human',
+            race: 'human',
             backgroundId: 'fereldan_artisan',
           ),
           onChanged: (_) {},
@@ -53,7 +52,7 @@ void main() {
       await tester.pumpWidget(
         buildSubject(
           info: const CharacterInfo(
-            race: 'Dwarf',
+            race: 'dwarf',
             backgroundId: 'low_born_dwarf',
             gender: 'Male',
           ),
@@ -73,7 +72,7 @@ void main() {
       await tester.pumpWidget(
         buildSubject(
           info: const CharacterInfo(
-            race: 'Dwarf',
+            race: 'dwarf',
             backgroundId: 'low_born_dwarf',
             gender: 'Female',
           ),
@@ -93,7 +92,7 @@ void main() {
       await tester.pumpWidget(
         buildSubject(
           info: const CharacterInfo(
-            race: 'Dwarf',
+            race: 'dwarf',
             backgroundId: 'low_born_dwarf',
           ),
           onChanged: (_) {},
@@ -111,7 +110,7 @@ void main() {
         buildSubject(
           info: const CharacterInfo(
             gender: 'Male',
-            race: 'Human',
+            race: 'human',
             backgroundId: 'fereldan_artisan',
           ),
           onChanged: (_) {},
@@ -135,7 +134,7 @@ void main() {
             name: 'Old name',
             age: '30',
             gender: 'Female',
-            race: 'Human',
+            race: 'human',
             backgroundId: 'fereldan_artisan',
             goals: 'Become a Grey Warden',
           ),
@@ -154,7 +153,7 @@ void main() {
       expect(updatedInfo!.name, 'New name');
       expect(updatedInfo!.age, '30');
       expect(updatedInfo!.gender, 'Female');
-      expect(updatedInfo!.race, 'Human');
+      expect(updatedInfo!.race, 'human');
       expect(updatedInfo!.backgroundId, 'fereldan_artisan');
       expect(updatedInfo!.goals, 'Become a Grey Warden');
     });
@@ -167,7 +166,7 @@ void main() {
           info: const CharacterInfo(
             name: 'Aveline',
             gender: 'Female',
-            race: 'Human',
+            race: 'human',
             backgroundId: 'fereldan_artisan',
           ),
           onChanged: (info) {
@@ -193,7 +192,7 @@ void main() {
       await tester.pumpWidget(
         buildSubject(
           info: const CharacterInfo(
-            race: 'Unknown',
+            race: 'unknown',
             backgroundId: 'unknown_background',
           ),
           onChanged: (_) {},

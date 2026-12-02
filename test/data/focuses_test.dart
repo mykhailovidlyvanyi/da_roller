@@ -81,7 +81,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Human',
+          race: 'human',
           isGreyWarden: true,
           isTranquil: false,
         ),
@@ -90,7 +90,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Human',
+          race: 'human',
           isGreyWarden: false,
           isTranquil: false,
         ),
@@ -99,7 +99,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Dwarf',
+          race: 'dwarf',
           isGreyWarden: false,
           isTranquil: true,
         ),
@@ -112,7 +112,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Dwarf',
+          race: 'dwarf',
           isGreyWarden: false,
           isTranquil: false,
         ),
@@ -125,7 +125,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Human',
+          race: 'human',
           isGreyWarden: false,
           isTranquil: true,
         ),
@@ -134,7 +134,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Elf',
+          race: 'elf',
           isGreyWarden: false,
           isTranquil: true,
         ),
@@ -147,7 +147,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Human',
+          race: 'human',
           isGreyWarden: false,
           isTranquil: false,
         ),
@@ -160,7 +160,7 @@ void main() {
 
       expect(
         focus.isAvailableFor(
-          race: 'Human',
+          race: 'human',
           isGreyWarden: false,
           isTranquil: false,
         ),
@@ -168,7 +168,7 @@ void main() {
       );
 
       expect(
-        focus.isAvailableFor(race: 'Elf', isGreyWarden: true, isTranquil: true),
+        focus.isAvailableFor(race: 'elf', isGreyWarden: true, isTranquil: true),
         isTrue,
       );
     });

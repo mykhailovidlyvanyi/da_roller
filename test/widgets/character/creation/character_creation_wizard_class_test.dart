@@ -69,7 +69,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
+          character: createCharacter(race: 'dwarf', backgroundId: 'duster'),
         ),
       );
 
@@ -84,7 +84,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Human', backgroundId: 'apostate'),
+          character: createCharacter(race: 'human', backgroundId: 'apostate'),
         ),
       );
 
@@ -97,7 +97,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        createTestWidget(character: createCharacter(race: 'Human')),
+        createTestWidget(character: createCharacter(race: 'human')),
       );
 
       expect(find.text('Warrior'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
       await tester.pumpWidget(
         createTestWidget(
           character: createCharacter(
-            race: 'Dwarf',
+            race: 'dwarf',
             backgroundId: 'duster',
             characterClass: 'Warrior',
           ),
@@ -125,7 +125,7 @@ void main() {
     testWidgets('disables NEXT when no class is selected', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
+          character: createCharacter(race: 'dwarf', backgroundId: 'duster'),
         ),
       );
 
@@ -141,7 +141,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
+          character: createCharacter(race: 'dwarf', backgroundId: 'duster'),
         ),
       );
 
@@ -168,7 +168,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            character: createCharacter(race: 'Dwarf', backgroundId: 'duster'),
+            character: createCharacter(race: 'dwarf', backgroundId: 'duster'),
           ),
         );
 
@@ -213,7 +213,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        createTestWidget(character: createCharacter(race: 'Human')),
+        createTestWidget(character: createCharacter(race: 'human')),
       );
 
       await tester.tap(find.text('Warrior'));
@@ -254,7 +254,7 @@ void main() {
       'preserves separate talent selections when switching between classes',
       (tester) async {
         await tester.pumpWidget(
-          createTestWidget(character: createCharacter(race: 'Human')),
+          createTestWidget(character: createCharacter(race: 'human')),
         );
 
         await tester.tap(find.text('Rogue'));

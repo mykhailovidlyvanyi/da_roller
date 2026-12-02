@@ -1,4 +1,4 @@
-//lib/data/background_names.dart
+//lib/data/background/background_names.dart
 
 const Map<String, String> backgroundNames = {
   'surface_dwarf': 'Surface Dwarf',

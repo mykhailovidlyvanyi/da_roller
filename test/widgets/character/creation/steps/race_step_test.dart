@@ -38,7 +38,7 @@ void main() {
     });
 
     testWidgets('displays selected race', (tester) async {
-      await tester.pumpWidget(createTestWidget(selectedRace: 'Human'));
+      await tester.pumpWidget(createTestWidget(selectedRace: 'human'));
 
       expect(find.byIcon(Icons.check), findsOneWidget);
     });
@@ -52,13 +52,13 @@ void main() {
 
       await tester.tap(find.text('Qunari'));
 
-      expect(selectedRace, 'Qunari');
+      expect(selectedRace, 'qunari');
     });
 
     testWidgets('updates selected race after tapping another race', (
       tester,
     ) async {
-      String selectedRace = 'Human';
+      String selectedRace = 'human';
 
       await tester.pumpWidget(
         MaterialApp(
@@ -82,7 +82,7 @@ void main() {
       await tester.tap(find.text('Elf'));
       await tester.pump();
 
-      expect(selectedRace, 'Elf');
+      expect(selectedRace, 'elf');
       expect(find.byIcon(Icons.check), findsOneWidget);
     });
   });
