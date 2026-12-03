@@ -11,6 +11,8 @@ import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/models/character/background_language_benefit.dart';
+import 'package:da_roller/models/character/home_county.dart';
+import 'package:da_roller/data/l10n/home_county_translations/home_county_translations.dart';
 
 import 'package:da_roller/data/l10n/language/language_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
@@ -19,7 +21,7 @@ class BackgroundStep extends StatelessWidget {
   final String selectedRace;
   final String selectedGender;
   final String selectedBackgroundId;
-
+  final HomeCounty? selectedHomeCounty;
   final String selectedAttribute;
   final String selectedFocus;
   final List<String> selectedLanguages;
@@ -31,6 +33,7 @@ class BackgroundStep extends StatelessWidget {
   final VoidCallback onRollBackgroundBonus;
 
   final ValueChanged<String> onSelectBackground;
+  final ValueChanged<HomeCounty?> onSelectHomeCounty;
   final ValueChanged<String> onSelectAttribute;
   final ValueChanged<String> onSelectFocus;
   final ValueChanged<List<String>> onSelectLanguages;
@@ -51,6 +54,8 @@ class BackgroundStep extends StatelessWidget {
     required this.onSelectAttribute,
     required this.onSelectFocus,
     required this.onSelectLanguages,
+    required this.selectedHomeCounty,
+    required this.onSelectHomeCounty,
   });
 
   List<CharacterBackground> get _availableBackgrounds {
@@ -76,6 +81,12 @@ class BackgroundStep extends StatelessWidget {
 
   String _getBackgroundDescription(String id) {
     return backgroundDescriptions[id] ?? '';
+  }
+
+  String _getHomeCountyName(HomeCounty homeCounty, String languageCode) {
+    return homeCountyTranslations[languageCode]?[homeCounty.translationKey] ??
+        homeCountyTranslations['en']?[homeCounty.translationKey] ??
+        homeCounty.id;
   }
 
   CharacterFocus _getFocusById(String id) {
@@ -216,7 +227,9 @@ class BackgroundStep extends StatelessWidget {
   }) {
     final backgroundName = _getBackgroundName(background.id);
     final backgroundDescription = _getBackgroundDescription(background.id);
-
+    final homeCountyOptions = background.getAvailableHomeCountiesForRace(
+      selectedRace,
+    );
     final attributeOptions = background
         .getBackgroundBonusAttributeChooseOneForRace(selectedRace);
 
@@ -244,6 +257,14 @@ class BackgroundStep extends StatelessWidget {
         _buildSectionTitle('Description'),
         const SizedBox(height: 8),
         Text(backgroundDescription),
+
+        if (homeCountyOptions.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          _buildHomeCountySection(
+            options: homeCountyOptions,
+            languageCode: languageCode,
+          ),
+        ],
 
         if (hasBenefits) ...[
           const SizedBox(height: 24),
@@ -558,6 +579,47 @@ class BackgroundStep extends StatelessWidget {
                   },
                 );
               }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeCountySection({
+    required List<HomeCounty> options,
+    required String languageCode,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Home County',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<HomeCounty>(
+              initialValue: selectedHomeCounty,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              hint: const Text('Select Home County'),
+              items: options.map((homeCounty) {
+                return DropdownMenuItem<HomeCounty>(
+                  value: homeCounty,
+                  child: Text(_getHomeCountyName(homeCounty, languageCode)),
+                );
+              }).toList(),
+              onChanged: onSelectHomeCounty,
             ),
           ],
         ),

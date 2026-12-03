@@ -3,6 +3,7 @@
 enum CharacterLanguageSourceType {
   background,
   randomBackgroundBonus,
+  homeCounty,
   talent,
   race,
   other,

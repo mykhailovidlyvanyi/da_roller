@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/data/background/background_descriptions.dart';
 import 'package:da_roller/data/background/background_names.dart';
 import 'package:da_roller/data/background/backgrounds.dart';
+import 'package:da_roller/models/character/home_county.dart';
 
 void main() {
   group('Backgrounds', () {
@@ -181,5 +182,212 @@ void main() {
         }
       }
     });
+  });
+  group('Home County availability', () {
+    test('all backgrounds have the expected Home Counties', () {
+      const expectedHomeCounties = <String, List<HomeCounty>>{
+        'surface_dwarf': [
+          HomeCounty.orzammar,
+          HomeCounty.antiva,
+          HomeCounty.tevinterImperium,
+          HomeCounty.anderfels,
+          HomeCounty.rivain,
+          HomeCounty.orlesianEmpire,
+          HomeCounty.parVollen,
+          HomeCounty.seheron,
+          HomeCounty.ferelden,
+          HomeCounty.nevarra,
+          HomeCounty.freeMarchesKirkwall,
+          HomeCounty.freeMarchesStarkhaven,
+          HomeCounty.freeMarchesTantervale,
+          HomeCounty.freeMarchesWycome,
+          HomeCounty.freeMarchesOstwick,
+          HomeCounty.freeMarchesAnsburg,
+          HomeCounty.freeMarchesMarkham,
+          HomeCounty.freeMarchesHasmal,
+          HomeCounty.freeMarchesHercinia,
+          HomeCounty.freeMarchesKaiten,
+        ],
+        'high_born_dwarf': [HomeCounty.orzammar],
+        'low_born_dwarf': [HomeCounty.orzammar],
+        'duster': [HomeCounty.orzammar],
+        'antivan_wanderer': [HomeCounty.antiva],
+        'fereldan_artisan': [HomeCounty.ferelden],
+        'avvar': [HomeCounty.ferelden],
+        'nevarran_adventurer': [HomeCounty.nevarra],
+        'beresaad_qunari': [HomeCounty.parVollen, HomeCounty.seheron],
+        'free_marcher_burgher': [
+          HomeCounty.freeMarchesKirkwall,
+          HomeCounty.freeMarchesStarkhaven,
+          HomeCounty.freeMarchesTantervale,
+          HomeCounty.freeMarchesWycome,
+          HomeCounty.freeMarchesOstwick,
+          HomeCounty.freeMarchesAnsburg,
+          HomeCounty.freeMarchesMarkham,
+          HomeCounty.freeMarchesHasmal,
+          HomeCounty.freeMarchesHercinia,
+          HomeCounty.freeMarchesKaiten,
+        ],
+        'seheron_convert': [HomeCounty.seheron],
+        'escaped_tevinter_slave': [HomeCounty.tevinterImperium],
+        'city_elf': [
+          HomeCounty.antiva,
+          HomeCounty.tevinterImperium,
+          HomeCounty.anderfels,
+          HomeCounty.rivain,
+          HomeCounty.dales,
+          HomeCounty.orlesianEmpire,
+          HomeCounty.ferelden,
+          HomeCounty.nevarra,
+          HomeCounty.freeMarchesKirkwall,
+          HomeCounty.freeMarchesStarkhaven,
+          HomeCounty.freeMarchesTantervale,
+          HomeCounty.freeMarchesWycome,
+          HomeCounty.freeMarchesOstwick,
+          HomeCounty.freeMarchesAnsburg,
+          HomeCounty.freeMarchesMarkham,
+          HomeCounty.freeMarchesHasmal,
+          HomeCounty.freeMarchesHercinia,
+          HomeCounty.freeMarchesKaiten,
+        ],
+        'dalish_elf': [HomeCounty.dales],
+        'orlesian_scholar': [
+          HomeCounty.ferelden,
+          HomeCounty.orlesianEmpire,
+          HomeCounty.nevarra,
+          HomeCounty.antiva,
+          HomeCounty.rivain,
+          HomeCounty.tevinterImperium,
+          HomeCounty.anderfels,
+          HomeCounty.freeMarchesTantervale,
+          HomeCounty.freeMarchesWycome,
+          HomeCounty.freeMarchesOstwick,
+          HomeCounty.freeMarchesAnsburg,
+          HomeCounty.freeMarchesMarkham,
+          HomeCounty.freeMarchesHasmal,
+          HomeCounty.freeMarchesHercinia,
+          HomeCounty.freeMarchesKaiten,
+        ],
+        'orlesian_exile': [HomeCounty.orlesianEmpire],
+        'fereldan_freeman': [HomeCounty.ferelden],
+        'rivaini_merchant': [HomeCounty.rivain],
+        'fereldan_noble': [HomeCounty.ferelden],
+        'orlesian_noble': [HomeCounty.orlesianEmpire],
+        'orlesian_commoner': [HomeCounty.orlesianEmpire],
+        'awakening_sea_reaver': [
+          HomeCounty.antiva,
+          HomeCounty.orlesianEmpire,
+          HomeCounty.rivain,
+        ],
+        'chasind_wildling': [HomeCounty.ferelden],
+        'ander_survivor': [HomeCounty.anderfels],
+        'tal_vashoth': [
+          HomeCounty.antiva,
+          HomeCounty.tevinterImperium,
+          HomeCounty.anderfels,
+          HomeCounty.rivain,
+          HomeCounty.orlesianEmpire,
+          HomeCounty.parVollen,
+          HomeCounty.seheron,
+          HomeCounty.ferelden,
+          HomeCounty.nevarra,
+          HomeCounty.freeMarchesKirkwall,
+          HomeCounty.freeMarchesStarkhaven,
+          HomeCounty.freeMarchesTantervale,
+          HomeCounty.freeMarchesWycome,
+          HomeCounty.freeMarchesOstwick,
+          HomeCounty.freeMarchesAnsburg,
+          HomeCounty.freeMarchesMarkham,
+          HomeCounty.freeMarchesHasmal,
+          HomeCounty.freeMarchesHercinia,
+          HomeCounty.freeMarchesKaiten,
+        ],
+        'tevinter_altus': [HomeCounty.tevinterImperium],
+        'tevinter_laetan': [HomeCounty.tevinterImperium],
+        'tevinter_soporati': [HomeCounty.tevinterImperium],
+      };
+
+      for (final entry in expectedHomeCounties.entries) {
+        final background = backgrounds.firstWhere(
+          (background) => background.id == entry.key,
+        );
+
+        expect(
+          background.getAvailableHomeCountiesForRace(
+            background.availableRaces.first,
+          ),
+          unorderedEquals(entry.value),
+          reason: '${entry.key}: incorrect Home County availability',
+        );
+      }
+    });
+
+    test('Apostate has race-specific Home County availability', () {
+      final background = backgrounds.firstWhere(
+        (background) => background.id == 'apostate',
+      );
+
+      expect(
+        background.getAvailableHomeCountiesForRace('human'),
+        isNot(contains(HomeCounty.dales)),
+      );
+      expect(
+        background.getAvailableHomeCountiesForRace('human'),
+        isNot(contains(HomeCounty.parVollen)),
+      );
+      expect(
+        background.getAvailableHomeCountiesForRace('elf'),
+        contains(HomeCounty.dales),
+      );
+      expect(
+        background.getAvailableHomeCountiesForRace('elf'),
+        isNot(contains(HomeCounty.parVollen)),
+      );
+
+      for (final race in ['human', 'elf']) {
+        final counties = background.getAvailableHomeCountiesForRace(race);
+
+        expect(counties, isNot(contains(HomeCounty.orzammar)));
+        expect(counties, isNot(contains(HomeCounty.seheron)));
+      }
+    });
+
+    test('Circle Mage has race-specific Home County availability', () {
+      final background = backgrounds.firstWhere(
+        (background) => background.id == 'circle_mage',
+      );
+
+      expect(
+        background.getAvailableHomeCountiesForRace('human'),
+        isNot(contains(HomeCounty.dales)),
+      );
+      expect(
+        background.getAvailableHomeCountiesForRace('elf'),
+        contains(HomeCounty.dales),
+      );
+
+      for (final race in ['human', 'elf']) {
+        final counties = background.getAvailableHomeCountiesForRace(race);
+
+        expect(counties, isNot(contains(HomeCounty.orzammar)));
+        expect(counties, isNot(contains(HomeCounty.parVollen)));
+        expect(counties, isNot(contains(HomeCounty.seheron)));
+      }
+    });
+
+    test(
+      'all backgrounds have Home County options for their assigned race',
+      () {
+        for (final background in backgrounds) {
+          for (final race in background.availableRaces) {
+            expect(
+              background.getAvailableHomeCountiesForRace(race),
+              isNotEmpty,
+              reason: '${background.id}: no Home Counties available for $race',
+            );
+          }
+        }
+      },
+    );
   });
 }

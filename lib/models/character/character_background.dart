@@ -1,12 +1,20 @@
 //lib/models/character/character_background.dart
+
 import 'package:da_roller/models/character/background_language_benefit.dart';
 import 'package:da_roller/models/character/background_resistance.dart';
+import 'package:da_roller/models/character/home_county.dart';
 
 class CharacterBackground {
   final String id;
 
   // Races allowed to select this background.
   final List<String> availableRaces;
+
+  // Available Home Counties.
+  final List<HomeCounty> availableHomeCounties;
+
+  // Race-specific available Home Counties.
+  final Map<String, List<HomeCounty>> raceSpecificAvailableHomeCounties;
 
   // Optional benefits: choose one.
   final List<String> backgroundBonusAttribute;
@@ -39,6 +47,8 @@ class CharacterBackground {
   const CharacterBackground({
     required this.id,
     required this.availableRaces,
+    this.availableHomeCounties = const [],
+    this.raceSpecificAvailableHomeCounties = const {},
     this.backgroundBonusAttribute = const [],
     this.backgroundBonusFocus = const [],
     this.backgroundClassChooseOne = const [],
@@ -53,6 +63,14 @@ class CharacterBackground {
     this.raceSpecificBackgroundBonusResistance = const {},
     this.availableGenders = const [],
   });
+
+  // Available Home Counties.
+  List<HomeCounty> getAvailableHomeCountiesForRace(String race) {
+    return [
+      ...availableHomeCounties,
+      ...(raceSpecificAvailableHomeCounties[race] ?? []),
+    ];
+  }
 
   // Optional benefits: choose one.
   List<String> getBackgroundBonusAttributeChooseOneForRace(String race) {

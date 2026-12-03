@@ -51,6 +51,7 @@ import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/data/background/character_roll_background_bonus_tables.dart';
 
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+import 'package:da_roller/models/character/home_county.dart';
 
 class CharacterCreationWizard extends StatefulWidget {
   final Character character;
@@ -409,6 +410,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     return background;
   }
 
+  List<HomeCounty> _getAvailableHomeCounties(CharacterBackground background) {
+    return background.getAvailableHomeCountiesForRace(_character.info.race);
+  }
+
   // Checks whether the selected Background benefits are complete.
   bool _isBackgroundSelectionComplete() {
     final background = _getSelectedBackground();
@@ -417,6 +422,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     final availableAttributes = background
         .getBackgroundBonusAttributeChooseOneForRace(_character.info.race);
+
+    final availableHomeCounties = _getAvailableHomeCounties(background);
+    final selectedHomeCounty = _character.info.homeCounty;
+
+    final isHomeCountyValid = availableHomeCounties.isEmpty
+        ? selectedHomeCounty == null
+        : availableHomeCounties.contains(selectedHomeCounty);
 
     final availableFocuses = _getAvailableFocusIds(
       focusIds: background.getBackgroundBonusFocusChooseOneForRace(
@@ -448,7 +460,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         backgroundBonusLanguages.length == availableLanguageIds.length &&
         backgroundBonusLanguages.toSet().containsAll(availableLanguageIds);
 
-    return isAttributeValid &&
+    return isHomeCountyValid &&
+        isAttributeValid &&
         isFocusValid &&
         isLanguagesValid &&
         _character.rollBackgroundBonuses.length == 2;
@@ -697,6 +710,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           backgroundBonusAttribute: '',
           backgroundBonusFocus: '',
           backgroundBonusLanguages: [],
+          clearHomeCounty: true,
         ),
         classSelection: validClass.isEmpty
             ? CharacterClassSelection()
@@ -711,6 +725,18 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }
 
     final background = currentBackground;
+
+    final availableHomeCounties = background.getAvailableHomeCountiesForRace(
+      updatedRace,
+    );
+
+    final currentHomeCounty = _character.info.homeCounty;
+
+    final homeCounty = availableHomeCounties.contains(currentHomeCounty)
+        ? currentHomeCounty
+        : availableHomeCounties.length == 1
+        ? availableHomeCounties.first
+        : null;
 
     final availableAttributes = background
         .getBackgroundBonusAttributeChooseOneForRace(updatedRace);
@@ -784,6 +810,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         race: updatedRace,
         gender: updatedGender,
         backgroundId: background.id,
+        homeCounty: homeCounty,
+        clearHomeCounty: homeCounty == null,
         backgroundBonusAttribute: backgroundBonusAttribute,
         backgroundBonusFocus: validFocus,
         characterClassId: validClass,
@@ -828,6 +856,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         !background.isAvailableForGender(_character.info.gender)) {
       return;
     }
+
+    final availableHomeCounties = background.getAvailableHomeCountiesForRace(
+      _character.info.race,
+    );
+
+    final homeCounty = availableHomeCounties.length == 1
+        ? availableHomeCounties.first
+        : null;
 
     final availableClasses = _getAvailableClasses(
       race: _character.info.race,
@@ -892,6 +928,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       rollBackgroundBonuses: [],
       info: _character.info.copyWith(
         backgroundId: background.id,
+        homeCounty: homeCounty,
+        clearHomeCounty: homeCounty == null,
         additionalBenefit: '',
         backgroundBonusAttribute: backgroundBonusAttribute,
         backgroundBonusFocus: backgroundBonusFocus,
@@ -907,6 +945,28 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     _isDuplicateBackgroundBonus = false;
     _updateCharacter(updatedCharacter);
+  }
+
+  // Handles Home County selection.
+  void _selectHomeCounty(HomeCounty? homeCounty) {
+    final background = _getSelectedBackground();
+
+    if (background == null) return;
+
+    final availableHomeCounties = _getAvailableHomeCounties(background);
+
+    if (homeCounty != null && !availableHomeCounties.contains(homeCounty)) {
+      return;
+    }
+
+    _updateCharacter(
+      _character.copyWith(
+        info: _character.info.copyWith(
+          homeCounty: homeCounty,
+          clearHomeCounty: homeCounty == null,
+        ),
+      ),
+    );
   }
 
   // Keeps the Background Attribute automatically selected.
@@ -1054,6 +1114,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             rollBackgroundBonuses: [],
             info: character.info.copyWith(
               backgroundId: '',
+              clearHomeCounty: true,
               additionalBenefit: '',
               backgroundBonusAttribute: '',
               backgroundBonusFocus: '',
@@ -1486,6 +1547,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onSelectAttribute: _selectAttribute,
           onSelectFocus: _selectFocus,
           onSelectLanguages: _selectLanguages,
+          selectedHomeCounty: _character.info.homeCounty,
+          onSelectHomeCounty: _selectHomeCounty,
         );
 
       case 'class':

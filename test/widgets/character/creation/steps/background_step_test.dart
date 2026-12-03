@@ -15,6 +15,8 @@ import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/data/l10n/home_county_translations/home_county_translations.dart';
+import 'package:da_roller/models/character/home_county.dart';
 
 void main() {
   Widget createTestWidget({
@@ -32,6 +34,8 @@ void main() {
     ValueChanged<String>? onSelectAttribute,
     ValueChanged<String>? onSelectFocus,
     ValueChanged<List<String>>? onSelectLanguages,
+    HomeCounty? selectedHomeCounty,
+    ValueChanged<HomeCounty?>? onSelectHomeCounty,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -52,6 +56,8 @@ void main() {
             onSelectAttribute: onSelectAttribute ?? (_) {},
             onSelectFocus: onSelectFocus ?? (_) {},
             onSelectLanguages: onSelectLanguages ?? (_) {},
+            selectedHomeCounty: selectedHomeCounty,
+            onSelectHomeCounty: onSelectHomeCounty ?? (_) {},
           ),
         ),
       ),
@@ -654,6 +660,85 @@ void main() {
       );
 
       expect(find.text('Weapon Proficiency: axes'), findsOneWidget);
+    });
+  });
+  group('BackgroundStep - Home County', () {
+    testWidgets('displays dropdown for selected background', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: 'surface_dwarf', race: 'dwarf'),
+      );
+
+      expect(find.text('Home County'), findsOneWidget);
+      expect(find.text('Select Home County'), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<HomeCounty>), findsOneWidget);
+    });
+
+    testWidgets('displays only available Home Counties', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: 'city_elf', race: 'elf'),
+      );
+
+      final dropdown = find.byType(DropdownButtonFormField<HomeCounty>);
+
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+
+      final dalesName =
+          homeCountyTranslations['en']![HomeCounty.dales.translationKey];
+      final orzammarName =
+          homeCountyTranslations['en']![HomeCounty.orzammar.translationKey];
+
+      expect(find.text(dalesName!), findsOneWidget);
+      expect(find.text(orzammarName!), findsNothing);
+    });
+
+    testWidgets('displays currently selected Home County', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'high_born_dwarf',
+          race: 'dwarf',
+          selectedHomeCounty: HomeCounty.orzammar,
+        ),
+      );
+
+      expect(find.text('Orzammar'), findsOneWidget);
+    });
+
+    testWidgets('calls callback when another Home County is selected', (
+      tester,
+    ) async {
+      HomeCounty? selectedHomeCounty;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          race: 'dwarf',
+          selectedHomeCounty: HomeCounty.orzammar,
+          onSelectHomeCounty: (value) {
+            selectedHomeCounty = value;
+          },
+        ),
+      );
+
+      final dropdown = find.byType(DropdownButtonFormField<HomeCounty>);
+
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Antiva').last);
+      await tester.pumpAndSettle();
+
+      expect(selectedHomeCounty, HomeCounty.antiva);
+    });
+
+    testWidgets('does not display dropdown when no background is selected', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget());
+
+      expect(find.byType(DropdownButtonFormField<HomeCounty>), findsNothing);
     });
   });
 }

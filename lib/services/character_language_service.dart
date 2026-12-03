@@ -83,6 +83,12 @@ class CharacterLanguageService {
       CharacterLanguageSourceType.randomBackgroundBonus,
     );
 
+    updatedCharacter = _removeLanguageSourcesByType(
+      updatedCharacter,
+      CharacterLanguageSourceType.homeCounty,
+    );
+
+    // Add languages granted by the selected Background.
     for (final benefit in backgroundBenefits) {
       updatedCharacter = addLanguage(
         updatedCharacter,
@@ -94,10 +100,12 @@ class CharacterLanguageService {
       );
     }
 
+    // Add languages granted by Random Background Bonuses.
     for (var i = 0; i < rollBonuses.length; i++) {
       final bonus = rollBonuses[i];
 
-      if (bonus.type != CharacterRollBackgroundBonusType.language) {
+      if (bonus.type != CharacterRollBackgroundBonusType.language ||
+          bonus.language == null) {
         continue;
       }
 
@@ -107,6 +115,20 @@ class CharacterLanguageService {
         CharacterLanguageSource(
           type: CharacterLanguageSourceType.randomBackgroundBonus,
           id: 'background_roll_${i + 1}',
+        ),
+      );
+    }
+
+    // Add the language associated with the selected Home County.
+    final homeCounty = updatedCharacter.info.homeCounty;
+
+    if (homeCounty != null) {
+      updatedCharacter = addLanguage(
+        updatedCharacter,
+        homeCounty.additionalLanguageId,
+        CharacterLanguageSource(
+          type: CharacterLanguageSourceType.homeCounty,
+          id: homeCounty.id,
         ),
       );
     }

@@ -2,9 +2,12 @@
 
 import 'dart:typed_data';
 
+import 'package:da_roller/models/character/home_county.dart';
+
 class CharacterInfo {
   final String name;
   final String backgroundId;
+  final HomeCounty? homeCounty;
   final String additionalBenefit;
   final String characterClassId;
   final String backgroundBonusAttribute;
@@ -27,6 +30,7 @@ class CharacterInfo {
   const CharacterInfo({
     this.name = '',
     this.backgroundId = '',
+    this.homeCounty,
     this.additionalBenefit = '',
     this.characterClassId = '',
     this.backgroundBonusAttribute = '',
@@ -50,6 +54,8 @@ class CharacterInfo {
   CharacterInfo copyWith({
     String? name,
     String? backgroundId,
+    HomeCounty? homeCounty,
+    bool clearHomeCounty = false,
     String? additionalBenefit,
     String? characterClassId,
     String? backgroundBonusAttribute,
@@ -73,6 +79,7 @@ class CharacterInfo {
     return CharacterInfo(
       name: name ?? this.name,
       backgroundId: backgroundId ?? this.backgroundId,
+      homeCounty: clearHomeCounty ? null : homeCounty ?? this.homeCounty,
       additionalBenefit: additionalBenefit ?? this.additionalBenefit,
       characterClassId: characterClassId ?? this.characterClassId,
       backgroundBonusAttribute:

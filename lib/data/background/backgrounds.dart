@@ -1,14 +1,99 @@
 //lib/data/background/backgrounds.dart
 
 import 'package:da_roller/models/character/character_background.dart';
-
 import 'package:da_roller/models/character/background_language_benefit.dart';
 import 'package:da_roller/models/character/background_resistance.dart';
+import 'package:da_roller/models/character/home_county.dart';
+
+const List<HomeCounty> _humanHomeCounties = [
+  HomeCounty.antiva,
+  HomeCounty.tevinterImperium,
+  HomeCounty.anderfels,
+  HomeCounty.rivain,
+  HomeCounty.orlesianEmpire,
+  HomeCounty.ferelden,
+  HomeCounty.nevarra,
+  HomeCounty.freeMarchesKirkwall,
+  HomeCounty.freeMarchesStarkhaven,
+  HomeCounty.freeMarchesTantervale,
+  HomeCounty.freeMarchesWycome,
+  HomeCounty.freeMarchesOstwick,
+  HomeCounty.freeMarchesAnsburg,
+  HomeCounty.freeMarchesMarkham,
+  HomeCounty.freeMarchesHasmal,
+  HomeCounty.freeMarchesHercinia,
+  HomeCounty.freeMarchesKaiten,
+];
+
+const List<HomeCounty> _elfHomeCounties = [
+  HomeCounty.antiva,
+  HomeCounty.tevinterImperium,
+  HomeCounty.anderfels,
+  HomeCounty.rivain,
+  HomeCounty.dales,
+  HomeCounty.orlesianEmpire,
+  HomeCounty.ferelden,
+  HomeCounty.nevarra,
+  HomeCounty.freeMarchesKirkwall,
+  HomeCounty.freeMarchesStarkhaven,
+  HomeCounty.freeMarchesTantervale,
+  HomeCounty.freeMarchesWycome,
+  HomeCounty.freeMarchesOstwick,
+  HomeCounty.freeMarchesAnsburg,
+  HomeCounty.freeMarchesMarkham,
+  HomeCounty.freeMarchesHasmal,
+  HomeCounty.freeMarchesHercinia,
+  HomeCounty.freeMarchesKaiten,
+];
+
+const List<HomeCounty> _freeMarchesHomeCounties = [
+  HomeCounty.freeMarchesKirkwall,
+  HomeCounty.freeMarchesStarkhaven,
+  HomeCounty.freeMarchesTantervale,
+  HomeCounty.freeMarchesWycome,
+  HomeCounty.freeMarchesOstwick,
+  HomeCounty.freeMarchesAnsburg,
+  HomeCounty.freeMarchesMarkham,
+  HomeCounty.freeMarchesHasmal,
+  HomeCounty.freeMarchesHercinia,
+  HomeCounty.freeMarchesKaiten,
+];
+
+const List<HomeCounty> _orlesianScholarHomeCounties = [
+  HomeCounty.ferelden,
+  HomeCounty.orlesianEmpire,
+  HomeCounty.nevarra,
+  HomeCounty.antiva,
+  HomeCounty.rivain,
+  HomeCounty.tevinterImperium,
+  HomeCounty.anderfels,
+  HomeCounty.freeMarchesTantervale,
+  HomeCounty.freeMarchesWycome,
+  HomeCounty.freeMarchesOstwick,
+  HomeCounty.freeMarchesAnsburg,
+  HomeCounty.freeMarchesMarkham,
+  HomeCounty.freeMarchesHasmal,
+  HomeCounty.freeMarchesHercinia,
+  HomeCounty.freeMarchesKaiten,
+];
 
 const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'surface_dwarf',
     availableRaces: ['dwarf'],
+    availableHomeCounties: [
+      HomeCounty.orzammar,
+      HomeCounty.antiva,
+      HomeCounty.tevinterImperium,
+      HomeCounty.anderfels,
+      HomeCounty.rivain,
+      HomeCounty.orlesianEmpire,
+      HomeCounty.parVollen,
+      HomeCounty.seheron,
+      HomeCounty.ferelden,
+      HomeCounty.nevarra,
+      ..._freeMarchesHomeCounties,
+    ],
     backgroundBonusAttribute: ['Constitution +1'],
     backgroundBonusFocus: ['constitution_stamina', 'communication_bargaining'],
     backgroundBonusLanguage: [
@@ -21,6 +106,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'high_born_dwarf',
     availableRaces: ['dwarf'],
+    availableHomeCounties: [HomeCounty.orzammar],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: [
       'dexterity_crafting',
@@ -46,6 +132,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'low_born_dwarf',
     availableRaces: ['dwarf'],
+    availableHomeCounties: [HomeCounty.orzammar],
     backgroundBonusAttribute: ['Communication +1'],
     backgroundBonusFocus: ['communication_persuasion', 'constitution_stamina'],
     backgroundBonusLanguage: [
@@ -67,6 +154,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'duster',
     availableRaces: ['dwarf'],
+    availableHomeCounties: [HomeCounty.orzammar],
     backgroundBonusAttribute: ['Dexterity +1'],
     backgroundBonusFocus: ['communication_deception', 'dexterity_legerdemain'],
     backgroundBonusLanguage: [
@@ -86,6 +174,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'antivan_wanderer',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.antiva],
     backgroundBonusAttribute: ['Communication +1'],
     backgroundBonusFocus: ['communication_bargaining', 'cunning_navigation'],
     backgroundBonusLanguage: [
@@ -98,6 +187,10 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'apostate',
     availableRaces: ['human', 'elf'],
+    raceSpecificAvailableHomeCounties: {
+      'human': _humanHomeCounties,
+      'elf': _elfHomeCounties,
+    },
     backgroundBonusAttribute: ['Willpower +1'],
     backgroundBonusFocus: ['cunning_natural_lore', 'willpower_self_discipline'],
     backgroundBonusLanguage: [
@@ -109,6 +202,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'fereldan_artisan',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.ferelden],
     backgroundBonusAttribute: ['Dexterity +1'],
     backgroundBonusFocus: ['dexterity_crafting', 'cunning_religious_lore'],
     backgroundBonusLanguage: [
@@ -120,6 +214,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'avvar',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.ferelden],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: [
       'communication_animal_handling',
@@ -134,6 +229,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'nevarran_adventurer',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.nevarra],
     backgroundBonusAttribute: ['Willpower +1'],
     backgroundBonusFocus: ['strength_might', 'willpower_courage'],
     backgroundBonusLanguage: [
@@ -147,6 +243,7 @@ const List<CharacterBackground> backgrounds = [
     id: 'beresaad_qunari',
     availableRaces: ['qunari'],
     availableGenders: ['Male'],
+    availableHomeCounties: [HomeCounty.parVollen, HomeCounty.seheron],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: ['cunning_qun', 'strength_intimidation'],
     backgroundBonusLanguage: [
@@ -167,6 +264,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'free_marcher_burgher',
     availableRaces: ['human'],
+    availableHomeCounties: _freeMarchesHomeCounties,
     backgroundBonusAttribute: ['Cunning +1'],
     backgroundBonusFocus: ['cunning_evaluation', 'communication_bargaining'],
     backgroundBonusLanguage: [
@@ -178,6 +276,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'seheron_convert',
     availableRaces: ['human', 'elf'],
+    availableHomeCounties: [HomeCounty.seheron],
     backgroundBonusAttribute: ['Willpower +1'],
     backgroundBonusFocus: ['cunning_qun', 'willpower_self_discipline'],
     backgroundBonusLanguage: [
@@ -191,6 +290,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'escaped_tevinter_slave',
     availableRaces: ['elf'],
+    availableHomeCounties: [HomeCounty.tevinterImperium],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: ['perception_hearing', 'strength_might'],
     backgroundBonusLanguage: [
@@ -203,6 +303,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'city_elf',
     availableRaces: ['elf'],
+    availableHomeCounties: _elfHomeCounties,
     backgroundBonusAttribute: ['Dexterity +1'],
     backgroundBonusFocus: ['dexterity_stealth', 'perception_seeing'],
     backgroundBonusLanguage: [
@@ -214,6 +315,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'dalish_elf',
     availableRaces: ['elf'],
+    availableHomeCounties: [HomeCounty.dales],
     backgroundBonusAttribute: ['Willpower +1'],
     backgroundBonusFocus: ['dexterity_bows', 'willpower_courage'],
     backgroundBonusLanguage: [
@@ -226,6 +328,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_scholar',
     availableRaces: ['human'],
+    availableHomeCounties: _orlesianScholarHomeCounties,
     backgroundBonusAttribute: ['Cunning +1'],
     backgroundBonusFocus: ['communication_persuasion', 'cunning_research'],
     backgroundBonusLanguage: [
@@ -238,6 +341,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_exile',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.orlesianEmpire],
     backgroundBonusAttribute: ['Communication +1'],
     backgroundBonusFocus: ['communication_persuasion', 'cunning_cultural_lore'],
     backgroundBonusLanguage: [
@@ -250,6 +354,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'fereldan_freeman',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.ferelden],
     backgroundBonusAttribute: ['Constitution +1'],
     backgroundBonusFocus: ['constitution_stamina', 'willpower_courage'],
     backgroundBonusLanguage: [
@@ -261,12 +366,14 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'circle_mage',
     availableRaces: ['human', 'elf'],
+    raceSpecificAvailableHomeCounties: {
+      'human': _humanHomeCounties,
+      'elf': _elfHomeCounties,
+    },
     backgroundBonusAttribute: ['Magic +1'],
     backgroundBonusFocus: ['cunning_arcane_lore', 'cunning_historical_lore'],
     backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
-      // TODO: Implement 'Language of your homeland' once homeland
-      // selection and language resolution rules are defined.
       BackgroundLanguageBenefit(languageId: 'ancient_tevene'),
     ],
     backgroundClassChooseOne: ['mage'],
@@ -275,6 +382,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'rivaini_merchant',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.rivain],
     backgroundBonusAttribute: ['Dexterity +1'],
     backgroundBonusFocus: ['communication_seduction', 'dexterity_acrobatics'],
     backgroundBonusLanguage: [
@@ -287,6 +395,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'fereldan_noble',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.ferelden],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: ['cunning_military_lore', 'strength_intimidation'],
     backgroundBonusLanguage: [
@@ -298,6 +407,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_noble',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.orlesianEmpire],
     backgroundBonusAttribute: ['Communication +1'],
     backgroundBonusFocus: ['communication_etiquette', 'strength_intimidation'],
     backgroundBonusLanguage: [
@@ -310,6 +420,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_commoner',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.orlesianEmpire],
     backgroundBonusAttribute: ['Dexterity +1'],
     backgroundBonusFocus: ['dexterity_brawling', 'willpower_faith'],
     backgroundBonusLanguage: [
@@ -322,6 +433,11 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'awakening_sea_reaver',
     availableRaces: ['human'],
+    availableHomeCounties: [
+      HomeCounty.antiva,
+      HomeCounty.orlesianEmpire,
+      HomeCounty.rivain,
+    ],
     backgroundBonusAttribute: ['Dexterity +1'],
     backgroundBonusFocus: ['dexterity_acrobatics', 'perception_seeing'],
     backgroundBonusLanguage: [
@@ -336,6 +452,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'chasind_wildling',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.ferelden],
     backgroundBonusAttribute: ['Dexterity +1'],
     backgroundBonusFocus: ['dexterity_stealth', 'strength_climbing'],
     backgroundBonusLanguage: [
@@ -347,6 +464,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'ander_survivor',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.anderfels],
     backgroundBonusAttribute: ['Constitution +1'],
     backgroundBonusFocus: ['constitution_stamina', 'strength_climbing'],
     backgroundBonusLanguage: [
@@ -359,6 +477,27 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tal_vashoth',
     availableRaces: ['qunari'],
+    availableHomeCounties: [
+      HomeCounty.antiva,
+      HomeCounty.tevinterImperium,
+      HomeCounty.anderfels,
+      HomeCounty.rivain,
+      HomeCounty.orlesianEmpire,
+      HomeCounty.parVollen,
+      HomeCounty.seheron,
+      HomeCounty.ferelden,
+      HomeCounty.nevarra,
+      HomeCounty.freeMarchesKirkwall,
+      HomeCounty.freeMarchesStarkhaven,
+      HomeCounty.freeMarchesTantervale,
+      HomeCounty.freeMarchesWycome,
+      HomeCounty.freeMarchesOstwick,
+      HomeCounty.freeMarchesAnsburg,
+      HomeCounty.freeMarchesMarkham,
+      HomeCounty.freeMarchesHasmal,
+      HomeCounty.freeMarchesHercinia,
+      HomeCounty.freeMarchesKaiten,
+    ],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: ['constitution_stamina', 'strength_intimidation'],
     backgroundBonusLanguage: [
@@ -378,6 +517,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tevinter_altus',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.tevinterImperium],
     backgroundBonusAttribute: ['Magic +1'],
     backgroundBonusFocus: ['communication_leadership', 'cunning_arcane_lore'],
     backgroundBonusLanguage: [
@@ -390,6 +530,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tevinter_laetan',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.tevinterImperium],
     backgroundBonusAttribute: ['Cunning +1'],
     backgroundBonusFocus: ['communication_deception', 'cunning_arcane_lore'],
     backgroundBonusLanguage: [
@@ -402,6 +543,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tevinter_soporati',
     availableRaces: ['human'],
+    availableHomeCounties: [HomeCounty.tevinterImperium],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: ['constitution_stamina', 'dexterity_brawling'],
     backgroundBonusLanguage: [
