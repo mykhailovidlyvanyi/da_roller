@@ -1,5 +1,5 @@
 //lib/models/character/character_background.dart
-
+import 'package:da_roller/models/character/background_language_benefit.dart';
 import 'package:da_roller/models/character/background_resistance.dart';
 
 class CharacterBackground {
@@ -14,8 +14,8 @@ class CharacterBackground {
   final List<String> backgroundClassChooseOne;
   final List<String> backgroundBonusCasteChooseOne;
 
-  // Optional benefits: choose all or none.
-  final List<String> backgroundBonusLanguageChooseAll;
+  // Optional language benefits: choose all or none.
+  final List<BackgroundLanguageBenefit> backgroundBonusLanguageChooseAll;
 
   // Optional resistances.
   final List<BackgroundResistance> backgroundBonusResistance;
@@ -26,8 +26,9 @@ class CharacterBackground {
   final Map<String, List<String>> raceSpecificBackgroundClassChooseOne;
   final Map<String, List<String>> raceSpecificBackgroundBonusCasteChooseOne;
 
-  // Race-specific optional languages: choose all or none.
-  final Map<String, List<String>> raceSpecificBackgroundBonusLanguageChooseAll;
+  // Race-specific optional language benefits: choose all or none.
+  final Map<String, List<BackgroundLanguageBenefit>>
+  raceSpecificBackgroundBonusLanguageChooseAll;
 
   // Race-specific resistances.
   final Map<String, List<BackgroundResistance>>
@@ -82,8 +83,10 @@ class CharacterBackground {
     ];
   }
 
-  // Optional languages: choose all or none.
-  List<String> getBackgroundBonusLanguageChooseAllForRace(String race) {
+  // Optional language benefits: choose all or none.
+  List<BackgroundLanguageBenefit> getBackgroundBonusLanguageChooseAllForRace(
+    String race,
+  ) {
     return [
       ...backgroundBonusLanguageChooseAll,
       ...(raceSpecificBackgroundBonusLanguageChooseAll[race] ?? []),

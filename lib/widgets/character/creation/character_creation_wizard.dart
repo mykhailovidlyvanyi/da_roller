@@ -31,6 +31,7 @@ import 'package:da_roller/services/dice_roll_service.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/services/talents/character_talent_service.dart';
+import 'package:da_roller/services/character_language_service.dart';
 
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
@@ -410,6 +411,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
   // Checks whether the selected Background benefits are complete.
   bool _isBackgroundSelectionComplete() {
+    debugPrint('--- BACKGROUND VALIDATION ---');
+    debugPrint('Background: ${_character.info.backgroundId}');
+    debugPrint('Attribute: ${_character.info.backgroundBonusAttribute}');
+    debugPrint('Focus: ${_character.info.backgroundBonusFocus}');
+    debugPrint('Languages: ${_character.info.backgroundBonusLanguages}');
+    debugPrint(
+      'Roll Background Bonuses: ${_character.rollBackgroundBonuses.length}',
+    );
+
     final background = _getSelectedBackground();
 
     if (background == null) return false;
@@ -439,9 +449,23 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? backgroundBonusFocus.isEmpty
         : availableFocuses.contains(backgroundBonusFocus);
 
+    final availableLanguageIds = availableLanguages
+        .map((language) => language.languageId)
+        .toSet();
+
     final isLanguagesValid =
-        backgroundBonusLanguages.length == availableLanguages.length &&
-        availableLanguages.every(backgroundBonusLanguages.contains);
+        backgroundBonusLanguages.length == availableLanguageIds.length &&
+        backgroundBonusLanguages.toSet().containsAll(availableLanguageIds);
+    debugPrint('Available attributes: $availableAttributes');
+    debugPrint('Available focuses: $availableFocuses');
+    debugPrint('Available languages: $availableLanguages');
+
+    debugPrint('Attribute valid: $isAttributeValid');
+    debugPrint('Focus valid: $isFocusValid');
+    debugPrint('Languages valid: $isLanguagesValid');
+    debugPrint(
+      'Roll bonuses valid: ${_character.rollBackgroundBonuses.length == 2}',
+    );
 
     return isAttributeValid &&
         isFocusValid &&
@@ -743,7 +767,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ? selectedClass
         : '';
 
-    final backgroundBonusLanguages = List<String>.of(availableLanguages);
+    final backgroundBonusLanguages = availableLanguages
+        .map((language) => language.languageId)
+        .toList();
 
     final attributesWithoutOldBonus = _removeBackgroundFocusAssignments(
       _removeBackgroundAttributeBonus(_character.attributes),
@@ -889,7 +915,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         backgroundBonusAttribute: backgroundBonusAttribute,
         backgroundBonusFocus: backgroundBonusFocus,
         characterClassId: selectedClass,
-        backgroundBonusLanguages: backgroundBonusLanguages,
+        backgroundBonusLanguages: backgroundBonusLanguages
+            .map((language) => language.languageId)
+            .toList(),
       ),
       classSelection: classSelection,
     );
@@ -1012,12 +1040,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     if (background == null) return;
 
     final backgroundBonusLanguages = background
-        .getBackgroundBonusLanguageChooseAllForRace(_character.info.race);
+        .getBackgroundBonusLanguageChooseAllForRace(_character.info.race)
+        .map((language) => language.languageId)
+        .toList();
 
     _updateCharacter(
       _character.copyWith(
         info: _character.info.copyWith(
-          backgroundBonusLanguages: List<String>.of(backgroundBonusLanguages),
+          backgroundBonusLanguages: backgroundBonusLanguages,
         ),
       ),
     );
@@ -1093,7 +1123,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   void _goNext() {
     final currentStep = _navigation.getCurrentStep(_character.creationStepId);
 
-    if (_isBusy || !_areRequiredFieldsCompleted(currentStep.id)) return;
+    final isBusy = _isBusy;
+    final areFieldsCompleted = _areRequiredFieldsCompleted(currentStep.id);
+
+    debugPrint('--- NEXT VALIDATION ---');
+    debugPrint('Current step: ${currentStep.id}');
+    debugPrint('Is busy: $isBusy');
+    debugPrint('Required fields completed: $areFieldsCompleted');
+
+    if (isBusy || !areFieldsCompleted) return;
 
     final nextStep = _navigation.getNextStep(currentStep.id);
 
@@ -1106,11 +1144,25 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         classSelection: _character.classSelection,
       );
 
-      final completedCharacter = _character.copyWith(
+      var completedCharacter = _character.copyWith(
         status: CharacterStatus.completed,
         clearCreationStepId: true,
         talents: talents,
       );
+
+      final background = _getSelectedBackground();
+
+      if (background != null) {
+        completedCharacter = CharacterLanguageService.syncBackgroundLanguages(
+          character: completedCharacter,
+          backgroundId: background.id,
+          backgroundBenefits: background
+              .getBackgroundBonusLanguageChooseAllForRace(
+                completedCharacter.info.race,
+              ),
+          rollBonuses: completedCharacter.rollBackgroundBonuses,
+        );
+      }
 
       widget.onCompleted(completedCharacter);
       return;

@@ -427,7 +427,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 3,
     maxRoll: 4,
     type: CharacterRollBackgroundBonusType.language,
-    language: 'elvish',
+    language: 'elven',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'elf',
@@ -1463,7 +1463,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 3,
     maxRoll: 4,
     type: CharacterRollBackgroundBonusType.language,
-    language: 'elvish',
+    language: 'elven',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'elf',

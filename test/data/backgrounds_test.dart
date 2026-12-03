@@ -115,10 +115,12 @@ void main() {
         'communication_bargaining',
       ]);
 
-      expect(background.backgroundBonusLanguageChooseAll, [
-        'Dwarven',
-        'Language of Business',
-      ]);
+      expect(
+        background.backgroundBonusLanguageChooseAll
+            .map((language) => language.languageId)
+            .toList(),
+        ['dwarven', 'trade_tongue'],
+      );
 
       expect(background.backgroundClassChooseOne, ['warrior', 'rogue']);
     });
@@ -134,10 +136,12 @@ void main() {
         'strength_intimidation',
         'strength_might',
       ]);
-      expect(background.backgroundBonusLanguageChooseAll, [
-        'Dwarven',
-        'Language of Business',
-      ]);
+      expect(
+        background.backgroundBonusLanguageChooseAll
+            .map((language) => language.languageId)
+            .toList(),
+        ['dwarven', 'trade_tongue'],
+      );
       expect(background.backgroundClassChooseOne, ['warrior', 'rogue']);
       expect(background.backgroundBonusCasteChooseOne, [
         'Artisan',

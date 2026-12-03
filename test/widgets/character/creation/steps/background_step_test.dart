@@ -8,6 +8,7 @@ import 'package:da_roller/data/background/background_descriptions.dart';
 import 'package:da_roller/data/background/background_names.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
+import 'package:da_roller/data/l10n/language/language_name_translations.dart';
 
 import 'package:da_roller/models/character/character_focus.dart';
 
@@ -400,53 +401,76 @@ void main() {
         'dwarf',
       );
 
-      expect(find.text(languages.join(', ')), findsOneWidget);
+      for (final language in languages) {
+        expect(
+          find.text(getLanguageName(language.languageId, 'en')),
+          findsOneWidget,
+        );
+      }
     });
 
-    testWidgets('marks languages as selected when all are selected', (
+    testWidgets('marks all languages as selected when all are selected', (
       tester,
     ) async {
       const backgroundId = 'surface_dwarf';
-      const languages = ['Dwarven', 'Language of Business'];
+      const languages = ['dwarven', 'trade_tongue'];
 
       await tester.pumpWidget(
         createTestWidget(backgroundId: backgroundId, languages: languages),
       );
 
-      final chip = tester.widget<FilterChip>(
-        find.ancestor(
-          of: find.text(languages.join(', ')),
-          matching: find.byType(FilterChip),
-        ),
-      );
+      for (final languageId in languages) {
+        final languageName = getLanguageName(languageId, 'en');
 
-      expect(chip.selected, isTrue);
+        final chip = tester.widget<FilterChip>(
+          find.ancestor(
+            of: find.text(languageName),
+            matching: find.byType(FilterChip),
+          ),
+        );
+
+        expect(chip.selected, isTrue);
+      }
+
       expect(
         find.text('Receive all listed languages (2/2 selected):'),
         findsOneWidget,
       );
     });
 
-    testWidgets('shows languages as not selected when list is incomplete', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        createTestWidget(backgroundId: 'surface_dwarf', languages: ['Dwarven']),
-      );
+    testWidgets(
+      'marks languages as not fully selected when list is incomplete',
+      (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            backgroundId: 'surface_dwarf',
+            languages: ['dwarven'],
+          ),
+        );
 
-      final chip = tester.widget<FilterChip>(
-        find.ancestor(
-          of: find.text('Dwarven, Language of Business'),
-          matching: find.byType(FilterChip),
-        ),
-      );
+        final dwarvenChip = tester.widget<FilterChip>(
+          find.ancestor(
+            of: find.text('Dwarven'),
+            matching: find.byType(FilterChip),
+          ),
+        );
 
-      expect(chip.selected, isFalse);
-      expect(
-        find.text('Receive all listed languages (0/2 selected):'),
-        findsOneWidget,
-      );
-    });
+        final tradeTongueChip = tester.widget<FilterChip>(
+          find.ancestor(
+            of: find.text('Trade Tongue'),
+            matching: find.byType(FilterChip),
+          ),
+        );
+
+        expect(dwarvenChip.selected, isTrue);
+        expect(tradeTongueChip.selected, isFalse);
+
+        expect(
+          find.text('Receive all listed languages (0/2 selected):'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('BackgroundStep - Random Background Bonuses', () {

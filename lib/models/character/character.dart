@@ -12,6 +12,7 @@ import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 
 const _uuid = Uuid();
@@ -31,6 +32,7 @@ class Character {
   final CharacterMoney money;
   final CharacterClassSelection classSelection;
   final List<WeaponGroup> weaponProficiencies;
+  final List<CharacterLanguage> languages;
   final List<CharacterRollBackgroundBonus> rollBackgroundBonuses;
 
   // Each entry represents one acquired talent level.
@@ -48,6 +50,7 @@ class Character {
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
     List<WeaponGroup>? weaponProficiencies,
+    List<CharacterLanguage>? languages,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
   }) : id = id ?? _uuid.v4(),
@@ -59,6 +62,7 @@ class Character {
        money = money ?? CharacterMoney(),
        classSelection = classSelection ?? CharacterClassSelection(),
        weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []),
+       languages = List.unmodifiable(languages ?? const []),
        talents = List.unmodifiable(talents ?? const []),
        rollBackgroundBonuses = List.unmodifiable(
          rollBackgroundBonuses ?? const [],
@@ -110,6 +114,7 @@ class Character {
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
     List<WeaponGroup>? weaponProficiencies,
+    List<CharacterLanguage>? languages,
     List<CharacterTalent>? talents,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
   }) {
@@ -127,6 +132,7 @@ class Character {
       money: money ?? this.money,
       classSelection: classSelection ?? this.classSelection,
       weaponProficiencies: weaponProficiencies ?? this.weaponProficiencies,
+      languages: languages ?? this.languages,
       talents: talents ?? this.talents,
       rollBackgroundBonuses:
           rollBackgroundBonuses ?? this.rollBackgroundBonuses,

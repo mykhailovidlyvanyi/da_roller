@@ -10,7 +10,9 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+import 'package:da_roller/models/character/background_language_benefit.dart';
 
+import 'package:da_roller/data/l10n/language/language_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 
 class BackgroundStep extends StatelessWidget {
@@ -111,7 +113,7 @@ class BackgroundStep extends StatelessWidget {
             '(${getCharacterFocusName(focus.id, languageCode)})';
 
       case CharacterRollBackgroundBonusType.language:
-        return 'Language: ${bonus.language}';
+        return 'Language: ${getLanguageName(bonus.language!, languageCode)}';
 
       case CharacterRollBackgroundBonusType.weaponProficiency:
         return 'Weapon Proficiency: ${bonus.weaponGroup!.name}';
@@ -263,9 +265,12 @@ class BackgroundStep extends StatelessWidget {
 
           _buildLanguageSection(
             languages: languageOptions,
+            languageCode: languageCode,
             isSelected:
                 languageOptions.isNotEmpty &&
-                languageOptions.every(selectedLanguages.contains),
+                languageOptions.every(
+                  (language) => selectedLanguages.contains(language.languageId),
+                ),
           ),
         ],
 
@@ -503,7 +508,8 @@ class BackgroundStep extends StatelessWidget {
   }
 
   Widget _buildLanguageSection({
-    required List<String> languages,
+    required List<BackgroundLanguageBenefit> languages,
+    required String languageCode,
     required bool isSelected,
   }) {
     if (languages.isEmpty) {
@@ -532,15 +538,26 @@ class BackgroundStep extends StatelessWidget {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [
-                FilterChip(
-                  label: Text(languages.join(', ')),
-                  selected: isSelected,
+              children: languages.map((language) {
+                final languageId = language.languageId;
+                final languageName = getLanguageName(languageId, languageCode);
+
+                return FilterChip(
+                  label: Text(languageName),
+                  selected: selectedLanguages.contains(languageId),
                   onSelected: (_) {
-                    onSelectLanguages(isSelected ? [] : languages);
+                    final updatedLanguages = [...selectedLanguages];
+
+                    if (updatedLanguages.contains(languageId)) {
+                      updatedLanguages.remove(languageId);
+                    } else {
+                      updatedLanguages.add(languageId);
+                    }
+
+                    onSelectLanguages(updatedLanguages);
                   },
-                ),
-              ],
+                );
+              }).toList(),
             ),
           ],
         ),

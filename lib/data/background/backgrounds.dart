@@ -2,6 +2,7 @@
 
 import 'package:da_roller/models/character/character_background.dart';
 
+import 'package:da_roller/models/character/background_language_benefit.dart';
 import 'package:da_roller/models/character/background_resistance.dart';
 
 const List<CharacterBackground> backgrounds = [
@@ -13,7 +14,10 @@ const List<CharacterBackground> backgrounds = [
       'constitution_stamina',
       'communication_bargaining',
     ],
-    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'dwarven'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -26,7 +30,10 @@ const List<CharacterBackground> backgrounds = [
       'strength_intimidation',
       'strength_might',
     ],
-    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'dwarven'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: ['Artisan', 'Craftsman', 'Warrior'],
     backgroundBonusResistance: [
@@ -47,7 +54,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_persuasion',
       'constitution_stamina',
     ],
-    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'dwarven'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: ['Merchant', 'Miner', 'Servant'],
     backgroundBonusResistance: [
@@ -68,7 +78,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_deception',
       'dexterity_legerdemain',
     ],
-    backgroundBonusLanguageChooseAll: ['Dwarven', 'Language of Business'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'dwarven'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['rogue'],
     backgroundBonusResistance: [
       BackgroundResistance(
@@ -87,7 +100,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_bargaining',
       'cunning_navigation',
     ],
-    backgroundBonusLanguageChooseAll: ['Antivan', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'antivan'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -99,7 +115,9 @@ const List<CharacterBackground> backgrounds = [
       'cunning_natural_lore',
       'willpower_self_discipline',
     ],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['mage'],
   ),
 
@@ -111,7 +129,9 @@ const List<CharacterBackground> backgrounds = [
       'dexterity_crafting',
       'cunning_religious_lore',
     ],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -123,7 +143,9 @@ const List<CharacterBackground> backgrounds = [
       'communication_animal_handling',
       'strength_climbing',
     ],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -132,7 +154,10 @@ const List<CharacterBackground> backgrounds = [
     availableRaces: ['human'],
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['strength_might', 'willpower_courage'],
-    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'orlesian'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -142,7 +167,10 @@ const List<CharacterBackground> backgrounds = [
     availableGenders: ['Male'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: ['cunning_qun', 'strength_intimidation'],
-    backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'qunlat'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: [],
     backgroundBonusResistance: [
@@ -162,7 +190,9 @@ const List<CharacterBackground> backgrounds = [
       'cunning_evaluation',
       'communication_bargaining',
     ],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -172,9 +202,9 @@ const List<CharacterBackground> backgrounds = [
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['cunning_qun', 'willpower_self_discipline'],
     backgroundBonusLanguageChooseAll: [
-      'Qunlat',
-      'Language of Commerce',
-      'Rivaini',
+      BackgroundLanguageBenefit(languageId: 'qunlat'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+      BackgroundLanguageBenefit(languageId: 'rivaini'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
@@ -184,7 +214,10 @@ const List<CharacterBackground> backgrounds = [
     availableRaces: ['elf'],
     backgroundBonusAttributeChooseOne: ['Strength +1'],
     backgroundBonusFocusChooseOne: ['perception_hearing', 'strength_might'],
-    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'tevinter'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue', 'mage'],
   ),
 
@@ -193,7 +226,9 @@ const List<CharacterBackground> backgrounds = [
     availableRaces: ['elf'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_stealth', 'perception_seeing'],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -202,7 +237,10 @@ const List<CharacterBackground> backgrounds = [
     availableRaces: ['elf'],
     backgroundBonusAttributeChooseOne: ['Willpower +1'],
     backgroundBonusFocusChooseOne: ['dexterity_bows', 'willpower_courage'],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce', 'Elvish'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+      BackgroundLanguageBenefit(languageId: 'elven'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -214,7 +252,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_persuasion',
       'cunning_research',
     ],
-    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'orlesian'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -226,7 +267,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_persuasion',
       'cunning_cultural_lore',
     ],
-    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'orlesian'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -238,7 +282,9 @@ const List<CharacterBackground> backgrounds = [
       'constitution_stamina',
       'willpower_courage',
     ],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -251,9 +297,14 @@ const List<CharacterBackground> backgrounds = [
       'cunning_historical_lore',
     ],
     backgroundBonusLanguageChooseAll: [
-      'Language of Commerce',
-      'Language of your homeland',
-      'Ancient Tevinter (read only)',
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+      // TODO: Implement 'Language of your homeland' once homeland
+      // selection and language resolution rules are defined.
+      BackgroundLanguageBenefit(
+        languageId: 'ancient_tevene',
+        canSpeak: false,
+        canRead: true,
+      ),
     ],
     backgroundClassChooseOne: ['mage'],
   ),
@@ -266,7 +317,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_seduction',
       'dexterity_acrobatics',
     ],
-    backgroundBonusLanguageChooseAll: ['Rivaini', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'rivaini'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -278,7 +332,9 @@ const List<CharacterBackground> backgrounds = [
       'cunning_military_lore',
       'strength_intimidation',
     ],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -290,7 +346,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_etiquette',
       'strength_intimidation',
     ],
-    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'orlesian'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -299,7 +358,10 @@ const List<CharacterBackground> backgrounds = [
     availableRaces: ['human'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_brawling', 'willpower_faith'],
-    backgroundBonusLanguageChooseAll: ['Orlesian', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'orlesian'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -312,10 +374,10 @@ const List<CharacterBackground> backgrounds = [
       'perception_seeing',
     ],
     backgroundBonusLanguageChooseAll: [
-      'Language of Commerce',
-      'Antivan',
-      'Orlesian',
-      'Rivaini',
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+      BackgroundLanguageBenefit(languageId: 'antivan'),
+      BackgroundLanguageBenefit(languageId: 'orlesian'),
+      BackgroundLanguageBenefit(languageId: 'rivaini'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
@@ -325,7 +387,9 @@ const List<CharacterBackground> backgrounds = [
     availableRaces: ['human'],
     backgroundBonusAttributeChooseOne: ['Dexterity +1'],
     backgroundBonusFocusChooseOne: ['dexterity_stealth', 'strength_climbing'],
-    backgroundBonusLanguageChooseAll: ['Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -337,7 +401,10 @@ const List<CharacterBackground> backgrounds = [
       'constitution_stamina',
       'strength_climbing',
     ],
-    backgroundBonusLanguageChooseAll: ['Ander', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'ander'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 
@@ -349,7 +416,10 @@ const List<CharacterBackground> backgrounds = [
       'constitution_stamina',
       'strength_intimidation',
     ],
-    backgroundBonusLanguageChooseAll: ['Qunlat', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'qunlat'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue', 'mage'],
     backgroundBonusResistance: [
       BackgroundResistance(
@@ -368,7 +438,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_leadership',
       'cunning_arcane_lore',
     ],
-    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'tevinter'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['mage'],
   ),
 
@@ -380,7 +453,10 @@ const List<CharacterBackground> backgrounds = [
       'communication_deception',
       'cunning_arcane_lore',
     ],
-    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'tevinter'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['mage'],
   ),
 
@@ -392,7 +468,10 @@ const List<CharacterBackground> backgrounds = [
       'constitution_stamina',
       'dexterity_brawling',
     ],
-    backgroundBonusLanguageChooseAll: ['Tevinter', 'Language of Commerce'],
+    backgroundBonusLanguageChooseAll: [
+      BackgroundLanguageBenefit(languageId: 'tevinter'),
+      BackgroundLanguageBenefit(languageId: 'trade_tongue'),
+    ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
   ),
 ];

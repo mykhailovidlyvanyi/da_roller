@@ -9,6 +9,8 @@ import 'package:da_roller/models/character/character_money.dart';
 
 import 'package:da_roller/models/character/character_focus_source.dart';
 
+import 'package:da_roller/models/character/character_language_source.dart';
+
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
 
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
@@ -744,11 +746,15 @@ void main() {
   });
 
   group('CharacterCreationWizard - Goals and Relationships step', () {
-    Character createGoalsCharacter({CharacterInfo? info}) {
+    Character createGoalsCharacter({
+      CharacterInfo? info,
+      List<CharacterRollBackgroundBonus> rollBackgroundBonuses = const [],
+    }) {
       return Character(
         creationStepId: 'goals-and-relationships',
         info: info,
         money: CharacterMoney(totalCopperCoins: 1),
+        rollBackgroundBonuses: rollBackgroundBonuses,
       );
     }
 
@@ -806,6 +812,163 @@ void main() {
       expect(completedCharacter!.status, CharacterStatus.completed);
       expect(completedCharacter!.info.goals, 'Become a Grey Warden');
       expect(completedCharacter!.info.relationships, 'Trusts the party leader');
+    });
+
+    testWidgets('adds Background languages when completing creation', (
+      tester,
+    ) async {
+      Character? completedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createGoalsCharacter(
+            info: const CharacterInfo(
+              race: 'human',
+              gender: 'Male',
+              backgroundId: 'apostate',
+            ),
+          ),
+          onCompleted: (character) {
+            completedCharacter = character;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('NEXT'));
+      await tester.pump();
+
+      expect(completedCharacter, isNotNull);
+
+      final language = completedCharacter!.languages.single;
+
+      expect(language.languageId, 'trade_tongue');
+      expect(language.canSpeak, isTrue);
+      expect(language.canRead, isTrue);
+      expect(language.sources, hasLength(1));
+      expect(
+        language.sources.single.type,
+        CharacterLanguageSourceType.background,
+      );
+      expect(language.sources.single.id, 'apostate');
+    });
+
+    testWidgets('adds languages from Background roll bonuses', (tester) async {
+      Character? completedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createGoalsCharacter(
+            info: const CharacterInfo(
+              race: 'human',
+              gender: 'Male',
+              backgroundId: 'apostate',
+            ),
+            rollBackgroundBonuses: [
+              CharacterRollBackgroundBonus.language(
+                language: 'antivan',
+                diceResults: [1, 2],
+              ),
+              CharacterRollBackgroundBonus.language(
+                language: 'rivaini',
+                diceResults: [1, 3],
+              ),
+            ],
+          ),
+          onCompleted: (character) {
+            completedCharacter = character;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('NEXT'));
+      await tester.pump();
+
+      expect(completedCharacter, isNotNull);
+
+      final antivan = completedCharacter!.languages.firstWhere(
+        (language) => language.languageId == 'antivan',
+      );
+      final rivaini = completedCharacter!.languages.firstWhere(
+        (language) => language.languageId == 'rivaini',
+      );
+
+      expect(
+        antivan.sources.single.type,
+        CharacterLanguageSourceType.randomBackgroundBonus,
+      );
+      expect(antivan.sources.single.id, 'background_roll_1');
+
+      expect(
+        rivaini.sources.single.type,
+        CharacterLanguageSourceType.randomBackgroundBonus,
+      );
+      expect(rivaini.sources.single.id, 'background_roll_2');
+
+      expect(antivan.canSpeak, isTrue);
+      expect(antivan.canRead, isTrue);
+      expect(rivaini.canSpeak, isTrue);
+      expect(rivaini.canRead, isTrue);
+    });
+
+    testWidgets('merges Background and roll sources for the same language', (
+      tester,
+    ) async {
+      Character? completedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createGoalsCharacter(
+            info: const CharacterInfo(
+              race: 'human',
+              gender: 'Male',
+              backgroundId: 'apostate',
+            ),
+            rollBackgroundBonuses: [
+              CharacterRollBackgroundBonus.language(
+                language: 'trade_tongue',
+                diceResults: [1, 2],
+              ),
+              CharacterRollBackgroundBonus.language(
+                language: 'antivan',
+                diceResults: [1, 3],
+              ),
+            ],
+          ),
+          onCompleted: (character) {
+            completedCharacter = character;
+          },
+        ),
+      );
+
+      await tester.tap(find.text('NEXT'));
+      await tester.pump();
+
+      expect(completedCharacter, isNotNull);
+
+      final tradeTongue = completedCharacter!.languages.where(
+        (language) => language.languageId == 'trade_tongue',
+      );
+
+      expect(tradeTongue, hasLength(1));
+
+      final language = tradeTongue.single;
+
+      expect(language.sources, hasLength(2));
+      expect(
+        language.sources.map((source) => source.type),
+        containsAll([
+          CharacterLanguageSourceType.background,
+          CharacterLanguageSourceType.randomBackgroundBonus,
+        ]),
+      );
+
+      expect(
+        language.sources.map((source) => source.id),
+        containsAll(['apostate', 'background_roll_1']),
+      );
+
+      expect(language.canSpeak, isTrue);
+      expect(language.canRead, isTrue);
     });
 
     testWidgets('resets values when navigating back and forward', (

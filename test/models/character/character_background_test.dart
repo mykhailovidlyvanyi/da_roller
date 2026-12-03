@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/models/character/character_background.dart';
+import 'package:da_roller/models/character/background_language_benefit.dart';
 
 void main() {
   group('CharacterBackground', () {
@@ -88,16 +89,21 @@ void main() {
       const background = CharacterBackground(
         id: 'test_background',
         availableRaces: ['Human', 'Dwarf'],
-        backgroundBonusLanguageChooseAll: ['Common'],
+        backgroundBonusLanguageChooseAll: [
+          BackgroundLanguageBenefit(languageId: 'common'),
+        ],
         raceSpecificBackgroundBonusLanguageChooseAll: {
-          'Dwarf': ['Dwarven'],
+          'Dwarf': [BackgroundLanguageBenefit(languageId: 'dwarven')],
         },
       );
 
-      expect(background.getBackgroundBonusLanguageChooseAllForRace('Dwarf'), [
-        'Common',
-        'Dwarven',
-      ]);
+      expect(
+        background
+            .getBackgroundBonusLanguageChooseAllForRace('Dwarf')
+            .map((language) => language.languageId)
+            .toList(),
+        ['common', 'dwarven'],
+      );
     });
 
     test('returns only common bonuses for races without specific bonuses', () {
