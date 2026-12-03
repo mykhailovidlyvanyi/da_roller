@@ -108,15 +108,15 @@ void main() {
         (background) => background.id == 'surface_dwarf',
       );
 
-      expect(background.backgroundBonusAttributeChooseOne, ['Constitution +1']);
+      expect(background.backgroundBonusAttribute, ['Constitution +1']);
 
-      expect(background.backgroundBonusFocusChooseOne, [
+      expect(background.backgroundBonusFocus, [
         'constitution_stamina',
         'communication_bargaining',
       ]);
 
       expect(
-        background.backgroundBonusLanguageChooseAll
+        background.backgroundBonusLanguage
             .map((language) => language.languageId)
             .toList(),
         ['dwarven', 'trade_tongue'],
@@ -130,14 +130,14 @@ void main() {
         (background) => background.id == 'high_born_dwarf',
       );
 
-      expect(background.backgroundBonusAttributeChooseOne, ['Strength +1']);
-      expect(background.backgroundBonusFocusChooseOne, [
+      expect(background.backgroundBonusAttribute, ['Strength +1']);
+      expect(background.backgroundBonusFocus, [
         'dexterity_crafting',
         'strength_intimidation',
         'strength_might',
       ]);
       expect(
-        background.backgroundBonusLanguageChooseAll
+        background.backgroundBonusLanguage
             .map((language) => language.languageId)
             .toList(),
         ['dwarven', 'trade_tongue'],

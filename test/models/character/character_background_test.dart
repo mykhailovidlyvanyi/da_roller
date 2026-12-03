@@ -13,10 +13,10 @@ void main() {
       );
 
       expect(background.id, 'test_background');
-      expect(background.backgroundBonusAttributeChooseOne, isEmpty);
-      expect(background.backgroundBonusFocusChooseOne, isEmpty);
+      expect(background.backgroundBonusAttribute, isEmpty);
+      expect(background.backgroundBonusFocus, isEmpty);
       expect(background.backgroundClassChooseOne, isEmpty);
-      expect(background.backgroundBonusLanguageChooseAll, isEmpty);
+      expect(background.backgroundBonusLanguage, isEmpty);
 
       expect(
         background.getBackgroundBonusAttributeChooseOneForRace('Human'),
@@ -37,7 +37,7 @@ void main() {
       const background = CharacterBackground(
         id: 'test_background',
         availableRaces: ['Human', 'Dwarf'],
-        backgroundBonusAttributeChooseOne: ['Constitution +1'],
+        backgroundBonusAttribute: ['Constitution +1'],
         raceSpecificBackgroundBonusAttributeChooseOne: {
           'Dwarf': ['Strength +1'],
         },
@@ -57,7 +57,7 @@ void main() {
       const background = CharacterBackground(
         id: 'test_background',
         availableRaces: ['Human', 'Dwarf'],
-        backgroundBonusFocusChooseOne: ['Communication (Bargaining)'],
+        backgroundBonusFocus: ['Communication (Bargaining)'],
         raceSpecificBackgroundBonusFocusChooseOne: {
           'Dwarf': ['Strength (Axes)'],
         },
@@ -89,7 +89,7 @@ void main() {
       const background = CharacterBackground(
         id: 'test_background',
         availableRaces: ['Human', 'Dwarf'],
-        backgroundBonusLanguageChooseAll: [
+        backgroundBonusLanguage: [
           BackgroundLanguageBenefit(languageId: 'common'),
         ],
         raceSpecificBackgroundBonusLanguageChooseAll: {
@@ -110,7 +110,7 @@ void main() {
       const background = CharacterBackground(
         id: 'test_background',
         availableRaces: ['Human', 'Dwarf'],
-        backgroundBonusAttributeChooseOne: ['Constitution +1'],
+        backgroundBonusAttribute: ['Constitution +1'],
         raceSpecificBackgroundBonusAttributeChooseOne: {
           'Dwarf': ['Strength +1'],
         },

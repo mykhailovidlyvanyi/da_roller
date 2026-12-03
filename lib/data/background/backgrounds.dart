@@ -9,12 +9,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'surface_dwarf',
     availableRaces: ['dwarf'],
-    backgroundBonusAttributeChooseOne: ['Constitution +1'],
-    backgroundBonusFocusChooseOne: [
-      'constitution_stamina',
-      'communication_bargaining',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Constitution +1'],
+    backgroundBonusFocus: ['constitution_stamina', 'communication_bargaining'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'dwarven'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -24,13 +21,13 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'high_born_dwarf',
     availableRaces: ['dwarf'],
-    backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: [
+    backgroundBonusAttribute: ['Strength +1'],
+    backgroundBonusFocus: [
       'dexterity_crafting',
       'strength_intimidation',
       'strength_might',
     ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'dwarven'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -49,12 +46,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'low_born_dwarf',
     availableRaces: ['dwarf'],
-    backgroundBonusAttributeChooseOne: ['Communication +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_persuasion',
-      'constitution_stamina',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Communication +1'],
+    backgroundBonusFocus: ['communication_persuasion', 'constitution_stamina'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'dwarven'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -73,12 +67,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'duster',
     availableRaces: ['dwarf'],
-    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_deception',
-      'dexterity_legerdemain',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Dexterity +1'],
+    backgroundBonusFocus: ['communication_deception', 'dexterity_legerdemain'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'dwarven'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -95,12 +86,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'antivan_wanderer',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Communication +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_bargaining',
-      'cunning_navigation',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Communication +1'],
+    backgroundBonusFocus: ['communication_bargaining', 'cunning_navigation'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'antivan'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -110,12 +98,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'apostate',
     availableRaces: ['human', 'elf'],
-    backgroundBonusAttributeChooseOne: ['Willpower +1'],
-    backgroundBonusFocusChooseOne: [
-      'cunning_natural_lore',
-      'willpower_self_discipline',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Willpower +1'],
+    backgroundBonusFocus: ['cunning_natural_lore', 'willpower_self_discipline'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['mage'],
@@ -124,12 +109,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'fereldan_artisan',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: [
-      'dexterity_crafting',
-      'cunning_religious_lore',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Dexterity +1'],
+    backgroundBonusFocus: ['dexterity_crafting', 'cunning_religious_lore'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
@@ -138,12 +120,12 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'avvar',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: [
+    backgroundBonusAttribute: ['Strength +1'],
+    backgroundBonusFocus: [
       'communication_animal_handling',
       'strength_climbing',
     ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
@@ -152,9 +134,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'nevarran_adventurer',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Willpower +1'],
-    backgroundBonusFocusChooseOne: ['strength_might', 'willpower_courage'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Willpower +1'],
+    backgroundBonusFocus: ['strength_might', 'willpower_courage'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'orlesian'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -165,9 +147,9 @@ const List<CharacterBackground> backgrounds = [
     id: 'beresaad_qunari',
     availableRaces: ['qunari'],
     availableGenders: ['Male'],
-    backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: ['cunning_qun', 'strength_intimidation'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Strength +1'],
+    backgroundBonusFocus: ['cunning_qun', 'strength_intimidation'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'qunlat'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -185,12 +167,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'free_marcher_burgher',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Cunning +1'],
-    backgroundBonusFocusChooseOne: [
-      'cunning_evaluation',
-      'communication_bargaining',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Cunning +1'],
+    backgroundBonusFocus: ['cunning_evaluation', 'communication_bargaining'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
@@ -199,9 +178,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'seheron_convert',
     availableRaces: ['human', 'elf'],
-    backgroundBonusAttributeChooseOne: ['Willpower +1'],
-    backgroundBonusFocusChooseOne: ['cunning_qun', 'willpower_self_discipline'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Willpower +1'],
+    backgroundBonusFocus: ['cunning_qun', 'willpower_self_discipline'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'qunlat'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
       BackgroundLanguageBenefit(languageId: 'rivaini'),
@@ -212,9 +191,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'escaped_tevinter_slave',
     availableRaces: ['elf'],
-    backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: ['perception_hearing', 'strength_might'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Strength +1'],
+    backgroundBonusFocus: ['perception_hearing', 'strength_might'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'tevinter'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -224,9 +203,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'city_elf',
     availableRaces: ['elf'],
-    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: ['dexterity_stealth', 'perception_seeing'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Dexterity +1'],
+    backgroundBonusFocus: ['dexterity_stealth', 'perception_seeing'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
@@ -235,9 +214,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'dalish_elf',
     availableRaces: ['elf'],
-    backgroundBonusAttributeChooseOne: ['Willpower +1'],
-    backgroundBonusFocusChooseOne: ['dexterity_bows', 'willpower_courage'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Willpower +1'],
+    backgroundBonusFocus: ['dexterity_bows', 'willpower_courage'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
       BackgroundLanguageBenefit(languageId: 'elven'),
     ],
@@ -247,12 +226,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_scholar',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Cunning +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_persuasion',
-      'cunning_research',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Cunning +1'],
+    backgroundBonusFocus: ['communication_persuasion', 'cunning_research'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'orlesian'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -262,12 +238,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_exile',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Communication +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_persuasion',
-      'cunning_cultural_lore',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Communication +1'],
+    backgroundBonusFocus: ['communication_persuasion', 'cunning_cultural_lore'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'orlesian'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -277,12 +250,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'fereldan_freeman',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Constitution +1'],
-    backgroundBonusFocusChooseOne: [
-      'constitution_stamina',
-      'willpower_courage',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Constitution +1'],
+    backgroundBonusFocus: ['constitution_stamina', 'willpower_courage'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
@@ -291,12 +261,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'circle_mage',
     availableRaces: ['human', 'elf'],
-    backgroundBonusAttributeChooseOne: ['Magic +1'],
-    backgroundBonusFocusChooseOne: [
-      'cunning_arcane_lore',
-      'cunning_historical_lore',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Magic +1'],
+    backgroundBonusFocus: ['cunning_arcane_lore', 'cunning_historical_lore'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
       // TODO: Implement 'Language of your homeland' once homeland
       // selection and language resolution rules are defined.
@@ -308,12 +275,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'rivaini_merchant',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_seduction',
-      'dexterity_acrobatics',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Dexterity +1'],
+    backgroundBonusFocus: ['communication_seduction', 'dexterity_acrobatics'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'rivaini'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -323,12 +287,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'fereldan_noble',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: [
-      'cunning_military_lore',
-      'strength_intimidation',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Strength +1'],
+    backgroundBonusFocus: ['cunning_military_lore', 'strength_intimidation'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
@@ -337,12 +298,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_noble',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Communication +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_etiquette',
-      'strength_intimidation',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Communication +1'],
+    backgroundBonusFocus: ['communication_etiquette', 'strength_intimidation'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'orlesian'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -352,9 +310,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'orlesian_commoner',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: ['dexterity_brawling', 'willpower_faith'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Dexterity +1'],
+    backgroundBonusFocus: ['dexterity_brawling', 'willpower_faith'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'orlesian'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -364,12 +322,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'awakening_sea_reaver',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: [
-      'dexterity_acrobatics',
-      'perception_seeing',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Dexterity +1'],
+    backgroundBonusFocus: ['dexterity_acrobatics', 'perception_seeing'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
       BackgroundLanguageBenefit(languageId: 'antivan'),
       BackgroundLanguageBenefit(languageId: 'orlesian'),
@@ -381,9 +336,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'chasind_wildling',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Dexterity +1'],
-    backgroundBonusFocusChooseOne: ['dexterity_stealth', 'strength_climbing'],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Dexterity +1'],
+    backgroundBonusFocus: ['dexterity_stealth', 'strength_climbing'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
@@ -392,12 +347,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'ander_survivor',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Constitution +1'],
-    backgroundBonusFocusChooseOne: [
-      'constitution_stamina',
-      'strength_climbing',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Constitution +1'],
+    backgroundBonusFocus: ['constitution_stamina', 'strength_climbing'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'ander'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -407,12 +359,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tal_vashoth',
     availableRaces: ['qunari'],
-    backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: [
-      'constitution_stamina',
-      'strength_intimidation',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Strength +1'],
+    backgroundBonusFocus: ['constitution_stamina', 'strength_intimidation'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'qunlat'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -429,12 +378,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tevinter_altus',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Magic +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_leadership',
-      'cunning_arcane_lore',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Magic +1'],
+    backgroundBonusFocus: ['communication_leadership', 'cunning_arcane_lore'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'tevinter'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -444,12 +390,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tevinter_laetan',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Cunning +1'],
-    backgroundBonusFocusChooseOne: [
-      'communication_deception',
-      'cunning_arcane_lore',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Cunning +1'],
+    backgroundBonusFocus: ['communication_deception', 'cunning_arcane_lore'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'tevinter'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
@@ -459,12 +402,9 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'tevinter_soporati',
     availableRaces: ['human'],
-    backgroundBonusAttributeChooseOne: ['Strength +1'],
-    backgroundBonusFocusChooseOne: [
-      'constitution_stamina',
-      'dexterity_brawling',
-    ],
-    backgroundBonusLanguageChooseAll: [
+    backgroundBonusAttribute: ['Strength +1'],
+    backgroundBonusFocus: ['constitution_stamina', 'dexterity_brawling'],
+    backgroundBonusLanguage: [
       BackgroundLanguageBenefit(languageId: 'tevinter'),
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],

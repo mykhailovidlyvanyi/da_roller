@@ -9,13 +9,13 @@ class CharacterBackground {
   final List<String> availableRaces;
 
   // Optional benefits: choose one.
-  final List<String> backgroundBonusAttributeChooseOne;
-  final List<String> backgroundBonusFocusChooseOne;
+  final List<String> backgroundBonusAttribute;
+  final List<String> backgroundBonusFocus;
   final List<String> backgroundClassChooseOne;
   final List<String> backgroundBonusCasteChooseOne;
 
   // Optional language benefits: choose all or none.
-  final List<BackgroundLanguageBenefit> backgroundBonusLanguageChooseAll;
+  final List<BackgroundLanguageBenefit> backgroundBonusLanguage;
 
   // Optional resistances.
   final List<BackgroundResistance> backgroundBonusResistance;
@@ -39,11 +39,11 @@ class CharacterBackground {
   const CharacterBackground({
     required this.id,
     required this.availableRaces,
-    this.backgroundBonusAttributeChooseOne = const [],
-    this.backgroundBonusFocusChooseOne = const [],
+    this.backgroundBonusAttribute = const [],
+    this.backgroundBonusFocus = const [],
     this.backgroundClassChooseOne = const [],
     this.backgroundBonusCasteChooseOne = const [],
-    this.backgroundBonusLanguageChooseAll = const [],
+    this.backgroundBonusLanguage = const [],
     this.backgroundBonusResistance = const [],
     this.raceSpecificBackgroundBonusAttributeChooseOne = const {},
     this.raceSpecificBackgroundBonusFocusChooseOne = const {},
@@ -57,14 +57,14 @@ class CharacterBackground {
   // Optional benefits: choose one.
   List<String> getBackgroundBonusAttributeChooseOneForRace(String race) {
     return [
-      ...backgroundBonusAttributeChooseOne,
+      ...backgroundBonusAttribute,
       ...(raceSpecificBackgroundBonusAttributeChooseOne[race] ?? []),
     ];
   }
 
   List<String> getBackgroundBonusFocusChooseOneForRace(String race) {
     return [
-      ...backgroundBonusFocusChooseOne,
+      ...backgroundBonusFocus,
       ...(raceSpecificBackgroundBonusFocusChooseOne[race] ?? []),
     ];
   }
@@ -88,7 +88,7 @@ class CharacterBackground {
     String race,
   ) {
     return [
-      ...backgroundBonusLanguageChooseAll,
+      ...backgroundBonusLanguage,
       ...(raceSpecificBackgroundBonusLanguageChooseAll[race] ?? []),
     ];
   }
