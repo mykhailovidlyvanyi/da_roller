@@ -19,15 +19,13 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.background,
           id: 'apostate',
-          canSpeak: true,
-          canRead: true,
         ),
       );
 
       expect(updatedCharacter.languages, hasLength(1));
       expect(updatedCharacter.languages.first.languageId, 'elven');
       expect(updatedCharacter.languages.first.canSpeak, isTrue);
-      expect(updatedCharacter.languages.first.canRead, isTrue);
+      expect(updatedCharacter.languages.first.canRead, isFalse);
       expect(updatedCharacter.languages.first.sources, hasLength(1));
 
       expect(character.languages, isEmpty);
@@ -40,7 +38,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.background,
           id: 'apostate',
-          canSpeak: true,
         ),
       );
 
@@ -50,14 +47,13 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.talent,
           id: 'linguistics',
-          canRead: true,
         ),
       );
 
       expect(updatedCharacter.languages, hasLength(1));
       expect(updatedCharacter.languages.first.sources, hasLength(2));
       expect(updatedCharacter.languages.first.canSpeak, isTrue);
-      expect(updatedCharacter.languages.first.canRead, isTrue);
+      expect(updatedCharacter.languages.first.canRead, isFalse);
     });
 
     test('does not duplicate an existing source', () {
@@ -67,7 +63,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.background,
           id: 'apostate',
-          canSpeak: true,
         ),
       );
 
@@ -77,41 +72,13 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.background,
           id: 'apostate',
-          canRead: true,
         ),
       );
 
       expect(updatedCharacter.languages, hasLength(1));
       expect(updatedCharacter.languages.first.sources, hasLength(1));
-      expect(updatedCharacter.languages.first.canSpeak, isFalse);
-      expect(updatedCharacter.languages.first.canRead, isTrue);
-    });
-
-    test('updates capabilities of an existing source', () {
-      final character = CharacterLanguageService.addLanguage(
-        Character(),
-        'elven',
-        const CharacterLanguageSource(
-          type: CharacterLanguageSourceType.background,
-          id: 'apostate',
-          canSpeak: true,
-        ),
-      );
-
-      final updatedCharacter = CharacterLanguageService.addLanguage(
-        character,
-        'elven',
-        const CharacterLanguageSource(
-          type: CharacterLanguageSourceType.background,
-          id: 'apostate',
-          canSpeak: true,
-          canRead: true,
-        ),
-      );
-
-      expect(updatedCharacter.languages.first.sources, hasLength(1));
       expect(updatedCharacter.languages.first.canSpeak, isTrue);
-      expect(updatedCharacter.languages.first.canRead, isTrue);
+      expect(updatedCharacter.languages.first.canRead, isFalse);
     });
 
     test('removes one source while preserving other sources', () {
@@ -121,7 +88,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.background,
           id: 'apostate',
-          canSpeak: true,
         ),
       );
 
@@ -131,7 +97,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.talent,
           id: 'linguistics',
-          canRead: true,
         ),
       );
 
@@ -143,8 +108,8 @@ void main() {
 
       expect(updatedCharacter.languages, hasLength(1));
       expect(updatedCharacter.languages.first.sources, hasLength(1));
-      expect(updatedCharacter.languages.first.canSpeak, isFalse);
-      expect(updatedCharacter.languages.first.canRead, isTrue);
+      expect(updatedCharacter.languages.first.canSpeak, isTrue);
+      expect(updatedCharacter.languages.first.canRead, isFalse);
     });
 
     test('removes language when its last source is removed', () {
@@ -154,8 +119,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.background,
           id: 'apostate',
-          canSpeak: true,
-          canRead: true,
         ),
       );
 
@@ -177,7 +140,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.talent,
           id: 'linguistics',
-          canSpeak: true,
         ),
       );
 
@@ -187,7 +149,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.talent,
           id: 'linguistics',
-          canRead: true,
         ),
       );
 
@@ -270,8 +231,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.talent,
           id: 'linguistics',
-          canSpeak: true,
-          canRead: true,
         ),
       );
 
@@ -281,7 +240,6 @@ void main() {
         const CharacterLanguageSource(
           type: CharacterLanguageSourceType.race,
           id: 'dwarf',
-          canSpeak: true,
         ),
       );
 
@@ -304,23 +262,19 @@ void main() {
       );
 
       expect(elven.canSpeak, isTrue);
-      expect(elven.canRead, isTrue);
+      expect(elven.canRead, isFalse);
       expect(elven.sources, hasLength(1));
       expect(dwarven.canSpeak, isTrue);
-      expect(dwarven.canRead, isFalse);
+      expect(dwarven.canRead, isTrue);
       expect(dwarven.sources, hasLength(1));
     });
 
-    test('combines capabilities from background and random bonus', () {
+    test('combines background and random bonus sources', () {
       final updatedCharacter = CharacterLanguageService.syncBackgroundLanguages(
         character: Character(),
         backgroundId: 'apostate',
         backgroundBenefits: const [
-          BackgroundLanguageBenefit(
-            languageId: 'elven',
-            canSpeak: false,
-            canRead: true,
-          ),
+          BackgroundLanguageBenefit(languageId: 'elven'),
         ],
         rollBonuses: [
           CharacterRollBackgroundBonus.language(
@@ -335,7 +289,7 @@ void main() {
       final language = updatedCharacter.languages.single;
 
       expect(language.canSpeak, isTrue);
-      expect(language.canRead, isTrue);
+      expect(language.canRead, isFalse);
       expect(language.sources, hasLength(2));
     });
 
@@ -366,7 +320,7 @@ void main() {
       );
 
       expect(elven.canSpeak, isTrue);
-      expect(elven.canRead, isTrue);
+      expect(elven.canRead, isFalse);
       expect(dwarven.canSpeak, isTrue);
       expect(dwarven.canRead, isTrue);
 
@@ -381,6 +335,22 @@ void main() {
         dwarven.sources.single.type,
         CharacterLanguageSourceType.randomBackgroundBonus,
       );
+    });
+
+    test('applies Ancient Tevene capabilities to background languages', () {
+      final updatedCharacter = CharacterLanguageService.syncBackgroundLanguages(
+        character: Character(),
+        backgroundId: 'circle_mage',
+        backgroundBenefits: const [
+          BackgroundLanguageBenefit(languageId: 'ancient_tevene'),
+        ],
+        rollBonuses: [],
+      );
+
+      final language = updatedCharacter.languages.single;
+
+      expect(language.canSpeak, isFalse);
+      expect(language.canRead, isTrue);
     });
   });
 }

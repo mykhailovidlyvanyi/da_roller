@@ -300,11 +300,7 @@ const List<CharacterBackground> backgrounds = [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
       // TODO: Implement 'Language of your homeland' once homeland
       // selection and language resolution rules are defined.
-      BackgroundLanguageBenefit(
-        languageId: 'ancient_tevene',
-        canSpeak: false,
-        canRead: true,
-      ),
+      BackgroundLanguageBenefit(languageId: 'ancient_tevene'),
     ],
     backgroundClassChooseOne: ['mage'],
   ),

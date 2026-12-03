@@ -90,8 +90,6 @@ class CharacterLanguageService {
         CharacterLanguageSource(
           type: CharacterLanguageSourceType.background,
           id: backgroundId,
-          canSpeak: benefit.canSpeak,
-          canRead: benefit.canRead,
         ),
       );
     }
@@ -109,8 +107,6 @@ class CharacterLanguageService {
         CharacterLanguageSource(
           type: CharacterLanguageSourceType.randomBackgroundBonus,
           id: 'background_roll_${i + 1}',
-          canSpeak: true,
-          canRead: true,
         ),
       );
     }
