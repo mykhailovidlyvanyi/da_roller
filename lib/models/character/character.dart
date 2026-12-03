@@ -12,6 +12,7 @@ import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 
 const _uuid = Uuid();
 
@@ -30,6 +31,7 @@ class Character {
   final CharacterMoney money;
   final CharacterClassSelection classSelection;
   final List<WeaponGroup> weaponProficiencies;
+  final List<CharacterRollBackgroundBonus> rollBackgroundBonuses;
 
   // Each entry represents one acquired talent level.
   final List<CharacterTalent> talents;
@@ -46,6 +48,7 @@ class Character {
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
     List<WeaponGroup>? weaponProficiencies,
+    List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
   }) : id = id ?? _uuid.v4(),
        info = info ?? const CharacterInfo(),
@@ -56,7 +59,10 @@ class Character {
        money = money ?? CharacterMoney(),
        classSelection = classSelection ?? CharacterClassSelection(),
        weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []),
-       talents = List.unmodifiable(talents ?? const []);
+       talents = List.unmodifiable(talents ?? const []),
+       rollBackgroundBonuses = List.unmodifiable(
+         rollBackgroundBonuses ?? const [],
+       );
 
   static List<CharacterAttribute> _defaultAttributes() {
     return [
@@ -105,6 +111,7 @@ class Character {
     CharacterClassSelection? classSelection,
     List<WeaponGroup>? weaponProficiencies,
     List<CharacterTalent>? talents,
+    List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
   }) {
     return Character(
       id: id ?? this.id,
@@ -121,6 +128,8 @@ class Character {
       classSelection: classSelection ?? this.classSelection,
       weaponProficiencies: weaponProficiencies ?? this.weaponProficiencies,
       talents: talents ?? this.talents,
+      rollBackgroundBonuses:
+          rollBackgroundBonuses ?? this.rollBackgroundBonuses,
     );
   }
 }

@@ -12,6 +12,10 @@ import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
 
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 void main() {
   Widget createTestWidget({
@@ -105,6 +109,134 @@ void main() {
       expect(find.text('Race'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsOneWidget);
     });
+
+    testWidgets(
+      'clears all Background bonuses and their effects when changing Race',
+      (tester) async {
+        Character? updatedCharacter;
+
+        final initialCharacter = Character(
+          creationStepId: 'race',
+          info: const CharacterInfo(
+            race: 'dwarf',
+            gender: 'Male',
+            backgroundId: 'surface_dwarf',
+            additionalBenefit: 'Some benefit',
+            backgroundBonusAttribute: 'Constitution',
+            backgroundBonusFocus: 'constitution_stamina',
+            backgroundBonusLanguages: ['Orlesian', 'Tevene'],
+          ),
+          attributes: [
+            CharacterAttribute(
+              name: 'STRENGTH',
+              baseValue: 2,
+              bonuses: const {'background_roll_1': 1, 'manual': 2},
+              focuses: const [
+                CharacterFocusAssignment(
+                  focusId: 'strength_axes',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.background,
+                    id: 'background_roll_2',
+                  ),
+                ),
+                CharacterFocusAssignment(
+                  focusId: 'strength_might',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.custom,
+                    id: 'manual',
+                  ),
+                ),
+              ],
+            ),
+            CharacterAttribute(
+              name: 'CONSTITUTION',
+              baseValue: 3,
+              bonuses: const {'background': 1},
+              focuses: const [
+                CharacterFocusAssignment(
+                  focusId: 'constitution_stamina',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.background,
+                    id: 'surface_dwarf',
+                  ),
+                ),
+              ],
+            ),
+          ],
+          rollBackgroundBonuses: [
+            CharacterRollBackgroundBonus.attribute(
+              attribute: 'STRENGTH',
+              bonus: 1,
+              diceResults: [1, 1],
+            ),
+            CharacterRollBackgroundBonus.focus(
+              focusId: 'strength_axes',
+              diceResults: [1, 2],
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            character: initialCharacter,
+            onCharacterChanged: (character) {
+              updatedCharacter = character;
+            },
+          ),
+        );
+
+        expect(find.text('Race'), findsOneWidget);
+
+        await tester.tap(find.text('Elf'));
+        await tester.pump();
+
+        expect(updatedCharacter, isNotNull);
+
+        final characterAfterRaceChange = updatedCharacter!;
+        final strength = characterAfterRaceChange.attributes.firstWhere(
+          (attribute) => attribute.name == 'STRENGTH',
+        );
+        final constitution = characterAfterRaceChange.attributes.firstWhere(
+          (attribute) => attribute.name == 'CONSTITUTION',
+        );
+
+        // Race must be updated and the previous Background deselected.
+        expect(characterAfterRaceChange.info.race, 'elf');
+        expect(characterAfterRaceChange.info.backgroundId, isEmpty);
+        expect(characterAfterRaceChange.info.additionalBenefit, isEmpty);
+        expect(characterAfterRaceChange.info.backgroundBonusAttribute, isEmpty);
+        expect(characterAfterRaceChange.info.backgroundBonusFocus, isEmpty);
+        expect(characterAfterRaceChange.info.backgroundBonusLanguages, isEmpty);
+
+        // All random Background bonus records and effects must be removed.
+        expect(characterAfterRaceChange.rollBackgroundBonuses, isEmpty);
+        expect(strength.bonuses.containsKey('background_roll_1'), isFalse);
+        expect(
+          strength.focuses.any(
+            (focus) => focus.source.id.startsWith('background_roll_'),
+          ),
+          isFalse,
+        );
+
+        // Regular Background Attribute and Focus bonuses must be removed.
+        expect(constitution.bonuses.containsKey('background'), isFalse);
+        expect(
+          constitution.focuses.any(
+            (focus) => focus.source.id == 'surface_dwarf',
+          ),
+          isFalse,
+        );
+
+        // Independent bonuses and base values must remain.
+        expect(strength.bonuses['manual'], 2);
+        expect(strength.baseValue, 2);
+        expect(
+          strength.focuses.any((focus) => focus.source.id == 'manual'),
+          isTrue,
+        );
+        expect(constitution.baseValue, 3);
+      },
+    );
   });
 
   group('CharacterCreationWizard - Background navigation', () {
@@ -279,6 +411,334 @@ void main() {
           find.descendant(of: constitutionCard, matching: find.text('0')),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets('clears all regular Background bonuses when navigating back', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      final initialCharacter = Character(
+        creationStepId: 'background',
+        info: const CharacterInfo(
+          race: 'dwarf',
+          gender: 'Male',
+          backgroundId: 'surface_dwarf',
+          additionalBenefit: 'Constitution +1',
+          backgroundBonusAttribute: 'Constitution +1',
+          backgroundBonusFocus: 'constitution_stamina',
+          backgroundBonusLanguages: ['Orlesian', 'Tevene'],
+        ),
+        attributes: [
+          CharacterAttribute(
+            name: 'CONSTITUTION',
+            bonuses: const {'background': 1, 'manual': 2},
+            focuses: const [
+              CharacterFocusAssignment(
+                focusId: 'constitution_stamina',
+                source: CharacterFocusSource(
+                  type: CharacterFocusSourceType.background,
+                  id: 'surface_dwarf',
+                ),
+              ),
+              CharacterFocusAssignment(
+                focusId: 'constitution_running',
+                source: CharacterFocusSource(
+                  type: CharacterFocusSourceType.custom,
+                  id: 'manual',
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: initialCharacter,
+          onCharacterChanged: (character) {
+            updatedCharacter = character;
+          },
+        ),
+      );
+
+      expect(find.text('Background'), findsOneWidget);
+
+      await tester.tap(find.text('BACK'));
+      await tester.pump();
+
+      expect(find.text('Gender'), findsOneWidget);
+      expect(updatedCharacter, isNotNull);
+
+      final characterAfterBack = updatedCharacter!;
+      final constitution = characterAfterBack.attributes.firstWhere(
+        (attribute) => attribute.name == 'CONSTITUTION',
+      );
+
+      // Background information must be cleared.
+      expect(characterAfterBack.info.backgroundId, '');
+      expect(characterAfterBack.info.additionalBenefit, '');
+      expect(characterAfterBack.info.backgroundBonusAttribute, '');
+      expect(characterAfterBack.info.backgroundBonusFocus, '');
+      expect(characterAfterBack.info.backgroundBonusLanguages, isEmpty);
+
+      // The regular Background Attribute bonus must be removed.
+      expect(constitution.bonuses.containsKey('background'), isFalse);
+
+      // Bonuses from other sources must remain.
+      expect(constitution.bonuses['manual'], 2);
+      expect(constitution.value, 2);
+
+      // The regular Background Focus must be removed.
+      expect(
+        constitution.focuses.any(
+          (focus) =>
+              focus.source.type == CharacterFocusSourceType.background &&
+              focus.source.id == 'surface_dwarf',
+        ),
+        isFalse,
+      );
+
+      // Focus assignments from other sources must remain.
+      expect(
+        constitution.focuses.any(
+          (focus) => focus.focusId == 'constitution_running',
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets(
+      'clears all random Background bonuses and their effects when navigating back',
+      (tester) async {
+        Character? updatedCharacter;
+
+        final initialCharacter = Character(
+          creationStepId: 'background',
+          info: const CharacterInfo(
+            race: 'dwarf',
+            gender: 'Male',
+            backgroundId: 'surface_dwarf',
+          ),
+          attributes: [
+            CharacterAttribute(
+              name: 'STRENGTH',
+              baseValue: 2,
+              bonuses: const {
+                'background': 1,
+                'background_roll_1': 1,
+                'manual': 2,
+              },
+              focuses: const [
+                CharacterFocusAssignment(
+                  focusId: 'strength_axes',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.background,
+                    id: 'background_roll_1',
+                  ),
+                ),
+                CharacterFocusAssignment(
+                  focusId: 'strength_driving',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.background,
+                    id: 'background_roll_2',
+                  ),
+                ),
+                CharacterFocusAssignment(
+                  focusId: 'strength_might',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.custom,
+                    id: 'manual',
+                  ),
+                ),
+              ],
+            ),
+          ],
+          rollBackgroundBonuses: [
+            CharacterRollBackgroundBonus.attribute(
+              attribute: 'STRENGTH',
+              bonus: 1,
+              diceResults: [1, 1],
+            ),
+            CharacterRollBackgroundBonus.focus(
+              focusId: 'strength_driving',
+              diceResults: [1, 2],
+            ),
+            CharacterRollBackgroundBonus.weaponProficiency(
+              weaponGroup: WeaponGroup.axes,
+              diceResults: [1, 3],
+            ),
+          ],
+          weaponProficiencies: [WeaponGroup.axes, WeaponGroup.bows],
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            character: initialCharacter,
+            onCharacterChanged: (character) {
+              updatedCharacter = character;
+            },
+          ),
+        );
+
+        expect(find.text('Background'), findsOneWidget);
+
+        await tester.tap(find.text('BACK'));
+        await tester.pump();
+
+        expect(find.text('Gender'), findsOneWidget);
+        expect(updatedCharacter, isNotNull);
+
+        final characterAfterBack = updatedCharacter!;
+        final strength = characterAfterBack.attributes.firstWhere(
+          (attribute) => attribute.name == 'STRENGTH',
+        );
+
+        // All random Background bonus records must be removed.
+        expect(characterAfterBack.rollBackgroundBonuses, isEmpty);
+
+        // All Background Attribute bonuses must be removed.
+        expect(strength.bonuses.containsKey('background'), isFalse);
+        expect(strength.bonuses.containsKey('background_roll_1'), isFalse);
+
+        // Bonuses from independent sources must remain.
+        expect(strength.bonuses['manual'], 2);
+        expect(strength.baseValue, 2);
+        expect(strength.value, 4);
+
+        // All random and regular Background Focus assignments must be removed.
+        expect(
+          strength.focuses.any(
+            (focus) =>
+                focus.source.id == 'background_roll_1' ||
+                focus.source.id == 'background_roll_2' ||
+                focus.source.id == 'surface_dwarf',
+          ),
+          isFalse,
+        );
+
+        // Independent Focus assignments must remain.
+        expect(
+          strength.focuses.any((focus) => focus.source.id == 'manual'),
+          isTrue,
+        );
+
+        // The random Weapon Proficiency must be removed.
+        expect(
+          characterAfterBack.weaponProficiencies.contains(WeaponGroup.axes),
+          isFalse,
+        );
+      },
+    );
+
+    testWidgets(
+      'requires new Background rolls after returning and selecting the Background again',
+      (tester) async {
+        Character? updatedCharacter;
+
+        final initialCharacter = Character(
+          creationStepId: 'background',
+          info: const CharacterInfo(
+            race: 'dwarf',
+            gender: 'Male',
+            backgroundId: 'surface_dwarf',
+            backgroundBonusAttribute: 'Constitution',
+            backgroundBonusFocus: 'constitution_stamina',
+            backgroundBonusLanguages: ['Orlesian', 'Tevene'],
+          ),
+          attributes: [
+            CharacterAttribute(
+              name: 'STRENGTH',
+              baseValue: 2,
+              bonuses: const {'background': 1, 'background_roll_1': 1},
+              focuses: const [
+                CharacterFocusAssignment(
+                  focusId: 'strength_axes',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.background,
+                    id: 'background_roll_1',
+                  ),
+                ),
+              ],
+            ),
+            CharacterAttribute(
+              name: 'CONSTITUTION',
+              baseValue: 3,
+              bonuses: const {'background': 1},
+              focuses: const [
+                CharacterFocusAssignment(
+                  focusId: 'constitution_stamina',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.background,
+                    id: 'surface_dwarf',
+                  ),
+                ),
+              ],
+            ),
+          ],
+          rollBackgroundBonuses: [
+            CharacterRollBackgroundBonus.attribute(
+              attribute: 'STRENGTH',
+              bonus: 1,
+              diceResults: [1, 1],
+            ),
+            CharacterRollBackgroundBonus.focus(
+              focusId: 'strength_axes',
+              diceResults: [1, 2],
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            character: initialCharacter,
+            onCharacterChanged: (character) {
+              updatedCharacter = character;
+            },
+          ),
+        );
+
+        // Return to Gender. All previous Background data must be cleared.
+        await tester.tap(find.text('BACK'));
+        await tester.pump();
+
+        expect(find.text('Gender'), findsOneWidget);
+        expect(updatedCharacter, isNotNull);
+        expect(updatedCharacter!.rollBackgroundBonuses, isEmpty);
+
+        // Continue to Background again.
+        await tester.tap(find.text('NEXT'));
+        await tester.pump();
+
+        expect(find.text('Background'), findsOneWidget);
+
+        // Select the same Background again.
+        await tester.tap(find.text('Surface Dwarf'));
+        await tester.pump();
+
+        expect(updatedCharacter, isNotNull);
+
+        final characterAfterReselection = updatedCharacter!;
+        final strength = characterAfterReselection.attributes.firstWhere(
+          (attribute) => attribute.name == 'STRENGTH',
+        );
+
+        // Previous random bonuses must not be restored.
+        expect(characterAfterReselection.rollBackgroundBonuses, isEmpty);
+        expect(strength.bonuses.containsKey('background_roll_1'), isFalse);
+        expect(
+          strength.focuses.any(
+            (focus) => focus.source.id.startsWith('background_roll_'),
+          ),
+          isFalse,
+        );
+
+        // Two new rolls are required before continuing.
+        await tester.tap(find.text('NEXT'));
+        await tester.pump();
+
+        expect(find.text('Background'), findsOneWidget);
       },
     );
   });

@@ -9,6 +9,7 @@ import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_focus.dart';
+import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 
@@ -20,6 +21,12 @@ class BackgroundStep extends StatelessWidget {
   final String selectedAttribute;
   final String selectedFocus;
   final List<String> selectedLanguages;
+
+  final List<CharacterRollBackgroundBonus> rollBackgroundBonuses;
+  final bool isRollingBackgroundBonus;
+  final bool isDuplicateBackgroundBonus;
+
+  final VoidCallback onRollBackgroundBonus;
 
   final ValueChanged<String> onSelectBackground;
   final ValueChanged<String> onSelectAttribute;
@@ -34,6 +41,10 @@ class BackgroundStep extends StatelessWidget {
     required this.selectedAttribute,
     required this.selectedFocus,
     required this.selectedLanguages,
+    required this.rollBackgroundBonuses,
+    required this.isRollingBackgroundBonus,
+    required this.isDuplicateBackgroundBonus,
+    required this.onRollBackgroundBonus,
     required this.onSelectBackground,
     required this.onSelectAttribute,
     required this.onSelectFocus,
@@ -83,6 +94,28 @@ class BackgroundStep extends StatelessWidget {
           ),
         )
         .toList();
+  }
+
+  String _getRandomBonusDescription(
+    CharacterRollBackgroundBonus bonus,
+    String languageCode,
+  ) {
+    switch (bonus.type) {
+      case CharacterRollBackgroundBonusType.attribute:
+        return '${bonus.attribute} ${bonus.attributeBonus! >= 0 ? '+' : ''}${bonus.attributeBonus}';
+
+      case CharacterRollBackgroundBonusType.focus:
+        final focus = _getFocusById(bonus.focusId!);
+
+        return '${focus.attribute} '
+            '(${getCharacterFocusName(focus.id, languageCode)})';
+
+      case CharacterRollBackgroundBonusType.language:
+        return 'Language: ${bonus.language}';
+
+      case CharacterRollBackgroundBonusType.weaponProficiency:
+        return 'Weapon Proficiency: ${bonus.weaponGroup!.name}';
+    }
   }
 
   @override
@@ -197,22 +230,6 @@ class BackgroundStep extends StatelessWidget {
         focusOptions.isNotEmpty ||
         languageOptions.isNotEmpty;
 
-    if (!hasBenefits) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            backgroundName,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          _buildSectionTitle('Description'),
-          const SizedBox(height: 8),
-          Text(backgroundDescription),
-        ],
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -226,30 +243,158 @@ class BackgroundStep extends StatelessWidget {
         const SizedBox(height: 8),
         Text(backgroundDescription),
 
+        if (hasBenefits) ...[
+          const SizedBox(height: 24),
+          _buildSectionTitle('Optional Benefits'),
+          const SizedBox(height: 12),
+
+          _buildChooseOneSection(
+            title: 'Attribute',
+            options: attributeOptions,
+            selectedValue: selectedAttribute,
+            onSelected: onSelectAttribute,
+          ),
+
+          _buildFocusSection(
+            options: focusOptions,
+            selectedValue: selectedFocus,
+            languageCode: languageCode,
+          ),
+
+          _buildLanguageSection(
+            languages: languageOptions,
+            isSelected:
+                languageOptions.isNotEmpty &&
+                languageOptions.every(selectedLanguages.contains),
+          ),
+        ],
+
         const SizedBox(height: 24),
-        _buildSectionTitle('Optional Benefits'),
-        const SizedBox(height: 12),
 
-        _buildChooseOneSection(
-          title: 'Attribute',
-          options: attributeOptions,
-          selectedValue: selectedAttribute,
-          onSelected: onSelectAttribute,
-        ),
-
-        _buildFocusSection(
-          options: focusOptions,
-          selectedValue: selectedFocus,
-          languageCode: languageCode,
-        ),
-
-        _buildLanguageSection(
-          languages: languageOptions,
-          isSelected:
-              languageOptions.isNotEmpty &&
-              languageOptions.every(selectedLanguages.contains),
-        ),
+        _buildRandomBackgroundBonusesSection(languageCode),
       ],
+    );
+  }
+
+  Widget _buildRandomBackgroundBonusesSection(String languageCode) {
+    final isComplete = rollBackgroundBonuses.length == 2;
+    final nextRollNumber = rollBackgroundBonuses.length + 1;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Random Background Bonuses',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Roll 2d6 twice to receive two different bonuses '
+              'from your Race and Background combination.',
+            ),
+            const SizedBox(height: 16),
+
+            if (rollBackgroundBonuses.isEmpty)
+              const Text('No random bonuses rolled yet.'),
+
+            ...List.generate(rollBackgroundBonuses.length, (index) {
+              final bonus = rollBackgroundBonuses[index];
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildRolledBonus(
+                  title: 'Roll ${index + 1}',
+                  bonus: bonus,
+                  languageCode: languageCode,
+                ),
+              );
+            }),
+
+            if (isDuplicateBackgroundBonus) ...[
+              const SizedBox(height: 4),
+              const Text(
+                'This bonus duplicates an existing one. '
+                'Roll again to receive a different bonus.',
+                style: TextStyle(
+                  color: Colors.orange,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            if (!isComplete) ...[
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: isRollingBackgroundBonus
+                      ? null
+                      : onRollBackgroundBonus,
+                  icon: const Icon(Icons.casino),
+                  label: Text(
+                    isRollingBackgroundBonus
+                        ? 'ROLLING...'
+                        : isDuplicateBackgroundBonus
+                        ? 'REROLL BONUS $nextRollNumber'
+                        : 'ROLL BONUS $nextRollNumber (2d6)',
+                  ),
+                ),
+              ),
+            ] else ...[
+              const Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.green),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Both random bonuses have been received.',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 8),
+            Text(
+              '${rollBackgroundBonuses.length}/2 bonuses received',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRolledBonus({
+    required String title,
+    required CharacterRollBackgroundBonus bonus,
+    required String languageCode,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade400),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text('Dice: ${bonus.diceResults.join(' + ')} = ${bonus.diceSum}'),
+          const SizedBox(height: 4),
+          Text(
+            _getRandomBonusDescription(bonus, languageCode),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
     );
   }
 
@@ -341,7 +486,8 @@ class BackgroundStep extends StatelessWidget {
 
                 return FilterChip(
                   label: Text(
-                    '${focus.attribute} (${getCharacterFocusName(focus.id, languageCode)})',
+                    '${focus.attribute} '
+                    '(${getCharacterFocusName(focus.id, languageCode)})',
                   ),
                   selected: isSelected,
                   onSelected: (_) {

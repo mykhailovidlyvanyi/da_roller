@@ -38,6 +38,7 @@ class DiceRollService {
       case DiceRollType.attribute:
       case DiceRollType.damage:
       case DiceRollType.simple3d6roll:
+      case DiceRollType.simple2d6roll:
       case DiceRollType.simple1d6roll:
         break;
     }

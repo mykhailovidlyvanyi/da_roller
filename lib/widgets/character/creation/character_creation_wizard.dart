@@ -47,6 +47,10 @@ import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
+import 'package:da_roller/data/background/character_roll_background_bonus_tables.dart';
+
+import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+
 class CharacterCreationWizard extends StatefulWidget {
   final Character character;
   final ValueChanged<Character> onCompleted;
@@ -96,6 +100,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   bool get _isBusy => _isRolling || _rollingAttributeIndex != null;
 
   bool get _isAttackRoll => _currentRoll?.type == DiceRollType.attack;
+
+  bool _isDuplicateBackgroundBonus = false;
 
   @override
   void initState() {
@@ -278,6 +284,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       }
     }
 
+    // Weapon proficiencies granted by Background rolls.
+    for (final bonus in character.rollBackgroundBonuses) {
+      if (bonus.type == CharacterRollBackgroundBonusType.weaponProficiency) {
+        proficiencies.add(bonus.weaponGroup!);
+      }
+    }
+
     // TODO: Add weapon proficiencies granted by other sources:
     // race, background, talents, abilities, etc.
 
@@ -289,6 +302,85 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     return character.copyWith(
       weaponProficiencies: _getWeaponProficiencies(character),
     );
+  }
+
+  // Removes effects granted by Background roll bonuses.
+  List<CharacterAttribute> _removeRollBackgroundBonusEffects(
+    List<CharacterAttribute> attributes,
+  ) {
+    return attributes.map((attribute) {
+      final bonuses = Map<String, int>.of(attribute.bonuses)
+        ..remove('background_roll_1')
+        ..remove('background_roll_2');
+
+      final focuses = attribute.focuses.where((focus) {
+        return focus.source.type != CharacterFocusSourceType.background ||
+            !focus.source.id.startsWith('background_roll_');
+      }).toList();
+
+      return attribute.copyWith(bonuses: bonuses, focuses: focuses);
+    }).toList();
+  }
+
+  // Applies one accepted Background roll bonus.
+  List<CharacterAttribute> _applyRollBackgroundBonus(
+    List<CharacterAttribute> attributes,
+    CharacterRollBackgroundBonus bonus, {
+    required int bonusIndex,
+  }) {
+    final bonusKey = 'background_roll_$bonusIndex';
+
+    switch (bonus.type) {
+      case CharacterRollBackgroundBonusType.attribute:
+        return attributes.map((attribute) {
+          if (attribute.name.toUpperCase() != bonus.attribute!.toUpperCase()) {
+            return attribute;
+          }
+
+          return attribute.copyWith(
+            bonuses: {...attribute.bonuses, bonusKey: bonus.attributeBonus!},
+          );
+        }).toList();
+
+      case CharacterRollBackgroundBonusType.focus:
+        final selectedFocus = _findFocusById(bonus.focusId!);
+
+        final alreadyAssigned = attributes.any(
+          (attribute) => attribute.focuses.any(
+            (assignment) => assignment.focusId == bonus.focusId,
+          ),
+        );
+
+        if (alreadyAssigned) return attributes;
+
+        return attributes.map((attribute) {
+          if (attribute.name.toLowerCase() !=
+              selectedFocus.attribute.toLowerCase()) {
+            return attribute;
+          }
+
+          return attribute.copyWith(
+            focuses: [
+              ...attribute.focuses,
+              CharacterFocusAssignment(
+                focusId: bonus.focusId!,
+                source: CharacterFocusSource(
+                  type: CharacterFocusSourceType.background,
+                  id: bonusKey,
+                ),
+              ),
+            ],
+          );
+        }).toList();
+
+      case CharacterRollBackgroundBonusType.language:
+        // Language is stored in CharacterRollBackgroundBonus.
+        // Language integration will be handled separately.
+        return attributes;
+
+      case CharacterRollBackgroundBonusType.weaponProficiency:
+        return attributes;
+    }
   }
 
   // Finds a Background using its stable ID.
@@ -336,7 +428,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         .getBackgroundBonusLanguageChooseAllForRace(_character.info.race);
 
     final backgroundBonusAttribute = _character.info.backgroundBonusAttribute;
-
     final backgroundBonusFocus = _character.info.backgroundBonusFocus;
     final backgroundBonusLanguages = _character.info.backgroundBonusLanguages;
 
@@ -352,7 +443,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         backgroundBonusLanguages.length == availableLanguages.length &&
         availableLanguages.every(backgroundBonusLanguages.contains);
 
-    return isAttributeValid && isFocusValid && isLanguagesValid;
+    return isAttributeValid &&
+        isFocusValid &&
+        isLanguagesValid &&
+        _character.rollBackgroundBonuses.length == 2;
   }
 
   // Checks whether all required class selections have been completed.
@@ -445,14 +539,16 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   List<CharacterAttribute> _removeBackgroundFocusAssignments(
     List<CharacterAttribute> attributes,
   ) {
+    final backgroundIds = backgrounds
+        .map((background) => background.id)
+        .toSet();
+
     return attributes.map((attribute) {
       return attribute.copyWith(
-        focuses: attribute.focuses
-            .where(
-              (focus) =>
-                  focus.source.type != CharacterFocusSourceType.background,
-            )
-            .toList(),
+        focuses: attribute.focuses.where((focus) {
+          return focus.source.type != CharacterFocusSourceType.background ||
+              !backgroundIds.contains(focus.source.id);
+        }).toList(),
       );
     }).toList();
   }
@@ -562,6 +658,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final updatedRace = race ?? _character.info.race;
     final updatedGender = gender ?? _character.info.gender;
 
+    final raceChanged = updatedRace != _character.info.race;
+
     final currentBackground = _findBackgroundById(_character.info.backgroundId);
 
     final isBackgroundAvailable =
@@ -576,12 +674,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           : '';
 
       final attributesWithoutBackgroundBenefits =
-          _removeBackgroundFocusAssignments(
-            _removeBackgroundAttributeBonus(_character.attributes),
+          _removeRollBackgroundBonusEffects(
+            _removeBackgroundFocusAssignments(
+              _removeBackgroundAttributeBonus(_character.attributes),
+            ),
           );
 
       var updatedCharacter = _character.copyWith(
         attributes: attributesWithoutBackgroundBenefits,
+        rollBackgroundBonuses: [],
         info: _character.info.copyWith(
           race: updatedRace,
           gender: updatedGender,
@@ -599,6 +700,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       updatedCharacter = _withUpdatedWeaponProficiencies(updatedCharacter);
 
+      _isDuplicateBackgroundBonus = false;
       _updateCharacter(updatedCharacter);
       return;
     }
@@ -643,8 +745,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     final backgroundBonusLanguages = List<String>.of(availableLanguages);
 
-    final attributesWithoutOldBonus = _removeBackgroundAttributeBonus(
-      _character.attributes,
+    final attributesWithoutOldBonus = _removeBackgroundFocusAssignments(
+      _removeBackgroundAttributeBonus(_character.attributes),
     );
 
     final attributesWithBonus = backgroundBonusAttribute.isEmpty
@@ -654,14 +756,23 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             backgroundBonusAttribute,
           );
 
-    final updatedAttributes = _applyBackgroundFocus(
+    final attributesWithBackgroundBenefits = _applyBackgroundFocus(
       attributesWithBonus,
       focusId: validFocus,
       backgroundId: background.id,
     );
 
+    // Random bonuses depend on both Race and Background.
+    // A Race change invalidates both previous rolls.
+    final updatedAttributes = raceChanged
+        ? _removeRollBackgroundBonusEffects(attributesWithBackgroundBenefits)
+        : attributesWithBackgroundBenefits;
+
     var updatedCharacter = _character.copyWith(
       attributes: updatedAttributes,
+      rollBackgroundBonuses: raceChanged
+          ? []
+          : _character.rollBackgroundBonuses,
       info: _character.info.copyWith(
         race: updatedRace,
         gender: updatedGender,
@@ -677,6 +788,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
 
     updatedCharacter = _withUpdatedWeaponProficiencies(updatedCharacter);
+
+    if (raceChanged) {
+      _isDuplicateBackgroundBonus = false;
+    }
 
     _updateCharacter(updatedCharacter);
   }
@@ -744,15 +859,18 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final backgroundBonusLanguages = background
         .getBackgroundBonusLanguageChooseAllForRace(_character.info.race);
 
-    final attributesWithoutBackgroundBenefits =
-        _removeBackgroundFocusAssignments(
-          _removeBackgroundAttributeBonus(_character.attributes),
-        );
+    // Remove benefits belonging to the previously selected Background.
+    // This also clears all previous random Background roll effects.
+    final attributesWithoutOldBenefits = _removeRollBackgroundBonusEffects(
+      _removeBackgroundFocusAssignments(
+        _removeBackgroundAttributeBonus(_character.attributes),
+      ),
+    );
 
     final attributesWithBonus = backgroundBonusAttribute.isEmpty
-        ? attributesWithoutBackgroundBenefits
+        ? attributesWithoutOldBenefits
         : _applyBackgroundAttributeBonus(
-            attributesWithoutBackgroundBenefits,
+            attributesWithoutOldBenefits,
             backgroundBonusAttribute,
           );
 
@@ -764,6 +882,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     var updatedCharacter = _character.copyWith(
       attributes: updatedAttributes,
+      rollBackgroundBonuses: [],
       info: _character.info.copyWith(
         backgroundId: background.id,
         additionalBenefit: '',
@@ -777,6 +896,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     updatedCharacter = _withUpdatedWeaponProficiencies(updatedCharacter);
 
+    _isDuplicateBackgroundBonus = false;
     _updateCharacter(updatedCharacter);
   }
 
@@ -913,16 +1033,21 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return character.copyWith(info: character.info.copyWith(gender: ''));
 
       case 'background':
-        return character.copyWith(
-          attributes: _removeBackgroundFocusAssignments(
-            _removeBackgroundAttributeBonus(character.attributes),
-          ),
-          info: character.info.copyWith(
-            backgroundId: '',
-            additionalBenefit: '',
-            backgroundBonusAttribute: '',
-            backgroundBonusFocus: '',
-            backgroundBonusLanguages: [],
+        return _withUpdatedWeaponProficiencies(
+          character.copyWith(
+            attributes: _removeRollBackgroundBonusEffects(
+              _removeBackgroundFocusAssignments(
+                _removeBackgroundAttributeBonus(character.attributes),
+              ),
+            ),
+            rollBackgroundBonuses: [],
+            info: character.info.copyWith(
+              backgroundId: '',
+              additionalBenefit: '',
+              backgroundBonusAttribute: '',
+              backgroundBonusFocus: '',
+              backgroundBonusLanguages: [],
+            ),
           ),
         );
 
@@ -1029,6 +1154,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     if (currentStep.id == 'class') {
       _classSelections.clear();
+    }
+
+    if (currentStep.id == 'background') {
+      _isDuplicateBackgroundBonus = false;
     }
 
     final updatedCharacter = _resetStepData(
@@ -1160,6 +1289,78 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  Future<void> _rollBackgroundBonus() async {
+    if (_isBusy || _character.rollBackgroundBonuses.length >= 2) return;
+
+    final raceId = _character.info.race;
+    final backgroundId = _character.info.backgroundId;
+
+    if (raceId.isEmpty || backgroundId.isEmpty) return;
+
+    await _executeRoll(
+      const DiceRoll(type: DiceRollType.simple2d6roll, diceCount: 2),
+      onCompleted: (result) {
+        final entry = findCharacterRollBackgroundBonusEntry(
+          raceId: raceId,
+          backgroundId: backgroundId,
+          diceSum: result.total,
+        );
+
+        if (entry == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No Background bonus for this roll.')),
+          );
+          return;
+        }
+
+        final bonus = entry.createBonus(result.diceResults);
+        final currentBonuses = _character.rollBackgroundBonuses;
+
+        final isDuplicate = currentBonuses.any(
+          (existing) => existing.hasSameBonusAs(bonus),
+        );
+
+        if (isDuplicate) {
+          setState(() {
+            _isDuplicateBackgroundBonus = true;
+          });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Duplicate bonus. Roll again to get a different bonus.',
+              ),
+            ),
+          );
+          return;
+        }
+
+        final bonusIndex = currentBonuses.length + 1;
+
+        final updatedAttributes = _applyRollBackgroundBonus(
+          _character.attributes,
+          bonus,
+          bonusIndex: bonusIndex,
+        );
+
+        final updatedBonuses = [...currentBonuses, bonus];
+
+        var updatedCharacter = _character.copyWith(
+          attributes: updatedAttributes,
+          rollBackgroundBonuses: updatedBonuses,
+        );
+
+        updatedCharacter = _withUpdatedWeaponProficiencies(updatedCharacter);
+
+        setState(() {
+          _isDuplicateBackgroundBonus = false;
+        });
+
+        _updateCharacter(updatedCharacter);
+      },
+    );
+  }
+
   Future<void> _rollAttribute(int index) async {
     if (_isBusy) return;
 
@@ -1249,6 +1450,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           selectedAttribute: _character.info.backgroundBonusAttribute,
           selectedFocus: _character.info.backgroundBonusFocus,
           selectedLanguages: _character.info.backgroundBonusLanguages,
+          rollBackgroundBonuses: _character.rollBackgroundBonuses,
+          isRollingBackgroundBonus: _isBusy,
+          isDuplicateBackgroundBonus: _isDuplicateBackgroundBonus,
+          onRollBackgroundBonus: _rollBackgroundBonus,
           onSelectBackground: _selectBackground,
           onSelectAttribute: _selectAttribute,
           onSelectFocus: _selectFocus,

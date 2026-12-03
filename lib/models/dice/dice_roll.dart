@@ -5,6 +5,7 @@ enum DiceRollType {
   attack,
   damage,
   simple3d6roll,
+  simple2d6roll,
   simple1d6roll,
   attributeGeneration,
 }

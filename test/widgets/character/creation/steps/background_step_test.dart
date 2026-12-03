@@ -12,6 +12,8 @@ import 'package:da_roller/data/l10n/character_focus/character_focus_name_transla
 import 'package:da_roller/models/character/character_focus.dart';
 
 import 'package:da_roller/widgets/character/creation/steps/background_step.dart';
+import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 void main() {
   Widget createTestWidget({
@@ -21,6 +23,10 @@ void main() {
     String attribute = '',
     String focus = '',
     List<String> languages = const [],
+    List<CharacterRollBackgroundBonus> rollBackgroundBonuses = const [],
+    bool isRollingBackgroundBonus = false,
+    bool isDuplicateBackgroundBonus = false,
+    VoidCallback? onRollBackgroundBonus,
     ValueChanged<String>? onSelectBackground,
     ValueChanged<String>? onSelectAttribute,
     ValueChanged<String>? onSelectFocus,
@@ -37,6 +43,10 @@ void main() {
             selectedAttribute: attribute,
             selectedFocus: focus,
             selectedLanguages: languages,
+            rollBackgroundBonuses: rollBackgroundBonuses,
+            isRollingBackgroundBonus: isRollingBackgroundBonus,
+            isDuplicateBackgroundBonus: isDuplicateBackgroundBonus,
+            onRollBackgroundBonus: onRollBackgroundBonus ?? () {},
             onSelectBackground: onSelectBackground ?? (_) {},
             onSelectAttribute: onSelectAttribute ?? (_) {},
             onSelectFocus: onSelectFocus ?? (_) {},
@@ -436,6 +446,190 @@ void main() {
         find.text('Receive all listed languages (0/2 selected):'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('BackgroundStep - Random Background Bonuses', () {
+    testWidgets('displays random bonuses section for selected background', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      expect(find.text('Random Background Bonuses'), findsOneWidget);
+      expect(
+        find.text(
+          'Roll 2d6 twice to receive two different bonuses '
+          'from your Race and Background combination.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('No random bonuses rolled yet.'), findsOneWidget);
+      expect(find.text('0/2 bonuses received'), findsOneWidget);
+      expect(find.text('ROLL BONUS 1 (2d6)'), findsOneWidget);
+    });
+
+    testWidgets('calls callback when roll button is tapped', (tester) async {
+      var rollRequested = false;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          onRollBackgroundBonus: () {
+            rollRequested = true;
+          },
+        ),
+      );
+
+      final rollButtonFinder = find.text('ROLL BONUS 1 (2d6)');
+
+      await tester.ensureVisible(rollButtonFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(rollButtonFinder);
+      await tester.pumpAndSettle();
+
+      expect(rollRequested, isTrue);
+    });
+
+    testWidgets('disables roll button while bonus is rolling', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          isRollingBackgroundBonus: true,
+        ),
+      );
+
+      expect(find.text('ROLLING...'), findsOneWidget);
+
+      final button = tester.widget<ElevatedButton>(
+        find.ancestor(
+          of: find.text('ROLLING...'),
+          matching: find.byType(ElevatedButton),
+        ),
+      );
+
+      expect(button.onPressed, isNull);
+    });
+
+    testWidgets('displays duplicate message and reroll button', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          isDuplicateBackgroundBonus: true,
+        ),
+      );
+
+      expect(
+        find.text(
+          'This bonus duplicates an existing one. '
+          'Roll again to receive a different bonus.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('REROLL BONUS 1'), findsOneWidget);
+    });
+
+    testWidgets('displays rolled attribute bonus and dice results', (
+      tester,
+    ) async {
+      final bonus = CharacterRollBackgroundBonus.attribute(
+        attribute: 'Strength',
+        bonus: 1,
+        diceResults: [1, 1],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          rollBackgroundBonuses: [bonus],
+        ),
+      );
+
+      expect(find.text('Roll 1'), findsOneWidget);
+      expect(find.text('Dice: 1 + 1 = 2'), findsOneWidget);
+      expect(find.text('Strength +1'), findsOneWidget);
+      expect(find.text('1/2 bonuses received'), findsOneWidget);
+      expect(find.text('ROLL BONUS 2 (2d6)'), findsOneWidget);
+    });
+
+    testWidgets('displays rolled focus bonus', (tester) async {
+      final bonus = CharacterRollBackgroundBonus.focus(
+        focusId: 'strength_axes',
+        diceResults: [1, 2],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          rollBackgroundBonuses: [bonus],
+        ),
+      );
+
+      expect(find.text('Strength (Axes)'), findsOneWidget);
+      expect(find.text('Dice: 1 + 2 = 3'), findsOneWidget);
+    });
+
+    testWidgets('displays both bonuses and completion state', (tester) async {
+      final bonuses = [
+        CharacterRollBackgroundBonus.attribute(
+          attribute: 'Strength',
+          bonus: 1,
+          diceResults: [1, 1],
+        ),
+        CharacterRollBackgroundBonus.focus(
+          focusId: 'strength_axes',
+          diceResults: [1, 2],
+        ),
+      ];
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          rollBackgroundBonuses: bonuses,
+        ),
+      );
+
+      expect(find.text('Roll 1'), findsOneWidget);
+      expect(find.text('Roll 2'), findsOneWidget);
+      expect(find.text('Strength +1'), findsOneWidget);
+      expect(find.text('Strength (Axes)'), findsOneWidget);
+      expect(find.text('2/2 bonuses received'), findsOneWidget);
+      expect(
+        find.text('Both random bonuses have been received.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('ROLL BONUS'), findsNothing);
+    });
+
+    testWidgets('displays language bonus', (tester) async {
+      final bonus = CharacterRollBackgroundBonus.language(
+        language: 'Dwarven',
+        diceResults: [2, 2],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          rollBackgroundBonuses: [bonus],
+        ),
+      );
+
+      expect(find.text('Language: Dwarven'), findsOneWidget);
+    });
+
+    testWidgets('displays weapon proficiency bonus', (tester) async {
+      final bonus = CharacterRollBackgroundBonus.weaponProficiency(
+        weaponGroup: WeaponGroup.axes,
+        diceResults: [3, 3],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          rollBackgroundBonuses: [bonus],
+        ),
+      );
+
+      expect(find.text('Weapon Proficiency: axes'), findsOneWidget);
     });
   });
 }

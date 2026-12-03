@@ -144,6 +144,9 @@ class DiceGroupState extends State<DiceGroup> {
       case DiceRollType.attributeGeneration:
         return [0, 1, 2];
 
+      case DiceRollType.simple2d6roll:
+        return [0, 1];
+
       case DiceRollType.damage:
         return List.generate(roll.diceCount, (index) => index);
 
