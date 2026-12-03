@@ -1,0 +1,69 @@
+//lib/widgets/character/languages_section/languages_section.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/models/character/character_language.dart';
+import 'package:da_roller/data/l10n/language/language_name_translations.dart';
+
+import 'package:da_roller/widgets/character/common/placeholder_section.dart';
+
+class LanguagesSection extends StatelessWidget {
+  final List<CharacterLanguage> languages;
+
+  const LanguagesSection({super.key, required this.languages});
+
+  @override
+  Widget build(BuildContext context) {
+    if (languages.isEmpty) {
+      return const PlaceholderSection(text: 'No languages');
+    }
+
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: languages.map((language) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF242424),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFF383838)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                getLanguageName(language.languageId, languageCode),
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(width: 12),
+              _LanguageCapability(label: 'Speak', enabled: language.canSpeak),
+              const SizedBox(width: 8),
+              _LanguageCapability(label: 'Read', enabled: language.canRead),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class _LanguageCapability extends StatelessWidget {
+  final String label;
+  final bool enabled;
+
+  const _LanguageCapability({required this.label, required this.enabled});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        color: enabled ? Colors.greenAccent : Colors.white24,
+        fontSize: 11,
+      ),
+    );
+  }
+}

@@ -32,6 +32,9 @@ import 'package:da_roller/widgets/character/money/money_section.dart';
 
 import 'package:da_roller/models/character/character_info.dart';
 
+import 'package:da_roller/models/character/character_language.dart';
+import 'package:da_roller/widgets/character/languages_section/languages_section.dart';
+
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
 
@@ -76,6 +79,8 @@ class CharacterSheet extends StatelessWidget {
 
   final List<CharacterTalent> talents;
 
+  final List<CharacterLanguage> languages;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -105,6 +110,7 @@ class CharacterSheet extends StatelessWidget {
     required this.onCombatChanged,
     required this.weaponProficiencies,
     required this.talents,
+    required this.languages,
   });
 
   @override
@@ -168,6 +174,10 @@ class CharacterSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 const SectionTitle(title: 'WEAPON PROFICIENCIES'),
+                const SizedBox(height: 24),
+                const SectionTitle(title: 'LANGUAGES'),
+                const SizedBox(height: 12),
+                LanguagesSection(languages: languages),
                 const SizedBox(height: 12),
                 WeaponProficienciesSection(proficiencies: weaponProficiencies),
                 const SizedBox(height: 32),

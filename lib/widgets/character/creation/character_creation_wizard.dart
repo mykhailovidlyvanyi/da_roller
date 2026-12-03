@@ -411,15 +411,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
   // Checks whether the selected Background benefits are complete.
   bool _isBackgroundSelectionComplete() {
-    debugPrint('--- BACKGROUND VALIDATION ---');
-    debugPrint('Background: ${_character.info.backgroundId}');
-    debugPrint('Attribute: ${_character.info.backgroundBonusAttribute}');
-    debugPrint('Focus: ${_character.info.backgroundBonusFocus}');
-    debugPrint('Languages: ${_character.info.backgroundBonusLanguages}');
-    debugPrint(
-      'Roll Background Bonuses: ${_character.rollBackgroundBonuses.length}',
-    );
-
     final background = _getSelectedBackground();
 
     if (background == null) return false;
@@ -456,16 +447,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final isLanguagesValid =
         backgroundBonusLanguages.length == availableLanguageIds.length &&
         backgroundBonusLanguages.toSet().containsAll(availableLanguageIds);
-    debugPrint('Available attributes: $availableAttributes');
-    debugPrint('Available focuses: $availableFocuses');
-    debugPrint('Available languages: $availableLanguages');
-
-    debugPrint('Attribute valid: $isAttributeValid');
-    debugPrint('Focus valid: $isFocusValid');
-    debugPrint('Languages valid: $isLanguagesValid');
-    debugPrint(
-      'Roll bonuses valid: ${_character.rollBackgroundBonuses.length == 2}',
-    );
 
     return isAttributeValid &&
         isFocusValid &&
@@ -1125,11 +1106,6 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     final isBusy = _isBusy;
     final areFieldsCompleted = _areRequiredFieldsCompleted(currentStep.id);
-
-    debugPrint('--- NEXT VALIDATION ---');
-    debugPrint('Current step: ${currentStep.id}');
-    debugPrint('Is busy: $isBusy');
-    debugPrint('Required fields completed: $areFieldsCompleted');
 
     if (isBusy || !areFieldsCompleted) return;
 
