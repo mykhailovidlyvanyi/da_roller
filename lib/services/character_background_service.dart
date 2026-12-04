@@ -628,30 +628,6 @@ class CharacterBackgroundService {
     );
   }
 
-  // Re-applies the Background attribute bonus. The first available
-  // attribute benefit is always used. Returns null without a Background.
-  static Character? syncAttributeBonus(Character character) {
-    final background = selectedBackground(character);
-
-    if (background == null) return null;
-
-    final availableAttributes = background
-        .getBackgroundBonusAttributeChooseOneForRace(character.info.race);
-
-    final bonusAttribute = availableAttributes.isEmpty
-        ? ''
-        : availableAttributes.first;
-
-    final updatedAttributes = bonusAttribute.isEmpty
-        ? removeAttributeBonus(character.attributes)
-        : applyAttributeBonus(character.attributes, bonusAttribute);
-
-    return character.copyWith(
-      attributes: updatedAttributes,
-      info: character.info.copyWith(backgroundBonusAttribute: bonusAttribute),
-    );
-  }
-
   // Selects the Background Focus. An empty ID clears it.
   // Returns null without a Background or for an unavailable Focus.
   static Character? selectFocus(Character character, String focusId) {
@@ -674,22 +650,6 @@ class CharacterBackgroundService {
         backgroundId: background.id,
       ),
       info: character.info.copyWith(backgroundBonusFocus: focusId),
-    );
-  }
-
-  // Re-selects all Background languages. Returns null without a Background.
-  static Character? syncLanguages(Character character) {
-    final background = selectedBackground(character);
-
-    if (background == null) return null;
-
-    return character.copyWith(
-      info: character.info.copyWith(
-        backgroundBonusLanguages: _languageIdsFor(
-          background,
-          character.info.race,
-        ),
-      ),
     );
   }
 

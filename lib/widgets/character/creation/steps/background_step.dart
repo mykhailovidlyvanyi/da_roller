@@ -10,7 +10,6 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
-import 'package:da_roller/models/character/background_language_benefit.dart';
 import 'package:da_roller/models/character/home_county.dart';
 import 'package:da_roller/data/l10n/home_county_translations/home_county_translations.dart';
 
@@ -22,9 +21,7 @@ class BackgroundStep extends StatelessWidget {
   final String selectedGender;
   final String selectedBackgroundId;
   final HomeCounty? selectedHomeCounty;
-  final String selectedAttribute;
   final String selectedFocus;
-  final List<String> selectedLanguages;
 
   final List<CharacterRollBackgroundBonus> rollBackgroundBonuses;
   final bool isRollingBackgroundBonus;
@@ -34,26 +31,20 @@ class BackgroundStep extends StatelessWidget {
 
   final ValueChanged<String> onSelectBackground;
   final ValueChanged<HomeCounty?> onSelectHomeCounty;
-  final ValueChanged<String> onSelectAttribute;
   final ValueChanged<String> onSelectFocus;
-  final ValueChanged<List<String>> onSelectLanguages;
 
   const BackgroundStep({
     super.key,
     required this.selectedRace,
     required this.selectedGender,
     required this.selectedBackgroundId,
-    required this.selectedAttribute,
     required this.selectedFocus,
-    required this.selectedLanguages,
     required this.rollBackgroundBonuses,
     required this.isRollingBackgroundBonus,
     required this.isDuplicateBackgroundBonus,
     required this.onRollBackgroundBonus,
     required this.onSelectBackground,
-    required this.onSelectAttribute,
     required this.onSelectFocus,
-    required this.onSelectLanguages,
     required this.selectedHomeCounty,
     required this.onSelectHomeCounty,
   });
@@ -258,7 +249,16 @@ class BackgroundStep extends StatelessWidget {
         const SizedBox(height: 8),
         Text(backgroundDescription),
 
-        if (homeCountyOptions.isNotEmpty) ...[
+        if (homeCountyOptions.length == 1) ...[
+          // A single Home County is selected automatically.
+          const SizedBox(height: 24),
+          _buildGrantedSection(
+            title: 'Home County',
+            values: [
+              _getHomeCountyName(homeCountyOptions.single, languageCode),
+            ],
+          ),
+        ] else if (homeCountyOptions.isNotEmpty) ...[
           const SizedBox(height: 24),
           _buildHomeCountySection(
             options: homeCountyOptions,
@@ -268,15 +268,10 @@ class BackgroundStep extends StatelessWidget {
 
         if (hasBenefits) ...[
           const SizedBox(height: 24),
-          _buildSectionTitle('Optional Benefits'),
+          _buildSectionTitle('Background Benefits'),
           const SizedBox(height: 12),
 
-          _buildChooseOneSection(
-            title: 'Attribute',
-            options: attributeOptions,
-            selectedValue: selectedAttribute,
-            onSelected: onSelectAttribute,
-          ),
+          _buildGrantedSection(title: 'Attribute', values: attributeOptions),
 
           _buildFocusSection(
             options: focusOptions,
@@ -284,14 +279,14 @@ class BackgroundStep extends StatelessWidget {
             languageCode: languageCode,
           ),
 
-          _buildLanguageSection(
-            languages: languageOptions,
-            languageCode: languageCode,
-            isSelected:
-                languageOptions.isNotEmpty &&
-                languageOptions.every(
-                  (language) => selectedLanguages.contains(language.languageId),
-                ),
+          _buildGrantedSection(
+            title: 'Languages',
+            values: languageOptions
+                .map(
+                  (language) =>
+                      getLanguageName(language.languageId, languageCode),
+                )
+                .toList(),
           ),
         ],
 
@@ -428,13 +423,12 @@ class BackgroundStep extends StatelessWidget {
     return Text(title, style: const TextStyle(fontWeight: FontWeight.bold));
   }
 
-  Widget _buildChooseOneSection({
+  // Benefits that are granted automatically and cannot be changed.
+  Widget _buildGrantedSection({
     required String title,
-    required List<String> options,
-    required String selectedValue,
-    required ValueChanged<String> onSelected,
+    required List<String> values,
   }) {
-    if (options.isEmpty) {
+    if (values.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -450,28 +444,36 @@ class BackgroundStep extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 12),
-            Text(
-              'Choose one or none '
-              '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
-              style: const TextStyle(fontWeight: FontWeight.w600),
+            const Text(
+              'Granted automatically:',
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: options.map((option) {
-                final isSelected = selectedValue == option;
-
-                return FilterChip(
-                  label: Text(option),
-                  selected: isSelected,
-                  onSelected: (_) {
-                    onSelected(isSelected ? '' : option);
-                  },
+              children: values.map((value) {
+                return Chip(
+                  avatar: const Icon(Icons.check, size: 18),
+                  label: Text(value),
                 );
               }).toList(),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // Shown under a required choice until a value is selected.
+  Widget _buildRequiredHint(String message) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        message,
+        style: const TextStyle(
+          color: Colors.orange,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -499,7 +501,7 @@ class BackgroundStep extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Choose one or none '
+              'Choose one, required '
               '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
@@ -522,64 +524,8 @@ class BackgroundStep extends StatelessWidget {
                 );
               }).toList(),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLanguageSection({
-    required List<BackgroundLanguageBenefit> languages,
-    required String languageCode,
-    required bool isSelected,
-  }) {
-    if (languages.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Languages',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Receive all listed languages '
-              '(${isSelected ? languages.length : 0}/'
-              '${languages.length} selected):',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: languages.map((language) {
-                final languageId = language.languageId;
-                final languageName = getLanguageName(languageId, languageCode);
-
-                return FilterChip(
-                  label: Text(languageName),
-                  selected: selectedLanguages.contains(languageId),
-                  onSelected: (_) {
-                    final updatedLanguages = [...selectedLanguages];
-
-                    if (updatedLanguages.contains(languageId)) {
-                      updatedLanguages.remove(languageId);
-                    } else {
-                      updatedLanguages.add(languageId);
-                    }
-
-                    onSelectLanguages(updatedLanguages);
-                  },
-                );
-              }).toList(),
-            ),
+            if (selectedValue.isEmpty)
+              _buildRequiredHint('Select a Focus to continue.'),
           ],
         ),
       ),
@@ -621,6 +567,8 @@ class BackgroundStep extends StatelessWidget {
               }).toList(),
               onChanged: onSelectHomeCounty,
             ),
+            if (selectedHomeCounty == null)
+              _buildRequiredHint('Select a Home County to continue.'),
           ],
         ),
       ),
