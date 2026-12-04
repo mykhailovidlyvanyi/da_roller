@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
 
+import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -22,7 +23,7 @@ enum CharacterStatus { draft, completed }
 class Character {
   final String id;
   final CharacterStatus status;
-  final String? creationStepId;
+  final CharacterCreationStep? creationStep;
 
   final CharacterInfo info;
   final List<CharacterAttribute> attributes;
@@ -41,7 +42,7 @@ class Character {
   Character({
     String? id,
     this.status = CharacterStatus.draft,
-    this.creationStepId,
+    this.creationStep,
     CharacterInfo? info,
     List<CharacterAttribute>? attributes,
     CharacterCombat? combat,
@@ -104,8 +105,8 @@ class Character {
   Character copyWith({
     String? id,
     CharacterStatus? status,
-    String? creationStepId,
-    bool clearCreationStepId = false,
+    CharacterCreationStep? creationStep,
+    bool clearCreationStep = false,
     CharacterInfo? info,
     List<CharacterAttribute>? attributes,
     CharacterCombat? combat,
@@ -121,9 +122,9 @@ class Character {
     return Character(
       id: id ?? this.id,
       status: status ?? this.status,
-      creationStepId: clearCreationStepId
+      creationStep: clearCreationStep
           ? null
-          : creationStepId ?? this.creationStepId,
+          : creationStep ?? this.creationStep,
       info: info ?? this.info,
       attributes: attributes ?? this.attributes,
       combat: combat ?? this.combat,

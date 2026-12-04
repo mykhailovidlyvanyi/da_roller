@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
@@ -32,7 +33,7 @@ void main() {
     String characterClassId = '',
   }) {
     return Character(
-      creationStepId: 'class',
+      creationStep: CharacterCreationStep.characterClass,
       info: CharacterInfo(
         race: race,
         gender: gender,

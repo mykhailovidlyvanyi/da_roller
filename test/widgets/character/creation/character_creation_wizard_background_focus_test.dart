@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
@@ -62,7 +63,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          character: Character(creationStepId: 'race'),
+          character: Character(creationStep: CharacterCreationStep.race),
           onCharacterChanged: (value) => updatedCharacter = value,
         ),
       );
@@ -90,7 +91,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          character: Character(creationStepId: 'race'),
+          character: Character(creationStep: CharacterCreationStep.race),
           onCharacterChanged: (value) => updatedCharacter = value,
         ),
       );
@@ -115,7 +116,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          character: Character(creationStepId: 'race'),
+          character: Character(creationStep: CharacterCreationStep.race),
           onCharacterChanged: (value) => updatedCharacter = value,
         ),
       );
@@ -138,7 +139,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          character: Character(creationStepId: 'race'),
+          character: Character(creationStep: CharacterCreationStep.race),
           onCharacterChanged: (value) => updatedCharacter = value,
         ),
       );
@@ -163,7 +164,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          character: Character(creationStepId: 'race'),
+          character: Character(creationStep: CharacterCreationStep.race),
           onCharacterChanged: (value) => updatedCharacter = value,
         ),
       );
@@ -187,7 +188,7 @@ void main() {
     ) async {
       Character? updatedCharacter;
 
-      final baseCharacter = Character(creationStepId: 'race');
+      final baseCharacter = Character(creationStep: CharacterCreationStep.race);
 
       final attributes = baseCharacter.attributes.map((attribute) {
         if (attribute.name != 'CONSTITUTION') {
@@ -208,7 +209,7 @@ void main() {
       }).toList();
 
       final character = Character(
-        creationStepId: 'race',
+        creationStep: CharacterCreationStep.race,
         attributes: attributes,
       );
 

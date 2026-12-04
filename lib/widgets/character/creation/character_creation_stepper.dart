@@ -2,18 +2,19 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/character_creation_step/character_creation_step_name_translations.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 
 class CharacterCreationStepper extends StatelessWidget {
   final List<CharacterCreationStep> steps;
-  final String currentStepId;
-  final bool Function(String stepId) isStepCompleted;
+  final CharacterCreationStep currentStep;
+  final bool Function(CharacterCreationStep step) isStepCompleted;
   static const Color _completedColor = Color(0xFF78A889);
 
   const CharacterCreationStepper({
     super.key,
     required this.steps,
-    required this.currentStepId,
+    required this.currentStep,
     required this.isStepCompleted,
   });
 
@@ -21,7 +22,8 @@ class CharacterCreationStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     if (steps.isEmpty) return const SizedBox.shrink();
 
-    final currentIndex = steps.indexWhere((step) => step.id == currentStepId);
+    final currentIndex = steps.indexOf(currentStep);
+    final languageCode = Localizations.localeOf(context).languageCode;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -98,7 +100,7 @@ class CharacterCreationStepper extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 1),
                       child: Text(
-                        steps[i].title,
+                        getCharacterCreationStepName(steps[i], languageCode),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: fontSize,
@@ -148,7 +150,7 @@ class CharacterCreationStepper extends StatelessWidget {
       return Theme.of(context).colorScheme.primary;
     }
 
-    if (isStepCompleted(steps[index].id)) {
+    if (isStepCompleted(steps[index])) {
       return _completedColor;
     }
 

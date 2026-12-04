@@ -1,25 +1,30 @@
 //lib/models/character/character_creation_steps.dart
 
-class CharacterCreationStep {
+// Character creation steps, in the order they are shown.
+enum CharacterCreationStep {
+  attributes('attributes'),
+  race('race'),
+  gender('gender'),
+  background('background'),
+  characterClass('class'),
+  nameAndAppearances('name-and-appearances'),
+  equipment('equipment'),
+  goalsAndRelationships('goals-and-relationships');
+
+  const CharacterCreationStep(this.id);
+
+  // Stable ID, safe to store. Do not change it when renaming a value.
   final String id;
-  final String title;
 
-  const CharacterCreationStep({required this.id, required this.title});
+  // Translation key of the step name.
+  String get nameId => 'creation_step.$id.name';
+
+  // Finds a step by its stable ID.
+  static CharacterCreationStep? fromId(String? id) {
+    for (final step in values) {
+      if (step.id == id) return step;
+    }
+
+    return null;
+  }
 }
-
-const characterCreationSteps = [
-  CharacterCreationStep(id: 'attributes', title: 'Attributes'),
-  CharacterCreationStep(id: 'race', title: 'Race'),
-  CharacterCreationStep(id: 'gender', title: 'Gender'),
-  CharacterCreationStep(id: 'background', title: 'Background'),
-  CharacterCreationStep(id: 'class', title: 'Class'),
-  CharacterCreationStep(
-    id: 'name-and-appearances',
-    title: 'Name and Appearances',
-  ),
-  CharacterCreationStep(id: 'equipment', title: 'Equipment'),
-  CharacterCreationStep(
-    id: 'goals-and-relationships',
-    title: 'Goals and Relationships',
-  ),
-];
