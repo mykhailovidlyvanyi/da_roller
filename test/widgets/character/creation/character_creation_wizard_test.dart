@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_money.dart';
@@ -40,7 +41,7 @@ void main() {
     testWidgets('displays race step when character creation step is race', (
       tester,
     ) async {
-      final character = Character(creationStepId: 'race');
+      final character = Character(creationStep: CharacterCreationStep.race);
 
       await tester.pumpWidget(createTestWidget(character: character));
 
@@ -52,7 +53,7 @@ void main() {
     });
 
     testWidgets('disables NEXT when race is not selected', (tester) async {
-      final character = Character(creationStepId: 'race');
+      final character = Character(creationStep: CharacterCreationStep.race);
 
       await tester.pumpWidget(createTestWidget(character: character));
 
@@ -64,7 +65,7 @@ void main() {
     });
 
     testWidgets('enables NEXT after selecting a race', (tester) async {
-      final character = Character(creationStepId: 'race');
+      final character = Character(creationStep: CharacterCreationStep.race);
 
       await tester.pumpWidget(createTestWidget(character: character));
 
@@ -79,7 +80,7 @@ void main() {
     });
 
     testWidgets('moves to next step after selecting a race', (tester) async {
-      final character = Character(creationStepId: 'race');
+      final character = Character(creationStep: CharacterCreationStep.race);
 
       await tester.pumpWidget(createTestWidget(character: character));
 
@@ -95,7 +96,7 @@ void main() {
     testWidgets('preserves selected race when returning to race step', (
       tester,
     ) async {
-      final character = Character(creationStepId: 'race');
+      final character = Character(creationStep: CharacterCreationStep.race);
 
       await tester.pumpWidget(createTestWidget(character: character));
 
@@ -118,7 +119,7 @@ void main() {
         Character? updatedCharacter;
 
         final initialCharacter = Character(
-          creationStepId: 'race',
+          creationStep: CharacterCreationStep.race,
           info: const CharacterInfo(
             race: 'dwarf',
             gender: 'Male',
@@ -253,7 +254,7 @@ void main() {
 
         Character? updatedCharacter;
 
-        final character = Character(creationStepId: 'race');
+        final character = Character(creationStep: CharacterCreationStep.race);
 
         await tester.pumpWidget(
           createTestWidget(
@@ -422,7 +423,7 @@ void main() {
       Character? updatedCharacter;
 
       final initialCharacter = Character(
-        creationStepId: 'background',
+        creationStep: CharacterCreationStep.background,
         info: const CharacterInfo(
           race: 'dwarf',
           gender: 'Male',
@@ -517,7 +518,7 @@ void main() {
         Character? updatedCharacter;
 
         final initialCharacter = Character(
-          creationStepId: 'background',
+          creationStep: CharacterCreationStep.background,
           info: const CharacterInfo(
             race: 'dwarf',
             gender: 'Male',
@@ -640,7 +641,7 @@ void main() {
         Character? updatedCharacter;
 
         final initialCharacter = Character(
-          creationStepId: 'background',
+          creationStep: CharacterCreationStep.background,
           info: const CharacterInfo(
             race: 'dwarf',
             gender: 'Male',
@@ -751,7 +752,7 @@ void main() {
       List<CharacterRollBackgroundBonus> rollBackgroundBonuses = const [],
     }) {
       return Character(
-        creationStepId: 'goals-and-relationships',
+        creationStep: CharacterCreationStep.goalsAndRelationships,
         info: info,
         money: CharacterMoney(totalCopperCoins: 1),
         rollBackgroundBonuses: rollBackgroundBonuses,
@@ -783,7 +784,7 @@ void main() {
 
       expect(completedCharacter, isNotNull);
       expect(completedCharacter!.status, CharacterStatus.completed);
-      expect(completedCharacter!.creationStepId, isNull);
+      expect(completedCharacter!.creationStep, isNull);
       expect(completedCharacter!.info.goals, '');
       expect(completedCharacter!.info.relationships, '');
     });

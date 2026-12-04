@@ -62,7 +62,7 @@ class CharacterCreationWizard extends StatefulWidget {
 }
 
 class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
-  final Set<String> _completedSteps = {};
+  final Set<CharacterCreationStep> _completedSteps = {};
   final Map<String, CharacterClassSelection> _classSelections = {};
 
   final _navigation = const CharacterCreationNavigation();
@@ -113,37 +113,34 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     super.dispose();
   }
 
-  bool _areRequiredFieldsCompleted(String stepId) {
-    switch (stepId) {
-      case 'attributes':
+  bool _areRequiredFieldsCompleted(CharacterCreationStep step) {
+    switch (step) {
+      case CharacterCreationStep.attributes:
         return _character.attributes.length == 8 &&
             _character.attributes.every(
               (attribute) => attribute.baseValue != null,
             );
 
-      case 'race':
+      case CharacterCreationStep.race:
         return _character.info.race.isNotEmpty;
 
-      case 'gender':
+      case CharacterCreationStep.gender:
         return _character.info.gender.isNotEmpty;
 
-      case 'background':
+      case CharacterCreationStep.background:
         return CharacterBackgroundService.isSelectionComplete(_character);
 
-      case 'class':
+      case CharacterCreationStep.characterClass:
         return CharacterClassService.isStepComplete(_character);
 
-      case 'name-and-appearances':
+      case CharacterCreationStep.nameAndAppearances:
         return _character.info.name.trim().isNotEmpty;
 
-      case 'equipment':
+      case CharacterCreationStep.equipment:
         return _character.money.totalCopperCoins > 0;
 
-      case 'goals-and-relationships':
+      case CharacterCreationStep.goalsAndRelationships:
         return true;
-
-      default:
-        return false;
     }
   }
 
@@ -343,18 +340,22 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Resets all data selected on the current creation step.
-  Character _resetStepData(Character character, String stepId) {
-    switch (stepId) {
-      case 'race':
+  Character _resetStepData(Character character, CharacterCreationStep step) {
+    switch (step) {
+      // The first step: there is no previous step to return to.
+      case CharacterCreationStep.attributes:
+        return character;
+
+      case CharacterCreationStep.race:
         return character.copyWith(info: character.info.copyWith(race: ''));
 
-      case 'gender':
+      case CharacterCreationStep.gender:
         return character.copyWith(info: character.info.copyWith(gender: ''));
 
-      case 'background':
+      case CharacterCreationStep.background:
         return CharacterBackgroundService.resetStep(character);
 
-      case 'class':
+      case CharacterCreationStep.characterClass:
         return CharacterClassService.withUpdatedWeaponProficiencies(
           character.copyWith(
             info: character.info.copyWith(characterClassId: ''),
@@ -362,7 +363,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           ),
         );
 
-      case 'name-and-appearances':
+      case CharacterCreationStep.nameAndAppearances:
         return character.copyWith(
           info: character.info.copyWith(
             name: '',
@@ -375,35 +376,32 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           ),
         );
 
-      case 'equipment':
+      case CharacterCreationStep.equipment:
         return character.copyWith(
           inventory: CharacterInventory(),
           equipment: const CharacterEquipment(),
           money: CharacterMoney(),
         );
 
-      case 'goals-and-relationships':
+      case CharacterCreationStep.goalsAndRelationships:
         return character.copyWith(
           info: character.info.copyWith(goals: '', relationships: ''),
         );
-
-      default:
-        return character;
     }
   }
 
   // Marks the current step as completed and moves to the next step.
   void _goNext() {
-    final currentStep = _navigation.getCurrentStep(_character.creationStepId);
+    final currentStep = _navigation.getCurrentStep(_character.creationStep);
 
     final isBusy = _isBusy;
-    final areFieldsCompleted = _areRequiredFieldsCompleted(currentStep.id);
+    final areFieldsCompleted = _areRequiredFieldsCompleted(currentStep);
 
     if (isBusy || !areFieldsCompleted) return;
 
-    final nextStep = _navigation.getNextStep(currentStep.id);
+    final nextStep = _navigation.getNextStep(currentStep);
 
-    _completedSteps.add(currentStep.id);
+    _completedSteps.add(currentStep);
 
     if (nextStep == null) {
       final talents = CharacterTalentService.syncClassTalents(
@@ -414,7 +412,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       var completedCharacter = _character.copyWith(
         status: CharacterStatus.completed,
-        clearCreationStepId: true,
+        clearCreationStep: true,
         talents: talents,
       );
 
@@ -440,14 +438,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     var updatedCharacter = _character;
 
-    if (nextStep.id == 'equipment') {
+    if (nextStep == CharacterCreationStep.equipment) {
       updatedCharacter =
           CharacterEquipmentService.addMandatoryStartingEquipment(
             updatedCharacter,
           );
     }
 
-    updatedCharacter = updatedCharacter.copyWith(creationStepId: nextStep.id);
+    updatedCharacter = updatedCharacter.copyWith(creationStep: nextStep);
 
     _attributeAnimationController.reset();
 
@@ -463,29 +461,25 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   void _goBack() {
     if (_isBusy) return;
 
-    final currentStep = _navigation.getCurrentStep(_character.creationStepId);
-    final currentIndex = _navigation.steps.indexWhere(
-      (step) => step.id == currentStep.id,
-    );
+    final currentStep = _navigation.getCurrentStep(_character.creationStep);
+    final previousStep = _navigation.getPreviousStep(currentStep);
 
-    if (currentIndex <= 0) return;
+    if (previousStep == null) return;
 
-    final previousStep = _navigation.steps[currentIndex - 1];
+    _completedSteps.remove(currentStep);
 
-    _completedSteps.remove(currentStep.id);
-
-    if (currentStep.id == 'class') {
+    if (currentStep == CharacterCreationStep.characterClass) {
       _classSelections.clear();
     }
 
-    if (currentStep.id == 'background') {
+    if (currentStep == CharacterCreationStep.background) {
       _isDuplicateBackgroundBonus = false;
     }
 
     final updatedCharacter = _resetStepData(
       _character,
-      currentStep.id,
-    ).copyWith(creationStepId: previousStep.id);
+      currentStep,
+    ).copyWith(creationStep: previousStep);
 
     final attributesChanged = _attributesHaveChanged(
       _character.attributes,
@@ -725,27 +719,27 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   Widget _buildCurrentStep(CharacterCreationStep step) {
-    switch (step.id) {
-      case 'attributes':
+    switch (step) {
+      case CharacterCreationStep.attributes:
         return AttributesStep(
           character: _character,
           isRolling: _isBusy,
           onRollAttribute: _rollAttribute,
         );
 
-      case 'race':
+      case CharacterCreationStep.race:
         return RaceStep(
           selectedRace: _character.info.race,
           onSelectRace: _selectRace,
         );
 
-      case 'gender':
+      case CharacterCreationStep.gender:
         return GenderStep(
           selectedGender: _character.info.gender,
           onSelectGender: _selectGender,
         );
 
-      case 'background':
+      case CharacterCreationStep.background:
         return BackgroundStep(
           selectedRace: _character.info.race,
           selectedGender: _character.info.gender,
@@ -761,7 +755,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onSelectHomeCounty: _selectHomeCounty,
         );
 
-      case 'class':
+      case CharacterCreationStep.characterClass:
         return ClassStep(
           availableClasses: CharacterClassService.availableClassesFor(
             _character,
@@ -772,7 +766,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onClassSelectionChanged: _updateClassSelection,
         );
 
-      case 'name-and-appearances':
+      case CharacterCreationStep.nameAndAppearances:
         return NameAndAppearanceStep(
           info: _character.info,
           onChanged: (info) {
@@ -780,7 +774,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           },
         );
 
-      case 'equipment':
+      case CharacterCreationStep.equipment:
         return EquipmentStep(
           character: _character,
           onChanged: _updateCharacter,
@@ -788,34 +782,29 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           isRolling: _isBusy,
         );
 
-      case 'goals-and-relationships':
+      case CharacterCreationStep.goalsAndRelationships:
         return GoalsAndRelationshipsStep(
           info: _character.info,
           onChanged: (info) {
             _updateCharacter(_character.copyWith(info: info));
           },
         );
-
-      default:
-        return _PlaceholderStep(title: step.title);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final currentStep = _navigation.getCurrentStep(_character.creationStepId);
-    final canGoBack = _navigation.canGoPrevious(currentStep.id);
-    final areRequiredFieldsCompleted = _areRequiredFieldsCompleted(
-      currentStep.id,
-    );
+    final currentStep = _navigation.getCurrentStep(_character.creationStep);
+    final canGoBack = _navigation.canGoPrevious(currentStep);
+    final areRequiredFieldsCompleted = _areRequiredFieldsCompleted(currentStep);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CharacterCreationStepper(
           steps: _navigation.steps,
-          currentStepId: currentStep.id,
-          isStepCompleted: (stepId) => _completedSteps.contains(stepId),
+          currentStep: currentStep,
+          isStepCompleted: _completedSteps.contains,
         ),
         const SizedBox(height: 12),
         Expanded(
@@ -900,16 +889,5 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ),
       ],
     );
-  }
-}
-
-class _PlaceholderStep extends StatelessWidget {
-  final String title;
-
-  const _PlaceholderStep({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(child: Text('$title step will be implemented later.'));
   }
 }
