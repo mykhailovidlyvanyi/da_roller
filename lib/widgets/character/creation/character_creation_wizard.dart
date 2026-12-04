@@ -291,18 +291,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
-  // The Background attribute is always selected automatically.
-  void _selectAttribute(String _) {
-    _applyUpdate(CharacterBackgroundService.syncAttributeBonus(_character));
-  }
-
   void _selectFocus(String focus) {
     _applyUpdate(CharacterBackgroundService.selectFocus(_character, focus));
-  }
-
-  // All Background languages are always selected automatically.
-  void _selectLanguages(List<String> _) {
-    _applyUpdate(CharacterBackgroundService.syncLanguages(_character));
   }
 
   // Handles Class selection.
@@ -760,17 +750,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           selectedRace: _character.info.race,
           selectedGender: _character.info.gender,
           selectedBackgroundId: _character.info.backgroundId,
-          selectedAttribute: _character.info.backgroundBonusAttribute,
           selectedFocus: _character.info.backgroundBonusFocus,
-          selectedLanguages: _character.info.backgroundBonusLanguages,
           rollBackgroundBonuses: _character.rollBackgroundBonuses,
           isRollingBackgroundBonus: _isBusy,
           isDuplicateBackgroundBonus: _isDuplicateBackgroundBonus,
           onRollBackgroundBonus: _rollBackgroundBonus,
           onSelectBackground: _selectBackground,
-          onSelectAttribute: _selectAttribute,
           onSelectFocus: _selectFocus,
-          onSelectLanguages: _selectLanguages,
           selectedHomeCounty: _character.info.homeCounty,
           onSelectHomeCounty: _selectHomeCounty,
         );

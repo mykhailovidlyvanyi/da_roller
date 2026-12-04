@@ -23,17 +23,13 @@ void main() {
     String race = 'dwarf',
     String gender = 'Male',
     String backgroundId = '',
-    String attribute = '',
     String focus = '',
-    List<String> languages = const [],
     List<CharacterRollBackgroundBonus> rollBackgroundBonuses = const [],
     bool isRollingBackgroundBonus = false,
     bool isDuplicateBackgroundBonus = false,
     VoidCallback? onRollBackgroundBonus,
     ValueChanged<String>? onSelectBackground,
-    ValueChanged<String>? onSelectAttribute,
     ValueChanged<String>? onSelectFocus,
-    ValueChanged<List<String>>? onSelectLanguages,
     HomeCounty? selectedHomeCounty,
     ValueChanged<HomeCounty?>? onSelectHomeCounty,
   }) {
@@ -45,17 +41,13 @@ void main() {
             selectedRace: race,
             selectedGender: gender,
             selectedBackgroundId: backgroundId,
-            selectedAttribute: attribute,
             selectedFocus: focus,
-            selectedLanguages: languages,
             rollBackgroundBonuses: rollBackgroundBonuses,
             isRollingBackgroundBonus: isRollingBackgroundBonus,
             isDuplicateBackgroundBonus: isDuplicateBackgroundBonus,
             onRollBackgroundBonus: onRollBackgroundBonus ?? () {},
             onSelectBackground: onSelectBackground ?? (_) {},
-            onSelectAttribute: onSelectAttribute ?? (_) {},
             onSelectFocus: onSelectFocus ?? (_) {},
-            onSelectLanguages: onSelectLanguages ?? (_) {},
             selectedHomeCounty: selectedHomeCounty,
             onSelectHomeCounty: onSelectHomeCounty ?? (_) {},
           ),
@@ -183,12 +175,12 @@ void main() {
       expect(find.text('Description'), findsOneWidget);
     });
 
-    testWidgets('displays Optional Benefits for background with benefits', (
+    testWidgets('displays Background Benefits for background with benefits', (
       tester,
     ) async {
       await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
 
-      expect(find.text('Optional Benefits'), findsOneWidget);
+      expect(find.text('Background Benefits'), findsOneWidget);
       expect(find.text('Attribute'), findsOneWidget);
       expect(find.text('Focus'), findsOneWidget);
       expect(find.text('Languages'), findsOneWidget);
@@ -214,36 +206,25 @@ void main() {
       }
     });
 
-    testWidgets('marks selected attribute', (tester) async {
-      const backgroundId = 'surface_dwarf';
-      const selectedAttribute = 'Constitution +1';
+    testWidgets('shows the attribute as granted, not selectable', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
 
-      await tester.pumpWidget(
-        createTestWidget(
-          backgroundId: backgroundId,
-          attribute: selectedAttribute,
-        ),
+      final attributeChip = find.ancestor(
+        of: find.text('Constitution +1'),
+        matching: find.byType(Chip),
       );
 
-      final chip = tester.widget<FilterChip>(
+      expect(attributeChip, findsOneWidget);
+      expect(
         find.ancestor(
-          of: find.text(selectedAttribute),
+          of: find.text('Constitution +1'),
           matching: find.byType(FilterChip),
         ),
+        findsNothing,
       );
-
-      expect(chip.selected, isTrue);
-    });
-
-    testWidgets('shows selected attribute count', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(
-          backgroundId: 'surface_dwarf',
-          attribute: 'Constitution +1',
-        ),
-      );
-
-      expect(find.text('Choose one or none (1/1 selected):'), findsOneWidget);
+      expect(find.text('Granted automatically:'), findsNWidgets(2));
     });
   });
 
@@ -271,7 +252,8 @@ void main() {
     testWidgets('starts with no focus selected', (tester) async {
       await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
 
-      expect(find.text('Choose one or none (0/1 selected):'), findsNWidgets(2));
+      expect(find.text('Choose one, required (0/1 selected):'), findsOneWidget);
+      expect(find.text('Select a Focus to continue.'), findsOneWidget);
 
       final selectedChips = tester
           .widgetList<FilterChip>(find.byType(FilterChip))
@@ -393,6 +375,20 @@ void main() {
     );
   });
 
+  group('BackgroundStep - Focus required hint', () {
+    testWidgets('hides the hint once a focus is selected', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          focus: 'constitution_stamina',
+        ),
+      );
+
+      expect(find.text('Choose one, required (1/1 selected):'), findsOneWidget);
+      expect(find.text('Select a Focus to continue.'), findsNothing);
+    });
+  });
+
   group('BackgroundStep - Languages benefit', () {
     testWidgets('displays all available languages', (tester) async {
       const backgroundId = 'surface_dwarf';
@@ -415,68 +411,26 @@ void main() {
       }
     });
 
-    testWidgets('marks all languages as selected when all are selected', (
-      tester,
-    ) async {
-      const backgroundId = 'surface_dwarf';
-      const languages = ['dwarven', 'trade_tongue'];
+    testWidgets('shows languages as granted, not selectable', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
 
-      await tester.pumpWidget(
-        createTestWidget(backgroundId: backgroundId, languages: languages),
-      );
-
-      for (final languageId in languages) {
-        final languageName = getLanguageName(languageId, 'en');
-
-        final chip = tester.widget<FilterChip>(
+      for (final languageName in ['Dwarven', 'Trade Tongue']) {
+        expect(
+          find.ancestor(
+            of: find.text(languageName),
+            matching: find.byType(Chip),
+          ),
+          findsOneWidget,
+        );
+        expect(
           find.ancestor(
             of: find.text(languageName),
             matching: find.byType(FilterChip),
           ),
+          findsNothing,
         );
-
-        expect(chip.selected, isTrue);
       }
-
-      expect(
-        find.text('Receive all listed languages (2/2 selected):'),
-        findsOneWidget,
-      );
     });
-
-    testWidgets(
-      'marks languages as not fully selected when list is incomplete',
-      (tester) async {
-        await tester.pumpWidget(
-          createTestWidget(
-            backgroundId: 'surface_dwarf',
-            languages: ['dwarven'],
-          ),
-        );
-
-        final dwarvenChip = tester.widget<FilterChip>(
-          find.ancestor(
-            of: find.text('Dwarven'),
-            matching: find.byType(FilterChip),
-          ),
-        );
-
-        final tradeTongueChip = tester.widget<FilterChip>(
-          find.ancestor(
-            of: find.text('Trade Tongue'),
-            matching: find.byType(FilterChip),
-          ),
-        );
-
-        expect(dwarvenChip.selected, isTrue);
-        expect(tradeTongueChip.selected, isFalse);
-
-        expect(
-          find.text('Receive all listed languages (0/2 selected):'),
-          findsOneWidget,
-        );
-      },
-    );
   });
 
   group('BackgroundStep - Random Background Bonuses', () {
@@ -693,7 +647,41 @@ void main() {
       expect(find.text(orzammarName!), findsNothing);
     });
 
+    testWidgets('shows required hint until a Home County is selected', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: 'surface_dwarf', race: 'dwarf'),
+      );
+
+      expect(find.text('Select a Home County to continue.'), findsOneWidget);
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          race: 'dwarf',
+          selectedHomeCounty: HomeCounty.orzammar,
+        ),
+      );
+
+      expect(find.text('Select a Home County to continue.'), findsNothing);
+    });
+
     testWidgets('displays currently selected Home County', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          race: 'dwarf',
+          selectedHomeCounty: HomeCounty.orzammar,
+        ),
+      );
+
+      expect(find.text('Orzammar'), findsOneWidget);
+    });
+
+    testWidgets('shows a single Home County as granted, without dropdown', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         createTestWidget(
           backgroundId: 'high_born_dwarf',
@@ -702,7 +690,13 @@ void main() {
         ),
       );
 
-      expect(find.text('Orzammar'), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<HomeCounty>), findsNothing);
+      expect(
+        find.ancestor(of: find.text('Orzammar'), matching: find.byType(Chip)),
+        findsOneWidget,
+      );
+      expect(find.text('Home County'), findsOneWidget);
+      expect(find.text('Select a Home County to continue.'), findsNothing);
     });
 
     testWidgets('calls callback when another Home County is selected', (
