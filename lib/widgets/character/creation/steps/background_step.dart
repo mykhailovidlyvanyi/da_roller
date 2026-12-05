@@ -15,6 +15,8 @@ import 'package:da_roller/data/l10n/home_county_translations/home_county_transla
 
 import 'package:da_roller/data/l10n/language/language_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
@@ -118,8 +120,33 @@ class BackgroundStep extends StatelessWidget {
         return 'Language: ${getLanguageName(bonus.language!, languageCode)}';
 
       case CharacterRollBackgroundBonusType.weaponProficiency:
-        return 'Weapon Proficiency: ${bonus.weaponGroup!.name}';
+        return 'Weapon Proficiency: '
+            '${_getWeaponGroupName(bonus.weaponGroup!, languageCode)}';
     }
+  }
+
+  String _getWeaponGroupName(WeaponGroup group, String languageCode) {
+    final translations =
+        weaponGroupNameTranslations[languageCode] ??
+        weaponGroupNameTranslations['en']!;
+
+    return translations[group] ?? group.name;
+  }
+
+  String _getFallbackFocusNote(
+    CharacterRollBackgroundBonus bonus,
+    String languageCode,
+  ) {
+    final focus = _getFocusById(bonus.fallbackFocusId!);
+
+    final weaponGroupName = _getWeaponGroupName(
+      bonus.weaponGroup!,
+      languageCode,
+    );
+
+    return 'If your class already grants $weaponGroupName, '
+        'you gain the ${focus.attribute} '
+        '(${getCharacterFocusName(focus.id, languageCode)}) Focus instead.';
   }
 
   @override
@@ -414,6 +441,13 @@ class BackgroundStep extends StatelessWidget {
             _getRandomBonusDescription(bonus, languageCode),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
+          if (bonus.fallbackFocusId != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              _getFallbackFocusNote(bonus, languageCode),
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+            ),
+          ],
         ],
       ),
     );

@@ -19,6 +19,10 @@ class CharacterRollBackgroundBonus {
   final String? language;
   final WeaponGroup? weaponGroup;
 
+  // Focus granted instead of the weapon group when the character's class
+  // already grants that group.
+  final String? fallbackFocusId;
+
   final List<int> diceResults;
 
   CharacterRollBackgroundBonus._({
@@ -28,6 +32,7 @@ class CharacterRollBackgroundBonus {
     this.focusId,
     this.language,
     this.weaponGroup,
+    this.fallbackFocusId,
     required List<int> diceResults,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (diceResults.length != 2 ||
@@ -75,11 +80,13 @@ class CharacterRollBackgroundBonus {
 
   factory CharacterRollBackgroundBonus.weaponProficiency({
     required WeaponGroup weaponGroup,
+    String? fallbackFocusId,
     required List<int> diceResults,
   }) {
     return CharacterRollBackgroundBonus._(
       type: CharacterRollBackgroundBonusType.weaponProficiency,
       weaponGroup: weaponGroup,
+      fallbackFocusId: fallbackFocusId,
       diceResults: diceResults,
     );
   }
