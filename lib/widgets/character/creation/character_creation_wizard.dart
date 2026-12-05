@@ -1,5 +1,6 @@
 // lib/widgets/character/creation/character_creation_wizard.dart
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/character/character.dart';
@@ -7,7 +8,6 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
-import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -160,58 +160,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     List<CharacterAttribute> oldAttributes,
     List<CharacterAttribute> newAttributes,
   ) {
-    if (oldAttributes.length != newAttributes.length) return true;
-
-    for (var i = 0; i < oldAttributes.length; i++) {
-      final oldAttribute = oldAttributes[i];
-      final newAttribute = newAttributes[i];
-
-      if (oldAttribute.name != newAttribute.name ||
-          oldAttribute.baseValue != newAttribute.baseValue) {
-        return true;
-      }
-
-      if (!_mapsAreEqual(oldAttribute.bonuses, newAttribute.bonuses)) {
-        return true;
-      }
-
-      if (!_focusesAreEqual(oldAttribute.focuses, newAttribute.focuses)) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  bool _mapsAreEqual(Map<String, int> first, Map<String, int> second) {
-    if (first.length != second.length) return false;
-
-    for (final entry in first.entries) {
-      if (second[entry.key] != entry.value) return false;
-    }
-
-    return true;
-  }
-
-  bool _focusesAreEqual(
-    List<CharacterFocusAssignment> first,
-    List<CharacterFocusAssignment> second,
-  ) {
-    if (first.length != second.length) return false;
-
-    for (var i = 0; i < first.length; i++) {
-      final firstFocus = first[i];
-      final secondFocus = second[i];
-
-      if (firstFocus.focusId != secondFocus.focusId ||
-          firstFocus.customName != secondFocus.customName ||
-          firstFocus.source.type != secondFocus.source.type ||
-          firstFocus.source.id != secondFocus.source.id) {
-        return false;
-      }
-    }
-
-    return true;
+    return !const ListEquality<CharacterAttribute>().equals(
+      oldAttributes,
+      newAttributes,
+    );
   }
 
   void _notifyAttributeChanges(
@@ -481,13 +433,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       currentStep,
     ).copyWith(creationStep: previousStep);
 
-    final attributesChanged = _attributesHaveChanged(
+    if (_attributesHaveChanged(
       _character.attributes,
       updatedCharacter.attributes,
-    );
-
-    if (attributesChanged) {
-      _notifyAttributeChanges(
+    )) {
+      _attributeAnimationController.update(
         _character.attributes,
         updatedCharacter.attributes,
       );
