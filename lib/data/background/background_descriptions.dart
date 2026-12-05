@@ -679,7 +679,7 @@ Tevinter, Altus
 2 Cunning +1
 3-4 Focus: DEXTERITY (RIDING)
 5 Focus: Cunning (Heraldry)
-6 Focus: MAGIC (ARCANA KNOWLEDGE )
+6 Focus: CUNNING (ARCANE LORE)
 7-8 Communication +1
 9 Focus: Cunning ( Historical Knowledge)
 10-11 Focus: COMMUNICATION (ETIQUETTE)

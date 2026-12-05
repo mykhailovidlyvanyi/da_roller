@@ -142,6 +142,17 @@ void main() {
       expect(findBonus(13), isNull);
     });
 
+    test('tevinter altus roll 6 grants the Arcane Lore focus', () {
+      final entry = findCharacterRollBackgroundBonusEntry(
+        raceId: 'human',
+        backgroundId: 'tevinter_altus',
+        diceSum: 6,
+      );
+
+      expect(entry?.type, CharacterRollBackgroundBonusType.focus);
+      expect(entry?.focusId, 'cunning_arcane_lore');
+    });
+
     test('every focus entry references an existing focus', () {
       final knownFocusIds = focuses.map((focus) => focus.id).toSet();
 

@@ -2169,7 +2169,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 6,
     maxRoll: 6,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'magic_arcane_lance',
+    focusId: 'cunning_arcane_lore',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',
