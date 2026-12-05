@@ -27,4 +27,14 @@ class CharacterFocusAssignment {
       ),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CharacterFocusAssignment &&
+      other.focusId == focusId &&
+      other.customName == customName &&
+      other.source == source;
+
+  @override
+  int get hashCode => Object.hash(focusId, customName, source);
 }

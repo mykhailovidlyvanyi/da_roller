@@ -15,4 +15,11 @@ class CharacterFocusSource {
   final String id;
 
   const CharacterFocusSource({required this.type, required this.id});
+
+  @override
+  bool operator ==(Object other) =>
+      other is CharacterFocusSource && other.type == type && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(type, id);
 }
