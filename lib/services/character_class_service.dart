@@ -99,33 +99,39 @@ class CharacterClassService {
         isSelectionComplete(character);
   }
 
-  // Collects weapon proficiencies granted by all character creation sources.
-  static List<WeaponGroup> weaponProficiencies(Character character) {
-    final proficiencies = <WeaponGroup>{};
-
+  // Weapon groups granted by the selected class: its own groups plus the
+  // additional groups selected for it. Empty while the class is unavailable.
+  static Set<WeaponGroup> classWeaponGroups(Character character) {
     final selectedClassId = character.info.characterClassId;
 
-    if (availableClassesFor(character).contains(selectedClassId)) {
-      final characterClass = findById(selectedClassId);
-
-      if (characterClass != null) {
-        // Weapon proficiencies granted automatically by the class.
-        proficiencies.addAll(characterClass.weaponGroups);
-
-        // Additional weapon groups selected for the class.
-        final selection = characterClass.additionalWeaponGroupSelection;
-
-        if (selection != null) {
-          proficiencies.addAll(
-            character.classSelection.additionalWeaponGroups.where(
-              selection.options.contains,
-            ),
-          );
-        }
-      }
+    if (!availableClassesFor(character).contains(selectedClassId)) {
+      return {};
     }
 
-    // Weapon proficiencies granted by Background rolls.
+    final characterClass = findById(selectedClassId);
+
+    if (characterClass == null) return {};
+
+    final groups = <WeaponGroup>{...characterClass.weaponGroups};
+    final selection = characterClass.additionalWeaponGroupSelection;
+
+    if (selection != null) {
+      groups.addAll(
+        character.classSelection.additionalWeaponGroups.where(
+          selection.options.contains,
+        ),
+      );
+    }
+
+    return groups;
+  }
+
+  // Collects weapon proficiencies granted by all character creation sources.
+  static List<WeaponGroup> weaponProficiencies(Character character) {
+    final proficiencies = classWeaponGroups(character);
+
+    // Weapon proficiencies granted by Background rolls. A group the class
+    // already grants is not added twice: its roll may grant a Focus instead.
     for (final bonus in character.rollBackgroundBonuses) {
       if (bonus.type == CharacterRollBackgroundBonusType.weaponProficiency) {
         proficiencies.add(bonus.weaponGroup!);
@@ -139,9 +145,16 @@ class CharacterClassService {
   }
 
   // Recalculates the final weapon proficiency list.
+  // Also grants or removes roll bonus fallback Focuses, which depend on the
+  // weapon groups the class grants.
   static Character withUpdatedWeaponProficiencies(Character character) {
     return character.copyWith(
       weaponProficiencies: weaponProficiencies(character),
+      attributes: CharacterBackgroundService.syncRollBonusFallbackFocuses(
+        character.attributes,
+        character.rollBackgroundBonuses,
+        classWeaponGroups: classWeaponGroups(character),
+      ),
     );
   }
 }

@@ -17,6 +17,9 @@ class CharacterRollBackgroundBonusTableEntry {
   final String? language;
   final WeaponGroup? weaponGroup;
 
+  // Focus granted instead of weaponGroup when the class already grants it.
+  final String? fallbackFocusId;
+
   const CharacterRollBackgroundBonusTableEntry({
     required this.raceId,
     required this.backgroundId,
@@ -28,6 +31,7 @@ class CharacterRollBackgroundBonusTableEntry {
     this.focusId,
     this.language,
     this.weaponGroup,
+    this.fallbackFocusId,
   }) : assert(minRoll >= 2 && maxRoll <= 12 && minRoll <= maxRoll);
 
   CharacterRollBackgroundBonus createBonus(List<int> diceResults) {
@@ -54,6 +58,7 @@ class CharacterRollBackgroundBonusTableEntry {
       case CharacterRollBackgroundBonusType.weaponProficiency:
         return CharacterRollBackgroundBonus.weaponProficiency(
           weaponGroup: weaponGroup!,
+          fallbackFocusId: fallbackFocusId,
           diceResults: diceResults,
         );
     }
@@ -1367,6 +1372,7 @@ characterRollBackgroundBonusTables = [
     maxRoll: 11,
     type: CharacterRollBackgroundBonusType.weaponProficiency,
     weaponGroup: WeaponGroup.lightBlades,
+    fallbackFocusId: 'dexterity_light_blades',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',

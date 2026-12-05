@@ -613,7 +613,34 @@ void main() {
         ),
       );
 
-      expect(find.text('Weapon Proficiency: axes'), findsOneWidget);
+      expect(find.text('Weapon Proficiency: Axes'), findsOneWidget);
+    });
+
+    testWidgets('explains the fallback Focus of a weapon proficiency bonus', (
+      tester,
+    ) async {
+      final bonus = CharacterRollBackgroundBonus.weaponProficiency(
+        weaponGroup: WeaponGroup.lightBlades,
+        fallbackFocusId: 'dexterity_light_blades',
+        diceResults: [4, 6],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          race: 'human',
+          backgroundId: 'orlesian_exile',
+          rollBackgroundBonuses: [bonus],
+        ),
+      );
+
+      expect(find.text('Weapon Proficiency: Light Blades'), findsOneWidget);
+      expect(
+        find.text(
+          'If your class already grants Light Blades, '
+          'you gain the Dexterity (Light Blades) Focus instead.',
+        ),
+        findsOneWidget,
+      );
     });
   });
   group('BackgroundStep - Home County', () {

@@ -3,6 +3,7 @@
 import 'package:da_roller/data/background/backgrounds.dart';
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/focuses.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -296,6 +297,59 @@ class CharacterBackgroundService {
           ),
         ],
       );
+    }).toList();
+  }
+
+  // Grants the fallback Focus of each roll bonus whose weapon group the
+  // class already grants, and removes it again when the class stops granting
+  // that group. Without a fallback Focus a roll bonus is left as it is.
+  static List<CharacterAttribute> syncRollBonusFallbackFocuses(
+    List<CharacterAttribute> attributes,
+    List<CharacterRollBackgroundBonus> bonuses, {
+    required Set<WeaponGroup> classWeaponGroups,
+  }) {
+    var updatedAttributes = attributes;
+
+    for (var index = 0; index < bonuses.length; index++) {
+      final bonus = bonuses[index];
+      final fallbackFocusId = bonus.fallbackFocusId;
+
+      if (fallbackFocusId == null) continue;
+
+      final sourceId = '$rollBonusKeyPrefix${index + 1}';
+
+      updatedAttributes = classWeaponGroups.contains(bonus.weaponGroup)
+          ? _assignFocus(
+              updatedAttributes,
+              focusId: fallbackFocusId,
+              sourceId: sourceId,
+            )
+          : _removeFocusFromSource(
+              updatedAttributes,
+              focusId: fallbackFocusId,
+              sourceId: sourceId,
+            );
+    }
+
+    return updatedAttributes;
+  }
+
+  // Removes one Focus only if it was granted by the given Background source.
+  static List<CharacterAttribute> _removeFocusFromSource(
+    List<CharacterAttribute> attributes, {
+    required String focusId,
+    required String sourceId,
+  }) {
+    return attributes.map((attribute) {
+      final focuses = attribute.focuses.where((focus) {
+        return focus.focusId != focusId ||
+            focus.source.type != CharacterFocusSourceType.background ||
+            focus.source.id != sourceId;
+      }).toList();
+
+      if (focuses.length == attribute.focuses.length) return attribute;
+
+      return attribute.copyWith(focuses: focuses);
     }).toList();
   }
 
