@@ -261,7 +261,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 10,
     maxRoll: 11,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'strength_muscle_power',
+    focusId: 'strength_might',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'dwarf',
@@ -496,7 +496,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 3,
     maxRoll: 4,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'constitution_force',
+    focusId: 'constitution_stamina',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',
@@ -537,7 +537,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 10,
     maxRoll: 11,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'communication_scam',
+    focusId: 'communication_deception',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',
@@ -606,7 +606,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 10,
     maxRoll: 11,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'strength_fortitude',
+    focusId: 'strength_smithing',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',
@@ -667,7 +667,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 9,
     maxRoll: 9,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'strength_muscle_power',
+    focusId: 'strength_might',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',
@@ -813,7 +813,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 10,
     maxRoll: 11,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'strength_muscle_power',
+    focusId: 'strength_might',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'qunari',
@@ -918,7 +918,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 5,
     maxRoll: 5,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'strength_muscle_power',
+    focusId: 'strength_might',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',
@@ -987,7 +987,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 5,
     maxRoll: 5,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'strength_muscle_power',
+    focusId: 'strength_might',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'elf',
@@ -1565,7 +1565,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 9,
     maxRoll: 9,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'constitution_force',
+    focusId: 'constitution_stamina',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'human',
@@ -2100,7 +2100,7 @@ characterRollBackgroundBonusTables = [
     minRoll: 6,
     maxRoll: 6,
     type: CharacterRollBackgroundBonusType.focus,
-    focusId: 'strength_muscle_power',
+    focusId: 'strength_might',
   ),
   CharacterRollBackgroundBonusTableEntry(
     raceId: 'qunari',

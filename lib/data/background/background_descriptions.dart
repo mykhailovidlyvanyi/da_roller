@@ -69,7 +69,7 @@ Low-Caste Dwarf
 6 Focus: COMMUNICATION (BAGGING)
 7-8 Constitution +1
 9 Focus: CONSTITUTION (DRINKING)
-10-11 Focus: STRENGTH ( MUSCLE POWER)
+10-11 Focus: STRENGTH (MIGHT)
 12 Strength +1
 ''',
 
@@ -148,12 +148,12 @@ Apostate
 
 BENEFIT (HUMAN)
 2 Constitution +1
-3-4 Focus: CONSTITUTION (FORCE)
+3-4 Focus: CONSTITUTION (STAMINA)
 5 Focus: WILLPOWER (DISCIPLINE)
 6 Focus: ASTUTENESS (HEALING)
 7-8 Magic +1
 9 Focus: DEXTERITY (RIDE)
-10-11 Focus: COMMUNICATION (SCAM)
+10-11 Focus: COMMUNICATION (DECEPTION)
 12 Cunning +1
 ''',
 
@@ -177,7 +177,7 @@ Fereldenian Artisan
 6 Focus: WILLPOWER (FAITH)
 7-8 Cunning +1
 9 Focus: ASTUTENESS (BREWERY)
-10-11 Focus: STRENGTH (FORCESTERY)
+10-11 Focus: STRENGTH (SMITHING)
 12 Strength +1
 ''',
 
@@ -200,8 +200,8 @@ Avvar
 5 Focus: CONSTITUTION (SWIMMING)
 6 Focus: STRENGTH (INTIMIDATION)
 7-8 Communication +1
-9 Focus: STRENGTH ( MUSCLE POWER)
-10-11 Focus: CONSTITUTION (IN FORCE)
+9 Focus: STRENGTH (MIGHT)
+10-11 Focus: CONSTITUTION (STAMINA)
 12 Constitution +1
 ''',
 
@@ -227,7 +227,7 @@ Nevarran Adventurer
 6 Focus: WILLPOWER (DISCIPLINE)
 7-8 Strength +1
 9 Focus: STRENGTH (JUMP)
-10-11 Focus: CONSTITUTION (IN FORCE)
+10-11 Focus: CONSTITUTION (STAMINA)
 12 Constitution +1
 ''',
 
@@ -248,12 +248,12 @@ Beresaad soldiers sometimes remain away from home for years, but at some point t
 Beresaad Qunari
 2D6 BENEFIT
 2 Constitution +1
-3-4 Focus: CONSTITUTION (IN FORCE)
+3-4 Focus: CONSTITUTION (STAMINA)
 5 Focus: COMMUNICATION (LEADERSHIP)
 6 Focus: Cunning ( Military Knowledge)
 7-8 Cunning +1
 9 Focus: Cunning ( Historical Knowledge)
-10-11 Focus: STRENGTH ( MUSCLE POWER)
+10-11 Focus: STRENGTH (MIGHT)
 12 Strength +1
 ''',
 
@@ -297,8 +297,8 @@ Converted Seharon
 2D6 BENEFIT
 2 Perception +1
 3-4 Focus: Cunning ( Historical Knowledge)
-5 Focus: STRENGTH ( MUSCLE POWER)
-6 Focus: CONSTITUTION (IN FORCE)
+5 Focus: STRENGTH (MIGHT)
+6 Focus: CONSTITUTION (STAMINA)
 7-8 Cunning +1
 9 Focus: COMMUNICATION (PERSUASION)
 10-11 Focus: PERCEPTION (EMPATHY)
@@ -488,10 +488,10 @@ Circle Mage
 2D6 BENEFIT (HUMAN)
 2 Willpower +1
 3-4 Focus: WILLPOWER (DISCIPLINE)
-5 Focus: COMMUNICATION (LABEL)
+5 Focus: COMMUNICATION (ETIQUETTE)
 6 Focus: ASTUTENESS (HERALDICE)
 7-8 Cunning +1
-9 Focus: CONSTITUTION (FORCE)
+9 Focus: CONSTITUTION (STAMINA)
 10-11 Focus: Cunning (RELIGIOUS KNOWLEDGE)
 12 Constitution +1
 ''',
@@ -659,7 +659,7 @@ Tal-Vashoth
 2 Willpower +1
 3-4 Focus: WILLPOWER (COURAGE)
 5 Focus: CONSTITUTION (RACE)
-6 Focus: STRENGTH ( MUSCLE POWER)
+6 Focus: STRENGTH (MIGHT)
 7-8 Constitution +1
 9 Focus: CONSTITUTION (SWIMMING)
 10-11 Focus: STRENGTH (SCALING)

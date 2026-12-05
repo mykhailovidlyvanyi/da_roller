@@ -1,6 +1,7 @@
 //test/data/background/character_roll_background_bonus_tables_test.dart
 
 import 'package:da_roller/data/background/character_roll_background_bonus_tables.dart';
+import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -139,6 +140,22 @@ void main() {
     test('returns null for dice sums outside the table range', () {
       expect(findBonus(1), isNull);
       expect(findBonus(13), isNull);
+    });
+
+    test('every focus entry references an existing focus', () {
+      final knownFocusIds = focuses.map((focus) => focus.id).toSet();
+
+      for (final entry in characterRollBackgroundBonusTables) {
+        if (entry.type != CharacterRollBackgroundBonusType.focus) continue;
+
+        expect(
+          knownFocusIds,
+          contains(entry.focusId),
+          reason:
+              '${entry.raceId}/${entry.backgroundId} '
+              '${entry.minRoll}-${entry.maxRoll} uses an unknown focus ID',
+        );
+      }
     });
   });
 }
