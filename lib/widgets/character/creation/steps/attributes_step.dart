@@ -6,6 +6,7 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
@@ -42,13 +43,6 @@ class AttributesStep extends StatelessWidget {
     return assignment.focusId;
   }
 
-  // STRENGTH -> Strength
-  String _formatAttributeName(String name) {
-    if (name.isEmpty) return name;
-
-    return '${name[0].toUpperCase()}${name.substring(1).toLowerCase()}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final languageCode = Localizations.localeOf(context).languageCode;
@@ -75,7 +69,7 @@ class AttributesStep extends StatelessWidget {
             .toList();
 
         return ListTile(
-          title: Text(attribute.name),
+          title: Text(getAttributeName(attribute.name, languageCode)),
           subtitle: focusNames.isEmpty ? null : Text(focusNames.join(', ')),
           trailing: attribute.baseValue != null
               ? Text(
@@ -84,7 +78,7 @@ class AttributesStep extends StatelessWidget {
                 )
               : DiceRollButton(
                   diceCount: 3,
-                  subject: _formatAttributeName(attribute.name),
+                  subject: getAttributeName(attribute.name, languageCode),
                   isRolling: rollingAttributeIndex == index,
                   onPressed: isRolling ? null : () => onRollAttribute(index),
                 ),
