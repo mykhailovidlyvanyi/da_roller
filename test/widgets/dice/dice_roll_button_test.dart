@@ -143,5 +143,26 @@ void main() {
 
       expect(find.text('Roll Strength'), findsOneWidget);
     });
+
+    testWidgets('shows the tooltip on hover when disabled', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          DiceRollButton(
+            diceCount: 3,
+            subject: 'starting money',
+            isRolled: true,
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(ElevatedButton)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Starting money already rolled'), findsOneWidget);
+    });
   });
 }

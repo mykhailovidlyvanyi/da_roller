@@ -39,6 +39,11 @@ class Character {
   // Each entry represents one acquired talent level.
   final List<CharacterTalent> talents;
 
+  // The 3d6 total rolled for starting money, or null before the roll.
+  // Kept apart from money: the balance can drop to 0 after purchases,
+  // but the roll stays done.
+  final int? startingMoneyRoll;
+
   Character({
     String? id,
     this.status = CharacterStatus.draft,
@@ -54,6 +59,7 @@ class Character {
     List<CharacterLanguage>? languages,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
+    this.startingMoneyRoll,
   }) : id = id ?? _uuid.v4(),
        info = info ?? const CharacterInfo(),
        attributes = attributes ?? _defaultAttributes(),
@@ -67,7 +73,13 @@ class Character {
        talents = List.unmodifiable(talents ?? const []),
        rollBackgroundBonuses = List.unmodifiable(
          rollBackgroundBonuses ?? const [],
-       );
+       ) {
+    final roll = startingMoneyRoll;
+
+    if (roll != null && (roll < 3 || roll > 18)) {
+      throw ArgumentError('The starting money roll must be between 3 and 18.');
+    }
+  }
 
   static List<CharacterAttribute> _defaultAttributes() {
     return [
@@ -118,6 +130,8 @@ class Character {
     List<CharacterLanguage>? languages,
     List<CharacterTalent>? talents,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
+    int? startingMoneyRoll,
+    bool clearStartingMoneyRoll = false,
   }) {
     return Character(
       id: id ?? this.id,
@@ -137,6 +151,9 @@ class Character {
       talents: talents ?? this.talents,
       rollBackgroundBonuses:
           rollBackgroundBonuses ?? this.rollBackgroundBonuses,
+      startingMoneyRoll: clearStartingMoneyRoll
+          ? null
+          : startingMoneyRoll ?? this.startingMoneyRoll,
     );
   }
 }

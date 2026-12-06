@@ -287,7 +287,10 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            character: Character(money: CharacterMoney(totalCopperCoins: 1000)),
+            character: Character(
+              money: CharacterMoney(totalCopperCoins: 1000),
+              startingMoneyRoll: 10,
+            ),
             onChanged: (_) {},
           ),
         );
@@ -301,12 +304,28 @@ void main() {
       },
     );
 
+    testWidgets('keeps the roll button disabled when money runs out', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(money: CharacterMoney(), startingMoneyRoll: 10),
+          onChanged: (_) {},
+        ),
+      );
+
+      final button = tester.widget<DiceRollButton>(find.byType(DiceRollButton));
+
+      expect(button.isRolled, isTrue);
+    });
+
     testWidgets('buys armour, equips it and deducts money', (tester) async {
       Character? updatedCharacter;
 
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 10000),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -338,6 +357,7 @@ void main() {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 10000),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -371,6 +391,7 @@ void main() {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 1000),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -399,6 +420,7 @@ void main() {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'rogue'),
         money: CharacterMoney(totalCopperCoins: 1000),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -434,6 +456,7 @@ void main() {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'rogue'),
         money: CharacterMoney(totalCopperCoins: 1000),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -490,6 +513,7 @@ void main() {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 3000),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -523,6 +547,7 @@ void main() {
         final character = Character(
           info: const CharacterInfo(characterClassId: 'warrior'),
           money: CharacterMoney(totalCopperCoins: 5000),
+          startingMoneyRoll: 10,
         );
 
         await tester.pumpWidget(
@@ -574,6 +599,7 @@ void main() {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 2199),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -625,6 +651,7 @@ void main() {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
         money: CharacterMoney(totalCopperCoins: 50000),
+        startingMoneyRoll: 10,
       );
 
       await tester.pumpWidget(
@@ -659,6 +686,7 @@ void main() {
         Character(
           info: const CharacterInfo(characterClassId: 'warrior'),
           money: CharacterMoney(totalCopperCoins: 900),
+          startingMoneyRoll: 10,
         ),
       );
 

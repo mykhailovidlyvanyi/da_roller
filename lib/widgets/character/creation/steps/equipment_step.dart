@@ -40,7 +40,7 @@ class EquipmentStep extends StatelessWidget {
         .fold(0, (total, item) => total + item.quantity);
   }
 
-  bool get _hasStartingMoney => character.money.totalCopperCoins > 0;
+  bool get _hasStartingMoney => character.startingMoneyRoll != null;
 
   int get _strength {
     for (final attribute in character.attributes) {
