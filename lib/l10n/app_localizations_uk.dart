@@ -289,6 +289,19 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get startingManaSubject => 'стартова мана';
+
+  @override
+  String rollStartingManaToContinue(String dice) {
+    return 'Киньте $dice, щоб визначити стартову ману і продовжити.';
+  }
+
+  @override
+  String startingManaRolled(int mana) {
+    return 'Стартова мана: $mana.';
+  }
+
+  @override
   String get failedToSelectImage => 'Не вдалося вибрати зображення персонажа.';
 
   @override

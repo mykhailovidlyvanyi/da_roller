@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 void main() {
@@ -53,6 +54,16 @@ void main() {
       expect(rolled.health, health);
       expect(rolled.copyWith().health, health);
       expect(rolled.copyWith(clearHealth: true).health, isNull);
+    });
+
+    test('copyWith keeps, updates and clears mana', () {
+      final mana = CharacterMana.starting(baseMana: 10, magic: 3, roll: 5);
+      final rolled = Character().copyWith(mana: mana);
+
+      expect(Character().mana, isNull);
+      expect(rolled.mana, mana);
+      expect(rolled.copyWith().mana, mana);
+      expect(rolled.copyWith(clearMana: true).mana, isNull);
     });
 
     test('creates character with custom creation step', () {

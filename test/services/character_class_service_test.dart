@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/services/character_class_service.dart';
 
@@ -109,6 +110,32 @@ void main() {
           isTrue,
         );
       });
+
+      test('requires the starting Mana roll for Mage only', () {
+        final mage = CharacterClassService.withStartingHealthRoll(
+          _character(classId: 'mage').copyWith(
+            classSelection: CharacterClassSelection(
+              powerSelections: {
+                'mage_initial_talent': ['knowledge'],
+              },
+            ),
+          ),
+          3,
+        );
+
+        expect(CharacterClassService.hasMana(mage), isTrue);
+        expect(CharacterClassService.isStepComplete(mage), isFalse);
+        expect(
+          CharacterClassService.isStepComplete(
+            CharacterClassService.withStartingManaRoll(mage, 2),
+          ),
+          isTrue,
+        );
+        expect(
+          CharacterClassService.hasMana(_character(classId: 'rogue')),
+          isFalse,
+        );
+      });
     });
 
     group('starting Health', () {
@@ -193,6 +220,100 @@ void main() {
         expect(cleared.health, isNull);
         expect(cleared.combat.maxHealth, 30);
         expect(cleared.combat.currentHealth, 30);
+      });
+    });
+
+    group('starting Mana', () {
+      Character withMagic(String classId, {String backgroundId = ''}) {
+        final character = _character(
+          classId: classId,
+          backgroundId: backgroundId,
+        );
+
+        return character.copyWith(
+          attributes: [
+            for (final attribute in character.attributes)
+              attribute.name == 'MAGIC'
+                  ? const CharacterAttribute(
+                      name: 'MAGIC',
+                      baseValue: 3,
+                      bonuses: {'background': 1},
+                    )
+                  : attribute,
+          ],
+        );
+      }
+
+      test('modifier is the class base value plus Magic', () {
+        expect(
+          CharacterClassService.startingManaModifier(withMagic('mage')),
+          14,
+        );
+      });
+
+      test('classes without Mana have no modifier and no roll', () {
+        for (final classId in ['warrior', 'rogue']) {
+          final character = withMagic(classId);
+
+          expect(CharacterClassService.startingManaModifier(character), isNull);
+          expect(
+            CharacterClassService.withStartingManaRoll(character, 4).mana,
+            isNull,
+          );
+        }
+      });
+
+      test('keeps the base value, Magic and roll of level 1', () {
+        final rolled = CharacterClassService.withStartingManaRoll(
+          withMagic('mage'),
+          5,
+        );
+
+        expect(
+          rolled.mana,
+          CharacterMana.starting(baseMana: 10, magic: 4, roll: 5),
+        );
+        expect(rolled.combat.maxMana, 19);
+        expect(rolled.combat.currentMana, 19);
+      });
+
+      test('does not roll without an available class', () {
+        final character = withMagic('mage', backgroundId: 'fereldan_freeman');
+
+        expect(CharacterClassService.startingManaModifier(character), isNull);
+        expect(
+          CharacterClassService.withStartingManaRoll(character, 4).mana,
+          isNull,
+        );
+      });
+
+      test('discarding resets Mana to default and keeps Health', () {
+        final rolled = CharacterClassService.withStartingManaRoll(
+          CharacterClassService.withStartingHealthRoll(withMagic('mage'), 6),
+          5,
+        );
+
+        final cleared = CharacterClassService.withoutStartingMana(rolled);
+
+        expect(cleared.mana, isNull);
+        expect(cleared.combat.maxMana, isNull);
+        expect(cleared.combat.currentMana, isNull);
+        expect(cleared.health, rolled.health);
+        expect(cleared.combat.maxHealth, rolled.combat.maxHealth);
+      });
+
+      test('discarding resources resets Health and Mana', () {
+        final rolled = CharacterClassService.withStartingManaRoll(
+          CharacterClassService.withStartingHealthRoll(withMagic('mage'), 6),
+          5,
+        );
+
+        final cleared = CharacterClassService.withoutStartingResources(rolled);
+
+        expect(cleared.health, isNull);
+        expect(cleared.mana, isNull);
+        expect(cleared.combat.maxHealth, 30);
+        expect(cleared.combat.maxMana, isNull);
       });
     });
 

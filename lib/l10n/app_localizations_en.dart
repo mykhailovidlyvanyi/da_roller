@@ -285,6 +285,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get startingManaSubject => 'starting mana';
+
+  @override
+  String rollStartingManaToContinue(String dice) {
+    return 'Roll $dice to determine your starting Mana and continue.';
+  }
+
+  @override
+  String startingManaRolled(int mana) {
+    return 'Starting Mana: $mana.';
+  }
+
+  @override
   String get failedToSelectImage => 'Failed to select character image.';
 
   @override

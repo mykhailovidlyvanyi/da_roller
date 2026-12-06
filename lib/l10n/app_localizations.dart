@@ -500,6 +500,24 @@ abstract class AppLocalizations {
   /// **'Starting Health: {health}.'**
   String startingHealthRolled(int health);
 
+  /// No description provided for @startingManaSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'starting mana'**
+  String get startingManaSubject;
+
+  /// No description provided for @rollStartingManaToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {dice} to determine your starting Mana and continue.'**
+  String rollStartingManaToContinue(String dice);
+
+  /// No description provided for @startingManaRolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Mana: {mana}.'**
+  String startingManaRolled(int mana);
+
   /// No description provided for @failedToSelectImage.
   ///
   /// In en, this message translates to:

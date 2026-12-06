@@ -7,6 +7,7 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 
 import 'package:da_roller/services/character_background_service.dart';
@@ -92,12 +93,19 @@ class CharacterClassService {
   }
 
   // The Class step is complete when the selected class is still available,
-  // all of its required selections are made and starting Health is rolled.
+  // all of its required selections are made, starting Health is rolled and,
+  // for a class with Mana, starting Mana is rolled.
   static bool isStepComplete(Character character) {
     return availableClassesFor(character)
             .contains(character.info.characterClassId) &&
         isSelectionComplete(character) &&
-        character.health != null;
+        character.health != null &&
+        (!hasMana(character) || character.mana != null);
+  }
+
+  // True when the selected available class has Mana (Mage).
+  static bool hasMana(Character character) {
+    return selectedClass(character)?.baseMana != null;
   }
 
   // The selected class while it is still available, or null.
@@ -157,6 +165,71 @@ class CharacterClassService {
     return _withMaxHealth(
       character.copyWith(clearHealth: true),
       CharacterCombat().maxHealth,
+    );
+  }
+
+  // Magic added to starting Mana.
+  static int startingManaMagic(Character character) {
+    return attributeValue(character, CharacterMana.attributeName);
+  }
+
+  // Starting Mana without the die: the class base value plus Magic.
+  // Null while no available class with Mana is selected.
+  static int? startingManaModifier(Character character) {
+    final baseMana = selectedClass(character)?.baseMana;
+
+    if (baseMana == null) return null;
+
+    return baseMana + startingManaMagic(character);
+  }
+
+  // Keeps level 1 Mana with its parts: the class base value, the current
+  // Magic and the rolled 1d6. Sets max and current Mana to it.
+  // Returns the character unchanged while no available class with Mana
+  // is selected.
+  static Character withStartingManaRoll(Character character, int roll) {
+    final baseMana = selectedClass(character)?.baseMana;
+
+    if (baseMana == null) return character;
+
+    final mana = CharacterMana.starting(
+      baseMana: baseMana,
+      magic: startingManaMagic(character),
+      roll: roll,
+    );
+
+    return _withMaxMana(character.copyWith(mana: mana), mana.maxMana);
+  }
+
+  // Discards starting Mana; max and current Mana go back to default.
+  static Character withoutStartingMana(Character character) {
+    return _withMaxMana(
+      character.copyWith(clearMana: true),
+      CharacterCombat().maxMana,
+    );
+  }
+
+  // Discards starting Health and Mana.
+  static Character withoutStartingResources(Character character) {
+    return withoutStartingMana(withoutStartingHealth(character));
+  }
+
+  static Character _withMaxMana(Character character, int? mana) {
+    final combat = character.combat;
+
+    return character.copyWith(
+      combat: CharacterCombat(
+        shieldBonus: combat.shieldBonus,
+        shieldActive: combat.shieldActive,
+        armor: combat.armor,
+        armorPenalty: combat.armorPenalty,
+        maxHealth: combat.maxHealth,
+        currentHealth: combat.currentHealth,
+        maxMana: mana,
+        currentMana: mana,
+        damageTaken: combat.damageTaken,
+        includeArmor: combat.includeArmor,
+      ),
     );
   }
 
