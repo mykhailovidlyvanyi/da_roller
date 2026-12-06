@@ -528,7 +528,11 @@ class EquipmentStep extends StatelessWidget {
                   ],
                 ),
                 trailing: owned
-                    ? const Icon(Icons.check_circle, color: Colors.green)
+                    ? const Icon(
+                        Icons.check_circle,
+                        color: Colors.green,
+                        size: 20,
+                      )
                     : TextButton(
                         onPressed: () => _addWeapon(weapon),
                         child: Text(l10n.addFree),
@@ -755,7 +759,11 @@ class EquipmentStep extends StatelessWidget {
               ),
               subtitle: Text(l10n.quantity(stack.quantity)),
               trailing: character.equipment.equippedAmmunitionId == stack.id
-                  ? const Icon(Icons.check_circle, color: Colors.green)
+                  ? const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 20,
+                    )
                   : null,
             ),
           ),

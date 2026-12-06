@@ -182,12 +182,6 @@ abstract class AppLocalizations {
   /// **'No Background bonus for this roll.'**
   String get noBackgroundBonusForRoll;
 
-  /// No description provided for @duplicateBonusRollAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Duplicate bonus. Roll again to get a different bonus.'**
-  String get duplicateBonusRollAgain;
-
   /// No description provided for @diceRollTooltip.
   ///
   /// In en, this message translates to:
@@ -284,17 +278,17 @@ abstract class AppLocalizations {
   /// **'Home County'**
   String get homeCounty;
 
-  /// No description provided for @selectHomeCounty.
-  ///
-  /// In en, this message translates to:
-  /// **'Select Home County'**
-  String get selectHomeCounty;
-
   /// No description provided for @selectHomeCountyToContinue.
   ///
   /// In en, this message translates to:
   /// **'Select a Home County to continue.'**
   String get selectHomeCountyToContinue;
+
+  /// No description provided for @homeCountySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Home County selected.'**
+  String get homeCountySelected;
 
   /// No description provided for @backgroundBenefits.
   ///
@@ -326,17 +320,17 @@ abstract class AppLocalizations {
   /// **'Granted automatically:'**
   String get grantedAutomatically;
 
-  /// No description provided for @chooseOneRequired.
+  /// No description provided for @chooseFocusOfCount.
   ///
   /// In en, this message translates to:
-  /// **'Choose one, required ({selected}/1 selected):'**
-  String chooseOneRequired(int selected);
+  /// **'{count, plural, =1{Choose the Focus to continue.} other{Choose 1 of {count} Focuses to continue.}}'**
+  String chooseFocusOfCount(int count);
 
-  /// No description provided for @selectFocusToContinue.
+  /// No description provided for @focusSelected.
   ///
   /// In en, this message translates to:
-  /// **'Select a Focus to continue.'**
-  String get selectFocusToContinue;
+  /// **'Focus selected.'**
+  String get focusSelected;
 
   /// No description provided for @randomBackgroundBonuses.
   ///
@@ -350,11 +344,11 @@ abstract class AppLocalizations {
   /// **'Roll 2d6 twice to receive two different bonuses from your Race and Background combination.'**
   String get randomBonusesHint;
 
-  /// No description provided for @noRandomBonusesYet.
+  /// No description provided for @notRolledYet.
   ///
   /// In en, this message translates to:
-  /// **'No random bonuses rolled yet.'**
-  String get noRandomBonusesYet;
+  /// **'Not rolled yet'**
+  String get notRolledYet;
 
   /// No description provided for @rollNumber.
   ///
@@ -379,18 +373,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Both random bonuses have been received.'**
   String get bothBonusesReceived;
-
-  /// No description provided for @bonusesReceived.
-  ///
-  /// In en, this message translates to:
-  /// **'{count}/2 bonuses received'**
-  String bonusesReceived(int count);
-
-  /// No description provided for @diceSum.
-  ///
-  /// In en, this message translates to:
-  /// **'Dice: {dice} = {sum}'**
-  String diceSum(String dice, int sum);
 
   /// No description provided for @languageBonus.
   ///

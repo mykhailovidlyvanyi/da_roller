@@ -54,10 +54,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noBackgroundBonusForRoll => 'No Background bonus for this roll.';
 
   @override
-  String get duplicateBonusRollAgain =>
-      'Duplicate bonus. Roll again to get a different bonus.';
-
-  @override
   String diceRollTooltip(String subject) {
     return 'Roll $subject';
   }
@@ -121,10 +117,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCounty => 'Home County';
 
   @override
-  String get selectHomeCounty => 'Select Home County';
+  String get selectHomeCountyToContinue => 'Select a Home County to continue.';
 
   @override
-  String get selectHomeCountyToContinue => 'Select a Home County to continue.';
+  String get homeCountySelected => 'Home County selected.';
 
   @override
   String get backgroundBenefits => 'Background Benefits';
@@ -142,12 +138,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grantedAutomatically => 'Granted automatically:';
 
   @override
-  String chooseOneRequired(int selected) {
-    return 'Choose one, required ($selected/1 selected):';
+  String chooseFocusOfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Choose 1 of $count Focuses to continue.',
+      one: 'Choose the Focus to continue.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get selectFocusToContinue => 'Select a Focus to continue.';
+  String get focusSelected => 'Focus selected.';
 
   @override
   String get randomBackgroundBonuses => 'Random Background Bonuses';
@@ -157,7 +159,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Roll 2d6 twice to receive two different bonuses from your Race and Background combination.';
 
   @override
-  String get noRandomBonusesYet => 'No random bonuses rolled yet.';
+  String get notRolledYet => 'Not rolled yet';
 
   @override
   String rollNumber(int number) {
@@ -175,16 +177,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bothBonusesReceived => 'Both random bonuses have been received.';
-
-  @override
-  String bonusesReceived(int count) {
-    return '$count/2 bonuses received';
-  }
-
-  @override
-  String diceSum(String dice, int sum) {
-    return 'Dice: $dice = $sum';
-  }
 
   @override
   String languageBonus(String name) {

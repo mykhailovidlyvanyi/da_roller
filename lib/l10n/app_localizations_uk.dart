@@ -55,10 +55,6 @@ class AppLocalizationsUk extends AppLocalizations {
       'Для цього кидка немає бонусу походження.';
 
   @override
-  String get duplicateBonusRollAgain =>
-      'Такий бонус уже є. Киньте ще раз, щоб отримати інший.';
-
-  @override
   String diceRollTooltip(String subject) {
     return 'Кинути: $subject';
   }
@@ -122,11 +118,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get homeCounty => 'Батьківщина';
 
   @override
-  String get selectHomeCounty => 'Оберіть батьківщину';
-
-  @override
   String get selectHomeCountyToContinue =>
       'Оберіть батьківщину, щоб продовжити.';
+
+  @override
+  String get homeCountySelected => 'Батьківщину обрано.';
 
   @override
   String get backgroundBenefits => 'Переваги походження';
@@ -144,12 +140,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get grantedAutomatically => 'Надається автоматично:';
 
   @override
-  String chooseOneRequired(int selected) {
-    return 'Оберіть один, обов\'язково (обрано $selected/1):';
+  String chooseFocusOfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Оберіть 1 з $count фокусів, щоб продовжити.',
+      one: 'Оберіть фокус, щоб продовжити.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get selectFocusToContinue => 'Оберіть фокус, щоб продовжити.';
+  String get focusSelected => 'Фокус обрано.';
 
   @override
   String get randomBackgroundBonuses => 'Випадкові бонуси походження';
@@ -159,7 +161,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Двічі киньте 2d6, щоб отримати два різні бонуси за поєднання раси та походження.';
 
   @override
-  String get noRandomBonusesYet => 'Випадкових бонусів ще не кинуто.';
+  String get notRolledYet => 'Ще не кинуто';
 
   @override
   String rollNumber(int number) {
@@ -177,16 +179,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get bothBonusesReceived => 'Обидва випадкові бонуси отримано.';
-
-  @override
-  String bonusesReceived(int count) {
-    return 'Отримано бонусів: $count/2';
-  }
-
-  @override
-  String diceSum(String dice, int sum) {
-    return 'Кубики: $dice = $sum';
-  }
 
   @override
   String languageBonus(String name) {
