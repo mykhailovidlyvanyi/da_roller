@@ -230,7 +230,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get classPowersLevel1 => 'Здібності класу - рівень 1';
 
   @override
-  String chooseAdditionalWeaponGroups(int count, int selected) {
+  String chooseWeaponGroupsToContinue(int count, int selected) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -238,11 +238,22 @@ class AppLocalizationsUk extends AppLocalizations {
       few: '$count групи',
       one: '$count групу',
     );
-    return 'Додатково оберіть $_temp0 з наведених (обрано $selected/$count):';
+    return 'Додатково оберіть $_temp0 зброї, щоб продовжити (обрано $selected/$count).';
   }
 
   @override
-  String choosePowerOptions(int count, int selected) {
+  String weaponGroupsSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Групи зброї обрано.',
+      one: 'Групу зброї обрано.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choosePowerOptionsToContinue(int count, int selected) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -250,7 +261,18 @@ class AppLocalizationsUk extends AppLocalizations {
       few: '$count варіанти',
       one: '$count варіант',
     );
-    return 'Оберіть $_temp0 (обрано $selected/$count):';
+    return 'Оберіть $_temp0, щоб продовжити (обрано $selected/$count).';
+  }
+
+  @override
+  String powerOptionsSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Варіанти обрано.',
+      one: 'Варіант обрано.',
+    );
+    return '$_temp0';
   }
 
   @override
