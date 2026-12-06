@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 // One choice of a creation step: the stored id and the shown label.
 class CreationOption {
   final String id;
@@ -17,14 +19,15 @@ class CreationOptionList extends StatelessWidget {
   final List<CreationOption> options;
   final String selectedId;
   final ValueChanged<String> onSelect;
-  final String emptyMessage;
+  // Falls back to a generic message when null.
+  final String? emptyMessage;
 
   const CreationOptionList({
     super.key,
     required this.options,
     required this.selectedId,
     required this.onSelect,
-    this.emptyMessage = 'No options available.',
+    this.emptyMessage,
   });
 
   @override
@@ -33,7 +36,7 @@ class CreationOptionList extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(emptyMessage),
+          child: Text(emptyMessage ?? context.l10n.noOptionsAvailable),
         ),
       );
     }

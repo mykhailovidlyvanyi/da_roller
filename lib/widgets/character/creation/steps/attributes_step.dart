@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
@@ -58,7 +59,7 @@ class AttributesStep extends StatelessWidget {
       itemCount: attributes.length + 1,
       itemBuilder: (context, itemIndex) {
         if (itemIndex == 0) {
-          return _buildHint(rolledCount, attributes.length);
+          return _buildHint(context, rolledCount, attributes.length);
         }
 
         final index = itemIndex - 1;
@@ -87,18 +88,18 @@ class AttributesStep extends StatelessWidget {
     );
   }
 
-  Widget _buildHint(int rolledCount, int totalCount) {
+  Widget _buildHint(BuildContext context, int rolledCount, int totalCount) {
+    final l10n = context.l10n;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Roll 3d6 for each attribute. The total sets the attribute value.',
-          ),
+          Text(l10n.attributesHint),
           const SizedBox(height: 4),
           Text(
-            '$rolledCount of $totalCount rolled',
+            l10n.attributesRolledCount(rolledCount, totalCount),
             style: const TextStyle(color: Colors.grey),
           ),
         ],

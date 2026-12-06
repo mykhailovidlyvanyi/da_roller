@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/races.dart';
 import 'package:da_roller/data/l10n/character_race/character_race_translations.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
@@ -40,10 +41,10 @@ class RaceStep extends StatelessWidget {
         onSelect: onSelectRace,
       ),
       details: selected.isEmpty
-          ? const CreationSelectionPlaceholder(
+          ? CreationSelectionPlaceholder(
               icon: Icons.groups_outlined,
-              title: 'Choose a race',
-              message: 'Select a race from the list to see its details.',
+              title: context.l10n.chooseRace,
+              message: context.l10n.chooseRaceMessage,
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,

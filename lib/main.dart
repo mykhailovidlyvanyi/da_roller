@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
 
 void main() {
@@ -47,7 +48,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
         listenable: _preferences,
         builder: (context, _) {
           return MaterialApp(
-            title: 'Dice Roller',
+            onGenerateTitle: (context) => context.l10n.appTitle,
             debugShowCheckedModeBanner: false,
             theme: ThemeData(
               useMaterial3: true,
@@ -57,7 +58,10 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
             // Null follows the device language.
             locale: _preferences.locale,
             supportedLocales: appSupportedLocales,
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             home: const CharacterSelectionScreen(),
           );
         },

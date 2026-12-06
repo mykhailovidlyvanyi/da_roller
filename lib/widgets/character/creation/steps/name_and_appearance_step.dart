@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/character_name_suggestions.dart';
 import 'package:da_roller/data/genders.dart';
 import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
@@ -62,9 +63,9 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to select character image.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.failedToSelectImage)));
     } finally {
       if (mounted) {
         setState(() {
@@ -146,7 +147,7 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const CreationSectionTitle('Character Portrait'),
+            CreationSectionTitle(context.l10n.characterPortrait),
             const SizedBox(height: 16),
             AspectRatio(
               aspectRatio: 1,
@@ -172,21 +173,23 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
                 icon: Icon(
                   hasAvatar ? Icons.edit : Icons.add_photo_alternate_outlined,
                 ),
-                label: Text(hasAvatar ? 'Change Image' : 'Add Image'),
+                label: Text(
+                  hasAvatar ? context.l10n.changeImage : context.l10n.addImage,
+                ),
               ),
               if (hasAvatar) ...[
                 const SizedBox(height: 4),
                 TextButton.icon(
                   onPressed: _removeImage,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Remove Image'),
+                  label: Text(context.l10n.removeImage),
                   style: TextButton.styleFrom(foregroundColor: Colors.red),
                 ),
               ],
             ],
             const SizedBox(height: 4),
             Text(
-              'Optional. Choose an image for your character.',
+              context.l10n.portraitHint,
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -216,10 +219,10 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
     return TextFormField(
       key: const ValueKey('character-name'),
       initialValue: info.name,
-      decoration: const InputDecoration(
-        labelText: 'Name *',
-        hintText: 'Enter character name',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: context.l10n.nameLabel,
+        hintText: context.l10n.nameHint,
+        border: const OutlineInputBorder(),
       ),
       textCapitalization: TextCapitalization.words,
       onChanged: (value) {
@@ -232,10 +235,10 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
     return TextFormField(
       key: const ValueKey('character-age'),
       initialValue: info.age,
-      decoration: const InputDecoration(
-        labelText: 'Age',
-        hintText: 'Enter character age',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: context.l10n.ageLabel,
+        hintText: context.l10n.ageHint,
+        border: const OutlineInputBorder(),
       ),
       onChanged: (value) {
         widget.onChanged(info.copyWith(age: value));
@@ -247,13 +250,13 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return InputDecorator(
-      decoration: const InputDecoration(
-        labelText: 'Gender',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: context.l10n.genderLabel,
+        border: const OutlineInputBorder(),
       ),
       child: Text(
         info.gender.isEmpty
-            ? 'Not selected'
+            ? context.l10n.notSelected
             : getCharacterGenderName(info.gender, languageCode),
       ),
     );
@@ -263,10 +266,10 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
     return TextFormField(
       key: const ValueKey('character-height'),
       initialValue: info.height,
-      decoration: const InputDecoration(
-        labelText: 'Height',
-        hintText: 'Enter character height',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: context.l10n.heightLabel,
+        hintText: context.l10n.heightHint,
+        border: const OutlineInputBorder(),
       ),
       onChanged: (value) {
         widget.onChanged(info.copyWith(height: value));
@@ -278,10 +281,10 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
     return TextFormField(
       key: const ValueKey('character-weight'),
       initialValue: info.weight,
-      decoration: const InputDecoration(
-        labelText: 'Weight',
-        hintText: 'Enter character weight',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: context.l10n.weightLabel,
+        hintText: context.l10n.weightHint,
+        border: const OutlineInputBorder(),
       ),
       onChanged: (value) {
         widget.onChanged(info.copyWith(weight: value));
@@ -293,10 +296,10 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
     return TextFormField(
       key: const ValueKey('character-appearance'),
       initialValue: info.appearance,
-      decoration: const InputDecoration(
-        labelText: 'Appearance',
-        hintText: 'Describe your character',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: context.l10n.appearanceLabel,
+        hintText: context.l10n.appearanceHint,
+        border: const OutlineInputBorder(),
         alignLabelWithHint: true,
       ),
       minLines: 3,
@@ -320,18 +323,17 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.lightbulb_outline),
-                SizedBox(width: 8),
-                Expanded(child: CreationSectionTitle('Name suggestions')),
+                const Icon(Icons.lightbulb_outline),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: CreationSectionTitle(context.l10n.nameSuggestions),
+                ),
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Examples based on your race and background. '
-              'Use them as inspiration when creating your character name.',
-            ),
+            Text(context.l10n.nameSuggestionsHint),
             const SizedBox(height: 16),
             ...suggestions.map(_buildSuggestionGroup),
           ],
@@ -362,17 +364,17 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
           ),
           if (visibleFemaleNames.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text(
-              'Female names',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            Text(
+              context.l10n.femaleNames,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             Text(visibleFemaleNames.join(', ')),
           ],
           if (visibleMaleNames.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text(
-              'Male names',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            Text(
+              context.l10n.maleNames,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             Text(visibleMaleNames.join(', ')),
           ],

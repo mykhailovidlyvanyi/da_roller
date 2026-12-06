@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
@@ -84,6 +85,8 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFF181818),
       body: SafeArea(
@@ -98,9 +101,9 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                   const SizedBox(height: 24),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'MY CHARACTERS',
+                          l10n.myCharacters,
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -114,10 +117,10 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                   const SizedBox(height: 24),
                   Expanded(
                     child: _characters.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                              'No characters yet',
-                              style: TextStyle(color: Colors.white54),
+                              l10n.noCharactersYet,
+                              style: const TextStyle(color: Colors.white54),
                             ),
                           )
                         : ListView.separated(
@@ -145,13 +148,13 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                                   ),
                                   title: Text(
                                     character.info.name.isEmpty
-                                        ? 'Unnamed character'
+                                        ? l10n.unnamedCharacter
                                         : character.info.name,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  subtitle: const Text('Open character sheet'),
+                                  subtitle: Text(l10n.openCharacterSheet),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: () => _openCharacter(character),
                                 ),
@@ -162,7 +165,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                   FilledButton.icon(
                     onPressed: _createCharacter,
                     icon: const Icon(Icons.person_add),
-                    label: const Text('CREATE NEW CHARACTER'),
+                    label: Text(l10n.createNewCharacter),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 18),
                     ),
@@ -171,7 +174,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                   OutlinedButton.icon(
                     onPressed: _openDiceRoller,
                     icon: const Icon(Icons.casino),
-                    label: const Text('OPEN DICE ROLLER'),
+                    label: Text(l10n.openDiceRoller),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 18),
                     ),
