@@ -69,8 +69,10 @@
   "mana": "Мана",
   "weaponGroups": "Групи зброї",
   "classPowersLevel1": "Здібності класу - рівень 1",
-  "chooseAdditionalWeaponGroups": "Додатково оберіть {count, plural, one{{count} групу} few{{count} групи} other{{count} груп}} з наведених (обрано {selected}/{count}):",
-  "choosePowerOptions": "Оберіть {count, plural, one{{count} варіант} few{{count} варіанти} other{{count} варіантів}} (обрано {selected}/{count}):",
+  "chooseWeaponGroupsToContinue": "Додатково оберіть {count, plural, one{{count} групу} few{{count} групи} other{{count} груп}} зброї, щоб продовжити (обрано {selected}/{count}).",
+  "weaponGroupsSelected": "{count, plural, one{Групу зброї обрано.} other{Групи зброї обрано.}}",
+  "choosePowerOptionsToContinue": "Оберіть {count, plural, one{{count} варіант} few{{count} варіанти} other{{count} варіантів}}, щоб продовжити (обрано {selected}/{count}).",
+  "powerOptionsSelected": "{count, plural, one{Варіант обрано.} other{Варіанти обрано.}}",
 
   "failedToSelectImage": "Не вдалося вибрати зображення персонажа.",
   "characterPortrait": "Портрет персонажа",

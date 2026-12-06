@@ -20,6 +20,7 @@ import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 
 class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
@@ -280,12 +281,17 @@ class ClassStep extends StatelessWidget {
         ),
         if (selection != null) ...[
           const SizedBox(height: 12),
-          Text(
-            l10n.chooseAdditionalWeaponGroups(
+          CreationChoiceStatus(
+            isSelected:
+                classSelection.additionalWeaponGroups.length >=
+                selection.selectionCount,
+            pendingMessage: l10n.chooseWeaponGroupsToContinue(
               selection.selectionCount,
               classSelection.additionalWeaponGroups.length,
             ),
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            selectedMessage: l10n.weaponGroupsSelected(
+              selection.selectionCount,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -344,14 +350,17 @@ class ClassStep extends StatelessWidget {
             Text(getClassPowerDescription(power.id, languageCode)),
             if (power.selectionOptions.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
-                l10n.choosePowerOptions(
+              CreationChoiceStatus(
+                isSelected: selectedOptions.length >= power.selectionCount,
+                pendingMessage: l10n.choosePowerOptionsToContinue(
                   power.selectionCount,
                   selectedOptions.length,
                 ),
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                selectedMessage: l10n.powerOptionsSelected(
+                  power.selectionCount,
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

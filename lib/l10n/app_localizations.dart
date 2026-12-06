@@ -458,17 +458,29 @@ abstract class AppLocalizations {
   /// **'Class Powers - Level 1'**
   String get classPowersLevel1;
 
-  /// No description provided for @chooseAdditionalWeaponGroups.
+  /// No description provided for @chooseWeaponGroupsToContinue.
   ///
   /// In en, this message translates to:
-  /// **'Additionally, choose {count} of the following groups ({selected}/{count} selected):'**
-  String chooseAdditionalWeaponGroups(int count, int selected);
+  /// **'Choose {count} additional {count, plural, =1{weapon group} other{weapon groups}} to continue ({selected}/{count} selected).'**
+  String chooseWeaponGroupsToContinue(int count, int selected);
 
-  /// No description provided for @choosePowerOptions.
+  /// No description provided for @weaponGroupsSelected.
   ///
   /// In en, this message translates to:
-  /// **'Choose {count, plural, =1{1 option} other{{count} options}} ({selected}/{count} selected):'**
-  String choosePowerOptions(int count, int selected);
+  /// **'{count, plural, =1{Weapon group selected.} other{Weapon groups selected.}}'**
+  String weaponGroupsSelected(int count);
+
+  /// No description provided for @choosePowerOptionsToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {count, plural, =1{1 option} other{{count} options}} to continue ({selected}/{count} selected).'**
+  String choosePowerOptionsToContinue(int count, int selected);
+
+  /// No description provided for @powerOptionsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Option selected.} other{Options selected.}}'**
+  String powerOptionsSelected(int count);
 
   /// No description provided for @failedToSelectImage.
   ///

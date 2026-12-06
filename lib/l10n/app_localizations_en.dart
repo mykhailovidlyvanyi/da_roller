@@ -228,19 +228,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classPowersLevel1 => 'Class Powers - Level 1';
 
   @override
-  String chooseAdditionalWeaponGroups(int count, int selected) {
-    return 'Additionally, choose $count of the following groups ($selected/$count selected):';
+  String chooseWeaponGroupsToContinue(int count, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'weapon groups',
+      one: 'weapon group',
+    );
+    return 'Choose $count additional $_temp0 to continue ($selected/$count selected).';
   }
 
   @override
-  String choosePowerOptions(int count, int selected) {
+  String weaponGroupsSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Weapon groups selected.',
+      one: 'Weapon group selected.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choosePowerOptionsToContinue(int count, int selected) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count options',
       one: '1 option',
     );
-    return 'Choose $_temp0 ($selected/$count selected):';
+    return 'Choose $_temp0 to continue ($selected/$count selected).';
+  }
+
+  @override
+  String powerOptionsSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Options selected.',
+      one: 'Option selected.',
+    );
+    return '$_temp0';
   }
 
   @override

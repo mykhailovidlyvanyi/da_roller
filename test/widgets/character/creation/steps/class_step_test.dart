@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/widgets/character/creation/steps/class_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 
 void main() {
   Widget createTestWidget({
@@ -45,6 +46,22 @@ void main() {
     await tester.ensureVisible(finder);
     await tester.tap(finder);
     await tester.pump();
+  }
+
+  // Hidden status lines stay in the tree to keep their height, so a
+  // line counts as shown only when its Visibility is visible.
+  bool isShown(WidgetTester tester, Finder text) {
+    expect(text, findsOneWidget);
+
+    return tester
+        .widget<Visibility>(
+          find.ancestor(of: text, matching: find.byType(Visibility)).first,
+        )
+        .visible;
+  }
+
+  Finder statusOf(Finder text) {
+    return find.ancestor(of: text, matching: find.byType(CreationChoiceStatus));
   }
 
   group('ClassStep', () {
@@ -376,6 +393,128 @@ void main() {
           );
         },
       );
+    });
+    group('Choice status', () {
+      testWidgets('asks to choose weapon groups until all are selected', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['warrior'],
+            selectedClass: 'warrior',
+          ),
+        );
+
+        final pending = find.text(
+          'Choose 3 additional weapon groups to continue (0/3 selected).',
+        );
+        final status = statusOf(pending);
+        final pendingHeight = tester.getSize(status).height;
+
+        expect(isShown(tester, pending), isTrue);
+        expect(isShown(tester, find.text('Weapon groups selected.')), isFalse);
+
+        await tapOption(tester, 'Bows');
+        await tapOption(tester, 'Bludgeoning Weapons');
+
+        expect(
+          isShown(
+            tester,
+            find.text(
+              'Choose 3 additional weapon groups to continue (2/3 selected).',
+            ),
+          ),
+          isTrue,
+        );
+        expect(isShown(tester, find.text('Weapon groups selected.')), isFalse);
+
+        await tapOption(tester, 'Polearms');
+
+        expect(isShown(tester, find.text('Weapon groups selected.')), isTrue);
+        expect(
+          isShown(
+            tester,
+            find.text(
+              'Choose 3 additional weapon groups to continue (3/3 selected).',
+            ),
+          ),
+          isFalse,
+        );
+        expect(
+          tester.getSize(statusOf(find.text('Weapon groups selected.'))).height,
+          pendingHeight,
+        );
+      });
+
+      testWidgets('asks to choose power options until all are selected', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['warrior'],
+            selectedClass: 'warrior',
+          ),
+        );
+
+        expect(
+          isShown(
+            tester,
+            find.text('Choose 2 options to continue (0/2 selected).'),
+          ),
+          isTrue,
+        );
+        expect(isShown(tester, find.text('Options selected.')), isFalse);
+
+        await tapOption(tester, 'Archery Style');
+
+        expect(isShown(tester, find.text('Options selected.')), isFalse);
+
+        await tapOption(tester, 'Dual Weapon Style');
+
+        expect(isShown(tester, find.text('Options selected.')), isTrue);
+        expect(
+          isShown(
+            tester,
+            find.text('Choose 2 options to continue (2/2 selected).'),
+          ),
+          isFalse,
+        );
+      });
+
+      testWidgets('shows the single option status for a one-option power', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(availableClasses: ['rogue'], selectedClass: 'rogue'),
+        );
+
+        final pending = find.text(
+          'Choose 1 option to continue (0/1 selected).',
+        );
+        final pendingHeight = tester.getSize(statusOf(pending)).height;
+
+        expect(isShown(tester, pending), isTrue);
+        expect(isShown(tester, find.text('Option selected.')), isFalse);
+
+        await tapOption(tester, 'Scouting');
+
+        expect(isShown(tester, find.text('Option selected.')), isTrue);
+        expect(
+          tester.getSize(statusOf(find.text('Option selected.'))).height,
+          pendingHeight,
+        );
+
+        await tapOption(tester, 'Scouting');
+
+        expect(
+          isShown(
+            tester,
+            find.text('Choose 1 option to continue (0/1 selected).'),
+          ),
+          isTrue,
+        );
+        expect(isShown(tester, find.text('Option selected.')), isFalse);
+      });
     });
   });
 }

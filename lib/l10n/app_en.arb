@@ -106,13 +106,21 @@
   "mana": "Mana",
   "weaponGroups": "Weapon Groups",
   "classPowersLevel1": "Class Powers - Level 1",
-  "chooseAdditionalWeaponGroups": "Additionally, choose {count} of the following groups ({selected}/{count} selected):",
-  "@chooseAdditionalWeaponGroups": {
+  "chooseWeaponGroupsToContinue": "Choose {count} additional {count, plural, =1{weapon group} other{weapon groups}} to continue ({selected}/{count} selected).",
+  "@chooseWeaponGroupsToContinue": {
     "placeholders": { "count": { "type": "int" }, "selected": { "type": "int" } }
   },
-  "choosePowerOptions": "Choose {count, plural, =1{1 option} other{{count} options}} ({selected}/{count} selected):",
-  "@choosePowerOptions": {
+  "weaponGroupsSelected": "{count, plural, =1{Weapon group selected.} other{Weapon groups selected.}}",
+  "@weaponGroupsSelected": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "choosePowerOptionsToContinue": "Choose {count, plural, =1{1 option} other{{count} options}} to continue ({selected}/{count} selected).",
+  "@choosePowerOptionsToContinue": {
     "placeholders": { "count": { "type": "int" }, "selected": { "type": "int" } }
+  },
+  "powerOptionsSelected": "{count, plural, =1{Option selected.} other{Options selected.}}",
+  "@powerOptionsSelected": {
+    "placeholders": { "count": { "type": "int" } }
   },
 
   "failedToSelectImage": "Failed to select character image.",
