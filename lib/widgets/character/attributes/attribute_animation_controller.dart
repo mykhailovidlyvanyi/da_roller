@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/services/character_background_service.dart';
 
 class AttributeAnimation {
   final int id;
@@ -59,16 +60,22 @@ class AttributeAnimationController extends ChangeNotifier {
           previousAttribute.baseValue == null &&
           updatedAttribute.baseValue != null;
 
-      final previousBackgroundBonus = previousAttribute.bonuses['background'];
-      final updatedBackgroundBonus = updatedAttribute.bonuses['background'];
+      // Bonuses granted by the Background: its attribute benefit and the
+      // attribute bonuses rolled on its table.
+      final previousBackgroundBonuses = _backgroundBonuses(previousAttribute);
+      final updatedBackgroundBonuses = _backgroundBonuses(updatedAttribute);
 
-      final hasBackgroundBonusRemoval =
-          previousBackgroundBonus != null && updatedBackgroundBonus == null;
+      final hasBackgroundBonusRemoval = previousBackgroundBonuses.keys.any(
+        (key) => !updatedBackgroundBonuses.containsKey(key),
+      );
 
-      final hasBackgroundBonusIncrease =
-          updatedBackgroundBonus != null &&
-          (previousBackgroundBonus == null ||
-              updatedBackgroundBonus > previousBackgroundBonus);
+      final hasBackgroundBonusIncrease = updatedBackgroundBonuses.entries.any((
+        entry,
+      ) {
+        final previousBonus = previousBackgroundBonuses[entry.key];
+
+        return previousBonus == null || entry.value > previousBonus;
+      });
 
       final addedFocusKeys = _getFocusKeys(updatedAttribute.focuses)
           .difference(_getFocusKeys(previousAttribute.focuses));
@@ -115,6 +122,15 @@ class AttributeAnimationController extends ChangeNotifier {
     _animations.clear();
     _resetVersion++;
     notifyListeners();
+  }
+
+  Map<String, int> _backgroundBonuses(CharacterAttribute attribute) {
+    return {
+      for (final entry in attribute.bonuses.entries)
+        if (entry.key == CharacterBackgroundService.attributeBonusKey ||
+            entry.key.startsWith(CharacterBackgroundService.rollBonusKeyPrefix))
+          entry.key: entry.value,
+    };
   }
 
   Set<String> _getFocusKeys(List<CharacterFocusAssignment> focuses) {

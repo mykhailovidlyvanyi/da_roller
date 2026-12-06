@@ -12,7 +12,6 @@ import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
-import 'package:da_roller/models/dice/dice_set_skin.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -20,7 +19,6 @@ import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/character_class_service.dart';
 import 'package:da_roller/services/character_creation_navigation.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
-import 'package:da_roller/services/dice_roll_service.dart';
 
 import 'package:da_roller/services/talents/character_talent_service.dart';
 import 'package:da_roller/services/character_language_service.dart';
@@ -37,7 +35,7 @@ import 'package:da_roller/widgets/character/creation/steps/goals_and_relationshi
 import 'package:da_roller/widgets/character/creation/steps/name_and_appearance_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 
-import 'package:da_roller/widgets/dice/panel/dice_group.dart';
+import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
 import 'package:da_roller/data/background/character_roll_background_bonus_tables.dart';
@@ -66,31 +64,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   final Map<String, CharacterClassSelection> _classSelections = {};
 
   final _navigation = const CharacterCreationNavigation();
-  final _diceGroupKey = GlobalKey<DiceGroupState>();
-  final _diceRollService = DiceRollService();
+  final _dice = DiceRollController();
 
   final _attributeAnimationController = AttributeAnimationController();
 
   late Character _character;
 
-  List<int?> _results = [null, null, null];
-
-  bool _isRolling = false;
   int? _rollingAttributeIndex;
 
-  DiceRollResult? _currentResult;
-  DiceRoll? _currentRoll;
-
-  int _diceCount = 3;
-  int? _selectedModifier;
-  String _modifierLabel = '';
-  int? _selectedSingleDieIndex;
-
-  DiceSetSkin _selectedSkinSet = DiceSetSkin.classic;
-
-  bool get _isBusy => _isRolling || _rollingAttributeIndex != null;
-
-  bool get _isAttackRoll => _currentRoll?.type == DiceRollType.attack;
+  bool get _isBusy => _dice.isRolling || _rollingAttributeIndex != null;
 
   bool _isDuplicateBackgroundBonus = false;
 
@@ -99,6 +81,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     super.initState();
 
     _character = widget.character;
+
+    _dice.addListener(_onDiceChanged);
 
     final selectedClassId = _character.info.characterClassId;
 
@@ -109,6 +93,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
   @override
   void dispose() {
+    _dice
+      ..removeListener(_onDiceChanged)
+      ..dispose();
     _attributeAnimationController.dispose();
     super.dispose();
   }
@@ -452,107 +439,41 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     widget.onCharacterChanged(updatedCharacter);
   }
 
-  Future<void> _executeRoll(
-    DiceRoll roll, {
-    int? attributeIndex,
-    ValueChanged<DiceRollResult>? onCompleted,
-  }) async {
-    if (_isRolling) return;
+  // Rebuilds the wizard when the dice start or stop rolling.
+  void _onDiceChanged() {
+    if (mounted) setState(() {});
+  }
 
-    setState(() {
-      _currentRoll = roll;
-      _currentResult = null;
-
-      _diceCount = roll.diceCount;
-
-      _selectedModifier = roll.modifierLabel == null ? null : roll.modifier;
-      _modifierLabel = roll.modifierLabel ?? '';
-
-      _selectedSingleDieIndex = roll.type == DiceRollType.simple1d6roll
-          ? roll.targetDieIndex
-          : null;
-
-      _results = List.filled(roll.diceCount < 3 ? 3 : roll.diceCount, null);
-
-      _isRolling = true;
-    });
-
+  // Rolls the dice and returns the result, or null when no result is
+  // available (a roll in progress, an error, or the wizard was closed).
+  Future<DiceRollResult?> _roll(DiceRoll roll) async {
     try {
-      await WidgetsBinding.instance.endOfFrame;
+      final result = await _dice.roll(roll);
 
-      if (!mounted) return;
-
-      final diceGroup = _diceGroupKey.currentState;
-
-      if (diceGroup == null) {
-        throw StateError('DiceGroup is not mounted.');
-      }
-
-      final diceResults = await diceGroup.roll(roll);
-
-      if (!mounted) return;
-
-      final result = _diceRollService.createResult(
-        roll: roll,
-        diceResults: diceResults,
-      );
-
-      if (attributeIndex != null) {
-        final updatedAttributes = List<CharacterAttribute>.of(
-          _character.attributes,
-        );
-        final attribute = updatedAttributes[attributeIndex];
-
-        updatedAttributes[attributeIndex] = attribute.copyWith(
-          baseValue: result.attributeValue!,
-        );
-
-        final updatedCharacter = _character.copyWith(
-          attributes: updatedAttributes,
-        );
-
-        _notifyAttributeChanges(_character.attributes, updatedAttributes);
-
-        setState(() {
-          _currentResult = result;
-          _isRolling = false;
-          _character = updatedCharacter;
-        });
-
-        widget.onCharacterChanged(updatedCharacter);
-      } else {
-        setState(() {
-          _currentResult = result;
-          _isRolling = false;
-        });
-
-        onCompleted?.call(result);
-      }
+      return mounted ? result : null;
     } catch (error) {
-      if (!mounted) return;
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Unable to roll dice: $error')));
+      }
 
-      setState(() {
-        _isRolling = false;
-      });
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Unable to roll dice: $error')));
+      return null;
     }
   }
 
   Future<void> _rollStartingMoney() async {
     if (_isBusy || _character.money.totalCopperCoins > 0) return;
 
-    await _executeRoll(
+    final result = await _roll(
       const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
-      onCompleted: (result) {
-        final money = CharacterEquipmentService.createStartingMoney(
-          result.total,
-        );
-
-        _updateCharacter(_character.copyWith(money: money));
-      },
     );
+
+    if (result == null) return;
+
+    final money = CharacterEquipmentService.createStartingMoney(result.total);
+
+    _updateCharacter(_character.copyWith(money: money));
   }
 
   Future<void> _rollBackgroundBonus() async {
@@ -563,48 +484,46 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final raceId = _character.info.race;
     final backgroundId = _character.info.backgroundId;
 
-    await _executeRoll(
+    final result = await _roll(
       const DiceRoll(type: DiceRollType.simple2d6roll, diceCount: 2),
-      onCompleted: (result) {
-        final entry = findCharacterRollBackgroundBonusEntry(
-          raceId: raceId,
-          backgroundId: backgroundId,
-          diceSum: result.total,
-        );
+    );
 
-        if (entry == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No Background bonus for this roll.')),
-          );
-          return;
-        }
+    if (result == null || !mounted) return;
 
-        final bonus = entry.createBonus(result.diceResults);
+    final entry = findCharacterRollBackgroundBonusEntry(
+      raceId: raceId,
+      backgroundId: backgroundId,
+      diceSum: result.total,
+    );
 
-        if (CharacterBackgroundService.isDuplicateRollBonus(
-          _character,
-          bonus,
-        )) {
-          setState(() {
-            _isDuplicateBackgroundBonus = true;
-          });
+    if (entry == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No Background bonus for this roll.')),
+      );
+      return;
+    }
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Duplicate bonus. Roll again to get a different bonus.',
-              ),
-            ),
-          );
-          return;
-        }
+    final bonus = entry.createBonus(result.diceResults);
 
-        _isDuplicateBackgroundBonus = false;
+    if (CharacterBackgroundService.isDuplicateRollBonus(_character, bonus)) {
+      setState(() {
+        _isDuplicateBackgroundBonus = true;
+      });
 
-        _updateCharacter(
-          CharacterBackgroundService.addRollBonus(_character, bonus),
-        );
-      },
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Duplicate bonus. Roll again to get a different bonus.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    _isDuplicateBackgroundBonus = false;
+
+    _updateCharacter(
+      CharacterBackgroundService.addRollBonus(_character, bonus),
     );
   }
 
@@ -618,10 +537,31 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     });
 
     try {
-      await _executeRoll(
+      final result = await _roll(
         const DiceRoll(type: DiceRollType.attributeGeneration, diceCount: 3),
-        attributeIndex: index,
       );
+
+      if (result == null) return;
+
+      final updatedAttributes = List<CharacterAttribute>.of(
+        _character.attributes,
+      );
+
+      updatedAttributes[index] = updatedAttributes[index].copyWith(
+        baseValue: result.attributeValue!,
+      );
+
+      final updatedCharacter = _character.copyWith(
+        attributes: updatedAttributes,
+      );
+
+      _notifyAttributeChanges(_character.attributes, updatedAttributes);
+
+      setState(() {
+        _character = updatedCharacter;
+      });
+
+      widget.onCharacterChanged(updatedCharacter);
     } finally {
       if (mounted) {
         setState(() {
@@ -631,41 +571,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     }
   }
 
-  void _onResultsChanged(List<int?> results) {
-    if (!mounted) return;
-
-    setState(() {
-      _results = List.of(results);
-    });
-  }
-
-  void _onRollingChanged(bool isRolling) {
-    if (!mounted) return;
-
-    setState(() {
-      _isRolling = isRolling;
-    });
-  }
-
   Future<void> _openSkinSelection() async {
     if (_isBusy) return;
 
-    final selectedSkinSet = await Navigator.push<DiceSetSkin>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SkinSelectionScreen(selectedSkinSet: _selectedSkinSet),
-      ),
-    );
+    final skin = await SkinSelectionScreen.pick(context, _dice.skin);
 
-    if (!mounted || selectedSkinSet == null) return;
-
-    if (selectedSkinSet.id != _selectedSkinSet.id) {
-      setState(() {
-        _selectedSkinSet = selectedSkinSet;
-        _results = List.filled(_diceCount < 3 ? 3 : _diceCount, null);
-        _currentResult = null;
-      });
-    }
+    if (skin != null) _dice.changeSkin(skin);
   }
 
   Widget _buildCurrentStep(CharacterCreationStep step) {
@@ -808,35 +719,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             },
           ),
         ),
-        DicePanel(
-          diceGroupKey: _diceGroupKey,
-          results: _results,
-          isRolling: _isRolling,
-          selectedSkinSet: _selectedSkinSet,
-          modifier: _selectedModifier,
-          modifierLabel: _modifierLabel,
-          diceCount: _diceCount,
-          onResultsChanged: _onResultsChanged,
-          onRollingChanged: _onRollingChanged,
-          onOpenSkinSelection: _openSkinSelection,
-          onRollAll: () {
-            _executeRoll(
-              const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
-            );
-          },
-          rollResult: _currentResult,
-          isAttackRoll: _isAttackRoll,
-          onSingleRollRequested: (index) {
-            _executeRoll(
-              DiceRoll(
-                type: DiceRollType.simple1d6roll,
-                diceCount: 1,
-                targetDieIndex: index,
-              ),
-            );
-          },
-          selectedSingleDieIndex: _selectedSingleDieIndex,
-        ),
+        DicePanel(controller: _dice, onOpenSkinSelection: _openSkinSelection),
       ],
     );
   }

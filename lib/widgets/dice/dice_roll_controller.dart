@@ -1,0 +1,156 @@
+// lib/widgets/dice/dice_roll_controller.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_set_skin.dart';
+import 'package:da_roller/services/dice_roll_service.dart';
+import 'package:da_roller/widgets/dice/panel/dice_group.dart';
+
+// Rolls the dice for a DiceRoll and returns the raw dice results.
+typedef DiceRoller = Future<List<int>> Function(DiceRoll roll);
+
+// State of a dice panel and the steps of one roll: prepares the panel,
+// runs the dice animation and turns the dice into a DiceRollResult.
+//
+// Screens decide what to roll and what to do with the result.
+class DiceRollController extends ChangeNotifier {
+  static const int _minimumDisplayedDice = 3;
+
+  final DiceRollService _rollService;
+  final Future<void> Function() _waitForPanel;
+  late final DiceRoller _roller;
+
+  final diceGroupKey = GlobalKey<DiceGroupState>();
+
+  List<int?> _results = List.filled(_minimumDisplayedDice, null);
+  bool _isRolling = false;
+
+  DiceRoll? _currentRoll;
+  DiceRollResult? _currentResult;
+
+  int _diceCount = _minimumDisplayedDice;
+  int? _modifier;
+  String _modifierLabel = '';
+  int? _selectedSingleDieIndex;
+
+  DiceSetSkin _skin = DiceSetSkin.classic;
+
+  bool _isDisposed = false;
+
+  // roller and waitForPanel default to the mounted DiceGroup; tests replace
+  // them to roll without widgets.
+  DiceRollController({
+    DiceRollService? rollService,
+    DiceRoller? roller,
+    Future<void> Function()? waitForPanel,
+  }) : _rollService = rollService ?? DiceRollService(),
+       _waitForPanel =
+           waitForPanel ?? (() => WidgetsBinding.instance.endOfFrame) {
+    _roller = roller ?? _rollWithDiceGroup;
+  }
+
+  List<int?> get results => List.unmodifiable(_results);
+  bool get isRolling => _isRolling;
+  DiceRoll? get currentRoll => _currentRoll;
+  DiceRollResult? get currentResult => _currentResult;
+  int get diceCount => _diceCount;
+  int? get modifier => _modifier;
+  String get modifierLabel => _modifierLabel;
+  int? get selectedSingleDieIndex => _selectedSingleDieIndex;
+  DiceSetSkin get skin => _skin;
+  bool get isAttackRoll => _currentRoll?.type == DiceRollType.attack;
+
+  // Rolls the dice and returns the result.
+  // Returns null when a roll is already in progress or the controller was
+  // disposed during the roll. Rethrows errors after resetting the panel.
+  Future<DiceRollResult?> roll(DiceRoll roll) async {
+    if (_isRolling) return null;
+
+    _currentRoll = roll;
+    _currentResult = null;
+    _diceCount = roll.diceCount;
+    _modifier = roll.modifierLabel == null ? null : roll.modifier;
+    _modifierLabel = roll.modifierLabel ?? '';
+    _selectedSingleDieIndex = roll.type == DiceRollType.simple1d6roll
+        ? roll.targetDieIndex
+        : null;
+    _results = _emptyResults();
+    _isRolling = true;
+    _notify();
+
+    try {
+      // Wait until the panel is rebuilt with the new dice count.
+      await _waitForPanel();
+      if (_isDisposed) return null;
+
+      final diceResults = await _roller(roll);
+      if (_isDisposed) return null;
+
+      final result = _rollService.createResult(
+        roll: roll,
+        diceResults: diceResults,
+      );
+
+      _currentResult = result;
+      _isRolling = false;
+      _notify();
+
+      return result;
+    } catch (_) {
+      _isRolling = false;
+      _notify();
+      rethrow;
+    }
+  }
+
+  // Called by DiceGroup while the dice animate.
+  void onResultsChanged(List<int?> results) {
+    _results = List.of(results);
+    _notify();
+  }
+
+  // Called by DiceGroup when the animation starts or stops.
+  void onRollingChanged(bool isRolling) {
+    _isRolling = isRolling;
+    _notify();
+  }
+
+  // Switches the dice skin and clears the shown roll.
+  void changeSkin(DiceSetSkin skin) {
+    if (skin.id == _skin.id) return;
+
+    _skin = skin;
+    _results = _emptyResults();
+    _currentResult = null;
+    _notify();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
+  Future<List<int>> _rollWithDiceGroup(DiceRoll roll) {
+    final diceGroup = diceGroupKey.currentState;
+
+    if (diceGroup == null) {
+      throw StateError('DiceGroup is not mounted.');
+    }
+
+    return diceGroup.roll(roll);
+  }
+
+  List<int?> _emptyResults() {
+    return List.filled(
+      _diceCount < _minimumDisplayedDice ? _minimumDisplayedDice : _diceCount,
+      null,
+    );
+  }
+
+  void _notify() {
+    if (!_isDisposed) notifyListeners();
+  }
+}

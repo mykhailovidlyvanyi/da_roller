@@ -9,6 +9,17 @@ class SkinSelectionScreen extends StatefulWidget {
 
   const SkinSelectionScreen({super.key, required this.selectedSkinSet});
 
+  // Opens the screen and returns the chosen skin, or null when closed
+  // without a choice.
+  static Future<DiceSetSkin?> pick(BuildContext context, DiceSetSkin current) {
+    return Navigator.push<DiceSetSkin>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SkinSelectionScreen(selectedSkinSet: current),
+      ),
+    );
+  }
+
   @override
   State<SkinSelectionScreen> createState() => _SkinSelectionScreenState();
 }
