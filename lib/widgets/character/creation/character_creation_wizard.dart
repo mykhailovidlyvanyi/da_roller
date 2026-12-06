@@ -510,13 +510,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     final bonus = entry.createBonus(result.diceResults);
 
     if (CharacterBackgroundService.isDuplicateRollBonus(_character, bonus)) {
+      // The background step tells the player to roll again.
       setState(() {
         _isDuplicateBackgroundBonus = true;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.duplicateBonusRollAgain)),
-      );
       return;
     }
 

@@ -20,7 +20,6 @@
     "placeholders": { "error": { "type": "String" } }
   },
   "noBackgroundBonusForRoll": "No Background bonus for this roll.",
-  "duplicateBonusRollAgain": "Duplicate bonus. Roll again to get a different bonus.",
 
   "diceRollTooltip": "Roll {subject}",
   "@diceRollTooltip": {
@@ -58,21 +57,21 @@
   "chooseBackground": "Choose a background",
   "chooseBackgroundMessage": "Select a background from the list to see its description and benefits.",
   "homeCounty": "Home County",
-  "selectHomeCounty": "Select Home County",
   "selectHomeCountyToContinue": "Select a Home County to continue.",
+  "homeCountySelected": "Home County selected.",
   "backgroundBenefits": "Background Benefits",
   "attribute": "Attribute",
   "languages": "Languages",
   "focus": "Focus",
   "grantedAutomatically": "Granted automatically:",
-  "chooseOneRequired": "Choose one, required ({selected}/1 selected):",
-  "@chooseOneRequired": {
-    "placeholders": { "selected": { "type": "int" } }
+  "chooseFocusOfCount": "{count, plural, =1{Choose the Focus to continue.} other{Choose 1 of {count} Focuses to continue.}}",
+  "@chooseFocusOfCount": {
+    "placeholders": { "count": { "type": "int" } }
   },
-  "selectFocusToContinue": "Select a Focus to continue.",
+  "focusSelected": "Focus selected.",
   "randomBackgroundBonuses": "Random Background Bonuses",
   "randomBonusesHint": "Roll 2d6 twice to receive two different bonuses from your Race and Background combination.",
-  "noRandomBonusesYet": "No random bonuses rolled yet.",
+  "notRolledYet": "Not rolled yet",
   "rollNumber": "Roll {number}",
   "@rollNumber": {
     "placeholders": { "number": { "type": "int" } }
@@ -83,14 +82,6 @@
   },
   "duplicateBonusHint": "This bonus duplicates an existing one. Roll again to receive a different bonus.",
   "bothBonusesReceived": "Both random bonuses have been received.",
-  "bonusesReceived": "{count}/2 bonuses received",
-  "@bonusesReceived": {
-    "placeholders": { "count": { "type": "int" } }
-  },
-  "diceSum": "Dice: {dice} = {sum}",
-  "@diceSum": {
-    "placeholders": { "dice": { "type": "String" }, "sum": { "type": "int" } }
-  },
   "languageBonus": "Language: {name}",
   "@languageBonus": {
     "placeholders": { "name": { "type": "String" } }

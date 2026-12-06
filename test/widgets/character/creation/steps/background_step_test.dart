@@ -32,11 +32,12 @@ void main() {
     ValueChanged<String>? onSelectFocus,
     HomeCounty? selectedHomeCounty,
     ValueChanged<HomeCounty?>? onSelectHomeCounty,
+    double width = 600,
   }) {
     return MaterialApp(
       home: Scaffold(
         body: SizedBox(
-          width: 600,
+          width: width,
           child: BackgroundStep(
             selectedRace: race,
             selectedGender: gender,
@@ -54,6 +55,18 @@ void main() {
         ),
       ),
     );
+  }
+
+  // A status line stays in the tree when hidden, so it keeps its size.
+  // Tells whether the line with this text is the one shown.
+  bool isShown(WidgetTester tester, Finder text) {
+    expect(text, findsOneWidget);
+
+    return tester
+        .widget<Visibility>(
+          find.ancestor(of: text, matching: find.byType(Visibility)).first,
+        )
+        .visible;
   }
 
   CharacterFocus getFocus(String id) {
@@ -293,8 +306,11 @@ void main() {
     testWidgets('starts with no focus selected', (tester) async {
       await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
 
-      expect(find.text('Choose one, required (0/1 selected):'), findsOneWidget);
-      expect(find.text('Select a Focus to continue.'), findsOneWidget);
+      expect(
+        isShown(tester, find.text('Choose 1 of 2 Focuses to continue.')),
+        isTrue,
+      );
+      expect(isShown(tester, find.text('Focus selected.')), isFalse);
 
       final selectedChips = tester
           .widgetList<FilterChip>(find.byType(FilterChip))
@@ -425,8 +441,58 @@ void main() {
         ),
       );
 
-      expect(find.text('Choose one, required (1/1 selected):'), findsOneWidget);
-      expect(find.text('Select a Focus to continue.'), findsNothing);
+      expect(isShown(tester, find.text('Focus selected.')), isTrue);
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('Focus selected.'),
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byIcon(Icons.check_circle),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        isShown(tester, find.textContaining('Focuses to continue')),
+        isFalse,
+      );
+    });
+
+    testWidgets('keeps the chips in place when a focus is selected', (
+      tester,
+    ) async {
+      final chip = find.byType(FilterChip).first;
+
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+      final before = tester.getRect(chip);
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'surface_dwarf',
+          focus: 'constitution_stamina',
+        ),
+      );
+
+      expect(tester.getRect(chip), before);
+    });
+
+    testWidgets('marks the pending choice with a warning icon', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('Choose 1 of 2 Focuses to continue.'),
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byIcon(Icons.error_outline),
+        ),
+        findsOneWidget,
+      );
     });
   });
 
@@ -482,14 +548,43 @@ void main() {
 
       expect(find.text('Random Background Bonuses'), findsOneWidget);
       expect(
-        find.text(
-          'Roll 2d6 twice to receive two different bonuses '
-          'from your Race and Background combination.',
+        isShown(
+          tester,
+          find.text(
+            'Roll 2d6 twice to receive two different bonuses '
+            'from your Race and Background combination.',
+          ),
         ),
-        findsOneWidget,
+        isTrue,
       );
-      expect(find.text('No random bonuses rolled yet.'), findsOneWidget);
-      expect(find.text('0/2 bonuses received'), findsOneWidget);
+      expect(
+        isShown(
+          tester,
+          find.text(
+            'This bonus duplicates an existing one. '
+            'Roll again to receive a different bonus.',
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        isShown(tester, find.text('Both random bonuses have been received.')),
+        isFalse,
+      );
+      expect(
+        tester
+            .getRect(
+              find.text(
+                'Roll 2d6 twice to receive two different bonuses '
+                'from your Race and Background combination.',
+              ),
+            )
+            .bottom,
+        lessThan(tester.getRect(find.text('Roll 1')).top),
+      );
+      expect(find.text('Roll 1'), findsOneWidget);
+      expect(find.text('Roll 2'), findsOneWidget);
+      expect(find.text('Not rolled yet'), findsNWidgets(2));
       expect(find.byTooltip('Roll bonus 1'), findsOneWidget);
     });
 
@@ -544,18 +639,44 @@ void main() {
       );
 
       expect(
-        find.text(
-          'This bonus duplicates an existing one. '
-          'Roll again to receive a different bonus.',
+        isShown(
+          tester,
+          find.text(
+            'This bonus duplicates an existing one. '
+            'Roll again to receive a different bonus.',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        isShown(
+          tester,
+          find.text(
+            'Roll 2d6 twice to receive two different bonuses '
+            'from your Race and Background combination.',
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text(
+                  'This bonus duplicates an existing one. '
+                  'Roll again to receive a different bonus.',
+                ),
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byIcon(Icons.error_outline),
         ),
         findsOneWidget,
       );
       expect(find.byTooltip('Reroll bonus 1'), findsOneWidget);
     });
 
-    testWidgets('displays rolled attribute bonus and dice results', (
-      tester,
-    ) async {
+    testWidgets('displays rolled attribute bonus', (tester) async {
       final bonus = CharacterRollBackgroundBonus.attribute(
         attribute: 'Strength',
         bonus: 1,
@@ -570,9 +691,9 @@ void main() {
       );
 
       expect(find.text('Roll 1'), findsOneWidget);
-      expect(find.text('Dice: 1 + 1 = 2'), findsOneWidget);
       expect(find.text('Strength +1'), findsOneWidget);
-      expect(find.text('1/2 bonuses received'), findsOneWidget);
+      expect(find.text('Roll 2'), findsOneWidget);
+      expect(find.text('Not rolled yet'), findsOneWidget);
       expect(find.byTooltip('Roll bonus 2'), findsOneWidget);
     });
 
@@ -590,7 +711,6 @@ void main() {
       );
 
       expect(find.text('Strength (Axes)'), findsOneWidget);
-      expect(find.text('Dice: 1 + 2 = 3'), findsOneWidget);
     });
 
     testWidgets('displays both bonuses and completion state', (tester) async {
@@ -617,12 +737,40 @@ void main() {
       expect(find.text('Roll 2'), findsOneWidget);
       expect(find.text('Strength +1'), findsOneWidget);
       expect(find.text('Strength (Axes)'), findsOneWidget);
-      expect(find.text('2/2 bonuses received'), findsOneWidget);
+      expect(find.text('Not rolled yet'), findsNothing);
       expect(
-        find.text('Both random bonuses have been received.'),
+        isShown(tester, find.text('Both random bonuses have been received.')),
+        isTrue,
+      );
+      expect(
+        isShown(
+          tester,
+          find.text(
+            'Roll 2d6 twice to receive two different bonuses '
+            'from your Race and Background combination.',
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('Both random bonuses have been received.'),
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byIcon(Icons.check_circle),
+        ),
         findsOneWidget,
       );
-      expect(find.text('🎲 🎲'), findsNothing);
+
+      // The button stays in place, disabled.
+      expect(find.byTooltip('Bonus 2 already rolled'), findsOneWidget);
+      expect(
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        isNull,
+      );
     });
 
     testWidgets('displays language bonus', (tester) async {
@@ -691,7 +839,7 @@ void main() {
       );
 
       expect(find.text('Home County'), findsOneWidget);
-      expect(find.text('Select Home County'), findsOneWidget);
+      expect(find.text('-'), findsOneWidget);
       expect(find.byType(DropdownButtonFormField<HomeCounty>), findsOneWidget);
     });
 
@@ -722,7 +870,17 @@ void main() {
         createTestWidget(backgroundId: 'surface_dwarf', race: 'dwarf'),
       );
 
-      expect(find.text('Select a Home County to continue.'), findsOneWidget);
+      final hint = find.text('Select a Home County to continue.');
+      final dropdown = find.byType(DropdownButtonFormField<HomeCounty>);
+
+      expect(isShown(tester, hint), isTrue);
+      expect(isShown(tester, find.text('Home County selected.')), isFalse);
+      expect(
+        tester.getRect(hint).bottom,
+        lessThan(tester.getRect(dropdown).top),
+      );
+
+      final dropdownBefore = tester.getRect(dropdown);
 
       await tester.pumpWidget(
         createTestWidget(
@@ -732,7 +890,25 @@ void main() {
         ),
       );
 
-      expect(find.text('Select a Home County to continue.'), findsNothing);
+      final status = find.text('Home County selected.');
+
+      expect(
+        isShown(tester, find.text('Select a Home County to continue.')),
+        isFalse,
+      );
+      expect(isShown(tester, status), isTrue);
+      expect(tester.getRect(dropdown), dropdownBefore);
+      expect(
+        find.descendant(
+          of: find.ancestor(of: status, matching: find.byType(Row)).first,
+          matching: find.byIcon(Icons.check_circle),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(status).bottom,
+        lessThan(tester.getRect(dropdown).top),
+      );
     });
 
     testWidgets('displays currently selected Home County', (tester) async {
@@ -765,6 +941,7 @@ void main() {
       );
       expect(find.text('Home County'), findsOneWidget);
       expect(find.text('Select a Home County to continue.'), findsNothing);
+      expect(find.text('Home County selected.'), findsNothing);
     });
 
     testWidgets('calls callback when another Home County is selected', (
@@ -801,6 +978,75 @@ void main() {
       await tester.pumpWidget(createTestWidget());
 
       expect(find.byType(DropdownButtonFormField<HomeCounty>), findsNothing);
+    });
+  });
+
+  group('BackgroundStep - Layout', () {
+    Finder cardOf(String title) {
+      return find
+          .ancestor(of: find.text(title), matching: find.byType(Card))
+          .first;
+    }
+
+    testWidgets('shows Home County and Attribute in one row', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      final homeCounty = tester.getRect(cardOf('Home County'));
+      final attribute = tester.getRect(cardOf('Attribute'));
+
+      expect(homeCounty.top, attribute.top);
+      expect(homeCounty.height, attribute.height);
+      expect(homeCounty.right, lessThan(attribute.left));
+    });
+
+    testWidgets('shows Focus and Languages in one row', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      final focus = tester.getRect(cardOf('Focus'));
+      final languages = tester.getRect(cardOf('Languages'));
+      final attribute = tester.getRect(cardOf('Attribute'));
+
+      expect(focus.top, languages.top);
+      expect(focus.height, languages.height);
+      expect(focus.right, lessThan(languages.left));
+      expect(focus.top, greaterThan(attribute.bottom));
+    });
+
+    testWidgets('shows both rolls in one row', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      final roll1 = tester.getRect(find.text('Roll 1'));
+      final roll2 = tester.getRect(find.text('Roll 2'));
+
+      expect(roll1.top, roll2.top);
+      expect(roll1.right, lessThan(roll2.left));
+    });
+
+    testWidgets('centers the roll button under the rolls', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+
+      final section = tester.getRect(cardOf('Random Background Bonuses'));
+      final button = tester.getRect(find.byType(ElevatedButton));
+
+      expect(button.center.dx, moreOrLessEquals(section.center.dx));
+      expect(button.width, lessThan(section.width / 2));
+      expect(
+        button.top,
+        greaterThan(tester.getRect(find.text('Roll 1')).bottom),
+      );
+    });
+
+    testWidgets('stacks the blocks on narrow widths', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: 'surface_dwarf', width: 400),
+      );
+
+      final focus = tester.getRect(cardOf('Focus'));
+      final languages = tester.getRect(cardOf('Languages'));
+
+      expect(languages.top, greaterThan(focus.bottom));
+      expect(languages.left, focus.left);
+      expect(languages.width, focus.width);
     });
   });
 }

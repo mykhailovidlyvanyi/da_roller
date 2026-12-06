@@ -20,7 +20,9 @@ import 'package:da_roller/data/l10n/character_focus/character_focus_name_transla
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
@@ -221,10 +223,48 @@ class BackgroundStep extends StatelessWidget {
     final languageOptions = background
         .getBackgroundBonusLanguageChooseAllForRace(selectedRace);
 
-    final hasBenefits =
-        attributeOptions.isNotEmpty ||
-        focusOptions.isNotEmpty ||
-        languageOptions.isNotEmpty;
+    final homeCountyBlock = homeCountyOptions.length == 1
+        // A single Home County is selected automatically.
+        ? _buildGrantedSection(
+            l10n,
+            title: l10n.homeCounty,
+            values: [
+              _getHomeCountyName(homeCountyOptions.single, languageCode),
+            ],
+          )
+        : homeCountyOptions.isNotEmpty
+        ? _buildHomeCountySection(
+            options: homeCountyOptions,
+            languageCode: languageCode,
+            l10n: l10n,
+          )
+        : null;
+
+    final attributeBlock = _buildGrantedSection(
+      l10n,
+      title: l10n.attribute,
+      values: attributeOptions
+          .map((bonus) => getAttributeBonusText(bonus, languageCode))
+          .toList(),
+    );
+
+    final focusBlock = _buildFocusSection(
+      options: focusOptions,
+      selectedValue: selectedFocus,
+      languageCode: languageCode,
+      l10n: l10n,
+    );
+
+    final languagesBlock = _buildGrantedSection(
+      l10n,
+      title: l10n.languages,
+      values: languageOptions
+          .map((language) => getLanguageName(language.languageId, languageCode))
+          .toList(),
+    );
+
+    final hasFirstRow = homeCountyBlock != null || attributeBlock != null;
+    final hasSecondRow = focusBlock != null || languagesBlock != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,60 +276,22 @@ class BackgroundStep extends StatelessWidget {
         const SizedBox(height: 8),
         Text(backgroundDescription),
 
-        if (homeCountyOptions.length == 1) ...[
-          // A single Home County is selected automatically.
-          const SizedBox(height: 24),
-          _buildGrantedSection(
-            l10n,
-            title: l10n.homeCounty,
-            values: [
-              _getHomeCountyName(homeCountyOptions.single, languageCode),
-            ],
-          ),
-        ] else if (homeCountyOptions.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          _buildHomeCountySection(
-            options: homeCountyOptions,
-            languageCode: languageCode,
-            l10n: l10n,
-          ),
-        ],
-
-        if (hasBenefits) ...[
-          const SizedBox(height: 24),
+        if (hasFirstRow || hasSecondRow) ...[
+          const SizedBox(height: 16),
           CreationSectionTitle(l10n.backgroundBenefits),
           const SizedBox(height: 12),
-
-          _buildGrantedSection(
-            l10n,
-            title: l10n.attribute,
-            values: attributeOptions
-                .map((bonus) => getAttributeBonusText(bonus, languageCode))
-                .toList(),
-          ),
-
-          _buildFocusSection(
-            options: focusOptions,
-            selectedValue: selectedFocus,
-            languageCode: languageCode,
-            l10n: l10n,
-          ),
-
-          _buildGrantedSection(
-            l10n,
-            title: l10n.languages,
-            values: languageOptions
-                .map(
-                  (language) =>
-                      getLanguageName(language.languageId, languageCode),
-                )
-                .toList(),
-          ),
+          if (hasFirstRow)
+            CreationBlockPair(first: homeCountyBlock, second: attributeBlock),
+          if (hasFirstRow && hasSecondRow)
+            const SizedBox(height: CreationBlockPair.spacing),
+          if (hasSecondRow)
+            CreationBlockPair(first: focusBlock, second: languagesBlock),
         ],
 
-        const SizedBox(height: 24),
+        const SizedBox(height: CreationBlockPair.spacing),
 
         _buildRandomBackgroundBonusesSection(l10n),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -298,224 +300,134 @@ class BackgroundStep extends StatelessWidget {
     final isComplete = rollBackgroundBonuses.length == 2;
     final nextRollNumber = rollBackgroundBonuses.length + 1;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CreationSectionTitle(l10n.randomBackgroundBonuses),
-            const SizedBox(height: 8),
-            Text(l10n.randomBonusesHint),
-            const SizedBox(height: 16),
+    Widget buildSlot(int index) {
+      final title = l10n.rollNumber(index + 1);
 
-            if (rollBackgroundBonuses.isEmpty) Text(l10n.noRandomBonusesYet),
+      if (index >= rollBackgroundBonuses.length) {
+        return _RollSlot(title: title, note: l10n.notRolledYet);
+      }
 
-            ...List.generate(rollBackgroundBonuses.length, (index) {
-              final bonus = rollBackgroundBonuses[index];
+      final bonus = rollBackgroundBonuses[index];
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _buildRolledBonus(
-                  title: l10n.rollNumber(index + 1),
-                  bonus: bonus,
-                  l10n: l10n,
-                ),
-              );
-            }),
+      return _RollSlot(
+        title: title,
+        bonus: _getRandomBonusDescription(bonus, l10n),
+        note: bonus.fallbackFocusId != null
+            ? _getFallbackFocusNote(bonus, l10n)
+            : null,
+      );
+    }
 
-            if (isDuplicateBackgroundBonus) ...[
-              const SizedBox(height: 4),
-              Text(
-                l10n.duplicateBonusHint,
-                style: const TextStyle(
-                  color: Colors.orange,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-
-            if (!isComplete) ...[
-              SizedBox(
-                width: double.infinity,
-                child: DiceRollButton(
-                  diceCount: 2,
-                  subject: l10n.bonusRollSubject(nextRollNumber),
-                  isReroll: isDuplicateBackgroundBonus,
-                  isRolling: isRollingBackgroundBonus,
-                  onPressed: onRollBackgroundBonus,
-                ),
-              ),
-            ] else ...[
-              Row(
-                children: [
-                  const Icon(Icons.check_circle, color: Colors.green),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.bothBonusesReceived,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-
-            const SizedBox(height: 8),
-            Text(
-              l10n.bonusesReceived(rollBackgroundBonuses.length),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
+    return CreationBlockCard(
+      title: l10n.randomBackgroundBonuses,
+      children: [
+        CreationStatusStack(
+          lines: [
+            CreationPendingStatus(l10n.randomBonusesHint),
+            CreationPendingStatus(l10n.duplicateBonusHint),
+            CreationDoneStatus(l10n.bothBonusesReceived),
           ],
+          shownIndex: isComplete
+              ? 2
+              : isDuplicateBackgroundBonus
+              ? 1
+              : 0,
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 12),
 
-  Widget _buildRolledBonus({
-    required String title,
-    required CharacterRollBackgroundBonus bonus,
-    required AppLocalizations l10n,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade400),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Text(l10n.diceSum(bonus.diceResults.join(' + '), bonus.diceSum)),
-          const SizedBox(height: 4),
-          Text(
-            _getRandomBonusDescription(bonus, l10n),
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          if (bonus.fallbackFocusId != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              _getFallbackFocusNote(bonus, l10n),
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+        CreationBlockPair(first: buildSlot(0), second: buildSlot(1)),
+
+        const SizedBox(height: 12),
+
+        // Once both bonuses are rolled the button stays disabled,
+        // so the card keeps its height.
+        Center(
+          child: DiceRollButton(
+            diceCount: 2,
+            subject: l10n.bonusRollSubject(
+              isComplete ? rollBackgroundBonuses.length : nextRollNumber,
             ),
-          ],
-        ],
-      ),
+            isReroll: isDuplicateBackgroundBonus,
+            isRolling: isRollingBackgroundBonus,
+            isRolled: isComplete,
+            onPressed: onRollBackgroundBonus,
+          ),
+        ),
+      ],
     );
   }
 
   // Benefits that are granted automatically and cannot be changed.
-  Widget _buildGrantedSection(
+  // Returns null when there is nothing to grant.
+  Widget? _buildGrantedSection(
     AppLocalizations l10n, {
     required String title,
     required List<String> values,
   }) {
     if (values.isEmpty) {
-      return const SizedBox.shrink();
+      return null;
     }
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.grantedAutomatically,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: values.map((value) {
-                return Chip(
-                  avatar: const Icon(Icons.check, size: 18),
-                  label: Text(value),
-                );
-              }).toList(),
-            ),
-          ],
+    return CreationBlockCard(
+      title: title,
+      children: [
+        Text(
+          l10n.grantedAutomatically,
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-      ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: values.map((value) {
+            return Chip(
+              avatar: const Icon(Icons.check, size: 18),
+              label: Text(value),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 
-  // Shown under a required choice until a value is selected.
-  Widget _buildRequiredHint(String message) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Text(
-        message,
-        style: const TextStyle(
-          color: Colors.orange,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFocusSection({
+  Widget? _buildFocusSection({
     required List<CharacterFocus> options,
     required String selectedValue,
     required String languageCode,
     required AppLocalizations l10n,
   }) {
     if (options.isEmpty) {
-      return const SizedBox.shrink();
+      return null;
     }
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.focus,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.chooseOneRequired(selectedValue.isNotEmpty ? 1 : 0),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: options.map((focus) {
-                final isSelected = selectedValue == focus.id;
-
-                return FilterChip(
-                  label: Text(
-                    '${getAttributeName(focus.attribute, languageCode)} '
-                    '(${getCharacterFocusName(focus.id, languageCode)})',
-                  ),
-                  selected: isSelected,
-                  onSelected: (_) {
-                    onSelectFocus(isSelected ? '' : focus.id);
-                  },
-                );
-              }).toList(),
-            ),
-            if (selectedValue.isEmpty)
-              _buildRequiredHint(l10n.selectFocusToContinue),
-          ],
+    return CreationBlockCard(
+      title: l10n.focus,
+      children: [
+        CreationChoiceStatus(
+          isSelected: selectedValue.isNotEmpty,
+          pendingMessage: l10n.chooseFocusOfCount(options.length),
+          selectedMessage: l10n.focusSelected,
         ),
-      ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((focus) {
+            final isSelected = selectedValue == focus.id;
+
+            return FilterChip(
+              label: Text(
+                '${getAttributeName(focus.attribute, languageCode)} '
+                '(${getCharacterFocusName(focus.id, languageCode)})',
+              ),
+              selected: isSelected,
+              onSelected: (_) {
+                onSelectFocus(isSelected ? '' : focus.id);
+              },
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 
@@ -524,41 +436,73 @@ class BackgroundStep extends StatelessWidget {
     required String languageCode,
     required AppLocalizations l10n,
   }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.homeCounty,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<HomeCounty>(
-              initialValue: selectedHomeCounty,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-              ),
-              hint: Text(l10n.selectHomeCounty),
-              items: options.map((homeCounty) {
-                return DropdownMenuItem<HomeCounty>(
-                  value: homeCounty,
-                  child: Text(_getHomeCountyName(homeCounty, languageCode)),
-                );
-              }).toList(),
-              onChanged: onSelectHomeCounty,
-            ),
-            if (selectedHomeCounty == null)
-              _buildRequiredHint(l10n.selectHomeCountyToContinue),
-          ],
+    return CreationBlockCard(
+      title: l10n.homeCounty,
+      children: [
+        CreationChoiceStatus(
+          isSelected: selectedHomeCounty != null,
+          pendingMessage: l10n.selectHomeCountyToContinue,
+          selectedMessage: l10n.homeCountySelected,
         ),
+        const SizedBox(height: 8),
+        // The status above already asks to choose, so the field only
+        // shows a dash until a Home County is selected.
+        DropdownButtonFormField<HomeCounty>(
+          initialValue: selectedHomeCounty,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          ),
+          hint: const Text('-'),
+          items: options.map((homeCounty) {
+            return DropdownMenuItem<HomeCounty>(
+              value: homeCounty,
+              child: Text(_getHomeCountyName(homeCounty, languageCode)),
+            );
+          }).toList(),
+          onChanged: onSelectHomeCounty,
+        ),
+      ],
+    );
+  }
+}
+
+// Slot of one random bonus roll: its title, the rolled bonus and a
+// secondary note ('not rolled yet' or the fallback Focus).
+class _RollSlot extends StatelessWidget {
+  final String title;
+  final String? bonus;
+  final String? note;
+
+  const _RollSlot({required this.title, this.bonus, this.note});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          if (bonus != null)
+            Text(bonus!, style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (note != null)
+            Text(
+              note!,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: bonus != null ? 13 : null,
+              ),
+            ),
+        ],
       ),
     );
   }
