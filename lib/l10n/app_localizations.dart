@@ -889,6 +889,654 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Insufficient funds.'**
   String get insufficientFunds;
+
+  /// No description provided for @characterSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Character Sheet'**
+  String get characterSheet;
+
+  /// No description provided for @weaponProficiencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon Proficiencies'**
+  String get weaponProficiencies;
+
+  /// No description provided for @abilitiesAndTalents.
+  ///
+  /// In en, this message translates to:
+  /// **'Abilities & Talents'**
+  String get abilitiesAndTalents;
+
+  /// No description provided for @equipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get equipment;
+
+  /// No description provided for @money.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get money;
+
+  /// No description provided for @notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notes;
+
+  /// No description provided for @characterNotesPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Character notes and background'**
+  String get characterNotesPlaceholder;
+
+  /// No description provided for @characterAbilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Character abilities'**
+  String get characterAbilities;
+
+  /// No description provided for @loadingUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'LOADING...'**
+  String get loadingUpper;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'ADD PHOTO'**
+  String get addPhoto;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @background.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get background;
+
+  /// No description provided for @backgroundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Character background'**
+  String get backgroundHint;
+
+  /// No description provided for @characterClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get characterClass;
+
+  /// No description provided for @experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience'**
+  String get experience;
+
+  /// No description provided for @experienceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'XP'**
+  String get experienceHint;
+
+  /// No description provided for @level.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get level;
+
+  /// No description provided for @characterAppearanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe character appearance'**
+  String get characterAppearanceHint;
+
+  /// No description provided for @combat.
+  ///
+  /// In en, this message translates to:
+  /// **'Combat'**
+  String get combat;
+
+  /// No description provided for @combatStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Combat statistics'**
+  String get combatStatistics;
+
+  /// No description provided for @defense.
+  ///
+  /// In en, this message translates to:
+  /// **'Defense'**
+  String get defense;
+
+  /// No description provided for @defence.
+  ///
+  /// In en, this message translates to:
+  /// **'Defence'**
+  String get defence;
+
+  /// No description provided for @shieldBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Shield bonus'**
+  String get shieldBonus;
+
+  /// No description provided for @shieldActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Shield active'**
+  String get shieldActive;
+
+  /// No description provided for @armor.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor'**
+  String get armor;
+
+  /// No description provided for @armorPenalty.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor penalty'**
+  String get armorPenalty;
+
+  /// No description provided for @movement.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get movement;
+
+  /// No description provided for @speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get speed;
+
+  /// No description provided for @charge.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge'**
+  String get charge;
+
+  /// No description provided for @run.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get run;
+
+  /// No description provided for @maxHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Max health'**
+  String get maxHealth;
+
+  /// No description provided for @currentHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Current health'**
+  String get currentHealth;
+
+  /// No description provided for @maxMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Max mana'**
+  String get maxMana;
+
+  /// No description provided for @currentMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Current mana'**
+  String get currentMana;
+
+  /// No description provided for @damage.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage'**
+  String get damage;
+
+  /// No description provided for @damageTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage taken'**
+  String get damageTaken;
+
+  /// No description provided for @includeArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Include armor'**
+  String get includeArmor;
+
+  /// No description provided for @rollAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll attack'**
+  String get rollAttack;
+
+  /// No description provided for @rollDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll damage'**
+  String get rollDamage;
+
+  /// No description provided for @removeWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove weapon'**
+  String get removeWeapon;
+
+  /// No description provided for @addWeaponDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Add weapon details...'**
+  String get addWeaponDetails;
+
+  /// No description provided for @attack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get attack;
+
+  /// No description provided for @attackBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack Bonus'**
+  String get attackBonus;
+
+  /// No description provided for @damageModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage Modifier'**
+  String get damageModifier;
+
+  /// No description provided for @equip.
+  ///
+  /// In en, this message translates to:
+  /// **'Equip'**
+  String get equip;
+
+  /// No description provided for @unequip.
+  ///
+  /// In en, this message translates to:
+  /// **'Unequip'**
+  String get unequip;
+
+  /// No description provided for @noMeleeWeapons.
+  ///
+  /// In en, this message translates to:
+  /// **'No melee weapons added'**
+  String get noMeleeWeapons;
+
+  /// No description provided for @noRangedWeapons.
+  ///
+  /// In en, this message translates to:
+  /// **'No ranged weapons added'**
+  String get noRangedWeapons;
+
+  /// No description provided for @addWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Weapon'**
+  String get addWeapon;
+
+  /// No description provided for @rangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Range'**
+  String get rangeLabel;
+
+  /// No description provided for @reload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get reload;
+
+  /// No description provided for @majorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Major Action'**
+  String get majorAction;
+
+  /// No description provided for @minorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor Action'**
+  String get minorAction;
+
+  /// No description provided for @notApplicable.
+  ///
+  /// In en, this message translates to:
+  /// **'N/A'**
+  String get notApplicable;
+
+  /// No description provided for @quantityShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get quantityShort;
+
+  /// No description provided for @compatibleGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatible Groups'**
+  String get compatibleGroups;
+
+  /// No description provided for @notSpecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get notSpecified;
+
+  /// No description provided for @removeAmmunition.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove ammunition'**
+  String get removeAmmunition;
+
+  /// No description provided for @addAmmunitionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ammunition details...'**
+  String get addAmmunitionDetails;
+
+  /// No description provided for @addAmmunition.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Ammunition'**
+  String get addAmmunition;
+
+  /// No description provided for @addMeleeWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Melee Weapon'**
+  String get addMeleeWeapon;
+
+  /// No description provided for @editMeleeWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Melee Weapon'**
+  String get editMeleeWeapon;
+
+  /// No description provided for @addRangedWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Ranged Weapon'**
+  String get addRangedWeapon;
+
+  /// No description provided for @editRangedWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Ranged Weapon'**
+  String get editRangedWeapon;
+
+  /// No description provided for @editAmmunition.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Ammunition'**
+  String get editAmmunition;
+
+  /// No description provided for @addMiscellaneousItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Miscellaneous Item'**
+  String get addMiscellaneousItem;
+
+  /// No description provided for @editMiscellaneousItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Miscellaneous Item'**
+  String get editMiscellaneousItem;
+
+  /// No description provided for @itemName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get itemName;
+
+  /// No description provided for @weaponGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon Group'**
+  String get weaponGroup;
+
+  /// No description provided for @mainAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Main Attribute'**
+  String get mainAttribute;
+
+  /// No description provided for @minStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Min Strength'**
+  String get minStrength;
+
+  /// No description provided for @cost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get cost;
+
+  /// No description provided for @weaponDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon Details'**
+  String get weaponDetails;
+
+  /// No description provided for @shortRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Short Range'**
+  String get shortRange;
+
+  /// No description provided for @longRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Long Range'**
+  String get longRange;
+
+  /// No description provided for @quantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
+  /// No description provided for @compatibleWeaponGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatible Weapon Groups'**
+  String get compatibleWeaponGroups;
+
+  /// No description provided for @compatibleWeaponGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatible Weapon Group'**
+  String get compatibleWeaponGroup;
+
+  /// No description provided for @ammunitionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Ammunition Details'**
+  String get ammunitionDetails;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get fieldRequired;
+
+  /// No description provided for @enterValidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get enterValidNumber;
+
+  /// No description provided for @minimumValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum value is {value}'**
+  String minimumValue(int value);
+
+  /// No description provided for @select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get select;
+
+  /// No description provided for @addItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Item'**
+  String get addItem;
+
+  /// No description provided for @meleeWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Melee Weapon'**
+  String get meleeWeapon;
+
+  /// No description provided for @rangedWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranged Weapon'**
+  String get rangedWeapon;
+
+  /// No description provided for @miscellaneous.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscellaneous'**
+  String get miscellaneous;
+
+  /// No description provided for @deleteItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete item'**
+  String get deleteItem;
+
+  /// No description provided for @equipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipped'**
+  String get equipped;
+
+  /// No description provided for @type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get type;
+
+  /// No description provided for @actions.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get actions;
+
+  /// No description provided for @noItemsInInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'No items in inventory'**
+  String get noItemsInInventory;
+
+  /// No description provided for @addFocusPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add focus...'**
+  String get addFocusPlaceholder;
+
+  /// No description provided for @editFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Focus'**
+  String get editFocus;
+
+  /// No description provided for @enterFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter focus...'**
+  String get enterFocus;
+
+  /// No description provided for @manageFocuses.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Focuses'**
+  String get manageFocuses;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @noCustomFocuses.
+  ///
+  /// In en, this message translates to:
+  /// **'No custom focuses yet.'**
+  String get noCustomFocuses;
+
+  /// No description provided for @addFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Add focus'**
+  String get addFocus;
+
+  /// No description provided for @noLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'No languages'**
+  String get noLanguages;
+
+  /// No description provided for @canSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get canSpeak;
+
+  /// No description provided for @canRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get canRead;
+
+  /// No description provided for @noWeaponProficiencies.
+  ///
+  /// In en, this message translates to:
+  /// **'No weapon proficiencies'**
+  String get noWeaponProficiencies;
+
+  /// No description provided for @noTalents.
+  ///
+  /// In en, this message translates to:
+  /// **'No talents'**
+  String get noTalents;
 }
 
 class _AppLocalizationsDelegate

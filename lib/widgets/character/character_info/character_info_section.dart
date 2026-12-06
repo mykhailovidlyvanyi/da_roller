@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
 import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
@@ -123,6 +124,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
   @override
   Widget build(BuildContext context) {
     final info = widget.info;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,18 +135,18 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
               child: Column(
                 children: [
                   CharacterField(
-                    label: 'NAME',
+                    label: l10n.name.toUpperCase(),
                     controller: _nameController,
-                    hint: 'Enter character name',
+                    hint: l10n.nameHint,
                     horizontal: true,
                     onChanged: (value) =>
                         _updateInfo(info.copyWith(name: value)),
                   ),
                   const SizedBox(height: 12),
                   CharacterField(
-                    label: 'BACKGROUND',
+                    label: l10n.background.toUpperCase(),
                     controller: _backgroundController,
-                    hint: 'Character background',
+                    hint: l10n.backgroundHint,
                     horizontal: true,
                     readOnly: true,
                   ),
@@ -169,9 +171,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
           children: [
             Expanded(
               child: CharacterField(
-                label: 'CLASS',
+                label: l10n.characterClass.toUpperCase(),
                 controller: _classController,
-                hint: 'Class',
+                hint: l10n.characterClass,
                 horizontal: true,
                 readOnly: true,
               ),
@@ -179,9 +181,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             const SizedBox(width: 8),
             Expanded(
               child: CharacterField(
-                label: 'EXPERIENCE',
+                label: l10n.experience.toUpperCase(),
                 controller: _experienceController,
-                hint: 'XP',
+                hint: l10n.experienceHint,
                 keyboardType: TextInputType.number,
                 horizontal: true,
                 onChanged: (value) =>
@@ -191,7 +193,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             const SizedBox(width: 8),
             Expanded(
               child: CharacterField(
-                label: 'LEVEL',
+                label: l10n.level.toUpperCase(),
                 controller: _levelController,
                 hint: '1',
                 keyboardType: TextInputType.number,
@@ -208,9 +210,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
           children: [
             Expanded(
               child: CharacterField(
-                label: 'AGE',
+                label: l10n.ageLabel.toUpperCase(),
                 controller: _ageController,
-                hint: 'Age',
+                hint: l10n.ageLabel,
                 keyboardType: TextInputType.number,
                 horizontal: true,
                 onChanged: (value) => _updateInfo(info.copyWith(age: value)),
@@ -219,9 +221,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             const SizedBox(width: 8),
             Expanded(
               child: CharacterField(
-                label: 'GENDER',
+                label: l10n.genderLabel.toUpperCase(),
                 controller: _genderController,
-                hint: 'Gender',
+                hint: l10n.genderLabel,
                 horizontal: true,
                 onChanged: (value) => _updateInfo(info.copyWith(gender: value)),
               ),
@@ -229,9 +231,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             const SizedBox(width: 8),
             Expanded(
               child: CharacterField(
-                label: 'WEIGHT',
+                label: l10n.weightLabel.toUpperCase(),
                 controller: _weightController,
-                hint: 'Weight',
+                hint: l10n.weightLabel,
                 keyboardType: TextInputType.number,
                 horizontal: true,
                 onChanged: (value) => _updateInfo(info.copyWith(weight: value)),
@@ -240,9 +242,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             const SizedBox(width: 8),
             Expanded(
               child: CharacterField(
-                label: 'HEIGHT',
+                label: l10n.heightLabel.toUpperCase(),
                 controller: _heightController,
-                hint: 'Height',
+                hint: l10n.heightLabel,
                 keyboardType: TextInputType.number,
                 horizontal: true,
                 onChanged: (value) => _updateInfo(info.copyWith(height: value)),
@@ -254,9 +256,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
         const SizedBox(height: 16),
 
         ExpandableCharacterField(
-          label: 'APPEARANCE',
+          label: l10n.appearanceLabel.toUpperCase(),
           controller: _appearanceController,
-          hint: 'Describe character appearance',
+          hint: l10n.characterAppearanceHint,
           onChanged: (value) => _updateInfo(info.copyWith(appearance: value)),
         ),
       ],

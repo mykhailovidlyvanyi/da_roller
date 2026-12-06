@@ -2,12 +2,11 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
-
-import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/widgets/character/common/ammunition_editor.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
@@ -76,16 +75,16 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
     widget.onStorageChanged(AmmunitionStorage(stacks: updatedStacks));
   }
 
-  String _weaponGroupLabel(WeaponGroup group) {
-    return weaponGroupNameTranslations['en']![group]!;
-  }
-
   String _compatibleGroupsLabel(Ammunition ammunition) {
     if (ammunition.compatibleWeaponGroups.isEmpty) {
-      return 'Not specified';
+      return context.l10n.notSpecified;
     }
 
-    return ammunition.compatibleWeaponGroups.map(_weaponGroupLabel).join(', ');
+    final languageCode = context.l10n.localeName;
+
+    return ammunition.compatibleWeaponGroups
+        .map((group) => getWeaponGroupName(group, languageCode))
+        .join(', ');
   }
 
   Widget _ammunitionRow(AmmunitionStack stack) {
@@ -123,7 +122,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 36),
-          tooltip: 'Remove ammunition',
+          tooltip: context.l10n.removeAmmunition,
           onPressed: () => _removeAmmunition(originalIndex),
           icon: const Icon(
             Icons.delete_outline,
@@ -133,7 +132,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
         ),
       ],
       details: ammunition.details,
-      emptyDetailsText: 'Add ammunition details...',
+      emptyDetailsText: context.l10n.addAmmunitionDetails,
       onDetailsTap: () => _editAmmunition(index: originalIndex),
     );
   }
@@ -147,7 +146,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
           ? TextButton.icon(
               onPressed: () => _editAmmunition(),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Ammunition'),
+              label: Text(context.l10n.addAmmunition),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.greenAccent,
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -157,7 +156,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
               child: TextButton.icon(
                 onPressed: () => _editAmmunition(),
                 icon: const Icon(Icons.add, size: 20),
-                label: const Text('Add Ammunition'),
+                label: Text(context.l10n.addAmmunition),
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.greenAccent,
                 ),
@@ -173,6 +172,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
     final visibleRowCount = displayedStacks.length > 3
         ? 3
         : displayedStacks.length;
+    final l10n = context.l10n;
 
     return Container(
       decoration: BoxDecoration(
@@ -202,16 +202,19 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text(
-                          'Unequip',
-                          style: TextStyle(fontSize: 11),
+                        child: Text(
+                          l10n.unequip,
+                          style: const TextStyle(fontSize: 11),
                         ),
                       ),
                     ),
                   ),
-                  HeaderCell(text: 'AMMUNITION', flex: 3),
-                  HeaderCell(text: 'QTY', flex: 1),
-                  HeaderCell(text: 'COMPATIBLE GROUPS', flex: 3),
+                  HeaderCell(text: l10n.ammunition.toUpperCase(), flex: 3),
+                  HeaderCell(text: l10n.quantityShort.toUpperCase(), flex: 1),
+                  HeaderCell(
+                    text: l10n.compatibleGroups.toUpperCase(),
+                    flex: 3,
+                  ),
                   const SizedBox(width: 28),
                 ],
               ),

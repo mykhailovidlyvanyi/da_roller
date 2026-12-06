@@ -481,4 +481,330 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get insufficientFunds => 'Недостатньо коштів.';
+
+  @override
+  String get characterSheet => 'Аркуш персонажа';
+
+  @override
+  String get weaponProficiencies => 'Володіння зброєю';
+
+  @override
+  String get abilitiesAndTalents => 'Здібності та таланти';
+
+  @override
+  String get equipment => 'Спорядження';
+
+  @override
+  String get money => 'Гроші';
+
+  @override
+  String get notes => 'Нотатки';
+
+  @override
+  String get characterNotesPlaceholder => 'Нотатки та передісторія персонажа';
+
+  @override
+  String get characterAbilities => 'Можливості персонажа';
+
+  @override
+  String get loadingUpper => 'ЗАВАНТАЖЕННЯ...';
+
+  @override
+  String get addPhoto => 'ДОДАТИ ФОТО';
+
+  @override
+  String get name => 'Ім\'я';
+
+  @override
+  String get background => 'Походження';
+
+  @override
+  String get backgroundHint => 'Походження персонажа';
+
+  @override
+  String get characterClass => 'Клас';
+
+  @override
+  String get experience => 'Досвід';
+
+  @override
+  String get experienceHint => 'Досвід';
+
+  @override
+  String get level => 'Рівень';
+
+  @override
+  String get characterAppearanceHint => 'Опишіть зовнішність персонажа';
+
+  @override
+  String get combat => 'Бій';
+
+  @override
+  String get combatStatistics => 'Бойові характеристики';
+
+  @override
+  String get defense => 'Захист';
+
+  @override
+  String get defence => 'Захист';
+
+  @override
+  String get shieldBonus => 'Бонус щита';
+
+  @override
+  String get shieldActive => 'Щит активний';
+
+  @override
+  String get armor => 'Обладунок';
+
+  @override
+  String get armorPenalty => 'Штраф обладунку';
+
+  @override
+  String get movement => 'Пересування';
+
+  @override
+  String get speed => 'Швидкість';
+
+  @override
+  String get charge => 'Натиск';
+
+  @override
+  String get run => 'Біг';
+
+  @override
+  String get maxHealth => 'Макс. здоров\'я';
+
+  @override
+  String get currentHealth => 'Поточне здоров\'я';
+
+  @override
+  String get maxMana => 'Макс. мана';
+
+  @override
+  String get currentMana => 'Поточна мана';
+
+  @override
+  String get damage => 'Шкода';
+
+  @override
+  String get damageTaken => 'Отримана шкода';
+
+  @override
+  String get includeArmor => 'Враховувати обладунок';
+
+  @override
+  String get rollAttack => 'Кинути атаку';
+
+  @override
+  String get rollDamage => 'Кинути шкоду';
+
+  @override
+  String get removeWeapon => 'Прибрати зброю';
+
+  @override
+  String get addWeaponDetails => 'Додайте опис зброї...';
+
+  @override
+  String get attack => 'Атака';
+
+  @override
+  String get attackBonus => 'Бонус атаки';
+
+  @override
+  String get damageModifier => 'Модифікатор шкоди';
+
+  @override
+  String get equip => 'Узяти';
+
+  @override
+  String get unequip => 'Зняти';
+
+  @override
+  String get noMeleeWeapons => 'Зброю ближнього бою не додано';
+
+  @override
+  String get noRangedWeapons => 'Дистанційну зброю не додано';
+
+  @override
+  String get addWeapon => 'Додати зброю';
+
+  @override
+  String get rangeLabel => 'Дальність';
+
+  @override
+  String get reload => 'Перезаряджання';
+
+  @override
+  String get majorAction => 'Основна дія';
+
+  @override
+  String get minorAction => 'Допоміжна дія';
+
+  @override
+  String get notApplicable => 'Н/Д';
+
+  @override
+  String get quantityShort => 'К-сть';
+
+  @override
+  String get compatibleGroups => 'Сумісні групи';
+
+  @override
+  String get notSpecified => 'Не вказано';
+
+  @override
+  String get removeAmmunition => 'Прибрати боєприпаси';
+
+  @override
+  String get addAmmunitionDetails => 'Додайте опис боєприпасів...';
+
+  @override
+  String get addAmmunition => 'Додати боєприпаси';
+
+  @override
+  String get addMeleeWeapon => 'Додати зброю ближнього бою';
+
+  @override
+  String get editMeleeWeapon => 'Редагувати зброю ближнього бою';
+
+  @override
+  String get addRangedWeapon => 'Додати дистанційну зброю';
+
+  @override
+  String get editRangedWeapon => 'Редагувати дистанційну зброю';
+
+  @override
+  String get editAmmunition => 'Редагувати боєприпаси';
+
+  @override
+  String get addMiscellaneousItem => 'Додати інший предмет';
+
+  @override
+  String get editMiscellaneousItem => 'Редагувати інший предмет';
+
+  @override
+  String get itemName => 'Назва';
+
+  @override
+  String get weaponGroup => 'Група зброї';
+
+  @override
+  String get mainAttribute => 'Основний атрибут';
+
+  @override
+  String get minStrength => 'Мін. Сила';
+
+  @override
+  String get cost => 'Ціна';
+
+  @override
+  String get weaponDetails => 'Опис зброї';
+
+  @override
+  String get shortRange => 'Мала дальність';
+
+  @override
+  String get longRange => 'Велика дальність';
+
+  @override
+  String get quantityLabel => 'Кількість';
+
+  @override
+  String get details => 'Опис';
+
+  @override
+  String get compatibleWeaponGroups => 'Сумісні групи зброї';
+
+  @override
+  String get compatibleWeaponGroup => 'Сумісна група зброї';
+
+  @override
+  String get ammunitionDetails => 'Опис боєприпасів';
+
+  @override
+  String get cancel => 'Скасувати';
+
+  @override
+  String get save => 'Зберегти';
+
+  @override
+  String get fieldRequired => 'Це поле обов\'язкове';
+
+  @override
+  String get enterValidNumber => 'Введіть коректне число';
+
+  @override
+  String minimumValue(int value) {
+    return 'Мінімальне значення: $value';
+  }
+
+  @override
+  String get select => 'Оберіть';
+
+  @override
+  String get addItem => 'Додати предмет';
+
+  @override
+  String get meleeWeapon => 'Зброя ближнього бою';
+
+  @override
+  String get rangedWeapon => 'Дистанційна зброя';
+
+  @override
+  String get miscellaneous => 'Різне';
+
+  @override
+  String get deleteItem => 'Видалити предмет';
+
+  @override
+  String get equipped => 'Споряджено';
+
+  @override
+  String get type => 'Тип';
+
+  @override
+  String get actions => 'Дії';
+
+  @override
+  String get noItemsInInventory => 'В інвентарі немає предметів';
+
+  @override
+  String get addFocusPlaceholder => 'Додати фокус...';
+
+  @override
+  String get editFocus => 'Редагувати фокус';
+
+  @override
+  String get enterFocus => 'Введіть фокус...';
+
+  @override
+  String get manageFocuses => 'Керування фокусами';
+
+  @override
+  String get edit => 'Редагувати';
+
+  @override
+  String get remove => 'Прибрати';
+
+  @override
+  String get noCustomFocuses => 'Власних фокусів ще немає.';
+
+  @override
+  String get addFocus => 'Додати фокус';
+
+  @override
+  String get noLanguages => 'Мов немає';
+
+  @override
+  String get canSpeak => 'Говорить';
+
+  @override
+  String get canRead => 'Читає';
+
+  @override
+  String get noWeaponProficiencies => 'Володіння зброєю немає';
+
+  @override
+  String get noTalents => 'Талантів немає';
 }

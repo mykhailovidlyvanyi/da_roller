@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
@@ -151,24 +152,25 @@ class InventorySection extends StatelessWidget {
   }
 
   Future<void> _showAddItemDialog(BuildContext context) async {
+    final l10n = context.l10n;
     final selectedType = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF2A2A2A),
-        title: const Text(
-          'Add Item',
-          style: TextStyle(color: Colors.white, fontSize: 18),
+        title: Text(
+          l10n.addItem,
+          style: const TextStyle(color: Colors.white, fontSize: 18),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildItemTypeOption(dialogContext, 'Melee Weapon', 'melee'),
-            _buildItemTypeOption(dialogContext, 'Ranged Weapon', 'ranged'),
-            _buildItemTypeOption(dialogContext, 'Ammunition', 'ammunition'),
+            _buildItemTypeOption(dialogContext, l10n.meleeWeapon, 'melee'),
+            _buildItemTypeOption(dialogContext, l10n.rangedWeapon, 'ranged'),
+            _buildItemTypeOption(dialogContext, l10n.ammunition, 'ammunition'),
             _buildItemTypeOption(
               dialogContext,
-              'Miscellaneous',
+              l10n.miscellaneous,
               'miscellaneous',
             ),
           ],
@@ -211,7 +213,7 @@ class InventorySection extends StatelessWidget {
       child: TextButton.icon(
         onPressed: () => _showAddItemDialog(context),
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('Add Item'),
+        label: Text(context.l10n.addItem),
         style: TextButton.styleFrom(
           foregroundColor: Colors.greenAccent,
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -257,7 +259,8 @@ class InventorySection extends StatelessWidget {
     );
   }
 
-  Widget _buildEquipButton({
+  Widget _buildEquipButton(
+    AppLocalizations l10n, {
     required bool isEquipped,
     required VoidCallback onPressed,
   }) {
@@ -273,28 +276,29 @@ class InventorySection extends StatelessWidget {
           minimumSize: const Size(0, 36),
         ),
         child: Text(
-          isEquipped ? 'Unequip' : 'Equip',
+          isEquipped ? l10n.unequip : l10n.equip,
           style: const TextStyle(fontSize: 11),
         ),
       ),
     );
   }
 
-  Widget _buildDeleteButton(VoidCallback onPressed) {
+  Widget _buildDeleteButton(AppLocalizations l10n, VoidCallback onPressed) {
     return Expanded(
       flex: 1,
       child: IconButton(
         visualDensity: VisualDensity.compact,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-        tooltip: 'Delete item',
+        tooltip: l10n.deleteItem,
         onPressed: onPressed,
         icon: const Icon(Icons.delete_outline, color: Colors.white38, size: 18),
       ),
     );
   }
 
-  Widget _buildRow({
+  Widget _buildRow(
+    AppLocalizations l10n, {
     required String name,
     required String type,
     required int quantity,
@@ -312,18 +316,19 @@ class InventorySection extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _buildEquipButton(isEquipped: isEquipped, onPressed: onEquip),
+          _buildEquipButton(l10n, isEquipped: isEquipped, onPressed: onEquip),
           _buildCell(name, flex: 3, onTap: onNameTap),
           _buildCell(type, flex: 2),
           _buildCell(quantity.toString()),
           _buildCell(cost),
-          _buildDeleteButton(onDelete),
+          _buildDeleteButton(l10n, onDelete),
         ],
       ),
     );
   }
 
   Widget _buildMiscellaneousRow(BuildContext context, MiscellaneousItem item) {
+    final l10n = context.l10n;
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -342,27 +347,27 @@ class InventorySection extends StatelessWidget {
             flex: 3,
             onTap: () => _editMiscellaneousItem(context, item),
           ),
-          _buildCell('Miscellaneous', flex: 2),
+          _buildCell(l10n.miscellaneous, flex: 2),
           _buildCell(item.quantity.toString()),
           _buildCell(item.cost?.toString() ?? '-'),
-          _buildDeleteButton(() => onRemoveMiscellaneousItem(item.id)),
+          _buildDeleteButton(l10n, () => onRemoveMiscellaneousItem(item.id)),
         ],
       ),
     );
   }
 
-  Widget _buildTableHeader() {
+  Widget _buildTableHeader(AppLocalizations l10n) {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          _buildHeaderCell('Equipped', flex: 2),
-          _buildHeaderCell('Name', flex: 3),
-          _buildHeaderCell('Type', flex: 2),
-          _buildHeaderCell('Qty'),
-          _buildHeaderCell('Cost'),
-          _buildHeaderCell('Actions'),
+          _buildHeaderCell(l10n.equipped, flex: 2),
+          _buildHeaderCell(l10n.itemName, flex: 3),
+          _buildHeaderCell(l10n.type, flex: 2),
+          _buildHeaderCell(l10n.quantityShort),
+          _buildHeaderCell(l10n.cost),
+          _buildHeaderCell(l10n.actions),
         ],
       ),
     );
@@ -406,6 +411,7 @@ class InventorySection extends StatelessWidget {
     ];
 
     final miscellaneousItems = inventory.miscellaneousItems;
+    final l10n = context.l10n;
 
     final totalItems =
         meleeWeapons.length +
@@ -422,24 +428,25 @@ class InventorySection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildTableHeader(),
+          _buildTableHeader(l10n),
           if (totalItems == 0)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'No items in inventory',
-                style: TextStyle(color: Colors.white30, fontSize: 12),
+                l10n.noItemsInInventory,
+                style: const TextStyle(color: Colors.white30, fontSize: 12),
               ),
             )
           else ...[
             ...meleeWeapons.map(
               (weapon) => _buildRow(
+                l10n,
                 name: getEquipmentName(
                   catalogId: weapon.catalogId,
                   name: weapon.name,
                   languageCode: Localizations.localeOf(context).languageCode,
                 ),
-                type: 'Melee Weapon',
+                type: l10n.meleeWeapon,
                 quantity: 1,
                 cost: weapon.cost?.toString() ?? '-',
                 isEquipped: weapon.id == equipment.equippedMeleeWeaponId,
@@ -456,12 +463,13 @@ class InventorySection extends StatelessWidget {
             ),
             ...rangedWeapons.map(
               (weapon) => _buildRow(
+                l10n,
                 name: getEquipmentName(
                   catalogId: weapon.catalogId,
                   name: weapon.name,
                   languageCode: Localizations.localeOf(context).languageCode,
                 ),
-                type: 'Ranged Weapon',
+                type: l10n.rangedWeapon,
                 quantity: 1,
                 cost: weapon.cost?.toString() ?? '-',
                 isEquipped: weapon.id == equipment.equippedRangedWeaponId,
@@ -478,12 +486,13 @@ class InventorySection extends StatelessWidget {
             ),
             ...ammunitionStacks.map(
               (stack) => _buildRow(
+                l10n,
                 name: getEquipmentName(
                   catalogId: stack.ammunition.catalogId,
                   name: stack.ammunition.name,
                   languageCode: Localizations.localeOf(context).languageCode,
                 ),
-                type: 'Ammunition',
+                type: l10n.ammunition,
                 quantity: stack.quantity,
                 cost: '-',
                 isEquipped: stack.id == equipment.equippedAmmunitionId,

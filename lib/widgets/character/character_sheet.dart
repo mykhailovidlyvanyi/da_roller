@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
@@ -118,6 +119,7 @@ class CharacterSheet extends StatelessWidget {
     final dexterity = attributes
         .firstWhere((attribute) => attribute.name == 'DEXTERITY')
         .value;
+    final l10n = context.l10n;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -173,19 +175,19 @@ class CharacterSheet extends StatelessWidget {
                   onEquipAmmunition: onEquipAmmunition,
                 ),
                 const SizedBox(height: 24),
-                const SectionTitle(title: 'WEAPON PROFICIENCIES'),
+                SectionTitle(title: l10n.weaponProficiencies.toUpperCase()),
                 const SizedBox(height: 12),
                 WeaponProficienciesSection(proficiencies: weaponProficiencies),
                 const SizedBox(height: 24),
-                const SectionTitle(title: 'LANGUAGES'),
+                SectionTitle(title: l10n.languages.toUpperCase()),
                 const SizedBox(height: 12),
                 LanguagesSection(languages: languages),
                 const SizedBox(height: 32),
-                const SectionTitle(title: 'ABILITIES & TALENTS'),
+                SectionTitle(title: l10n.abilitiesAndTalents.toUpperCase()),
                 const SizedBox(height: 12),
                 TalentsSection(talents: talents),
                 const SizedBox(height: 24),
-                const SectionTitle(title: 'EQUIPMENT'),
+                SectionTitle(title: l10n.equipment.toUpperCase()),
                 const SizedBox(height: 12),
                 InventorySection(
                   inventory: inventory,
@@ -205,14 +207,12 @@ class CharacterSheet extends StatelessWidget {
                   onRemoveMiscellaneousItem: onRemoveMiscellaneousItem,
                 ),
                 const SizedBox(height: 24),
-                const SectionTitle(title: 'MONEY'),
+                SectionTitle(title: l10n.money.toUpperCase()),
                 const SizedBox(height: 12),
                 MoneySection(money: money, onChanged: onMoneyChanged),
-                const SectionTitle(title: 'NOTES'),
+                SectionTitle(title: l10n.notes.toUpperCase()),
                 const SizedBox(height: 12),
-                const PlaceholderSection(
-                  text: 'Character notes and background',
-                ),
+                PlaceholderSection(text: l10n.characterNotesPlaceholder),
               ],
             ),
           ),

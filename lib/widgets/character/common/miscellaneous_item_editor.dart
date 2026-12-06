@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 
 import 'package:da_roller/widgets/character/common/form_input.dart';
@@ -13,6 +14,7 @@ class MiscellaneousItemEditor {
     MiscellaneousItem? existingItem,
   }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
     final nameController = TextEditingController(
       text: existingItem == null
           ? ''
@@ -45,8 +47,8 @@ class MiscellaneousItemEditor {
           backgroundColor: const Color(0xFF2A2A2A),
           title: Text(
             existingItem == null
-                ? 'Add Miscellaneous Item'
-                : 'Edit Miscellaneous Item',
+                ? l10n.addMiscellaneousItem
+                : l10n.editMiscellaneousItem,
             style: const TextStyle(color: Colors.white, fontSize: 18),
           ),
           content: SingleChildScrollView(
@@ -59,7 +61,7 @@ class MiscellaneousItemEditor {
                   children: [
                     FormInput(
                       controller: nameController,
-                      label: 'Name',
+                      label: l10n.itemName,
                       isRequired: true,
                     ),
                     const SizedBox(height: 8),
@@ -70,7 +72,7 @@ class MiscellaneousItemEditor {
                           Expanded(
                             child: FormInput(
                               controller: quantityController,
-                              label: 'Quantity',
+                              label: l10n.quantityLabel,
                               keyboardType: TextInputType.number,
                               isRequired: true,
                               isInteger: true,
@@ -81,7 +83,7 @@ class MiscellaneousItemEditor {
                           Expanded(
                             child: FormInput(
                               controller: costController,
-                              label: 'Cost',
+                              label: l10n.cost,
                               keyboardType: TextInputType.number,
                               isInteger: true,
                               minValue: 0,
@@ -94,7 +96,7 @@ class MiscellaneousItemEditor {
                         children: [
                           FormInput(
                             controller: quantityController,
-                            label: 'Quantity',
+                            label: l10n.quantityLabel,
                             keyboardType: TextInputType.number,
                             isRequired: true,
                             isInteger: true,
@@ -103,7 +105,7 @@ class MiscellaneousItemEditor {
                           const SizedBox(height: 8),
                           FormInput(
                             controller: costController,
-                            label: 'Cost',
+                            label: l10n.cost,
                             keyboardType: TextInputType.number,
                             isInteger: true,
                             minValue: 0,
@@ -113,7 +115,7 @@ class MiscellaneousItemEditor {
                     const SizedBox(height: 8),
                     FormInput(
                       controller: detailsController,
-                      label: 'Details',
+                      label: l10n.details,
                       maxLines: 3,
                     ),
                   ],
@@ -124,9 +126,9 @@ class MiscellaneousItemEditor {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white54),
+              child: Text(
+                l10n.cancel,
+                style: const TextStyle(color: Colors.white54),
               ),
             ),
             TextButton(
@@ -134,9 +136,9 @@ class MiscellaneousItemEditor {
                 if (!formKey.currentState!.validate()) return;
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text(
-                'Save',
-                style: TextStyle(color: Colors.greenAccent),
+              child: Text(
+                l10n.save,
+                style: const TextStyle(color: Colors.greenAccent),
               ),
             ),
           ],

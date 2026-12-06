@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/data/weapon_groups.dart';
@@ -20,6 +21,7 @@ class AmmunitionEditor {
     final existingAmmunition = existingStack?.ammunition;
 
     final languageCode = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
     final nameController = TextEditingController(
       text: existingAmmunition == null
           ? ''
@@ -51,7 +53,7 @@ class AmmunitionEditor {
           builder: (dialogContext, setDialogState) => AlertDialog(
             backgroundColor: const Color(0xFF2A2A2A),
             title: Text(
-              existingStack == null ? 'Add Ammunition' : 'Edit Ammunition',
+              existingStack == null ? l10n.addAmmunition : l10n.editAmmunition,
               style: const TextStyle(color: Colors.white, fontSize: 18),
             ),
             content: SingleChildScrollView(
@@ -64,22 +66,22 @@ class AmmunitionEditor {
                     children: [
                       FormInput(
                         controller: nameController,
-                        label: 'Name',
+                        label: l10n.itemName,
                         isRequired: true,
                       ),
                       const SizedBox(height: 12),
                       FormInput(
                         controller: quantityController,
-                        label: 'Quantity',
+                        label: l10n.quantityLabel,
                         keyboardType: TextInputType.number,
                         isRequired: true,
                         isInteger: true,
                         minValue: 0,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Compatible Weapon Groups',
-                        style: TextStyle(
+                      Text(
+                        l10n.compatibleWeaponGroups,
+                        style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -87,10 +89,11 @@ class AmmunitionEditor {
                       ),
                       const SizedBox(height: 4),
                       FormDropdown<WeaponGroup>(
-                        label: 'Compatible Weapon Group',
+                        label: l10n.compatibleWeaponGroup,
                         value: selectedGroup,
                         items: WeaponGroup.rangedGroups,
-                        itemLabel: _weaponGroupLabel,
+                        itemLabel: (group) =>
+                            getWeaponGroupName(group, languageCode),
                         onChanged: (group) {
                           setDialogState(() {
                             selectedGroup = group;
@@ -100,7 +103,7 @@ class AmmunitionEditor {
                       const SizedBox(height: 8),
                       FormInput(
                         controller: detailsController,
-                        label: 'Ammunition Details',
+                        label: l10n.ammunitionDetails,
                         maxLines: 2,
                       ),
                     ],
@@ -111,9 +114,9 @@ class AmmunitionEditor {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: Colors.white54),
+                child: Text(
+                  l10n.cancel,
+                  style: const TextStyle(color: Colors.white54),
                 ),
               ),
               TextButton(
@@ -121,9 +124,9 @@ class AmmunitionEditor {
                   if (!formKey.currentState!.validate()) return;
                   Navigator.pop(dialogContext, true);
                 },
-                child: const Text(
-                  'Save',
-                  style: TextStyle(color: Colors.greenAccent),
+                child: Text(
+                  l10n.save,
+                  style: const TextStyle(color: Colors.greenAccent),
                 ),
               ),
             ],
@@ -157,9 +160,5 @@ class AmmunitionEditor {
         detailsController.dispose();
       });
     }
-  }
-
-  static String _weaponGroupLabel(WeaponGroup group) {
-    return weaponGroupNameTranslations['en']![group]!;
   }
 }

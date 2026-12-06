@@ -2,12 +2,14 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
+import 'package:da_roller/widgets/character/common/reload_action_label.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
@@ -58,21 +60,11 @@ class RangedWeaponsSection extends StatelessWidget {
     }
   }
 
-  String _reloadActionLabel(ReloadAction action) {
-    switch (action) {
-      case ReloadAction.majorAction:
-        return 'Major Action';
-      case ReloadAction.minorAction:
-        return 'Minor Action';
-      case ReloadAction.none:
-        return 'N/A';
-    }
-  }
-
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
     final canRoll =
         weapon.id == equippedWeaponId &&
         (weapon.reload == ReloadAction.none || hasAvailableAmmunition);
+    final l10n = context.l10n;
 
     return EditableItemRow(
       cells: [
@@ -113,7 +105,7 @@ class RangedWeaponsSection extends StatelessWidget {
           onTap: () => _editWeapon(context, existingWeapon: weapon),
         ),
         EditableValueCell(
-          value: _reloadActionLabel(weapon.reload),
+          value: reloadActionLabel(weapon.reload, l10n),
           flex: 2,
           onTap: () => _editWeapon(context, existingWeapon: weapon),
         ),
@@ -129,7 +121,7 @@ class RangedWeaponsSection extends StatelessWidget {
                   width: 36,
                   height: 36,
                 ),
-                tooltip: 'Roll attack',
+                tooltip: l10n.rollAttack,
                 onPressed: canRoll
                     ? () {
                         onRangedAttack(
@@ -137,7 +129,7 @@ class RangedWeaponsSection extends StatelessWidget {
                             type: DiceRollType.attack,
                             diceCount: 3,
                             modifier: weapon.attackBonus,
-                            modifierLabel: 'Attack Bonus',
+                            modifierLabel: l10n.attackBonus,
                           ),
                         );
                       }
@@ -155,7 +147,7 @@ class RangedWeaponsSection extends StatelessWidget {
                   width: 36,
                   height: 36,
                 ),
-                tooltip: 'Roll damage',
+                tooltip: l10n.rollDamage,
                 onPressed: canRoll
                     ? () {
                         onRoll(
@@ -163,7 +155,7 @@ class RangedWeaponsSection extends StatelessWidget {
                             type: DiceRollType.damage,
                             diceCount: weapon.damageDice,
                             modifier: weapon.damageModifier,
-                            modifierLabel: 'Damage Modifier',
+                            modifierLabel: l10n.damageModifier,
                           ),
                         );
                       }
@@ -181,7 +173,7 @@ class RangedWeaponsSection extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 36),
-          tooltip: 'Remove weapon',
+          tooltip: l10n.removeWeapon,
           onPressed: () => onRemoveWeapon(weapon.id),
           icon: const Icon(
             Icons.delete_outline,
@@ -191,7 +183,7 @@ class RangedWeaponsSection extends StatelessWidget {
         ),
       ],
       details: weapon.details,
-      emptyDetailsText: 'Add weapon details...',
+      emptyDetailsText: l10n.addWeaponDetails,
       onDetailsTap: () => _editWeapon(context, existingWeapon: weapon),
     );
   }
@@ -202,6 +194,7 @@ class RangedWeaponsSection extends StatelessWidget {
       ...weapons.where((weapon) => weapon.id == equippedWeaponId),
       ...weapons.where((weapon) => weapon.id != equippedWeaponId),
     ];
+    final l10n = context.l10n;
 
     return Container(
       decoration: BoxDecoration(
@@ -229,27 +222,27 @@ class RangedWeaponsSection extends StatelessWidget {
                               foregroundColor: Colors.white54,
                               textStyle: const TextStyle(fontSize: 12),
                             ),
-                            child: const Text('Unequip'),
+                            child: Text(l10n.unequip),
                           )
                         : const SizedBox.shrink(),
                   ),
                 ),
-                HeaderCell(text: 'RANGED WEAPONS', flex: 3),
-                HeaderCell(text: 'ATTACK', flex: 1),
-                HeaderCell(text: 'DAMAGE', flex: 2),
-                HeaderCell(text: 'RANGE', flex: 2),
-                HeaderCell(text: 'RELOAD', flex: 2),
+                HeaderCell(text: l10n.rangedWeapons.toUpperCase(), flex: 3),
+                HeaderCell(text: l10n.attack.toUpperCase(), flex: 1),
+                HeaderCell(text: l10n.damage.toUpperCase(), flex: 2),
+                HeaderCell(text: l10n.rangeLabel.toUpperCase(), flex: 2),
+                HeaderCell(text: l10n.reload.toUpperCase(), flex: 2),
                 const SizedBox(width: 116),
               ],
             ),
           ),
           if (weapons.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
                 child: Text(
-                  'No ranged weapons added',
-                  style: TextStyle(color: Colors.white30, fontSize: 12),
+                  l10n.noRangedWeapons,
+                  style: const TextStyle(color: Colors.white30, fontSize: 12),
                 ),
               ),
             )
@@ -276,7 +269,7 @@ class RangedWeaponsSection extends StatelessWidget {
             child: TextButton.icon(
               onPressed: () => _editWeapon(context),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Weapon'),
+              label: Text(l10n.addWeapon),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.greenAccent,
                 padding: const EdgeInsets.symmetric(vertical: 12),

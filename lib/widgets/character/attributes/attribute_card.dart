@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
@@ -196,7 +197,7 @@ class _AttributeCardState extends State<AttributeCard> {
         type: DiceRollType.attribute,
         diceCount: 3,
         modifier: widget.attribute.value,
-        modifierLabel: 'Attribute',
+        modifierLabel: context.l10n.attribute,
       ),
     );
 
@@ -553,11 +554,11 @@ class _AttributeCardState extends State<AttributeCard> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'FOCUS',
+            Text(
+              context.l10n.focus.toUpperCase(),
               maxLines: 1,
               softWrap: false,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white54,
                 fontSize: 9,
                 fontWeight: FontWeight.w600,
@@ -565,11 +566,11 @@ class _AttributeCardState extends State<AttributeCard> {
               ),
             ),
             if (attributeFocuses.isEmpty && _removedFocuses.isEmpty)
-              const Text(
-                'Add focus...',
+              Text(
+                context.l10n.addFocusPlaceholder,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white24, fontSize: 10),
+                style: const TextStyle(color: Colors.white24, fontSize: 10),
               )
             else ...[
               ...attributeFocuses.map((focus) => _buildFocusText(focus)),
@@ -722,16 +723,16 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
       builder: (context) {
         return AlertDialog(
           backgroundColor: const Color(0xFF2A2A2A),
-          title: const Text(
-            'Edit Focus',
-            style: TextStyle(color: Colors.white, fontSize: 18),
+          title: Text(
+            context.l10n.editFocus,
+            style: const TextStyle(color: Colors.white, fontSize: 18),
           ),
           content: TextField(
             controller: controller,
             autofocus: true,
             style: const TextStyle(color: Colors.white, fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'Enter focus...',
+              hintText: context.l10n.enterFocus,
               hintStyle: const TextStyle(color: Colors.white38),
               enabledBorder: OutlineInputBorder(
                 borderSide: const BorderSide(color: Colors.white24),
@@ -746,18 +747,18 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white54),
+              child: Text(
+                context.l10n.cancel,
+                style: const TextStyle(color: Colors.white54),
               ),
             ),
             TextButton(
               onPressed: () {
                 Navigator.pop(context, controller.text.trim());
               },
-              child: const Text(
-                'Save',
-                style: TextStyle(color: Colors.greenAccent),
+              child: Text(
+                context.l10n.save,
+                style: const TextStyle(color: Colors.greenAccent),
               ),
             ),
           ],
@@ -796,9 +797,9 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: const Color(0xFF2A2A2A),
-      title: const Text(
-        'Manage Focuses',
-        style: TextStyle(color: Colors.white, fontSize: 18),
+      title: Text(
+        context.l10n.manageFocuses,
+        style: const TextStyle(color: Colors.white, fontSize: 18),
       ),
       content: SizedBox(
         width: 320,
@@ -825,7 +826,7 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Edit',
+                          tooltip: context.l10n.edit,
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _editFocusName(index),
                           icon: const Icon(
@@ -835,7 +836,7 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Remove',
+                          tooltip: context.l10n.remove,
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _removeFocus(index),
                           icon: const Icon(
@@ -850,11 +851,11 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
                 ),
               )
             else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'No custom focuses yet.',
-                  style: TextStyle(color: Colors.white38, fontSize: 13),
+                  context.l10n.noCustomFocuses,
+                  style: const TextStyle(color: Colors.white38, fontSize: 13),
                 ),
               ),
             const SizedBox(height: 12),
@@ -867,7 +868,7 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
                     onSubmitted: (_) => _addFocus(),
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                     decoration: InputDecoration(
-                      hintText: 'Enter focus...',
+                      hintText: context.l10n.enterFocus,
                       hintStyle: const TextStyle(color: Colors.white38),
                       isDense: true,
                       enabledBorder: OutlineInputBorder(
@@ -882,7 +883,7 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Add focus',
+                  tooltip: context.l10n.addFocus,
                   onPressed: _addFocus,
                   icon: const Icon(
                     Icons.add_circle_outline,
@@ -897,13 +898,16 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          child: Text(
+            context.l10n.cancel,
+            style: const TextStyle(color: Colors.white54),
+          ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, _focuses),
-          child: const Text(
-            'Save',
-            style: TextStyle(color: Colors.greenAccent),
+          child: Text(
+            context.l10n.save,
+            style: const TextStyle(color: Colors.greenAccent),
           ),
         ),
       ],

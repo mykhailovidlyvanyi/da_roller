@@ -471,4 +471,330 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get insufficientFunds => 'Insufficient funds.';
+
+  @override
+  String get characterSheet => 'Character Sheet';
+
+  @override
+  String get weaponProficiencies => 'Weapon Proficiencies';
+
+  @override
+  String get abilitiesAndTalents => 'Abilities & Talents';
+
+  @override
+  String get equipment => 'Equipment';
+
+  @override
+  String get money => 'Money';
+
+  @override
+  String get notes => 'Notes';
+
+  @override
+  String get characterNotesPlaceholder => 'Character notes and background';
+
+  @override
+  String get characterAbilities => 'Character abilities';
+
+  @override
+  String get loadingUpper => 'LOADING...';
+
+  @override
+  String get addPhoto => 'ADD PHOTO';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get background => 'Background';
+
+  @override
+  String get backgroundHint => 'Character background';
+
+  @override
+  String get characterClass => 'Class';
+
+  @override
+  String get experience => 'Experience';
+
+  @override
+  String get experienceHint => 'XP';
+
+  @override
+  String get level => 'Level';
+
+  @override
+  String get characterAppearanceHint => 'Describe character appearance';
+
+  @override
+  String get combat => 'Combat';
+
+  @override
+  String get combatStatistics => 'Combat statistics';
+
+  @override
+  String get defense => 'Defense';
+
+  @override
+  String get defence => 'Defence';
+
+  @override
+  String get shieldBonus => 'Shield bonus';
+
+  @override
+  String get shieldActive => 'Shield active';
+
+  @override
+  String get armor => 'Armor';
+
+  @override
+  String get armorPenalty => 'Armor penalty';
+
+  @override
+  String get movement => 'Movement';
+
+  @override
+  String get speed => 'Speed';
+
+  @override
+  String get charge => 'Charge';
+
+  @override
+  String get run => 'Run';
+
+  @override
+  String get maxHealth => 'Max health';
+
+  @override
+  String get currentHealth => 'Current health';
+
+  @override
+  String get maxMana => 'Max mana';
+
+  @override
+  String get currentMana => 'Current mana';
+
+  @override
+  String get damage => 'Damage';
+
+  @override
+  String get damageTaken => 'Damage taken';
+
+  @override
+  String get includeArmor => 'Include armor';
+
+  @override
+  String get rollAttack => 'Roll attack';
+
+  @override
+  String get rollDamage => 'Roll damage';
+
+  @override
+  String get removeWeapon => 'Remove weapon';
+
+  @override
+  String get addWeaponDetails => 'Add weapon details...';
+
+  @override
+  String get attack => 'Attack';
+
+  @override
+  String get attackBonus => 'Attack Bonus';
+
+  @override
+  String get damageModifier => 'Damage Modifier';
+
+  @override
+  String get equip => 'Equip';
+
+  @override
+  String get unequip => 'Unequip';
+
+  @override
+  String get noMeleeWeapons => 'No melee weapons added';
+
+  @override
+  String get noRangedWeapons => 'No ranged weapons added';
+
+  @override
+  String get addWeapon => 'Add Weapon';
+
+  @override
+  String get rangeLabel => 'Range';
+
+  @override
+  String get reload => 'Reload';
+
+  @override
+  String get majorAction => 'Major Action';
+
+  @override
+  String get minorAction => 'Minor Action';
+
+  @override
+  String get notApplicable => 'N/A';
+
+  @override
+  String get quantityShort => 'Qty';
+
+  @override
+  String get compatibleGroups => 'Compatible Groups';
+
+  @override
+  String get notSpecified => 'Not specified';
+
+  @override
+  String get removeAmmunition => 'Remove ammunition';
+
+  @override
+  String get addAmmunitionDetails => 'Add ammunition details...';
+
+  @override
+  String get addAmmunition => 'Add Ammunition';
+
+  @override
+  String get addMeleeWeapon => 'Add Melee Weapon';
+
+  @override
+  String get editMeleeWeapon => 'Edit Melee Weapon';
+
+  @override
+  String get addRangedWeapon => 'Add Ranged Weapon';
+
+  @override
+  String get editRangedWeapon => 'Edit Ranged Weapon';
+
+  @override
+  String get editAmmunition => 'Edit Ammunition';
+
+  @override
+  String get addMiscellaneousItem => 'Add Miscellaneous Item';
+
+  @override
+  String get editMiscellaneousItem => 'Edit Miscellaneous Item';
+
+  @override
+  String get itemName => 'Name';
+
+  @override
+  String get weaponGroup => 'Weapon Group';
+
+  @override
+  String get mainAttribute => 'Main Attribute';
+
+  @override
+  String get minStrength => 'Min Strength';
+
+  @override
+  String get cost => 'Cost';
+
+  @override
+  String get weaponDetails => 'Weapon Details';
+
+  @override
+  String get shortRange => 'Short Range';
+
+  @override
+  String get longRange => 'Long Range';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get compatibleWeaponGroups => 'Compatible Weapon Groups';
+
+  @override
+  String get compatibleWeaponGroup => 'Compatible Weapon Group';
+
+  @override
+  String get ammunitionDetails => 'Ammunition Details';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get fieldRequired => 'This field is required';
+
+  @override
+  String get enterValidNumber => 'Enter a valid number';
+
+  @override
+  String minimumValue(int value) {
+    return 'Minimum value is $value';
+  }
+
+  @override
+  String get select => 'Select';
+
+  @override
+  String get addItem => 'Add Item';
+
+  @override
+  String get meleeWeapon => 'Melee Weapon';
+
+  @override
+  String get rangedWeapon => 'Ranged Weapon';
+
+  @override
+  String get miscellaneous => 'Miscellaneous';
+
+  @override
+  String get deleteItem => 'Delete item';
+
+  @override
+  String get equipped => 'Equipped';
+
+  @override
+  String get type => 'Type';
+
+  @override
+  String get actions => 'Actions';
+
+  @override
+  String get noItemsInInventory => 'No items in inventory';
+
+  @override
+  String get addFocusPlaceholder => 'Add focus...';
+
+  @override
+  String get editFocus => 'Edit Focus';
+
+  @override
+  String get enterFocus => 'Enter focus...';
+
+  @override
+  String get manageFocuses => 'Manage Focuses';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get noCustomFocuses => 'No custom focuses yet.';
+
+  @override
+  String get addFocus => 'Add focus';
+
+  @override
+  String get noLanguages => 'No languages';
+
+  @override
+  String get canSpeak => 'Speak';
+
+  @override
+  String get canRead => 'Read';
+
+  @override
+  String get noWeaponProficiencies => 'No weapon proficiencies';
+
+  @override
+  String get noTalents => 'No talents';
 }

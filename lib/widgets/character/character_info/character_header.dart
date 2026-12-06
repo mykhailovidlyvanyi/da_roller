@@ -2,14 +2,16 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 class CharacterHeader extends StatelessWidget {
   const CharacterHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'CHARACTER SHEET',
-      style: TextStyle(
+    return Text(
+      context.l10n.characterSheet.toUpperCase(),
+      style: const TextStyle(
         color: Colors.white54,
         fontSize: 12,
         letterSpacing: 3,

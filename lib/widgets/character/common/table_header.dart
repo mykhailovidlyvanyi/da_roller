@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 
 class TableHeader extends StatelessWidget {
@@ -18,6 +19,8 @@ class TableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
@@ -35,7 +38,7 @@ class TableHeader extends StatelessWidget {
                         foregroundColor: Colors.white54,
                         textStyle: const TextStyle(fontSize: 12),
                       ),
-                      child: const Text('Unequip'),
+                      child: Text(l10n.unequip),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -54,8 +57,8 @@ class TableHeader extends StatelessWidget {
               ),
             ),
           ),
-          HeaderCell(text: 'ATTACK BONUS', flex: 1),
-          HeaderCell(text: 'DAMAGE', flex: 2),
+          HeaderCell(text: l10n.attackBonus.toUpperCase(), flex: 1),
+          HeaderCell(text: l10n.damage.toUpperCase(), flex: 2),
           const Expanded(flex: 3, child: SizedBox()),
         ],
       ),

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
@@ -58,27 +59,31 @@ class CombatSection extends StatelessWidget {
 
     final charge = combat.calculateCharge(speed);
     final run = combat.calculateRun(speed);
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionTitle(title: 'COMBAT', subtitle: 'Combat statistics'),
+        SectionTitle(
+          title: l10n.combat.toUpperCase(),
+          subtitle: l10n.combatStatistics,
+        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 12,
           runSpacing: 16,
           children: [
             CombatColumn(
-              title: 'DEFENSE',
+              title: l10n.defense.toUpperCase(),
               children: [
                 _stat(
-                  title: 'Defence',
+                  title: l10n.defence,
                   value: defence,
                   onChanged: (_) {},
                   editable: false,
                 ),
                 _stat(
-                  title: 'Shield bonus',
+                  title: l10n.shieldBonus,
                   value: combat.shieldBonus,
                   onChanged: (v) {
                     if (v != null) {
@@ -88,7 +93,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 CombatStatCard(
-                  title: 'Shield active',
+                  title: l10n.shieldActive,
                   isToggle: true,
                   toggleValue: combat.shieldActive,
                   onToggleChanged: (v) {
@@ -99,10 +104,10 @@ class CombatSection extends StatelessWidget {
               ],
             ),
             CombatColumn(
-              title: 'ARMOR',
+              title: l10n.armor.toUpperCase(),
               children: [
                 _stat(
-                  title: 'Armor',
+                  title: l10n.armor,
                   value: combat.armor,
                   onChanged: (v) {
                     if (v != null) {
@@ -112,7 +117,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 _stat(
-                  title: 'Armor penalty',
+                  title: l10n.armorPenalty,
                   value: combat.armorPenalty,
                   onChanged: (v) {
                     if (v != null) {
@@ -124,23 +129,23 @@ class CombatSection extends StatelessWidget {
               ],
             ),
             CombatColumn(
-              title: 'MOVEMENT',
+              title: l10n.movement.toUpperCase(),
               children: [
                 _stat(
                   key: const ValueKey('combat_speed'),
-                  title: 'Speed',
+                  title: l10n.speed,
                   value: speed,
                   onChanged: (_) {},
                   editable: false,
                 ),
                 _stat(
-                  title: 'Charge',
+                  title: l10n.charge,
                   value: charge,
                   onChanged: (_) {},
                   editable: false,
                 ),
                 _stat(
-                  title: 'Run',
+                  title: l10n.run,
                   value: run,
                   onChanged: (_) {},
                   editable: false,
@@ -148,10 +153,10 @@ class CombatSection extends StatelessWidget {
               ],
             ),
             CombatColumn(
-              title: 'HEALTH',
+              title: l10n.health.toUpperCase(),
               children: [
                 _stat(
-                  title: 'Max health',
+                  title: l10n.maxHealth,
                   value: combat.maxHealth,
                   onChanged: (v) {
                     if (v != null) {
@@ -161,7 +166,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 _stat(
-                  title: 'Current health',
+                  title: l10n.currentHealth,
                   value: combat.currentHealth,
                   onChanged: (v) {
                     if (v != null) {
@@ -173,10 +178,10 @@ class CombatSection extends StatelessWidget {
               ],
             ),
             CombatColumn(
-              title: 'MANA',
+              title: l10n.mana.toUpperCase(),
               children: [
                 _stat(
-                  title: 'Max mana',
+                  title: l10n.maxMana,
                   value: combat.maxMana,
                   onChanged: (v) {
                     combat.maxMana = v;
@@ -184,7 +189,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 _stat(
-                  title: 'Current mana',
+                  title: l10n.currentMana,
                   value: combat.currentMana,
                   onChanged: (v) {
                     combat.currentMana = v;
@@ -194,16 +199,16 @@ class CombatSection extends StatelessWidget {
               ],
             ),
             CombatColumn(
-              title: 'DAMAGE',
+              title: l10n.damage.toUpperCase(),
               children: [
                 CombatStatCard(
-                  title: 'Damage taken',
+                  title: l10n.damageTaken,
                   value: combat.damageTaken,
                   isAlwaysEditing: true,
                   onValueChanged: _applyDamage,
                 ),
                 CombatStatCard(
-                  title: 'Include armor',
+                  title: l10n.includeArmor,
                   isToggle: true,
                   toggleValue: combat.includeArmor,
                   onToggleChanged: (v) {
