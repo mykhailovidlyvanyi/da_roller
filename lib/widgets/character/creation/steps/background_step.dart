@@ -19,6 +19,7 @@ import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
 class BackgroundStep extends StatelessWidget {
@@ -217,7 +218,7 @@ class BackgroundStep extends StatelessWidget {
         CreationDetailsTitle(backgroundName),
         const SizedBox(height: 16),
 
-        _buildSectionTitle('Description'),
+        CreationSectionTitle('Description'),
         const SizedBox(height: 8),
         Text(backgroundDescription),
 
@@ -240,7 +241,7 @@ class BackgroundStep extends StatelessWidget {
 
         if (hasBenefits) ...[
           const SizedBox(height: 24),
-          _buildSectionTitle('Background Benefits'),
+          CreationSectionTitle('Background Benefits'),
           const SizedBox(height: 12),
 
           _buildGrantedSection(title: 'Attribute', values: attributeOptions),
@@ -280,10 +281,7 @@ class BackgroundStep extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Random Background Bonuses',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
+            const CreationSectionTitle('Random Background Bonuses'),
             const SizedBox(height: 8),
             const Text(
               'Roll 2d6 twice to receive two different bonuses '
@@ -390,10 +388,6 @@ class BackgroundStep extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(title, style: const TextStyle(fontWeight: FontWeight.bold));
   }
 
   // Benefits that are granted automatically and cannot be changed.

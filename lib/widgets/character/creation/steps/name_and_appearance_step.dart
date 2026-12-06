@@ -7,6 +7,7 @@ import 'package:da_roller/data/character_name_suggestions.dart';
 import 'package:da_roller/data/genders.dart';
 import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 
 class NameAndAppearanceStep extends StatefulWidget {
   final CharacterInfo info;
@@ -145,10 +146,7 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const Text(
-              'Character Portrait',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
+            const CreationSectionTitle('Character Portrait'),
             const SizedBox(height: 16),
             AspectRatio(
               aspectRatio: 1,
@@ -326,12 +324,7 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
               children: [
                 Icon(Icons.lightbulb_outline),
                 SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Name suggestions',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
+                Expanded(child: CreationSectionTitle('Name suggestions')),
               ],
             ),
             const SizedBox(height: 8),

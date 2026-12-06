@@ -10,6 +10,7 @@ import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
 void main() {
   Widget createTestWidget({
+    Character? character,
     bool isRolling = false,
     int? rollingAttributeIndex,
     ValueChanged<int>? onRollAttribute,
@@ -17,7 +18,7 @@ void main() {
     return MaterialApp(
       home: Scaffold(
         body: AttributesStep(
-          character: Character(),
+          character: character ?? Character(),
           isRolling: isRolling,
           rollingAttributeIndex: rollingAttributeIndex,
           onRollAttribute: onRollAttribute ?? (_) {},
@@ -33,6 +34,29 @@ void main() {
   }
 
   group('AttributesStep', () {
+    testWidgets('explains the roll and shows the progress', (tester) async {
+      final base = Character();
+      final attributes = [
+        for (var i = 0; i < base.attributes.length; i++)
+          i < 3
+              ? base.attributes[i].copyWith(baseValue: 1)
+              : base.attributes[i],
+      ];
+
+      await tester.pumpWidget(
+        createTestWidget(character: base.copyWith(attributes: attributes)),
+      );
+
+      expect(
+        find.text(
+          'Roll 3d6 for each attribute. The total sets the attribute value.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('3 of 8 rolled'), findsOneWidget);
+      expect(find.byType(DiceRollButton), findsNWidgets(5));
+    });
+
     testWidgets('rolls 3d6 for an attribute without a value', (tester) async {
       int? rolledIndex;
 
