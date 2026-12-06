@@ -198,9 +198,7 @@ class ClassStep extends StatelessWidget {
         const SizedBox(height: 8),
         CreationSectionTitle(l10n.startingResources),
         const SizedBox(height: 12),
-        _buildHealthRow(characterClass.baseHealth, languageCode, l10n),
-        if (characterClass.baseMana != null)
-          _buildManaRow(characterClass.baseMana!, languageCode, l10n),
+        _buildStartingResources(characterClass, languageCode, l10n),
 
         const SizedBox(height: 24),
         CreationSectionTitle(l10n.weaponGroups),
@@ -291,6 +289,45 @@ class ClassStep extends StatelessWidget {
 
     return '${mana.baseMana} + $attribute (${level.magic}) + '
         '$_manaDiceLabel (${level.roll})';
+  }
+
+  // Below this width Health and Mana do not fit side by side.
+  static const double _resourcesSideBySideMinWidth = 560;
+
+  // Health on the left and Mana on the right. Without Mana, Health takes
+  // the whole row. On narrow screens Mana goes below Health.
+  Widget _buildStartingResources(
+    CharacterClass characterClass,
+    String languageCode,
+    AppLocalizations l10n,
+  ) {
+    final healthRow = _buildHealthRow(
+      characterClass.baseHealth,
+      languageCode,
+      l10n,
+    );
+    final baseMana = characterClass.baseMana;
+
+    if (baseMana == null) return healthRow;
+
+    final manaRow = _buildManaRow(baseMana, languageCode, l10n);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _resourcesSideBySideMinWidth) {
+          return Column(children: [healthRow, manaRow]);
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: healthRow),
+            const SizedBox(width: 24),
+            Expanded(child: manaRow),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildHealthRow(

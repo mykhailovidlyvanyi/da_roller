@@ -659,6 +659,43 @@ void main() {
         expect(rollCount, 1);
       });
 
+      testWidgets('places Mana right of Health on wide screens', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          createTestWidget(availableClasses: ['mage'], selectedClass: 'mage'),
+        );
+
+        final health = tester.getRect(find.text('20 + Constitution + 1d6'));
+        final mana = tester.getRect(find.text('10 + Magic + 1d6'));
+
+        // The same row: the formulas overlap vertically, even when the
+        // longer one wraps.
+        expect(mana.top, lessThan(health.bottom));
+        expect(mana.bottom, greaterThan(health.top));
+        expect(mana.left, greaterThan(health.right));
+      });
+
+      testWidgets('places Mana below Health on narrow screens', (tester) async {
+        tester.view.physicalSize = const Size(360, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          createTestWidget(availableClasses: ['mage'], selectedClass: 'mage'),
+        );
+
+        final health = tester.getTopLeft(find.text('20 + Constitution + 1d6'));
+        final mana = tester.getTopLeft(find.text('10 + Magic + 1d6'));
+
+        expect(mana.dy, greaterThan(health.dy));
+        expect(mana.dx, health.dx);
+      });
+
       testWidgets('shows the kept parts of the starting Mana', (tester) async {
         await tester.pumpWidget(
           createTestWidget(
