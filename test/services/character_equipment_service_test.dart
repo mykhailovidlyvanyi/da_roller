@@ -221,7 +221,7 @@ void main() {
           info: const CharacterInfo(characterClassId: 'warrior'),
           classSelection: CharacterClassSelection(
             powerSelections: {
-              'Warrior Initial Talents': [
+              'warrior_initial_talents': [
                 'weapon_and_shield_style',
                 'Two-Handed Weapon Style',
               ],
@@ -396,7 +396,7 @@ void main() {
           info: const CharacterInfo(characterClassId: 'warrior'),
           classSelection: CharacterClassSelection(
             powerSelections: {
-              'Warrior Initial Talents': ['weapon_and_shield_style'],
+              'warrior_initial_talents': ['weapon_and_shield_style'],
             },
           ),
         );

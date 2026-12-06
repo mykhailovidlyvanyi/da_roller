@@ -7,15 +7,12 @@ class CharacterClassSelection {
   /// Does not include groups granted automatically by the class.
   final List<WeaponGroup> additionalWeaponGroups;
 
-  /// Selected options for class powers, keyed by ClassPower.name.
+  /// Selected options for class powers, keyed by ClassPower.id.
   ///
   /// Example:
   /// {
-  ///   'Warrior Initial Talents': [
-  ///     'Style of Archery',
-  ///     'Two-Handed Weapon Style',
-  ///   ],
-  ///   'Rogue Initial Talent': ['Scouting'],
+  ///   'warrior_initial_talents': ['archery_style', 'two_handed_style'],
+  ///   'rogue_initial_talent': ['scouting'],
   /// }
   final Map<String, List<String>> powerSelections;
 
@@ -28,8 +25,8 @@ class CharacterClassSelection {
            entry.key: List<String>.unmodifiable(entry.value),
        });
 
-  List<String> selectionsFor(String powerName) {
-    return powerSelections[powerName] ?? const [];
+  List<String> selectionsFor(String powerId) {
+    return powerSelections[powerId] ?? const [];
   }
 
   CharacterClassSelection copyWith({

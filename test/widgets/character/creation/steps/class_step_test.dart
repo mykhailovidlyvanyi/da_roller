@@ -142,20 +142,20 @@ void main() {
 
           await tapOption(tester, 'Archery Style');
 
-          expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+          expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
             'archery_style',
           ]);
 
           await tapOption(tester, 'Dual Weapon Style');
 
-          expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+          expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
             'archery_style',
             'dual_weapon_style',
           ]);
 
           await tapOption(tester, 'Single Weapon Style');
 
-          expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+          expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
             'dual_weapon_style',
             'single_weapon_style',
           ]);
@@ -181,7 +181,7 @@ void main() {
         await tapOption(tester, 'Dual Weapon Style');
         await tapOption(tester, 'Archery Style');
 
-        expect(updatedSelection!.selectionsFor('Warrior Initial Talents'), [
+        expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
           'dual_weapon_style',
         ]);
       });
@@ -205,13 +205,13 @@ void main() {
 
         await tapOption(tester, 'Scouting');
 
-        expect(updatedSelection!.selectionsFor('Rogue Initial Talent'), [
+        expect(updatedSelection!.selectionsFor('rogue_initial_talent'), [
           'scouting',
         ]);
 
         await tapOption(tester, 'Contacts');
 
-        expect(updatedSelection!.selectionsFor('Rogue Initial Talent'), [
+        expect(updatedSelection!.selectionsFor('rogue_initial_talent'), [
           'contacts',
         ]);
       });
@@ -233,7 +233,7 @@ void main() {
         await tapOption(tester, 'Scouting');
 
         expect(
-          updatedSelection!.selectionsFor('Rogue Initial Talent'),
+          updatedSelection!.selectionsFor('rogue_initial_talent'),
           isEmpty,
         );
       });
@@ -257,13 +257,13 @@ void main() {
 
         await tapOption(tester, 'Knowledge');
 
-        expect(updatedSelection!.selectionsFor('Mage Initial Talent'), [
+        expect(updatedSelection!.selectionsFor('mage_initial_talent'), [
           'knowledge',
         ]);
 
         await tapOption(tester, 'Linguistics');
 
-        expect(updatedSelection!.selectionsFor('Mage Initial Talent'), [
+        expect(updatedSelection!.selectionsFor('mage_initial_talent'), [
           'linguistics',
         ]);
       });
@@ -295,7 +295,7 @@ void main() {
         await tapOption(tester, 'Knowledge');
         await tapOption(tester, 'Knowledge');
 
-        expect(updatedSelection!.selectionsFor('Mage Initial Talent'), isEmpty);
+        expect(updatedSelection!.selectionsFor('mage_initial_talent'), isEmpty);
       });
     });
 

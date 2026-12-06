@@ -15,7 +15,7 @@ void main() {
         characterClassId: 'warrior',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Warrior Initial Talents': ['archery_style', 'dual_weapon_style'],
+            'warrior_initial_talents': ['archery_style', 'dual_weapon_style'],
           },
         ),
       );
@@ -46,7 +46,7 @@ void main() {
         characterClassId: 'rogue',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Rogue Initial Talent': ['scouting'],
+            'rogue_initial_talent': ['scouting'],
           },
         ),
       );
@@ -62,7 +62,7 @@ void main() {
         characterClassId: 'mage',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Mage Initial Talent': ['knowledge'],
+            'mage_initial_talent': ['knowledge'],
           },
         ),
       );
@@ -87,7 +87,7 @@ void main() {
         characterClassId: 'rogue',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Rogue Initial Talent': ['scouting'],
+            'rogue_initial_talent': ['scouting'],
           },
         ),
       );
@@ -115,7 +115,7 @@ void main() {
         characterClassId: 'warrior',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Warrior Initial Talents': ['archery_style', 'dual_weapon_style'],
+            'warrior_initial_talents': ['archery_style', 'dual_weapon_style'],
           },
         ),
       );
@@ -125,7 +125,7 @@ void main() {
         characterClassId: 'warrior',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Warrior Initial Talents': ['archery_style', 'dual_weapon_style'],
+            'warrior_initial_talents': ['archery_style', 'dual_weapon_style'],
           },
         ),
       );
@@ -139,7 +139,7 @@ void main() {
         characterClassId: 'warrior',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Warrior Initial Talents': ['archery_style', 'dual_weapon_style'],
+            'warrior_initial_talents': ['archery_style', 'dual_weapon_style'],
           },
         ),
       );
@@ -149,7 +149,7 @@ void main() {
         characterClassId: 'mage',
         classSelection: CharacterClassSelection(
           powerSelections: {
-            'Mage Initial Talent': ['knowledge'],
+            'mage_initial_talent': ['knowledge'],
           },
         ),
       );
@@ -166,7 +166,7 @@ void main() {
             level: TalentLevel.novice,
             source: const CharacterTalentSource(
               type: CharacterTalentSourceType.classPower,
-              id: 'Armor Training',
+              id: 'armor_training',
             ),
           ),
         ],
