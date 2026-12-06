@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 class ConfettiOverlay extends StatefulWidget {
   final VoidCallback onComplete;
   final int stuntCount;
@@ -79,7 +81,7 @@ class _ConfettiOverlayState extends State<ConfettiOverlay>
                   child: Opacity(
                     opacity: textOpacity,
                     child: Text(
-                      '${widget.stuntCount} Stunts',
+                      context.l10n.stuntCount(widget.stuntCount),
                       style: const TextStyle(
                         color: Colors.amberAccent,
                         fontSize: 28,

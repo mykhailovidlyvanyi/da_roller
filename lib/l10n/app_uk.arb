@@ -253,5 +253,19 @@
   "canSpeak": "Говорить",
   "canRead": "Читає",
   "noWeaponProficiencies": "Володіння зброєю немає",
-  "noTalents": "Талантів немає"
+  "noTalents": "Талантів немає",
+
+  "backToCharacters": "Назад до персонажів",
+  "diceSkins": "Вигляд кубиків",
+  "apply": "Застосувати",
+  "skinClassic": "Класичний",
+  "dragonDie": "Кубик дракона",
+  "skinSymbolDie": "Кубик із символом",
+  "rollAll": "Кинути всі",
+  "total": "Разом",
+  "dieNumber": "Кубик {number}",
+  "diceSumLabel": "Сума кубиків",
+  "modifier": "Модифікатор",
+  "stunts": "Трюки",
+  "stuntCount": "{count, plural, one{{count} трюк} few{{count} трюки} other{{count} трюків}}"
 }

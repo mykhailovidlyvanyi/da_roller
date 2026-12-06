@@ -1537,6 +1537,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No talents'**
   String get noTalents;
+
+  /// No description provided for @backToCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to characters'**
+  String get backToCharacters;
+
+  /// No description provided for @diceSkins.
+  ///
+  /// In en, this message translates to:
+  /// **'Dice skins'**
+  String get diceSkins;
+
+  /// No description provided for @apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
+  /// No description provided for @skinClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get skinClassic;
+
+  /// No description provided for @dragonDie.
+  ///
+  /// In en, this message translates to:
+  /// **'Dragon Die'**
+  String get dragonDie;
+
+  /// No description provided for @skinSymbolDie.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol Die'**
+  String get skinSymbolDie;
+
+  /// No description provided for @rollAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll all'**
+  String get rollAll;
+
+  /// No description provided for @total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get total;
+
+  /// No description provided for @dieNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Die {number}'**
+  String dieNumber(int number);
+
+  /// No description provided for @diceSumLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dice Sum'**
+  String get diceSumLabel;
+
+  /// No description provided for @modifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Modifier'**
+  String get modifier;
+
+  /// No description provided for @stunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Stunts'**
+  String get stunts;
+
+  /// No description provided for @stuntCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Stunt} other{{count} Stunts}}'**
+  String stuntCount(int count);
 }
 
 class _AppLocalizationsDelegate
