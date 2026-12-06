@@ -16,6 +16,7 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/money/money_section.dart';
+import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
@@ -39,7 +40,7 @@ class EquipmentStep extends StatelessWidget {
         .fold(0, (total, item) => total + item.quantity);
   }
 
-  bool get _hasStartingMoney => character.money.totalCopperCoins > 0;
+  bool get _hasStartingMoney => character.startingMoneyRoll != null;
 
   int get _strength {
     for (final attribute in character.attributes) {
@@ -392,10 +393,24 @@ class EquipmentStep extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildSectionTitle('Starting Money'),
-            MoneySection(
-              money: character.money,
-              onChanged: (_) {},
-              readOnly: true,
+            Row(
+              children: [
+                Expanded(
+                  child: MoneySection(
+                    money: character.money,
+                    onChanged: (_) {},
+                    readOnly: true,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                DiceRollButton(
+                  diceCount: 3,
+                  subject: 'starting money',
+                  isRolling: isRolling,
+                  isRolled: _hasStartingMoney,
+                  onPressed: onRollStartingMoney,
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             if (!_hasStartingMoney)
@@ -403,13 +418,6 @@ class EquipmentStep extends StatelessWidget {
             else
               const Text(
                 'Use your starting money to purchase additional equipment.',
-              ),
-            const SizedBox(height: 12),
-            if (!_hasStartingMoney)
-              FilledButton.icon(
-                onPressed: isRolling ? null : onRollStartingMoney,
-                icon: const Icon(Icons.casino),
-                label: Text(isRolling ? 'Rolling...' : 'Roll 3d6'),
               ),
           ],
         ),

@@ -17,6 +17,7 @@ import 'package:da_roller/data/l10n/language/language_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
@@ -322,18 +323,12 @@ class BackgroundStep extends StatelessWidget {
             if (!isComplete) ...[
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: isRollingBackgroundBonus
-                      ? null
-                      : onRollBackgroundBonus,
-                  icon: const Icon(Icons.casino),
-                  label: Text(
-                    isRollingBackgroundBonus
-                        ? 'ROLLING...'
-                        : isDuplicateBackgroundBonus
-                        ? 'REROLL BONUS $nextRollNumber'
-                        : 'ROLL BONUS $nextRollNumber (2d6)',
-                  ),
+                child: DiceRollButton(
+                  diceCount: 2,
+                  subject: 'bonus $nextRollNumber',
+                  isReroll: isDuplicateBackgroundBonus,
+                  isRolling: isRollingBackgroundBonus,
+                  onPressed: onRollBackgroundBonus,
                 ),
               ),
             ] else ...[

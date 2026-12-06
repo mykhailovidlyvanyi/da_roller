@@ -455,7 +455,7 @@ void main() {
       );
       expect(find.text('No random bonuses rolled yet.'), findsOneWidget);
       expect(find.text('0/2 bonuses received'), findsOneWidget);
-      expect(find.text('ROLL BONUS 1 (2d6)'), findsOneWidget);
+      expect(find.byTooltip('Roll bonus 1'), findsOneWidget);
     });
 
     testWidgets('calls callback when roll button is tapped', (tester) async {
@@ -470,7 +470,7 @@ void main() {
         ),
       );
 
-      final rollButtonFinder = find.text('ROLL BONUS 1 (2d6)');
+      final rollButtonFinder = find.byTooltip('Roll bonus 1');
 
       await tester.ensureVisible(rollButtonFinder);
       await tester.pumpAndSettle();
@@ -488,11 +488,11 @@ void main() {
         ),
       );
 
-      expect(find.text('ROLLING...'), findsOneWidget);
+      expect(find.byTooltip('Rolling bonus 1'), findsOneWidget);
 
       final button = tester.widget<ElevatedButton>(
         find.ancestor(
-          of: find.text('ROLLING...'),
+          of: find.text('🎲 🎲'),
           matching: find.byType(ElevatedButton),
         ),
       );
@@ -515,7 +515,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('REROLL BONUS 1'), findsOneWidget);
+      expect(find.byTooltip('Reroll bonus 1'), findsOneWidget);
     });
 
     testWidgets('displays rolled attribute bonus and dice results', (
@@ -538,7 +538,7 @@ void main() {
       expect(find.text('Dice: 1 + 1 = 2'), findsOneWidget);
       expect(find.text('Strength +1'), findsOneWidget);
       expect(find.text('1/2 bonuses received'), findsOneWidget);
-      expect(find.text('ROLL BONUS 2 (2d6)'), findsOneWidget);
+      expect(find.byTooltip('Roll bonus 2'), findsOneWidget);
     });
 
     testWidgets('displays rolled focus bonus', (tester) async {
@@ -587,7 +587,7 @@ void main() {
         find.text('Both random bonuses have been received.'),
         findsOneWidget,
       );
-      expect(find.textContaining('ROLL BONUS'), findsNothing);
+      expect(find.text('🎲 🎲'), findsNothing);
     });
 
     testWidgets('displays language bonus', (tester) async {

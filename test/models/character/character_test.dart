@@ -20,6 +20,26 @@ void main() {
       expect(character.attributes, hasLength(8));
     });
 
+    test('has no starting money roll by default', () {
+      expect(Character().startingMoneyRoll, isNull);
+    });
+
+    test('copyWith keeps, updates and clears the starting money roll', () {
+      final rolled = Character().copyWith(startingMoneyRoll: 11);
+
+      expect(rolled.startingMoneyRoll, 11);
+      expect(rolled.copyWith().startingMoneyRoll, 11);
+      expect(
+        rolled.copyWith(clearStartingMoneyRoll: true).startingMoneyRoll,
+        isNull,
+      );
+    });
+
+    test('rejects a starting money roll outside 3d6', () {
+      expect(() => Character(startingMoneyRoll: 2), throwsArgumentError);
+      expect(() => Character(startingMoneyRoll: 19), throwsArgumentError);
+    });
+
     test('creates character with custom creation step', () {
       final character = Character(
         creationStep: CharacterCreationStep.attributes,

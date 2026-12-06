@@ -124,7 +124,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return _character.info.name.trim().isNotEmpty;
 
       case CharacterCreationStep.equipment:
-        return _character.money.totalCopperCoins > 0;
+        return _character.startingMoneyRoll != null;
 
       case CharacterCreationStep.goalsAndRelationships:
         return true;
@@ -320,6 +320,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           inventory: CharacterInventory(),
           equipment: const CharacterEquipment(),
           money: CharacterMoney(),
+          clearStartingMoneyRoll: true,
         );
 
       case CharacterCreationStep.goalsAndRelationships:
@@ -463,7 +464,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   Future<void> _rollStartingMoney() async {
-    if (_isBusy || _character.money.totalCopperCoins > 0) return;
+    if (_isBusy || _character.startingMoneyRoll != null) return;
 
     final result = await _roll(
       const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
@@ -473,7 +474,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     final money = CharacterEquipmentService.createStartingMoney(result.total);
 
-    _updateCharacter(_character.copyWith(money: money));
+    _updateCharacter(
+      _character.copyWith(money: money, startingMoneyRoll: result.total),
+    );
   }
 
   Future<void> _rollBackgroundBonus() async {
@@ -585,6 +588,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return AttributesStep(
           character: _character,
           isRolling: _isBusy,
+          rollingAttributeIndex: _rollingAttributeIndex,
           onRollAttribute: _rollAttribute,
         );
 

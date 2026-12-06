@@ -755,6 +755,7 @@ void main() {
         creationStep: CharacterCreationStep.goalsAndRelationships,
         info: info,
         money: CharacterMoney(totalCopperCoins: 1),
+        startingMoneyRoll: 10,
         rollBackgroundBonuses: rollBackgroundBonuses,
       );
     }
@@ -1024,6 +1025,68 @@ void main() {
 
       expect(updatedCharacter!.info.goals, '');
       expect(updatedCharacter!.info.relationships, '');
+    });
+  });
+
+  group('CharacterCreationWizard - Equipment step', () {
+    testWidgets('allows continuing after spending all starting money', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(
+            creationStep: CharacterCreationStep.equipment,
+            money: CharacterMoney(),
+            startingMoneyRoll: 10,
+          ),
+        ),
+      );
+
+      final nextButton = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'NEXT'),
+      );
+
+      expect(nextButton.onPressed, isNotNull);
+      expect(find.byTooltip('Starting money already rolled'), findsOneWidget);
+    });
+
+    testWidgets('requires rolling starting money before continuing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(creationStep: CharacterCreationStep.equipment),
+        ),
+      );
+
+      final nextButton = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'NEXT'),
+      );
+
+      expect(nextButton.onPressed, isNull);
+      expect(find.byTooltip('Roll starting money'), findsOneWidget);
+    });
+
+    testWidgets('going back discards the starting money roll', (tester) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(
+            creationStep: CharacterCreationStep.equipment,
+            money: CharacterMoney(totalCopperCoins: 6000),
+            startingMoneyRoll: 10,
+          ),
+          onCharacterChanged: (character) => updatedCharacter = character,
+        ),
+      );
+
+      await tester.tap(find.text('BACK'));
+      await tester.pump();
+
+      expect(updatedCharacter, isNotNull);
+      expect(updatedCharacter!.startingMoneyRoll, isNull);
+      expect(updatedCharacter!.money.totalCopperCoins, 0);
     });
   });
 }
