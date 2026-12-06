@@ -494,6 +494,29 @@ void main() {
       expect(find.byTooltip('Roll starting health'), findsOneWidget);
     });
 
+    testWidgets('keeps NEXT disabled for Mage until starting Mana is rolled', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(
+            race: 'human',
+            characterClassId: 'mage',
+            startingHealthRoll: 4,
+          ),
+        ),
+      );
+
+      await selectClassOption(tester, 'Knowledge');
+
+      final nextButton = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'NEXT'),
+      );
+
+      expect(nextButton.onPressed, isNull);
+      expect(find.byTooltip('Roll starting mana'), findsOneWidget);
+    });
+
     testWidgets('going back discards the starting Health roll', (tester) async {
       Character? updatedCharacter;
 

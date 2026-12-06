@@ -81,7 +81,7 @@ void main() {
       final warrior = findClass('warrior');
 
       expect(warrior.baseHealth, 30);
-      expect(warrior.startingMana, isNull);
+      expect(warrior.baseMana, isNull);
 
       expect(warrior.weaponGroups, [WeaponGroup.brawling]);
 
@@ -98,7 +98,7 @@ void main() {
       final rogue = findClass('rogue');
 
       expect(rogue.baseHealth, 25);
-      expect(rogue.startingMana, isNull);
+      expect(rogue.baseMana, isNull);
       expect(rogue.additionalWeaponGroupSelection, isNull);
 
       expect(rogue.weaponGroups, [
@@ -114,10 +114,7 @@ void main() {
 
       expect(mage.baseHealth, 20);
 
-      expect(mage.startingMana, isNotNull);
-      expect(mage.startingMana!.baseValue, 10);
-      expect(mage.startingMana!.attributeName, 'MAGIC');
-      expect(mage.startingMana!.diceCount, 1);
+      expect(mage.baseMana, 10);
 
       expect(mage.additionalWeaponGroupSelection, isNull);
       expect(mage.weaponGroups, [WeaponGroup.brawling, WeaponGroup.staves]);

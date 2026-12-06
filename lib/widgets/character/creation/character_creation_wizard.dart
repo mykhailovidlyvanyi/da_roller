@@ -10,6 +10,7 @@ import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -255,14 +256,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     _classSelections[classId] = restoredSelection;
 
-    // Each class rolls its own starting Health.
+    // Each class rolls its own starting Health and Mana.
     final updatedCharacter = _character.copyWith(
       info: _character.info.copyWith(characterClassId: classId),
       classSelection: restoredSelection,
     );
 
     _updateCharacter(
-      CharacterClassService.withoutStartingHealth(
+      CharacterClassService.withoutStartingResources(
         CharacterClassService.withUpdatedWeaponProficiencies(updatedCharacter),
       ),
     );
@@ -300,7 +301,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return CharacterBackgroundService.resetStep(character);
 
       case CharacterCreationStep.characterClass:
-        return CharacterClassService.withoutStartingHealth(
+        return CharacterClassService.withoutStartingResources(
           CharacterClassService.withUpdatedWeaponProficiencies(
             character.copyWith(
               info: character.info.copyWith(characterClassId: ''),
@@ -512,6 +513,32 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  Future<void> _rollStartingMana() async {
+    if (_isBusy || _character.mana != null) return;
+
+    final modifier = CharacterClassService.startingManaModifier(_character);
+
+    if (modifier == null) return;
+
+    // The panel adds the class base value and Magic to the die, so its
+    // total is the starting Mana.
+    final result = await _roll(
+      DiceRoll(
+        type: DiceRollType.simple1d6roll,
+        diceCount: CharacterMana.diceCount,
+        targetDieIndex: 0,
+        modifier: modifier,
+        modifierLabel: context.l10n.mana,
+      ),
+    );
+
+    if (result == null) return;
+
+    _updateCharacter(
+      CharacterClassService.withStartingManaRoll(_character, result.diceSum),
+    );
+  }
+
   Future<void> _rollBackgroundBonus() async {
     if (_isBusy || !CharacterBackgroundService.canAddRollBonus(_character)) {
       return;
@@ -658,6 +685,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           health: _character.health,
           isRolling: _isBusy,
           onRollStartingHealth: _rollStartingHealth,
+          mana: _character.mana,
+          onRollStartingMana: _rollStartingMana,
         );
 
       case CharacterCreationStep.nameAndAppearances:

@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_money.dart';
@@ -50,6 +51,11 @@ class Character {
   // combat.maxHealth holds the total used in play.
   final CharacterHealth? health;
 
+  // Every part of maximum Mana: the class base value and what each level
+  // added. Null for classes without Mana and until starting Mana is rolled
+  // on the Class step. combat.maxMana holds the total used in play.
+  final CharacterMana? mana;
+
   Character({
     String? id,
     this.status = CharacterStatus.draft,
@@ -67,6 +73,7 @@ class Character {
     List<CharacterTalent>? talents,
     this.startingMoneyRoll,
     this.health,
+    this.mana,
   }) : id = id ?? _uuid.v4(),
        info = info ?? const CharacterInfo(),
        attributes = attributes ?? _defaultAttributes(),
@@ -141,6 +148,8 @@ class Character {
     bool clearStartingMoneyRoll = false,
     CharacterHealth? health,
     bool clearHealth = false,
+    CharacterMana? mana,
+    bool clearMana = false,
   }) {
     return Character(
       id: id ?? this.id,
@@ -164,6 +173,7 @@ class Character {
           ? null
           : startingMoneyRoll ?? this.startingMoneyRoll,
       health: clearHealth ? null : health ?? this.health,
+      mana: clearMana ? null : mana ?? this.mana,
     );
   }
 }

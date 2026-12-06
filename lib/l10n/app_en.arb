@@ -131,6 +131,15 @@
   "@startingHealthRolled": {
     "placeholders": { "health": { "type": "int" } }
   },
+  "startingManaSubject": "starting mana",
+  "rollStartingManaToContinue": "Roll {dice} to determine your starting Mana and continue.",
+  "@rollStartingManaToContinue": {
+    "placeholders": { "dice": { "type": "String" } }
+  },
+  "startingManaRolled": "Starting Mana: {mana}.",
+  "@startingManaRolled": {
+    "placeholders": { "mana": { "type": "int" } }
+  },
 
   "failedToSelectImage": "Failed to select character image.",
   "characterPortrait": "Character Portrait",

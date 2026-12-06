@@ -3,7 +3,6 @@
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/class_power.dart';
-import 'package:da_roller/models/character/starting_resource.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 
 const List<String> characterClasses = ['warrior', 'rogue', 'mage'];
@@ -112,11 +111,7 @@ const List<CharacterClass> characterClassData = [
       'PERCEPTION',
     ],
     baseHealth: 20,
-    startingMana: StartingResource(
-      baseValue: 10,
-      attributeName: 'MAGIC',
-      diceCount: 1,
-    ),
+    baseMana: 10,
     weaponGroups: [WeaponGroup.brawling, WeaponGroup.staves],
     powers: [
       ClassPower(id: 'arcane_lance', level: 1, type: ClassPowerType.combat),

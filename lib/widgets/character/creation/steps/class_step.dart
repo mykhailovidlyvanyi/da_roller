@@ -7,9 +7,9 @@ import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/class_power.dart';
-import 'package:da_roller/models/character/starting_resource.dart';
 
 import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
@@ -37,6 +37,11 @@ class ClassStep extends StatelessWidget {
   final bool isRolling;
   final VoidCallback onRollStartingHealth;
 
+  // Starting Mana with its parts, or null before the roll and for classes
+  // without Mana.
+  final CharacterMana? mana;
+  final VoidCallback onRollStartingMana;
+
   const ClassStep({
     super.key,
     required this.availableClasses,
@@ -47,6 +52,8 @@ class ClassStep extends StatelessWidget {
     required this.health,
     required this.isRolling,
     required this.onRollStartingHealth,
+    required this.mana,
+    required this.onRollStartingMana,
   });
 
   CharacterClass? get _currentClass {
@@ -192,12 +199,8 @@ class ClassStep extends StatelessWidget {
         CreationSectionTitle(l10n.startingResources),
         const SizedBox(height: 12),
         _buildHealthRow(characterClass.baseHealth, languageCode, l10n),
-        if (characterClass.startingMana != null)
-          _buildResourceRow(
-            languageCode: languageCode,
-            title: l10n.mana,
-            resource: characterClass.startingMana!,
-          ),
+        if (characterClass.baseMana != null)
+          _buildManaRow(characterClass.baseMana!, languageCode, l10n),
 
         const SizedBox(height: 24),
         CreationSectionTitle(l10n.weaponGroups),
@@ -240,22 +243,11 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  String _diceLabel(int diceCount, int diceSides) => '${diceCount}d$diceSides';
-
   static const String _healthDiceLabel =
       '${CharacterHealth.diceCount}d${CharacterHealth.diceSides}';
 
-  // The resource formula, for example '10 + Magic + 1d6'.
-  String _resourceFormula(StartingResource resource, String languageCode) {
-    final attributeName = resource.attributeName;
-
-    return <String>[
-      resource.baseValue.toString(),
-      if (attributeName != null) getAttributeName(attributeName, languageCode),
-      if (resource.diceCount > 0)
-        _diceLabel(resource.diceCount, resource.diceSides),
-    ].join(' + ');
-  }
+  static const String _manaDiceLabel =
+      '${CharacterMana.diceCount}d${CharacterMana.diceSides}';
 
   // The starting Health formula, for example '25 + Constitution + 1d6'.
   // Once rolled, it shows the kept parts: '25 + Constitution (2) + 1d6 (4)'.
@@ -279,39 +271,78 @@ class ClassStep extends StatelessWidget {
         '$_healthDiceLabel (${level.roll})';
   }
 
-  Widget _buildResourceTitle(String title) {
-    return SizedBox(
-      width: 110,
-      child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+  // The starting Mana formula, for example '10 + Magic + 1d6'.
+  // Once rolled, it shows the kept parts: '10 + Magic (3) + 1d6 (5)'.
+  String _startingManaFormula(
+    int baseMana,
+    CharacterMana? mana,
+    String languageCode,
+  ) {
+    final attribute = getAttributeName(
+      CharacterMana.attributeName,
+      languageCode,
     );
+
+    if (mana == null) {
+      return '$baseMana + $attribute + $_manaDiceLabel';
+    }
+
+    final level = mana.startingLevel;
+
+    return '${mana.baseMana} + $attribute (${level.magic}) + '
+        '$_manaDiceLabel (${level.roll})';
   }
 
-  Widget _buildResourceRow({
-    required String languageCode,
-    required String title,
-    required StartingResource resource,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          _buildResourceTitle(title),
-          Expanded(child: Text(_resourceFormula(resource, languageCode))),
-        ],
-      ),
-    );
-  }
-
-  // Health row with its roll: the formula, a button that rolls the dice
-  // once and a status line with the starting Health.
   Widget _buildHealthRow(
     int baseHealth,
     String languageCode,
     AppLocalizations l10n,
   ) {
     final health = this.health;
-    final isRolled = health != null;
 
+    return _buildRolledResourceRow(
+      title: l10n.health,
+      formula: _startingHealthFormula(baseHealth, health, languageCode),
+      diceCount: CharacterHealth.diceCount,
+      subject: l10n.startingHealthSubject,
+      isRolled: health != null,
+      onRoll: onRollStartingHealth,
+      pendingMessage: l10n.rollStartingHealthToContinue(_healthDiceLabel),
+      selectedMessage: l10n.startingHealthRolled(health?.maxHealth ?? 0),
+    );
+  }
+
+  Widget _buildManaRow(
+    int baseMana,
+    String languageCode,
+    AppLocalizations l10n,
+  ) {
+    final mana = this.mana;
+
+    return _buildRolledResourceRow(
+      title: l10n.mana,
+      formula: _startingManaFormula(baseMana, mana, languageCode),
+      diceCount: CharacterMana.diceCount,
+      subject: l10n.startingManaSubject,
+      isRolled: mana != null,
+      onRoll: onRollStartingMana,
+      pendingMessage: l10n.rollStartingManaToContinue(_manaDiceLabel),
+      selectedMessage: l10n.startingManaRolled(mana?.maxMana ?? 0),
+    );
+  }
+
+  // Resource row with its roll: the formula, a button that rolls the dice
+  // once and a status line with the starting value.
+  Widget _buildRolledResourceRow({
+    required String title,
+    required String formula,
+    required int diceCount,
+    required String subject,
+    required bool isRolled,
+    required VoidCallback onRoll,
+    required String pendingMessage,
+    required String selectedMessage,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
@@ -319,27 +350,29 @@ class ClassStep extends StatelessWidget {
         children: [
           Row(
             children: [
-              _buildResourceTitle(l10n.health),
-              Expanded(
+              SizedBox(
+                width: 110,
                 child: Text(
-                  _startingHealthFormula(baseHealth, health, languageCode),
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
+              Expanded(child: Text(formula)),
               const SizedBox(width: 8),
               DiceRollButton(
-                diceCount: CharacterHealth.diceCount,
-                subject: l10n.startingHealthSubject,
+                diceCount: diceCount,
+                subject: subject,
                 isRolling: isRolling,
                 isRolled: isRolled,
-                onPressed: onRollStartingHealth,
+                onPressed: onRoll,
               ),
             ],
           ),
           const SizedBox(height: 8),
           CreationChoiceStatus(
             isSelected: isRolled,
-            pendingMessage: l10n.rollStartingHealthToContinue(_healthDiceLabel),
-            selectedMessage: l10n.startingHealthRolled(health?.maxHealth ?? 0),
+            pendingMessage: pendingMessage,
+            selectedMessage: selectedMessage,
           ),
         ],
       ),

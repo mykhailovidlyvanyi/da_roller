@@ -76,6 +76,9 @@
   "startingHealthSubject": "стартове здоров'я",
   "rollStartingHealthToContinue": "Киньте {dice}, щоб визначити стартове здоров'я і продовжити.",
   "startingHealthRolled": "Стартове здоров'я: {health}.",
+  "startingManaSubject": "стартова мана",
+  "rollStartingManaToContinue": "Киньте {dice}, щоб визначити стартову ману і продовжити.",
+  "startingManaRolled": "Стартова мана: {mana}.",
 
   "failedToSelectImage": "Не вдалося вибрати зображення персонажа.",
   "characterPortrait": "Портрет персонажа",

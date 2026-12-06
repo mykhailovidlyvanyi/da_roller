@@ -2,7 +2,6 @@
 
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/class_power.dart';
-import 'package:da_roller/models/character/starting_resource.dart';
 
 class WeaponGroupSelection {
   final List<WeaponGroup> options;
@@ -24,7 +23,9 @@ class CharacterClass {
   // The class part of starting Health. The rest of the formula is the
   // same for every class, see CharacterHealth.
   final int baseHealth;
-  final StartingResource? startingMana;
+  // The class part of starting Mana, or null for classes without Mana.
+  // The rest of the formula is a game rule, see CharacterMana.
+  final int? baseMana;
 
   /// Weapon groups granted automatically.
   final List<WeaponGroup> weaponGroups;
@@ -39,7 +40,7 @@ class CharacterClass {
     required this.primaryAttributes,
     required this.secondaryAttributes,
     required this.baseHealth,
-    this.startingMana,
+    this.baseMana,
     required this.weaponGroups,
     this.additionalWeaponGroupSelection,
     required this.powers,
