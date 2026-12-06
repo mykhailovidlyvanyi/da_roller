@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/data/genders.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -80,6 +81,39 @@ void main() {
           ),
           isNull,
         );
+      });
+    });
+
+    group('Beresaad Qunari', () {
+      for (final gender in [femaleGenderId, nonBinaryGenderId]) {
+        test('is unavailable for $gender', () {
+          expect(
+            CharacterBackgroundService.findAvailable(
+              'beresaad_qunari',
+              race: 'qunari',
+              gender: gender,
+            ),
+            isNull,
+          );
+        });
+      }
+
+      test('is removed when gender changes to non-binary', () {
+        final beresaad = CharacterBackgroundService.selectBackground(
+          Character(
+            info: const CharacterInfo(race: 'qunari', gender: maleGenderId),
+          ),
+          'beresaad_qunari',
+        )!;
+
+        final character = CharacterBackgroundService.changeRaceOrGender(
+          beresaad,
+          gender: nonBinaryGenderId,
+        );
+
+        expect(beresaad.info.backgroundId, 'beresaad_qunari');
+        expect(character.info.gender, nonBinaryGenderId);
+        expect(character.info.backgroundId, isEmpty);
       });
     });
 

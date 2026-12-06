@@ -24,7 +24,7 @@ void main() {
           info: const CharacterInfo(
             name: 'Aveline',
             age: '30',
-            gender: 'Female',
+            gender: 'female',
             height: '175 cm',
             weight: '65 kg',
             appearance: 'Tall with dark hair',
@@ -54,7 +54,7 @@ void main() {
           info: const CharacterInfo(
             race: 'dwarf',
             backgroundId: 'low_born_dwarf',
-            gender: 'Male',
+            gender: 'male',
           ),
           onChanged: (_) {},
         ),
@@ -74,7 +74,7 @@ void main() {
           info: const CharacterInfo(
             race: 'dwarf',
             backgroundId: 'low_born_dwarf',
-            gender: 'Female',
+            gender: 'female',
           ),
           onChanged: (_) {},
         ),
@@ -105,11 +105,30 @@ void main() {
       expect(find.textContaining('Gorim'), findsOneWidget);
     });
 
+    testWidgets('shows both gender groups when gender is non-binary', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildSubject(
+          info: const CharacterInfo(
+            race: 'dwarf',
+            backgroundId: 'low_born_dwarf',
+            gender: 'non_binary',
+          ),
+          onChanged: (_) {},
+        ),
+      );
+
+      expect(find.text('Non-binary'), findsOneWidget);
+      expect(find.text('Female names'), findsOneWidget);
+      expect(find.text('Male names'), findsOneWidget);
+    });
+
     testWidgets('displays gender as read-only information', (tester) async {
       await tester.pumpWidget(
         buildSubject(
           info: const CharacterInfo(
-            gender: 'Male',
+            gender: 'male',
             race: 'human',
             backgroundId: 'fereldan_artisan',
           ),
@@ -133,7 +152,7 @@ void main() {
           info: const CharacterInfo(
             name: 'Old name',
             age: '30',
-            gender: 'Female',
+            gender: 'female',
             race: 'human',
             backgroundId: 'fereldan_artisan',
             goals: 'Become a Grey Warden',
@@ -152,7 +171,7 @@ void main() {
       expect(updatedInfo, isNotNull);
       expect(updatedInfo!.name, 'New name');
       expect(updatedInfo!.age, '30');
-      expect(updatedInfo!.gender, 'Female');
+      expect(updatedInfo!.gender, 'female');
       expect(updatedInfo!.race, 'human');
       expect(updatedInfo!.backgroundId, 'fereldan_artisan');
       expect(updatedInfo!.goals, 'Become a Grey Warden');
@@ -165,7 +184,7 @@ void main() {
         buildSubject(
           info: const CharacterInfo(
             name: 'Aveline',
-            gender: 'Female',
+            gender: 'female',
             race: 'human',
             backgroundId: 'fereldan_artisan',
           ),
@@ -183,7 +202,7 @@ void main() {
       expect(updatedInfo, isNotNull);
       expect(updatedInfo!.appearance, 'Tall, with dark hair and blue eyes');
       expect(updatedInfo!.name, 'Aveline');
-      expect(updatedInfo!.gender, 'Female');
+      expect(updatedInfo!.gender, 'female');
     });
 
     testWidgets('does not show suggestions for an unknown race', (

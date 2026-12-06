@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:da_roller/data/character_name_suggestions.dart';
+import 'package:da_roller/data/genders.dart';
+import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 class NameAndAppearanceStep extends StatefulWidget {
@@ -244,12 +246,18 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
   }
 
   Widget _buildGenderField() {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
     return InputDecorator(
       decoration: const InputDecoration(
         labelText: 'Gender',
         border: OutlineInputBorder(),
       ),
-      child: Text(info.gender.isEmpty ? 'Not selected' : info.gender),
+      child: Text(
+        info.gender.isEmpty
+            ? 'Not selected'
+            : getCharacterGenderName(info.gender, languageCode),
+      ),
     );
   }
 
@@ -340,8 +348,9 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
   }
 
   Widget _buildSuggestionGroup(CharacterNameSuggestionGroup group) {
-    final showFemale = info.gender.isEmpty || info.gender == 'Female';
-    final showMale = info.gender.isEmpty || info.gender == 'Male';
+    // Both lists are shown until a gender is chosen and for non-binary.
+    final showFemale = info.gender != maleGenderId;
+    final showMale = info.gender != femaleGenderId;
 
     final visibleFemaleNames = showFemale ? group.femaleNames : <String>[];
     final visibleMaleNames = showMale ? group.maleNames : <String>[];

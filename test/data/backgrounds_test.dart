@@ -158,7 +158,7 @@ void main() {
       );
 
       expect(background.availableRaces, ['qunari']);
-      expect(background.availableGenders, ['Male']);
+      expect(background.availableGenders, ['male']);
       expect(background.backgroundBonusResistance, hasLength(1));
     });
 

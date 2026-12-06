@@ -21,7 +21,7 @@ import 'package:da_roller/models/character/home_county.dart';
 void main() {
   Widget createTestWidget({
     String race = 'dwarf',
-    String gender = 'Male',
+    String gender = 'male',
     String backgroundId = '',
     String focus = '',
     List<CharacterRollBackgroundBonus> rollBackgroundBonuses = const [],
@@ -92,13 +92,19 @@ void main() {
     });
 
     testWidgets('filters backgrounds by selected gender', (tester) async {
-      await tester.pumpWidget(createTestWidget(race: 'qunari', gender: 'Male'));
+      await tester.pumpWidget(createTestWidget(race: 'qunari', gender: 'male'));
 
       expect(find.text(backgroundNames['beresaad_qunari']!), findsOneWidget);
       expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
 
       await tester.pumpWidget(
-        createTestWidget(race: 'qunari', gender: 'Female'),
+        createTestWidget(race: 'qunari', gender: 'female'),
+      );
+
+      expect(find.text(backgroundNames['beresaad_qunari']!), findsNothing);
+      expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
+      await tester.pumpWidget(
+        createTestWidget(race: 'qunari', gender: 'non_binary'),
       );
 
       expect(find.text(backgroundNames['beresaad_qunari']!), findsNothing);

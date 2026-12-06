@@ -2,6 +2,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/genders.dart';
+import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
+
 class GenderStep extends StatelessWidget {
   final String selectedGender;
   final ValueChanged<String> onSelectGender;
@@ -12,39 +16,21 @@ class GenderStep extends StatelessWidget {
     required this.onSelectGender,
   });
 
-  static const List<String> _genders = ['Male', 'Female'];
-
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 500),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Choose your character\'s gender.',
-              style: TextStyle(fontSize: 16),
-            ),
-            const SizedBox(height: 16),
-            ..._genders.map((gender) {
-              final isSelected = selectedGender == gender;
+    final languageCode = Localizations.localeOf(context).languageCode;
 
-              return ListTile(
-                title: Text(gender),
-                selected: isSelected,
-                leading: Icon(
-                  isSelected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                ),
-                onTap: () => onSelectGender(gender),
-              );
-            }),
-          ],
-        ),
-      ),
+    return CreationOptionList(
+      options: genders
+          .map(
+            (gender) => CreationOption(
+              id: gender.id,
+              label: getCharacterGenderName(gender.id, languageCode),
+            ),
+          )
+          .toList(),
+      selectedId: selectedGender,
+      onSelect: onSelectGender,
     );
   }
 }
