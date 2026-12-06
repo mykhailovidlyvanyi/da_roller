@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 
@@ -25,7 +26,7 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Character')),
+      appBar: AppBar(title: Text(context.l10n.createCharacter)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),

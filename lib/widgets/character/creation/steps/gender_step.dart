@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/genders.dart';
 import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
@@ -40,10 +41,10 @@ class GenderStep extends StatelessWidget {
         onSelect: onSelectGender,
       ),
       details: selected.isEmpty
-          ? const CreationSelectionPlaceholder(
+          ? CreationSelectionPlaceholder(
               icon: Icons.person_outline,
-              title: 'Choose a gender',
-              message: 'Select a gender from the list to see its details.',
+              title: context.l10n.chooseGender,
+              message: context.l10n.chooseGenderMessage,
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,

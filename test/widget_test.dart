@@ -32,13 +32,15 @@ void main() {
     await tester.pumpWidget(DiceRollerApp(preferences: preferences));
     await tester.pumpAndSettle();
 
-    final context = tester.element(find.text('MY CHARACTERS'));
-    expect(Localizations.localeOf(context).languageCode, 'uk');
+    expect(find.text('МОЇ ПЕРСОНАЖІ'), findsOneWidget);
+    expect(find.text('СТВОРИТИ ПЕРСОНАЖА'), findsOneWidget);
+    expect(find.byTooltip('Мова'), findsOneWidget);
 
     await preferences.setLanguage('en');
     await tester.pumpAndSettle();
 
-    expect(Localizations.localeOf(context).languageCode, 'en');
+    expect(find.text('MY CHARACTERS'), findsOneWidget);
+    expect(find.text('МОЇ ПЕРСОНАЖІ'), findsNothing);
   });
 
   testWidgets('shows game data in Ukrainian', (tester) async {

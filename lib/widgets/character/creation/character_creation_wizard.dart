@@ -3,6 +3,7 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
@@ -454,9 +455,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       return mounted ? result : null;
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Unable to roll dice: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.unableToRollDice('$error'))),
+        );
       }
 
       return null;
@@ -501,7 +502,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     if (entry == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No Background bonus for this roll.')),
+        SnackBar(content: Text(context.l10n.noBackgroundBonusForRoll)),
       );
       return;
     }
@@ -514,11 +515,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Duplicate bonus. Roll again to get a different bonus.',
-          ),
-        ),
+        SnackBar(content: Text(context.l10n.duplicateBonusRollAgain)),
       );
       return;
     }
@@ -687,14 +684,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
                         if (canGoBack)
                           OutlinedButton(
                             onPressed: _isBusy ? null : _goBack,
-                            child: const Text('BACK'),
+                            child: Text(context.l10n.back),
                           ),
                         const Spacer(),
                         ElevatedButton(
                           onPressed: _isBusy || !areRequiredFieldsCompleted
                               ? null
                               : _goNext,
-                          child: const Text('NEXT'),
+                          child: Text(context.l10n.next),
                         ),
                       ],
                     ),

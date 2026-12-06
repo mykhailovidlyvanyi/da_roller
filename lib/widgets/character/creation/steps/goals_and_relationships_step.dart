@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 class GoalsAndRelationshipsStep extends StatelessWidget {
@@ -21,25 +22,23 @@ class GoalsAndRelationshipsStep extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildGoalsField(),
+          _buildGoalsField(context.l10n),
           const SizedBox(height: 24),
-          _buildRelationshipsField(),
+          _buildRelationshipsField(context.l10n),
         ],
       ),
     );
   }
 
-  Widget _buildGoalsField() {
+  Widget _buildGoalsField(AppLocalizations l10n) {
     return TextFormField(
       key: const ValueKey('character-goals'),
       initialValue: info.goals,
-      decoration: const InputDecoration(
-        labelText: 'Goals',
-        hintText: 'What does your character want to achieve?',
-        helperText:
-            'Consider short-term and long-term goals. '
-            'At least three goals are recommended.',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: l10n.goalsLabel,
+        hintText: l10n.goalsHint,
+        helperText: l10n.goalsHelper,
+        border: const OutlineInputBorder(),
         alignLabelWithHint: true,
       ),
       minLines: 4,
@@ -51,17 +50,15 @@ class GoalsAndRelationshipsStep extends StatelessWidget {
     );
   }
 
-  Widget _buildRelationshipsField() {
+  Widget _buildRelationshipsField(AppLocalizations l10n) {
     return TextFormField(
       key: const ValueKey('character-relationships'),
       initialValue: info.relationships,
-      decoration: const InputDecoration(
-        labelText: 'Relationships',
-        hintText: 'Describe your character\'s connections...',
-        helperText:
-            'Think about bonds with other party members '
-            'and important people in your character\'s life.',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        labelText: l10n.relationshipsLabel,
+        hintText: l10n.relationshipsHint,
+        helperText: l10n.relationshipsHelper,
+        border: const OutlineInputBorder(),
         alignLabelWithHint: true,
       ),
       minLines: 4,

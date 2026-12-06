@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 // Button that rolls dice and shows only one 🎲 per rolled die.
 // What it rolls is told by the tooltip: 'Roll <subject>' (or 'Reroll
 // <subject>'), 'Rolling <subject>' while the dice are rolling and
@@ -26,11 +28,13 @@ class DiceRollButton extends StatelessWidget {
     this.isRolled = false,
   });
 
-  String get tooltip {
-    if (isRolling) return 'Rolling $subject';
-    if (isRolled) return '${_capitalize(subject)} already rolled';
+  String tooltipFor(AppLocalizations l10n) {
+    if (isRolling) return l10n.diceRollingTooltip(subject);
+    if (isRolled) return l10n.diceAlreadyRolledTooltip(_capitalize(subject));
 
-    return '${isReroll ? 'Reroll' : 'Roll'} $subject';
+    return isReroll
+        ? l10n.diceRerollTooltip(subject)
+        : l10n.diceRollTooltip(subject);
   }
 
   static String _capitalize(String text) {
@@ -45,7 +49,7 @@ class DiceRollButton extends StatelessWidget {
 
     // The tooltip also gives the button its screen reader label.
     return Tooltip(
-      message: tooltip,
+      message: tooltipFor(context.l10n),
       child: ElevatedButton(
         onPressed: enabled ? onPressed : null,
         child: DiceEmojis(count: diceCount, enabled: enabled),

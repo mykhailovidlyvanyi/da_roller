@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/background/backgrounds.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_background/background_description_translations.dart';
@@ -105,8 +106,10 @@ class BackgroundStep extends StatelessWidget {
 
   String _getRandomBonusDescription(
     CharacterRollBackgroundBonus bonus,
-    String languageCode,
+    AppLocalizations l10n,
   ) {
+    final languageCode = l10n.localeName;
+
     switch (bonus.type) {
       case CharacterRollBackgroundBonusType.attribute:
         final sign = bonus.attributeBonus! >= 0 ? '+' : '';
@@ -121,11 +124,14 @@ class BackgroundStep extends StatelessWidget {
             '(${getCharacterFocusName(focus.id, languageCode)})';
 
       case CharacterRollBackgroundBonusType.language:
-        return 'Language: ${getLanguageName(bonus.language!, languageCode)}';
+        return l10n.languageBonus(
+          getLanguageName(bonus.language!, languageCode),
+        );
 
       case CharacterRollBackgroundBonusType.weaponProficiency:
-        return 'Weapon Proficiency: '
-            '${_getWeaponGroupName(bonus.weaponGroup!, languageCode)}';
+        return l10n.weaponProficiencyBonus(
+          _getWeaponGroupName(bonus.weaponGroup!, languageCode),
+        );
     }
   }
 
@@ -139,8 +145,10 @@ class BackgroundStep extends StatelessWidget {
 
   String _getFallbackFocusNote(
     CharacterRollBackgroundBonus bonus,
-    String languageCode,
+    AppLocalizations l10n,
   ) {
+    final languageCode = l10n.localeName;
+
     final focus = _getFocusById(bonus.fallbackFocusId!);
 
     final weaponGroupName = _getWeaponGroupName(
@@ -148,14 +156,17 @@ class BackgroundStep extends StatelessWidget {
       languageCode,
     );
 
-    return 'If your class already grants $weaponGroupName, '
-        'you gain the ${getAttributeName(focus.attribute, languageCode)} '
-        '(${getCharacterFocusName(focus.id, languageCode)}) Focus instead.';
+    return l10n.fallbackFocusNote(
+      weaponGroupName,
+      '${getAttributeName(focus.attribute, languageCode)} '
+      '(${getCharacterFocusName(focus.id, languageCode)})',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final languageCode = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
     final availableBackgrounds = _availableBackgrounds;
     final currentBackground = _currentBackground;
 
@@ -171,19 +182,18 @@ class BackgroundStep extends StatelessWidget {
             .toList(),
         selectedId: selectedBackgroundId,
         onSelect: onSelectBackground,
-        emptyMessage: 'No backgrounds available for this race and gender.',
+        emptyMessage: l10n.noBackgroundsAvailable,
       ),
       details: currentBackground == null
-          ? const CreationSelectionPlaceholder(
+          ? CreationSelectionPlaceholder(
               icon: Icons.menu_book_outlined,
-              title: 'Choose a background',
-              message:
-                  'Select a background from the list to see '
-                  'its description and benefits.',
+              title: l10n.chooseBackground,
+              message: l10n.chooseBackgroundMessage,
             )
           : _buildBackgroundDetails(
               currentBackground,
               languageCode: languageCode,
+              l10n: l10n,
             ),
     );
   }
@@ -191,6 +201,7 @@ class BackgroundStep extends StatelessWidget {
   Widget _buildBackgroundDetails(
     CharacterBackground background, {
     required String languageCode,
+    required AppLocalizations l10n,
   }) {
     final backgroundName = _getBackgroundName(background.id, languageCode);
     final backgroundDescription = getBackgroundDescription(
@@ -221,7 +232,7 @@ class BackgroundStep extends StatelessWidget {
         CreationDetailsTitle(backgroundName),
         const SizedBox(height: 16),
 
-        CreationSectionTitle('Description'),
+        CreationSectionTitle(l10n.sectionDescription),
         const SizedBox(height: 8),
         Text(backgroundDescription),
 
@@ -229,7 +240,8 @@ class BackgroundStep extends StatelessWidget {
           // A single Home County is selected automatically.
           const SizedBox(height: 24),
           _buildGrantedSection(
-            title: 'Home County',
+            l10n,
+            title: l10n.homeCounty,
             values: [
               _getHomeCountyName(homeCountyOptions.single, languageCode),
             ],
@@ -239,16 +251,18 @@ class BackgroundStep extends StatelessWidget {
           _buildHomeCountySection(
             options: homeCountyOptions,
             languageCode: languageCode,
+            l10n: l10n,
           ),
         ],
 
         if (hasBenefits) ...[
           const SizedBox(height: 24),
-          CreationSectionTitle('Background Benefits'),
+          CreationSectionTitle(l10n.backgroundBenefits),
           const SizedBox(height: 12),
 
           _buildGrantedSection(
-            title: 'Attribute',
+            l10n,
+            title: l10n.attribute,
             values: attributeOptions
                 .map((bonus) => getAttributeBonusText(bonus, languageCode))
                 .toList(),
@@ -258,10 +272,12 @@ class BackgroundStep extends StatelessWidget {
             options: focusOptions,
             selectedValue: selectedFocus,
             languageCode: languageCode,
+            l10n: l10n,
           ),
 
           _buildGrantedSection(
-            title: 'Languages',
+            l10n,
+            title: l10n.languages,
             values: languageOptions
                 .map(
                   (language) =>
@@ -273,12 +289,12 @@ class BackgroundStep extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        _buildRandomBackgroundBonusesSection(languageCode),
+        _buildRandomBackgroundBonusesSection(l10n),
       ],
     );
   }
 
-  Widget _buildRandomBackgroundBonusesSection(String languageCode) {
+  Widget _buildRandomBackgroundBonusesSection(AppLocalizations l10n) {
     final isComplete = rollBackgroundBonuses.length == 2;
     final nextRollNumber = rollBackgroundBonuses.length + 1;
 
@@ -289,16 +305,12 @@ class BackgroundStep extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const CreationSectionTitle('Random Background Bonuses'),
+            CreationSectionTitle(l10n.randomBackgroundBonuses),
             const SizedBox(height: 8),
-            const Text(
-              'Roll 2d6 twice to receive two different bonuses '
-              'from your Race and Background combination.',
-            ),
+            Text(l10n.randomBonusesHint),
             const SizedBox(height: 16),
 
-            if (rollBackgroundBonuses.isEmpty)
-              const Text('No random bonuses rolled yet.'),
+            if (rollBackgroundBonuses.isEmpty) Text(l10n.noRandomBonusesYet),
 
             ...List.generate(rollBackgroundBonuses.length, (index) {
               final bonus = rollBackgroundBonuses[index];
@@ -306,19 +318,18 @@ class BackgroundStep extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _buildRolledBonus(
-                  title: 'Roll ${index + 1}',
+                  title: l10n.rollNumber(index + 1),
                   bonus: bonus,
-                  languageCode: languageCode,
+                  l10n: l10n,
                 ),
               );
             }),
 
             if (isDuplicateBackgroundBonus) ...[
               const SizedBox(height: 4),
-              const Text(
-                'This bonus duplicates an existing one. '
-                'Roll again to receive a different bonus.',
-                style: TextStyle(
+              Text(
+                l10n.duplicateBonusHint,
+                style: const TextStyle(
                   color: Colors.orange,
                   fontWeight: FontWeight.w600,
                 ),
@@ -331,21 +342,21 @@ class BackgroundStep extends StatelessWidget {
                 width: double.infinity,
                 child: DiceRollButton(
                   diceCount: 2,
-                  subject: 'bonus $nextRollNumber',
+                  subject: l10n.bonusRollSubject(nextRollNumber),
                   isReroll: isDuplicateBackgroundBonus,
                   isRolling: isRollingBackgroundBonus,
                   onPressed: onRollBackgroundBonus,
                 ),
               ),
             ] else ...[
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.check_circle, color: Colors.green),
-                  SizedBox(width: 8),
+                  const Icon(Icons.check_circle, color: Colors.green),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Both random bonuses have been received.',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      l10n.bothBonusesReceived,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
@@ -354,7 +365,7 @@ class BackgroundStep extends StatelessWidget {
 
             const SizedBox(height: 8),
             Text(
-              '${rollBackgroundBonuses.length}/2 bonuses received',
+              l10n.bonusesReceived(rollBackgroundBonuses.length),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ],
@@ -366,7 +377,7 @@ class BackgroundStep extends StatelessWidget {
   Widget _buildRolledBonus({
     required String title,
     required CharacterRollBackgroundBonus bonus,
-    required String languageCode,
+    required AppLocalizations l10n,
   }) {
     return Container(
       width: double.infinity,
@@ -380,16 +391,16 @@ class BackgroundStep extends StatelessWidget {
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
-          Text('Dice: ${bonus.diceResults.join(' + ')} = ${bonus.diceSum}'),
+          Text(l10n.diceSum(bonus.diceResults.join(' + '), bonus.diceSum)),
           const SizedBox(height: 4),
           Text(
-            _getRandomBonusDescription(bonus, languageCode),
+            _getRandomBonusDescription(bonus, l10n),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           if (bonus.fallbackFocusId != null) ...[
             const SizedBox(height: 4),
             Text(
-              _getFallbackFocusNote(bonus, languageCode),
+              _getFallbackFocusNote(bonus, l10n),
               style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
             ),
           ],
@@ -399,7 +410,8 @@ class BackgroundStep extends StatelessWidget {
   }
 
   // Benefits that are granted automatically and cannot be changed.
-  Widget _buildGrantedSection({
+  Widget _buildGrantedSection(
+    AppLocalizations l10n, {
     required String title,
     required List<String> values,
   }) {
@@ -419,9 +431,9 @@ class BackgroundStep extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Granted automatically:',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            Text(
+              l10n.grantedAutomatically,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -458,6 +470,7 @@ class BackgroundStep extends StatelessWidget {
     required List<CharacterFocus> options,
     required String selectedValue,
     required String languageCode,
+    required AppLocalizations l10n,
   }) {
     if (options.isEmpty) {
       return const SizedBox.shrink();
@@ -470,14 +483,13 @@ class BackgroundStep extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Focus',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            Text(
+              l10n.focus,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 12),
             Text(
-              'Choose one, required '
-              '(${selectedValue.isNotEmpty ? 1 : 0}/1 selected):',
+              l10n.chooseOneRequired(selectedValue.isNotEmpty ? 1 : 0),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
@@ -500,7 +512,7 @@ class BackgroundStep extends StatelessWidget {
               }).toList(),
             ),
             if (selectedValue.isEmpty)
-              _buildRequiredHint('Select a Focus to continue.'),
+              _buildRequiredHint(l10n.selectFocusToContinue),
           ],
         ),
       ),
@@ -510,6 +522,7 @@ class BackgroundStep extends StatelessWidget {
   Widget _buildHomeCountySection({
     required List<HomeCounty> options,
     required String languageCode,
+    required AppLocalizations l10n,
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -518,9 +531,9 @@ class BackgroundStep extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Home County',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            Text(
+              l10n.homeCounty,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<HomeCounty>(
@@ -533,7 +546,7 @@ class BackgroundStep extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              hint: const Text('Select Home County'),
+              hint: Text(l10n.selectHomeCounty),
               items: options.map((homeCounty) {
                 return DropdownMenuItem<HomeCounty>(
                   value: homeCounty,
@@ -543,7 +556,7 @@ class BackgroundStep extends StatelessWidget {
               onChanged: onSelectHomeCounty,
             ),
             if (selectedHomeCounty == null)
-              _buildRequiredHint('Select a Home County to continue.'),
+              _buildRequiredHint(l10n.selectHomeCountyToContinue),
           ],
         ),
       ),

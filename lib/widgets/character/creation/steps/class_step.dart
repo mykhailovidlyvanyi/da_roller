@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_class.dart';
@@ -118,6 +119,7 @@ class ClassStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final currentClass = _currentClass;
     final languageCode = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
 
     return CreationListDetailsLayout(
       list: CreationOptionList(
@@ -131,23 +133,22 @@ class ClassStep extends StatelessWidget {
             .toList(),
         selectedId: selectedClass,
         onSelect: onSelectClass,
-        emptyMessage: 'No classes available.',
+        emptyMessage: l10n.noClassesAvailable,
       ),
       details: currentClass == null
-          ? const CreationSelectionPlaceholder(
+          ? CreationSelectionPlaceholder(
               icon: Icons.shield_outlined,
-              title: 'Choose a class',
-              message:
-                  'Select a class from the list to see its description, '
-                  'attributes, weapon groups, and class powers.',
+              title: l10n.chooseClass,
+              message: l10n.chooseClassMessage,
             )
-          : _buildClassDetails(currentClass, languageCode),
+          : _buildClassDetails(currentClass, languageCode, l10n),
     );
   }
 
   Widget _buildClassDetails(
     CharacterClass characterClass,
     String languageCode,
+    AppLocalizations l10n,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,49 +158,49 @@ class ClassStep extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        CreationSectionTitle('Description'),
+        CreationSectionTitle(l10n.sectionDescription),
         const SizedBox(height: 8),
         Text(getCharacterClassDescription(characterClass.id, languageCode)),
 
         const SizedBox(height: 24),
-        CreationSectionTitle('Attributes'),
+        CreationSectionTitle(l10n.attributes),
         const SizedBox(height: 12),
         _buildAttributeSection(
           languageCode: languageCode,
-          title: 'Primary Attributes',
+          title: l10n.primaryAttributes,
           attributes: characterClass.primaryAttributes,
         ),
         _buildAttributeSection(
           languageCode: languageCode,
-          title: 'Secondary Attributes',
+          title: l10n.secondaryAttributes,
           attributes: characterClass.secondaryAttributes,
         ),
 
         const SizedBox(height: 8),
-        CreationSectionTitle('Starting Resources'),
+        CreationSectionTitle(l10n.startingResources),
         const SizedBox(height: 12),
         _buildResourceRow(
           languageCode: languageCode,
-          title: 'Health',
+          title: l10n.health,
           resource: characterClass.startingHealth,
         ),
         if (characterClass.startingMana != null)
           _buildResourceRow(
             languageCode: languageCode,
-            title: 'Mana',
+            title: l10n.mana,
             resource: characterClass.startingMana!,
           ),
 
         const SizedBox(height: 24),
-        CreationSectionTitle('Weapon Groups'),
+        CreationSectionTitle(l10n.weaponGroups),
         const SizedBox(height: 8),
-        _buildWeaponGroups(characterClass, languageCode),
+        _buildWeaponGroups(characterClass, languageCode, l10n),
 
         const SizedBox(height: 24),
-        CreationSectionTitle('Class Powers - Level 1'),
+        CreationSectionTitle(l10n.classPowersLevel1),
         const SizedBox(height: 12),
         ...characterClass.powers.map(
-          (power) => _buildPowerCard(power, languageCode),
+          (power) => _buildPowerCard(power, languageCode, l10n),
         ),
       ],
     );
@@ -263,6 +264,7 @@ class ClassStep extends StatelessWidget {
   Widget _buildWeaponGroups(
     CharacterClass characterClass,
     String languageCode,
+    AppLocalizations l10n,
   ) {
     final selection = characterClass.additionalWeaponGroupSelection;
 
@@ -279,10 +281,10 @@ class ClassStep extends StatelessWidget {
         if (selection != null) ...[
           const SizedBox(height: 12),
           Text(
-            'Additionally, choose ${selection.selectionCount} '
-            'of the following groups '
-            '(${classSelection.additionalWeaponGroups.length}/'
-            '${selection.selectionCount} selected):',
+            l10n.chooseAdditionalWeaponGroups(
+              selection.selectionCount,
+              classSelection.additionalWeaponGroups.length,
+            ),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
@@ -306,7 +308,11 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  Widget _buildPowerCard(ClassPower power, String languageCode) {
+  Widget _buildPowerCard(
+    ClassPower power,
+    String languageCode,
+    AppLocalizations l10n,
+  ) {
     final selectedOptions = classSelection.selectionsFor(power.id);
 
     return Card(
@@ -339,9 +345,10 @@ class ClassStep extends StatelessWidget {
             if (power.selectionOptions.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                'Choose ${power.selectionCount} '
-                '${power.selectionCount == 1 ? 'option' : 'options'} '
-                '(${selectedOptions.length}/${power.selectionCount} selected):',
+                l10n.choosePowerOptions(
+                  power.selectionCount,
+                  selectedOptions.length,
+                ),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
 
@@ -21,13 +22,13 @@ class LanguageMenuButton extends StatelessWidget {
 
     return PopupMenuButton<String>(
       icon: const Icon(Icons.language),
-      tooltip: 'Language',
+      tooltip: context.l10n.languageTooltip,
       initialValue: selected,
       onSelected: (code) {
         preferences.setLanguage(code == _deviceLanguage ? null : code);
       },
       itemBuilder: (context) => [
-        _buildItem(_deviceLanguage, 'System', selected),
+        _buildItem(_deviceLanguage, context.l10n.languageSystem, selected),
         for (final language in appLanguages)
           _buildItem(language.code, language.nativeName, selected),
       ],

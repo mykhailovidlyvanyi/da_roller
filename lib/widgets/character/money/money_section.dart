@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_money.dart';
 
 class MoneySection extends StatefulWidget {
@@ -224,20 +225,20 @@ class _MoneySectionState extends State<MoneySection> {
           Row(
             children: [
               _buildCoinField(
-                label: 'Gold Coins',
-                abbreviation: 'GC',
+                label: context.l10n.goldCoins,
+                abbreviation: context.l10n.goldCoinsAbbr,
                 controller: _goldController,
               ),
               const SizedBox(width: 12),
               _buildCoinField(
-                label: 'Silver Coins',
-                abbreviation: 'SC',
+                label: context.l10n.silverCoins,
+                abbreviation: context.l10n.silverCoinsAbbr,
                 controller: _silverController,
               ),
               const SizedBox(width: 12),
               _buildCoinField(
-                label: 'Copper Coins',
-                abbreviation: 'CC',
+                label: context.l10n.copperCoins,
+                abbreviation: context.l10n.copperCoinsAbbr,
                 controller: _copperController,
               ),
             ],
@@ -246,10 +247,13 @@ class _MoneySectionState extends State<MoneySection> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Insufficient funds.',
-                    style: TextStyle(color: Color(0xFFFF6B6B), fontSize: 12),
+                    context.l10n.insufficientFunds,
+                    style: const TextStyle(
+                      color: Color(0xFFFF6B6B),
+                      fontSize: 12,
+                    ),
                   ),
                 ),
                 IconButton(

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -88,14 +89,16 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  String _formatCost(int cost) {
+  String _formatCost(int cost, AppLocalizations l10n) {
     final silver = cost ~/ 100;
     final copper = cost % 100;
+    final sc = l10n.silverCoinsAbbr;
+    final cc = l10n.copperCoinsAbbr;
 
-    if (silver == 0) return '$copper CC';
-    if (copper == 0) return '$silver SC';
+    if (silver == 0) return '$copper $cc';
+    if (copper == 0) return '$silver $sc';
 
-    return '$silver SC $copper CC';
+    return '$silver $sc $copper $cc';
   }
 
   String _getWeaponGroupName(WeaponGroup group, String languageCode) {
@@ -374,26 +377,26 @@ class EquipmentStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final languageCode = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _buildMoneySection(),
+        _buildMoneySection(l10n),
         const SizedBox(height: 24),
-        _buildStartingEquipmentSection(languageCode),
+        _buildStartingEquipmentSection(l10n),
         const SizedBox(height: 24),
-        _buildWeaponSelectionSection(languageCode),
+        _buildWeaponSelectionSection(l10n),
         const SizedBox(height: 24),
-        _buildOwnedWeaponsSection(languageCode),
+        _buildOwnedWeaponsSection(l10n),
         const SizedBox(height: 24),
-        _buildArmorSection(languageCode),
+        _buildArmorSection(l10n),
         const SizedBox(height: 24),
-        _buildShieldSection(languageCode),
+        _buildShieldSection(l10n),
         const SizedBox(height: 24),
-        _buildAmmunitionSection(languageCode),
+        _buildAmmunitionSection(l10n),
         const SizedBox(height: 24),
-        _buildOtherEquipmentSection(languageCode),
+        _buildOtherEquipmentSection(l10n),
       ],
     );
   }
@@ -405,14 +408,14 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildMoneySection() {
+  Widget _buildMoneySection(AppLocalizations l10n) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionTitle('Starting Money'),
+            _buildSectionTitle(l10n.startingMoney),
             Row(
               children: [
                 Expanded(
@@ -425,7 +428,7 @@ class EquipmentStep extends StatelessWidget {
                 const SizedBox(width: 12),
                 DiceRollButton(
                   diceCount: 3,
-                  subject: 'starting money',
+                  subject: l10n.startingMoneySubject,
                   isRolling: isRolling,
                   isRolled: _hasStartingMoney,
                   onPressed: onRollStartingMoney,
@@ -434,26 +437,26 @@ class EquipmentStep extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (!_hasStartingMoney)
-              const Text('Roll 3d6 to determine your starting money.')
+              Text(l10n.startingMoneyHint)
             else
-              const Text(
-                'Use your starting money to purchase additional equipment.',
-              ),
+              Text(l10n.startingMoneyUseHint),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStartingEquipmentSection(String languageCode) {
+  Widget _buildStartingEquipmentSection(AppLocalizations l10n) {
+    final languageCode = l10n.localeName;
+
     final items = character.inventory.miscellaneousItems;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Starting Equipment'),
+        _buildSectionTitle(l10n.startingEquipment),
         if (items.isEmpty)
-          const Text('No starting equipment.')
+          Text(l10n.noStartingEquipment)
         else
           ...items.map(
             (item) => ListTile(
@@ -461,7 +464,7 @@ class EquipmentStep extends StatelessWidget {
               leading: const Icon(Icons.backpack_outlined),
               title: Text(_itemName(item.catalogId, item.name, languageCode)),
               subtitle: item.quantity > 1
-                  ? Text('Quantity: ${item.quantity}')
+                  ? Text(l10n.quantity(item.quantity))
                   : null,
             ),
           ),
@@ -469,20 +472,19 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildWeaponSelectionSection(String languageCode) {
+  Widget _buildWeaponSelectionSection(AppLocalizations l10n) {
+    final languageCode = l10n.localeName;
+
     final availableWeapons = _availableWeapons;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Choose Your Weapons'),
-        const Text(
-          'Weapons available to your class are free. '
-          'You can choose as many as you want.',
-        ),
+        _buildSectionTitle(l10n.chooseYourWeapons),
+        Text(l10n.chooseWeaponsHint),
         const SizedBox(height: 12),
         if (availableWeapons.isEmpty)
-          const Text('No weapons available for this class.')
+          Text(l10n.noWeaponsForClass)
         else
           ...availableWeapons.map((weapon) {
             final owned = _ownsWeapon(weapon);
@@ -502,26 +504,26 @@ class EquipmentStep extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${weapon.weaponGroup == null ? 'Unknown group' : _getWeaponGroupName(weapon.weaponGroup!, languageCode)}'
+                      '${weapon.weaponGroup == null ? l10n.unknownGroup : _getWeaponGroupName(weapon.weaponGroup!, languageCode)}'
                       ' • ${weapon.damageDice}d6'
                       '${weapon.damageModifier >= 0 ? '+' : ''}'
                       '${weapon.damageModifier}',
                     ),
                     if (weapon.minStrength != null)
-                      Text('Minimum Strength: ${weapon.minStrength}'),
+                      Text(l10n.minimumStrength(weapon.minStrength!)),
                     if (insufficientStrength)
-                      const Text(
-                        'Your Strength is below the requirement.',
-                        style: TextStyle(color: Colors.orange),
+                      Text(
+                        l10n.strengthBelowRequirement,
+                        style: const TextStyle(color: Colors.orange),
                       ),
                     if (weapon is RangedWeapon)
-                      Text('Range: ${weapon.shortRange}/${weapon.longRange}'),
+                      Text(l10n.range(weapon.shortRange, weapon.longRange)),
                     if (weapon is RangedWeapon &&
                         weapon.weaponGroup == WeaponGroup.bows)
                       Text(
                         weapon.catalogId == 'crossbow'
-                            ? 'Includes 20 bolts'
-                            : 'Includes 20 arrows',
+                            ? l10n.includes20Bolts
+                            : l10n.includes20Arrows,
                       ),
                   ],
                 ),
@@ -529,7 +531,7 @@ class EquipmentStep extends StatelessWidget {
                     ? const Icon(Icons.check_circle, color: Colors.green)
                     : TextButton(
                         onPressed: () => _addWeapon(weapon),
-                        child: const Text('Add free'),
+                        child: Text(l10n.addFree),
                       ),
               ),
             );
@@ -538,18 +540,20 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildOwnedWeaponsSection(String languageCode) {
+  Widget _buildOwnedWeaponsSection(AppLocalizations l10n) {
+    final languageCode = l10n.localeName;
+
     final meleeWeapons = character.inventory.meleeWeapons;
     final rangedWeapons = character.inventory.rangedWeapons;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Your Weapons'),
+        _buildSectionTitle(l10n.yourWeapons),
         if (meleeWeapons.isNotEmpty) ...[
-          const Text(
-            'Melee Weapons',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          Text(
+            l10n.meleeWeapons,
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           RadioGroup<String>(
             groupValue: character.equipment.equippedMeleeWeaponId,
@@ -578,9 +582,9 @@ class EquipmentStep extends StatelessWidget {
         ],
         if (rangedWeapons.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const Text(
-            'Ranged Weapons',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          Text(
+            l10n.rangedWeapons,
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           RadioGroup<String>(
             groupValue: character.equipment.equippedRangedWeaponId,
@@ -611,11 +615,13 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildArmorSection(String languageCode) {
+  Widget _buildArmorSection(AppLocalizations l10n) {
+    final languageCode = l10n.localeName;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Armour'),
+        _buildSectionTitle(l10n.armour),
         RadioGroup<String>(
           groupValue: character.equipment.equippedArmorId,
           onChanged: (id) {
@@ -630,7 +636,7 @@ class EquipmentStep extends StatelessWidget {
                       _itemName(armor.catalogId, armor.name, languageCode),
                     ),
                     subtitle: Text(
-                      'AR ${armor.armorRating} • Penalty ${armor.armorPenalty}',
+                      l10n.armorStats(armor.armorRating, armor.armorPenalty),
                     ),
                     value: armor.id,
                   ),
@@ -639,9 +645,9 @@ class EquipmentStep extends StatelessWidget {
           ),
         ),
         const Divider(),
-        const Text(
-          'Available for purchase',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        Text(
+          l10n.availableForPurchase,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         ...EquipmentCatalog.armors.map((armor) {
           final owned = _ownsArmor(armor);
@@ -651,9 +657,8 @@ class EquipmentStep extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(_itemName(armor.catalogId, armor.name, languageCode)),
             subtitle: Text(
-              'AR ${armor.armorRating} • '
-              'Penalty ${armor.armorPenalty} • '
-              '${_formatCost(armor.cost)}',
+              '${l10n.armorStats(armor.armorRating, armor.armorPenalty)} • '
+              '${_formatCost(armor.cost, l10n)}',
             ),
             trailing: owned
                 ? const Icon(Icons.check)
@@ -661,7 +666,7 @@ class EquipmentStep extends StatelessWidget {
                     onPressed: !_hasStartingMoney || !canAfford
                         ? null
                         : () => _buyArmor(armor),
-                    child: const Text('Buy'),
+                    child: Text(l10n.buy),
                   ),
           );
         }),
@@ -669,11 +674,13 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildShieldSection(String languageCode) {
+  Widget _buildShieldSection(AppLocalizations l10n) {
+    final languageCode = l10n.localeName;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Shields'),
+        _buildSectionTitle(l10n.shields),
         RadioGroup<String>(
           groupValue: character.equipment.equippedShieldId,
           onChanged: (id) {
@@ -687,7 +694,7 @@ class EquipmentStep extends StatelessWidget {
                     title: Text(
                       _itemName(shield.catalogId, shield.name, languageCode),
                     ),
-                    subtitle: Text('+${shield.defenseBonus} Defense'),
+                    subtitle: Text(l10n.defenseBonus(shield.defenseBonus)),
                     value: shield.id,
                   ),
                 )
@@ -695,9 +702,9 @@ class EquipmentStep extends StatelessWidget {
           ),
         ),
         const Divider(),
-        const Text(
-          'Available for purchase',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        Text(
+          l10n.availableForPurchase,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         ...EquipmentCatalog.shields.map((shield) {
           final owned = _ownsShield(shield);
@@ -707,8 +714,8 @@ class EquipmentStep extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(_itemName(shield.catalogId, shield.name, languageCode)),
             subtitle: Text(
-              '+${shield.defenseBonus} Defense • '
-              '${_formatCost(shield.cost)}',
+              '${l10n.defenseBonus(shield.defenseBonus)} • '
+              '${_formatCost(shield.cost, l10n)}',
             ),
             trailing: owned
                 ? const Icon(Icons.check)
@@ -716,7 +723,7 @@ class EquipmentStep extends StatelessWidget {
                     onPressed: !_hasStartingMoney || !canAfford
                         ? null
                         : () => _buyShield(shield),
-                    child: const Text('Buy'),
+                    child: Text(l10n.buy),
                   ),
           );
         }),
@@ -724,15 +731,17 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildAmmunitionSection(String languageCode) {
+  Widget _buildAmmunitionSection(AppLocalizations l10n) {
+    final languageCode = l10n.localeName;
+
     final stacks = character.inventory.ammunitionStorage.stacks;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Ammunition'),
+        _buildSectionTitle(l10n.ammunition),
         if (stacks.isEmpty)
-          const Text('No ammunition.')
+          Text(l10n.noAmmunition)
         else
           ...stacks.map(
             (stack) => ListTile(
@@ -744,16 +753,16 @@ class EquipmentStep extends StatelessWidget {
                   languageCode,
                 ),
               ),
-              subtitle: Text('Quantity: ${stack.quantity}'),
+              subtitle: Text(l10n.quantity(stack.quantity)),
               trailing: character.equipment.equippedAmmunitionId == stack.id
                   ? const Icon(Icons.check_circle, color: Colors.green)
                   : null,
             ),
           ),
         const Divider(),
-        const Text(
-          'Available for purchase',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        Text(
+          l10n.availableForPurchase,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         ...[EquipmentCatalog.arrows, EquipmentCatalog.bolts].map((ammunition) {
           final id = ammunition.catalogId!;
@@ -770,15 +779,15 @@ class EquipmentStep extends StatelessWidget {
             ),
             subtitle: Text(
               quantity == 0
-                  ? '${_formatCost(purchaseCost)} for 20'
-                  : '${_formatCost(unitCost)} per unit',
+                  ? l10n.costFor20(_formatCost(purchaseCost, l10n))
+                  : l10n.costPerUnit(_formatCost(unitCost, l10n)),
             ),
             trailing: quantity == 0
                 ? TextButton(
                     onPressed: !_hasStartingMoney || !canAfford
                         ? null
                         : () => _changeAmmunitionQuantity(id, 1),
-                    child: const Text('Buy 20'),
+                    child: Text(l10n.buy20),
                   )
                 : Row(
                     mainAxisSize: MainAxisSize.min,
@@ -808,11 +817,13 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildOtherEquipmentSection(String languageCode) {
+  Widget _buildOtherEquipmentSection(AppLocalizations l10n) {
+    final languageCode = l10n.localeName;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Other Equipment'),
+        _buildSectionTitle(l10n.otherEquipment),
         ...EquipmentCatalog.otherEquipment.entries.map((category) {
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
@@ -828,13 +839,13 @@ class EquipmentStep extends StatelessWidget {
                   title: Text(
                     _itemName(item.catalogId, item.name, languageCode),
                   ),
-                  subtitle: Text(_formatCost(cost)),
+                  subtitle: Text(_formatCost(cost, l10n)),
                   trailing: quantity == 0
                       ? TextButton(
                           onPressed: !_hasStartingMoney || !canAfford
                               ? null
                               : () => _changeMiscellaneousItemQuantity(item, 1),
-                          child: const Text('Buy'),
+                          child: Text(l10n.buy),
                         )
                       : Row(
                           mainAxisSize: MainAxisSize.min,
