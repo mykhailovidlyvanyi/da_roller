@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 class DiceResults extends StatelessWidget {
   final List<int?> results;
   final int diceCount;
@@ -22,6 +24,7 @@ class DiceResults extends StatelessWidget {
   Widget build(BuildContext context) {
     const resultItemWidth = 56.0;
     const resultItemHeight = 28.0;
+    final l10n = context.l10n;
 
     final displayDiceCount = diceCount < 3 ? 3 : diceCount;
 
@@ -79,9 +82,9 @@ class DiceResults extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Total',
-              style: TextStyle(color: Colors.white54, fontSize: 7),
+            Text(
+              l10n.total,
+              style: const TextStyle(color: Colors.white54, fontSize: 7),
             ),
             Container(
               width: 18,
@@ -112,13 +115,13 @@ class DiceResults extends StatelessWidget {
         children: [
           for (int i = 0; i < displayDiceCount; i++)
             resultItem(
-              i == 2 ? 'Dragon Die' : 'Die ${i + 1}',
+              i == 2 ? l10n.dragonDie : l10n.dieNumber(i + 1),
               i < diceCount && i < results.length ? results[i] : null,
               color: i == 2 ? Colors.orangeAccent : null,
             ),
-          resultItem('Dice Sum', diceSum, color: Colors.cyanAccent),
+          resultItem(l10n.diceSumLabel, diceSum, color: Colors.cyanAccent),
           resultItem(
-            modifierLabel.isEmpty ? 'Modifier' : modifierLabel,
+            modifierLabel.isEmpty ? l10n.modifier : modifierLabel,
             modifier,
             color: Colors.greenAccent,
           ),

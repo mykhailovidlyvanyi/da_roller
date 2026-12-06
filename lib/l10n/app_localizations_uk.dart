@@ -807,4 +807,54 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get noTalents => 'Талантів немає';
+
+  @override
+  String get backToCharacters => 'Назад до персонажів';
+
+  @override
+  String get diceSkins => 'Вигляд кубиків';
+
+  @override
+  String get apply => 'Застосувати';
+
+  @override
+  String get skinClassic => 'Класичний';
+
+  @override
+  String get dragonDie => 'Кубик дракона';
+
+  @override
+  String get skinSymbolDie => 'Кубик із символом';
+
+  @override
+  String get rollAll => 'Кинути всі';
+
+  @override
+  String get total => 'Разом';
+
+  @override
+  String dieNumber(int number) {
+    return 'Кубик $number';
+  }
+
+  @override
+  String get diceSumLabel => 'Сума кубиків';
+
+  @override
+  String get modifier => 'Модифікатор';
+
+  @override
+  String get stunts => 'Трюки';
+
+  @override
+  String stuntCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count трюків',
+      few: '$count трюки',
+      one: '$count трюк',
+    );
+    return '$_temp0';
+  }
 }

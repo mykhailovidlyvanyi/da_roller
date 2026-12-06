@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 class DicePanelActions extends StatelessWidget {
   final bool isRolling;
   final VoidCallback onOpenSkinSelection;
@@ -29,7 +31,7 @@ class DicePanelActions extends StatelessWidget {
             color: Colors.white70,
             size: 20,
           ),
-          tooltip: 'Dice skins',
+          tooltip: context.l10n.diceSkins,
         ),
         IconButton(
           visualDensity: VisualDensity.compact,
@@ -40,7 +42,7 @@ class DicePanelActions extends StatelessWidget {
             color: Colors.white,
             size: 20,
           ),
-          tooltip: 'Roll all',
+          tooltip: context.l10n.rollAll,
         ),
       ],
     );

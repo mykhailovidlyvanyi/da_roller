@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 
@@ -84,8 +85,11 @@ class _DiceScreenState extends State<DiceScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Unable to roll dice: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.unableToRollDice(error.toString())),
+        ),
+      );
       return;
     }
 
@@ -141,7 +145,7 @@ class _DiceScreenState extends State<DiceScreen> {
               child: IconButton(
                 onPressed: widget.onBackToCharacters,
                 icon: const Icon(Icons.arrow_back),
-                tooltip: 'Back to characters',
+                tooltip: context.l10n.backToCharacters,
               ),
             ),
 

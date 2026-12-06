@@ -797,4 +797,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noTalents => 'No talents';
+
+  @override
+  String get backToCharacters => 'Back to characters';
+
+  @override
+  String get diceSkins => 'Dice skins';
+
+  @override
+  String get apply => 'Apply';
+
+  @override
+  String get skinClassic => 'Classic';
+
+  @override
+  String get dragonDie => 'Dragon Die';
+
+  @override
+  String get skinSymbolDie => 'Symbol Die';
+
+  @override
+  String get rollAll => 'Roll all';
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String dieNumber(int number) {
+    return 'Die $number';
+  }
+
+  @override
+  String get diceSumLabel => 'Dice Sum';
+
+  @override
+  String get modifier => 'Modifier';
+
+  @override
+  String get stunts => 'Stunts';
+
+  @override
+  String stuntCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Stunts',
+      one: '1 Stunt',
+    );
+    return '$_temp0';
+  }
 }

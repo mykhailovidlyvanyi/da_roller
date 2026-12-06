@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_set_skin.dart';
 
 class SkinSelectionScreen extends StatefulWidget {
@@ -39,6 +40,19 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
     _selectedSkinSet = widget.selectedSkinSet;
   }
 
+  String _skinSetName(AppLocalizations l10n, DiceSetSkin skinSet) {
+    switch (skinSet.id) {
+      case 'classic':
+        return l10n.skinClassic;
+      case 'dragon':
+        return l10n.dragonDie;
+      case 'symbol':
+        return l10n.skinSymbolDie;
+      default:
+        return skinSet.name;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -46,7 +60,7 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF181818),
         foregroundColor: Colors.white,
-        title: const Text('DICE SKINS'),
+        title: Text(context.l10n.diceSkins.toUpperCase()),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -87,7 +101,7 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  skinSet.name,
+                                  _skinSetName(context.l10n, skinSet),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 17,
@@ -164,9 +178,9 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'APPLY',
-                    style: TextStyle(
+                  child: Text(
+                    context.l10n.apply.toUpperCase(),
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 2,

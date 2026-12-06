@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 class DiceStunts extends StatelessWidget {
   final bool hasStunts;
   final int? stuntCount;
@@ -28,10 +30,10 @@ class DiceStunts extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Stunts',
+          Text(
+            context.l10n.stunts,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.amberAccent, fontSize: 8),
+            style: const TextStyle(color: Colors.amberAccent, fontSize: 8),
           ),
           const SizedBox(height: 2),
           Text(

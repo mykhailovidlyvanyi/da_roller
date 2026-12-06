@@ -326,5 +326,25 @@
   "canSpeak": "Speak",
   "canRead": "Read",
   "noWeaponProficiencies": "No weapon proficiencies",
-  "noTalents": "No talents"
+  "noTalents": "No talents",
+
+  "backToCharacters": "Back to characters",
+  "diceSkins": "Dice skins",
+  "apply": "Apply",
+  "skinClassic": "Classic",
+  "dragonDie": "Dragon Die",
+  "skinSymbolDie": "Symbol Die",
+  "rollAll": "Roll all",
+  "total": "Total",
+  "dieNumber": "Die {number}",
+  "@dieNumber": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "diceSumLabel": "Dice Sum",
+  "modifier": "Modifier",
+  "stunts": "Stunts",
+  "stuntCount": "{count, plural, =1{1 Stunt} other{{count} Stunts}}",
+  "@stuntCount": {
+    "placeholders": { "count": { "type": "int" } }
+  }
 }
