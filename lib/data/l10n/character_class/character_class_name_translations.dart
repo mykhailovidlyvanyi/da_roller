@@ -2,6 +2,7 @@
 
 const Map<String, Map<String, String>> characterClassNameTranslations = {
   'en': {'warrior': 'Warrior', 'rogue': 'Rogue', 'mage': 'Mage'},
+  'uk': {'warrior': 'Воїн', 'rogue': 'Пройдисвіт', 'mage': 'Маг'},
 };
 
 String getCharacterClassName(String classId, String languageCode) {
