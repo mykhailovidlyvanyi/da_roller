@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/background/backgrounds.dart';
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_background/background_description_translations.dart';
 import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
 import 'package:da_roller/data/focuses.dart';
@@ -108,12 +109,15 @@ class BackgroundStep extends StatelessWidget {
   ) {
     switch (bonus.type) {
       case CharacterRollBackgroundBonusType.attribute:
-        return '${bonus.attribute} ${bonus.attributeBonus! >= 0 ? '+' : ''}${bonus.attributeBonus}';
+        final sign = bonus.attributeBonus! >= 0 ? '+' : '';
+
+        return '${getAttributeName(bonus.attribute!, languageCode)} '
+            '$sign${bonus.attributeBonus}';
 
       case CharacterRollBackgroundBonusType.focus:
         final focus = _getFocusById(bonus.focusId!);
 
-        return '${focus.attribute} '
+        return '${getAttributeName(focus.attribute, languageCode)} '
             '(${getCharacterFocusName(focus.id, languageCode)})';
 
       case CharacterRollBackgroundBonusType.language:
@@ -145,7 +149,7 @@ class BackgroundStep extends StatelessWidget {
     );
 
     return 'If your class already grants $weaponGroupName, '
-        'you gain the ${focus.attribute} '
+        'you gain the ${getAttributeName(focus.attribute, languageCode)} '
         '(${getCharacterFocusName(focus.id, languageCode)}) Focus instead.';
   }
 
@@ -243,7 +247,12 @@ class BackgroundStep extends StatelessWidget {
           CreationSectionTitle('Background Benefits'),
           const SizedBox(height: 12),
 
-          _buildGrantedSection(title: 'Attribute', values: attributeOptions),
+          _buildGrantedSection(
+            title: 'Attribute',
+            values: attributeOptions
+                .map((bonus) => getAttributeBonusText(bonus, languageCode))
+                .toList(),
+          ),
 
           _buildFocusSection(
             options: focusOptions,
@@ -480,7 +489,7 @@ class BackgroundStep extends StatelessWidget {
 
                 return FilterChip(
                   label: Text(
-                    '${focus.attribute} '
+                    '${getAttributeName(focus.attribute, languageCode)} '
                     '(${getCharacterFocusName(focus.id, languageCode)})',
                   ),
                   selected: isSelected,

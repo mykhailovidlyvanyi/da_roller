@@ -12,6 +12,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 
 class AttributeCard extends StatefulWidget {
@@ -585,6 +586,7 @@ class _AttributeCardState extends State<AttributeCard> {
   @override
   Widget build(BuildContext context) {
     final attribute = widget.attribute;
+    final languageCode = Localizations.localeOf(context).languageCode;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -605,7 +607,7 @@ class _AttributeCardState extends State<AttributeCard> {
           SizedBox(
             width: double.infinity,
             child: Text(
-              attribute.name,
+              getAttributeName(attribute.name, languageCode).toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

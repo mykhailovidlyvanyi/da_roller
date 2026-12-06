@@ -17,6 +17,8 @@ class TalentsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
     if (talents.isEmpty) {
       return const PlaceholderSection(text: 'No talents');
     }
@@ -41,10 +43,9 @@ class TalentsSection extends StatelessWidget {
       runSpacing: 8,
       children: highestLevels.entries.map((entry) {
         final nameId = talentNameIds[entry.key] ?? entry.key;
-        final name = talentNameTranslations[nameId] ?? nameId;
+        final name = getTalentName(nameId, languageCode);
 
-        final level = entry.value.name;
-        final formattedLevel = '${level[0].toUpperCase()}${level.substring(1)}';
+        final formattedLevel = getTalentLevelName(entry.value, languageCode);
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

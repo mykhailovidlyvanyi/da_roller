@@ -9,12 +9,12 @@ import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/character/starting_resource.dart';
 
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
-import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
@@ -51,14 +51,8 @@ class ClassStep extends StatelessWidget {
         weaponGroupNameTranslations['en']![group]!;
   }
 
-  String _getTalentName(String talentId) {
-    return talentNameTranslations['talent.$talentId.name'] ??
-        _formatAttribute(talentId);
-  }
-
-  String _getTalentLevelName(TalentLevel level) {
-    final name = level.name;
-    return '${name[0].toUpperCase()}${name.substring(1)}';
+  String _getTalentName(String talentId, String languageCode) {
+    return getTalentName('talent.$talentId.name', languageCode);
   }
 
   void _toggleWeaponGroup(CharacterClass characterClass, WeaponGroup group) {
@@ -170,10 +164,12 @@ class ClassStep extends StatelessWidget {
         CreationSectionTitle('Attributes'),
         const SizedBox(height: 12),
         _buildAttributeSection(
+          languageCode: languageCode,
           title: 'Primary Attributes',
           attributes: characterClass.primaryAttributes,
         ),
         _buildAttributeSection(
+          languageCode: languageCode,
           title: 'Secondary Attributes',
           attributes: characterClass.secondaryAttributes,
         ),
@@ -182,11 +178,13 @@ class ClassStep extends StatelessWidget {
         CreationSectionTitle('Starting Resources'),
         const SizedBox(height: 12),
         _buildResourceRow(
+          languageCode: languageCode,
           title: 'Health',
           resource: characterClass.startingHealth,
         ),
         if (characterClass.startingMana != null)
           _buildResourceRow(
+            languageCode: languageCode,
             title: 'Mana',
             resource: characterClass.startingMana!,
           ),
@@ -199,12 +197,15 @@ class ClassStep extends StatelessWidget {
         const SizedBox(height: 24),
         CreationSectionTitle('Class Powers - Level 1'),
         const SizedBox(height: 12),
-        ...characterClass.powers.map((power) => _buildPowerCard(power)),
+        ...characterClass.powers.map(
+          (power) => _buildPowerCard(power, languageCode),
+        ),
       ],
     );
   }
 
   Widget _buildAttributeSection({
+    required String languageCode,
     required String title,
     required List<String> attributes,
   }) {
@@ -219,7 +220,9 @@ class ClassStep extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: attributes.map((attribute) {
-              return Chip(label: Text(_formatAttribute(attribute)));
+              return Chip(
+                label: Text(getAttributeName(attribute, languageCode)),
+              );
             }).toList(),
           ),
         ],
@@ -227,24 +230,15 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  String _formatAttribute(String attribute) {
-    return attribute
-        .split('_')
-        .map(
-          (word) => word.isEmpty
-              ? word
-              : '${word[0]}${word.substring(1).toLowerCase()}',
-        )
-        .join(' ');
-  }
-
   Widget _buildResourceRow({
+    required String languageCode,
     required String title,
     required StartingResource resource,
   }) {
     final parts = <String>[
       resource.baseValue.toString(),
-      if (resource.attributeName != null) resource.attributeName!,
+      if (resource.attributeName != null)
+        getAttributeName(resource.attributeName!, languageCode),
       if (resource.diceCount > 0) '${resource.diceCount}d${resource.diceSides}',
     ];
 
@@ -311,7 +305,7 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  Widget _buildPowerCard(ClassPower power) {
+  Widget _buildPowerCard(ClassPower power, String languageCode) {
     final selectedOptions = classSelection.selectionsFor(power.name);
 
     return Card(
@@ -334,7 +328,9 @@ class ClassStep extends StatelessWidget {
                   ),
                 ),
                 if (power.rank != null)
-                  Chip(label: Text(_getTalentLevelName(power.rank!))),
+                  Chip(
+                    label: Text(getTalentLevelName(power.rank!, languageCode)),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
@@ -355,7 +351,7 @@ class ClassStep extends StatelessWidget {
                   final isSelected = selectedOptions.contains(option);
 
                   return FilterChip(
-                    label: Text(_getTalentName(option)),
+                    label: Text(_getTalentName(option, languageCode)),
                     selected: isSelected,
                     onSelected: (_) => _togglePowerOption(power, option),
                   );
