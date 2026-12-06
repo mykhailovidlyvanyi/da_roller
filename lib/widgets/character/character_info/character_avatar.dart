@@ -3,6 +3,8 @@
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:image_picker/image_picker.dart';
 
 class CharacterAvatar extends StatefulWidget {
@@ -49,9 +51,9 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
     } catch (_) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to select character image.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.failedToSelectImage)));
     } finally {
       if (mounted) {
         setState(() {
@@ -91,7 +93,9 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _isPickingImage ? 'LOADING...' : 'ADD PHOTO',
+                    _isPickingImage
+                        ? context.l10n.loadingUpper
+                        : context.l10n.addPhoto,
                     style: const TextStyle(
                       color: Colors.white54,
                       fontSize: 10,

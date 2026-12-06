@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/talents/talents.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 
@@ -20,7 +21,7 @@ class TalentsSection extends StatelessWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     if (talents.isEmpty) {
-      return const PlaceholderSection(text: 'No talents');
+      return PlaceholderSection(text: context.l10n.noTalents);
     }
 
     final highestLevels = <String, TalentLevel>{};

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
@@ -9,8 +10,10 @@ import 'package:da_roller/models/weapons/reload_action.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/widgets/character/common/reload_action_label.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 class RangedWeaponEditor {
@@ -19,6 +22,7 @@ class RangedWeaponEditor {
     RangedWeapon? existingWeapon,
   }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
     final nameController = TextEditingController(
       text: existingWeapon == null
           ? ''
@@ -71,8 +75,8 @@ class RangedWeaponEditor {
             backgroundColor: const Color(0xFF2A2A2A),
             title: Text(
               existingWeapon == null
-                  ? 'Add Ranged Weapon'
-                  : 'Edit Ranged Weapon',
+                  ? l10n.addRangedWeapon
+                  : l10n.editRangedWeapon,
               style: const TextStyle(color: Colors.white, fontSize: 18),
             ),
             content: SingleChildScrollView(
@@ -90,7 +94,7 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: nameController,
-                                label: 'Name',
+                                label: l10n.itemName,
                                 isRequired: true,
                               ),
                             ),
@@ -98,7 +102,7 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: attackBonusController,
-                                label: 'Attack Bonus',
+                                label: l10n.attackBonus,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                       signed: true,
@@ -111,6 +115,7 @@ class RangedWeaponEditor {
                             Expanded(
                               flex: 2,
                               child: _buildDamageInputs(
+                                l10n,
                                 damageDiceController,
                                 damageModifierController,
                               ),
@@ -122,13 +127,13 @@ class RangedWeaponEditor {
                           children: [
                             FormInput(
                               controller: nameController,
-                              label: 'Name',
+                              label: l10n.itemName,
                               isRequired: true,
                             ),
                             const SizedBox(height: 8),
                             FormInput(
                               controller: attackBonusController,
-                              label: 'Attack Bonus',
+                              label: l10n.attackBonus,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     signed: true,
@@ -138,6 +143,7 @@ class RangedWeaponEditor {
                             ),
                             const SizedBox(height: 8),
                             _buildDamageInputs(
+                              l10n,
                               damageDiceController,
                               damageModifierController,
                             ),
@@ -151,7 +157,7 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: shortRangeController,
-                                label: 'Short Range',
+                                label: l10n.shortRange,
                                 keyboardType: TextInputType.number,
                                 isRequired: true,
                                 isInteger: true,
@@ -162,7 +168,7 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: longRangeController,
-                                label: 'Long Range',
+                                label: l10n.longRange,
                                 keyboardType: TextInputType.number,
                                 isRequired: true,
                                 isInteger: true,
@@ -173,9 +179,10 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormDropdown<ReloadAction>(
                                 value: selectedReload,
-                                label: 'Reload',
+                                label: l10n.reload,
                                 items: ReloadAction.values,
-                                itemLabel: _reloadActionLabel,
+                                itemLabel: (action) =>
+                                    reloadActionLabel(action, l10n),
                                 onChanged: (value) {
                                   if (value == null) return;
                                   setDialogState(() {
@@ -191,7 +198,7 @@ class RangedWeaponEditor {
                           children: [
                             FormInput(
                               controller: shortRangeController,
-                              label: 'Short Range',
+                              label: l10n.shortRange,
                               keyboardType: TextInputType.number,
                               isRequired: true,
                               isInteger: true,
@@ -200,7 +207,7 @@ class RangedWeaponEditor {
                             const SizedBox(height: 8),
                             FormInput(
                               controller: longRangeController,
-                              label: 'Long Range',
+                              label: l10n.longRange,
                               keyboardType: TextInputType.number,
                               isRequired: true,
                               isInteger: true,
@@ -209,9 +216,10 @@ class RangedWeaponEditor {
                             const SizedBox(height: 8),
                             FormDropdown<ReloadAction>(
                               value: selectedReload,
-                              label: 'Reload',
+                              label: l10n.reload,
                               items: ReloadAction.values,
-                              itemLabel: _reloadActionLabel,
+                              itemLabel: (action) =>
+                                  reloadActionLabel(action, l10n),
                               onChanged: (value) {
                                 if (value == null) return;
                                 setDialogState(() {
@@ -229,9 +237,10 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormDropdown<WeaponGroup>(
                                 value: selectedWeaponGroup,
-                                label: 'Weapon Group',
+                                label: l10n.weaponGroup,
                                 items: WeaponGroup.rangedGroups,
-                                itemLabel: _weaponGroupLabel,
+                                itemLabel: (group) =>
+                                    getWeaponGroupName(group, languageCode),
                                 onChanged: (value) {
                                   setDialogState(() {
                                     selectedWeaponGroup = value;
@@ -243,9 +252,12 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormDropdown<WeaponAttribute>(
                                 value: selectedMainAttribute,
-                                label: 'Main Attribute',
+                                label: l10n.mainAttribute,
                                 items: WeaponAttribute.values,
-                                itemLabel: _weaponAttributeLabel,
+                                itemLabel: (attribute) => getAttributeName(
+                                  attribute.name,
+                                  languageCode,
+                                ),
                                 onChanged: (value) {
                                   setDialogState(() {
                                     selectedMainAttribute = value;
@@ -260,9 +272,10 @@ class RangedWeaponEditor {
                           children: [
                             FormDropdown<WeaponGroup>(
                               value: selectedWeaponGroup,
-                              label: 'Weapon Group',
+                              label: l10n.weaponGroup,
                               items: WeaponGroup.rangedGroups,
-                              itemLabel: _weaponGroupLabel,
+                              itemLabel: (group) =>
+                                  getWeaponGroupName(group, languageCode),
                               onChanged: (value) {
                                 setDialogState(() {
                                   selectedWeaponGroup = value;
@@ -272,9 +285,12 @@ class RangedWeaponEditor {
                             const SizedBox(height: 8),
                             FormDropdown<WeaponAttribute>(
                               value: selectedMainAttribute,
-                              label: 'Main Attribute',
+                              label: l10n.mainAttribute,
                               items: WeaponAttribute.values,
-                              itemLabel: _weaponAttributeLabel,
+                              itemLabel: (attribute) => getAttributeName(
+                                attribute.name,
+                                languageCode,
+                              ),
                               onChanged: (value) {
                                 setDialogState(() {
                                   selectedMainAttribute = value;
@@ -290,7 +306,7 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: minStrengthController,
-                                label: 'Min Strength',
+                                label: l10n.minStrength,
                                 keyboardType: TextInputType.number,
                                 isInteger: true,
                                 minValue: 0,
@@ -300,7 +316,7 @@ class RangedWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: costController,
-                                label: 'Cost',
+                                label: l10n.cost,
                                 keyboardType: TextInputType.number,
                                 isInteger: true,
                                 minValue: 0,
@@ -313,7 +329,7 @@ class RangedWeaponEditor {
                           children: [
                             FormInput(
                               controller: minStrengthController,
-                              label: 'Min Strength',
+                              label: l10n.minStrength,
                               keyboardType: TextInputType.number,
                               isInteger: true,
                               minValue: 0,
@@ -321,7 +337,7 @@ class RangedWeaponEditor {
                             const SizedBox(height: 8),
                             FormInput(
                               controller: costController,
-                              label: 'Cost',
+                              label: l10n.cost,
                               keyboardType: TextInputType.number,
                               isInteger: true,
                               minValue: 0,
@@ -331,7 +347,7 @@ class RangedWeaponEditor {
                       const SizedBox(height: 8),
                       FormInput(
                         controller: detailsController,
-                        label: 'Weapon Details',
+                        label: l10n.weaponDetails,
                         maxLines: 1,
                       ),
                     ],
@@ -342,9 +358,9 @@ class RangedWeaponEditor {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: Colors.white54),
+                child: Text(
+                  l10n.cancel,
+                  style: const TextStyle(color: Colors.white54),
                 ),
               ),
               TextButton(
@@ -352,9 +368,9 @@ class RangedWeaponEditor {
                   if (!formKey.currentState!.validate()) return;
                   Navigator.pop(dialogContext, true);
                 },
-                child: const Text(
-                  'Save',
-                  style: TextStyle(color: Colors.greenAccent),
+                child: Text(
+                  l10n.save,
+                  style: const TextStyle(color: Colors.greenAccent),
                 ),
               ),
             ],
@@ -402,33 +418,8 @@ class RangedWeaponEditor {
     }
   }
 
-  static String _weaponGroupLabel(WeaponGroup group) {
-    return weaponGroupNameTranslations['en']![group]!;
-  }
-
-  static String _weaponAttributeLabel(WeaponAttribute attribute) {
-    switch (attribute) {
-      case WeaponAttribute.strength:
-        return 'Strength';
-      case WeaponAttribute.dexterity:
-        return 'Dexterity';
-      case WeaponAttribute.magic:
-        return 'Magic';
-    }
-  }
-
-  static String _reloadActionLabel(ReloadAction action) {
-    switch (action) {
-      case ReloadAction.majorAction:
-        return 'Major Action';
-      case ReloadAction.minorAction:
-        return 'Minor Action';
-      case ReloadAction.none:
-        return 'N/A';
-    }
-  }
-
   static Widget _buildDamageInputs(
+    AppLocalizations l10n,
     TextEditingController diceController,
     TextEditingController modifierController,
   ) {
@@ -438,7 +429,7 @@ class RangedWeaponEditor {
         Expanded(
           child: FormInput(
             controller: diceController,
-            label: 'Damage',
+            label: l10n.damage,
             keyboardType: TextInputType.number,
             isRequired: true,
             isInteger: true,
@@ -459,7 +450,7 @@ class RangedWeaponEditor {
         Expanded(
           child: FormInput(
             controller: modifierController,
-            label: 'Damage',
+            label: l10n.damage,
             keyboardType: const TextInputType.numberWithOptions(signed: true),
             isRequired: true,
             isInteger: true,

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/data/l10n/language/language_name_translations.dart';
 
@@ -15,7 +16,7 @@ class LanguagesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (languages.isEmpty) {
-      return const PlaceholderSection(text: 'No languages');
+      return PlaceholderSection(text: context.l10n.noLanguages);
     }
 
     final languageCode = Localizations.localeOf(context).languageCode;
@@ -39,9 +40,15 @@ class LanguagesSection extends StatelessWidget {
                 style: const TextStyle(color: Colors.white70, fontSize: 13),
               ),
               const SizedBox(width: 12),
-              _LanguageCapability(label: 'Speak', enabled: language.canSpeak),
+              _LanguageCapability(
+                label: context.l10n.canSpeak,
+                enabled: language.canSpeak,
+              ),
               const SizedBox(width: 8),
-              _LanguageCapability(label: 'Read', enabled: language.canRead),
+              _LanguageCapability(
+                label: context.l10n.canRead,
+                enabled: language.canRead,
+              ),
             ],
           ),
         );

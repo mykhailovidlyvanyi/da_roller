@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 class FormInput extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -22,11 +24,11 @@ class FormInput extends StatelessWidget {
     this.minValue,
   });
 
-  String? _validate(String? value) {
+  String? _validate(AppLocalizations l10n, String? value) {
     final text = value?.trim() ?? '';
 
     if (isRequired && text.isEmpty) {
-      return 'This field is required';
+      return l10n.fieldRequired;
     }
 
     if (text.isEmpty || !isInteger) {
@@ -36,11 +38,11 @@ class FormInput extends StatelessWidget {
     final number = int.tryParse(text);
 
     if (number == null) {
-      return 'Enter a valid number';
+      return l10n.enterValidNumber;
     }
 
     if (minValue != null && number < minValue!) {
-      return 'Minimum value is $minValue';
+      return l10n.minimumValue(minValue!);
     }
 
     return null;
@@ -73,7 +75,7 @@ class FormInput extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
       ),
-      validator: _validate,
+      validator: (value) => _validate(context.l10n, value),
     );
   }
 }

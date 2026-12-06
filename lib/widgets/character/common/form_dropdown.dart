@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
+
 class FormDropdown<T extends Enum> extends StatelessWidget {
   final String label;
   final T? value;
@@ -37,7 +39,10 @@ class FormDropdown<T extends Enum> extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
       ),
-      hint: const Text('Select', style: TextStyle(color: Colors.white30)),
+      hint: Text(
+        context.l10n.select,
+        style: const TextStyle(color: Colors.white30),
+      ),
       iconEnabledColor: Colors.white54,
       items: items.map((item) {
         return DropdownMenuItem<T>(value: item, child: Text(itemLabel(item)));

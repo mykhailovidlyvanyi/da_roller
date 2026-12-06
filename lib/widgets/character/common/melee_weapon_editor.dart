@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
@@ -10,6 +11,7 @@ import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 class MeleeWeaponEditor {
@@ -18,6 +20,7 @@ class MeleeWeaponEditor {
     MeleeWeapon? existingWeapon,
   }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
     final nameController = TextEditingController(
       text: existingWeapon == null
           ? ''
@@ -62,7 +65,9 @@ class MeleeWeaponEditor {
           builder: (dialogContext, setDialogState) => AlertDialog(
             backgroundColor: const Color(0xFF2A2A2A),
             title: Text(
-              existingWeapon == null ? 'Add Melee Weapon' : 'Edit Melee Weapon',
+              existingWeapon == null
+                  ? l10n.addMeleeWeapon
+                  : l10n.editMeleeWeapon,
               style: const TextStyle(color: Colors.white, fontSize: 18),
             ),
             content: SingleChildScrollView(
@@ -80,7 +85,7 @@ class MeleeWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: nameController,
-                                label: 'Name',
+                                label: l10n.itemName,
                                 isRequired: true,
                               ),
                             ),
@@ -88,7 +93,7 @@ class MeleeWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: attackBonusController,
-                                label: 'Attack Bonus',
+                                label: l10n.attackBonus,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                       signed: true,
@@ -101,6 +106,7 @@ class MeleeWeaponEditor {
                             Expanded(
                               flex: 2,
                               child: _buildDamageInputs(
+                                l10n,
                                 damageDiceController,
                                 damageModifierController,
                               ),
@@ -112,13 +118,13 @@ class MeleeWeaponEditor {
                           children: [
                             FormInput(
                               controller: nameController,
-                              label: 'Name',
+                              label: l10n.itemName,
                               isRequired: true,
                             ),
                             const SizedBox(height: 8),
                             FormInput(
                               controller: attackBonusController,
-                              label: 'Attack Bonus',
+                              label: l10n.attackBonus,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     signed: true,
@@ -128,6 +134,7 @@ class MeleeWeaponEditor {
                             ),
                             const SizedBox(height: 8),
                             _buildDamageInputs(
+                              l10n,
                               damageDiceController,
                               damageModifierController,
                             ),
@@ -141,9 +148,10 @@ class MeleeWeaponEditor {
                             Expanded(
                               child: FormDropdown<WeaponGroup>(
                                 value: selectedWeaponGroup,
-                                label: 'Weapon Group',
+                                label: l10n.weaponGroup,
                                 items: WeaponGroup.meleeGroups,
-                                itemLabel: _weaponGroupLabel,
+                                itemLabel: (group) =>
+                                    getWeaponGroupName(group, languageCode),
                                 onChanged: (value) {
                                   setDialogState(() {
                                     selectedWeaponGroup = value;
@@ -155,9 +163,12 @@ class MeleeWeaponEditor {
                             Expanded(
                               child: FormDropdown<WeaponAttribute>(
                                 value: selectedMainAttribute,
-                                label: 'Main Attribute',
+                                label: l10n.mainAttribute,
                                 items: WeaponAttribute.values,
-                                itemLabel: _weaponAttributeLabel,
+                                itemLabel: (attribute) => getAttributeName(
+                                  attribute.name,
+                                  languageCode,
+                                ),
                                 onChanged: (value) {
                                   setDialogState(() {
                                     selectedMainAttribute = value;
@@ -172,9 +183,10 @@ class MeleeWeaponEditor {
                           children: [
                             FormDropdown<WeaponGroup>(
                               value: selectedWeaponGroup,
-                              label: 'Weapon Group',
+                              label: l10n.weaponGroup,
                               items: WeaponGroup.meleeGroups,
-                              itemLabel: _weaponGroupLabel,
+                              itemLabel: (group) =>
+                                  getWeaponGroupName(group, languageCode),
                               onChanged: (value) {
                                 setDialogState(() {
                                   selectedWeaponGroup = value;
@@ -184,9 +196,12 @@ class MeleeWeaponEditor {
                             const SizedBox(height: 8),
                             FormDropdown<WeaponAttribute>(
                               value: selectedMainAttribute,
-                              label: 'Main Attribute',
+                              label: l10n.mainAttribute,
                               items: WeaponAttribute.values,
-                              itemLabel: _weaponAttributeLabel,
+                              itemLabel: (attribute) => getAttributeName(
+                                attribute.name,
+                                languageCode,
+                              ),
                               onChanged: (value) {
                                 setDialogState(() {
                                   selectedMainAttribute = value;
@@ -202,7 +217,7 @@ class MeleeWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: minStrengthController,
-                                label: 'Min Strength',
+                                label: l10n.minStrength,
                                 keyboardType: TextInputType.number,
                                 isInteger: true,
                                 minValue: 0,
@@ -212,7 +227,7 @@ class MeleeWeaponEditor {
                             Expanded(
                               child: FormInput(
                                 controller: costController,
-                                label: 'Cost',
+                                label: l10n.cost,
                                 keyboardType: TextInputType.number,
                                 isInteger: true,
                                 minValue: 0,
@@ -225,7 +240,7 @@ class MeleeWeaponEditor {
                           children: [
                             FormInput(
                               controller: minStrengthController,
-                              label: 'Min Strength',
+                              label: l10n.minStrength,
                               keyboardType: TextInputType.number,
                               isInteger: true,
                               minValue: 0,
@@ -233,7 +248,7 @@ class MeleeWeaponEditor {
                             const SizedBox(height: 8),
                             FormInput(
                               controller: costController,
-                              label: 'Cost',
+                              label: l10n.cost,
                               keyboardType: TextInputType.number,
                               isInteger: true,
                               minValue: 0,
@@ -243,7 +258,7 @@ class MeleeWeaponEditor {
                       const SizedBox(height: 8),
                       FormInput(
                         controller: detailsController,
-                        label: 'Weapon Details',
+                        label: l10n.weaponDetails,
                         maxLines: 1,
                       ),
                     ],
@@ -254,9 +269,9 @@ class MeleeWeaponEditor {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: Colors.white54),
+                child: Text(
+                  l10n.cancel,
+                  style: const TextStyle(color: Colors.white54),
                 ),
               ),
               TextButton(
@@ -264,9 +279,9 @@ class MeleeWeaponEditor {
                   if (!formKey.currentState!.validate()) return;
                   Navigator.pop(dialogContext, true);
                 },
-                child: const Text(
-                  'Save',
-                  style: TextStyle(color: Colors.greenAccent),
+                child: Text(
+                  l10n.save,
+                  style: const TextStyle(color: Colors.greenAccent),
                 ),
               ),
             ],
@@ -310,22 +325,8 @@ class MeleeWeaponEditor {
     }
   }
 
-  static String _weaponGroupLabel(WeaponGroup group) {
-    return weaponGroupNameTranslations['en']![group]!;
-  }
-
-  static String _weaponAttributeLabel(WeaponAttribute attribute) {
-    switch (attribute) {
-      case WeaponAttribute.strength:
-        return 'Strength';
-      case WeaponAttribute.dexterity:
-        return 'Dexterity';
-      case WeaponAttribute.magic:
-        return 'Magic';
-    }
-  }
-
   static Widget _buildDamageInputs(
+    AppLocalizations l10n,
     TextEditingController diceController,
     TextEditingController modifierController,
   ) {
@@ -335,7 +336,7 @@ class MeleeWeaponEditor {
         Expanded(
           child: FormInput(
             controller: diceController,
-            label: 'Damage',
+            label: l10n.damage,
             keyboardType: TextInputType.number,
             isRequired: true,
             isInteger: true,
@@ -356,7 +357,7 @@ class MeleeWeaponEditor {
         Expanded(
           child: FormInput(
             controller: modifierController,
-            label: 'Damage',
+            label: l10n.damage,
             keyboardType: const TextInputType.numberWithOptions(signed: true),
             isRequired: true,
             isInteger: true,

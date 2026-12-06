@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 
@@ -39,9 +40,9 @@ class AttributesSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionTitle(
-            title: 'ATTRIBUTES',
-            subtitle: 'Character abilities',
+          SectionTitle(
+            title: context.l10n.attributes.toUpperCase(),
+            subtitle: context.l10n.characterAbilities,
           ),
           const SizedBox(height: 16),
           Expanded(

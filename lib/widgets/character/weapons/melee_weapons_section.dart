@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -53,6 +54,7 @@ class MeleeWeaponsSection extends StatelessWidget {
 
   Widget _weaponRow(BuildContext context, MeleeWeapon weapon) {
     final canRoll = weapon.id == equippedWeaponId;
+    final l10n = context.l10n;
 
     return EditableItemRow(
       cells: [
@@ -99,7 +101,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                   width: 36,
                   height: 36,
                 ),
-                tooltip: 'Roll attack',
+                tooltip: l10n.rollAttack,
                 onPressed: canRoll
                     ? () {
                         onRoll(
@@ -107,7 +109,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                             type: DiceRollType.attack,
                             diceCount: 3,
                             modifier: weapon.attackBonus,
-                            modifierLabel: 'Attack Bonus',
+                            modifierLabel: l10n.attackBonus,
                           ),
                         );
                       }
@@ -125,7 +127,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                   width: 36,
                   height: 36,
                 ),
-                tooltip: 'Roll damage',
+                tooltip: l10n.rollDamage,
                 onPressed: canRoll
                     ? () {
                         onRoll(
@@ -133,7 +135,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                             type: DiceRollType.damage,
                             diceCount: weapon.damageDice,
                             modifier: weapon.damageModifier,
-                            modifierLabel: 'Damage Modifier',
+                            modifierLabel: l10n.damageModifier,
                           ),
                         );
                       }
@@ -151,7 +153,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                   width: 28,
                   height: 36,
                 ),
-                tooltip: 'Remove weapon',
+                tooltip: l10n.removeWeapon,
                 onPressed: () => onRemoveWeapon(weapon.id),
                 icon: const Icon(
                   Icons.delete_outline,
@@ -164,7 +166,7 @@ class MeleeWeaponsSection extends StatelessWidget {
         ),
       ],
       details: weapon.details,
-      emptyDetailsText: 'Add weapon details...',
+      emptyDetailsText: l10n.addWeaponDetails,
       onDetailsTap: () => _editWeapon(context, existingWeapon: weapon),
     );
   }
@@ -175,6 +177,7 @@ class MeleeWeaponsSection extends StatelessWidget {
       ...weapons.where((weapon) => weapon.id == equippedWeaponId),
       ...weapons.where((weapon) => weapon.id != equippedWeaponId),
     ];
+    final l10n = context.l10n;
 
     return Container(
       decoration: BoxDecoration(
@@ -186,17 +189,17 @@ class MeleeWeaponsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TableHeader(
-            title: 'MELEE WEAPONS',
+            title: l10n.meleeWeapons.toUpperCase(),
             showUnequip: equippedWeaponId != null,
             onUnequip: () => onEquipWeapon(null),
           ),
           if (weapons.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
                 child: Text(
-                  'No melee weapons added',
-                  style: TextStyle(color: Colors.white30, fontSize: 12),
+                  l10n.noMeleeWeapons,
+                  style: const TextStyle(color: Colors.white30, fontSize: 12),
                 ),
               ),
             )
@@ -231,7 +234,7 @@ class MeleeWeaponsSection extends StatelessWidget {
             child: TextButton.icon(
               onPressed: () => _editWeapon(context),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Weapon'),
+              label: Text(l10n.addWeapon),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.greenAccent,
                 padding: const EdgeInsets.symmetric(vertical: 12),

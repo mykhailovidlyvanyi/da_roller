@@ -30,3 +30,9 @@ const Map<String, Map<WeaponGroup, String>> weaponGroupNameTranslations = {
     WeaponGroup.axes: 'Сокири',
   },
 };
+
+String getWeaponGroupName(WeaponGroup group, String languageCode) {
+  return weaponGroupNameTranslations[languageCode]?[group] ??
+      weaponGroupNameTranslations['en']![group] ??
+      group.name;
+}

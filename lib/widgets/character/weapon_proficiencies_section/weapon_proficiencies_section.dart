@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
@@ -15,13 +16,10 @@ class WeaponProficienciesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (proficiencies.isEmpty) {
-      return const PlaceholderSection(text: 'No weapon proficiencies');
+      return PlaceholderSection(text: context.l10n.noWeaponProficiencies);
     }
 
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final translations =
-        weaponGroupNameTranslations[languageCode] ??
-        weaponGroupNameTranslations['en']!;
+    final languageCode = context.l10n.localeName;
 
     return Wrap(
       spacing: 8,
@@ -35,7 +33,7 @@ class WeaponProficienciesSection extends StatelessWidget {
             border: Border.all(color: const Color(0xFF383838)),
           ),
           child: Text(
-            translations[group] ?? group.name,
+            getWeaponGroupName(group, languageCode),
             style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
         );
