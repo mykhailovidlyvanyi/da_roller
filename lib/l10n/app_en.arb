@@ -122,6 +122,15 @@
   "@powerOptionsSelected": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "startingHealthSubject": "starting health",
+  "rollStartingHealthToContinue": "Roll {dice} to determine your starting Health and continue.",
+  "@rollStartingHealthToContinue": {
+    "placeholders": { "dice": { "type": "String" } }
+  },
+  "startingHealthRolled": "Starting Health: {health}.",
+  "@startingHealthRolled": {
+    "placeholders": { "health": { "type": "int" } }
+  },
 
   "failedToSelectImage": "Failed to select character image.",
   "characterPortrait": "Character Portrait",

@@ -482,6 +482,24 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Option selected.} other{Options selected.}}'**
   String powerOptionsSelected(int count);
 
+  /// No description provided for @startingHealthSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'starting health'**
+  String get startingHealthSubject;
+
+  /// No description provided for @rollStartingHealthToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {dice} to determine your starting Health and continue.'**
+  String rollStartingHealthToContinue(String dice);
+
+  /// No description provided for @startingHealthRolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Health: {health}.'**
+  String startingHealthRolled(int health);
+
   /// No description provided for @failedToSelectImage.
   ///
   /// In en, this message translates to:

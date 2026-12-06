@@ -8,6 +8,7 @@ import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_money.dart';
@@ -44,6 +45,11 @@ class Character {
   // but the roll stays done.
   final int? startingMoneyRoll;
 
+  // Every part of maximum Health: the class base value and what each
+  // level added. Null until starting Health is rolled on the Class step.
+  // combat.maxHealth holds the total used in play.
+  final CharacterHealth? health;
+
   Character({
     String? id,
     this.status = CharacterStatus.draft,
@@ -60,6 +66,7 @@ class Character {
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
     this.startingMoneyRoll,
+    this.health,
   }) : id = id ?? _uuid.v4(),
        info = info ?? const CharacterInfo(),
        attributes = attributes ?? _defaultAttributes(),
@@ -132,6 +139,8 @@ class Character {
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     int? startingMoneyRoll,
     bool clearStartingMoneyRoll = false,
+    CharacterHealth? health,
+    bool clearHealth = false,
   }) {
     return Character(
       id: id ?? this.id,
@@ -154,6 +163,7 @@ class Character {
       startingMoneyRoll: clearStartingMoneyRoll
           ? null
           : startingMoneyRoll ?? this.startingMoneyRoll,
+      health: clearHealth ? null : health ?? this.health,
     );
   }
 }

@@ -272,6 +272,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get startingHealthSubject => 'starting health';
+
+  @override
+  String rollStartingHealthToContinue(String dice) {
+    return 'Roll $dice to determine your starting Health and continue.';
+  }
+
+  @override
+  String startingHealthRolled(int health) {
+    return 'Starting Health: $health.';
+  }
+
+  @override
   String get failedToSelectImage => 'Failed to select character image.';
 
   @override

@@ -65,9 +65,7 @@ void main() {
 
     test('every class has valid starting health', () {
       for (final characterClass in characterClassData) {
-        expect(characterClass.startingHealth.baseValue, greaterThan(0));
-        expect(characterClass.startingHealth.diceCount, 1);
-        expect(characterClass.startingHealth.diceSides, 6);
+        expect(characterClass.baseHealth, greaterThan(0));
       }
     });
 
@@ -82,8 +80,7 @@ void main() {
     test('Warrior has the correct starting resources and weapon groups', () {
       final warrior = findClass('warrior');
 
-      expect(warrior.startingHealth.baseValue, 30);
-      expect(warrior.startingHealth.attributeName, isNull);
+      expect(warrior.baseHealth, 30);
       expect(warrior.startingMana, isNull);
 
       expect(warrior.weaponGroups, [WeaponGroup.brawling]);
@@ -100,8 +97,7 @@ void main() {
     test('Rogue has the correct starting health and weapon groups', () {
       final rogue = findClass('rogue');
 
-      expect(rogue.startingHealth.baseValue, 25);
-      expect(rogue.startingHealth.attributeName, 'CONSTITUTION');
+      expect(rogue.baseHealth, 25);
       expect(rogue.startingMana, isNull);
       expect(rogue.additionalWeaponGroupSelection, isNull);
 
@@ -116,8 +112,7 @@ void main() {
     test('Mage has the correct starting health, mana, and weapon groups', () {
       final mage = findClass('mage');
 
-      expect(mage.startingHealth.baseValue, 20);
-      expect(mage.startingHealth.attributeName, 'CONSTITUTION');
+      expect(mage.baseHealth, 20);
 
       expect(mage.startingMana, isNotNull);
       expect(mage.startingMana!.baseValue, 10);

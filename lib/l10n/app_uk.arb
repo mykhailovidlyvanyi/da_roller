@@ -73,6 +73,9 @@
   "weaponGroupsSelected": "{count, plural, one{Групу зброї обрано.} other{Групи зброї обрано.}}",
   "choosePowerOptionsToContinue": "Оберіть {count, plural, one{{count} варіант} few{{count} варіанти} other{{count} варіантів}}, щоб продовжити (обрано {selected}/{count}).",
   "powerOptionsSelected": "{count, plural, one{Варіант обрано.} other{Варіанти обрано.}}",
+  "startingHealthSubject": "стартове здоров'я",
+  "rollStartingHealthToContinue": "Киньте {dice}, щоб визначити стартове здоров'я і продовжити.",
+  "startingHealthRolled": "Стартове здоров'я: {health}.",
 
   "failedToSelectImage": "Не вдалося вибрати зображення персонажа.",
   "characterPortrait": "Портрет персонажа",

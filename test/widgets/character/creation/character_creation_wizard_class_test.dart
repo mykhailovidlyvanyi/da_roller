@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/services/character_class_service.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 
 void main() {
@@ -31,9 +33,20 @@ void main() {
     String gender = '',
     String backgroundId = '',
     String characterClassId = '',
+    int? startingHealthRoll,
   }) {
     return Character(
       creationStep: CharacterCreationStep.characterClass,
+      health: startingHealthRoll == null
+          ? null
+          : CharacterHealth.starting(
+              baseHealth:
+                  CharacterClassService.findById(characterClassId)
+                      ?.baseHealth ??
+                  30,
+              constitution: 0,
+              roll: startingHealthRoll,
+            ),
       info: CharacterInfo(
         race: race,
         gender: gender,
@@ -289,12 +302,14 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createTestWidget(
-          character: createCharacter(race: 'dwarf', backgroundId: 'duster'),
+          character: createCharacter(
+            race: 'dwarf',
+            backgroundId: 'duster',
+            characterClassId: 'rogue',
+            startingHealthRoll: 4,
+          ),
         ),
       );
-
-      await tester.tap(find.text('Rogue'));
-      await tester.pump();
 
       var nextButton = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'NEXT'),
@@ -316,12 +331,14 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           createTestWidget(
-            character: createCharacter(race: 'dwarf', backgroundId: 'duster'),
+            character: createCharacter(
+              race: 'dwarf',
+              backgroundId: 'duster',
+              characterClassId: 'rogue',
+              startingHealthRoll: 4,
+            ),
           ),
         );
-
-        await tester.tap(find.text('Rogue'));
-        await tester.pump();
 
         await selectRogueTalent(tester);
 
@@ -361,11 +378,14 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        createTestWidget(character: createCharacter(race: 'human')),
+        createTestWidget(
+          character: createCharacter(
+            race: 'human',
+            characterClassId: 'warrior',
+            startingHealthRoll: 4,
+          ),
+        ),
       );
-
-      await tester.tap(find.text('Warrior'));
-      await tester.pump();
 
       var nextButton = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'NEXT'),
@@ -425,5 +445,74 @@ void main() {
         expect(getClassOptionChip(tester, 'Knowledge').selected, isTrue);
       },
     );
+
+    testWidgets('keeps NEXT disabled until starting Health is rolled', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(race: 'dwarf', backgroundId: 'duster'),
+        ),
+      );
+
+      await tester.tap(find.text('Rogue'));
+      await tester.pump();
+      await selectRogueTalent(tester);
+
+      final nextButton = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'NEXT'),
+      );
+
+      expect(nextButton.onPressed, isNull);
+      expect(find.byTooltip('Roll starting health'), findsOneWidget);
+    });
+
+    testWidgets('discards the starting Health roll when the class changes', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(
+            race: 'human',
+            characterClassId: 'rogue',
+            startingHealthRoll: 4,
+          ),
+          onCharacterChanged: (character) => updatedCharacter = character,
+        ),
+      );
+
+      expect(find.text('Starting Health: 29.'), findsOneWidget);
+
+      await tester.tap(find.text('Mage'));
+      await tester.pump();
+
+      expect(updatedCharacter!.health, isNull);
+      expect(updatedCharacter!.combat.maxHealth, 30);
+      expect(updatedCharacter!.combat.currentHealth, 30);
+      expect(find.byTooltip('Roll starting health'), findsOneWidget);
+    });
+
+    testWidgets('going back discards the starting Health roll', (tester) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(
+            race: 'human',
+            characterClassId: 'rogue',
+            startingHealthRoll: 4,
+          ),
+          onCharacterChanged: (character) => updatedCharacter = character,
+        ),
+      );
+
+      await tester.tap(find.text('BACK'));
+      await tester.pump();
+
+      expect(updatedCharacter!.health, isNull);
+      expect(updatedCharacter!.combat.maxHealth, 30);
+    });
   });
 }

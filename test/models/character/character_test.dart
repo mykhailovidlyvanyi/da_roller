@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 void main() {
@@ -38,6 +39,20 @@ void main() {
     test('rejects a starting money roll outside 3d6', () {
       expect(() => Character(startingMoneyRoll: 2), throwsArgumentError);
       expect(() => Character(startingMoneyRoll: 19), throwsArgumentError);
+    });
+
+    test('copyWith keeps, updates and clears health', () {
+      final health = CharacterHealth.starting(
+        baseHealth: 25,
+        constitution: 2,
+        roll: 5,
+      );
+      final rolled = Character().copyWith(health: health);
+
+      expect(Character().health, isNull);
+      expect(rolled.health, health);
+      expect(rolled.copyWith().health, health);
+      expect(rolled.copyWith(clearHealth: true).health, isNull);
     });
 
     test('creates character with custom creation step', () {
