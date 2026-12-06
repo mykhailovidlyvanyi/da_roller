@@ -22,7 +22,7 @@ const List<CharacterClass> characterClassData = [
       'PERCEPTION',
       'WILLPOWER',
     ],
-    startingHealth: StartingResource(baseValue: 30, diceCount: 1),
+    baseHealth: 30,
     weaponGroups: [WeaponGroup.brawling],
     additionalWeaponGroupSelection: WeaponGroupSelection(
       options: [
@@ -77,11 +77,7 @@ const List<CharacterClass> characterClassData = [
       'MAGIC',
       'WILLPOWER',
     ],
-    startingHealth: StartingResource(
-      baseValue: 25,
-      attributeName: 'CONSTITUTION',
-      diceCount: 1,
-    ),
+    baseHealth: 25,
     weaponGroups: [
       WeaponGroup.bows,
       WeaponGroup.brawling,
@@ -115,11 +111,7 @@ const List<CharacterClass> characterClassData = [
       'STRENGTH',
       'PERCEPTION',
     ],
-    startingHealth: StartingResource(
-      baseValue: 20,
-      attributeName: 'CONSTITUTION',
-      diceCount: 1,
-    ),
+    baseHealth: 20,
     startingMana: StartingResource(
       baseValue: 10,
       attributeName: 'MAGIC',

@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/widgets/character/creation/steps/class_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
+import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
 void main() {
   Widget createTestWidget({
@@ -15,6 +17,9 @@ void main() {
     CharacterClassSelection? classSelection,
     ValueChanged<String>? onSelectClass,
     ValueChanged<CharacterClassSelection>? onClassSelectionChanged,
+    CharacterHealth? health,
+    bool isRolling = false,
+    VoidCallback? onRollStartingHealth,
   }) {
     var currentSelection = classSelection ?? CharacterClassSelection();
 
@@ -34,6 +39,9 @@ void main() {
 
                 onClassSelectionChanged?.call(selection);
               },
+              health: health,
+              isRolling: isRolling,
+              onRollStartingHealth: onRollStartingHealth ?? () {},
             );
           },
         ),
@@ -514,6 +522,79 @@ void main() {
           isTrue,
         );
         expect(isShown(tester, find.text('Option selected.')), isFalse);
+      });
+    });
+
+    group('Starting Health roll', () {
+      Finder rollButton() {
+        return find.ancestor(
+          of: find.byType(DiceEmojis),
+          matching: find.byType(ElevatedButton),
+        );
+      }
+
+      testWidgets('asks to roll the class Health die before the roll', (
+        tester,
+      ) async {
+        var rollCount = 0;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['rogue'],
+            selectedClass: 'rogue',
+            onRollStartingHealth: () => rollCount++,
+          ),
+        );
+
+        expect(find.text('25 + Constitution + 1d6'), findsOneWidget);
+        expect(
+          isShown(
+            tester,
+            find.text(
+              'Roll 1d6 to determine your starting Health and continue.',
+            ),
+          ),
+          isTrue,
+        );
+        expect(find.text('🎲'), findsOneWidget);
+
+        await tester.ensureVisible(rollButton());
+        await tester.tap(rollButton());
+        await tester.pump();
+
+        expect(rollCount, 1);
+      });
+
+      testWidgets('shows the kept parts of the starting Health', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['rogue'],
+            selectedClass: 'rogue',
+            health: CharacterHealth.starting(
+              baseHealth: 25,
+              constitution: 3,
+              roll: 4,
+            ),
+          ),
+        );
+
+        expect(find.text('25 + Constitution (3) + 1d6 (4)'), findsOneWidget);
+        expect(isShown(tester, find.text('Starting Health: 32.')), isTrue);
+        expect(tester.widget<ElevatedButton>(rollButton()).onPressed, isNull);
+      });
+
+      testWidgets('disables the roll while dice are rolling', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['mage'],
+            selectedClass: 'mage',
+            isRolling: true,
+          ),
+        );
+
+        expect(tester.widget<ElevatedButton>(rollButton()).onPressed, isNull);
       });
     });
   });

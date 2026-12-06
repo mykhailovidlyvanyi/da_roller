@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/services/character_class_service.dart';
@@ -87,6 +90,109 @@ void main() {
           ),
           isFalse,
         );
+      });
+
+      test('requires the starting Health roll', () {
+        final rogue = _character(classId: 'rogue').copyWith(
+          classSelection: CharacterClassSelection(
+            powerSelections: {
+              'rogue_initial_talent': ['scouting'],
+            },
+          ),
+        );
+
+        expect(CharacterClassService.isStepComplete(rogue), isFalse);
+        expect(
+          CharacterClassService.isStepComplete(
+            CharacterClassService.withStartingHealthRoll(rogue, 3),
+          ),
+          isTrue,
+        );
+      });
+    });
+
+    group('starting Health', () {
+      Character withConstitution(String classId, {String backgroundId = ''}) {
+        final character = _character(
+          classId: classId,
+          backgroundId: backgroundId,
+        );
+
+        return character.copyWith(
+          attributes: [
+            for (final attribute in character.attributes)
+              attribute.name == 'CONSTITUTION'
+                  ? const CharacterAttribute(
+                      name: 'CONSTITUTION',
+                      baseValue: 2,
+                      bonuses: {'background': 1},
+                    )
+                  : attribute,
+          ],
+        );
+      }
+
+      test('modifier is the class base value plus Constitution', () {
+        expect(
+          CharacterClassService.startingHealthModifier(
+            withConstitution('warrior'),
+          ),
+          33,
+        );
+        expect(
+          CharacterClassService.startingHealthModifier(
+            withConstitution('rogue'),
+          ),
+          28,
+        );
+        expect(
+          CharacterClassService.startingHealthModifier(
+            withConstitution('mage'),
+          ),
+          23,
+        );
+      });
+
+      test('keeps the base value, Constitution and roll of level 1', () {
+        final rolled = CharacterClassService.withStartingHealthRoll(
+          withConstitution('rogue'),
+          4,
+        );
+
+        expect(
+          rolled.health,
+          CharacterHealth.starting(baseHealth: 25, constitution: 3, roll: 4),
+        );
+        expect(rolled.combat.maxHealth, 32);
+        expect(rolled.combat.currentHealth, 32);
+      });
+
+      test('does not roll without an available class', () {
+        final character = withConstitution(
+          'mage',
+          backgroundId: 'fereldan_freeman',
+        );
+
+        expect(CharacterClassService.startingHealthModifier(character), isNull);
+        expect(
+          CharacterClassService.withStartingHealthRoll(character, 4).health,
+          isNull,
+        );
+      });
+
+      test('discarding resets Health to default', () {
+        final rolled = CharacterClassService.withStartingHealthRoll(
+          withConstitution('warrior'),
+          6,
+        );
+
+        expect(rolled.combat.maxHealth, 39);
+
+        final cleared = CharacterClassService.withoutStartingHealth(rolled);
+
+        expect(cleared.health, isNull);
+        expect(cleared.combat.maxHealth, 30);
+        expect(cleared.combat.currentHealth, 30);
       });
     });
 

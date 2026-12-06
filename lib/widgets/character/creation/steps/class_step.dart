@@ -6,6 +6,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_class.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/character/starting_resource.dart';
@@ -21,6 +22,7 @@ import 'package:da_roller/widgets/character/creation/steps/creation_list_details
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
+import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
 class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
@@ -29,6 +31,12 @@ class ClassStep extends StatelessWidget {
   final ValueChanged<String> onSelectClass;
   final ValueChanged<CharacterClassSelection> onClassSelectionChanged;
 
+  // Starting Health with its parts, or null before the roll.
+  final CharacterHealth? health;
+  // True while any roll is in progress; the roll button is disabled.
+  final bool isRolling;
+  final VoidCallback onRollStartingHealth;
+
   const ClassStep({
     super.key,
     required this.availableClasses,
@@ -36,6 +44,9 @@ class ClassStep extends StatelessWidget {
     required this.classSelection,
     required this.onSelectClass,
     required this.onClassSelectionChanged,
+    required this.health,
+    required this.isRolling,
+    required this.onRollStartingHealth,
   });
 
   CharacterClass? get _currentClass {
@@ -180,11 +191,7 @@ class ClassStep extends StatelessWidget {
         const SizedBox(height: 8),
         CreationSectionTitle(l10n.startingResources),
         const SizedBox(height: 12),
-        _buildResourceRow(
-          languageCode: languageCode,
-          title: l10n.health,
-          resource: characterClass.startingHealth,
-        ),
+        _buildHealthRow(characterClass.baseHealth, languageCode, l10n),
         if (characterClass.startingMana != null)
           _buildResourceRow(
             languageCode: languageCode,
@@ -233,30 +240,107 @@ class ClassStep extends StatelessWidget {
     );
   }
 
+  String _diceLabel(int diceCount, int diceSides) => '${diceCount}d$diceSides';
+
+  static const String _healthDiceLabel =
+      '${CharacterHealth.diceCount}d${CharacterHealth.diceSides}';
+
+  // The resource formula, for example '10 + Magic + 1d6'.
+  String _resourceFormula(StartingResource resource, String languageCode) {
+    final attributeName = resource.attributeName;
+
+    return <String>[
+      resource.baseValue.toString(),
+      if (attributeName != null) getAttributeName(attributeName, languageCode),
+      if (resource.diceCount > 0)
+        _diceLabel(resource.diceCount, resource.diceSides),
+    ].join(' + ');
+  }
+
+  // The starting Health formula, for example '25 + Constitution + 1d6'.
+  // Once rolled, it shows the kept parts: '25 + Constitution (2) + 1d6 (4)'.
+  String _startingHealthFormula(
+    int baseHealth,
+    CharacterHealth? health,
+    String languageCode,
+  ) {
+    final attribute = getAttributeName(
+      CharacterHealth.attributeName,
+      languageCode,
+    );
+
+    if (health == null) {
+      return '$baseHealth + $attribute + $_healthDiceLabel';
+    }
+
+    final level = health.startingLevel;
+
+    return '${health.baseHealth} + $attribute (${level.constitution}) + '
+        '$_healthDiceLabel (${level.roll})';
+  }
+
+  Widget _buildResourceTitle(String title) {
+    return SizedBox(
+      width: 110,
+      child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    );
+  }
+
   Widget _buildResourceRow({
     required String languageCode,
     required String title,
     required StartingResource resource,
   }) {
-    final parts = <String>[
-      resource.baseValue.toString(),
-      if (resource.attributeName != null)
-        getAttributeName(resource.attributeName!, languageCode),
-      if (resource.diceCount > 0) '${resource.diceCount}d${resource.diceSides}',
-    ];
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
+          _buildResourceTitle(title),
+          Expanded(child: Text(_resourceFormula(resource, languageCode))),
+        ],
+      ),
+    );
+  }
+
+  // Health row with its roll: the formula, a button that rolls the dice
+  // once and a status line with the starting Health.
+  Widget _buildHealthRow(
+    int baseHealth,
+    String languageCode,
+    AppLocalizations l10n,
+  ) {
+    final health = this.health;
+    final isRolled = health != null;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _buildResourceTitle(l10n.health),
+              Expanded(
+                child: Text(
+                  _startingHealthFormula(baseHealth, health, languageCode),
+                ),
+              ),
+              const SizedBox(width: 8),
+              DiceRollButton(
+                diceCount: CharacterHealth.diceCount,
+                subject: l10n.startingHealthSubject,
+                isRolling: isRolling,
+                isRolled: isRolled,
+                onPressed: onRollStartingHealth,
+              ),
+            ],
           ),
-          Expanded(child: Text(parts.join(' + '))),
+          const SizedBox(height: 8),
+          CreationChoiceStatus(
+            isSelected: isRolled,
+            pendingMessage: l10n.rollStartingHealthToContinue(_healthDiceLabel),
+            selectedMessage: l10n.startingHealthRolled(health?.maxHealth ?? 0),
+          ),
         ],
       ),
     );

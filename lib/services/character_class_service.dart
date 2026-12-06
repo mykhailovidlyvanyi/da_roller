@@ -5,6 +5,8 @@ import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_class.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 
 import 'package:da_roller/services/character_background_service.dart';
@@ -89,24 +91,98 @@ class CharacterClassService {
     return true;
   }
 
-  // The Class step is complete when the selected class is still available
-  // and all of its required selections are made.
+  // The Class step is complete when the selected class is still available,
+  // all of its required selections are made and starting Health is rolled.
   static bool isStepComplete(Character character) {
     return availableClassesFor(character)
             .contains(character.info.characterClassId) &&
-        isSelectionComplete(character);
+        isSelectionComplete(character) &&
+        character.health != null;
+  }
+
+  // The selected class while it is still available, or null.
+  static CharacterClass? selectedClass(Character character) {
+    final selectedClassId = character.info.characterClassId;
+
+    if (!availableClassesFor(character).contains(selectedClassId)) {
+      return null;
+    }
+
+    return findById(selectedClassId);
+  }
+
+  // Current value of an attribute, bonuses included.
+  static int attributeValue(Character character, String name) {
+    for (final attribute in character.attributes) {
+      if (attribute.name == name) return attribute.value;
+    }
+
+    return 0;
+  }
+
+  // Constitution added to starting Health.
+  static int startingHealthConstitution(Character character) {
+    return attributeValue(character, CharacterHealth.attributeName);
+  }
+
+  // Starting Health without the die: the class base value plus
+  // Constitution. Null while no available class is selected.
+  static int? startingHealthModifier(Character character) {
+    final characterClass = selectedClass(character);
+
+    if (characterClass == null) return null;
+
+    return characterClass.baseHealth + startingHealthConstitution(character);
+  }
+
+  // Keeps level 1 Health with its parts: the class base value, the current
+  // Constitution and the rolled 1d6. Sets max and current Health to it.
+  // Returns the character unchanged while no available class is selected.
+  static Character withStartingHealthRoll(Character character, int roll) {
+    final characterClass = selectedClass(character);
+
+    if (characterClass == null) return character;
+
+    final health = CharacterHealth.starting(
+      baseHealth: characterClass.baseHealth,
+      constitution: startingHealthConstitution(character),
+      roll: roll,
+    );
+
+    return _withMaxHealth(character.copyWith(health: health), health.maxHealth);
+  }
+
+  // Discards starting Health; max and current Health go back to default.
+  static Character withoutStartingHealth(Character character) {
+    return _withMaxHealth(
+      character.copyWith(clearHealth: true),
+      CharacterCombat().maxHealth,
+    );
+  }
+
+  static Character _withMaxHealth(Character character, int health) {
+    final combat = character.combat;
+
+    return character.copyWith(
+      combat: CharacterCombat(
+        shieldBonus: combat.shieldBonus,
+        shieldActive: combat.shieldActive,
+        armor: combat.armor,
+        armorPenalty: combat.armorPenalty,
+        maxHealth: health,
+        currentHealth: health,
+        maxMana: combat.maxMana,
+        currentMana: combat.currentMana,
+        damageTaken: combat.damageTaken,
+        includeArmor: combat.includeArmor,
+      ),
+    );
   }
 
   // Weapon groups granted by the selected class: its own groups plus the
   // additional groups selected for it. Empty while the class is unavailable.
   static Set<WeaponGroup> classWeaponGroups(Character character) {
-    final selectedClassId = character.info.characterClassId;
-
-    if (!availableClassesFor(character).contains(selectedClassId)) {
-      return {};
-    }
-
-    final characterClass = findById(selectedClassId);
+    final characterClass = selectedClass(character);
 
     if (characterClass == null) return {};
 

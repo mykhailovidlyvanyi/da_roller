@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -254,13 +255,16 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     _classSelections[classId] = restoredSelection;
 
+    // Each class rolls its own starting Health.
     final updatedCharacter = _character.copyWith(
       info: _character.info.copyWith(characterClassId: classId),
       classSelection: restoredSelection,
     );
 
     _updateCharacter(
-      CharacterClassService.withUpdatedWeaponProficiencies(updatedCharacter),
+      CharacterClassService.withoutStartingHealth(
+        CharacterClassService.withUpdatedWeaponProficiencies(updatedCharacter),
+      ),
     );
   }
 
@@ -296,10 +300,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return CharacterBackgroundService.resetStep(character);
 
       case CharacterCreationStep.characterClass:
-        return CharacterClassService.withUpdatedWeaponProficiencies(
-          character.copyWith(
-            info: character.info.copyWith(characterClassId: ''),
-            classSelection: CharacterClassSelection(),
+        return CharacterClassService.withoutStartingHealth(
+          CharacterClassService.withUpdatedWeaponProficiencies(
+            character.copyWith(
+              info: character.info.copyWith(characterClassId: ''),
+              classSelection: CharacterClassSelection(),
+            ),
           ),
         );
 
@@ -480,6 +486,32 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     );
   }
 
+  Future<void> _rollStartingHealth() async {
+    if (_isBusy || _character.health != null) return;
+
+    final modifier = CharacterClassService.startingHealthModifier(_character);
+
+    if (modifier == null) return;
+
+    // The panel adds the class base value and Constitution to the die, so
+    // its total is the starting Health.
+    final result = await _roll(
+      DiceRoll(
+        type: DiceRollType.simple1d6roll,
+        diceCount: CharacterHealth.diceCount,
+        targetDieIndex: 0,
+        modifier: modifier,
+        modifierLabel: context.l10n.health,
+      ),
+    );
+
+    if (result == null) return;
+
+    _updateCharacter(
+      CharacterClassService.withStartingHealthRoll(_character, result.diceSum),
+    );
+  }
+
   Future<void> _rollBackgroundBonus() async {
     if (_isBusy || !CharacterBackgroundService.canAddRollBonus(_character)) {
       return;
@@ -623,6 +655,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           classSelection: _character.classSelection,
           onSelectClass: _selectClass,
           onClassSelectionChanged: _updateClassSelection,
+          health: _character.health,
+          isRolling: _isBusy,
+          onRollStartingHealth: _rollStartingHealth,
         );
 
       case CharacterCreationStep.nameAndAppearances:

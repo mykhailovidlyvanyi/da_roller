@@ -276,6 +276,19 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get startingHealthSubject => 'стартове здоров\'я';
+
+  @override
+  String rollStartingHealthToContinue(String dice) {
+    return 'Киньте $dice, щоб визначити стартове здоров\'я і продовжити.';
+  }
+
+  @override
+  String startingHealthRolled(int health) {
+    return 'Стартове здоров\'я: $health.';
+  }
+
+  @override
   String get failedToSelectImage => 'Не вдалося вибрати зображення персонажа.';
 
   @override

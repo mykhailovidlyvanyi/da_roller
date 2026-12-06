@@ -21,7 +21,9 @@ class CharacterClass {
   final List<String> primaryAttributes;
   final List<String> secondaryAttributes;
 
-  final StartingResource startingHealth;
+  // The class part of starting Health. The rest of the formula is the
+  // same for every class, see CharacterHealth.
+  final int baseHealth;
   final StartingResource? startingMana;
 
   /// Weapon groups granted automatically.
@@ -36,7 +38,7 @@ class CharacterClass {
     required this.id,
     required this.primaryAttributes,
     required this.secondaryAttributes,
-    required this.startingHealth,
+    required this.baseHealth,
     this.startingMana,
     required this.weaponGroups,
     this.additionalWeaponGroupSelection,
