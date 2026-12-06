@@ -53,10 +53,22 @@ class AttributesStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
+    final attributes = character.attributes;
+    final rolledCount = attributes
+        .where((attribute) => attribute.baseValue != null)
+        .length;
+
     return ListView.builder(
-      itemCount: character.attributes.length,
-      itemBuilder: (context, index) {
-        final attribute = character.attributes[index];
+      padding: const EdgeInsets.only(top: 16),
+      // The first item is the hint above the attributes.
+      itemCount: attributes.length + 1,
+      itemBuilder: (context, itemIndex) {
+        if (itemIndex == 0) {
+          return _buildHint(rolledCount, attributes.length);
+        }
+
+        final index = itemIndex - 1;
+        final attribute = attributes[index];
 
         final focusNames = attribute.focuses
             .map((focus) => _getFocusName(focus, languageCode))
@@ -78,6 +90,25 @@ class AttributesStep extends StatelessWidget {
                 ),
         );
       },
+    );
+  }
+
+  Widget _buildHint(int rolledCount, int totalCount) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Roll 3d6 for each attribute. The total sets the attribute value.',
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '$rolledCount of $totalCount rolled',
+            style: const TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
     );
   }
 }

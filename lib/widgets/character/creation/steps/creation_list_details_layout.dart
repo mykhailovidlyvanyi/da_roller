@@ -85,18 +85,3 @@ class CreationSelectionPlaceholder extends StatelessWidget {
     );
   }
 }
-
-// Name of the selected option at the top of the details column.
-class CreationDetailsTitle extends StatelessWidget {
-  final String text;
-
-  const CreationDetailsTitle(this.text, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-    );
-  }
-}

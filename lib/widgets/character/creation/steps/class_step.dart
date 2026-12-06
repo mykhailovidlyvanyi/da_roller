@@ -16,6 +16,7 @@ import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
 class ClassStep extends StatelessWidget {
@@ -161,12 +162,12 @@ class ClassStep extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        _buildSectionTitle('Description'),
+        CreationSectionTitle('Description'),
         const SizedBox(height: 8),
         Text(getCharacterClassDescription(characterClass.id, languageCode)),
 
         const SizedBox(height: 24),
-        _buildSectionTitle('Attributes'),
+        CreationSectionTitle('Attributes'),
         const SizedBox(height: 12),
         _buildAttributeSection(
           title: 'Primary Attributes',
@@ -178,7 +179,7 @@ class ClassStep extends StatelessWidget {
         ),
 
         const SizedBox(height: 8),
-        _buildSectionTitle('Starting Resources'),
+        CreationSectionTitle('Starting Resources'),
         const SizedBox(height: 12),
         _buildResourceRow(
           title: 'Health',
@@ -191,20 +192,16 @@ class ClassStep extends StatelessWidget {
           ),
 
         const SizedBox(height: 24),
-        _buildSectionTitle('Weapon Groups'),
+        CreationSectionTitle('Weapon Groups'),
         const SizedBox(height: 8),
         _buildWeaponGroups(characterClass, languageCode),
 
         const SizedBox(height: 24),
-        _buildSectionTitle('Class Powers - Level 1'),
+        CreationSectionTitle('Class Powers - Level 1'),
         const SizedBox(height: 12),
         ...characterClass.powers.map((power) => _buildPowerCard(power)),
       ],
     );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(title, style: const TextStyle(fontWeight: FontWeight.bold));
   }
 
   Widget _buildAttributeSection({
