@@ -193,8 +193,6 @@ void main() {
           HomeCounty.anderfels,
           HomeCounty.rivain,
           HomeCounty.orlesianEmpire,
-          HomeCounty.parVollen,
-          HomeCounty.seheron,
           HomeCounty.ferelden,
           HomeCounty.nevarra,
           HomeCounty.freeMarchesKirkwall,

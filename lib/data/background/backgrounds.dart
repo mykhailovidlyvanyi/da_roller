@@ -89,8 +89,6 @@ const List<CharacterBackground> backgrounds = [
       HomeCounty.anderfels,
       HomeCounty.rivain,
       HomeCounty.orlesianEmpire,
-      HomeCounty.parVollen,
-      HomeCounty.seheron,
       HomeCounty.ferelden,
       HomeCounty.nevarra,
       ..._freeMarchesHomeCounties,
