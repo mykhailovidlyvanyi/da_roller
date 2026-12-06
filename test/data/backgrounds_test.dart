@@ -1,8 +1,8 @@
 //test/data/backgrounds_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:da_roller/data/background/background_descriptions.dart';
-import 'package:da_roller/data/background/background_names.dart';
+import 'package:da_roller/data/l10n/character_background/background_description_translations.dart';
+import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
 import 'package:da_roller/data/background/backgrounds.dart';
 import 'package:da_roller/models/character/home_county.dart';
 
@@ -53,22 +53,22 @@ void main() {
     test('all backgrounds have a name, description and race restriction', () {
       for (final background in backgrounds) {
         expect(
-          backgroundNames[background.id]?.trim(),
+          backgroundNameTranslations['en']![background.id]?.trim(),
           isNotNull,
           reason: '${background.id}: missing name',
         );
         expect(
-          backgroundNames[background.id]!.trim(),
+          backgroundNameTranslations['en']![background.id]!.trim(),
           isNotEmpty,
           reason: '${background.id}: empty name',
         );
         expect(
-          backgroundDescriptions[background.id]?.trim(),
+          getBackgroundDescription(background.id, 'en').trim(),
           isNotNull,
           reason: '${background.id}: missing description',
         );
         expect(
-          backgroundDescriptions[background.id]!.trim(),
+          getBackgroundDescription(background.id, 'en').trim(),
           isNotEmpty,
           reason: '${background.id}: empty description',
         );

@@ -2,7 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/background/background_names.dart';
+import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
+import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
@@ -62,7 +63,13 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
   void _syncControllers(CharacterInfo info, String languageCode) {
     _setControllerText(_nameController, info.name);
 
-    final backgroundName = backgroundNames[info.backgroundId] ?? '';
+    final backgroundName = info.backgroundId.isEmpty
+        ? ''
+        : getBackgroundName(
+            info.backgroundId,
+            languageCode,
+            gender: info.gender,
+          );
     _setControllerText(_backgroundController, backgroundName);
 
     final className = info.characterClassId.isEmpty
@@ -71,7 +78,12 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
     _setControllerText(_classController, className);
 
     _setControllerText(_ageController, info.age);
-    _setControllerText(_genderController, info.gender);
+    // Gender is an id after character creation; free text typed on the
+    // sheet is shown as it is.
+    _setControllerText(
+      _genderController,
+      getCharacterGenderName(info.gender, languageCode),
+    );
     _setControllerText(_weightController, info.weight);
     _setControllerText(_heightController, info.height);
     _setControllerText(_appearanceController, info.appearance);

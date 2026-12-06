@@ -3,8 +3,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/background/backgrounds.dart';
-import 'package:da_roller/data/background/background_descriptions.dart';
-import 'package:da_roller/data/background/background_names.dart';
+import 'package:da_roller/data/l10n/character_background/background_description_translations.dart';
+import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
 import 'package:da_roller/data/focuses.dart';
 
 import 'package:da_roller/models/character/character_background.dart';
@@ -72,12 +72,8 @@ class BackgroundStep extends StatelessWidget {
     return null;
   }
 
-  String _getBackgroundName(String id) {
-    return backgroundNames[id] ?? id;
-  }
-
-  String _getBackgroundDescription(String id) {
-    return backgroundDescriptions[id] ?? '';
+  String _getBackgroundName(String id, String languageCode) {
+    return getBackgroundName(id, languageCode, gender: selectedGender);
   }
 
   String _getHomeCountyName(HomeCounty homeCounty, String languageCode) {
@@ -165,7 +161,7 @@ class BackgroundStep extends StatelessWidget {
             .map(
               (background) => CreationOption(
                 id: background.id,
-                label: _getBackgroundName(background.id),
+                label: _getBackgroundName(background.id, languageCode),
               ),
             )
             .toList(),
@@ -192,8 +188,11 @@ class BackgroundStep extends StatelessWidget {
     CharacterBackground background, {
     required String languageCode,
   }) {
-    final backgroundName = _getBackgroundName(background.id);
-    final backgroundDescription = _getBackgroundDescription(background.id);
+    final backgroundName = _getBackgroundName(background.id, languageCode);
+    final backgroundDescription = getBackgroundDescription(
+      background.id,
+      languageCode,
+    );
     final homeCountyOptions = background.getAvailableHomeCountiesForRace(
       selectedRace,
     );
