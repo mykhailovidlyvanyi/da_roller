@@ -146,20 +146,32 @@ class _AttributeCardState extends State<AttributeCard> {
         _startValueRemovalAnimation();
       }
 
-      if (animation.addedFocusKeys.isNotEmpty) {
-        _focusRemovalTimer?.cancel();
+      // One change can add and remove focuses at once, for example when a
+      // focus is swapped for another of the same attribute. Each animation
+      // clears the other only when the change does not trigger both.
+      final addsFocus = animation.addedFocusKeys.isNotEmpty;
+      final removesFocus = animation.hasFocusRemoval;
 
-        _removedFocuses = [];
-        _isFocusRemovalFlashOn = true;
+      if (addsFocus) {
+        if (!removesFocus) {
+          _focusRemovalTimer?.cancel();
+
+          _removedFocuses = [];
+          _isFocusRemovalFlashOn = true;
+        }
+
         _addedFocusKeys = animation.addedFocusKeys;
 
         _startFocusAdditionAnimation();
       }
 
-      if (animation.hasFocusRemoval) {
-        _focusAdditionTimer?.cancel();
+      if (removesFocus) {
+        if (!addsFocus) {
+          _focusAdditionTimer?.cancel();
 
-        _addedFocusKeys = {};
+          _addedFocusKeys = {};
+        }
+
         _removedFocuses = animation.removedFocuses;
 
         _startFocusRemovalAnimation();

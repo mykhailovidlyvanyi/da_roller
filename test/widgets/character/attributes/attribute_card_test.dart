@@ -272,6 +272,51 @@ void main() {
         expect(find.text('Add focus...'), findsOneWidget);
       });
 
+      testWidgets('shows a swapped focus in green and the old one in red', (
+        tester,
+      ) async {
+        final oldFocus = CharacterFocusAssignment.custom('Athletics');
+        final newFocus = CharacterFocusAssignment.custom('Climbing');
+
+        final previous = CharacterAttribute(
+          name: 'STRENGTH',
+          focuses: [oldFocus],
+        );
+        final updated = CharacterAttribute(
+          name: 'STRENGTH',
+          focuses: [newFocus],
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: previous,
+            animationController: animationController,
+          ),
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: updated,
+            animationController: animationController,
+          ),
+        );
+
+        animationController.update([previous], [updated]);
+        await tester.pump();
+
+        expect(animatedTextColor(tester, 'Climbing'), Colors.greenAccent);
+        expect(animatedTextColor(tester, 'Athletics'), Colors.redAccent);
+
+        await tester.pump(const Duration(milliseconds: 1200));
+
+        expect(find.text('Athletics'), findsNothing);
+        expect(animatedTextColor(tester, 'Climbing'), Colors.greenAccent);
+
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(animatedTextColor(tester, 'Climbing'), Colors.white);
+      });
+
       testWidgets('reset clears active value and focus removal animations', (
         tester,
       ) async {
