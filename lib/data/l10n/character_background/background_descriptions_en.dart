@@ -1,6 +1,6 @@
-// lib/data/background/background_descriptions.dart
+//lib/data/l10n/character_background/background_descriptions_en.dart
 
-const Map<String, String> backgroundDescriptions = {
+const Map<String, String> backgroundDescriptionsEn = {
   'surface_dwarf': '''
 In ancient times, the dwarves ruled a vast underground empire. They had many cities, all connected by the Deep Roads, which stretched far beneath the surface. Today, only two dwarven cities remain: Orzammar, in the Frostback Mountains, and the distant Kal-Sharok. Both wage an endless war against the darkspawn that conquered the old dwarven lands.
 

@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/background/backgrounds.dart';
-import 'package:da_roller/data/background/background_descriptions.dart';
-import 'package:da_roller/data/background/background_names.dart';
+import 'package:da_roller/data/l10n/character_background/background_description_translations.dart';
+import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/language/language_name_translations.dart';
@@ -84,31 +84,63 @@ void main() {
     ) async {
       await tester.pumpWidget(createTestWidget(race: 'dwarf'));
 
-      expect(find.text(backgroundNames['surface_dwarf']!), findsOneWidget);
-      expect(find.text(backgroundNames['high_born_dwarf']!), findsOneWidget);
-      expect(find.text(backgroundNames['low_born_dwarf']!), findsOneWidget);
+      expect(
+        find.text(getBackgroundName('surface_dwarf', 'en')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(getBackgroundName('high_born_dwarf', 'en')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(getBackgroundName('low_born_dwarf', 'en')),
+        findsOneWidget,
+      );
 
-      expect(find.text(backgroundNames['antivan_wanderer']!), findsNothing);
+      expect(
+        find.text(getBackgroundName('antivan_wanderer', 'en')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('shows the background name for the selected gender', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(race: 'human', gender: 'non_binary'),
+      );
+
+      expect(find.text('Fereldan Freeborn'), findsOneWidget);
+      expect(find.text('Fereldan Freeman (Freewoman)'), findsNothing);
     });
 
     testWidgets('filters backgrounds by selected gender', (tester) async {
       await tester.pumpWidget(createTestWidget(race: 'qunari', gender: 'male'));
 
-      expect(find.text(backgroundNames['beresaad_qunari']!), findsOneWidget);
-      expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
+      expect(
+        find.text(getBackgroundName('beresaad_qunari', 'en')),
+        findsOneWidget,
+      );
+      expect(find.text(getBackgroundName('tal_vashoth', 'en')), findsOneWidget);
 
       await tester.pumpWidget(
         createTestWidget(race: 'qunari', gender: 'female'),
       );
 
-      expect(find.text(backgroundNames['beresaad_qunari']!), findsNothing);
-      expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
+      expect(
+        find.text(getBackgroundName('beresaad_qunari', 'en')),
+        findsNothing,
+      );
+      expect(find.text(getBackgroundName('tal_vashoth', 'en')), findsOneWidget);
       await tester.pumpWidget(
         createTestWidget(race: 'qunari', gender: 'non_binary'),
       );
 
-      expect(find.text(backgroundNames['beresaad_qunari']!), findsNothing);
-      expect(find.text(backgroundNames['tal_vashoth']!), findsOneWidget);
+      expect(
+        find.text(getBackgroundName('beresaad_qunari', 'en')),
+        findsNothing,
+      );
+      expect(find.text(getBackgroundName('tal_vashoth', 'en')), findsOneWidget);
     });
 
     testWidgets('marks selected background', (tester) async {
@@ -116,7 +148,7 @@ void main() {
 
       final selectedTile = tester.widget<ListTile>(
         find.ancestor(
-          of: find.text(backgroundNames['surface_dwarf']!),
+          of: find.text(getBackgroundName('surface_dwarf', 'en')),
           matching: find.byType(ListTile),
         ),
       );
@@ -136,7 +168,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text(backgroundNames['surface_dwarf']!));
+      await tester.tap(find.text(getBackgroundName('surface_dwarf', 'en')));
 
       expect(selectedBackground, 'surface_dwarf');
     });
@@ -176,8 +208,11 @@ void main() {
 
       await tester.pumpWidget(createTestWidget(backgroundId: backgroundId));
 
-      expect(find.text(backgroundNames[backgroundId]!), findsWidgets);
-      expect(find.text(backgroundDescriptions[backgroundId]!), findsOneWidget);
+      expect(find.text(getBackgroundName(backgroundId, 'en')), findsWidgets);
+      expect(
+        find.text(getBackgroundDescription(backgroundId, 'en')),
+        findsOneWidget,
+      );
       expect(find.text('Description'), findsOneWidget);
     });
 
