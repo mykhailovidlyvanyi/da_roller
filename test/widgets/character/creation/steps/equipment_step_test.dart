@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/equipment_step.dart';
+import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
 Widget createTestWidget({
   required Character character,
@@ -270,6 +271,35 @@ void main() {
       expect(arrows.quantity, 20);
       expect(updatedCharacter!.equipment.equippedAmmunitionId, arrows.id);
     });
+
+    testWidgets('starting money roll button is enabled before the roll', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(character: Character(), onChanged: (_) {}),
+      );
+
+      expect(find.byTooltip('Roll starting money'), findsOneWidget);
+    });
+
+    testWidgets(
+      'keeps the starting money roll button disabled after the roll',
+      (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            character: Character(money: CharacterMoney(totalCopperCoins: 1000)),
+            onChanged: (_) {},
+          ),
+        );
+
+        final button = tester.widget<DiceRollButton>(
+          find.byType(DiceRollButton),
+        );
+
+        expect(button.isRolled, isTrue);
+        expect(find.byTooltip('Starting money already rolled'), findsOneWidget);
+      },
+    );
 
     testWidgets('buys armour, equips it and deducts money', (tester) async {
       Character? updatedCharacter;

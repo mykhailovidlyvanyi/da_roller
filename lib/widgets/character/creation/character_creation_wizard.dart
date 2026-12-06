@@ -585,6 +585,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return AttributesStep(
           character: _character,
           isRolling: _isBusy,
+          rollingAttributeIndex: _rollingAttributeIndex,
           onRollAttribute: _rollAttribute,
         );
 
