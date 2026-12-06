@@ -2,26 +2,66 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/controllers/user_preferences_controller.dart';
+import 'package:da_roller/data/app_languages.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
 
 void main() {
   runApp(const DiceRollerApp());
 }
 
-class DiceRollerApp extends StatelessWidget {
-  const DiceRollerApp({super.key});
+class DiceRollerApp extends StatefulWidget {
+  // Tests pass their own controller; the app creates one otherwise.
+  final UserPreferencesController? preferences;
+
+  const DiceRollerApp({super.key, this.preferences});
+
+  @override
+  State<DiceRollerApp> createState() => _DiceRollerAppState();
+}
+
+class _DiceRollerAppState extends State<DiceRollerApp> {
+  late final UserPreferencesController _preferences;
+  late final bool _ownsPreferences;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _ownsPreferences = widget.preferences == null;
+    _preferences = widget.preferences ?? UserPreferencesController();
+    _preferences.load();
+  }
+
+  @override
+  void dispose() {
+    if (_ownsPreferences) _preferences.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Dice Roller',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF181818),
+    return UserPreferencesScope(
+      controller: _preferences,
+      child: ListenableBuilder(
+        listenable: _preferences,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'Dice Roller',
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              useMaterial3: true,
+              brightness: Brightness.dark,
+              scaffoldBackgroundColor: const Color(0xFF181818),
+            ),
+            // Null follows the device language.
+            locale: _preferences.locale,
+            supportedLocales: appSupportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const CharacterSelectionScreen(),
+          );
+        },
       ),
-      home: const CharacterSelectionScreen(),
     );
   }
 }

@@ -9,6 +9,8 @@ import 'package:da_roller/screens/character_creation_screen.dart';
 
 import 'package:da_roller/screens/dice_screen.dart';
 
+import 'package:da_roller/widgets/settings/language_menu_button.dart';
+
 class CharacterSelectionScreen extends StatefulWidget {
   const CharacterSelectionScreen({super.key});
 
@@ -94,13 +96,20 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 24),
-                  const Text(
-                    'MY CHARACTERS',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
-                    ),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'MY CHARACTERS',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
+                      const LanguageMenuButton(),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   Expanded(
