@@ -122,7 +122,7 @@ void main() {
           creationStep: CharacterCreationStep.race,
           info: const CharacterInfo(
             race: 'dwarf',
-            gender: 'Male',
+            gender: 'male',
             backgroundId: 'surface_dwarf',
             additionalBenefit: 'Some benefit',
             backgroundBonusAttribute: 'Constitution',
@@ -285,7 +285,7 @@ void main() {
         await tester.tap(find.text('Male'));
         await tester.pump();
 
-        expect(updatedCharacter!.info.gender, 'Male');
+        expect(updatedCharacter!.info.gender, 'male');
 
         await tester.tap(find.text('NEXT'));
         await tester.pump();
@@ -293,7 +293,7 @@ void main() {
         // Background: verify that Surface Dwarf is available.
         expect(find.text('Background'), findsOneWidget);
         expect(updatedCharacter!.info.race, 'dwarf');
-        expect(updatedCharacter!.info.gender, 'Male');
+        expect(updatedCharacter!.info.gender, 'male');
         expect(find.text('Surface Dwarf'), findsOneWidget);
 
         await tester.tap(find.text('Surface Dwarf'));
@@ -426,7 +426,7 @@ void main() {
         creationStep: CharacterCreationStep.background,
         info: const CharacterInfo(
           race: 'dwarf',
-          gender: 'Male',
+          gender: 'male',
           backgroundId: 'surface_dwarf',
           additionalBenefit: 'Constitution +1',
           backgroundBonusAttribute: 'Constitution +1',
@@ -521,7 +521,7 @@ void main() {
           creationStep: CharacterCreationStep.background,
           info: const CharacterInfo(
             race: 'dwarf',
-            gender: 'Male',
+            gender: 'male',
             backgroundId: 'surface_dwarf',
           ),
           attributes: [
@@ -644,7 +644,7 @@ void main() {
           creationStep: CharacterCreationStep.background,
           info: const CharacterInfo(
             race: 'dwarf',
-            gender: 'Male',
+            gender: 'male',
             backgroundId: 'surface_dwarf',
             backgroundBonusAttribute: 'Constitution',
             backgroundBonusFocus: 'constitution_stamina',
@@ -825,7 +825,7 @@ void main() {
           character: createGoalsCharacter(
             info: const CharacterInfo(
               race: 'human',
-              gender: 'Male',
+              gender: 'male',
               backgroundId: 'apostate',
             ),
           ),
@@ -861,7 +861,7 @@ void main() {
           character: createGoalsCharacter(
             info: const CharacterInfo(
               race: 'human',
-              gender: 'Male',
+              gender: 'male',
               backgroundId: 'apostate',
             ),
             rollBackgroundBonuses: [
@@ -921,7 +921,7 @@ void main() {
           character: createGoalsCharacter(
             info: const CharacterInfo(
               race: 'human',
-              gender: 'Male',
+              gender: 'male',
               backgroundId: 'apostate',
             ),
             rollBackgroundBonuses: [

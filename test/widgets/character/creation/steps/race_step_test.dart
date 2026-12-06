@@ -37,10 +37,20 @@ void main() {
       expect(find.byIcon(Icons.check), findsNothing);
     });
 
-    testWidgets('displays selected race', (tester) async {
+    testWidgets('shows a placeholder until a race is selected', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+
+      expect(find.text('Choose a race'), findsOneWidget);
+    });
+
+    testWidgets('displays selected race in the list and details', (
+      tester,
+    ) async {
       await tester.pumpWidget(createTestWidget(selectedRace: 'human'));
 
       expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.text('Choose a race'), findsNothing);
+      expect(find.text('Human'), findsNWidgets(2));
     });
 
     testWidgets('calls onSelectRace when a race is tapped', (tester) async {

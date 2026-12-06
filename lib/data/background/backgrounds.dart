@@ -1,5 +1,6 @@
 //lib/data/background/backgrounds.dart
 
+import 'package:da_roller/data/genders.dart';
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/background_language_benefit.dart';
 import 'package:da_roller/models/character/background_resistance.dart';
@@ -242,7 +243,7 @@ const List<CharacterBackground> backgrounds = [
   CharacterBackground(
     id: 'beresaad_qunari',
     availableRaces: ['qunari'],
-    availableGenders: ['Male'],
+    availableGenders: [maleGenderId],
     availableHomeCounties: [HomeCounty.parVollen, HomeCounty.seheron],
     backgroundBonusAttribute: ['Strength +1'],
     backgroundBonusFocus: ['cunning_qun', 'strength_intimidation'],
