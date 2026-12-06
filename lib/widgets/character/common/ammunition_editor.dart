@@ -8,6 +8,7 @@ import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
@@ -18,8 +19,15 @@ class AmmunitionEditor {
   }) async {
     final existingAmmunition = existingStack?.ammunition;
 
+    final languageCode = Localizations.localeOf(context).languageCode;
     final nameController = TextEditingController(
-      text: existingAmmunition?.name ?? '',
+      text: existingAmmunition == null
+          ? ''
+          : getEquipmentName(
+              catalogId: existingAmmunition.catalogId,
+              name: existingAmmunition.name,
+              languageCode: languageCode,
+            ),
     );
     final quantityController = TextEditingController(
       text: (existingStack?.quantity ?? 1).toString(),
@@ -125,10 +133,18 @@ class AmmunitionEditor {
 
       if (result != true) return null;
 
+      final resolvedName = resolveEditedEquipmentName(
+        catalogId: existingAmmunition?.catalogId,
+        storedName: existingAmmunition?.name ?? '',
+        editedName: nameController.text.trim(),
+        languageCode: languageCode,
+      );
+
       return AmmunitionStack(
         id: existingStack?.id,
         ammunition: Ammunition(
-          name: nameController.text.trim(),
+          catalogId: resolvedName.catalogId,
+          name: resolvedName.name,
           details: detailsController.text.trim(),
           compatibleWeaponGroups: selectedGroup == null ? [] : [selectedGroup!],
         ),

@@ -29,6 +29,7 @@ class CharacterInventory {
            meleeWeapons ??
            [
              MeleeWeapon(
+               catalogId: 'fists',
                name: 'Fists',
                attackBonus: 0,
                damageDice: 1,

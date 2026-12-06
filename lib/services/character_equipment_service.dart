@@ -26,12 +26,13 @@ class CharacterEquipmentService {
 
     for (final startingItem in EquipmentCatalog.commonStartingItems) {
       final alreadyExists = miscellaneousItems.any(
-        (item) => item.name == startingItem.name,
+        (item) => item.catalogId == startingItem.catalogId,
       );
 
       if (!alreadyExists) {
         miscellaneousItems.add(
           MiscellaneousItem(
+            catalogId: startingItem.catalogId,
             name: startingItem.name,
             quantity: startingItem.quantity,
             cost: startingItem.cost,
@@ -49,7 +50,7 @@ class CharacterEquipmentService {
 
     if (startingArmor != null) {
       equippedArmor = armors.cast<Armor?>().firstWhere(
-        (armor) => armor?.name == startingArmor.name,
+        (armor) => armor?.catalogId == startingArmor.catalogId,
         orElse: () => null,
       );
 
@@ -67,7 +68,7 @@ class CharacterEquipmentService {
 
     if (startingShield != null) {
       equippedShield = shields.cast<Shield?>().firstWhere(
-        (shield) => shield?.name == startingShield.name,
+        (shield) => shield?.catalogId == startingShield.catalogId,
         orElse: () => null,
       );
 
@@ -85,7 +86,7 @@ class CharacterEquipmentService {
 
     if (requiredWeapon != null) {
       equippedRequiredWeapon = meleeWeapons.cast<MeleeWeapon?>().firstWhere(
-        (weapon) => weapon?.name == requiredWeapon.name,
+        (weapon) => weapon?.catalogId == requiredWeapon.catalogId,
         orElse: () => null,
       );
 
@@ -137,12 +138,12 @@ class CharacterEquipmentService {
       final ammunitionStacks = [...inventory.ammunitionStorage.stacks];
 
       if (weapon.weaponGroup == WeaponGroup.bows) {
-        final ammunition = weapon.name == 'Crossbow'
+        final ammunition = weapon.catalogId == 'crossbow'
             ? EquipmentCatalog.bolts
             : EquipmentCatalog.arrows;
 
         final alreadyHasAmmunition = ammunitionStacks.any(
-          (stack) => stack.ammunition.name == ammunition.name,
+          (stack) => stack.ammunition.catalogId == ammunition.catalogId,
         );
 
         if (!alreadyHasAmmunition) {
@@ -223,18 +224,18 @@ class CharacterEquipmentService {
   // ---------------------------------------------------------------------------
 
   static Armor? getStartingArmor(Character character) {
-    final armorName = switch (character.info.characterClassId) {
-      'warrior' => 'Heavy Leather Armour',
-      'rogue' => 'Light Leather Armour',
+    final armorId = switch (character.info.characterClassId) {
+      'warrior' => 'heavy_leather_armour',
+      'rogue' => 'light_leather_armour',
       _ => null,
     };
 
-    if (armorName == null) {
+    if (armorId == null) {
       return null;
     }
 
     final armor = EquipmentCatalog.armors.firstWhere(
-      (item) => item.name == armorName,
+      (item) => item.catalogId == armorId,
     );
 
     return createArmor(armor);
@@ -246,7 +247,7 @@ class CharacterEquipmentService {
     }
 
     final shield = EquipmentCatalog.shields.firstWhere(
-      (item) => item.name == 'Medium Shield',
+      (item) => item.catalogId == 'medium_shield',
     );
 
     return createShield(shield);
@@ -254,7 +255,7 @@ class CharacterEquipmentService {
 
   static bool hasWeaponAndShieldStyle(Character character) {
     return character.classSelection.powerSelections.values.any(
-      (selections) => selections.contains('Style of Weapon and Shield'),
+      (selections) => selections.contains('weapon_and_shield_style'),
     );
   }
 
@@ -268,7 +269,7 @@ class CharacterEquipmentService {
     }
 
     final staff = EquipmentCatalog.meleeWeapons.firstWhere(
-      (weapon) => weapon.name == 'Staff',
+      (weapon) => weapon.catalogId == 'staff',
     );
 
     return createMeleeWeapon(staff);
@@ -315,6 +316,7 @@ class CharacterEquipmentService {
 
   static Armor createArmor(Armor armor) {
     return Armor(
+      catalogId: armor.catalogId,
       name: armor.name,
       armorRating: armor.armorRating,
       armorPenalty: armor.armorPenalty,
@@ -325,6 +327,7 @@ class CharacterEquipmentService {
 
   static Shield createShield(Shield shield) {
     return Shield(
+      catalogId: shield.catalogId,
       name: shield.name,
       defenseBonus: shield.defenseBonus,
       cost: shield.cost,
@@ -334,6 +337,7 @@ class CharacterEquipmentService {
 
   static MeleeWeapon createMeleeWeapon(MeleeWeapon weapon) {
     return MeleeWeapon(
+      catalogId: weapon.catalogId,
       name: weapon.name,
       attackBonus: weapon.attackBonus,
       damageDice: weapon.damageDice,
@@ -348,6 +352,7 @@ class CharacterEquipmentService {
 
   static RangedWeapon createRangedWeapon(RangedWeapon weapon) {
     return RangedWeapon(
+      catalogId: weapon.catalogId,
       name: weapon.name,
       attackBonus: weapon.attackBonus,
       damageDice: weapon.damageDice,

@@ -5,14 +5,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
 class MiscellaneousItemEditor {
   static Future<MiscellaneousItem?> show(
     BuildContext context, {
     MiscellaneousItem? existingItem,
   }) async {
+    final languageCode = Localizations.localeOf(context).languageCode;
     final nameController = TextEditingController(
-      text: existingItem?.name ?? '',
+      text: existingItem == null
+          ? ''
+          : getEquipmentName(
+              catalogId: existingItem.catalogId,
+              name: existingItem.name,
+              languageCode: languageCode,
+            ),
     );
     final quantityController = TextEditingController(
       text: (existingItem?.quantity ?? 1).toString(),
@@ -137,9 +145,17 @@ class MiscellaneousItemEditor {
 
       if (result != true) return null;
 
+      final resolvedName = resolveEditedEquipmentName(
+        catalogId: existingItem?.catalogId,
+        storedName: existingItem?.name ?? '',
+        editedName: nameController.text.trim(),
+        languageCode: languageCode,
+      );
+
       return MiscellaneousItem(
         id: existingItem?.id,
-        name: nameController.text.trim(),
+        catalogId: resolvedName.catalogId,
+        name: resolvedName.name,
         quantity: int.parse(quantityController.text.trim()),
         cost: int.tryParse(costController.text.trim()),
         details: detailsController.text.trim(),

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
@@ -333,7 +334,11 @@ class InventorySection extends StatelessWidget {
         children: [
           const Expanded(flex: 2, child: SizedBox()),
           _buildCell(
-            item.name,
+            getEquipmentName(
+              catalogId: item.catalogId,
+              name: item.name,
+              languageCode: Localizations.localeOf(context).languageCode,
+            ),
             flex: 3,
             onTap: () => _editMiscellaneousItem(context, item),
           ),
@@ -429,7 +434,11 @@ class InventorySection extends StatelessWidget {
           else ...[
             ...meleeWeapons.map(
               (weapon) => _buildRow(
-                name: weapon.name,
+                name: getEquipmentName(
+                  catalogId: weapon.catalogId,
+                  name: weapon.name,
+                  languageCode: Localizations.localeOf(context).languageCode,
+                ),
                 type: 'Melee Weapon',
                 quantity: 1,
                 cost: weapon.cost?.toString() ?? '-',
@@ -447,7 +456,11 @@ class InventorySection extends StatelessWidget {
             ),
             ...rangedWeapons.map(
               (weapon) => _buildRow(
-                name: weapon.name,
+                name: getEquipmentName(
+                  catalogId: weapon.catalogId,
+                  name: weapon.name,
+                  languageCode: Localizations.localeOf(context).languageCode,
+                ),
                 type: 'Ranged Weapon',
                 quantity: 1,
                 cost: weapon.cost?.toString() ?? '-',
@@ -465,7 +478,11 @@ class InventorySection extends StatelessWidget {
             ),
             ...ammunitionStacks.map(
               (stack) => _buildRow(
-                name: stack.ammunition.name,
+                name: getEquipmentName(
+                  catalogId: stack.ammunition.catalogId,
+                  name: stack.ammunition.name,
+                  languageCode: Localizations.localeOf(context).languageCode,
+                ),
                 type: 'Ammunition',
                 quantity: stack.quantity,
                 cost: '-',
