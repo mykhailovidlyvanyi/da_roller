@@ -3,14 +3,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
-import 'package:da_roller/models/dice/dice_set_skin.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 
 import 'package:da_roller/models/character/character.dart';
 
-import 'package:da_roller/services/dice_roll_service.dart';
-
-import 'package:da_roller/widgets/dice/panel/dice_group.dart';
+import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
 import 'package:da_roller/widgets/effects/confetti_overlay.dart';
@@ -36,29 +33,12 @@ class DiceScreen extends StatefulWidget {
 }
 
 class _DiceScreenState extends State<DiceScreen> {
-  final _diceGroupKey = GlobalKey<DiceGroupState>();
-  final _diceRollService = DiceRollService();
+  final _dice = DiceRollController();
 
   late Character _character;
 
-  List<int?> _results = [null, null, null];
-
-  bool _isRolling = false;
   bool _showConfetti = false;
-
-  DiceRollResult? _currentResult;
-
-  int _diceCount = 3;
-  int? _selectedModifier;
-  String _modifierLabel = '';
-
-  int? _selectedSingleDieIndex;
-
-  DiceRoll? _currentRoll;
-
-  DiceSetSkin _selectedSkinSet = DiceSetSkin.classic;
-
-  bool get _isAttackRoll => _currentRoll?.type == DiceRollType.attack;
+  int _confettiStuntCount = 0;
 
   @override
   void initState() {
@@ -76,6 +56,12 @@ class _DiceScreenState extends State<DiceScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _dice.dispose();
+    super.dispose();
+  }
+
   void _onCharacterChanged(Character character) {
     setState(() {
       _character = character;
@@ -85,81 +71,40 @@ class _DiceScreenState extends State<DiceScreen> {
   }
 
   Future<void> _executeRoll(DiceRoll roll) async {
-    if (_isRolling) return;
+    if (_dice.isRolling) return;
 
     setState(() {
-      _currentRoll = roll;
-      _currentResult = null;
-
-      _diceCount = roll.diceCount;
-
-      _selectedModifier = roll.modifierLabel == null ? null : roll.modifier;
-
-      _modifierLabel = roll.modifierLabel ?? '';
-
-      _selectedSingleDieIndex = roll.type == DiceRollType.simple1d6roll
-          ? roll.targetDieIndex
-          : null;
-
-      _results = List.filled(roll.diceCount < 3 ? 3 : roll.diceCount, null);
-
-      _isRolling = true;
       _showConfetti = false;
     });
 
+    final DiceRollResult? result;
+
     try {
-      // Wait until DiceGroup is rebuilt with the new diceCount.
-      await WidgetsBinding.instance.endOfFrame;
-
-      if (!mounted) return;
-
-      final diceGroup = _diceGroupKey.currentState;
-
-      if (diceGroup == null) {
-        throw StateError('DiceGroup is not mounted.');
-      }
-
-      final diceResults = await diceGroup.roll(roll);
-
-      if (!mounted) return;
-
-      final result = _diceRollService.createResult(
-        roll: roll,
-        diceResults: diceResults,
-      );
-
-      setState(() {
-        _currentResult = result;
-
-        if (result.hasStunts) {
-          _showConfetti = true;
-        }
-      });
+      result = await _dice.roll(roll);
     } catch (error) {
-      if (mounted) {
-        setState(() {
-          _isRolling = false;
-        });
-      }
+      if (!mounted) return;
 
-      rethrow;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Unable to roll dice: $error')));
+      return;
     }
-  }
 
-  void _onResultsChanged(List<int?> results) {
-    if (!mounted) return;
+    if (!mounted || result == null || !result.hasStunts) return;
+
+    final stuntCount = result.stuntCount ?? 0;
 
     setState(() {
-      _results = List.of(results);
+      _confettiStuntCount = stuntCount;
+      _showConfetti = true;
     });
   }
 
-  void _onRollingChanged(bool isRolling) {
-    if (!mounted) return;
+  Future<void> _openSkinSelection() async {
+    if (_dice.isRolling) return;
 
-    setState(() {
-      _isRolling = isRolling;
-    });
+    final skin = await SkinSelectionScreen.pick(context, _dice.skin);
+
+    if (skin != null) _dice.changeSkin(skin);
   }
 
   void _onConfettiComplete() {
@@ -168,27 +113,6 @@ class _DiceScreenState extends State<DiceScreen> {
     setState(() {
       _showConfetti = false;
     });
-  }
-
-  Future<void> _openSkinSelection() async {
-    if (_isRolling) return;
-
-    final selectedSkinSet = await Navigator.push<DiceSetSkin>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SkinSelectionScreen(selectedSkinSet: _selectedSkinSet),
-      ),
-    );
-
-    if (!mounted || selectedSkinSet == null) return;
-
-    if (selectedSkinSet.id != _selectedSkinSet.id) {
-      setState(() {
-        _selectedSkinSet = selectedSkinSet;
-        _results = List.filled(_diceCount < 3 ? 3 : _diceCount, null);
-        _currentResult = null;
-      });
-    }
   }
 
   @override
@@ -233,7 +157,7 @@ class _DiceScreenState extends State<DiceScreen> {
             if (_showConfetti)
               Positioned.fill(
                 child: ConfettiOverlay(
-                  stuntCount: _currentResult?.stuntCount ?? 0,
+                  stuntCount: _confettiStuntCount,
                   onComplete: _onConfettiComplete,
                 ),
               ),
@@ -244,36 +168,8 @@ class _DiceScreenState extends State<DiceScreen> {
               right: 0,
               bottom: 0,
               child: DicePanel(
-                diceGroupKey: _diceGroupKey,
-                results: _results,
-                isRolling: _isRolling,
-                selectedSkinSet: _selectedSkinSet,
-                modifier: _selectedModifier,
-                modifierLabel: _modifierLabel,
-                diceCount: _diceCount,
-                onResultsChanged: _onResultsChanged,
-                onRollingChanged: _onRollingChanged,
+                controller: _dice,
                 onOpenSkinSelection: _openSkinSelection,
-                onRollAll: () {
-                  _executeRoll(
-                    const DiceRoll(
-                      type: DiceRollType.simple3d6roll,
-                      diceCount: 3,
-                    ),
-                  );
-                },
-                rollResult: _currentResult,
-                isAttackRoll: _isAttackRoll,
-                onSingleRollRequested: (index) {
-                  _executeRoll(
-                    DiceRoll(
-                      type: DiceRollType.simple1d6roll,
-                      diceCount: 1,
-                      targetDieIndex: index,
-                    ),
-                  );
-                },
-                selectedSingleDieIndex: _selectedSingleDieIndex,
               ),
             ),
           ],

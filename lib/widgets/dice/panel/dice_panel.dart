@@ -2,52 +2,49 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/models/dice/dice_set_skin.dart';
-import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/results/dice_results.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel_actions.dart';
 import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
 
+// Dice panel driven by a DiceRollController: shows its state and rolls all
+// dice or one die. Opening the skin selection is left to the screen.
 class DicePanel extends StatelessWidget {
-  final GlobalKey<DiceGroupState> diceGroupKey;
-  final List<int?> results;
-  final bool isRolling;
-  final DiceSetSkin selectedSkinSet;
-  final ValueChanged<List<int?>> onResultsChanged;
-  final ValueChanged<bool> onRollingChanged;
+  final DiceRollController controller;
   final VoidCallback onOpenSkinSelection;
-  final int diceCount;
-  final int? modifier;
-  final String modifierLabel;
-  final VoidCallback onRollAll;
-  final DiceRollResult? rollResult;
-  final bool isAttackRoll;
-  final ValueChanged<int> onSingleRollRequested;
-  final int? selectedSingleDieIndex;
 
   const DicePanel({
     super.key,
-    required this.diceGroupKey,
-    required this.results,
-    required this.isRolling,
-    required this.selectedSkinSet,
-    required this.onResultsChanged,
-    required this.onRollingChanged,
+    required this.controller,
     required this.onOpenSkinSelection,
-    required this.diceCount,
-    required this.modifier,
-    required this.modifierLabel,
-    required this.onRollAll,
-    required this.rollResult,
-    required this.isAttackRoll,
-    required this.onSingleRollRequested,
-    required this.selectedSingleDieIndex,
   });
+
+  Future<void> _roll(BuildContext context, DiceRoll roll) async {
+    try {
+      await controller.roll(roll);
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Unable to roll dice: $error')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => _buildPanel(context),
+    );
+  }
+
+  Widget _buildPanel(BuildContext context) {
     const cardColor = Color(0xFF242424);
+
+    final isRolling = controller.isRolling;
+    final rollResult = controller.currentResult;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -58,20 +55,27 @@ class DicePanel extends StatelessWidget {
             .toDouble();
 
         final diceGroup = DiceGroup(
-          key: diceGroupKey,
-          diceCount: diceCount,
-          skinSet: selectedSkinSet,
-          onResultsChanged: onResultsChanged,
-          onRollingChanged: onRollingChanged,
-          onSingleRollRequested: onSingleRollRequested,
+          key: controller.diceGroupKey,
+          diceCount: controller.diceCount,
+          skinSet: controller.skin,
+          onResultsChanged: controller.onResultsChanged,
+          onRollingChanged: controller.onRollingChanged,
+          onSingleRollRequested: (index) => _roll(
+            context,
+            DiceRoll(
+              type: DiceRollType.simple1d6roll,
+              diceCount: 1,
+              targetDieIndex: index,
+            ),
+          ),
         );
 
         final diceResults = DiceResults(
-          results: results,
-          diceCount: diceCount,
-          modifier: modifier,
-          modifierLabel: modifierLabel,
-          selectedSingleDieIndex: selectedSingleDieIndex,
+          results: controller.results,
+          diceCount: controller.diceCount,
+          modifier: controller.modifier,
+          modifierLabel: controller.modifierLabel,
+          selectedSingleDieIndex: controller.selectedSingleDieIndex,
         );
 
         final stunts = SizedBox(
@@ -79,7 +83,7 @@ class DicePanel extends StatelessWidget {
           child: DiceStunts(
             hasStunts: rollResult?.hasStunts ?? false,
             stuntCount: rollResult?.stuntCount,
-            isAttackRoll: isAttackRoll,
+            isAttackRoll: controller.isAttackRoll,
             isRolling: isRolling,
           ),
         );
@@ -87,7 +91,10 @@ class DicePanel extends StatelessWidget {
         final actions = DicePanelActions(
           isRolling: isRolling,
           onOpenSkinSelection: onOpenSkinSelection,
-          onRollAll: onRollAll,
+          onRollAll: () => _roll(
+            context,
+            const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
+          ),
         );
 
         return Container(
