@@ -108,6 +108,55 @@ void main() {
       expect(animation.valueAdded, isFalse);
     });
 
+    test('detects a background roll bonus addition', () {
+      final previous = [
+        const CharacterAttribute(
+          name: 'Strength',
+          baseValue: 3,
+          bonuses: {'background': 1},
+        ),
+      ];
+
+      final updated = [
+        const CharacterAttribute(
+          name: 'Strength',
+          baseValue: 3,
+          bonuses: {'background': 1, 'background_roll_1': 1},
+        ),
+      ];
+
+      controller.update(previous, updated);
+
+      final animation = controller.animationFor('Strength');
+
+      expect(animation, isNotNull);
+      expect(animation!.valueAdded, isTrue);
+      expect(animation.hasValueRemoval, isFalse);
+    });
+
+    test('detects background roll bonus removal and preserves value', () {
+      final previous = [
+        const CharacterAttribute(
+          name: 'Strength',
+          baseValue: 3,
+          bonuses: {'background_roll_1': 1, 'background_roll_2': 1},
+        ),
+      ];
+
+      final updated = [
+        const CharacterAttribute(name: 'Strength', baseValue: 3),
+      ];
+
+      controller.update(previous, updated);
+
+      final animation = controller.animationFor('Strength');
+
+      expect(animation, isNotNull);
+      expect(animation!.hasValueRemoval, isTrue);
+      expect(animation.removedValue, 5);
+      expect(animation.valueAdded, isFalse);
+    });
+
     test('does not animate unrelated bonus changes', () {
       final previous = [
         const CharacterAttribute(
