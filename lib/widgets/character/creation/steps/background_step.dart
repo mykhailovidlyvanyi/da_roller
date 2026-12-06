@@ -17,6 +17,8 @@ import 'package:da_roller/data/l10n/language/language_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
 class BackgroundStep extends StatelessWidget {
   final String selectedRace;
@@ -155,87 +157,32 @@ class BackgroundStep extends StatelessWidget {
     final availableBackgrounds = _availableBackgrounds;
     final currentBackground = _currentBackground;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 700;
-
-        final backgroundList = _buildBackgroundList(availableBackgrounds);
-        final details = currentBackground == null
-            ? _buildPlaceholder()
-            : _buildBackgroundDetails(
-                currentBackground,
-                languageCode: languageCode,
-              );
-
-        if (isNarrow) {
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [backgroundList, const Divider(), details],
-            ),
-          );
-        }
-
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 2,
-              child: SingleChildScrollView(child: backgroundList),
-            ),
-            const SizedBox(width: 16),
-            Expanded(flex: 7, child: SingleChildScrollView(child: details)),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildBackgroundList(List<CharacterBackground> availableBackgrounds) {
-    if (availableBackgrounds.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('No backgrounds available for this race and gender.'),
-        ),
-      );
-    }
-
-    return ListView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: availableBackgrounds.map((background) {
-        final isSelected = selectedBackgroundId == background.id;
-
-        return ListTile(
-          title: Text(_getBackgroundName(background.id)),
-          selected: isSelected,
-          trailing: isSelected ? const Icon(Icons.check) : null,
-          onTap: () => onSelectBackground(background.id),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildPlaceholder() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.menu_book_outlined, size: 48),
-            SizedBox(height: 16),
-            Text('Choose a background', style: TextStyle(fontSize: 18)),
-            SizedBox(height: 8),
-            Text(
-              'Select a background from the list to see '
-              'its description and benefits.',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    return CreationListDetailsLayout(
+      list: CreationOptionList(
+        options: availableBackgrounds
+            .map(
+              (background) => CreationOption(
+                id: background.id,
+                label: _getBackgroundName(background.id),
+              ),
+            )
+            .toList(),
+        selectedId: selectedBackgroundId,
+        onSelect: onSelectBackground,
+        emptyMessage: 'No backgrounds available for this race and gender.',
       ),
+      details: currentBackground == null
+          ? const CreationSelectionPlaceholder(
+              icon: Icons.menu_book_outlined,
+              title: 'Choose a background',
+              message:
+                  'Select a background from the list to see '
+                  'its description and benefits.',
+            )
+          : _buildBackgroundDetails(
+              currentBackground,
+              languageCode: languageCode,
+            ),
     );
   }
 
@@ -266,10 +213,7 @@ class BackgroundStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          backgroundName,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
+        CreationDetailsTitle(backgroundName),
         const SizedBox(height: 16),
 
         _buildSectionTitle('Description'),

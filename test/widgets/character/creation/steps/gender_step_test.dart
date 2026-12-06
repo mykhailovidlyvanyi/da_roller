@@ -29,6 +29,7 @@ void main() {
       expect(find.text('Female'), findsOneWidget);
       expect(find.text('Non-binary'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsNothing);
+      expect(find.text('Choose a gender'), findsOneWidget);
     });
 
     testWidgets('marks the selected gender like the race step', (tester) async {
@@ -43,6 +44,8 @@ void main() {
 
       expect(tile.selected, isTrue);
       expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.text('Choose a gender'), findsNothing);
+      expect(find.text('Non-binary'), findsNWidgets(2));
     });
 
     testWidgets('returns the gender id when tapped', (tester) async {

@@ -11,22 +11,36 @@ class CreationOption {
 }
 
 // A list of options where one can be selected, marked with a check icon.
-// Shared by the creation steps that pick a single value.
+// Shared by the creation steps that pick a single value. It does not scroll
+// by itself: CreationListDetailsLayout scrolls it.
 class CreationOptionList extends StatelessWidget {
   final List<CreationOption> options;
   final String selectedId;
   final ValueChanged<String> onSelect;
+  final String emptyMessage;
 
   const CreationOptionList({
     super.key,
     required this.options,
     required this.selectedId,
     required this.onSelect,
+    this.emptyMessage = 'No options available.',
   });
 
   @override
   Widget build(BuildContext context) {
+    if (options.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(emptyMessage),
+        ),
+      );
+    }
+
     return ListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       children: options.map((option) {
         final isSelected = selectedId == option.id;
 

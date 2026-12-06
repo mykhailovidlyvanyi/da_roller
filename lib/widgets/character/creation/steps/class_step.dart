@@ -15,6 +15,8 @@ import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.
 
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
 class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
@@ -121,83 +123,29 @@ class ClassStep extends StatelessWidget {
     final currentClass = _currentClass;
     final languageCode = Localizations.localeOf(context).languageCode;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 700;
-
-        final classList = _buildClassList(languageCode);
-        final details = currentClass == null
-            ? _buildPlaceholder()
-            : _buildClassDetails(currentClass, languageCode);
-
-        if (isNarrow) {
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [classList, const Divider(), details],
-            ),
-          );
-        }
-
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 2, child: SingleChildScrollView(child: classList)),
-            const SizedBox(width: 16),
-            Expanded(flex: 7, child: SingleChildScrollView(child: details)),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildClassList(String languageCode) {
-    if (availableClasses.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('No classes available.'),
-        ),
-      );
-    }
-
-    return ListView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: availableClasses.map((classId) {
-        final isSelected = selectedClass == classId;
-
-        return ListTile(
-          title: Text(getCharacterClassName(classId, languageCode)),
-          selected: isSelected,
-          trailing: isSelected ? const Icon(Icons.check) : null,
-          onTap: () {
-            onSelectClass(classId);
-          },
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildPlaceholder() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.menu_book_outlined, size: 48),
-            SizedBox(height: 16),
-            Text('Choose a class', style: TextStyle(fontSize: 18)),
-            SizedBox(height: 8),
-            Text(
-              'Select a class from the list to see its description, '
-              'attributes, weapon groups, and class powers.',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    return CreationListDetailsLayout(
+      list: CreationOptionList(
+        options: availableClasses
+            .map(
+              (classId) => CreationOption(
+                id: classId,
+                label: getCharacterClassName(classId, languageCode),
+              ),
+            )
+            .toList(),
+        selectedId: selectedClass,
+        onSelect: onSelectClass,
+        emptyMessage: 'No classes available.',
       ),
+      details: currentClass == null
+          ? const CreationSelectionPlaceholder(
+              icon: Icons.shield_outlined,
+              title: 'Choose a class',
+              message:
+                  'Select a class from the list to see its description, '
+                  'attributes, weapon groups, and class powers.',
+            )
+          : _buildClassDetails(currentClass, languageCode),
     );
   }
 
@@ -208,9 +156,8 @@ class ClassStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        CreationDetailsTitle(
           getCharacterClassName(characterClass.id, languageCode),
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
 

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/races.dart';
 import 'package:da_roller/data/l10n/character_race/character_race_translations.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
 class RaceStep extends StatelessWidget {
@@ -20,17 +21,33 @@ class RaceStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
-    return CreationOptionList(
-      options: races
-          .map(
-            (race) => CreationOption(
-              id: race.id,
-              label: getCharacterRaceName(race.nameId, languageCode),
+    final options = races
+        .map(
+          (race) => CreationOption(
+            id: race.id,
+            label: getCharacterRaceName(race.nameId, languageCode),
+          ),
+        )
+        .toList();
+
+    final selected = options.where((option) => option.id == selectedRace);
+
+    return CreationListDetailsLayout(
+      list: CreationOptionList(
+        options: options,
+        selectedId: selectedRace,
+        onSelect: onSelectRace,
+      ),
+      details: selected.isEmpty
+          ? const CreationSelectionPlaceholder(
+              icon: Icons.groups_outlined,
+              title: 'Choose a race',
+              message: 'Select a race from the list to see its details.',
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [CreationDetailsTitle(selected.first.label)],
             ),
-          )
-          .toList(),
-      selectedId: selectedRace,
-      onSelect: onSelectRace,
     );
   }
 }

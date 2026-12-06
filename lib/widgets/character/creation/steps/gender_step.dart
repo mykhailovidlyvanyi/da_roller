@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/genders.dart';
 import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 
 class GenderStep extends StatelessWidget {
@@ -20,17 +21,33 @@ class GenderStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
-    return CreationOptionList(
-      options: genders
-          .map(
-            (gender) => CreationOption(
-              id: gender.id,
-              label: getCharacterGenderName(gender.id, languageCode),
+    final options = genders
+        .map(
+          (gender) => CreationOption(
+            id: gender.id,
+            label: getCharacterGenderName(gender.id, languageCode),
+          ),
+        )
+        .toList();
+
+    final selected = options.where((option) => option.id == selectedGender);
+
+    return CreationListDetailsLayout(
+      list: CreationOptionList(
+        options: options,
+        selectedId: selectedGender,
+        onSelect: onSelectGender,
+      ),
+      details: selected.isEmpty
+          ? const CreationSelectionPlaceholder(
+              icon: Icons.person_outline,
+              title: 'Choose a gender',
+              message: 'Select a gender from the list to see its details.',
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [CreationDetailsTitle(selected.first.label)],
             ),
-          )
-          .toList(),
-      selectedId: selectedGender,
-      onSelect: onSelectGender,
     );
   }
 }
