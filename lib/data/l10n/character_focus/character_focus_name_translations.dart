@@ -186,7 +186,7 @@ const Map<String, Map<String, String>> characterFocusNameTranslations = {
     'strength_jumping': 'Стрибки',
     'strength_lances': 'Піки',
     'strength_might': 'Міць',
-    'strength_polearms': 'Держакова зброя',
+    'strength_polearms': 'Древкова зброя',
     'strength_smithing': 'Ковальство',
     'strength_spears': 'Списи',
 

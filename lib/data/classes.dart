@@ -40,8 +40,7 @@ const List<CharacterClass> characterClassData = [
     ),
     powers: [
       ClassPower(
-        name: 'Warrior Initial Talents',
-        description: 'You become a Novice in two of the following talents.',
+        id: 'warrior_initial_talents',
         level: 1,
         type: ClassPowerType.talent,
         rank: TalentLevel.novice,
@@ -56,8 +55,7 @@ const List<CharacterClass> characterClassData = [
         selectionCount: 2,
       ),
       ClassPower(
-        name: 'Armor Training',
-        description: 'You become a Novice in Armor Training.',
+        id: 'armor_training',
         level: 1,
         type: ClassPowerType.armor,
         rank: TalentLevel.novice,
@@ -91,21 +89,10 @@ const List<CharacterClass> characterClassData = [
       WeaponGroup.staves,
     ],
     powers: [
+      ClassPower(id: 'backstab', level: 1, type: ClassPowerType.combat),
+      ClassPower(id: 'rogue_armor', level: 1, type: ClassPowerType.armor),
       ClassPower(
-        name: 'Backstab',
-        description: 'When you attack a target from an unexpected direction or catch them off guard, you can attempt a Backstab. First, use a Move Action to approach your target. Make an opposed Dexterity (Stealth) test against the target\'s Perception (Seeing). If you win, you can use a Major Action to backstab the target, gaining +2 on your attack roll and +1d6 damage. You cannot Backstab an enemy that was already adjacent to you at the beginning of your turn. The Feint ability becomes available at level 4.',
-        level: 1,
-        type: ClassPowerType.combat,
-      ),
-      ClassPower(
-        name: 'Rogue Armor',
-        description: 'You are comfortable wearing leather armor. Leather armor does not reduce your Speed or Dexterity.',
-        level: 1,
-        type: ClassPowerType.armor,
-      ),
-      ClassPower(
-        name: 'Rogue Initial Talent',
-        description: 'You become a Novice in one of the following talents.',
+        id: 'rogue_initial_talent',
         level: 1,
         type: ClassPowerType.talent,
         rank: TalentLevel.novice,
@@ -140,33 +127,17 @@ const List<CharacterClass> characterClassData = [
     ),
     weaponGroups: [WeaponGroup.brawling, WeaponGroup.staves],
     powers: [
+      ClassPower(id: 'arcane_lance', level: 1, type: ClassPowerType.combat),
+      ClassPower(id: 'mana_points', level: 1, type: ClassPowerType.resource),
       ClassPower(
-        name: 'Arcane Lance',
-        description: 'While holding a staff, you can make a special ranged attack called Arcane Lance. Resolve it like a normal ranged attack, including the possibility of Stunts. The attack uses Magic (Arcane Lance), has a range of 16 metres, and deals 1d6 + Magic damage. It has no mana cost.',
-        level: 1,
-        type: ClassPowerType.combat,
-      ),
-      ClassPower(
-        name: 'Mana Points',
-        description: 'You start with 10 + Magic + 1d6 Mana Points. Each time you gain a level, you gain an additional 1d6 + Magic Mana Points. Mana can be recovered through rest and meditation.',
-        level: 1,
-        type: ClassPowerType.resource,
-      ),
-      ClassPower(
-        name: 'Mage Initial Talent',
-        description: 'You become a Novice in one of the following talents.',
+        id: 'mage_initial_talent',
         level: 1,
         type: ClassPowerType.talent,
         rank: TalentLevel.novice,
         selectionOptions: ['surgery', 'knowledge', 'linguistics'],
         selectionCount: 1,
       ),
-      ClassPower(
-        name: 'Magic Training',
-        description: 'You gain three starting spells. You can learn additional spells through talents and class powers.',
-        level: 1,
-        type: ClassPowerType.magic,
-      ),
+      ClassPower(id: 'magic_training', level: 1, type: ClassPowerType.magic),
     ],
   ),
 ];

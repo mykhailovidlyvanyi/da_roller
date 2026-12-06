@@ -77,9 +77,7 @@ class CharacterClassService {
     for (final power in classData.powers) {
       if (power.selectionOptions.isEmpty) continue;
 
-      final selectedOptions = character.classSelection.selectionsFor(
-        power.name,
-      );
+      final selectedOptions = character.classSelection.selectionsFor(power.id);
 
       if (selectedOptions.length != power.selectionCount ||
           selectedOptions.toSet().length != selectedOptions.length ||

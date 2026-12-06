@@ -5,8 +5,8 @@ import 'package:da_roller/models/talents/talent_level.dart';
 enum ClassPowerType { combat, armor, talent, magic, resource }
 
 class ClassPower {
-  final String name;
-  final String description;
+  /// Key for the name and description in class_power_translations.dart.
+  final String id;
   final int level;
   final ClassPowerType type;
   final TalentLevel? rank;
@@ -20,8 +20,7 @@ class ClassPower {
   final int selectionCount;
 
   const ClassPower({
-    required this.name,
-    required this.description,
+    required this.id,
     required this.level,
     required this.type,
     this.rank,
