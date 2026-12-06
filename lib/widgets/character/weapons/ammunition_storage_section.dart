@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -100,7 +101,11 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
           child: Center(child: Radio<String>(value: stack.id)),
         ),
         EditableValueCell(
-          value: ammunition.name,
+          value: getEquipmentName(
+            catalogId: ammunition.catalogId,
+            name: ammunition.name,
+            languageCode: Localizations.localeOf(context).languageCode,
+          ),
           flex: 3,
           onTap: () => _editAmmunition(index: originalIndex),
         ),

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 
@@ -60,7 +61,11 @@ class MeleeWeaponsSection extends StatelessWidget {
           child: Center(child: Radio<String>(value: weapon.id)),
         ),
         EditableValueCell(
-          value: weapon.name,
+          value: getEquipmentName(
+            catalogId: weapon.catalogId,
+            name: weapon.name,
+            languageCode: Localizations.localeOf(context).languageCode,
+          ),
           flex: 3,
           onTap: () => _editWeapon(context, existingWeapon: weapon),
         ),

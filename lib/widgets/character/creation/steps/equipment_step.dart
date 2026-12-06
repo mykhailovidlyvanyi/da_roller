@@ -19,6 +19,7 @@ import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart'
 import 'package:da_roller/widgets/character/money/money_section.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 class EquipmentStep extends StatelessWidget {
@@ -35,10 +36,18 @@ class EquipmentStep extends StatelessWidget {
     required this.isRolling,
   });
 
-  int _getMiscellaneousItemQuantity(String name) {
+  int _getMiscellaneousItemQuantity(String? catalogId) {
     return character.inventory.miscellaneousItems
-        .where((item) => item.name == name)
+        .where((item) => item.catalogId == catalogId)
         .fold(0, (total, item) => total + item.quantity);
+  }
+
+  String _itemName(String? catalogId, String name, String languageCode) {
+    return getEquipmentName(
+      catalogId: catalogId,
+      name: name,
+      languageCode: languageCode,
+    );
   }
 
   bool get _hasStartingMoney => character.startingMoneyRoll != null;
@@ -64,15 +73,19 @@ class EquipmentStep extends StatelessWidget {
     return [
       ...character.inventory.meleeWeapons,
       ...character.inventory.rangedWeapons,
-    ].any((item) => item.name == weapon.name);
+    ].any((item) => item.catalogId == weapon.catalogId);
   }
 
   bool _ownsArmor(Armor armor) {
-    return character.inventory.armors.any((item) => item.name == armor.name);
+    return character.inventory.armors.any(
+      (item) => item.catalogId == armor.catalogId,
+    );
   }
 
   bool _ownsShield(Shield shield) {
-    return character.inventory.shields.any((item) => item.name == shield.name);
+    return character.inventory.shields.any(
+      (item) => item.catalogId == shield.catalogId,
+    );
   }
 
   String _formatCost(int cost) {
@@ -85,8 +98,9 @@ class EquipmentStep extends StatelessWidget {
     return '$silver SC $copper CC';
   }
 
-  String _getWeaponGroupName(WeaponGroup group) {
-    return weaponGroupNameTranslations['en']![group]!;
+  String _getWeaponGroupName(WeaponGroup group, String languageCode) {
+    return weaponGroupNameTranslations[languageCode]?[group] ??
+        weaponGroupNameTranslations['en']![group]!;
   }
 
   void _addWeapon(Weapon weapon) {
@@ -96,16 +110,16 @@ class EquipmentStep extends StatelessWidget {
     );
 
     if (weapon is RangedWeapon) {
-      final ammunitionName = weapon.name == 'Crossbow'
-          ? 'Bolts'
+      final ammunitionId = weapon.catalogId == 'crossbow'
+          ? 'bolts'
           : weapon.weaponGroup == WeaponGroup.bows
-          ? 'Arrows'
+          ? 'arrows'
           : null;
 
-      final stack = ammunitionName == null
+      final stack = ammunitionId == null
           ? null
           : updatedCharacter.inventory.ammunitionStorage.stacks
-                .where((item) => item.ammunition.name == ammunitionName)
+                .where((item) => item.ammunition.catalogId == ammunitionId)
                 .firstOrNull;
 
       onChanged(
@@ -207,25 +221,25 @@ class EquipmentStep extends StatelessWidget {
 
   // Ammunition purchase and pricing.
 
-  int _getAmmunitionUnitCost(String name) {
-    final packCost = EquipmentCatalog.ammunitionCosts[name]!;
+  int _getAmmunitionUnitCost(String catalogId) {
+    final packCost = EquipmentCatalog.ammunitionCosts[catalogId]!;
     return (packCost + 19) ~/ 20;
   }
 
-  int _getAmmunitionPurchasedQuantity(String name) {
+  int _getAmmunitionPurchasedQuantity(String catalogId) {
     return character.inventory.ammunitionStorage.stacks
-        .where((stack) => stack.ammunition.name == name)
+        .where((stack) => stack.ammunition.catalogId == catalogId)
         .fold(0, (total, stack) => total + stack.purchasedQuantity);
   }
 
-  void _changeAmmunitionQuantity(String name, int change) {
+  void _changeAmmunitionQuantity(String catalogId, int change) {
     if (change != 1 && change != -1) return;
 
-    final unitCost = _getAmmunitionUnitCost(name);
+    final unitCost = _getAmmunitionUnitCost(catalogId);
     final stacks = [...character.inventory.ammunitionStorage.stacks];
 
     final existingIndex = stacks.indexWhere(
-      (stack) => stack.ammunition.name == name,
+      (stack) => stack.ammunition.catalogId == catalogId,
     );
 
     final existing = existingIndex >= 0 ? stacks[existingIndex] : null;
@@ -248,7 +262,7 @@ class EquipmentStep extends StatelessWidget {
       return;
     }
 
-    final ammunition = name == 'Arrows'
+    final ammunition = catalogId == 'arrows'
         ? EquipmentCatalog.arrows
         : EquipmentCatalog.bolts;
 
@@ -307,7 +321,7 @@ class EquipmentStep extends StatelessWidget {
     final items = [...character.inventory.miscellaneousItems];
 
     final existingIndex = items.indexWhere(
-      (existing) => existing.name == item.name,
+      (existing) => existing.catalogId == item.catalogId,
     );
 
     final currentQuantity = existingIndex >= 0
@@ -331,6 +345,7 @@ class EquipmentStep extends StatelessWidget {
 
       items[existingIndex] = MiscellaneousItem(
         id: existing.id,
+        catalogId: existing.catalogId,
         name: existing.name,
         quantity: newQuantity,
         cost: existing.cost,
@@ -338,7 +353,12 @@ class EquipmentStep extends StatelessWidget {
       );
     } else {
       items.add(
-        MiscellaneousItem(name: item.name, quantity: newQuantity, cost: cost),
+        MiscellaneousItem(
+          catalogId: item.catalogId,
+          name: item.name,
+          quantity: newQuantity,
+          cost: cost,
+        ),
       );
     }
 
@@ -354,24 +374,26 @@ class EquipmentStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         _buildMoneySection(),
         const SizedBox(height: 24),
-        _buildStartingEquipmentSection(),
+        _buildStartingEquipmentSection(languageCode),
         const SizedBox(height: 24),
-        _buildWeaponSelectionSection(),
+        _buildWeaponSelectionSection(languageCode),
         const SizedBox(height: 24),
-        _buildOwnedWeaponsSection(),
+        _buildOwnedWeaponsSection(languageCode),
         const SizedBox(height: 24),
-        _buildArmorSection(),
+        _buildArmorSection(languageCode),
         const SizedBox(height: 24),
-        _buildShieldSection(),
+        _buildShieldSection(languageCode),
         const SizedBox(height: 24),
-        _buildAmmunitionSection(),
+        _buildAmmunitionSection(languageCode),
         const SizedBox(height: 24),
-        _buildOtherEquipmentSection(),
+        _buildOtherEquipmentSection(languageCode),
       ],
     );
   }
@@ -423,7 +445,7 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildStartingEquipmentSection() {
+  Widget _buildStartingEquipmentSection(String languageCode) {
     final items = character.inventory.miscellaneousItems;
 
     return Column(
@@ -437,7 +459,7 @@ class EquipmentStep extends StatelessWidget {
             (item) => ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.backpack_outlined),
-              title: Text(item.name),
+              title: Text(_itemName(item.catalogId, item.name, languageCode)),
               subtitle: item.quantity > 1
                   ? Text('Quantity: ${item.quantity}')
                   : null,
@@ -447,7 +469,7 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildWeaponSelectionSection() {
+  Widget _buildWeaponSelectionSection(String languageCode) {
     final availableWeapons = _availableWeapons;
 
     return Column(
@@ -473,12 +495,14 @@ class EquipmentStep extends StatelessWidget {
             return Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                title: Text(weapon.name),
+                title: Text(
+                  _itemName(weapon.catalogId, weapon.name, languageCode),
+                ),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${weapon.weaponGroup == null ? 'Unknown group' : _getWeaponGroupName(weapon.weaponGroup!)}'
+                      '${weapon.weaponGroup == null ? 'Unknown group' : _getWeaponGroupName(weapon.weaponGroup!, languageCode)}'
                       ' • ${weapon.damageDice}d6'
                       '${weapon.damageModifier >= 0 ? '+' : ''}'
                       '${weapon.damageModifier}',
@@ -495,7 +519,7 @@ class EquipmentStep extends StatelessWidget {
                     if (weapon is RangedWeapon &&
                         weapon.weaponGroup == WeaponGroup.bows)
                       Text(
-                        weapon.name == 'Crossbow'
+                        weapon.catalogId == 'crossbow'
                             ? 'Includes 20 bolts'
                             : 'Includes 20 arrows',
                       ),
@@ -514,7 +538,7 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildOwnedWeaponsSection() {
+  Widget _buildOwnedWeaponsSection(String languageCode) {
     final meleeWeapons = character.inventory.meleeWeapons;
     final rangedWeapons = character.inventory.rangedWeapons;
 
@@ -537,7 +561,9 @@ class EquipmentStep extends StatelessWidget {
                   .map(
                     (weapon) => RadioListTile<String>(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(weapon.name),
+                      title: Text(
+                        _itemName(weapon.catalogId, weapon.name, languageCode),
+                      ),
                       subtitle: Text(
                         '${weapon.damageDice}d6'
                         '${weapon.damageModifier >= 0 ? '+' : ''}'
@@ -566,7 +592,9 @@ class EquipmentStep extends StatelessWidget {
                   .map(
                     (weapon) => RadioListTile<String>(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(weapon.name),
+                      title: Text(
+                        _itemName(weapon.catalogId, weapon.name, languageCode),
+                      ),
                       subtitle: Text(
                         '${weapon.damageDice}d6'
                         '${weapon.damageModifier >= 0 ? '+' : ''}'
@@ -583,7 +611,7 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildArmorSection() {
+  Widget _buildArmorSection(String languageCode) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -598,7 +626,9 @@ class EquipmentStep extends StatelessWidget {
                 .map(
                   (armor) => RadioListTile<String>(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(armor.name),
+                    title: Text(
+                      _itemName(armor.catalogId, armor.name, languageCode),
+                    ),
                     subtitle: Text(
                       'AR ${armor.armorRating} • Penalty ${armor.armorPenalty}',
                     ),
@@ -619,7 +649,7 @@ class EquipmentStep extends StatelessWidget {
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(armor.name),
+            title: Text(_itemName(armor.catalogId, armor.name, languageCode)),
             subtitle: Text(
               'AR ${armor.armorRating} • '
               'Penalty ${armor.armorPenalty} • '
@@ -639,7 +669,7 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildShieldSection() {
+  Widget _buildShieldSection(String languageCode) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -654,7 +684,9 @@ class EquipmentStep extends StatelessWidget {
                 .map(
                   (shield) => RadioListTile<String>(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(shield.name),
+                    title: Text(
+                      _itemName(shield.catalogId, shield.name, languageCode),
+                    ),
                     subtitle: Text('+${shield.defenseBonus} Defense'),
                     value: shield.id,
                   ),
@@ -673,7 +705,7 @@ class EquipmentStep extends StatelessWidget {
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(shield.name),
+            title: Text(_itemName(shield.catalogId, shield.name, languageCode)),
             subtitle: Text(
               '+${shield.defenseBonus} Defense • '
               '${_formatCost(shield.cost)}',
@@ -692,7 +724,7 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildAmmunitionSection() {
+  Widget _buildAmmunitionSection(String languageCode) {
     final stacks = character.inventory.ammunitionStorage.stacks;
 
     return Column(
@@ -705,7 +737,13 @@ class EquipmentStep extends StatelessWidget {
           ...stacks.map(
             (stack) => ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(stack.ammunition.name),
+              title: Text(
+                _itemName(
+                  stack.ammunition.catalogId,
+                  stack.ammunition.name,
+                  languageCode,
+                ),
+              ),
               subtitle: Text('Quantity: ${stack.quantity}'),
               trailing: character.equipment.equippedAmmunitionId == stack.id
                   ? const Icon(Icons.check_circle, color: Colors.green)
@@ -717,16 +755,19 @@ class EquipmentStep extends StatelessWidget {
           'Available for purchase',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        ...['Arrows', 'Bolts'].map((name) {
-          final unitCost = _getAmmunitionUnitCost(name);
-          final quantity = _getAmmunitionPurchasedQuantity(name);
+        ...[EquipmentCatalog.arrows, EquipmentCatalog.bolts].map((ammunition) {
+          final id = ammunition.catalogId!;
+          final unitCost = _getAmmunitionUnitCost(id);
+          final quantity = _getAmmunitionPurchasedQuantity(id);
           final purchaseQuantity = quantity == 0 ? 20 : 1;
           final purchaseCost = unitCost * purchaseQuantity;
           final canAfford = character.money.totalCopperCoins >= purchaseCost;
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(name),
+            title: Text(
+              _itemName(ammunition.catalogId, ammunition.name, languageCode),
+            ),
             subtitle: Text(
               quantity == 0
                   ? '${_formatCost(purchaseCost)} for 20'
@@ -736,14 +777,14 @@ class EquipmentStep extends StatelessWidget {
                 ? TextButton(
                     onPressed: !_hasStartingMoney || !canAfford
                         ? null
-                        : () => _changeAmmunitionQuantity(name, 1),
+                        : () => _changeAmmunitionQuantity(id, 1),
                     child: const Text('Buy 20'),
                   )
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        onPressed: () => _changeAmmunitionQuantity(name, -1),
+                        onPressed: () => _changeAmmunitionQuantity(id, -1),
                         icon: const Icon(Icons.remove),
                       ),
                       Text(
@@ -756,7 +797,7 @@ class EquipmentStep extends StatelessWidget {
                       IconButton(
                         onPressed: !_hasStartingMoney || !canAfford
                             ? null
-                            : () => _changeAmmunitionQuantity(name, 1),
+                            : () => _changeAmmunitionQuantity(id, 1),
                         icon: const Icon(Icons.add),
                       ),
                     ],
@@ -767,7 +808,7 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildOtherEquipmentSection() {
+  Widget _buildOtherEquipmentSection(String languageCode) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -776,15 +817,17 @@ class EquipmentStep extends StatelessWidget {
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: ExpansionTile(
-              title: Text(category.key),
+              title: Text(getEquipmentCategoryName(category.key, languageCode)),
               children: category.value.map((item) {
                 final cost = item.cost!;
-                final quantity = _getMiscellaneousItemQuantity(item.name);
+                final quantity = _getMiscellaneousItemQuantity(item.catalogId);
                 final canAfford = character.money.totalCopperCoins >= cost;
 
                 return ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                  title: Text(item.name),
+                  title: Text(
+                    _itemName(item.catalogId, item.name, languageCode),
+                  ),
                   subtitle: Text(_formatCost(cost)),
                   trailing: quantity == 0
                       ? TextButton(

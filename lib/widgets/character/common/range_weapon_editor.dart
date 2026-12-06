@@ -9,6 +9,7 @@ import 'package:da_roller/models/weapons/reload_action.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
@@ -17,8 +18,15 @@ class RangedWeaponEditor {
     BuildContext context, {
     RangedWeapon? existingWeapon,
   }) async {
+    final languageCode = Localizations.localeOf(context).languageCode;
     final nameController = TextEditingController(
-      text: existingWeapon?.name ?? '',
+      text: existingWeapon == null
+          ? ''
+          : getEquipmentName(
+              catalogId: existingWeapon.catalogId,
+              name: existingWeapon.name,
+              languageCode: languageCode,
+            ),
     );
     final attackBonusController = TextEditingController(
       text: (existingWeapon?.attackBonus ?? 0).toString(),
@@ -356,9 +364,17 @@ class RangedWeaponEditor {
 
       if (result != true) return null;
 
+      final resolvedName = resolveEditedEquipmentName(
+        catalogId: existingWeapon?.catalogId,
+        storedName: existingWeapon?.name ?? '',
+        editedName: nameController.text.trim(),
+        languageCode: languageCode,
+      );
+
       return RangedWeapon(
         id: existingWeapon?.id,
-        name: nameController.text.trim(),
+        catalogId: resolvedName.catalogId,
+        name: resolvedName.name,
         attackBonus: int.parse(attackBonusController.text.trim()),
         damageDice: int.parse(damageDiceController.text.trim()),
         damageModifier: int.parse(damageModifierController.text.trim()),

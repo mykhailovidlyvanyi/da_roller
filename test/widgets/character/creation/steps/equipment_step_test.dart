@@ -437,7 +437,7 @@ void main() {
       final arrows = updatedCharacter!.inventory.ammunitionStorage.stacks
           .firstWhere((stack) => stack.ammunition.name == 'Arrows');
 
-      final packCost = EquipmentCatalog.ammunitionCosts['Arrows']!;
+      final packCost = EquipmentCatalog.ammunitionCosts['arrows']!;
       final unitCost = (packCost + 19) ~/ 20;
       final firstPurchaseCost = unitCost * 20;
 
@@ -472,7 +472,7 @@ void main() {
       expect(updatedCharacter, isNotNull);
 
       final firstPurchase = updatedCharacter!;
-      final packCost = EquipmentCatalog.ammunitionCosts['Arrows']!;
+      final packCost = EquipmentCatalog.ammunitionCosts['arrows']!;
       final unitCost = (packCost + 19) ~/ 20;
 
       final firstStack = firstPurchase.inventory.ammunitionStorage.stacks

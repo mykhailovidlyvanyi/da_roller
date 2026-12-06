@@ -10,6 +10,7 @@ class RangedWeapon extends Weapon {
 
   RangedWeapon({
     super.id,
+    super.catalogId,
     super.name = 'New Weapon',
     super.attackBonus = 0,
     super.damageDice = 1,
