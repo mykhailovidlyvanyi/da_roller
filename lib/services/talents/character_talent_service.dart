@@ -52,7 +52,7 @@ class CharacterTalentService {
 
       if (power.selectionOptions.isNotEmpty) {
         final selectedTalentIds = classSelection
-            .selectionsFor(power.name)
+            .selectionsFor(power.id)
             .where(power.selectionOptions.contains);
 
         grantedTalentIds.addAll(selectedTalentIds);
@@ -65,7 +65,7 @@ class CharacterTalentService {
             level: rank,
             source: CharacterTalentSource(
               type: CharacterTalentSourceType.classPower,
-              id: power.name,
+              id: power.id,
             ),
           ),
         );

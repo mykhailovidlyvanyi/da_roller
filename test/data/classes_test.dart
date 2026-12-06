@@ -74,7 +74,7 @@ void main() {
     test('all class powers are available at level 1', () {
       for (final characterClass in characterClassData) {
         for (final power in characterClass.powers) {
-          expect(power.level, 1, reason: '${characterClass.id}: ${power.name}');
+          expect(power.level, 1, reason: '${characterClass.id}: ${power.id}');
         }
       }
     });
@@ -132,7 +132,7 @@ void main() {
       final warrior = findClass('warrior');
 
       final power = warrior.powers.firstWhere(
-        (power) => power.name == 'Warrior Initial Talents',
+        (power) => power.id == 'warrior_initial_talents',
       );
 
       expect(power.selectionCount, 2);
@@ -151,7 +151,7 @@ void main() {
       final warrior = findClass('warrior');
 
       final power = warrior.powers.firstWhere(
-        (power) => power.name == 'Armor Training',
+        (power) => power.id == 'armor_training',
       );
 
       expect(power.type, ClassPowerType.armor);
@@ -164,7 +164,7 @@ void main() {
       final rogue = findClass('rogue');
 
       final power = rogue.powers.firstWhere(
-        (power) => power.name == 'Rogue Initial Talent',
+        (power) => power.id == 'rogue_initial_talent',
       );
 
       expect(power.selectionCount, 1);
@@ -176,7 +176,7 @@ void main() {
       final mage = findClass('mage');
 
       final power = mage.powers.firstWhere(
-        (power) => power.name == 'Mage Initial Talent',
+        (power) => power.id == 'mage_initial_talent',
       );
 
       expect(power.selectionCount, 1);
@@ -184,14 +184,14 @@ void main() {
       expect(power.rank, TalentLevel.novice);
     });
 
-    test('all selectable power names are unique', () {
-      final selectablePowerNames = characterClassData
+    test('all selectable power ids are unique', () {
+      final selectablePowerIds = characterClassData
           .expand((characterClass) => characterClass.powers)
           .where((power) => power.selectionOptions.isNotEmpty)
-          .map((power) => power.name)
+          .map((power) => power.id)
           .toList();
 
-      expect(selectablePowerNames.toSet().length, selectablePowerNames.length);
+      expect(selectablePowerIds.toSet().length, selectablePowerIds.length);
     });
   });
 }

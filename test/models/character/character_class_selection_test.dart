@@ -14,7 +14,7 @@ void main() {
       expect(selection.powerSelections, isEmpty);
     });
 
-    test('returns an empty list for an unknown power name', () {
+    test('returns an empty list for an unknown power id', () {
       final selection = CharacterClassSelection();
 
       expect(selection.selectionsFor('Unknown Power'), isEmpty);
@@ -23,7 +23,7 @@ void main() {
     test('copies input collections', () {
       final weaponGroups = [WeaponGroup.bows];
       final powerSelections = <String, List<String>>{
-        'Rogue Initial Talent': ['Scouting'],
+        'rogue_initial_talent': ['Scouting'],
       };
 
       final selection = CharacterClassSelection(
@@ -32,19 +32,19 @@ void main() {
       );
 
       weaponGroups.add(WeaponGroup.axes);
-      powerSelections['Rogue Initial Talent']!.add('Contacts');
-      powerSelections['Mage Initial Talent'] = ['Knowledge'];
+      powerSelections['rogue_initial_talent']!.add('Contacts');
+      powerSelections['mage_initial_talent'] = ['Knowledge'];
 
       expect(selection.additionalWeaponGroups, [WeaponGroup.bows]);
-      expect(selection.selectionsFor('Rogue Initial Talent'), ['Scouting']);
-      expect(selection.selectionsFor('Mage Initial Talent'), isEmpty);
+      expect(selection.selectionsFor('rogue_initial_talent'), ['Scouting']);
+      expect(selection.selectionsFor('mage_initial_talent'), isEmpty);
     });
 
     test('does not allow modifying its collections', () {
       final selection = CharacterClassSelection(
         additionalWeaponGroups: [WeaponGroup.bows],
         powerSelections: {
-          'Rogue Initial Talent': ['Scouting'],
+          'rogue_initial_talent': ['Scouting'],
         },
       );
 
@@ -54,12 +54,12 @@ void main() {
       );
 
       expect(
-        () => selection.powerSelections['Mage Initial Talent'] = ['Knowledge'],
+        () => selection.powerSelections['mage_initial_talent'] = ['Knowledge'],
         throwsUnsupportedError,
       );
 
       expect(
-        () => selection.selectionsFor('Rogue Initial Talent').add('Contacts'),
+        () => selection.selectionsFor('rogue_initial_talent').add('Contacts'),
         throwsUnsupportedError,
       );
     });
@@ -68,7 +68,7 @@ void main() {
       final selection = CharacterClassSelection(
         additionalWeaponGroups: [WeaponGroup.bows],
         powerSelections: {
-          'Warrior Initial Talents': ['Style of Archery', 'Dual Weapon Style'],
+          'warrior_initial_talents': ['Style of Archery', 'Dual Weapon Style'],
         },
       );
 
@@ -86,7 +86,7 @@ void main() {
         WeaponGroup.staves,
       ]);
 
-      expect(updated.selectionsFor('Warrior Initial Talents'), [
+      expect(updated.selectionsFor('warrior_initial_talents'), [
         'Style of Archery',
         'Dual Weapon Style',
       ]);
@@ -96,25 +96,25 @@ void main() {
       final selection = CharacterClassSelection(
         additionalWeaponGroups: [WeaponGroup.bows],
         powerSelections: {
-          'Rogue Initial Talent': ['Scouting'],
+          'rogue_initial_talent': ['Scouting'],
         },
       );
 
       final updated = selection.copyWith(
         powerSelections: {
-          'Rogue Initial Talent': ['Contacts'],
+          'rogue_initial_talent': ['Contacts'],
         },
       );
 
       expect(updated.additionalWeaponGroups, [WeaponGroup.bows]);
-      expect(updated.selectionsFor('Rogue Initial Talent'), ['Contacts']);
+      expect(updated.selectionsFor('rogue_initial_talent'), ['Contacts']);
     });
 
     test('can clear selections using empty collections', () {
       final selection = CharacterClassSelection(
         additionalWeaponGroups: [WeaponGroup.bows],
         powerSelections: {
-          'Rogue Initial Talent': ['Scouting'],
+          'rogue_initial_talent': ['Scouting'],
         },
       );
 

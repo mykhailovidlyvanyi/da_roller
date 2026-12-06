@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/character/starting_resource.dart';
 
+import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
@@ -85,7 +86,7 @@ class ClassStep extends StatelessWidget {
     }
 
     final selectedOptions = List<String>.of(
-      classSelection.selectionsFor(power.name),
+      classSelection.selectionsFor(power.id),
     );
 
     if (selectedOptions.contains(option)) {
@@ -103,9 +104,9 @@ class ClassStep extends StatelessWidget {
     );
 
     if (selectedOptions.isEmpty) {
-      updatedSelections.remove(power.name);
+      updatedSelections.remove(power.id);
     } else {
-      updatedSelections[power.name] = selectedOptions;
+      updatedSelections[power.id] = selectedOptions;
     }
 
     onClassSelectionChanged(
@@ -306,7 +307,7 @@ class ClassStep extends StatelessWidget {
   }
 
   Widget _buildPowerCard(ClassPower power, String languageCode) {
-    final selectedOptions = classSelection.selectionsFor(power.name);
+    final selectedOptions = classSelection.selectionsFor(power.id);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -320,7 +321,7 @@ class ClassStep extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    power.name,
+                    getClassPowerName(power.id, languageCode),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -334,7 +335,7 @@ class ClassStep extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(power.description),
+            Text(getClassPowerDescription(power.id, languageCode)),
             if (power.selectionOptions.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
