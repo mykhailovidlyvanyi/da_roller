@@ -127,7 +127,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         return _character.info.name.trim().isNotEmpty;
 
       case CharacterCreationStep.equipment:
-        return _character.startingMoneyRoll != null;
+        return CharacterEquipmentService.isStepComplete(_character);
 
       case CharacterCreationStep.goalsAndRelationships:
         return true;

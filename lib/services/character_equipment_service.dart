@@ -303,6 +303,24 @@ class CharacterEquipmentService {
     return remaining < 0 ? 0 : remaining;
   }
 
+  /// How many free weapons must be chosen before leaving the Equipment
+  /// step: all of them, or none when no offered weapon can be chosen
+  /// (for example, the character is not strong enough for any).
+  static int getRequiredFreeWeaponCount(Character character) {
+    final hasChoosableOption = getFreeWeaponOptions(character)
+        .any((weapon) => meetsStrengthRequirement(character, weapon));
+
+    return hasChoosableOption ? getFreeWeaponCount(character) : 0;
+  }
+
+  /// Whether the Equipment step can be left: starting money is rolled and
+  /// every available free weapon is chosen.
+  static bool isStepComplete(Character character) {
+    return character.startingMoneyRoll != null &&
+        character.startingWeaponIds.length >=
+            getRequiredFreeWeaponCount(character);
+  }
+
   /// Whether [weapon] can be chosen for free now: the character is
   /// proficient in its group, is strong enough for it and has a free
   /// choice left. The same weapon can be chosen more than once.

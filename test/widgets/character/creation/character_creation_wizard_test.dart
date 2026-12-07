@@ -1050,6 +1050,26 @@ void main() {
       expect(find.byTooltip('Starting money already rolled'), findsOneWidget);
     });
 
+    testWidgets('requires choosing all free class weapons', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(
+            creationStep: CharacterCreationStep.equipment,
+            info: CharacterInfo(characterClassId: 'rogue'),
+            weaponProficiencies: const [WeaponGroup.lightBlades],
+            money: CharacterMoney(),
+            startingMoneyRoll: 10,
+          ),
+        ),
+      );
+
+      final nextButton = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'NEXT'),
+      );
+
+      expect(nextButton.onPressed, isNull);
+    });
+
     testWidgets('requires rolling starting money before continuing', (
       tester,
     ) async {
