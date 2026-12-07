@@ -18,6 +18,7 @@ import 'package:da_roller/data/l10n/character_class/character_class_description_
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
@@ -291,42 +292,20 @@ class ClassStep extends StatelessWidget {
         '$_manaDiceLabel (${level.roll})';
   }
 
-  // Below this width Health and Mana do not fit side by side.
-  static const double _resourcesSideBySideMinWidth = 560;
-
-  // Health on the left and Mana on the right. Without Mana, Health takes
-  // the whole row. On narrow screens Mana goes below Health.
+  // Health and Mana blocks side by side. Without Mana, Health takes the
+  // whole row. On narrow screens Mana goes below Health.
   Widget _buildStartingResources(
     CharacterClass characterClass,
     String languageCode,
     AppLocalizations l10n,
   ) {
-    final healthRow = _buildHealthRow(
-      characterClass.baseHealth,
-      languageCode,
-      l10n,
-    );
     final baseMana = characterClass.baseMana;
 
-    if (baseMana == null) return healthRow;
-
-    final manaRow = _buildManaRow(baseMana, languageCode, l10n);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < _resourcesSideBySideMinWidth) {
-          return Column(children: [healthRow, manaRow]);
-        }
-
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: healthRow),
-            const SizedBox(width: 24),
-            Expanded(child: manaRow),
-          ],
-        );
-      },
+    return CreationBlockPair(
+      first: _buildHealthRow(characterClass.baseHealth, languageCode, l10n),
+      second: baseMana == null
+          ? null
+          : _buildManaRow(baseMana, languageCode, l10n),
     );
   }
 
@@ -368,8 +347,9 @@ class ClassStep extends StatelessWidget {
     );
   }
 
-  // Resource row with its roll: the formula, a button that rolls the dice
-  // once and a status line with the starting value.
+  // Resource block with its roll, laid out like the random background
+  // bonuses block: the formula, the status line and a button that rolls
+  // the dice once.
   Widget _buildRolledResourceRow({
     required String title,
     required String formula,
@@ -380,39 +360,32 @@ class ClassStep extends StatelessWidget {
     required String pendingMessage,
     required String selectedMessage,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 110,
-                child: Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              Expanded(child: Text(formula)),
-              const SizedBox(width: 8),
-              DiceRollButton(
-                diceCount: diceCount,
-                subject: subject,
-                isRolling: isRolling,
-                isRolled: isRolled,
-                onPressed: onRoll,
-              ),
-            ],
+    return CreationBlockCard(
+      title: title,
+      children: [
+        // The formula goes first, so in side by side blocks the formulas
+        // stay level even when one status line wraps.
+        _FormulaSlot(formula),
+        const SizedBox(height: 12),
+        CreationChoiceStatus(
+          isSelected: isRolled,
+          pendingMessage: pendingMessage,
+          selectedMessage: selectedMessage,
+        ),
+        const SizedBox(height: 12),
+
+        // Once rolled the button stays disabled, so the card keeps its
+        // height.
+        Center(
+          child: DiceRollButton(
+            diceCount: diceCount,
+            subject: subject,
+            isRolling: isRolling,
+            isRolled: isRolled,
+            onPressed: onRoll,
           ),
-          const SizedBox(height: 8),
-          CreationChoiceStatus(
-            isSelected: isRolled,
-            pendingMessage: pendingMessage,
-            selectedMessage: selectedMessage,
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -530,6 +503,36 @@ class ClassStep extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// Bordered slot with the resource formula, like a roll slot of the random
+// background bonuses block.
+class _FormulaSlot extends StatelessWidget {
+  final String formula;
+
+  const _FormulaSlot(this.formula);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      // The text keeps its own width inside the full-width slot.
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          formula,
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
     );
