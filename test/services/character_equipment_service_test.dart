@@ -515,6 +515,47 @@ void main() {
         );
       });
 
+      test('step is complete only when all free weapons are chosen', () {
+        var character = rogue().copyWith(startingMoneyRoll: 10);
+
+        expect(CharacterEquipmentService.isStepComplete(character), isFalse);
+
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          meleeWeapon('Dagger'),
+        );
+
+        expect(CharacterEquipmentService.isStepComplete(character), isFalse);
+
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          meleeWeapon('Dagger'),
+        );
+
+        expect(CharacterEquipmentService.isStepComplete(character), isTrue);
+      });
+
+      test('step is not complete without the starting money roll', () {
+        var character = CharacterEquipmentService.chooseFreeWeapon(
+          hero('mage', [WeaponGroup.staves]),
+          meleeWeapon('Staff'),
+        );
+
+        expect(CharacterEquipmentService.isStepComplete(character), isFalse);
+      });
+
+      test('no free weapon is required when none can be chosen', () {
+        final character = hero('warrior', [
+          WeaponGroup.heavyBlades,
+        ], strength: -5).copyWith(startingMoneyRoll: 10);
+
+        expect(
+          CharacterEquipmentService.getRequiredFreeWeaponCount(character),
+          0,
+        );
+        expect(CharacterEquipmentService.isStepComplete(character), isTrue);
+      });
+
       test('the Mage Staff does not count as a free choice', () {
         var character = CharacterEquipmentService.addMandatoryStartingEquipment(
           hero('mage', [WeaponGroup.brawling, WeaponGroup.staves]),
