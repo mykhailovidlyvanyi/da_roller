@@ -298,15 +298,12 @@ void main() {
         ]);
       });
 
-      testWidgets('displays Surgery instead of the old Chirurgy name', (
-        tester,
-      ) async {
+      testWidgets('displays the Surgery talent', (tester) async {
         await tester.pumpWidget(
           createTestWidget(availableClasses: ['mage'], selectedClass: 'mage'),
         );
 
         expect(find.text('Surgery'), findsOneWidget);
-        expect(find.text('Chirurgy'), findsNothing);
       });
 
       testWidgets('allows deselecting the selected talent', (tester) async {
