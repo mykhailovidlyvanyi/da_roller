@@ -175,29 +175,23 @@
   "startingMoneySubject": "starting money",
   "startingMoneyHint": "Roll 3d6 to determine your starting money.",
   "startingMoneyUseHint": "Use your starting money to purchase additional equipment.",
-  "startingEquipment": "Starting Equipment",
-  "noStartingEquipment": "No starting equipment.",
   "quantity": "Quantity: {count}",
   "@quantity": {
     "placeholders": { "count": { "type": "int" } }
   },
   "chooseYourWeapons": "Choose Your Weapons",
-  "chooseWeaponsHint": "Weapons available to your class are free. You can choose as many as you want.",
-  "noWeaponsForClass": "No weapons available for this class.",
-  "unknownGroup": "Unknown group",
+  "chooseWeaponsHint": "Choose free weapons from the groups you are proficient in. You can choose the same weapon more than once.",
+  "freeWeaponsChosen": "Chosen: {chosen} of {total}",
+  "@freeWeaponsChosen": {
+    "placeholders": { "chosen": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "mageStaffHint": "The Staff is given automatically and does not count.",
+  "noWeaponsForClass": "No weapons available for your proficiencies.",
   "minimumStrength": "Minimum Strength: {value}",
   "@minimumStrength": {
     "placeholders": { "value": { "type": "int" } }
   },
-  "strengthBelowRequirement": "Your Strength is below the requirement.",
-  "range": "Range: {short}/{long}",
-  "@range": {
-    "placeholders": { "short": { "type": "int" }, "long": { "type": "int" } }
-  },
-  "includes20Bolts": "Includes 20 bolts",
-  "includes20Arrows": "Includes 20 arrows",
-  "addFree": "Add free",
-  "yourWeapons": "Your Weapons",
+  "addFree": "Choose",
   "meleeWeapons": "Melee Weapons",
   "rangedWeapons": "Ranged Weapons",
   "armour": "Armour",
@@ -205,24 +199,53 @@
   "@armorStats": {
     "placeholders": { "rating": { "type": "int" }, "penalty": { "type": "int" } }
   },
-  "availableForPurchase": "Available for purchase",
   "buy": "Buy",
-  "buy20": "Buy 20",
+  "ammunitionPackName": "{name} (pack of 20)",
+  "@ammunitionPackName": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "buyOneMorePackTooltip": "Buy one more pack of 20 {name}",
+  "@buyOneMorePackTooltip": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "sellOnePackTooltip": "Sell one pack of 20 {name}",
+  "@sellOnePackTooltip": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "chooseFreeWeaponTooltip": "Choose free weapon",
+  "addFreeWeaponTooltip": "Add one more free {name} as a class weapon",
+  "@addFreeWeaponTooltip": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "removeFreeWeaponTooltip": "Remove free {name}",
+  "@removeFreeWeaponTooltip": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "freeWeaponLimitReachedTooltip": "Free class weapon limit reached",
+  "freeWeaponCannotBeRemovedTooltip": "This free class weapon cannot be removed",
+  "notEnoughStrengthTooltip": "Not enough Strength for this weapon",
+  "buyItemTooltip": "Buy {name}",
+  "@buyItemTooltip": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "buyOneMoreTooltip": "Buy one more {name}",
+  "@buyOneMoreTooltip": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "sellOneTooltip": "Sell one {name}",
+  "@sellOneTooltip": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "notEnoughFundsTooltip": "Not enough funds",
+  "rollStartingMoneyFirstTooltip": "Roll starting money first",
+  "cannotSellClassItemTooltip": "This item cannot be sold due to class rules",
+  "startingItemCannotBeSoldTooltip": "Starting equipment cannot be sold",
   "shields": "Shields",
   "defenseBonus": "+{bonus} Defense",
   "@defenseBonus": {
     "placeholders": { "bonus": { "type": "int" } }
   },
   "ammunition": "Ammunition",
-  "noAmmunition": "No ammunition.",
-  "costFor20": "{cost} for 20",
-  "@costFor20": {
-    "placeholders": { "cost": { "type": "String" } }
-  },
-  "costPerUnit": "{cost} per unit",
-  "@costPerUnit": {
-    "placeholders": { "cost": { "type": "String" } }
-  },
   "otherEquipment": "Other Equipment",
 
   "goldCoins": "Gold Coins",

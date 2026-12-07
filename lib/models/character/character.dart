@@ -46,6 +46,10 @@ class Character {
   // but the roll stays done.
   final int? startingMoneyRoll;
 
+  // Ids of the inventory weapons chosen for free on the Equipment step.
+  // Weapons the class always gets, such as the Mage's Staff, are not here.
+  final List<String> startingWeaponIds;
+
   // Every part of maximum Health: the class base value and what each
   // level added. Null until starting Health is rolled on the Class step.
   // combat.maxHealth holds the total used in play.
@@ -72,6 +76,7 @@ class Character {
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
     this.startingMoneyRoll,
+    List<String>? startingWeaponIds,
     this.health,
     this.mana,
   }) : id = id ?? _uuid.v4(),
@@ -85,6 +90,7 @@ class Character {
        weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []),
        languages = List.unmodifiable(languages ?? const []),
        talents = List.unmodifiable(talents ?? const []),
+       startingWeaponIds = List.unmodifiable(startingWeaponIds ?? const []),
        rollBackgroundBonuses = List.unmodifiable(
          rollBackgroundBonuses ?? const [],
        ) {
@@ -146,6 +152,7 @@ class Character {
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     int? startingMoneyRoll,
     bool clearStartingMoneyRoll = false,
+    List<String>? startingWeaponIds,
     CharacterHealth? health,
     bool clearHealth = false,
     CharacterMana? mana,
@@ -172,6 +179,7 @@ class Character {
       startingMoneyRoll: clearStartingMoneyRoll
           ? null
           : startingMoneyRoll ?? this.startingMoneyRoll,
+      startingWeaponIds: startingWeaponIds ?? this.startingWeaponIds,
       health: clearHealth ? null : health ?? this.health,
       mana: clearMana ? null : mana ?? this.mana,
     );

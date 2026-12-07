@@ -17,147 +17,6 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
 void main() {
   group('CharacterEquipmentService', () {
-    group('getAvailableWeaponGroups', () {
-      test('returns automatically granted groups for Warrior', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'warrior'),
-        );
-
-        final groups = CharacterEquipmentService.getAvailableWeaponGroups(
-          character,
-        );
-
-        expect(groups, contains(WeaponGroup.brawling));
-        expect(groups, hasLength(1));
-      });
-
-      test('includes additional groups selected by Warrior', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'warrior'),
-          classSelection: CharacterClassSelection(
-            additionalWeaponGroups: [
-              WeaponGroup.bows,
-              WeaponGroup.axes,
-              WeaponGroup.heavyBlades,
-            ],
-          ),
-        );
-
-        final groups = CharacterEquipmentService.getAvailableWeaponGroups(
-          character,
-        );
-
-        expect(
-          groups,
-          containsAll([
-            WeaponGroup.brawling,
-            WeaponGroup.bows,
-            WeaponGroup.axes,
-            WeaponGroup.heavyBlades,
-          ]),
-        );
-        expect(groups, hasLength(4));
-      });
-
-      test('returns automatically granted groups for Rogue', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'rogue'),
-        );
-
-        final groups = CharacterEquipmentService.getAvailableWeaponGroups(
-          character,
-        );
-
-        expect(
-          groups,
-          containsAll([
-            WeaponGroup.bows,
-            WeaponGroup.brawling,
-            WeaponGroup.lightBlades,
-            WeaponGroup.staves,
-          ]),
-        );
-        expect(groups, hasLength(4));
-      });
-
-      test('returns automatically granted groups for Mage', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'mage'),
-        );
-
-        final groups = CharacterEquipmentService.getAvailableWeaponGroups(
-          character,
-        );
-
-        expect(groups, containsAll([WeaponGroup.brawling, WeaponGroup.staves]));
-        expect(groups, hasLength(2));
-      });
-
-      test('returns an empty list for an unknown class', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'unknown'),
-        );
-
-        expect(
-          CharacterEquipmentService.getAvailableWeaponGroups(character),
-          isEmpty,
-        );
-      });
-    });
-
-    group('getAvailableMeleeWeapons', () {
-      test('returns only weapons from available groups', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'warrior'),
-          classSelection: CharacterClassSelection(
-            additionalWeaponGroups: [WeaponGroup.heavyBlades],
-          ),
-        );
-
-        final weapons = CharacterEquipmentService.getAvailableMeleeWeapons(
-          character,
-        );
-
-        expect(
-          weapons.every(
-            (weapon) =>
-                weapon.weaponGroup == WeaponGroup.brawling ||
-                weapon.weaponGroup == WeaponGroup.heavyBlades,
-          ),
-          isTrue,
-        );
-        expect(weapons.any((weapon) => weapon.name == 'Greatsword'), isTrue);
-        expect(weapons.any((weapon) => weapon.name == 'Mace'), isFalse);
-      });
-    });
-
-    group('getAvailableRangedWeapons', () {
-      test('returns ranged weapons from available groups', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'mage'),
-        );
-
-        final weapons = CharacterEquipmentService.getAvailableRangedWeapons(
-          character,
-        );
-
-        expect(weapons, isEmpty);
-      });
-
-      test('includes bows for Rogue', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'rogue'),
-        );
-
-        final weapons = CharacterEquipmentService.getAvailableRangedWeapons(
-          character,
-        );
-
-        expect(weapons.any((weapon) => weapon.name == 'Shortbow'), isTrue);
-        expect(weapons.any((weapon) => weapon.name == 'Crossbow'), isTrue);
-      });
-    });
-
     group('starting equipment', () {
       test('returns Heavy Leather Armour for Warrior', () {
         final character = Character(
@@ -252,14 +111,7 @@ void main() {
 
     group('Strength requirement', () {
       test('returns true when Strength is below minimum', () {
-        final weapon = CharacterEquipmentService.getAvailableMeleeWeapons(
-          Character(
-            info: const CharacterInfo(characterClassId: 'warrior'),
-            classSelection: CharacterClassSelection(
-              additionalWeaponGroups: [WeaponGroup.heavyBlades],
-            ),
-          ),
-        ).firstWhere((weapon) => weapon.name == 'Greatsword');
+        final weapon = meleeWeapon('Greatsword');
 
         expect(
           CharacterEquipmentService.hasStrengthRequirementWarning(weapon, 2),
@@ -268,14 +120,7 @@ void main() {
       });
 
       test('returns false when Strength meets minimum', () {
-        final weapon = CharacterEquipmentService.getAvailableMeleeWeapons(
-          Character(
-            info: const CharacterInfo(characterClassId: 'warrior'),
-            classSelection: CharacterClassSelection(
-              additionalWeaponGroups: [WeaponGroup.heavyBlades],
-            ),
-          ),
-        ).firstWhere((weapon) => weapon.name == 'Greatsword');
+        final weapon = meleeWeapon('Greatsword');
 
         expect(
           CharacterEquipmentService.hasStrengthRequirementWarning(weapon, 3),
@@ -284,13 +129,7 @@ void main() {
       });
 
       test('returns false when weapon has no minimum Strength', () {
-        final character = Character(
-          info: const CharacterInfo(characterClassId: 'mage'),
-        );
-
-        final staff = CharacterEquipmentService.getAvailableMeleeWeapons(
-          character,
-        ).firstWhere((weapon) => weapon.name == 'Staff');
+        final staff = meleeWeapon('Staff');
 
         expect(
           CharacterEquipmentService.hasStrengthRequirementWarning(staff, 0),
@@ -483,96 +322,6 @@ void main() {
       });
     });
 
-    group('addSelectedWeapon', () {
-      test('adds melee weapon without ammunition', () {
-        final character = Character();
-
-        final result = CharacterEquipmentService.addSelectedWeapon(
-          character,
-          EquipmentCatalog.meleeWeapons.firstWhere(
-            (weapon) => weapon.name == 'Dagger',
-          ),
-        );
-
-        expect(
-          result.inventory.meleeWeapons.any(
-            (weapon) => weapon.name == 'Dagger',
-          ),
-          isTrue,
-        );
-        expect(result.inventory.ammunitionStorage.stacks, isEmpty);
-      });
-
-      test('adds 20 arrows with Shortbow', () {
-        final character = Character();
-
-        final result = CharacterEquipmentService.addSelectedWeapon(
-          character,
-          EquipmentCatalog.rangedWeapons.firstWhere(
-            (weapon) => weapon.name == 'Shortbow',
-          ),
-        );
-
-        expect(result.inventory.ammunitionStorage.stacks, hasLength(1));
-        expect(
-          result.inventory.ammunitionStorage.stacks.first.ammunition.name,
-          'Arrows',
-        );
-        expect(result.inventory.ammunitionStorage.stacks.first.quantity, 20);
-      });
-
-      test('adds 20 bolts with Crossbow', () {
-        final character = Character();
-
-        final result = CharacterEquipmentService.addSelectedWeapon(
-          character,
-          EquipmentCatalog.rangedWeapons.firstWhere(
-            (weapon) => weapon.name == 'Crossbow',
-          ),
-        );
-
-        expect(
-          result.inventory.ammunitionStorage.stacks.first.ammunition.name,
-          'Bolts',
-        );
-        expect(result.inventory.ammunitionStorage.stacks.first.quantity, 20);
-      });
-
-      test('does not duplicate ammunition for multiple bows', () {
-        var character = Character();
-
-        character = CharacterEquipmentService.addSelectedWeapon(
-          character,
-          EquipmentCatalog.rangedWeapons.firstWhere(
-            (weapon) => weapon.name == 'Shortbow',
-          ),
-        );
-
-        character = CharacterEquipmentService.addSelectedWeapon(
-          character,
-          EquipmentCatalog.rangedWeapons.firstWhere(
-            (weapon) => weapon.name == 'Longbow',
-          ),
-        );
-
-        expect(character.inventory.rangedWeapons, hasLength(2));
-        expect(character.inventory.ammunitionStorage.stacks, hasLength(1));
-      });
-
-      test('does not add ammunition for Javelin', () {
-        final character = Character();
-
-        final result = CharacterEquipmentService.addSelectedWeapon(
-          character,
-          EquipmentCatalog.rangedWeapons.firstWhere(
-            (weapon) => weapon.name == 'Javelin',
-          ),
-        );
-
-        expect(result.inventory.rangedWeapons, hasLength(1));
-        expect(result.inventory.ammunitionStorage.stacks, isEmpty);
-      });
-    });
     group('getStrength', () {
       test('returns 0 when the character has no Strength', () {
         final character = Character(
@@ -611,57 +360,361 @@ void main() {
       });
     });
 
-    group('addAndEquipSelectedWeapon', () {
-      test('equips a melee weapon', () {
-        final result = CharacterEquipmentService.addAndEquipSelectedWeapon(
-          Character(),
+    group('free starting weapons', () {
+      test('Warrior chooses 3, Rogue 2, Mage 1', () {
+        expect(
+          CharacterEquipmentService.getFreeWeaponCount(
+            hero('warrior', [WeaponGroup.brawling]),
+          ),
+          3,
+        );
+        expect(CharacterEquipmentService.getFreeWeaponCount(rogue()), 2);
+        expect(
+          CharacterEquipmentService.getFreeWeaponCount(
+            hero('mage', [WeaponGroup.brawling, WeaponGroup.staves]),
+          ),
+          1,
+        );
+        expect(CharacterEquipmentService.getFreeWeaponCount(Character()), 0);
+      });
+
+      test('offers only weapons from proficient groups', () {
+        final options = CharacterEquipmentService.getFreeWeaponOptions(rogue());
+
+        expect(
+          options.every(
+            (weapon) => [
+              WeaponGroup.bows,
+              WeaponGroup.lightBlades,
+              WeaponGroup.staves,
+            ].contains(weapon.weaponGroup),
+          ),
+          isTrue,
+        );
+        expect(options.any((weapon) => weapon.catalogId == 'dagger'), isTrue);
+        expect(options.any((weapon) => weapon.catalogId == 'mace'), isFalse);
+      });
+
+      test('does not offer Brawling weapons', () {
+        final options = CharacterEquipmentService.getFreeWeaponOptions(rogue());
+
+        expect(
+          options.any((weapon) => weapon.weaponGroup == WeaponGroup.brawling),
+          isFalse,
+        );
+        expect(
+          CharacterEquipmentService.canChooseFreeWeapon(
+            rogue(),
+            EquipmentCatalog.meleeWeapons.firstWhere(
+              (weapon) => weapon.catalogId == 'gauntlet',
+            ),
+          ),
+          isFalse,
+        );
+      });
+
+      test('offers proficiencies from any source, such as Background', () {
+        final character = hero('warrior', [
+          WeaponGroup.brawling,
+          WeaponGroup.dueling,
+        ]);
+
+        expect(
+          CharacterEquipmentService.getFreeWeaponOptions(character)
+              .any((weapon) => weapon.catalogId == 'rapier'),
+          isTrue,
+        );
+      });
+
+      test('does not offer Fist: every character has Fists', () {
+        expect(
+          CharacterEquipmentService.getFreeWeaponOptions(rogue())
+              .any((weapon) => weapon.catalogId == 'fist'),
+          isFalse,
+        );
+      });
+
+      test('requires enough Strength', () {
+        final greatsword = meleeWeapon('Greatsword');
+
+        expect(
+          CharacterEquipmentService.canChooseFreeWeapon(
+            hero('warrior', [WeaponGroup.heavyBlades], strength: 2),
+            greatsword,
+          ),
+          isFalse,
+        );
+        expect(
+          CharacterEquipmentService.canChooseFreeWeapon(
+            hero('warrior', [WeaponGroup.heavyBlades], strength: 3),
+            greatsword,
+          ),
+          isTrue,
+        );
+      });
+
+      test('does nothing for a weapon without proficiency', () {
+        final character = rogue();
+
+        expect(
+          CharacterEquipmentService.chooseFreeWeapon(
+            character,
+            meleeWeapon('Mace'),
+          ),
+          same(character),
+        );
+      });
+
+      test('Warrior can choose the same weapon 3 times, not 4', () {
+        var character = hero('warrior', [WeaponGroup.lightBlades]);
+
+        for (var i = 0; i < 3; i++) {
+          character = CharacterEquipmentService.chooseFreeWeapon(
+            character,
+            meleeWeapon('Dagger'),
+          );
+        }
+
+        expect(
+          CharacterEquipmentService.getChosenFreeWeaponQuantity(
+            character,
+            'dagger',
+          ),
+          3,
+        );
+        expect(
+          CharacterEquipmentService.getRemainingFreeWeaponCount(character),
+          0,
+        );
+        expect(
+          CharacterEquipmentService.chooseFreeWeapon(
+            character,
+            meleeWeapon('Dagger'),
+          ),
+          same(character),
+        );
+      });
+
+      test('Rogue can choose 2 different weapons', () {
+        var character = CharacterEquipmentService.chooseFreeWeapon(
+          rogue(),
+          meleeWeapon('Dagger'),
+        );
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          rangedWeapon('Shortbow'),
+        );
+
+        expect(character.startingWeaponIds, hasLength(2));
+        expect(
+          CharacterEquipmentService.canChooseFreeWeapon(
+            character,
+            meleeWeapon('Staff'),
+          ),
+          isFalse,
+        );
+      });
+
+      test('the Mage Staff does not count as a free choice', () {
+        var character = CharacterEquipmentService.addMandatoryStartingEquipment(
+          hero('mage', [WeaponGroup.brawling, WeaponGroup.staves]),
+        );
+
+        expect(
+          CharacterEquipmentService.getRemainingFreeWeaponCount(character),
+          1,
+        );
+
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          meleeWeapon('Staff'),
+        );
+
+        expect(
+          character.inventory.meleeWeapons.where(
+            (weapon) => weapon.catalogId == 'staff',
+          ),
+          hasLength(2),
+        );
+        expect(
+          CharacterEquipmentService.getChosenFreeWeaponQuantity(
+            character,
+            'staff',
+          ),
+          1,
+        );
+      });
+
+      test('counts the Mage Staff as given, not chosen', () {
+        var character = CharacterEquipmentService.addMandatoryStartingEquipment(
+          hero('mage', [WeaponGroup.brawling, WeaponGroup.staves]),
+        );
+
+        expect(
+          CharacterEquipmentService.getGivenWeaponQuantity(character, 'staff'),
+          1,
+        );
+
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          meleeWeapon('Staff'),
+        );
+
+        expect(
+          CharacterEquipmentService.getGivenWeaponQuantity(character, 'staff'),
+          1,
+        );
+        expect(
+          CharacterEquipmentService.getChosenFreeWeaponQuantity(
+            character,
+            'staff',
+          ),
+          1,
+        );
+      });
+
+      test('equips a chosen melee weapon', () {
+        final result = CharacterEquipmentService.chooseFreeWeapon(
+          rogue(),
           meleeWeapon('Dagger'),
         );
 
         expect(
           result.equipment.equippedMeleeWeaponId,
-          result.inventory.meleeWeapons
-              .firstWhere((weapon) => weapon.catalogId == 'dagger')
-              .id,
-        );
-        expect(
-          CharacterEquipmentService.ownsWeapon(result, meleeWeapon('Dagger')),
-          isTrue,
+          result.startingWeaponIds.single,
         );
       });
 
-      test('equips a bow with its arrows', () {
-        final result = CharacterEquipmentService.addAndEquipSelectedWeapon(
-          Character(),
-          rangedWeapon('Shortbow'),
-        );
+      test('each bow adds 20 arrows to one stack', () {
+        var character = hero('warrior', [WeaponGroup.bows], strength: 1);
 
-        expect(
-          result.equipment.equippedRangedWeaponId,
-          result.inventory.rangedWeapons.single.id,
-        );
-        expect(
-          result.equipment.equippedAmmunitionId,
-          result.inventory.ammunitionStorage.stacks.single.id,
-        );
-      });
-
-      test('keeps equipped ammunition for Javelin', () {
-        var character = CharacterEquipmentService.addAndEquipSelectedWeapon(
-          Character(),
-          rangedWeapon('Shortbow'),
-        );
-        final arrowsId = character.equipment.equippedAmmunitionId;
-
-        character = CharacterEquipmentService.addAndEquipSelectedWeapon(
+        character = CharacterEquipmentService.chooseFreeWeapon(
           character,
-          rangedWeapon('Javelin'),
+          rangedWeapon('Shortbow'),
+        );
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          rangedWeapon('Longbow'),
         );
 
-        expect(character.equipment.equippedAmmunitionId, arrowsId);
+        final stack = character.inventory.ammunitionStorage.stacks.single;
+
+        expect(stack.ammunition.catalogId, 'arrows');
+        expect(stack.quantity, 40);
+        expect(stack.purchasedQuantity, 0);
+        expect(character.equipment.equippedAmmunitionId, stack.id);
         expect(
           character.equipment.equippedRangedWeaponId,
           character.inventory.rangedWeapons.last.id,
+        );
+      });
+
+      test('a crossbow adds 20 bolts', () {
+        final character = CharacterEquipmentService.chooseFreeWeapon(
+          hero('warrior', [WeaponGroup.bows], strength: 1),
+          rangedWeapon('Crossbow'),
+        );
+
+        final stack = character.inventory.ammunitionStorage.stacks.single;
+
+        expect(stack.ammunition.catalogId, 'bolts');
+        expect(stack.quantity, 20);
+      });
+
+      test('a weapon that is not a bow adds no ammunition', () {
+        final character = CharacterEquipmentService.chooseFreeWeapon(
+          rogue(),
+          rangedWeapon('Throwing Knife'),
+        );
+
+        expect(character.inventory.ammunitionStorage.stacks, isEmpty);
+      });
+
+      test('removing a bow takes back its 20 arrows', () {
+        var character = CharacterEquipmentService.chooseFreeWeapon(
+          rogue(),
+          rangedWeapon('Shortbow'),
+        );
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          rangedWeapon('Shortbow'),
+        );
+
+        character = CharacterEquipmentService.removeFreeWeapon(
+          character,
+          'shortbow',
+        );
+
+        expect(character.inventory.rangedWeapons, hasLength(1));
+        expect(
+          character.inventory.ammunitionStorage.stacks.single.quantity,
+          20,
+        );
+        expect(
+          character.equipment.equippedRangedWeaponId,
+          character.inventory.rangedWeapons.single.id,
+        );
+
+        character = CharacterEquipmentService.removeFreeWeapon(
+          character,
+          'shortbow',
+        );
+
+        expect(character.startingWeaponIds, isEmpty);
+        expect(character.inventory.ammunitionStorage.stacks, isEmpty);
+        expect(character.equipment.equippedRangedWeaponId, isNull);
+        expect(character.equipment.equippedAmmunitionId, isNull);
+      });
+
+      test('removing a bow keeps bought arrows', () {
+        var character = CharacterEquipmentService.chooseFreeWeapon(
+          withMoney(rogue(), 1000),
+          rangedWeapon('Shortbow'),
+        );
+        character = CharacterEquipmentService.changeAmmunitionPacks(
+          character,
+          'arrows',
+          1,
+        );
+
+        character = CharacterEquipmentService.removeFreeWeapon(
+          character,
+          'shortbow',
+        );
+
+        final stack = character.inventory.ammunitionStorage.stacks.single;
+
+        expect(stack.quantity, 20);
+        expect(stack.purchasedQuantity, 20);
+      });
+
+      test('removing an equipped melee weapon equips the last one left', () {
+        var character = CharacterEquipmentService.chooseFreeWeapon(
+          rogue(),
+          meleeWeapon('Dagger'),
+        );
+
+        character = CharacterEquipmentService.removeFreeWeapon(
+          character,
+          'dagger',
+        );
+
+        expect(character.inventory.meleeWeapons.single.catalogId, 'fists');
+        expect(
+          character.equipment.equippedMeleeWeaponId,
+          character.inventory.meleeWeapons.single.id,
+        );
+      });
+
+      test('does not remove a weapon that was not chosen for free', () {
+        final character =
+            CharacterEquipmentService.addMandatoryStartingEquipment(
+              hero('mage', [WeaponGroup.brawling, WeaponGroup.staves]),
+            );
+
+        expect(
+          CharacterEquipmentService.removeFreeWeapon(character, 'staff'),
+          same(character),
         );
       });
     });
@@ -691,17 +744,19 @@ void main() {
         );
       });
 
-      test('does nothing when the armour is already owned', () {
+      test('buys a second copy and keeps the first one equipped', () {
         final armor = catalogArmor('light_leather_armour');
-        final character = CharacterEquipmentService.buyArmor(
+        var character = CharacterEquipmentService.buyArmor(
           withMoney(Character(), armor.cost * 2),
           armor,
         );
+        final firstId = character.equipment.equippedArmorId;
 
-        expect(
-          CharacterEquipmentService.buyArmor(character, armor),
-          same(character),
-        );
+        character = CharacterEquipmentService.buyArmor(character, armor);
+
+        expect(CharacterEquipmentService.getArmorQuantity(character, armor), 2);
+        expect(character.equipment.equippedArmorId, firstId);
+        expect(character.money.totalCopperCoins, 0);
       });
     });
 
@@ -719,12 +774,27 @@ void main() {
         expect(result.money.totalCopperCoins, 2000 - shield.cost);
       });
 
-      test('does nothing when the shield is already owned', () {
+      test('buys a second copy and keeps the first one equipped', () {
         final shield = catalogShield('light_shield');
-        final character = CharacterEquipmentService.buyShield(
+        var character = CharacterEquipmentService.buyShield(
           withMoney(Character(), shield.cost * 2),
           shield,
         );
+        final firstId = character.equipment.equippedShieldId;
+
+        character = CharacterEquipmentService.buyShield(character, shield);
+
+        expect(
+          CharacterEquipmentService.getShieldQuantity(character, shield),
+          2,
+        );
+        expect(character.equipment.equippedShieldId, firstId);
+        expect(character.money.totalCopperCoins, 0);
+      });
+
+      test('does nothing without enough money', () {
+        final shield = catalogShield('light_shield');
+        final character = withMoney(Character(), shield.cost - 1);
 
         expect(
           CharacterEquipmentService.buyShield(character, shield),
@@ -733,14 +803,255 @@ void main() {
       });
     });
 
-    group('changeAmmunitionQuantity', () {
-      test('unit cost is the pack price divided by 20, rounded up', () {
-        expect(CharacterEquipmentService.getAmmunitionUnitCost('arrows'), 10);
-        expect(CharacterEquipmentService.getAmmunitionUnitCost('bolts'), 15);
+    group('sellArmor', () {
+      test('sells bought armour at full price and unequips it', () {
+        final armor = catalogArmor('light_leather_armour');
+        final bought = CharacterEquipmentService.buyArmor(
+          withMoney(hero('mage', [WeaponGroup.staves]), 2000),
+          armor,
+        );
+
+        expect(CharacterEquipmentService.canSellArmor(bought, armor), isTrue);
+
+        final result = CharacterEquipmentService.sellArmor(bought, armor);
+
+        expect(result.inventory.armors, isEmpty);
+        expect(result.equipment.equippedArmorId, isNull);
+        expect(result.money.totalCopperCoins, 2000);
       });
 
-      test('first purchase buys and equips a pack of 20', () {
-        final result = CharacterEquipmentService.changeAmmunitionQuantity(
+      test('equips the starting armour again after selling', () {
+        final armor = catalogArmor('light_leather_armour');
+        var character = CharacterEquipmentService.addMandatoryStartingEquipment(
+          withMoney(hero('warrior', [WeaponGroup.brawling]), 2000),
+        );
+        final startingArmorId = character.equipment.equippedArmorId;
+
+        character = CharacterEquipmentService.buyArmor(character, armor);
+        character = CharacterEquipmentService.sellArmor(character, armor);
+
+        expect(character.inventory.armors, hasLength(1));
+        expect(character.equipment.equippedArmorId, startingArmorId);
+        expect(character.money.totalCopperCoins, 2000);
+      });
+
+      test('keeps the other armour equipped when it was not equipped', () {
+        final armor = catalogArmor('light_leather_armour');
+        var character = CharacterEquipmentService.addMandatoryStartingEquipment(
+          withMoney(hero('warrior', [WeaponGroup.brawling]), 2000),
+        );
+        final startingArmorId = character.equipment.equippedArmorId!;
+
+        character = CharacterEquipmentService.buyArmor(character, armor);
+        character = character.copyWith(
+          equipment: character.equipment.copyWith(
+            equippedArmorId: startingArmorId,
+          ),
+        );
+        character = CharacterEquipmentService.sellArmor(character, armor);
+
+        expect(character.equipment.equippedArmorId, startingArmorId);
+      });
+
+      test('cannot sell starting armour', () {
+        final character =
+            CharacterEquipmentService.addMandatoryStartingEquipment(
+              hero('warrior', [WeaponGroup.brawling]),
+            );
+        final armor = catalogArmor('heavy_leather_armour');
+
+        expect(
+          CharacterEquipmentService.canSellArmor(character, armor),
+          isFalse,
+        );
+        expect(
+          CharacterEquipmentService.sellArmor(character, armor),
+          same(character),
+        );
+      });
+
+      test('cannot sell armour the character does not have', () {
+        final character = Character();
+        final armor = catalogArmor('light_leather_armour');
+
+        expect(
+          CharacterEquipmentService.sellArmor(character, armor),
+          same(character),
+        );
+      });
+    });
+
+    group('sellShield', () {
+      test('sells a bought shield at full price and unequips it', () {
+        final shield = catalogShield('light_shield');
+        final bought = CharacterEquipmentService.buyShield(
+          withMoney(Character(), 2000),
+          shield,
+        );
+
+        final result = CharacterEquipmentService.sellShield(bought, shield);
+
+        expect(result.inventory.shields, isEmpty);
+        expect(result.equipment.equippedShieldId, isNull);
+        expect(result.money.totalCopperCoins, 2000);
+      });
+
+      test('cannot sell the shield from Weapon and Shield Style', () {
+        final character =
+            CharacterEquipmentService.addMandatoryStartingEquipment(
+              Character(
+                info: const CharacterInfo(characterClassId: 'warrior'),
+                classSelection: CharacterClassSelection(
+                  powerSelections: {
+                    'warrior_initial_talents': ['weapon_and_shield_style'],
+                  },
+                ),
+              ),
+            );
+        final shield = catalogShield('medium_shield');
+
+        expect(
+          CharacterEquipmentService.canSellShield(character, shield),
+          isFalse,
+        );
+        expect(
+          CharacterEquipmentService.sellShield(character, shield),
+          same(character),
+        );
+      });
+
+      test('can sell a bought shield next to the starting one', () {
+        final shield = catalogShield('light_shield');
+        var character = CharacterEquipmentService.addMandatoryStartingEquipment(
+          withMoney(
+            Character(
+              info: const CharacterInfo(characterClassId: 'warrior'),
+              classSelection: CharacterClassSelection(
+                powerSelections: {
+                  'warrior_initial_talents': ['weapon_and_shield_style'],
+                },
+              ),
+            ),
+            2000,
+          ),
+        );
+        final startingShieldId = character.equipment.equippedShieldId;
+
+        character = CharacterEquipmentService.buyShield(character, shield);
+        character = CharacterEquipmentService.sellShield(character, shield);
+
+        expect(character.inventory.shields, hasLength(1));
+        expect(character.equipment.equippedShieldId, startingShieldId);
+        expect(character.money.totalCopperCoins, 2000);
+      });
+    });
+
+    group('extra copies of starting armour and shield', () {
+      Character warriorWithShield(int money) {
+        return CharacterEquipmentService.addMandatoryStartingEquipment(
+          withMoney(
+            Character(
+              info: const CharacterInfo(characterClassId: 'warrior'),
+              classSelection: CharacterClassSelection(
+                powerSelections: {
+                  'warrior_initial_talents': ['weapon_and_shield_style'],
+                },
+              ),
+            ),
+            money,
+          ),
+        );
+      }
+
+      test('buys extra starting armour without changing equipped', () {
+        final armor = catalogArmor('heavy_leather_armour');
+        var character = warriorWithShield(10000);
+        final startingArmorId = character.equipment.equippedArmorId;
+
+        character = CharacterEquipmentService.buyArmor(character, armor);
+        character = CharacterEquipmentService.buyArmor(character, armor);
+
+        expect(CharacterEquipmentService.getArmorQuantity(character, armor), 3);
+        expect(character.equipment.equippedArmorId, startingArmorId);
+        expect(character.money.totalCopperCoins, 10000 - 2 * armor.cost);
+      });
+
+      test('sells extra copies but always keeps the starting one', () {
+        final armor = catalogArmor('heavy_leather_armour');
+        var character = warriorWithShield(10000);
+        final startingArmorId = character.inventory.armors.single.id;
+
+        character = CharacterEquipmentService.buyArmor(character, armor);
+        character = CharacterEquipmentService.sellArmor(character, armor);
+
+        expect(character.inventory.armors.single.id, startingArmorId);
+        expect(character.equipment.equippedArmorId, startingArmorId);
+        expect(character.money.totalCopperCoins, 10000);
+        expect(
+          CharacterEquipmentService.sellArmor(character, armor),
+          same(character),
+        );
+      });
+
+      test('cannot buy extra starting armour without money', () {
+        final armor = catalogArmor('heavy_leather_armour');
+        final character = warriorWithShield(armor.cost - 1);
+
+        expect(
+          CharacterEquipmentService.buyArmor(character, armor),
+          same(character),
+        );
+      });
+
+      test('buys and sells extra copies of the starting shield', () {
+        final shield = catalogShield('medium_shield');
+        var character = warriorWithShield(10000);
+        final startingShieldId = character.inventory.shields.single.id;
+
+        character = CharacterEquipmentService.buyShield(character, shield);
+
+        expect(
+          CharacterEquipmentService.getShieldQuantity(character, shield),
+          2,
+        );
+        expect(character.equipment.equippedShieldId, startingShieldId);
+
+        character = CharacterEquipmentService.sellShield(character, shield);
+
+        expect(character.inventory.shields.single.id, startingShieldId);
+        expect(character.money.totalCopperCoins, 10000);
+        expect(
+          CharacterEquipmentService.sellShield(character, shield),
+          same(character),
+        );
+      });
+
+      test('other armour can be sold down to 0', () {
+        final armor = catalogArmor('light_leather_armour');
+        var character = warriorWithShield(10000);
+
+        character = CharacterEquipmentService.buyArmor(character, armor);
+        character = CharacterEquipmentService.buyArmor(character, armor);
+        character = CharacterEquipmentService.sellArmor(character, armor);
+        character = CharacterEquipmentService.sellArmor(character, armor);
+
+        expect(CharacterEquipmentService.getArmorQuantity(character, armor), 0);
+        expect(
+          CharacterEquipmentService.canSellArmor(character, armor),
+          isFalse,
+        );
+        expect(character.money.totalCopperCoins, 10000);
+      });
+    });
+
+    group('changeAmmunitionPacks', () {
+      test('a pack costs the catalog price', () {
+        expect(CharacterEquipmentService.getAmmunitionPackCost('arrows'), 200);
+        expect(CharacterEquipmentService.getAmmunitionPackCost('bolts'), 300);
+      });
+
+      test('buys and equips a pack of 20', () {
+        final result = CharacterEquipmentService.changeAmmunitionPacks(
           withMoney(Character(), 1000),
           'arrows',
           1,
@@ -754,23 +1065,15 @@ void main() {
         expect(result.money.totalCopperCoins, 800);
       });
 
-      test('next purchase buys one unit', () {
+      test('every purchase buys a whole pack', () {
         var character = withMoney(Character(), 1000);
-        character = CharacterEquipmentService.changeAmmunitionQuantity(
+
+        character = CharacterEquipmentService.changeAmmunitionPacks(
           character,
           'bolts',
           1,
         );
-
-        expect(
-          CharacterEquipmentService.getNextAmmunitionPurchaseQuantity(
-            character,
-            'bolts',
-          ),
-          1,
-        );
-
-        character = CharacterEquipmentService.changeAmmunitionQuantity(
+        character = CharacterEquipmentService.changeAmmunitionPacks(
           character,
           'bolts',
           1,
@@ -778,39 +1081,57 @@ void main() {
 
         expect(
           character.inventory.ammunitionStorage.stacks.single.quantity,
-          21,
+          40,
         );
-        expect(character.money.totalCopperCoins, 1000 - 300 - 15);
+        expect(
+          CharacterEquipmentService.getAmmunitionPurchasedPacks(
+            character,
+            'bolts',
+          ),
+          2,
+        );
+        expect(character.money.totalCopperCoins, 1000 - 2 * 300);
       });
 
-      test('selling refunds one unit and removes an empty stack', () {
-        var character = CharacterEquipmentService.changeAmmunitionQuantity(
+      test('sells a whole pack and removes an empty stack', () {
+        var character = CharacterEquipmentService.changeAmmunitionPacks(
           withMoney(Character(), 200),
           'arrows',
           1,
         );
 
-        for (var i = 0; i < 20; i++) {
-          character = CharacterEquipmentService.changeAmmunitionQuantity(
-            character,
-            'arrows',
-            -1,
-          );
-        }
+        character = CharacterEquipmentService.changeAmmunitionPacks(
+          character,
+          'arrows',
+          -1,
+        );
 
         expect(character.inventory.ammunitionStorage.stacks, isEmpty);
         expect(character.equipment.equippedAmmunitionId, isNull);
         expect(character.money.totalCopperCoins, 200);
       });
 
+      test('only whole packs can be bought or sold', () {
+        final character = withMoney(Character(), 1000);
+
+        expect(
+          CharacterEquipmentService.changeAmmunitionPacks(
+            character,
+            'arrows',
+            2,
+          ),
+          same(character),
+        );
+      });
+
       test('free ammunition cannot be sold', () {
-        final character = CharacterEquipmentService.addSelectedWeapon(
-          Character(),
+        final character = CharacterEquipmentService.chooseFreeWeapon(
+          rogue(),
           rangedWeapon('Shortbow'),
         );
 
         expect(
-          CharacterEquipmentService.changeAmmunitionQuantity(
+          CharacterEquipmentService.changeAmmunitionPacks(
             character,
             'arrows',
             -1,
@@ -819,32 +1140,235 @@ void main() {
         );
       });
 
-      test('buying onto free ammunition counts only the bought units', () {
-        var character = CharacterEquipmentService.addSelectedWeapon(
-          withMoney(Character(), 1000),
+      test('selling a pack keeps the free arrows from a bow', () {
+        var character = CharacterEquipmentService.chooseFreeWeapon(
+          withMoney(rogue(), 1000),
           rangedWeapon('Shortbow'),
         );
 
-        character = CharacterEquipmentService.changeAmmunitionQuantity(
+        character = CharacterEquipmentService.changeAmmunitionPacks(
           character,
           'arrows',
           1,
         );
 
-        final stack = character.inventory.ammunitionStorage.stacks.single;
+        var stack = character.inventory.ammunitionStorage.stacks.single;
 
         expect(stack.quantity, 40);
         expect(stack.purchasedQuantity, 20);
+
+        character = CharacterEquipmentService.changeAmmunitionPacks(
+          character,
+          'arrows',
+          -1,
+        );
+
+        stack = character.inventory.ammunitionStorage.stacks.single;
+
+        expect(stack.quantity, 20);
+        expect(stack.purchasedQuantity, 0);
+        expect(character.money.totalCopperCoins, 1000);
       });
 
       test('does nothing without enough money', () {
         final character = withMoney(Character(), 199);
 
         expect(
-          CharacterEquipmentService.changeAmmunitionQuantity(
+          CharacterEquipmentService.changeAmmunitionPacks(
             character,
             'arrows',
             1,
+          ),
+          same(character),
+        );
+      });
+    });
+
+    group('getPurchasableOtherEquipment', () {
+      final offered = CharacterEquipmentService.getPurchasableOtherEquipment()
+          .values
+          .expand((items) => items)
+          .toList();
+
+      test('the starting money cap is 50 SC + 18 SC', () {
+        expect(
+          CharacterEquipmentService.maxStartingMoney,
+          CharacterEquipmentService.createStartingMoney(18).totalCopperCoins,
+        );
+      });
+
+      test('leaves out items nobody can afford, keeps the rest', () {
+        expect(
+          offered.every(
+            (item) => item.cost! <= CharacterEquipmentService.maxStartingMoney,
+          ),
+          isTrue,
+        );
+        expect(offered.any((item) => item.catalogId == 'compass'), isFalse);
+        expect(offered.any((item) => item.catalogId == 'whistle'), isTrue);
+      });
+
+      test('leaves out services such as lodging', () {
+        expect(
+          offered.any(
+            (item) => EquipmentCatalog.serviceItemIds.contains(item.catalogId),
+          ),
+          isFalse,
+        );
+        expect(offered.any((item) => item.catalogId == 'bath'), isFalse);
+        expect(
+          offered.any((item) => item.catalogId == 'rations_1_week'),
+          isTrue,
+        );
+      });
+
+      test('leaves out household objects', () {
+        expect(
+          CharacterEquipmentService.getPurchasableOtherEquipment().keys,
+          isNot(contains('household_objects')),
+        );
+        expect(offered.any((item) => item.catalogId == 'bench'), isFalse);
+        expect(offered.any((item) => item.catalogId == 'oil_lamp'), isFalse);
+      });
+
+      test('hidden items stay in the catalog', () {
+        final catalog = EquipmentCatalog.otherEquipment.values
+            .expand((items) => items)
+            .map((item) => item.catalogId)
+            .toList();
+
+        expect(catalog, containsAll(['compass', 'bath', 'spyglass', 'bench']));
+        expect(
+          EquipmentCatalog.otherEquipment['household_objects'],
+          isNotEmpty,
+        );
+        expect(catalog, containsAll(EquipmentCatalog.serviceItemIds));
+      });
+
+      test('has no empty categories', () {
+        expect(
+          CharacterEquipmentService.getPurchasableOtherEquipment().values.every(
+            (items) => items.isNotEmpty,
+          ),
+          isTrue,
+        );
+      });
+    });
+
+    group('free starting items', () {
+      final backpack = EquipmentCatalog.otherEquipment['transport_and_storage']!
+          .firstWhere((item) => item.catalogId == 'backpack');
+
+      test('the free Backpack cannot be sold', () {
+        final character =
+            CharacterEquipmentService.addMandatoryStartingEquipment(
+              withMoney(Character(), 5000),
+            );
+
+        expect(
+          CharacterEquipmentService.canSellMiscellaneousItem(
+            character,
+            'backpack',
+          ),
+          isFalse,
+        );
+        expect(
+          CharacterEquipmentService.changeMiscellaneousItemQuantity(
+            character,
+            backpack,
+            -1,
+          ),
+          same(character),
+        );
+      });
+
+      test('Traveller\'s Clothes follow the starting item rules', () {
+        final clothes = EquipmentCatalog.otherEquipment['clothing']!.firstWhere(
+          (item) => item.catalogId == 'travellers_clothes',
+        );
+        var character = CharacterEquipmentService.addMandatoryStartingEquipment(
+          withMoney(Character(), 5000),
+        );
+
+        expect(clothes.cost, 1200);
+        expect(
+          CharacterEquipmentService.getMiscellaneousItemQuantity(
+            character,
+            'travellers_clothes',
+          ),
+          1,
+        );
+        expect(
+          CharacterEquipmentService.changeMiscellaneousItemQuantity(
+            character,
+            clothes,
+            -1,
+          ),
+          same(character),
+        );
+
+        character = CharacterEquipmentService.changeMiscellaneousItemQuantity(
+          character,
+          clothes,
+          1,
+        );
+
+        expect(
+          CharacterEquipmentService.getMiscellaneousItemQuantity(
+            character,
+            'travellers_clothes',
+          ),
+          2,
+        );
+        expect(character.money.totalCopperCoins, 5000 - 1200);
+        expect(
+          CharacterEquipmentService.canSellMiscellaneousItem(
+            character,
+            'travellers_clothes',
+          ),
+          isTrue,
+        );
+      });
+
+      test('an extra Backpack can be bought and sold back', () {
+        var character = CharacterEquipmentService.addMandatoryStartingEquipment(
+          withMoney(Character(), 5000),
+        );
+
+        character = CharacterEquipmentService.changeMiscellaneousItemQuantity(
+          character,
+          backpack,
+          1,
+        );
+
+        expect(
+          CharacterEquipmentService.getMiscellaneousItemQuantity(
+            character,
+            'backpack',
+          ),
+          2,
+        );
+        expect(character.money.totalCopperCoins, 5000 - backpack.cost!);
+
+        character = CharacterEquipmentService.changeMiscellaneousItemQuantity(
+          character,
+          backpack,
+          -1,
+        );
+
+        expect(
+          CharacterEquipmentService.getMiscellaneousItemQuantity(
+            character,
+            'backpack',
+          ),
+          1,
+        );
+        expect(character.money.totalCopperCoins, 5000);
+        expect(
+          CharacterEquipmentService.changeMiscellaneousItemQuantity(
+            character,
+            backpack,
+            -1,
           ),
           same(character),
         );
@@ -950,4 +1474,30 @@ Shield catalogShield(String catalogId) {
   return EquipmentCatalog.shields.firstWhere(
     (shield) => shield.catalogId == catalogId,
   );
+}
+
+Character hero(
+  String characterClassId,
+  List<WeaponGroup> proficiencies, {
+  int strength = 0,
+}) {
+  return Character(
+    info: CharacterInfo(characterClassId: characterClassId),
+    weaponProficiencies: proficiencies,
+    attributes: [
+      ...Character().attributes.where(
+        (attribute) => attribute.name != 'STRENGTH',
+      ),
+      CharacterAttribute(name: 'STRENGTH', baseValue: strength),
+    ],
+  );
+}
+
+Character rogue() {
+  return hero('rogue', [
+    WeaponGroup.bows,
+    WeaponGroup.brawling,
+    WeaponGroup.lightBlades,
+    WeaponGroup.staves,
+  ]);
 }

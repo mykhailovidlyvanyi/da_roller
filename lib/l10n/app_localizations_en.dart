@@ -398,12 +398,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use your starting money to purchase additional equipment.';
 
   @override
-  String get startingEquipment => 'Starting Equipment';
-
-  @override
-  String get noStartingEquipment => 'No starting equipment.';
-
-  @override
   String quantity(int count) {
     return 'Quantity: $count';
   }
@@ -413,13 +407,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseWeaponsHint =>
-      'Weapons available to your class are free. You can choose as many as you want.';
+      'Choose free weapons from the groups you are proficient in. You can choose the same weapon more than once.';
 
   @override
-  String get noWeaponsForClass => 'No weapons available for this class.';
+  String freeWeaponsChosen(int chosen, int total) {
+    return 'Chosen: $chosen of $total';
+  }
 
   @override
-  String get unknownGroup => 'Unknown group';
+  String get mageStaffHint =>
+      'The Staff is given automatically and does not count.';
+
+  @override
+  String get noWeaponsForClass =>
+      'No weapons available for your proficiencies.';
 
   @override
   String minimumStrength(int value) {
@@ -427,25 +428,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get strengthBelowRequirement =>
-      'Your Strength is below the requirement.';
-
-  @override
-  String range(int short, int long) {
-    return 'Range: $short/$long';
-  }
-
-  @override
-  String get includes20Bolts => 'Includes 20 bolts';
-
-  @override
-  String get includes20Arrows => 'Includes 20 arrows';
-
-  @override
-  String get addFree => 'Add free';
-
-  @override
-  String get yourWeapons => 'Your Weapons';
+  String get addFree => 'Choose';
 
   @override
   String get meleeWeapons => 'Melee Weapons';
@@ -462,13 +445,74 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get availableForPurchase => 'Available for purchase';
-
-  @override
   String get buy => 'Buy';
 
   @override
-  String get buy20 => 'Buy 20';
+  String ammunitionPackName(String name) {
+    return '$name (pack of 20)';
+  }
+
+  @override
+  String buyOneMorePackTooltip(String name) {
+    return 'Buy one more pack of 20 $name';
+  }
+
+  @override
+  String sellOnePackTooltip(String name) {
+    return 'Sell one pack of 20 $name';
+  }
+
+  @override
+  String get chooseFreeWeaponTooltip => 'Choose free weapon';
+
+  @override
+  String addFreeWeaponTooltip(String name) {
+    return 'Add one more free $name as a class weapon';
+  }
+
+  @override
+  String removeFreeWeaponTooltip(String name) {
+    return 'Remove free $name';
+  }
+
+  @override
+  String get freeWeaponLimitReachedTooltip => 'Free class weapon limit reached';
+
+  @override
+  String get freeWeaponCannotBeRemovedTooltip =>
+      'This free class weapon cannot be removed';
+
+  @override
+  String get notEnoughStrengthTooltip => 'Not enough Strength for this weapon';
+
+  @override
+  String buyItemTooltip(String name) {
+    return 'Buy $name';
+  }
+
+  @override
+  String buyOneMoreTooltip(String name) {
+    return 'Buy one more $name';
+  }
+
+  @override
+  String sellOneTooltip(String name) {
+    return 'Sell one $name';
+  }
+
+  @override
+  String get notEnoughFundsTooltip => 'Not enough funds';
+
+  @override
+  String get rollStartingMoneyFirstTooltip => 'Roll starting money first';
+
+  @override
+  String get cannotSellClassItemTooltip =>
+      'This item cannot be sold due to class rules';
+
+  @override
+  String get startingItemCannotBeSoldTooltip =>
+      'Starting equipment cannot be sold';
 
   @override
   String get shields => 'Shields';
@@ -480,19 +524,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ammunition => 'Ammunition';
-
-  @override
-  String get noAmmunition => 'No ammunition.';
-
-  @override
-  String costFor20(String cost) {
-    return '$cost for 20';
-  }
-
-  @override
-  String costPerUnit(String cost) {
-    return '$cost per unit';
-  }
 
   @override
   String get otherEquipment => 'Other Equipment';

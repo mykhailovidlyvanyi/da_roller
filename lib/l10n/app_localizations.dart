@@ -710,18 +710,6 @@ abstract class AppLocalizations {
   /// **'Use your starting money to purchase additional equipment.'**
   String get startingMoneyUseHint;
 
-  /// No description provided for @startingEquipment.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting Equipment'**
-  String get startingEquipment;
-
-  /// No description provided for @noStartingEquipment.
-  ///
-  /// In en, this message translates to:
-  /// **'No starting equipment.'**
-  String get noStartingEquipment;
-
   /// No description provided for @quantity.
   ///
   /// In en, this message translates to:
@@ -737,20 +725,26 @@ abstract class AppLocalizations {
   /// No description provided for @chooseWeaponsHint.
   ///
   /// In en, this message translates to:
-  /// **'Weapons available to your class are free. You can choose as many as you want.'**
+  /// **'Choose free weapons from the groups you are proficient in. You can choose the same weapon more than once.'**
   String get chooseWeaponsHint;
+
+  /// No description provided for @freeWeaponsChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen: {chosen} of {total}'**
+  String freeWeaponsChosen(int chosen, int total);
+
+  /// No description provided for @mageStaffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Staff is given automatically and does not count.'**
+  String get mageStaffHint;
 
   /// No description provided for @noWeaponsForClass.
   ///
   /// In en, this message translates to:
-  /// **'No weapons available for this class.'**
+  /// **'No weapons available for your proficiencies.'**
   String get noWeaponsForClass;
-
-  /// No description provided for @unknownGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown group'**
-  String get unknownGroup;
 
   /// No description provided for @minimumStrength.
   ///
@@ -758,41 +752,11 @@ abstract class AppLocalizations {
   /// **'Minimum Strength: {value}'**
   String minimumStrength(int value);
 
-  /// No description provided for @strengthBelowRequirement.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Strength is below the requirement.'**
-  String get strengthBelowRequirement;
-
-  /// No description provided for @range.
-  ///
-  /// In en, this message translates to:
-  /// **'Range: {short}/{long}'**
-  String range(int short, int long);
-
-  /// No description provided for @includes20Bolts.
-  ///
-  /// In en, this message translates to:
-  /// **'Includes 20 bolts'**
-  String get includes20Bolts;
-
-  /// No description provided for @includes20Arrows.
-  ///
-  /// In en, this message translates to:
-  /// **'Includes 20 arrows'**
-  String get includes20Arrows;
-
   /// No description provided for @addFree.
   ///
   /// In en, this message translates to:
-  /// **'Add free'**
+  /// **'Choose'**
   String get addFree;
-
-  /// No description provided for @yourWeapons.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Weapons'**
-  String get yourWeapons;
 
   /// No description provided for @meleeWeapons.
   ///
@@ -818,23 +782,107 @@ abstract class AppLocalizations {
   /// **'AR {rating} • Penalty {penalty}'**
   String armorStats(int rating, int penalty);
 
-  /// No description provided for @availableForPurchase.
-  ///
-  /// In en, this message translates to:
-  /// **'Available for purchase'**
-  String get availableForPurchase;
-
   /// No description provided for @buy.
   ///
   /// In en, this message translates to:
   /// **'Buy'**
   String get buy;
 
-  /// No description provided for @buy20.
+  /// No description provided for @ammunitionPackName.
   ///
   /// In en, this message translates to:
-  /// **'Buy 20'**
-  String get buy20;
+  /// **'{name} (pack of 20)'**
+  String ammunitionPackName(String name);
+
+  /// No description provided for @buyOneMorePackTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy one more pack of 20 {name}'**
+  String buyOneMorePackTooltip(String name);
+
+  /// No description provided for @sellOnePackTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell one pack of 20 {name}'**
+  String sellOnePackTooltip(String name);
+
+  /// No description provided for @chooseFreeWeaponTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose free weapon'**
+  String get chooseFreeWeaponTooltip;
+
+  /// No description provided for @addFreeWeaponTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one more free {name} as a class weapon'**
+  String addFreeWeaponTooltip(String name);
+
+  /// No description provided for @removeFreeWeaponTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove free {name}'**
+  String removeFreeWeaponTooltip(String name);
+
+  /// No description provided for @freeWeaponLimitReachedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Free class weapon limit reached'**
+  String get freeWeaponLimitReachedTooltip;
+
+  /// No description provided for @freeWeaponCannotBeRemovedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'This free class weapon cannot be removed'**
+  String get freeWeaponCannotBeRemovedTooltip;
+
+  /// No description provided for @notEnoughStrengthTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Strength for this weapon'**
+  String get notEnoughStrengthTooltip;
+
+  /// No description provided for @buyItemTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {name}'**
+  String buyItemTooltip(String name);
+
+  /// No description provided for @buyOneMoreTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy one more {name}'**
+  String buyOneMoreTooltip(String name);
+
+  /// No description provided for @sellOneTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell one {name}'**
+  String sellOneTooltip(String name);
+
+  /// No description provided for @notEnoughFundsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough funds'**
+  String get notEnoughFundsTooltip;
+
+  /// No description provided for @rollStartingMoneyFirstTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll starting money first'**
+  String get rollStartingMoneyFirstTooltip;
+
+  /// No description provided for @cannotSellClassItemTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'This item cannot be sold due to class rules'**
+  String get cannotSellClassItemTooltip;
+
+  /// No description provided for @startingItemCannotBeSoldTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting equipment cannot be sold'**
+  String get startingItemCannotBeSoldTooltip;
 
   /// No description provided for @shields.
   ///
@@ -853,24 +901,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ammunition'**
   String get ammunition;
-
-  /// No description provided for @noAmmunition.
-  ///
-  /// In en, this message translates to:
-  /// **'No ammunition.'**
-  String get noAmmunition;
-
-  /// No description provided for @costFor20.
-  ///
-  /// In en, this message translates to:
-  /// **'{cost} for 20'**
-  String costFor20(String cost);
-
-  /// No description provided for @costPerUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'{cost} per unit'**
-  String costPerUnit(String cost);
 
   /// No description provided for @otherEquipment.
   ///
