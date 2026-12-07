@@ -152,6 +152,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusSelected => 'Focus selected.';
 
   @override
+  String get caste => 'Caste';
+
+  @override
+  String chooseCasteOfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Choose 1 of $count castes to continue.',
+      one: 'Choose the caste to continue.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get casteSelected => 'Caste selected.';
+
+  @override
   String get randomBackgroundBonuses => 'Random Background Bonuses';
 
   @override

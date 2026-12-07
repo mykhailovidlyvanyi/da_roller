@@ -12,6 +12,7 @@ class CharacterInfo {
   final String characterClassId;
   final String backgroundBonusAttribute;
   final String backgroundBonusFocus;
+  final String backgroundCaste;
   final List<String> backgroundBonusLanguages;
   final String age;
   final String gender;
@@ -35,6 +36,7 @@ class CharacterInfo {
     this.characterClassId = '',
     this.backgroundBonusAttribute = '',
     this.backgroundBonusFocus = '',
+    this.backgroundCaste = '',
     this.backgroundBonusLanguages = const [],
     this.age = '',
     this.gender = '',
@@ -60,6 +62,7 @@ class CharacterInfo {
     String? characterClassId,
     String? backgroundBonusAttribute,
     String? backgroundBonusFocus,
+    String? backgroundCaste,
     List<String>? backgroundBonusLanguages,
     String? age,
     String? gender,
@@ -85,6 +88,7 @@ class CharacterInfo {
       backgroundBonusAttribute:
           backgroundBonusAttribute ?? this.backgroundBonusAttribute,
       backgroundBonusFocus: backgroundBonusFocus ?? this.backgroundBonusFocus,
+      backgroundCaste: backgroundCaste ?? this.backgroundCaste,
       backgroundBonusLanguages:
           backgroundBonusLanguages ?? this.backgroundBonusLanguages,
       age: age ?? this.age,

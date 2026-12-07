@@ -2,7 +2,9 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/data/background/backgrounds.dart';
 import 'package:da_roller/data/classes.dart';
+import 'package:da_roller/data/l10n/caste/caste_name_translations.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/talents/talents.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
@@ -13,6 +15,26 @@ import 'package:da_roller/models/talents/talent_level.dart';
 
 void main() {
   const languages = ['en', 'uk'];
+
+  group('Caste names', () {
+    for (final language in languages) {
+      test('every background caste has a $language name', () {
+        for (final background in backgrounds) {
+          for (final caste in background.backgroundBonusCasteChooseOne) {
+            expect(
+              casteNameTranslations[language]![caste],
+              isNotNull,
+              reason: '$caste has no $language name',
+            );
+          }
+        }
+      });
+    }
+
+    test('returns the Ukrainian name', () {
+      expect(getCasteName('miner', 'uk'), 'Шахтарі');
+    });
+  });
 
   group('Creation step names', () {
     for (final language in languages) {

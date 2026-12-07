@@ -117,7 +117,7 @@ const List<CharacterBackground> backgrounds = [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
-    backgroundBonusCasteChooseOne: ['Artisan', 'Craftsman', 'Warrior'],
+    backgroundBonusCasteChooseOne: ['artisan', 'craftsman', 'warrior'],
     backgroundBonusResistance: [
       BackgroundResistance(
         type: 'Magic',
@@ -139,7 +139,7 @@ const List<CharacterBackground> backgrounds = [
       BackgroundLanguageBenefit(languageId: 'trade_tongue'),
     ],
     backgroundClassChooseOne: ['warrior', 'rogue'],
-    backgroundBonusCasteChooseOne: ['Merchant', 'Miner', 'Servant'],
+    backgroundBonusCasteChooseOne: ['merchant', 'miner', 'servant'],
     backgroundBonusResistance: [
       BackgroundResistance(
         type: 'Magic',

@@ -154,6 +154,23 @@ class AppLocalizationsUk extends AppLocalizations {
   String get focusSelected => 'Фокус обрано.';
 
   @override
+  String get caste => 'Каста';
+
+  @override
+  String chooseCasteOfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Оберіть 1 з $count каст, щоб продовжити.',
+      one: 'Оберіть касту, щоб продовжити.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get casteSelected => 'Касту обрано.';
+
+  @override
   String get randomBackgroundBonuses => 'Випадкові бонуси походження';
 
   @override

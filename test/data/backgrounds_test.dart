@@ -145,9 +145,9 @@ void main() {
       );
       expect(background.backgroundClassChooseOne, ['warrior', 'rogue']);
       expect(background.backgroundBonusCasteChooseOne, [
-        'Artisan',
-        'Craftsman',
-        'Warrior',
+        'artisan',
+        'craftsman',
+        'warrior',
       ]);
       expect(background.backgroundBonusResistance, hasLength(1));
     });

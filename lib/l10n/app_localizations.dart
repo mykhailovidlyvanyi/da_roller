@@ -332,6 +332,24 @@ abstract class AppLocalizations {
   /// **'Focus selected.'**
   String get focusSelected;
 
+  /// No description provided for @caste.
+  ///
+  /// In en, this message translates to:
+  /// **'Caste'**
+  String get caste;
+
+  /// No description provided for @chooseCasteOfCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Choose the caste to continue.} other{Choose 1 of {count} castes to continue.}}'**
+  String chooseCasteOfCount(int count);
+
+  /// No description provided for @casteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Caste selected.'**
+  String get casteSelected;
+
   /// No description provided for @randomBackgroundBonuses.
   ///
   /// In en, this message translates to:

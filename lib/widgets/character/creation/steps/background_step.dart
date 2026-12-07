@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/background/backgrounds.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/caste/caste_name_translations.dart';
 import 'package:da_roller/data/l10n/character_background/background_description_translations.dart';
 import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
 import 'package:da_roller/data/focuses.dart';
@@ -32,6 +33,7 @@ class BackgroundStep extends StatelessWidget {
   final String selectedBackgroundId;
   final HomeCounty? selectedHomeCounty;
   final String selectedFocus;
+  final String selectedCaste;
 
   final List<CharacterRollBackgroundBonus> rollBackgroundBonuses;
   final bool isRollingBackgroundBonus;
@@ -42,6 +44,7 @@ class BackgroundStep extends StatelessWidget {
   final ValueChanged<String> onSelectBackground;
   final ValueChanged<HomeCounty?> onSelectHomeCounty;
   final ValueChanged<String> onSelectFocus;
+  final ValueChanged<String> onSelectCaste;
 
   const BackgroundStep({
     super.key,
@@ -55,6 +58,8 @@ class BackgroundStep extends StatelessWidget {
     required this.onRollBackgroundBonus,
     required this.onSelectBackground,
     required this.onSelectFocus,
+    required this.selectedCaste,
+    required this.onSelectCaste,
     required this.selectedHomeCounty,
     required this.onSelectHomeCounty,
   });
@@ -223,6 +228,10 @@ class BackgroundStep extends StatelessWidget {
     final languageOptions = background
         .getBackgroundBonusLanguageChooseAllForRace(selectedRace);
 
+    final casteOptions = background.getBackgroundBonusCasteChooseOneForRace(
+      selectedRace,
+    );
+
     final homeCountyBlock = homeCountyOptions.length == 1
         // A single Home County is selected automatically.
         ? _buildGrantedSection(
@@ -263,8 +272,19 @@ class BackgroundStep extends StatelessWidget {
           .toList(),
     );
 
-    final hasFirstRow = homeCountyBlock != null || attributeBlock != null;
-    final hasSecondRow = focusBlock != null || languagesBlock != null;
+    final casteBlock = _buildCasteSection(
+      options: casteOptions,
+      languageCode: languageCode,
+      l10n: l10n,
+    );
+
+    // Origin row: Home County, caste (when the Background has castes)
+    // and languages. Bonus row: attribute and Focus.
+    final originBlocks = [homeCountyBlock, casteBlock, languagesBlock];
+    final bonusBlocks = [attributeBlock, focusBlock];
+
+    final hasFirstRow = originBlocks.nonNulls.isNotEmpty;
+    final hasSecondRow = bonusBlocks.nonNulls.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,12 +300,10 @@ class BackgroundStep extends StatelessWidget {
           const SizedBox(height: 16),
           CreationSectionTitle(l10n.backgroundBenefits),
           const SizedBox(height: 12),
-          if (hasFirstRow)
-            CreationBlockPair(first: homeCountyBlock, second: attributeBlock),
+          if (hasFirstRow) CreationBlockRow(blocks: originBlocks),
           if (hasFirstRow && hasSecondRow)
-            const SizedBox(height: CreationBlockPair.spacing),
-          if (hasSecondRow)
-            CreationBlockPair(first: focusBlock, second: languagesBlock),
+            const SizedBox(height: CreationBlockRow.spacing),
+          if (hasSecondRow) CreationBlockRow(blocks: bonusBlocks),
         ],
 
         const SizedBox(height: CreationBlockPair.spacing),
@@ -423,6 +441,43 @@ class BackgroundStep extends StatelessWidget {
               selected: isSelected,
               onSelected: (_) {
                 onSelectFocus(isSelected ? '' : focus.id);
+              },
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget? _buildCasteSection({
+    required List<String> options,
+    required String languageCode,
+    required AppLocalizations l10n,
+  }) {
+    if (options.isEmpty) {
+      return null;
+    }
+
+    return CreationBlockCard(
+      title: l10n.caste,
+      children: [
+        CreationChoiceStatus(
+          isSelected: selectedCaste.isNotEmpty,
+          pendingMessage: l10n.chooseCasteOfCount(options.length),
+          selectedMessage: l10n.casteSelected,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((casteId) {
+            final isSelected = selectedCaste == casteId;
+
+            return FilterChip(
+              label: Text(getCasteName(casteId, languageCode)),
+              selected: isSelected,
+              onSelected: (_) {
+                onSelectCaste(isSelected ? '' : casteId);
               },
             );
           }).toList(),

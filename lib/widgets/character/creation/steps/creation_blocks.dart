@@ -40,8 +40,8 @@ class CreationBlockCard extends StatelessWidget {
 // A missing block leaves the other one the full width, and on narrow
 // widths the blocks are stacked one under the other.
 class CreationBlockPair extends StatelessWidget {
-  static const double spacing = 12;
-  static const double twoColumnMinWidth = 480;
+  static const double spacing = CreationBlockRow.spacing;
+  static const double twoColumnMinWidth = 2 * CreationBlockRow.columnMinWidth;
 
   final Widget? first;
   final Widget? second;
@@ -50,21 +50,40 @@ class CreationBlockPair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blocks = [?first, ?second];
+    return CreationBlockRow(blocks: [first, second]);
+  }
+}
 
-    if (blocks.isEmpty) {
+// Blocks side by side in equal columns of the same height.
+// Missing blocks are skipped and the rest share the width. When the
+// width has no room for a column of columnMinWidth per block, the blocks
+// are stacked one under the other.
+class CreationBlockRow extends StatelessWidget {
+  static const double spacing = 12;
+  static const double columnMinWidth = 240;
+
+  final List<Widget?> blocks;
+
+  const CreationBlockRow({super.key, required this.blocks});
+
+  @override
+  Widget build(BuildContext context) {
+    final shownBlocks = blocks.nonNulls.toList();
+
+    if (shownBlocks.isEmpty) {
       return const SizedBox.shrink();
     }
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (blocks.length == 1 || constraints.maxWidth < twoColumnMinWidth) {
+        if (shownBlocks.length == 1 ||
+            constraints.maxWidth < shownBlocks.length * columnMinWidth) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < blocks.length; i++) ...[
+              for (var i = 0; i < shownBlocks.length; i++) ...[
                 if (i > 0) const SizedBox(height: spacing),
-                blocks[i],
+                shownBlocks[i],
               ],
             ],
           );
@@ -74,9 +93,10 @@ class CreationBlockPair extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: blocks[0]),
-              const SizedBox(width: spacing),
-              Expanded(child: blocks[1]),
+              for (var i = 0; i < shownBlocks.length; i++) ...[
+                if (i > 0) const SizedBox(width: spacing),
+                Expanded(child: shownBlocks[i]),
+              ],
             ],
           ),
         );
