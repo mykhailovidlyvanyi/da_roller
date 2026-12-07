@@ -6,9 +6,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
-import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
-import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
@@ -41,13 +39,6 @@ class EquipmentStep extends StatelessWidget {
   }
 
   bool get _hasStartingMoney => character.startingMoneyRoll != null;
-
-  List<Weapon> get _availableWeapons {
-    return [
-      ...CharacterEquipmentService.getAvailableMeleeWeapons(character),
-      ...CharacterEquipmentService.getAvailableRangedWeapons(character),
-    ];
-  }
 
   bool _canAfford(int cost) => character.money.totalCopperCoins >= cost;
 
@@ -87,7 +78,7 @@ class EquipmentStep extends StatelessWidget {
 
   void _changeAmmunition(String catalogId, int change) {
     _apply(
-      CharacterEquipmentService.changeAmmunitionQuantity(
+      CharacterEquipmentService.changeAmmunitionPacks(
         character,
         catalogId,
         change,
@@ -95,17 +86,64 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Text? _includedAmmunitionText(RangedWeapon weapon, AppLocalizations l10n) {
-    return switch (CharacterEquipmentService.getStartingAmmunition(weapon)
-        ?.catalogId) {
-      'bolts' => Text(l10n.includes20Bolts),
-      'arrows' => Text(l10n.includes20Arrows),
-      _ => null,
-    };
+  /// The -/+ counter of an item. A null callback disables its button.
+  /// Each button has a tooltip, also when it is disabled: then it says
+  /// why.
+  Widget _buildCounter(
+    int quantity, {
+    required VoidCallback? onRemove,
+    required String removeTooltip,
+    required VoidCallback? onAdd,
+    required String addTooltip,
+    bool compact = false,
+  }) {
+    final density = compact ? VisualDensity.compact : null;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: removeTooltip,
+          child: IconButton(
+            visualDensity: density,
+            onPressed: onRemove,
+            icon: const Icon(Icons.remove),
+          ),
+        ),
+        Text(
+          '$quantity',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        Tooltip(
+          message: addTooltip,
+          child: IconButton(
+            visualDensity: density,
+            onPressed: onAdd,
+            icon: const Icon(Icons.add),
+          ),
+        ),
+      ],
+    );
   }
 
-  void _equip(CharacterEquipment equipment) {
-    onChanged(character.copyWith(equipment: equipment));
+  /// A text button with a tooltip, shown also when it is disabled.
+  Widget _buildTextButton(
+    String label, {
+    required VoidCallback? onPressed,
+    required String tooltip,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: TextButton(onPressed: onPressed, child: Text(label)),
+    );
+  }
+
+  /// Why a purchase is not possible now: money is not rolled yet, or
+  /// there is not enough of it.
+  String _purchaseBlockedTooltip(AppLocalizations l10n) {
+    return _hasStartingMoney
+        ? l10n.notEnoughFundsTooltip
+        : l10n.rollStartingMoneyFirstTooltip;
   }
 
   @override
@@ -117,11 +155,7 @@ class EquipmentStep extends StatelessWidget {
       children: [
         _buildMoneySection(l10n),
         const SizedBox(height: 24),
-        _buildStartingEquipmentSection(l10n),
-        const SizedBox(height: 24),
         _buildWeaponSelectionSection(l10n),
-        const SizedBox(height: 24),
-        _buildOwnedWeaponsSection(l10n),
         const SizedBox(height: 24),
         _buildArmorSection(l10n),
         const SizedBox(height: 24),
@@ -179,185 +213,176 @@ class EquipmentStep extends StatelessWidget {
     );
   }
 
-  Widget _buildStartingEquipmentSection(AppLocalizations l10n) {
-    final languageCode = l10n.localeName;
-
-    final items = character.inventory.miscellaneousItems;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(l10n.startingEquipment),
-        if (items.isEmpty)
-          Text(l10n.noStartingEquipment)
-        else
-          ...items.map(
-            (item) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.backpack_outlined),
-              title: Text(_itemName(item.catalogId, item.name, languageCode)),
-              subtitle: item.quantity > 1
-                  ? Text(l10n.quantity(item.quantity))
-                  : null,
-            ),
-          ),
-      ],
-    );
-  }
-
   Widget _buildWeaponSelectionSection(AppLocalizations l10n) {
     final languageCode = l10n.localeName;
 
-    final availableWeapons = _availableWeapons;
+    final options = CharacterEquipmentService.getFreeWeaponOptions(character);
+    final total = CharacterEquipmentService.getFreeWeaponCount(character);
+    final chosen = character.startingWeaponIds.length;
+
+    // Options grouped by weapon group, in catalog order.
+    final groups = <WeaponGroup, List<Weapon>>{};
+
+    for (final weapon in options) {
+      groups.putIfAbsent(weapon.weaponGroup!, () => []).add(weapon);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle(l10n.chooseYourWeapons),
         Text(l10n.chooseWeaponsHint),
+        if (CharacterEquipmentService.getRequiredStartingWeapon(character) !=
+            null)
+          Text(l10n.mageStaffHint),
+        const SizedBox(height: 8),
+        Text(
+          l10n.freeWeaponsChosen(chosen, total),
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 12),
-        if (availableWeapons.isEmpty)
+        if (groups.isEmpty)
           Text(l10n.noWeaponsForClass)
         else
-          ...availableWeapons.map((weapon) {
-            final owned = CharacterEquipmentService.ownsWeapon(
-              character,
-              weapon,
-            );
-            final insufficientStrength =
-                CharacterEquipmentService.hasStrengthRequirementWarning(
-                  weapon,
-                  CharacterEquipmentService.getStrength(character),
-                );
-
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                title: Text(
-                  _itemName(weapon.catalogId, weapon.name, languageCode),
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${weapon.weaponGroup == null ? l10n.unknownGroup : _getWeaponGroupName(weapon.weaponGroup!, languageCode)}'
-                      ' • ${weapon.damageDice}d6'
-                      '${weapon.damageModifier >= 0 ? '+' : ''}'
-                      '${weapon.damageModifier}',
+          ...groups.entries.map(
+            (group) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              // The weapon cards set the row height. The group card is
+              // positioned, so it stretches to that height without
+              // measuring the cards twice.
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 100),
+                    child: Column(
+                      children: group.value
+                          .map(
+                            (weapon) => _buildFreeWeaponCard(
+                              weapon,
+                              l10n,
+                              languageCode,
+                            ),
+                          )
+                          .toList(),
                     ),
-                    if (weapon.minStrength != null)
-                      Text(l10n.minimumStrength(weapon.minStrength!)),
-                    if (insufficientStrength)
-                      Text(
-                        l10n.strengthBelowRequirement,
-                        style: const TextStyle(color: Colors.orange),
-                      ),
-                    if (weapon is RangedWeapon)
-                      Text(l10n.range(weapon.shortRange, weapon.longRange)),
-                    if (weapon is RangedWeapon)
-                      ?_includedAmmunitionText(weapon, l10n),
-                  ],
-                ),
-                trailing: owned
-                    ? const Icon(
-                        Icons.check_circle,
-                        color: Colors.green,
-                        size: 20,
-                      )
-                    : TextButton(
-                        onPressed: () => _apply(
-                          CharacterEquipmentService.addAndEquipSelectedWeapon(
-                            character,
-                            weapon,
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    width: 100,
+                    bottom: 0,
+                    child: Card(
+                      // Same bottom margin as the weapon cards, so the
+                      // bottoms line up.
+                      margin: const EdgeInsets.only(right: 8, bottom: 8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Center(
+                          child: Text(
+                            _getWeaponGroupName(group.key, languageCode),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
-                        child: Text(l10n.addFree),
                       ),
+                    ),
+                  ),
+                ],
               ),
-            );
-          }),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildOwnedWeaponsSection(AppLocalizations l10n) {
-    final languageCode = l10n.localeName;
+  Widget _buildFreeWeaponCard(
+    Weapon weapon,
+    AppLocalizations l10n,
+    String languageCode,
+  ) {
+    final chosenQuantity =
+        CharacterEquipmentService.getChosenFreeWeaponQuantity(
+          character,
+          weapon.catalogId,
+        );
+    // The Mage's Staff is counted too, but only chosen copies can be
+    // removed.
+    final quantity =
+        chosenQuantity +
+        CharacterEquipmentService.getGivenWeaponQuantity(
+          character,
+          weapon.catalogId,
+        );
+    final strongEnough = CharacterEquipmentService.meetsStrengthRequirement(
+      character,
+      weapon,
+    );
+    final canChoose = CharacterEquipmentService.canChooseFreeWeapon(
+      character,
+      weapon,
+    );
 
-    final meleeWeapons = character.inventory.meleeWeapons;
-    final rangedWeapons = character.inventory.rangedWeapons;
+    void choose() =>
+        _apply(CharacterEquipmentService.chooseFreeWeapon(character, weapon));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(l10n.yourWeapons),
-        if (meleeWeapons.isNotEmpty) ...[
-          Text(
-            l10n.meleeWeapons,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          RadioGroup<String>(
-            groupValue: character.equipment.equippedMeleeWeaponId,
-            onChanged: (id) {
-              if (id != null) {
-                _equip(character.equipment.copyWith(equippedMeleeWeaponId: id));
-              }
-            },
-            child: Column(
-              children: meleeWeapons
-                  .map(
-                    (weapon) => RadioListTile<String>(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        _itemName(weapon.catalogId, weapon.name, languageCode),
-                      ),
-                      subtitle: Text(
-                        '${weapon.damageDice}d6'
-                        '${weapon.damageModifier >= 0 ? '+' : ''}'
-                        '${weapon.damageModifier}',
-                      ),
-                      value: weapon.id,
-                    ),
-                  )
-                  .toList(),
+    final name = _itemName(weapon.catalogId, weapon.name, languageCode);
+
+    // Why the weapon cannot be chosen now.
+    final chooseBlockedTooltip = strongEnough
+        ? l10n.freeWeaponLimitReachedTooltip
+        : l10n.notEnoughStrengthTooltip;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        enabled: strongEnough,
+        contentPadding: const EdgeInsets.only(left: 12, right: 4),
+        title: Text(name),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${weapon.damageDice}d6'
+              '${weapon.damageModifier >= 0 ? '+' : ''}'
+              '${weapon.damageModifier}',
             ),
-          ),
-        ],
-        if (rangedWeapons.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(
-            l10n.rangedWeapons,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          RadioGroup<String>(
-            groupValue: character.equipment.equippedRangedWeaponId,
-            onChanged: (id) {
-              if (id != null) {
-                _equip(
-                  character.equipment.copyWith(equippedRangedWeaponId: id),
-                );
-              }
-            },
-            child: Column(
-              children: rangedWeapons
-                  .map(
-                    (weapon) => RadioListTile<String>(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        _itemName(weapon.catalogId, weapon.name, languageCode),
+            if (weapon.minStrength != null)
+              Text(
+                l10n.minimumStrength(weapon.minStrength!),
+                style: strongEnough
+                    ? null
+                    : const TextStyle(color: Colors.orange),
+              ),
+          ],
+        ),
+        trailing: quantity == 0
+            ? _buildTextButton(
+                l10n.addFree,
+                onPressed: canChoose ? choose : null,
+                tooltip: canChoose
+                    ? l10n.chooseFreeWeaponTooltip
+                    : chooseBlockedTooltip,
+              )
+            : _buildCounter(
+                quantity,
+                compact: true,
+                onRemove: chosenQuantity == 0
+                    ? null
+                    : () => _apply(
+                        CharacterEquipmentService.removeFreeWeapon(
+                          character,
+                          weapon.catalogId,
+                        ),
                       ),
-                      subtitle: Text(
-                        '${weapon.damageDice}d6'
-                        '${weapon.damageModifier >= 0 ? '+' : ''}'
-                        '${weapon.damageModifier}',
-                      ),
-                      value: weapon.id,
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
-      ],
+                removeTooltip: chosenQuantity == 0
+                    ? l10n.freeWeaponCannotBeRemovedTooltip
+                    : l10n.removeFreeWeaponTooltip(name),
+                onAdd: canChoose ? choose : null,
+                addTooltip: canChoose
+                    ? l10n.addFreeWeaponTooltip(name)
+                    : chooseBlockedTooltip,
+              ),
+      ),
     );
   }
 
@@ -368,58 +393,58 @@ class EquipmentStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle(l10n.armour),
-        RadioGroup<String>(
-          groupValue: character.equipment.equippedArmorId,
-          onChanged: (id) {
-            if (id != null) {
-              _equip(character.equipment.copyWith(equippedArmorId: id));
-            }
-          },
-          child: Column(
-            children: character.inventory.armors
-                .map(
-                  (armor) => RadioListTile<String>(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      _itemName(armor.catalogId, armor.name, languageCode),
-                    ),
-                    subtitle: Text(
-                      l10n.armorStats(armor.armorRating, armor.armorPenalty),
-                    ),
-                    value: armor.id,
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-        const Divider(),
-        Text(
-          l10n.availableForPurchase,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
         ...EquipmentCatalog.armors.map((armor) {
-          final owned = CharacterEquipmentService.ownsArmor(character, armor);
-          final canAfford = _canAfford(armor.cost);
+          final quantity = CharacterEquipmentService.getArmorQuantity(
+            character,
+            armor,
+          );
+          final canBuy =
+              _hasStartingMoney &&
+              CharacterEquipmentService.canBuyArmor(character, armor);
+
+          void buy() =>
+              _apply(CharacterEquipmentService.buyArmor(character, armor));
+
+          final name = _itemName(armor.catalogId, armor.name, languageCode);
+          final canSell = CharacterEquipmentService.canSellArmor(
+            character,
+            armor,
+          );
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(_itemName(armor.catalogId, armor.name, languageCode)),
+            title: Text(name),
             subtitle: Text(
               '${l10n.armorStats(armor.armorRating, armor.armorPenalty)} • '
               '${_formatCost(armor.cost, l10n)}',
             ),
-            trailing: owned
-                ? const Icon(Icons.check)
-                : TextButton(
-                    onPressed: !_hasStartingMoney || !canAfford
-                        ? null
-                        : () => _apply(
-                            CharacterEquipmentService.buyArmor(
+            // Any number of copies can be bought. The starting armour
+            // always keeps one copy.
+            trailing: quantity == 0
+                ? _buildTextButton(
+                    l10n.buy,
+                    onPressed: canBuy ? buy : null,
+                    tooltip: canBuy
+                        ? l10n.buyItemTooltip(name)
+                        : _purchaseBlockedTooltip(l10n),
+                  )
+                : _buildCounter(
+                    quantity,
+                    onRemove: canSell
+                        ? () => _apply(
+                            CharacterEquipmentService.sellArmor(
                               character,
                               armor,
                             ),
-                          ),
-                    child: Text(l10n.buy),
+                          )
+                        : null,
+                    removeTooltip: canSell
+                        ? l10n.sellOneTooltip(name)
+                        : l10n.cannotSellClassItemTooltip,
+                    onAdd: canBuy ? buy : null,
+                    addTooltip: canBuy
+                        ? l10n.buyOneMoreTooltip(name)
+                        : _purchaseBlockedTooltip(l10n),
                   ),
           );
         }),
@@ -434,56 +459,58 @@ class EquipmentStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle(l10n.shields),
-        RadioGroup<String>(
-          groupValue: character.equipment.equippedShieldId,
-          onChanged: (id) {
-            if (id != null) {
-              _equip(character.equipment.copyWith(equippedShieldId: id));
-            }
-          },
-          child: Column(
-            children: character.inventory.shields
-                .map(
-                  (shield) => RadioListTile<String>(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      _itemName(shield.catalogId, shield.name, languageCode),
-                    ),
-                    subtitle: Text(l10n.defenseBonus(shield.defenseBonus)),
-                    value: shield.id,
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-        const Divider(),
-        Text(
-          l10n.availableForPurchase,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
         ...EquipmentCatalog.shields.map((shield) {
-          final owned = CharacterEquipmentService.ownsShield(character, shield);
-          final canAfford = _canAfford(shield.cost);
+          final quantity = CharacterEquipmentService.getShieldQuantity(
+            character,
+            shield,
+          );
+          final canBuy =
+              _hasStartingMoney &&
+              CharacterEquipmentService.canBuyShield(character, shield);
+
+          void buy() =>
+              _apply(CharacterEquipmentService.buyShield(character, shield));
+
+          final name = _itemName(shield.catalogId, shield.name, languageCode);
+          final canSell = CharacterEquipmentService.canSellShield(
+            character,
+            shield,
+          );
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(_itemName(shield.catalogId, shield.name, languageCode)),
+            title: Text(name),
             subtitle: Text(
               '${l10n.defenseBonus(shield.defenseBonus)} • '
               '${_formatCost(shield.cost, l10n)}',
             ),
-            trailing: owned
-                ? const Icon(Icons.check)
-                : TextButton(
-                    onPressed: !_hasStartingMoney || !canAfford
-                        ? null
-                        : () => _apply(
-                            CharacterEquipmentService.buyShield(
+            // Any number of copies can be bought. The starting shield
+            // always keeps one copy.
+            trailing: quantity == 0
+                ? _buildTextButton(
+                    l10n.buy,
+                    onPressed: canBuy ? buy : null,
+                    tooltip: canBuy
+                        ? l10n.buyItemTooltip(name)
+                        : _purchaseBlockedTooltip(l10n),
+                  )
+                : _buildCounter(
+                    quantity,
+                    onRemove: canSell
+                        ? () => _apply(
+                            CharacterEquipmentService.sellShield(
                               character,
                               shield,
                             ),
-                          ),
-                    child: Text(l10n.buy),
+                          )
+                        : null,
+                    removeTooltip: canSell
+                        ? l10n.sellOneTooltip(name)
+                        : l10n.cannotSellClassItemTooltip,
+                    onAdd: canBuy ? buy : null,
+                    addTooltip: canBuy
+                        ? l10n.buyOneMoreTooltip(name)
+                        : _purchaseBlockedTooltip(l10n),
                   ),
           );
         }),
@@ -494,94 +521,46 @@ class EquipmentStep extends StatelessWidget {
   Widget _buildAmmunitionSection(AppLocalizations l10n) {
     final languageCode = l10n.localeName;
 
-    final stacks = character.inventory.ammunitionStorage.stacks;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle(l10n.ammunition),
-        if (stacks.isEmpty)
-          Text(l10n.noAmmunition)
-        else
-          ...stacks.map(
-            (stack) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                _itemName(
-                  stack.ammunition.catalogId,
-                  stack.ammunition.name,
-                  languageCode,
-                ),
-              ),
-              subtitle: Text(l10n.quantity(stack.quantity)),
-              trailing: character.equipment.equippedAmmunitionId == stack.id
-                  ? const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
-                      size: 20,
-                    )
-                  : null,
-            ),
-          ),
-        const Divider(),
-        Text(
-          l10n.availableForPurchase,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
         ...[EquipmentCatalog.arrows, EquipmentCatalog.bolts].map((ammunition) {
           final id = ammunition.catalogId!;
-          final unitCost = CharacterEquipmentService.getAmmunitionUnitCost(id);
-          final quantity =
-              CharacterEquipmentService.getAmmunitionPurchasedQuantity(
-                character,
-                id,
-              );
-          final purchaseCost =
-              unitCost *
-              CharacterEquipmentService.getNextAmmunitionPurchaseQuantity(
-                character,
-                id,
-              );
-          final canAfford = _canAfford(purchaseCost);
+          final packCost = CharacterEquipmentService.getAmmunitionPackCost(id);
+          // Bought packs only: free arrows from a bow cannot be sold.
+          final packs = CharacterEquipmentService.getAmmunitionPurchasedPacks(
+            character,
+            id,
+          );
+          final canBuy = _hasStartingMoney && _canAfford(packCost);
+          final name = _itemName(
+            ammunition.catalogId,
+            ammunition.name,
+            languageCode,
+          );
+          final packName = l10n.ammunitionPackName(name);
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(
-              _itemName(ammunition.catalogId, ammunition.name, languageCode),
-            ),
-            subtitle: Text(
-              quantity == 0
-                  ? l10n.costFor20(_formatCost(purchaseCost, l10n))
-                  : l10n.costPerUnit(_formatCost(unitCost, l10n)),
-            ),
-            trailing: quantity == 0
-                ? TextButton(
-                    onPressed: !_hasStartingMoney || !canAfford
-                        ? null
-                        : () => _changeAmmunition(id, 1),
-                    child: Text(l10n.buy20),
+            title: Text(packName),
+            subtitle: Text(_formatCost(packCost, l10n)),
+            trailing: packs == 0
+                ? _buildTextButton(
+                    l10n.buy,
+                    onPressed: canBuy ? () => _changeAmmunition(id, 1) : null,
+                    tooltip: canBuy
+                        ? l10n.buyItemTooltip(packName)
+                        : _purchaseBlockedTooltip(l10n),
                   )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () => _changeAmmunition(id, -1),
-                        icon: const Icon(Icons.remove),
-                      ),
-                      Text(
-                        '$quantity',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: !_hasStartingMoney || !canAfford
-                            ? null
-                            : () => _changeAmmunition(id, 1),
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
+                : _buildCounter(
+                    packs,
+                    onRemove: () => _changeAmmunition(id, -1),
+                    removeTooltip: l10n.sellOnePackTooltip(name),
+                    onAdd: canBuy ? () => _changeAmmunition(id, 1) : null,
+                    addTooltip: canBuy
+                        ? l10n.buyOneMorePackTooltip(name)
+                        : _purchaseBlockedTooltip(l10n),
                   ),
           );
         }),
@@ -596,60 +575,68 @@ class EquipmentStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle(l10n.otherEquipment),
-        ...EquipmentCatalog.otherEquipment.entries.map((category) {
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ExpansionTile(
-              title: Text(getEquipmentCategoryName(category.key, languageCode)),
-              children: category.value.map((item) {
-                final cost = item.cost!;
-                final quantity =
-                    CharacterEquipmentService.getMiscellaneousItemQuantity(
-                      character,
-                      item.catalogId,
-                    );
-                final canAfford = _canAfford(cost);
+        ...CharacterEquipmentService.getPurchasableOtherEquipment().entries.map(
+          (category) {
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ExpansionTile(
+                title: Text(
+                  getEquipmentCategoryName(category.key, languageCode),
+                ),
+                children: category.value.map((item) {
+                  final cost = item.cost!;
+                  final quantity =
+                      CharacterEquipmentService.getMiscellaneousItemQuantity(
+                        character,
+                        item.catalogId,
+                      );
+                  final canBuy = _hasStartingMoney && _canAfford(cost);
+                  // Free starting items, such as the Backpack, keep their
+                  // copies.
+                  final canSell =
+                      CharacterEquipmentService.canSellMiscellaneousItem(
+                        character,
+                        item.catalogId,
+                      );
+                  final name = _itemName(
+                    item.catalogId,
+                    item.name,
+                    languageCode,
+                  );
 
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                  title: Text(
-                    _itemName(item.catalogId, item.name, languageCode),
-                  ),
-                  subtitle: Text(_formatCost(cost, l10n)),
-                  trailing: quantity == 0
-                      ? TextButton(
-                          onPressed: !_hasStartingMoney || !canAfford
-                              ? null
-                              : () => _changeItem(item, 1),
-                          child: Text(l10n.buy),
-                        )
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              onPressed: () => _changeItem(item, -1),
-                              icon: const Icon(Icons.remove),
-                            ),
-                            Text(
-                              '$quantity',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: !_hasStartingMoney || !canAfford
-                                  ? null
-                                  : () => _changeItem(item, 1),
-                              icon: const Icon(Icons.add),
-                            ),
-                          ],
-                        ),
-                );
-              }).toList(),
-            ),
-          );
-        }),
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    title: Text(name),
+                    subtitle: Text(_formatCost(cost, l10n)),
+                    trailing: quantity == 0
+                        ? _buildTextButton(
+                            l10n.buy,
+                            onPressed: canBuy
+                                ? () => _changeItem(item, 1)
+                                : null,
+                            tooltip: canBuy
+                                ? l10n.buyItemTooltip(name)
+                                : _purchaseBlockedTooltip(l10n),
+                          )
+                        : _buildCounter(
+                            quantity,
+                            onRemove: canSell
+                                ? () => _changeItem(item, -1)
+                                : null,
+                            removeTooltip: canSell
+                                ? l10n.sellOneTooltip(name)
+                                : l10n.startingItemCannotBeSoldTooltip,
+                            onAdd: canBuy ? () => _changeItem(item, 1) : null,
+                            addTooltip: canBuy
+                                ? l10n.buyOneMoreTooltip(name)
+                                : _purchaseBlockedTooltip(l10n),
+                          ),
+                  );
+                }).toList(),
+              ),
+            );
+          },
+        ),
       ],
     );
   }

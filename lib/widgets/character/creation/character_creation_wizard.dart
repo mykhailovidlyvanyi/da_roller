@@ -329,6 +329,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           equipment: const CharacterEquipment(),
           money: CharacterMoney(),
           clearStartingMoneyRoll: true,
+          startingWeaponIds: const [],
         );
 
       case CharacterCreationStep.goalsAndRelationships:

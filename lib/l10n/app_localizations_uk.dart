@@ -403,12 +403,6 @@ class AppLocalizationsUk extends AppLocalizations {
       'Витратьте стартові гроші на додаткове спорядження.';
 
   @override
-  String get startingEquipment => 'Стартове спорядження';
-
-  @override
-  String get noStartingEquipment => 'Стартового спорядження немає.';
-
-  @override
   String quantity(int count) {
     return 'Кількість: $count';
   }
@@ -418,13 +412,18 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get chooseWeaponsHint =>
-      'Зброя, доступна вашому класу, безкоштовна. Можна обрати скільки завгодно.';
+      'Оберіть безкоштовну зброю з груп, якими ви володієте. Одну й ту саму зброю можна обрати кілька разів.';
 
   @override
-  String get noWeaponsForClass => 'Для цього класу немає доступної зброї.';
+  String freeWeaponsChosen(int chosen, int total) {
+    return 'Обрано: $chosen з $total';
+  }
 
   @override
-  String get unknownGroup => 'Невідома група';
+  String get mageStaffHint => 'Посох видається автоматично і не враховується.';
+
+  @override
+  String get noWeaponsForClass => 'Немає зброї, якою ви володієте.';
 
   @override
   String minimumStrength(int value) {
@@ -432,24 +431,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get strengthBelowRequirement => 'Ваша Сила нижча за вимогу.';
-
-  @override
-  String range(int short, int long) {
-    return 'Дальність: $short/$long';
-  }
-
-  @override
-  String get includes20Bolts => 'Разом із 20 болтами';
-
-  @override
-  String get includes20Arrows => 'Разом із 20 стрілами';
-
-  @override
-  String get addFree => 'Додати безкоштовно';
-
-  @override
-  String get yourWeapons => 'Ваша зброя';
+  String get addFree => 'Обрати';
 
   @override
   String get meleeWeapons => 'Зброя ближнього бою';
@@ -466,13 +448,75 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get availableForPurchase => 'Можна придбати';
-
-  @override
   String get buy => 'Купити';
 
   @override
-  String get buy20 => 'Купити 20';
+  String ammunitionPackName(String name) {
+    return '$name (пачка з 20)';
+  }
+
+  @override
+  String buyOneMorePackTooltip(String name) {
+    return 'Купити ще одну пачку з 20: $name';
+  }
+
+  @override
+  String sellOnePackTooltip(String name) {
+    return 'Продати одну пачку з 20: $name';
+  }
+
+  @override
+  String get chooseFreeWeaponTooltip => 'Обрати безкоштовну зброю';
+
+  @override
+  String addFreeWeaponTooltip(String name) {
+    return 'Додати ще одну безкоштовну зброю класу: $name';
+  }
+
+  @override
+  String removeFreeWeaponTooltip(String name) {
+    return 'Прибрати безкоштовну зброю: $name';
+  }
+
+  @override
+  String get freeWeaponLimitReachedTooltip =>
+      'Досягнуто ліміту безкоштовної зброї класу';
+
+  @override
+  String get freeWeaponCannotBeRemovedTooltip =>
+      'Цю безкоштовну зброю класу не можна прибрати';
+
+  @override
+  String get notEnoughStrengthTooltip => 'Не вистачає Сили для цієї зброї';
+
+  @override
+  String buyItemTooltip(String name) {
+    return 'Купити: $name';
+  }
+
+  @override
+  String buyOneMoreTooltip(String name) {
+    return 'Купити ще одну одиницю: $name';
+  }
+
+  @override
+  String sellOneTooltip(String name) {
+    return 'Продати одну одиницю: $name';
+  }
+
+  @override
+  String get notEnoughFundsTooltip => 'Недостатньо коштів';
+
+  @override
+  String get rollStartingMoneyFirstTooltip => 'Спершу киньте стартові гроші';
+
+  @override
+  String get cannotSellClassItemTooltip =>
+      'Цей предмет не можна продати через правила класу';
+
+  @override
+  String get startingItemCannotBeSoldTooltip =>
+      'Стартове спорядження не можна продати';
 
   @override
   String get shields => 'Щити';
@@ -484,19 +528,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ammunition => 'Боєприпаси';
-
-  @override
-  String get noAmmunition => 'Боєприпасів немає.';
-
-  @override
-  String costFor20(String cost) {
-    return '$cost за 20';
-  }
-
-  @override
-  String costPerUnit(String cost) {
-    return '$cost за одиницю';
-  }
 
   @override
   String get otherEquipment => 'Інше спорядження';

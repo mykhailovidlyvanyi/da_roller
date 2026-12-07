@@ -1,6 +1,7 @@
 //test/widgets/character/creation/steps/equipment_step_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
@@ -97,15 +98,11 @@ Future<void> tapAmmunitionAddButton(
   );
   await tester.pumpAndSettle();
 
-  await tester.scrollUntilVisible(
-    find.text('Available for purchase'),
-    200,
-    scrollable: scrollable,
-  );
+  await tester.scrollUntilVisible(find.text(name), 200, scrollable: scrollable);
   await tester.pumpAndSettle();
 
   final ammunitionRow = find
-      .ancestor(of: find.text(name).last, matching: find.byType(ListTile))
+      .ancestor(of: find.text(name), matching: find.byType(ListTile))
       .first;
 
   final addButton = find.descendant(
@@ -190,31 +187,14 @@ Future<void> tapOtherEquipmentButton(
 
 void main() {
   group('EquipmentStep', () {
-    testWidgets('displays common starting equipment', (tester) async {
-      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
-        Character(info: const CharacterInfo(characterClassId: 'warrior')),
-      );
-
-      await tester.pumpWidget(
-        createTestWidget(character: character, onChanged: (_) {}),
-      );
-
-      for (final itemName in ['Backpack', "Traveller's Clothes", 'Waterskin']) {
-        await tester.scrollUntilVisible(
-          find.text(itemName),
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-
-        expect(find.text(itemName), findsOneWidget);
-      }
-    });
-
-    testWidgets('adds and equips a free melee weapon', (tester) async {
+    testWidgets('shows the given Mage Staff and keeps it', (tester) async {
       Character? updatedCharacter;
 
-      final character = Character(
-        info: const CharacterInfo(characterClassId: 'rogue'),
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          info: const CharacterInfo(characterClassId: 'mage'),
+          weaponProficiencies: const [WeaponGroup.brawling, WeaponGroup.staves],
+        ),
       );
 
       await tester.pumpWidget(
@@ -224,7 +204,65 @@ void main() {
         ),
       );
 
-      await tapButtonInRow(tester, rowTitle: 'Dagger', buttonLabel: 'Add free');
+      final staffCard = find.ancestor(
+        of: find.text('Staff'),
+        matching: find.byType(Card),
+      );
+
+      await tester.scrollUntilVisible(
+        staffCard,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      final minus = find.descendant(
+        of: staffCard,
+        matching: find.widgetWithIcon(IconButton, Icons.remove),
+      );
+      final plus = find.descendant(
+        of: staffCard,
+        matching: find.widgetWithIcon(IconButton, Icons.add),
+      );
+
+      expect(
+        find.descendant(of: staffCard, matching: find.text('1')),
+        findsOneWidget,
+      );
+      expect(tester.widget<IconButton>(minus).onPressed, isNull);
+      expect(tester.widget<IconButton>(plus).onPressed, isNotNull);
+
+      await tester.tap(plus);
+
+      expect(
+        updatedCharacter!.inventory.meleeWeapons.where(
+          (weapon) => weapon.catalogId == 'staff',
+        ),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('adds and equips a free melee weapon', (tester) async {
+      Character? updatedCharacter;
+
+      final character = Character(
+        info: const CharacterInfo(characterClassId: 'rogue'),
+        weaponProficiencies: const [
+          WeaponGroup.bows,
+          WeaponGroup.brawling,
+          WeaponGroup.lightBlades,
+          WeaponGroup.staves,
+        ],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      await tapButtonInRow(tester, rowTitle: 'Dagger', buttonLabel: 'Choose');
 
       expect(updatedCharacter, isNotNull);
 
@@ -240,6 +278,12 @@ void main() {
 
       final character = Character(
         info: const CharacterInfo(characterClassId: 'rogue'),
+        weaponProficiencies: const [
+          WeaponGroup.bows,
+          WeaponGroup.brawling,
+          WeaponGroup.lightBlades,
+          WeaponGroup.staves,
+        ],
       );
 
       await tester.pumpWidget(
@@ -249,11 +293,7 @@ void main() {
         ),
       );
 
-      await tapButtonInRow(
-        tester,
-        rowTitle: 'Shortbow',
-        buttonLabel: 'Add free',
-      );
+      await tapButtonInRow(tester, rowTitle: 'Shortbow', buttonLabel: 'Choose');
 
       expect(updatedCharacter, isNotNull);
 
@@ -351,6 +391,113 @@ void main() {
       expect(updatedCharacter!.money.totalCopperCoins, 5000);
     });
 
+    testWidgets('sells bought armour with the minus button', (tester) async {
+      Character? updatedCharacter;
+
+      final character = CharacterEquipmentService.buyArmor(
+        Character(
+          info: const CharacterInfo(characterClassId: 'mage'),
+          money: CharacterMoney(totalCopperCoins: 10000),
+          startingMoneyRoll: 10,
+        ),
+        EquipmentCatalog.armors.firstWhere(
+          (armor) => armor.name == 'Light Mail Armour',
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      // The only counter on the screen: the bought armour.
+      final sellButton = find.widgetWithIcon(IconButton, Icons.remove);
+
+      await tester.scrollUntilVisible(
+        sellButton,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(sellButton);
+
+      expect(updatedCharacter, isNotNull);
+      expect(updatedCharacter!.inventory.armors, isEmpty);
+      expect(updatedCharacter!.equipment.equippedArmorId, isNull);
+      expect(updatedCharacter!.money.totalCopperCoins, 10000);
+    });
+
+    testWidgets('buys an extra copy of the starting armour', (tester) async {
+      Character? updatedCharacter;
+
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          info: const CharacterInfo(characterClassId: 'warrior'),
+          money: CharacterMoney(totalCopperCoins: 10000),
+          startingMoneyRoll: 10,
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: character,
+          onChanged: (updated) => updatedCharacter = updated,
+        ),
+      );
+
+      // The only counter on the screen: the starting armour.
+      final minus = find.widgetWithIcon(IconButton, Icons.remove);
+      final plus = find.widgetWithIcon(IconButton, Icons.add);
+
+      await tester.scrollUntilVisible(
+        minus,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      // One copy is always kept.
+      expect(tester.widget<IconButton>(minus).onPressed, isNull);
+      expect(tester.widget<IconButton>(plus).onPressed, isNotNull);
+
+      await tester.tap(plus);
+
+      expect(
+        updatedCharacter!.inventory.armors.where(
+          (armor) => armor.catalogId == 'heavy_leather_armour',
+        ),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('cannot buy an extra starting armour without money', (
+      tester,
+    ) async {
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          info: const CharacterInfo(characterClassId: 'warrior'),
+          startingMoneyRoll: 10,
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      final plus = find.widgetWithIcon(IconButton, Icons.add);
+
+      await tester.scrollUntilVisible(
+        plus,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<IconButton>(plus).onPressed, isNull);
+    });
+
     testWidgets('buys shield, equips it and deducts money', (tester) async {
       Character? updatedCharacter;
 
@@ -414,7 +561,7 @@ void main() {
       expect(character.inventory.armors, isEmpty);
     });
 
-    testWidgets('buys 20 arrows and deducts money', (tester) async {
+    testWidgets('buys a pack of 20 arrows and deducts money', (tester) async {
       Character? updatedCharacter;
 
       final character = Character(
@@ -430,33 +577,37 @@ void main() {
         ),
       );
 
-      await tapButtonInRow(tester, rowTitle: 'Arrows', buttonLabel: 'Buy 20');
+      await tapButtonInRow(
+        tester,
+        rowTitle: 'Arrows (pack of 20)',
+        buttonLabel: 'Buy',
+      );
 
       expect(updatedCharacter, isNotNull);
 
       final arrows = updatedCharacter!.inventory.ammunitionStorage.stacks
           .firstWhere((stack) => stack.ammunition.name == 'Arrows');
 
-      final packCost = EquipmentCatalog.ammunitionCosts['arrows']!;
-      final unitCost = (packCost + 19) ~/ 20;
-      final firstPurchaseCost = unitCost * 20;
-
       expect(arrows.quantity, 20);
       expect(arrows.purchasedQuantity, 20);
       expect(updatedCharacter!.equipment.equippedAmmunitionId, arrows.id);
       expect(
         updatedCharacter!.money.totalCopperCoins,
-        1000 - firstPurchaseCost,
+        1000 - EquipmentCatalog.ammunitionCosts['arrows']!,
       );
     });
 
-    testWidgets('buys additional arrows one at a time', (tester) async {
+    testWidgets('the plus button buys one more pack', (tester) async {
       Character? updatedCharacter;
 
-      final character = Character(
-        info: const CharacterInfo(characterClassId: 'rogue'),
-        money: CharacterMoney(totalCopperCoins: 1000),
-        startingMoneyRoll: 10,
+      final character = CharacterEquipmentService.changeAmmunitionPacks(
+        Character(
+          info: const CharacterInfo(characterClassId: 'rogue'),
+          money: CharacterMoney(totalCopperCoins: 1000),
+          startingMoneyRoll: 10,
+        ),
+        'arrows',
+        1,
       );
 
       await tester.pumpWidget(
@@ -466,43 +617,15 @@ void main() {
         ),
       );
 
-      // First purchase: 20 arrows.
-      await tapButtonInRow(tester, rowTitle: 'Arrows', buttonLabel: 'Buy 20');
+      await tapAmmunitionAddButton(tester, name: 'Arrows (pack of 20)');
 
-      expect(updatedCharacter, isNotNull);
-
-      final firstPurchase = updatedCharacter!;
+      final stack = updatedCharacter!.inventory.ammunitionStorage.stacks
+          .firstWhere((stack) => stack.ammunition.name == 'Arrows');
       final packCost = EquipmentCatalog.ammunitionCosts['arrows']!;
-      final unitCost = (packCost + 19) ~/ 20;
 
-      final firstStack = firstPurchase.inventory.ammunitionStorage.stacks
-          .firstWhere((stack) => stack.ammunition.name == 'Arrows');
-
-      expect(firstStack.quantity, 20);
-      expect(firstStack.purchasedQuantity, 20);
-      expect(firstPurchase.money.totalCopperCoins, 1000 - unitCost * 20);
-
-      // Rebuild using the updated character.
-      updatedCharacter = null;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          character: firstPurchase,
-          onChanged: (updated) => updatedCharacter = updated,
-        ),
-      );
-
-      // Second purchase: one additional arrow.
-      await tapAmmunitionAddButton(tester, name: 'Arrows');
-
-      expect(updatedCharacter, isNotNull);
-
-      final secondStack = updatedCharacter!.inventory.ammunitionStorage.stacks
-          .firstWhere((stack) => stack.ammunition.name == 'Arrows');
-
-      expect(secondStack.quantity, 21);
-      expect(secondStack.purchasedQuantity, 21);
-      expect(updatedCharacter!.money.totalCopperCoins, 1000 - unitCost * 21);
+      expect(stack.quantity, 40);
+      expect(stack.purchasedQuantity, 40);
+      expect(updatedCharacter!.money.totalCopperCoins, 1000 - 2 * packCost);
     });
 
     testWidgets('buys a new miscellaneous item and deducts money', (
@@ -650,7 +773,7 @@ void main() {
 
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
-        money: CharacterMoney(totalCopperCoins: 50000),
+        money: CharacterMoney(totalCopperCoins: 500),
         startingMoneyRoll: 10,
       );
 
@@ -664,16 +787,16 @@ void main() {
       await tapOtherEquipmentButton(
         tester,
         categoryName: 'Travel & Adventure',
-        itemName: 'Compass',
+        itemName: 'Lantern',
       );
 
       expect(updatedCharacter, isNotNull);
 
-      final compass = updatedCharacter!.inventory.miscellaneousItems.firstWhere(
-        (item) => item.name == 'Compass',
+      final lantern = updatedCharacter!.inventory.miscellaneousItems.firstWhere(
+        (item) => item.name == 'Lantern',
       );
 
-      expect(compass.quantity, 1);
+      expect(lantern.quantity, 1);
       expect(updatedCharacter!.money.totalCopperCoins, 0);
     });
 
@@ -699,7 +822,7 @@ void main() {
 
       await tapOtherEquipmentButton(
         tester,
-        categoryName: 'Transport & Storage',
+        categoryName: 'Containers & Storage',
         itemName: 'Backpack',
       );
 
@@ -735,5 +858,323 @@ void main() {
         }
       },
     );
+  });
+
+  group('EquipmentStep tooltips', () {
+    // Scrolls to [tooltip] and checks it is on a button with the given
+    // enabled state.
+    Future<void> expectTooltip(
+      WidgetTester tester,
+      String tooltip, {
+      required bool enabled,
+    }) async {
+      // Lazily built: the button may not exist before scrolling, and the
+      // same tooltip can be on several buttons.
+      for (
+        var i = 0;
+        i < 60 && find.byTooltip(tooltip).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
+
+      final finder = find.byTooltip(tooltip).first;
+
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+
+      final button = find
+          .descendant(
+            of: finder,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is TextButton || widget is IconButton,
+            ),
+          )
+          .first;
+      final onPressed = switch (tester.widget(button)) {
+        TextButton(:final onPressed) => onPressed,
+        IconButton(:final onPressed) => onPressed,
+        _ => null,
+      };
+
+      expect(onPressed != null, enabled, reason: tooltip);
+    }
+
+    Character rogue({int chosenDaggers = 0}) {
+      var character = Character(
+        info: const CharacterInfo(characterClassId: 'rogue'),
+        weaponProficiencies: const [
+          WeaponGroup.bows,
+          WeaponGroup.brawling,
+          WeaponGroup.lightBlades,
+          WeaponGroup.staves,
+        ],
+      );
+
+      for (var i = 0; i < chosenDaggers; i++) {
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          EquipmentCatalog.meleeWeapons.firstWhere(
+            (weapon) => weapon.catalogId == 'dagger',
+          ),
+        );
+      }
+
+      return character;
+    }
+
+    testWidgets('free weapon buttons explain what they do', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(character: rogue(chosenDaggers: 1), onChanged: (_) {}),
+      );
+
+      await expectTooltip(tester, 'Choose free weapon', enabled: true);
+      await expectTooltip(
+        tester,
+        'Add one more free Dagger as a class weapon',
+        enabled: true,
+      );
+      await expectTooltip(tester, 'Remove free Dagger', enabled: true);
+    });
+
+    testWidgets('free weapon buttons say when the limit is reached', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(character: rogue(chosenDaggers: 2), onChanged: (_) {}),
+      );
+
+      await expectTooltip(
+        tester,
+        'Free class weapon limit reached',
+        enabled: false,
+      );
+    });
+
+    testWidgets('a weapon that is too heavy says why', (tester) async {
+      final character = Character(
+        info: const CharacterInfo(characterClassId: 'warrior'),
+        weaponProficiencies: const [WeaponGroup.heavyBlades],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      await expectTooltip(
+        tester,
+        'Not enough Strength for this weapon',
+        enabled: false,
+      );
+    });
+
+    testWidgets('the given Mage Staff cannot be removed', (tester) async {
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          info: const CharacterInfo(characterClassId: 'mage'),
+          weaponProficiencies: const [WeaponGroup.brawling, WeaponGroup.staves],
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      await expectTooltip(
+        tester,
+        'This free class weapon cannot be removed',
+        enabled: false,
+      );
+    });
+
+    testWidgets('purchases ask to roll starting money first', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(money: CharacterMoney(totalCopperCoins: 10000)),
+          onChanged: (_) {},
+        ),
+      );
+
+      await expectTooltip(tester, 'Roll starting money first', enabled: false);
+    });
+
+    testWidgets('buy, buy more and sell explain what they do', (tester) async {
+      final character = CharacterEquipmentService.buyArmor(
+        Character(
+          money: CharacterMoney(totalCopperCoins: 10000),
+          startingMoneyRoll: 10,
+        ),
+        EquipmentCatalog.armors.firstWhere(
+          (armor) => armor.catalogId == 'light_leather_armour',
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      await expectTooltip(
+        tester,
+        'Buy one more Light Leather Armour',
+        enabled: true,
+      );
+      await expectTooltip(
+        tester,
+        'Sell one Light Leather Armour',
+        enabled: true,
+      );
+      await expectTooltip(tester, 'Buy Light Mail Armour', enabled: true);
+      await expectTooltip(tester, 'Buy Arrows (pack of 20)', enabled: true);
+    });
+
+    testWidgets('pack counter explains buying and selling packs', (
+      tester,
+    ) async {
+      final character = CharacterEquipmentService.changeAmmunitionPacks(
+        Character(
+          money: CharacterMoney(totalCopperCoins: 1000),
+          startingMoneyRoll: 10,
+        ),
+        'bolts',
+        1,
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      await expectTooltip(
+        tester,
+        'Buy one more pack of 20 Bolts',
+        enabled: true,
+      );
+      await expectTooltip(tester, 'Sell one pack of 20 Bolts', enabled: true);
+    });
+
+    testWidgets('the free Backpack cannot be sold', (tester) async {
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          money: CharacterMoney(totalCopperCoins: 5000),
+          startingMoneyRoll: 10,
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      final category = find.text('Containers & Storage');
+
+      await tester.scrollUntilVisible(
+        category,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+
+      await expectTooltip(
+        tester,
+        'Starting equipment cannot be sold',
+        enabled: false,
+      );
+      await expectTooltip(tester, 'Buy one more Backpack', enabled: true);
+    });
+
+    testWidgets('starting items are owned in the list and cannot be sold', (
+      tester,
+    ) async {
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          money: CharacterMoney(totalCopperCoins: 5000),
+          startingMoneyRoll: 10,
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      for (final category in ['Containers & Storage', 'Clothing']) {
+        await tester.scrollUntilVisible(
+          find.text(category),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(category));
+        await tester.pumpAndSettle();
+      }
+
+      for (final item in ['Backpack', 'Waterskin', "Traveller's Clothes"]) {
+        await expectTooltip(tester, 'Buy one more $item', enabled: true);
+        expect(find.byTooltip('Sell one $item'), findsNothing);
+      }
+    });
+
+    testWidgets('services and unaffordable items are not offered', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(
+            money: CharacterMoney(totalCopperCoins: 5000),
+            startingMoneyRoll: 10,
+          ),
+          onChanged: (_) {},
+        ),
+      );
+
+      for (final title in ['Travel & Adventure', 'Food & Drink']) {
+        final category = find.text(title);
+
+        await tester.scrollUntilVisible(
+          category,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(category);
+        await tester.pumpAndSettle();
+      }
+
+      // The categories are open: their other items are shown.
+      expect(find.text('Whistle'), findsOneWidget);
+      expect(find.text('Rations (1 week)'), findsOneWidget);
+      expect(find.text('Compass'), findsNothing);
+      expect(find.text('Bath'), findsNothing);
+    });
+
+    testWidgets('purchases say when funds run out', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(money: CharacterMoney(), startingMoneyRoll: 10),
+          onChanged: (_) {},
+        ),
+      );
+
+      await expectTooltip(tester, 'Not enough funds', enabled: false);
+    });
+
+    testWidgets('starting armour cannot be sold', (tester) async {
+      final character = CharacterEquipmentService.addMandatoryStartingEquipment(
+        Character(
+          info: const CharacterInfo(characterClassId: 'warrior'),
+          startingMoneyRoll: 10,
+        ),
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(character: character, onChanged: (_) {}),
+      );
+
+      await expectTooltip(
+        tester,
+        'This item cannot be sold due to class rules',
+        enabled: false,
+      );
+    });
   });
 }

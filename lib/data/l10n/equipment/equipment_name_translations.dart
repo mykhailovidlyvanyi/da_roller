@@ -74,7 +74,7 @@ const Map<String, Map<String, String>> equipmentNameTranslations = {
     'stink_bomb': 'Смердюча бомба',
     'smoke_bomb': 'Димова бомба',
     'compass': 'Компас',
-    'brass_cane': 'Латунна тростина',
+    'brass_cane': 'Латунний кухоль',
     'playing_cards': 'Гральні карти',
     'blanket': 'Ковдра',
     'rope_common_20_m': 'Канат звичайний (20 м)',
@@ -85,8 +85,8 @@ const Map<String, Map<String, String>> equipmentNameTranslations = {
     'hand_mirror_metal': 'Ручне дзеркальце (металеве)',
     'spike': 'Кілок',
     'frying_pan_iron': 'Сковорода (залізна)',
-    'grappling_hook_common': 'Кішка (звичайна)',
-    'grappling_hook_harpoon': 'Кішка (гарпун)',
+    'grappling_hook_common': 'Гак',
+    'grappling_hook_harpoon': 'Кішка',
     'lockpicks': 'Відмички',
     'chalk': 'Крейда',
     'manacles': 'Кайдани',
@@ -110,7 +110,7 @@ const Map<String, Map<String, String>> equipmentNameTranslations = {
     'candle_2': 'Свічка (2)',
     'candle_clock': 'Свічковий годинник',
 
-    // Transport & Storage
+    // Containers & Storage
     'bucket_wooden': 'Відро (дерев\'яне)',
     'barrel': 'Бочка',
     'small_barrel': 'Барильце',
@@ -262,7 +262,7 @@ const Map<String, Map<String, String>> equipmentNameTranslations = {
     'pillow': 'Подушка',
     'broom': 'Мітла',
 
-    // Food & Lodging
+    // Food & Drink
     'lodging_1_night_common_room': 'Нічліг (1 ніч, спільна кімната)',
     'beer_mug': 'Пиво (кухоль)',
     'cheese_500_g': 'Сир (500 г)',
@@ -304,25 +304,25 @@ const Map<String, Map<String, String>> equipmentNameTranslations = {
 const Map<String, Map<String, String>> equipmentCategoryNameTranslations = {
   'en': {
     'travel_and_adventure': 'Travel & Adventure',
-    'transport_and_storage': 'Transport & Storage',
+    'transport_and_storage': 'Containers & Storage',
     'tools': 'Tools',
     'clothing': 'Clothing',
     'trade_goods_and_raw_materials': 'Trade Goods & Raw Materials',
     'professional_equipment': 'Professional Equipment',
     'household_objects': 'Household Objects',
-    'food_and_lodging': 'Food & Lodging',
-    'animals_mounts_and_services': 'Animals, Mounts & Services',
+    'food_and_lodging': 'Food & Drink',
+    'animals_mounts_and_services': 'Animals & Transport',
   },
   'uk': {
     'travel_and_adventure': 'Подорожі та пригоди',
-    'transport_and_storage': 'Перенесення та зберігання',
+    'transport_and_storage': 'Ємності та зберігання',
     'tools': 'Інструменти',
     'clothing': 'Одяг',
     'trade_goods_and_raw_materials': 'Товари та сировина',
     'professional_equipment': 'Професійне спорядження',
     'household_objects': 'Хатні речі',
-    'food_and_lodging': 'Їжа та нічліг',
-    'animals_mounts_and_services': 'Тварини, скакуни та послуги',
+    'food_and_lodging': 'Їжа та напої',
+    'animals_mounts_and_services': 'Тварини та транспорт',
   },
 };
 

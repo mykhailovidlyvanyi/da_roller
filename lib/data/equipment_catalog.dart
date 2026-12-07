@@ -538,6 +538,26 @@ class EquipmentCatalog {
   /// PP = 100 CC
   /// PO = 10,000 CC
 
+  /// Categories of [otherEquipment] that are not offered on the Equipment
+  /// step: furniture and other household things an adventurer does not carry.
+  static const Set<String> nonPurchasableCategoryIds = {'household_objects'};
+
+  /// Entries of [otherEquipment] that are services used on the spot, not
+  /// things to carry. They are not offered on the Equipment step.
+  static const Set<String> serviceItemIds = {
+    'lodging_1_night_common_room',
+    'lodging_1_night_private_room',
+    'lodging_1_week_private_room',
+    'lodging_1_week_private_house',
+    'meal_full_inn_meal',
+    'meal_stew',
+    'beer_mug',
+    'mead_mug',
+    'bath',
+    'basic_hygiene',
+    'stable_per_day',
+  };
+
   static final Map<String, List<MiscellaneousItem>> otherEquipment = {
     'travel_and_adventure': [
       _item('whistle', 'Whistle', 2200),
@@ -547,7 +567,7 @@ class EquipmentCatalog {
       _item('stink_bomb', 'Stink Bomb', 600),
       _item('smoke_bomb', 'Smoke Bomb', 1500),
       _item('compass', 'Compass', 50000),
-      _item('brass_cane', 'Brass Cane', 10),
+      _item('brass_cane', 'Brass Tankard', 10),
       _item('playing_cards', 'Playing Cards', 3500),
       _item('blanket', 'Blanket', 600),
       _item('rope_common_20_m', 'Rope (common, 20 m)', 200),
@@ -558,8 +578,8 @@ class EquipmentCatalog {
       _item('hand_mirror_metal', 'Hand Mirror (metal)', 300),
       _item('spike', 'Spike', 5),
       _item('frying_pan_iron', 'Frying Pan (iron)', 500),
-      _item('grappling_hook_common', 'Grappling Hook (common)', 2500),
-      _item('grappling_hook_harpoon', 'Grappling Hook (harpoon)', 40000),
+      _item('grappling_hook_common', 'Hook', 2500),
+      _item('grappling_hook_harpoon', 'Grappling Hook', 40000),
       _item('lockpicks', 'Lockpicks', 1200),
       _item('chalk', 'Chalk', 2),
       _item('manacles', 'Manacles', 30000),
@@ -639,6 +659,7 @@ class EquipmentCatalog {
     ],
 
     'clothing': [
+      _item('travellers_clothes', "Traveller's Clothes", 1200),
       _item('boots', 'Boots', 500),
       _item('trousers', 'Trousers', 100),
       _item('knee_length_trousers', 'Knee-Length Trousers', 8),

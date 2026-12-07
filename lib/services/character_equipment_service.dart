@@ -1,10 +1,8 @@
 //lib/services/character_equipment_service.dart
 
-import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
-import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -119,105 +117,6 @@ class CharacterEquipmentService {
     );
   }
 
-  static Character addSelectedWeapon(Character character, Weapon weapon) {
-    final inventory = character.inventory;
-
-    if (weapon is MeleeWeapon) {
-      return character.copyWith(
-        inventory: inventory.copyWith(
-          meleeWeapons: [...inventory.meleeWeapons, createMeleeWeapon(weapon)],
-        ),
-      );
-    }
-
-    if (weapon is RangedWeapon) {
-      final rangedWeapons = [
-        ...inventory.rangedWeapons,
-        createRangedWeapon(weapon),
-      ];
-
-      final ammunitionStacks = [...inventory.ammunitionStorage.stacks];
-
-      final ammunition = getStartingAmmunition(weapon);
-
-      if (ammunition != null) {
-        final alreadyHasAmmunition = ammunitionStacks.any(
-          (stack) => stack.ammunition.catalogId == ammunition.catalogId,
-        );
-
-        if (!alreadyHasAmmunition) {
-          ammunitionStacks.add(
-            AmmunitionStack(ammunition: ammunition, quantity: 20),
-          );
-        }
-      }
-
-      return character.copyWith(
-        inventory: inventory.copyWith(
-          rangedWeapons: rangedWeapons,
-          ammunitionStorage: AmmunitionStorage(stacks: ammunitionStacks),
-        ),
-      );
-    }
-
-    throw ArgumentError('Unsupported weapon type');
-  }
-
-  // ---------------------------------------------------------------------------
-  // Character class
-  // ---------------------------------------------------------------------------
-
-  static CharacterClass? getCharacterClass(Character character) {
-    for (final characterClass in characterClassData) {
-      if (characterClass.id == character.info.characterClassId) {
-        return characterClass;
-      }
-    }
-
-    return null;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Weapon groups
-  // ---------------------------------------------------------------------------
-
-  static List<WeaponGroup> getAvailableWeaponGroups(Character character) {
-    final characterClass = getCharacterClass(character);
-
-    if (characterClass == null) {
-      return [];
-    }
-
-    return {
-      ...characterClass.weaponGroups,
-      ...character.classSelection.additionalWeaponGroups,
-    }.toList();
-  }
-
-  static List<MeleeWeapon> getAvailableMeleeWeapons(Character character) {
-    final availableGroups = getAvailableWeaponGroups(character);
-
-    return EquipmentCatalog.meleeWeapons
-        .where(
-          (weapon) =>
-              weapon.weaponGroup != null &&
-              availableGroups.contains(weapon.weaponGroup),
-        )
-        .toList();
-  }
-
-  static List<RangedWeapon> getAvailableRangedWeapons(Character character) {
-    final availableGroups = getAvailableWeaponGroups(character);
-
-    return EquipmentCatalog.rangedWeapons
-        .where(
-          (weapon) =>
-              weapon.weaponGroup != null &&
-              availableGroups.contains(weapon.weaponGroup),
-        )
-        .toList();
-  }
-
   // ---------------------------------------------------------------------------
   // Starting armour and shield
   // ---------------------------------------------------------------------------
@@ -303,6 +202,9 @@ class CharacterEquipmentService {
   // Starting money
   // ---------------------------------------------------------------------------
 
+  /// The most starting money a character can have: 50 SC + 18 SC.
+  static const int maxStartingMoney = (50 + 18) * 100;
+
   /// Starting money: 50 SC + 3d6 SC.
   ///
   /// [diceTotal] is the result of rolling 3d6.
@@ -315,11 +217,104 @@ class CharacterEquipmentService {
   }
 
   // ---------------------------------------------------------------------------
-  // Selected weapons
+  // Free starting weapons
   // ---------------------------------------------------------------------------
 
-  /// The ammunition that comes free with [weapon]: 20 bolts with a crossbow,
-  /// 20 arrows with any other bow, nothing with other weapons.
+  /// Free ammunition that comes with each bow chosen on the Equipment step.
+  static const int startingAmmunitionPerBow = 20;
+
+  /// Weapon groups that are never offered for free: every character already
+  /// fights with Fists, and Brawling weapons are not chosen as starting gear.
+  static const Set<WeaponGroup> _excludedFreeWeaponGroups = {
+    WeaponGroup.brawling,
+  };
+
+  /// How many weapons the character chooses for free: 3 for a Warrior,
+  /// 2 for a Rogue, 1 for a Mage. The Mage's Staff does not count.
+  static int getFreeWeaponCount(Character character) {
+    return switch (character.info.characterClassId) {
+      'warrior' => 3,
+      'rogue' => 2,
+      'mage' => 1,
+      _ => 0,
+    };
+  }
+
+  /// Catalog weapons from the groups the character is proficient in.
+  /// Includes weapons the character is not strong enough for: see
+  /// [meetsStrengthRequirement].
+  static List<Weapon> getFreeWeaponOptions(Character character) {
+    return <Weapon>[
+      ...EquipmentCatalog.meleeWeapons,
+      ...EquipmentCatalog.rangedWeapons,
+    ].where((weapon) {
+      final group = weapon.weaponGroup;
+
+      return group != null &&
+          character.isProficientWith(group) &&
+          !_excludedFreeWeaponGroups.contains(group);
+    }).toList();
+  }
+
+  static bool meetsStrengthRequirement(Character character, Weapon weapon) {
+    return !hasStrengthRequirementWarning(weapon, getStrength(character));
+  }
+
+  /// The weapons chosen for free, in the order they were chosen.
+  static List<Weapon> getChosenFreeWeapons(Character character) {
+    final weapons = <Weapon>[
+      ...character.inventory.meleeWeapons,
+      ...character.inventory.rangedWeapons,
+    ];
+
+    return [
+      for (final id in character.startingWeaponIds)
+        ?weapons.where((weapon) => weapon.id == id).firstOrNull,
+    ];
+  }
+
+  /// How many copies of [catalogId] were chosen for free.
+  static int getChosenFreeWeaponQuantity(
+    Character character,
+    String? catalogId,
+  ) {
+    return getChosenFreeWeapons(character)
+        .where((weapon) => weapon.catalogId == catalogId)
+        .length;
+  }
+
+  /// How many copies of [catalogId] the character got without choosing
+  /// them, such as the Mage's Staff. They cannot be removed.
+  static int getGivenWeaponQuantity(Character character, String? catalogId) {
+    final chosenIds = character.startingWeaponIds.toSet();
+
+    return <Weapon>[
+      ...character.inventory.meleeWeapons,
+      ...character.inventory.rangedWeapons,
+    ].where((weapon) {
+      return weapon.catalogId == catalogId && !chosenIds.contains(weapon.id);
+    }).length;
+  }
+
+  static int getRemainingFreeWeaponCount(Character character) {
+    final remaining =
+        getFreeWeaponCount(character) - character.startingWeaponIds.length;
+
+    return remaining < 0 ? 0 : remaining;
+  }
+
+  /// Whether [weapon] can be chosen for free now: the character is
+  /// proficient in its group, is strong enough for it and has a free
+  /// choice left. The same weapon can be chosen more than once.
+  static bool canChooseFreeWeapon(Character character, Weapon weapon) {
+    return getRemainingFreeWeaponCount(character) > 0 &&
+        getFreeWeaponOptions(character)
+            .any((option) => option.catalogId == weapon.catalogId) &&
+        meetsStrengthRequirement(character, weapon);
+  }
+
+  /// The ammunition that comes free with [weapon]: bolts with a crossbow,
+  /// arrows with any other bow, nothing with other weapons.
   static Ammunition? getStartingAmmunition(RangedWeapon weapon) {
     if (weapon.weaponGroup != WeaponGroup.bows) {
       return null;
@@ -330,44 +325,172 @@ class CharacterEquipmentService {
         : EquipmentCatalog.arrows;
   }
 
-  static bool ownsWeapon(Character character, Weapon weapon) {
-    return [
-      ...character.inventory.meleeWeapons,
-      ...character.inventory.rangedWeapons,
-    ].any((item) => item.catalogId == weapon.catalogId);
-  }
+  /// Adds a free copy of [weapon] and equips it. A bow also adds and equips
+  /// [startingAmmunitionPerBow] arrows or bolts. Returns [character]
+  /// unchanged when [canChooseFreeWeapon] is false.
+  static Character chooseFreeWeapon(Character character, Weapon weapon) {
+    if (!canChooseFreeWeapon(character, weapon)) return character;
 
-  /// Adds [weapon] with [addSelectedWeapon] and equips it. A ranged weapon
-  /// also equips its ammunition, if it has any.
-  static Character addAndEquipSelectedWeapon(
-    Character character,
-    Weapon weapon,
-  ) {
-    final updatedCharacter = addSelectedWeapon(character, weapon);
-    final inventory = updatedCharacter.inventory;
+    final inventory = character.inventory;
+    final startingWeaponIds = character.startingWeaponIds;
 
-    if (weapon is RangedWeapon) {
-      final ammunitionId = getStartingAmmunition(weapon)?.catalogId;
+    if (weapon is MeleeWeapon) {
+      final newWeapon = createMeleeWeapon(weapon);
 
-      final stack = ammunitionId == null
-          ? null
-          : inventory.ammunitionStorage.stacks
-                .where((item) => item.ammunition.catalogId == ammunitionId)
-                .firstOrNull;
-
-      return updatedCharacter.copyWith(
-        equipment: updatedCharacter.equipment.copyWith(
-          equippedRangedWeaponId: inventory.rangedWeapons.last.id,
-          equippedAmmunitionId: stack?.id,
+      return character.copyWith(
+        inventory: inventory.copyWith(
+          meleeWeapons: [...inventory.meleeWeapons, newWeapon],
         ),
+        equipment: character.equipment.copyWith(
+          equippedMeleeWeaponId: newWeapon.id,
+        ),
+        startingWeaponIds: [...startingWeaponIds, newWeapon.id],
       );
     }
 
-    return updatedCharacter.copyWith(
-      equipment: updatedCharacter.equipment.copyWith(
-        equippedMeleeWeaponId: inventory.meleeWeapons.last.id,
-      ),
-    );
+    if (weapon is RangedWeapon) {
+      final newWeapon = createRangedWeapon(weapon);
+      final ammunition = getStartingAmmunition(weapon);
+
+      final stacks = [...inventory.ammunitionStorage.stacks];
+      String? stackId;
+
+      if (ammunition != null) {
+        final index = stacks.indexWhere(
+          (stack) => stack.ammunition.catalogId == ammunition.catalogId,
+        );
+
+        if (index >= 0) {
+          final existing = stacks[index];
+
+          stacks[index] = AmmunitionStack(
+            id: existing.id,
+            ammunition: existing.ammunition,
+            quantity: existing.quantity + startingAmmunitionPerBow,
+            purchasedQuantity: existing.purchasedQuantity,
+          );
+          stackId = existing.id;
+        } else {
+          final newStack = AmmunitionStack(
+            ammunition: ammunition,
+            quantity: startingAmmunitionPerBow,
+          );
+
+          stacks.add(newStack);
+          stackId = newStack.id;
+        }
+      }
+
+      return character.copyWith(
+        inventory: inventory.copyWith(
+          rangedWeapons: [...inventory.rangedWeapons, newWeapon],
+          ammunitionStorage: AmmunitionStorage(stacks: stacks),
+        ),
+        equipment: character.equipment.copyWith(
+          equippedRangedWeaponId: newWeapon.id,
+          equippedAmmunitionId: stackId,
+        ),
+        startingWeaponIds: [...startingWeaponIds, newWeapon.id],
+      );
+    }
+
+    throw ArgumentError('Unsupported weapon type');
+  }
+
+  /// Removes the last free copy of [catalogId] chosen, with the free
+  /// ammunition it brought. Bought ammunition stays. An equipped weapon
+  /// is replaced by the last remaining weapon of the same kind. Returns
+  /// [character] unchanged when no free copy of [catalogId] was chosen.
+  static Character removeFreeWeapon(Character character, String? catalogId) {
+    final weapon = getChosenFreeWeapons(character)
+        .where((item) => item.catalogId == catalogId)
+        .lastOrNull;
+
+    if (weapon == null) return character;
+
+    final inventory = character.inventory;
+    final startingWeaponIds = character.startingWeaponIds
+        .where((id) => id != weapon.id)
+        .toList();
+
+    if (weapon is MeleeWeapon) {
+      final meleeWeapons = inventory.meleeWeapons
+          .where((item) => item.id != weapon.id)
+          .toList();
+
+      final equipment = character.equipment.equippedMeleeWeaponId == weapon.id
+          ? meleeWeapons.isEmpty
+                ? character.equipment.copyWith(clearEquippedMeleeWeaponId: true)
+                : character.equipment.copyWith(
+                    equippedMeleeWeaponId: meleeWeapons.last.id,
+                  )
+          : character.equipment;
+
+      return character.copyWith(
+        inventory: inventory.copyWith(meleeWeapons: meleeWeapons),
+        equipment: equipment,
+        startingWeaponIds: startingWeaponIds,
+      );
+    }
+
+    if (weapon is RangedWeapon) {
+      final rangedWeapons = inventory.rangedWeapons
+          .where((item) => item.id != weapon.id)
+          .toList();
+
+      var equipment = character.equipment.equippedRangedWeaponId == weapon.id
+          ? rangedWeapons.isEmpty
+                ? character.equipment.copyWith(
+                    clearEquippedRangedWeaponId: true,
+                  )
+                : character.equipment.copyWith(
+                    equippedRangedWeaponId: rangedWeapons.last.id,
+                  )
+          : character.equipment;
+
+      final stacks = [...inventory.ammunitionStorage.stacks];
+      final ammunitionId = getStartingAmmunition(weapon)?.catalogId;
+      final index = ammunitionId == null
+          ? -1
+          : stacks.indexWhere(
+              (stack) => stack.ammunition.catalogId == ammunitionId,
+            );
+
+      if (index >= 0) {
+        final existing = stacks[index];
+        final freeQuantity = existing.quantity - existing.purchasedQuantity;
+        final returned = freeQuantity < startingAmmunitionPerBow
+            ? freeQuantity
+            : startingAmmunitionPerBow;
+        final newQuantity = existing.quantity - returned;
+
+        if (newQuantity <= 0) {
+          stacks.removeAt(index);
+
+          if (equipment.equippedAmmunitionId == existing.id) {
+            equipment = equipment.copyWith(clearEquippedAmmunitionId: true);
+          }
+        } else {
+          stacks[index] = AmmunitionStack(
+            id: existing.id,
+            ammunition: existing.ammunition,
+            quantity: newQuantity,
+            purchasedQuantity: existing.purchasedQuantity,
+          );
+        }
+      }
+
+      return character.copyWith(
+        inventory: inventory.copyWith(
+          rangedWeapons: rangedWeapons,
+          ammunitionStorage: AmmunitionStorage(stacks: stacks),
+        ),
+        equipment: equipment,
+        startingWeaponIds: startingWeaponIds,
+      );
+    }
+
+    throw ArgumentError('Unsupported weapon type');
   }
 
   // ---------------------------------------------------------------------------
@@ -386,44 +509,154 @@ class CharacterEquipmentService {
     );
   }
 
-  /// Buys and equips [armor]. Returns [character] unchanged when the
-  /// character cannot afford it or already owns it.
+  static int getArmorQuantity(Character character, Armor armor) {
+    return character.inventory.armors
+        .where((item) => item.catalogId == armor.catalogId)
+        .length;
+  }
+
+  static int getShieldQuantity(Character character, Shield shield) {
+    return character.inventory.shields
+        .where((item) => item.catalogId == shield.catalogId)
+        .length;
+  }
+
+  static bool isStartingArmor(Character character, Armor armor) {
+    return getStartingArmor(character)?.catalogId == armor.catalogId;
+  }
+
+  static bool isStartingShield(Character character, Shield shield) {
+    return getStartingShield(character)?.catalogId == shield.catalogId;
+  }
+
+  /// Whether the character can afford another copy of [armor]. Any armour
+  /// can be bought as many times as the money allows.
+  static bool canBuyArmor(Character character, Armor armor) {
+    return character.money.totalCopperCoins >= armor.cost;
+  }
+
+  /// Whether the character can afford another copy of [shield]. Any
+  /// shield can be bought as many times as the money allows.
+  static bool canBuyShield(Character character, Shield shield) {
+    return character.money.totalCopperCoins >= shield.cost;
+  }
+
+  /// Buys [armor]. The first copy is also equipped; a further copy leaves
+  /// the equipped armour as it is. Returns
+  /// [character] unchanged when [canBuyArmor] is false.
   static Character buyArmor(Character character, Armor armor) {
-    if (character.money.totalCopperCoins < armor.cost ||
-        ownsArmor(character, armor)) {
-      return character;
-    }
+    if (!canBuyArmor(character, armor)) return character;
 
     final newArmor = createArmor(armor);
+    final firstCopy = !ownsArmor(character, armor);
 
     return character.copyWith(
       inventory: character.inventory.copyWith(
         armors: [...character.inventory.armors, newArmor],
       ),
-      equipment: character.equipment.copyWith(equippedArmorId: newArmor.id),
+      equipment: firstCopy
+          ? character.equipment.copyWith(equippedArmorId: newArmor.id)
+          : character.equipment,
       money: CharacterMoney(
         totalCopperCoins: character.money.totalCopperCoins - armor.cost,
       ),
     );
   }
 
-  /// Buys and equips [shield]. Returns [character] unchanged when the
-  /// character cannot afford it or already owns it.
+  /// Buys [shield]. The first copy is also equipped; a further copy leaves
+  /// the equipped shield as it is. Returns
+  /// [character] unchanged when [canBuyShield] is false.
   static Character buyShield(Character character, Shield shield) {
-    if (character.money.totalCopperCoins < shield.cost ||
-        ownsShield(character, shield)) {
-      return character;
-    }
+    if (!canBuyShield(character, shield)) return character;
 
     final newShield = createShield(shield);
+    final firstCopy = !ownsShield(character, shield);
 
     return character.copyWith(
       inventory: character.inventory.copyWith(
         shields: [...character.inventory.shields, newShield],
       ),
-      equipment: character.equipment.copyWith(equippedShieldId: newShield.id),
+      equipment: firstCopy
+          ? character.equipment.copyWith(equippedShieldId: newShield.id)
+          : character.equipment,
       money: CharacterMoney(
         totalCopperCoins: character.money.totalCopperCoins - shield.cost,
+      ),
+    );
+  }
+
+  /// Whether the character can sell a copy of [armor] back. The starting
+  /// armour of the class always keeps one copy.
+  static bool canSellArmor(Character character, Armor armor) {
+    final minimum = isStartingArmor(character, armor) ? 1 : 0;
+
+    return getArmorQuantity(character, armor) > minimum;
+  }
+
+  /// Whether the character can sell a copy of [shield] back. The shield
+  /// from the Weapon and Shield Style talent always keeps one copy.
+  static bool canSellShield(Character character, Shield shield) {
+    final minimum = isStartingShield(character, shield) ? 1 : 0;
+
+    return getShieldQuantity(character, shield) > minimum;
+  }
+
+  /// Sells the last bought copy of [armor] back at full price. The
+  /// starting armour is added before any purchase, so it is never the
+  /// one sold. When the sold copy was equipped, the last armour left is
+  /// equipped instead. Returns [character] unchanged when [canSellArmor]
+  /// is false.
+  static Character sellArmor(Character character, Armor armor) {
+    if (!canSellArmor(character, armor)) return character;
+
+    final sold = character.inventory.armors.lastWhere(
+      (item) => item.catalogId == armor.catalogId,
+    );
+    final armors = character.inventory.armors
+        .where((item) => item.id != sold.id)
+        .toList();
+
+    final equipment = character.equipment.equippedArmorId == sold.id
+        ? armors.isEmpty
+              ? character.equipment.copyWith(clearEquippedArmorId: true)
+              : character.equipment.copyWith(equippedArmorId: armors.last.id)
+        : character.equipment;
+
+    return character.copyWith(
+      inventory: character.inventory.copyWith(armors: armors),
+      equipment: equipment,
+      money: CharacterMoney(
+        totalCopperCoins: character.money.totalCopperCoins + sold.cost,
+      ),
+    );
+  }
+
+  /// Sells the last bought copy of [shield] back at full price. The
+  /// starting shield is added before any purchase, so it is never the one
+  /// sold. When the sold copy was equipped, the last shield left is
+  /// equipped instead. Returns [character] unchanged when [canSellShield]
+  /// is false.
+  static Character sellShield(Character character, Shield shield) {
+    if (!canSellShield(character, shield)) return character;
+
+    final sold = character.inventory.shields.lastWhere(
+      (item) => item.catalogId == shield.catalogId,
+    );
+    final shields = character.inventory.shields
+        .where((item) => item.id != sold.id)
+        .toList();
+
+    final equipment = character.equipment.equippedShieldId == sold.id
+        ? shields.isEmpty
+              ? character.equipment.copyWith(clearEquippedShieldId: true)
+              : character.equipment.copyWith(equippedShieldId: shields.last.id)
+        : character.equipment;
+
+    return character.copyWith(
+      inventory: character.inventory.copyWith(shields: shields),
+      equipment: equipment,
+      money: CharacterMoney(
+        totalCopperCoins: character.money.totalCopperCoins + sold.cost,
       ),
     );
   }
@@ -432,7 +665,7 @@ class CharacterEquipmentService {
   // Ammunition purchase
   // ---------------------------------------------------------------------------
 
-  /// The first purchase of an ammunition type buys a pack of this many units.
+  /// Ammunition is bought and sold only in packs of this many units.
   static const int ammunitionPackSize = 20;
 
   static Ammunition getAmmunition(String catalogId) {
@@ -441,11 +674,9 @@ class CharacterEquipmentService {
         : EquipmentCatalog.bolts;
   }
 
-  /// The price of one unit: the pack price divided by the pack size,
-  /// rounded up.
-  static int getAmmunitionUnitCost(String catalogId) {
-    final packCost = EquipmentCatalog.ammunitionCosts[catalogId]!;
-    return (packCost + ammunitionPackSize - 1) ~/ ammunitionPackSize;
+  /// The price of one pack of [ammunitionPackSize] units.
+  static int getAmmunitionPackCost(String catalogId) {
+    return EquipmentCatalog.ammunitionCosts[catalogId]!;
   }
 
   /// How many units of [catalogId] the character bought. Free ammunition
@@ -459,28 +690,27 @@ class CharacterEquipmentService {
         .fold(0, (total, stack) => total + stack.purchasedQuantity);
   }
 
-  /// How many units the next purchase of [catalogId] buys: a full pack
-  /// first, then one unit at a time.
-  static int getNextAmmunitionPurchaseQuantity(
+  /// How many whole packs of [catalogId] the character bought.
+  static int getAmmunitionPurchasedPacks(
     Character character,
     String catalogId,
   ) {
-    return getAmmunitionPurchasedQuantity(character, catalogId) == 0
-        ? ammunitionPackSize
-        : 1;
+    return getAmmunitionPurchasedQuantity(character, catalogId) ~/
+        ammunitionPackSize;
   }
 
-  /// Buys ([change] = 1) or sells back one unit ([change] = -1) of
-  /// [catalogId]. Only bought ammunition can be sold back, at full price.
-  /// Returns [character] unchanged when the change is not allowed.
-  static Character changeAmmunitionQuantity(
+  /// Buys ([change] = 1) or sells back ([change] = -1) one pack of
+  /// [catalogId], at full price. Only bought packs can be sold back: the
+  /// ammunition that came free with a bow stays. Returns [character]
+  /// unchanged when the change is not allowed.
+  static Character changeAmmunitionPacks(
     Character character,
     String catalogId,
     int change,
   ) {
     if (change != 1 && change != -1) return character;
 
-    final unitCost = getAmmunitionUnitCost(catalogId);
+    final packCost = getAmmunitionPackCost(catalogId);
     final stacks = [...character.inventory.ammunitionStorage.stacks];
 
     final existingIndex = stacks.indexWhere(
@@ -491,15 +721,12 @@ class CharacterEquipmentService {
     final purchasedQuantity = existing?.purchasedQuantity ?? 0;
 
     // Free ammunition cannot be sold.
-    if (change < 0 && purchasedQuantity == 0) {
+    if (change < 0 && purchasedQuantity < ammunitionPackSize) {
       return character;
     }
 
-    final quantityChange = change > 0
-        ? getNextAmmunitionPurchaseQuantity(character, catalogId)
-        : -1;
-
-    final transactionCost = quantityChange * unitCost;
+    final quantityChange = change * ammunitionPackSize;
+    final transactionCost = change * packCost;
 
     if (transactionCost > character.money.totalCopperCoins) {
       return character;
@@ -557,6 +784,30 @@ class CharacterEquipmentService {
   // Miscellaneous item purchase
   // ---------------------------------------------------------------------------
 
+  /// The other equipment offered on the Equipment step, by category.
+  /// Leaves out items no character can afford with [maxStartingMoney] and
+  /// services such as lodging; they stay in [EquipmentCatalog]. Empty
+  /// categories are left out too.
+  static Map<String, List<MiscellaneousItem>> getPurchasableOtherEquipment() {
+    return {
+      for (final category in EquipmentCatalog.otherEquipment.entries)
+        if (!EquipmentCatalog.nonPurchasableCategoryIds.contains(category.key))
+          if (_purchasable(category.value) case final items
+              when items.isNotEmpty)
+            category.key: items,
+    };
+  }
+
+  static List<MiscellaneousItem> _purchasable(List<MiscellaneousItem> items) {
+    return items
+        .where(
+          (item) =>
+              (item.cost ?? 0) <= maxStartingMoney &&
+              !EquipmentCatalog.serviceItemIds.contains(item.catalogId),
+        )
+        .toList();
+  }
+
   static int getMiscellaneousItemQuantity(
     Character character,
     String? catalogId,
@@ -566,9 +817,24 @@ class CharacterEquipmentService {
         .fold(0, (total, item) => total + item.quantity);
   }
 
+  /// How many copies of [catalogId] every character gets for free, such
+  /// as the Backpack and the Waterskin.
+  static int getStartingItemQuantity(String? catalogId) {
+    return EquipmentCatalog.commonStartingItems
+        .where((item) => item.catalogId == catalogId)
+        .fold(0, (total, item) => total + item.quantity);
+  }
+
+  /// Whether the character can sell a copy of [catalogId] back. Free
+  /// starting items always keep their copies; only bought ones are sold.
+  static bool canSellMiscellaneousItem(Character character, String? catalogId) {
+    return getMiscellaneousItemQuantity(character, catalogId) >
+        getStartingItemQuantity(catalogId);
+  }
+
   /// Buys ([change] = 1) or sells back ([change] = -1) one [item] from the
   /// catalog, at full price. Returns [character] unchanged when the change
-  /// is not allowed.
+  /// is not allowed, see [canSellMiscellaneousItem].
   static Character changeMiscellaneousItemQuantity(
     Character character,
     MiscellaneousItem item,
@@ -577,6 +843,10 @@ class CharacterEquipmentService {
     final cost = item.cost;
 
     if (cost == null || (change != 1 && change != -1)) return character;
+
+    if (change < 0 && !canSellMiscellaneousItem(character, item.catalogId)) {
+      return character;
+    }
 
     final items = [...character.inventory.miscellaneousItems];
 
