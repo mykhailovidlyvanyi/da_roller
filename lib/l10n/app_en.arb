@@ -69,6 +69,12 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "focusSelected": "Focus selected.",
+  "caste": "Caste",
+  "chooseCasteOfCount": "{count, plural, =1{Choose the caste to continue.} other{Choose 1 of {count} castes to continue.}}",
+  "@chooseCasteOfCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "casteSelected": "Caste selected.",
   "randomBackgroundBonuses": "Random Background Bonuses",
   "randomBonusesHint": "Roll 2d6 twice to receive two different bonuses from your Race and Background combination.",
   "notRolledYet": "Not rolled yet",

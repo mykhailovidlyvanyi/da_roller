@@ -102,6 +102,19 @@ class CharacterBackgroundService {
     );
   }
 
+  // Keeps the selected caste only while the Background still offers it.
+  static String _validCaste(
+    CharacterBackground background,
+    String race,
+    String casteId,
+  ) {
+    return background
+            .getBackgroundBonusCasteChooseOneForRace(race)
+            .contains(casteId)
+        ? casteId
+        : '';
+  }
+
   static List<String> _languageIdsFor(
     CharacterBackground background,
     String race,
@@ -146,6 +159,14 @@ class CharacterBackgroundService {
         ? info.backgroundBonusFocus.isEmpty
         : availableFocuses.contains(info.backgroundBonusFocus);
 
+    final availableCastes = background.getBackgroundBonusCasteChooseOneForRace(
+      race,
+    );
+
+    final isCasteValid = availableCastes.isEmpty
+        ? info.backgroundCaste.isEmpty
+        : availableCastes.contains(info.backgroundCaste);
+
     final availableLanguageIds = _languageIdsFor(background, race).toSet();
     final selectedLanguages = info.backgroundBonusLanguages;
 
@@ -156,6 +177,7 @@ class CharacterBackgroundService {
     return isHomeCountyValid &&
         isAttributeValid &&
         isFocusValid &&
+        isCasteValid &&
         isLanguagesValid &&
         character.rollBackgroundBonuses.length == maxRollBonuses;
   }
@@ -442,6 +464,7 @@ class CharacterBackgroundService {
         additionalBenefit: '',
         backgroundBonusAttribute: '',
         backgroundBonusFocus: '',
+        backgroundCaste: '',
         backgroundBonusLanguages: [],
       ),
     );
@@ -508,6 +531,8 @@ class CharacterBackgroundService {
         ? character.info.backgroundBonusFocus
         : '';
 
+    final caste = _validCaste(background, race, character.info.backgroundCaste);
+
     // Benefits of the previous Background and all random roll effects
     // are removed before the new benefits are applied.
     final updatedAttributes = _applyBenefits(
@@ -528,6 +553,7 @@ class CharacterBackgroundService {
           additionalBenefit: '',
           backgroundBonusAttribute: bonusAttribute,
           backgroundBonusFocus: bonusFocus,
+          backgroundCaste: caste,
           characterClassId: selectedClass,
           backgroundBonusLanguages: _languageIdsFor(background, race),
         ),
@@ -646,6 +672,11 @@ class CharacterBackgroundService {
           clearHomeCounty: homeCounty == null,
           backgroundBonusAttribute: bonusAttribute,
           backgroundBonusFocus: validFocus,
+          backgroundCaste: _validCaste(
+            background,
+            updatedRace,
+            character.info.backgroundCaste,
+          ),
           characterClassId: validClass,
           backgroundBonusLanguages: _languageIdsFor(background, updatedRace),
         ),
@@ -704,6 +735,25 @@ class CharacterBackgroundService {
         backgroundId: background.id,
       ),
       info: character.info.copyWith(backgroundBonusFocus: focusId),
+    );
+  }
+
+  // Selects the Background caste. An empty ID clears it.
+  // Returns null without a Background or for an unavailable caste.
+  static Character? selectCaste(Character character, String casteId) {
+    final background = selectedBackground(character);
+
+    if (background == null) return null;
+
+    if (casteId.isNotEmpty &&
+        !background
+            .getBackgroundBonusCasteChooseOneForRace(character.info.race)
+            .contains(casteId)) {
+      return null;
+    }
+
+    return character.copyWith(
+      info: character.info.copyWith(backgroundCaste: casteId),
     );
   }
 

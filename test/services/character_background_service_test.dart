@@ -406,6 +406,88 @@ void main() {
       });
     });
 
+    group('selectCaste', () {
+      Character dwarf(String backgroundId) {
+        return CharacterBackgroundService.selectBackground(
+          Character(
+            info: CharacterInfo(race: 'dwarf', gender: 'male'),
+          ),
+          backgroundId,
+        )!;
+      }
+
+      test('stores a caste the background offers and clears it', () {
+        final character = CharacterBackgroundService.selectCaste(
+          dwarf('high_born_dwarf'),
+          'artisan',
+        )!;
+
+        expect(character.info.backgroundCaste, 'artisan');
+        expect(
+          CharacterBackgroundService.selectCaste(
+            character,
+            '',
+          )!.info.backgroundCaste,
+          isEmpty,
+        );
+      });
+
+      test('rejects a caste the background does not offer', () {
+        expect(
+          CharacterBackgroundService.selectCaste(
+            dwarf('high_born_dwarf'),
+            'miner',
+          ),
+          isNull,
+        );
+        expect(
+          CharacterBackgroundService.selectCaste(_freeman(), 'warrior'),
+          isNull,
+        );
+      });
+
+      test('is cleared when the background changes', () {
+        final highBorn = CharacterBackgroundService.selectCaste(
+          dwarf('high_born_dwarf'),
+          'warrior',
+        )!;
+
+        final lowBorn = CharacterBackgroundService.selectBackground(
+          highBorn,
+          'low_born_dwarf',
+        )!;
+
+        expect(lowBorn.info.backgroundCaste, isEmpty);
+      });
+
+      test('is required to complete the step', () {
+        var character = CharacterBackgroundService.selectFocus(
+          dwarf('low_born_dwarf'),
+          'constitution_stamina',
+        )!;
+        character = CharacterBackgroundService.addRollBonus(
+          character,
+          _strengthBonus(),
+        );
+        character = CharacterBackgroundService.addRollBonus(
+          character,
+          _bowsBonus(),
+        );
+
+        expect(
+          CharacterBackgroundService.isSelectionComplete(character),
+          isFalse,
+        );
+
+        character = CharacterBackgroundService.selectCaste(character, 'miner')!;
+
+        expect(
+          CharacterBackgroundService.isSelectionComplete(character),
+          isTrue,
+        );
+      });
+    });
+
     group('isSelectionComplete', () {
       test('requires a focus and two roll bonuses', () {
         final freeman = _freeman();

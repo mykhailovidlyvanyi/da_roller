@@ -79,4 +79,49 @@ void main() {
       expect(tester.getSize(find.byType(CreationBlockPair)).height, 0);
     });
   });
+
+  group('CreationBlockRow', () {
+    const blocks = [
+      SizedBox(key: Key('a'), height: 20),
+      null,
+      SizedBox(key: Key('b'), height: 30),
+      SizedBox(key: Key('c'), height: 40),
+    ];
+
+    testWidgets('shows the given blocks in equal columns of one height', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const CreationBlockRow(blocks: blocks), width: 800),
+      );
+
+      final a = tester.getRect(find.byKey(const Key('a')));
+      final b = tester.getRect(find.byKey(const Key('b')));
+      final c = tester.getRect(find.byKey(const Key('c')));
+
+      for (final rect in [b, c]) {
+        expect(rect.top, a.top);
+        expect(rect.height, a.height);
+        expect(rect.width, moreOrLessEquals(a.width));
+      }
+      expect(a.right + CreationBlockRow.spacing, moreOrLessEquals(b.left));
+      expect(b.right + CreationBlockRow.spacing, moreOrLessEquals(c.left));
+    });
+
+    testWidgets('stacks the blocks without room for every column', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const CreationBlockRow(blocks: blocks), width: 600),
+      );
+
+      final a = tester.getRect(find.byKey(const Key('a')));
+      final b = tester.getRect(find.byKey(const Key('b')));
+      final c = tester.getRect(find.byKey(const Key('c')));
+
+      expect(b.top, a.bottom + CreationBlockRow.spacing);
+      expect(c.top, b.bottom + CreationBlockRow.spacing);
+      expect(a.width, 600);
+    });
+  });
 }

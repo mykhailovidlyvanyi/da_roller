@@ -234,6 +234,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
     _applyUpdate(CharacterBackgroundService.selectFocus(_character, focus));
   }
 
+  void _selectCaste(String caste) {
+    _applyUpdate(CharacterBackgroundService.selectCaste(_character, caste));
+  }
+
   // Handles Class selection.
   void _selectClass(String classId) {
     final availableClasses = CharacterClassService.availableClassesFor(
@@ -670,6 +674,8 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onRollBackgroundBonus: _rollBackgroundBonus,
           onSelectBackground: _selectBackground,
           onSelectFocus: _selectFocus,
+          selectedCaste: _character.info.backgroundCaste,
+          onSelectCaste: _selectCaste,
           selectedHomeCounty: _character.info.homeCounty,
           onSelectHomeCounty: _selectHomeCounty,
         );

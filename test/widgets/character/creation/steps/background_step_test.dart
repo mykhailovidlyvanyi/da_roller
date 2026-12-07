@@ -30,6 +30,8 @@ void main() {
     VoidCallback? onRollBackgroundBonus,
     ValueChanged<String>? onSelectBackground,
     ValueChanged<String>? onSelectFocus,
+    String caste = '',
+    ValueChanged<String>? onSelectCaste,
     HomeCounty? selectedHomeCounty,
     ValueChanged<HomeCounty?>? onSelectHomeCounty,
     double width = 600,
@@ -49,6 +51,8 @@ void main() {
             onRollBackgroundBonus: onRollBackgroundBonus ?? () {},
             onSelectBackground: onSelectBackground ?? (_) {},
             onSelectFocus: onSelectFocus ?? (_) {},
+            selectedCaste: caste,
+            onSelectCaste: onSelectCaste ?? (_) {},
             selectedHomeCounty: selectedHomeCounty,
             onSelectHomeCounty: onSelectHomeCounty ?? (_) {},
           ),
@@ -493,6 +497,68 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('BackgroundStep - Caste', () {
+    testWidgets('lists the castes of High-Born Dwarf', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: 'high_born_dwarf'),
+      );
+
+      expect(find.text('Caste'), findsOneWidget);
+      expect(
+        isShown(tester, find.text('Choose 1 of 3 castes to continue.')),
+        isTrue,
+      );
+      for (final name in ['Artisan', 'Craftsman', 'Warrior']) {
+        expect(find.widgetWithText(FilterChip, name), findsOneWidget);
+      }
+    });
+
+    testWidgets('lists the castes of Low-Born Dwarf', (tester) async {
+      await tester.pumpWidget(createTestWidget(backgroundId: 'low_born_dwarf'));
+
+      for (final name in ['Merchant', 'Miner', 'Servant']) {
+        expect(find.widgetWithText(FilterChip, name), findsOneWidget);
+      }
+    });
+
+    testWidgets('selects a caste by its id and clears it on a second tap', (
+      tester,
+    ) async {
+      String? selectedCaste;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'low_born_dwarf',
+          onSelectCaste: (caste) => selectedCaste = caste,
+        ),
+      );
+
+      await tester.ensureVisible(find.widgetWithText(FilterChip, 'Miner'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Miner'));
+      expect(selectedCaste, 'miner');
+
+      await tester.pumpWidget(
+        createTestWidget(
+          backgroundId: 'low_born_dwarf',
+          caste: 'miner',
+          onSelectCaste: (caste) => selectedCaste = caste,
+        ),
+      );
+
+      expect(isShown(tester, find.text('Caste selected.')), isTrue);
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Miner'))
+            .selected,
+        isTrue,
+      );
+
+      await tester.ensureVisible(find.widgetWithText(FilterChip, 'Miner'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Miner'));
+      expect(selectedCaste, isEmpty);
     });
   });
 
@@ -988,28 +1054,48 @@ void main() {
           .first;
     }
 
-    testWidgets('shows Home County and Attribute in one row', (tester) async {
+    testWidgets('shows Home County and Languages in one row, '
+        'Attribute and Focus in the next one', (tester) async {
       await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
 
       final homeCounty = tester.getRect(cardOf('Home County'));
+      final languages = tester.getRect(cardOf('Languages'));
       final attribute = tester.getRect(cardOf('Attribute'));
+      final focus = tester.getRect(cardOf('Focus'));
 
-      expect(homeCounty.top, attribute.top);
-      expect(homeCounty.height, attribute.height);
-      expect(homeCounty.right, lessThan(attribute.left));
+      expect(homeCounty.top, languages.top);
+      expect(homeCounty.height, languages.height);
+      expect(homeCounty.right, lessThan(languages.left));
+
+      expect(attribute.top, focus.top);
+      expect(attribute.height, focus.height);
+      expect(attribute.right, lessThan(focus.left));
+      expect(attribute.top, greaterThan(homeCounty.bottom));
     });
 
-    testWidgets('shows Focus and Languages in one row', (tester) async {
-      await tester.pumpWidget(createTestWidget(backgroundId: 'surface_dwarf'));
+    testWidgets('shows Home County, Caste and Languages in one row', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1100, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-      final focus = tester.getRect(cardOf('Focus'));
+      await tester.pumpWidget(
+        createTestWidget(backgroundId: 'high_born_dwarf', width: 1100),
+      );
+
+      final homeCounty = tester.getRect(cardOf('Home County'));
+      final caste = tester.getRect(cardOf('Caste'));
       final languages = tester.getRect(cardOf('Languages'));
       final attribute = tester.getRect(cardOf('Attribute'));
 
-      expect(focus.top, languages.top);
-      expect(focus.height, languages.height);
-      expect(focus.right, lessThan(languages.left));
-      expect(focus.top, greaterThan(attribute.bottom));
+      expect(caste.top, homeCounty.top);
+      expect(languages.top, homeCounty.top);
+      expect(caste.height, homeCounty.height);
+      expect(languages.height, homeCounty.height);
+      expect(homeCounty.right, lessThan(caste.left));
+      expect(caste.right, lessThan(languages.left));
+      expect(attribute.top, greaterThan(caste.bottom));
     });
 
     testWidgets('shows both rolls in one row', (tester) async {
@@ -1041,12 +1127,12 @@ void main() {
         createTestWidget(backgroundId: 'surface_dwarf', width: 400),
       );
 
+      final attribute = tester.getRect(cardOf('Attribute'));
       final focus = tester.getRect(cardOf('Focus'));
-      final languages = tester.getRect(cardOf('Languages'));
 
-      expect(languages.top, greaterThan(focus.bottom));
-      expect(languages.left, focus.left);
-      expect(languages.width, focus.width);
+      expect(focus.top, greaterThan(attribute.bottom));
+      expect(focus.left, attribute.left);
+      expect(focus.width, attribute.width);
     });
   });
 }
