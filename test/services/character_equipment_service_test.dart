@@ -9,6 +9,11 @@ import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/models/character/character_money.dart';
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
 void main() {
   group('CharacterEquipmentService', () {
@@ -568,5 +573,381 @@ void main() {
         expect(result.inventory.ammunitionStorage.stacks, isEmpty);
       });
     });
+    group('getStrength', () {
+      test('returns 0 when the character has no Strength', () {
+        final character = Character(
+          attributes: Character().attributes
+              .where((attribute) => attribute.name != 'STRENGTH')
+              .toList(),
+        );
+
+        expect(CharacterEquipmentService.getStrength(character), 0);
+      });
+    });
+
+    group('getStartingAmmunition', () {
+      test('returns bolts for Crossbow, arrows for other bows', () {
+        expect(
+          CharacterEquipmentService.getStartingAmmunition(
+            rangedWeapon('Crossbow'),
+          )?.catalogId,
+          'bolts',
+        );
+        expect(
+          CharacterEquipmentService.getStartingAmmunition(
+            rangedWeapon('Shortbow'),
+          )?.catalogId,
+          'arrows',
+        );
+      });
+
+      test('returns nothing for Javelin', () {
+        expect(
+          CharacterEquipmentService.getStartingAmmunition(
+            rangedWeapon('Javelin'),
+          ),
+          isNull,
+        );
+      });
+    });
+
+    group('addAndEquipSelectedWeapon', () {
+      test('equips a melee weapon', () {
+        final result = CharacterEquipmentService.addAndEquipSelectedWeapon(
+          Character(),
+          meleeWeapon('Dagger'),
+        );
+
+        expect(
+          result.equipment.equippedMeleeWeaponId,
+          result.inventory.meleeWeapons
+              .firstWhere((weapon) => weapon.catalogId == 'dagger')
+              .id,
+        );
+        expect(
+          CharacterEquipmentService.ownsWeapon(result, meleeWeapon('Dagger')),
+          isTrue,
+        );
+      });
+
+      test('equips a bow with its arrows', () {
+        final result = CharacterEquipmentService.addAndEquipSelectedWeapon(
+          Character(),
+          rangedWeapon('Shortbow'),
+        );
+
+        expect(
+          result.equipment.equippedRangedWeaponId,
+          result.inventory.rangedWeapons.single.id,
+        );
+        expect(
+          result.equipment.equippedAmmunitionId,
+          result.inventory.ammunitionStorage.stacks.single.id,
+        );
+      });
+
+      test('keeps equipped ammunition for Javelin', () {
+        var character = CharacterEquipmentService.addAndEquipSelectedWeapon(
+          Character(),
+          rangedWeapon('Shortbow'),
+        );
+        final arrowsId = character.equipment.equippedAmmunitionId;
+
+        character = CharacterEquipmentService.addAndEquipSelectedWeapon(
+          character,
+          rangedWeapon('Javelin'),
+        );
+
+        expect(character.equipment.equippedAmmunitionId, arrowsId);
+        expect(
+          character.equipment.equippedRangedWeaponId,
+          character.inventory.rangedWeapons.last.id,
+        );
+      });
+    });
+
+    group('buyArmor', () {
+      test('buys, equips and pays for armour', () {
+        final armor = catalogArmor('light_leather_armour');
+        final character = withMoney(Character(), 2000);
+
+        final result = CharacterEquipmentService.buyArmor(character, armor);
+
+        expect(result.inventory.armors, hasLength(1));
+        expect(
+          result.equipment.equippedArmorId,
+          result.inventory.armors.single.id,
+        );
+        expect(result.money.totalCopperCoins, 2000 - armor.cost);
+      });
+
+      test('does nothing without enough money', () {
+        final armor = catalogArmor('light_leather_armour');
+        final character = withMoney(Character(), armor.cost - 1);
+
+        expect(
+          CharacterEquipmentService.buyArmor(character, armor),
+          same(character),
+        );
+      });
+
+      test('does nothing when the armour is already owned', () {
+        final armor = catalogArmor('light_leather_armour');
+        final character = CharacterEquipmentService.buyArmor(
+          withMoney(Character(), armor.cost * 2),
+          armor,
+        );
+
+        expect(
+          CharacterEquipmentService.buyArmor(character, armor),
+          same(character),
+        );
+      });
+    });
+
+    group('buyShield', () {
+      test('buys, equips and pays for a shield', () {
+        final shield = catalogShield('light_shield');
+        final character = withMoney(Character(), 2000);
+
+        final result = CharacterEquipmentService.buyShield(character, shield);
+
+        expect(
+          result.equipment.equippedShieldId,
+          result.inventory.shields.single.id,
+        );
+        expect(result.money.totalCopperCoins, 2000 - shield.cost);
+      });
+
+      test('does nothing when the shield is already owned', () {
+        final shield = catalogShield('light_shield');
+        final character = CharacterEquipmentService.buyShield(
+          withMoney(Character(), shield.cost * 2),
+          shield,
+        );
+
+        expect(
+          CharacterEquipmentService.buyShield(character, shield),
+          same(character),
+        );
+      });
+    });
+
+    group('changeAmmunitionQuantity', () {
+      test('unit cost is the pack price divided by 20, rounded up', () {
+        expect(CharacterEquipmentService.getAmmunitionUnitCost('arrows'), 10);
+        expect(CharacterEquipmentService.getAmmunitionUnitCost('bolts'), 15);
+      });
+
+      test('first purchase buys and equips a pack of 20', () {
+        final result = CharacterEquipmentService.changeAmmunitionQuantity(
+          withMoney(Character(), 1000),
+          'arrows',
+          1,
+        );
+
+        final stack = result.inventory.ammunitionStorage.stacks.single;
+
+        expect(stack.quantity, 20);
+        expect(stack.purchasedQuantity, 20);
+        expect(result.equipment.equippedAmmunitionId, stack.id);
+        expect(result.money.totalCopperCoins, 800);
+      });
+
+      test('next purchase buys one unit', () {
+        var character = withMoney(Character(), 1000);
+        character = CharacterEquipmentService.changeAmmunitionQuantity(
+          character,
+          'bolts',
+          1,
+        );
+
+        expect(
+          CharacterEquipmentService.getNextAmmunitionPurchaseQuantity(
+            character,
+            'bolts',
+          ),
+          1,
+        );
+
+        character = CharacterEquipmentService.changeAmmunitionQuantity(
+          character,
+          'bolts',
+          1,
+        );
+
+        expect(
+          character.inventory.ammunitionStorage.stacks.single.quantity,
+          21,
+        );
+        expect(character.money.totalCopperCoins, 1000 - 300 - 15);
+      });
+
+      test('selling refunds one unit and removes an empty stack', () {
+        var character = CharacterEquipmentService.changeAmmunitionQuantity(
+          withMoney(Character(), 200),
+          'arrows',
+          1,
+        );
+
+        for (var i = 0; i < 20; i++) {
+          character = CharacterEquipmentService.changeAmmunitionQuantity(
+            character,
+            'arrows',
+            -1,
+          );
+        }
+
+        expect(character.inventory.ammunitionStorage.stacks, isEmpty);
+        expect(character.equipment.equippedAmmunitionId, isNull);
+        expect(character.money.totalCopperCoins, 200);
+      });
+
+      test('free ammunition cannot be sold', () {
+        final character = CharacterEquipmentService.addSelectedWeapon(
+          Character(),
+          rangedWeapon('Shortbow'),
+        );
+
+        expect(
+          CharacterEquipmentService.changeAmmunitionQuantity(
+            character,
+            'arrows',
+            -1,
+          ),
+          same(character),
+        );
+      });
+
+      test('buying onto free ammunition counts only the bought units', () {
+        var character = CharacterEquipmentService.addSelectedWeapon(
+          withMoney(Character(), 1000),
+          rangedWeapon('Shortbow'),
+        );
+
+        character = CharacterEquipmentService.changeAmmunitionQuantity(
+          character,
+          'arrows',
+          1,
+        );
+
+        final stack = character.inventory.ammunitionStorage.stacks.single;
+
+        expect(stack.quantity, 40);
+        expect(stack.purchasedQuantity, 20);
+      });
+
+      test('does nothing without enough money', () {
+        final character = withMoney(Character(), 199);
+
+        expect(
+          CharacterEquipmentService.changeAmmunitionQuantity(
+            character,
+            'arrows',
+            1,
+          ),
+          same(character),
+        );
+      });
+    });
+
+    group('changeMiscellaneousItemQuantity', () {
+      final whistle = EquipmentCatalog.otherEquipment['travel_and_adventure']!
+          .firstWhere((item) => item.catalogId == 'whistle');
+
+      test('buys and sells back one item at full price', () {
+        var character = withMoney(Character(), 5000);
+
+        character = CharacterEquipmentService.changeMiscellaneousItemQuantity(
+          character,
+          whistle,
+          1,
+        );
+        character = CharacterEquipmentService.changeMiscellaneousItemQuantity(
+          character,
+          whistle,
+          1,
+        );
+
+        expect(
+          CharacterEquipmentService.getMiscellaneousItemQuantity(
+            character,
+            'whistle',
+          ),
+          2,
+        );
+        expect(character.money.totalCopperCoins, 5000 - 2 * whistle.cost!);
+
+        character = CharacterEquipmentService.changeMiscellaneousItemQuantity(
+          character,
+          whistle,
+          -1,
+        );
+        character = CharacterEquipmentService.changeMiscellaneousItemQuantity(
+          character,
+          whistle,
+          -1,
+        );
+
+        expect(character.inventory.miscellaneousItems, isEmpty);
+        expect(character.money.totalCopperCoins, 5000);
+      });
+
+      test('does nothing without enough money', () {
+        final character = withMoney(Character(), whistle.cost! - 1);
+
+        expect(
+          CharacterEquipmentService.changeMiscellaneousItemQuantity(
+            character,
+            whistle,
+            1,
+          ),
+          same(character),
+        );
+      });
+
+      test('cannot sell an item the character does not have', () {
+        final character = withMoney(Character(), 0);
+
+        expect(
+          CharacterEquipmentService.changeMiscellaneousItemQuantity(
+            character,
+            whistle,
+            -1,
+          ),
+          same(character),
+        );
+      });
+    });
   });
+}
+
+Character withMoney(Character character, int copperCoins) {
+  return character.copyWith(
+    money: CharacterMoney(totalCopperCoins: copperCoins),
+  );
+}
+
+MeleeWeapon meleeWeapon(String name) {
+  return EquipmentCatalog.meleeWeapons.firstWhere(
+    (weapon) => weapon.name == name,
+  );
+}
+
+RangedWeapon rangedWeapon(String name) {
+  return EquipmentCatalog.rangedWeapons.firstWhere(
+    (weapon) => weapon.name == name,
+  );
+}
+
+Armor catalogArmor(String catalogId) {
+  return EquipmentCatalog.armors.firstWhere(
+    (armor) => armor.catalogId == catalogId,
+  );
+}
+
+Shield catalogShield(String catalogId) {
+  return EquipmentCatalog.shields.firstWhere(
+    (shield) => shield.catalogId == catalogId,
+  );
 }

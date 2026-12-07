@@ -12,6 +12,7 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
@@ -137,11 +138,9 @@ class CharacterEquipmentService {
 
       final ammunitionStacks = [...inventory.ammunitionStorage.stacks];
 
-      if (weapon.weaponGroup == WeaponGroup.bows) {
-        final ammunition = weapon.catalogId == 'crossbow'
-            ? EquipmentCatalog.bolts
-            : EquipmentCatalog.arrows;
+      final ammunition = getStartingAmmunition(weapon);
 
+      if (ammunition != null) {
         final alreadyHasAmmunition = ammunitionStacks.any(
           (stack) => stack.ammunition.catalogId == ammunition.catalogId,
         );
@@ -289,10 +288,15 @@ class CharacterEquipmentService {
     return strength < minimumStrength;
   }
 
+  /// Returns 0 when the character has no Strength attribute.
   static int getStrength(Character character) {
-    return character.attributes
-        .firstWhere((attribute) => attribute.name == 'STRENGTH')
-        .value;
+    for (final attribute in character.attributes) {
+      if (attribute.name == 'STRENGTH') {
+        return attribute.value;
+      }
+    }
+
+    return 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -308,6 +312,322 @@ class CharacterEquipmentService {
     }
 
     return CharacterMoney(totalCopperCoins: (50 + diceTotal) * 100);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Selected weapons
+  // ---------------------------------------------------------------------------
+
+  /// The ammunition that comes free with [weapon]: 20 bolts with a crossbow,
+  /// 20 arrows with any other bow, nothing with other weapons.
+  static Ammunition? getStartingAmmunition(RangedWeapon weapon) {
+    if (weapon.weaponGroup != WeaponGroup.bows) {
+      return null;
+    }
+
+    return weapon.catalogId == 'crossbow'
+        ? EquipmentCatalog.bolts
+        : EquipmentCatalog.arrows;
+  }
+
+  static bool ownsWeapon(Character character, Weapon weapon) {
+    return [
+      ...character.inventory.meleeWeapons,
+      ...character.inventory.rangedWeapons,
+    ].any((item) => item.catalogId == weapon.catalogId);
+  }
+
+  /// Adds [weapon] with [addSelectedWeapon] and equips it. A ranged weapon
+  /// also equips its ammunition, if it has any.
+  static Character addAndEquipSelectedWeapon(
+    Character character,
+    Weapon weapon,
+  ) {
+    final updatedCharacter = addSelectedWeapon(character, weapon);
+    final inventory = updatedCharacter.inventory;
+
+    if (weapon is RangedWeapon) {
+      final ammunitionId = getStartingAmmunition(weapon)?.catalogId;
+
+      final stack = ammunitionId == null
+          ? null
+          : inventory.ammunitionStorage.stacks
+                .where((item) => item.ammunition.catalogId == ammunitionId)
+                .firstOrNull;
+
+      return updatedCharacter.copyWith(
+        equipment: updatedCharacter.equipment.copyWith(
+          equippedRangedWeaponId: inventory.rangedWeapons.last.id,
+          equippedAmmunitionId: stack?.id,
+        ),
+      );
+    }
+
+    return updatedCharacter.copyWith(
+      equipment: updatedCharacter.equipment.copyWith(
+        equippedMeleeWeaponId: inventory.meleeWeapons.last.id,
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Armour and shield purchase
+  // ---------------------------------------------------------------------------
+
+  static bool ownsArmor(Character character, Armor armor) {
+    return character.inventory.armors.any(
+      (item) => item.catalogId == armor.catalogId,
+    );
+  }
+
+  static bool ownsShield(Character character, Shield shield) {
+    return character.inventory.shields.any(
+      (item) => item.catalogId == shield.catalogId,
+    );
+  }
+
+  /// Buys and equips [armor]. Returns [character] unchanged when the
+  /// character cannot afford it or already owns it.
+  static Character buyArmor(Character character, Armor armor) {
+    if (character.money.totalCopperCoins < armor.cost ||
+        ownsArmor(character, armor)) {
+      return character;
+    }
+
+    final newArmor = createArmor(armor);
+
+    return character.copyWith(
+      inventory: character.inventory.copyWith(
+        armors: [...character.inventory.armors, newArmor],
+      ),
+      equipment: character.equipment.copyWith(equippedArmorId: newArmor.id),
+      money: CharacterMoney(
+        totalCopperCoins: character.money.totalCopperCoins - armor.cost,
+      ),
+    );
+  }
+
+  /// Buys and equips [shield]. Returns [character] unchanged when the
+  /// character cannot afford it or already owns it.
+  static Character buyShield(Character character, Shield shield) {
+    if (character.money.totalCopperCoins < shield.cost ||
+        ownsShield(character, shield)) {
+      return character;
+    }
+
+    final newShield = createShield(shield);
+
+    return character.copyWith(
+      inventory: character.inventory.copyWith(
+        shields: [...character.inventory.shields, newShield],
+      ),
+      equipment: character.equipment.copyWith(equippedShieldId: newShield.id),
+      money: CharacterMoney(
+        totalCopperCoins: character.money.totalCopperCoins - shield.cost,
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Ammunition purchase
+  // ---------------------------------------------------------------------------
+
+  /// The first purchase of an ammunition type buys a pack of this many units.
+  static const int ammunitionPackSize = 20;
+
+  static Ammunition getAmmunition(String catalogId) {
+    return catalogId == 'arrows'
+        ? EquipmentCatalog.arrows
+        : EquipmentCatalog.bolts;
+  }
+
+  /// The price of one unit: the pack price divided by the pack size,
+  /// rounded up.
+  static int getAmmunitionUnitCost(String catalogId) {
+    final packCost = EquipmentCatalog.ammunitionCosts[catalogId]!;
+    return (packCost + ammunitionPackSize - 1) ~/ ammunitionPackSize;
+  }
+
+  /// How many units of [catalogId] the character bought. Free ammunition
+  /// that came with a weapon is not counted.
+  static int getAmmunitionPurchasedQuantity(
+    Character character,
+    String catalogId,
+  ) {
+    return character.inventory.ammunitionStorage.stacks
+        .where((stack) => stack.ammunition.catalogId == catalogId)
+        .fold(0, (total, stack) => total + stack.purchasedQuantity);
+  }
+
+  /// How many units the next purchase of [catalogId] buys: a full pack
+  /// first, then one unit at a time.
+  static int getNextAmmunitionPurchaseQuantity(
+    Character character,
+    String catalogId,
+  ) {
+    return getAmmunitionPurchasedQuantity(character, catalogId) == 0
+        ? ammunitionPackSize
+        : 1;
+  }
+
+  /// Buys ([change] = 1) or sells back one unit ([change] = -1) of
+  /// [catalogId]. Only bought ammunition can be sold back, at full price.
+  /// Returns [character] unchanged when the change is not allowed.
+  static Character changeAmmunitionQuantity(
+    Character character,
+    String catalogId,
+    int change,
+  ) {
+    if (change != 1 && change != -1) return character;
+
+    final unitCost = getAmmunitionUnitCost(catalogId);
+    final stacks = [...character.inventory.ammunitionStorage.stacks];
+
+    final existingIndex = stacks.indexWhere(
+      (stack) => stack.ammunition.catalogId == catalogId,
+    );
+
+    final existing = existingIndex >= 0 ? stacks[existingIndex] : null;
+    final purchasedQuantity = existing?.purchasedQuantity ?? 0;
+
+    // Free ammunition cannot be sold.
+    if (change < 0 && purchasedQuantity == 0) {
+      return character;
+    }
+
+    final quantityChange = change > 0
+        ? getNextAmmunitionPurchaseQuantity(character, catalogId)
+        : -1;
+
+    final transactionCost = quantityChange * unitCost;
+
+    if (transactionCost > character.money.totalCopperCoins) {
+      return character;
+    }
+
+    final newQuantity = (existing?.quantity ?? 0) + quantityChange;
+    final newPurchasedQuantity = purchasedQuantity + quantityChange;
+
+    String? stackId;
+
+    if (newQuantity == 0) {
+      stacks.removeAt(existingIndex);
+    } else if (existing != null) {
+      stacks[existingIndex] = AmmunitionStack(
+        id: existing.id,
+        ammunition: existing.ammunition,
+        quantity: newQuantity,
+        purchasedQuantity: newPurchasedQuantity,
+      );
+      stackId = existing.id;
+    } else {
+      final newStack = AmmunitionStack(
+        ammunition: getAmmunition(catalogId),
+        quantity: newQuantity,
+        purchasedQuantity: newPurchasedQuantity,
+      );
+
+      stacks.add(newStack);
+      stackId = newStack.id;
+    }
+
+    final equipment = character.equipment;
+
+    // Unequip a stack that ran out, or equip the new stack when no
+    // ammunition is equipped.
+    final updatedEquipment =
+        newQuantity == 0 && equipment.equippedAmmunitionId == existing?.id
+        ? equipment.copyWith(clearEquippedAmmunitionId: true)
+        : equipment.equippedAmmunitionId == null && stackId != null
+        ? equipment.copyWith(equippedAmmunitionId: stackId)
+        : equipment;
+
+    return character.copyWith(
+      inventory: character.inventory.copyWith(
+        ammunitionStorage: AmmunitionStorage(stacks: stacks),
+      ),
+      equipment: updatedEquipment,
+      money: CharacterMoney(
+        totalCopperCoins: character.money.totalCopperCoins - transactionCost,
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Miscellaneous item purchase
+  // ---------------------------------------------------------------------------
+
+  static int getMiscellaneousItemQuantity(
+    Character character,
+    String? catalogId,
+  ) {
+    return character.inventory.miscellaneousItems
+        .where((item) => item.catalogId == catalogId)
+        .fold(0, (total, item) => total + item.quantity);
+  }
+
+  /// Buys ([change] = 1) or sells back ([change] = -1) one [item] from the
+  /// catalog, at full price. Returns [character] unchanged when the change
+  /// is not allowed.
+  static Character changeMiscellaneousItemQuantity(
+    Character character,
+    MiscellaneousItem item,
+    int change,
+  ) {
+    final cost = item.cost;
+
+    if (cost == null || (change != 1 && change != -1)) return character;
+
+    final items = [...character.inventory.miscellaneousItems];
+
+    final existingIndex = items.indexWhere(
+      (existing) => existing.catalogId == item.catalogId,
+    );
+
+    final currentQuantity = existingIndex >= 0
+        ? items[existingIndex].quantity
+        : 0;
+
+    if (change > 0 && character.money.totalCopperCoins < cost) {
+      return character;
+    }
+
+    if (change < 0 && currentQuantity == 0) {
+      return character;
+    }
+
+    final newQuantity = currentQuantity + change;
+
+    if (newQuantity == 0) {
+      items.removeAt(existingIndex);
+    } else if (existingIndex >= 0) {
+      final existing = items[existingIndex];
+
+      items[existingIndex] = MiscellaneousItem(
+        id: existing.id,
+        catalogId: existing.catalogId,
+        name: existing.name,
+        quantity: newQuantity,
+        cost: existing.cost,
+        details: existing.details,
+      );
+    } else {
+      items.add(
+        MiscellaneousItem(
+          catalogId: item.catalogId,
+          name: item.name,
+          quantity: newQuantity,
+          cost: cost,
+        ),
+      );
+    }
+
+    return character.copyWith(
+      inventory: character.inventory.copyWith(miscellaneousItems: items),
+      money: CharacterMoney(
+        totalCopperCoins: character.money.totalCopperCoins - (change * cost),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------------

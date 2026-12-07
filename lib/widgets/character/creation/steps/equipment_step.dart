@@ -5,14 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
-import 'package:da_roller/models/ammunition/ammunition_stack.dart';
-import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
-import 'package:da_roller/models/character/character_money.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
-import 'package:da_roller/models/equipment/armor.dart';
-import 'package:da_roller/models/equipment/shield.dart';
-import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
@@ -37,12 +32,6 @@ class EquipmentStep extends StatelessWidget {
     required this.isRolling,
   });
 
-  int _getMiscellaneousItemQuantity(String? catalogId) {
-    return character.inventory.miscellaneousItems
-        .where((item) => item.catalogId == catalogId)
-        .fold(0, (total, item) => total + item.quantity);
-  }
-
   String _itemName(String? catalogId, String name, String languageCode) {
     return getEquipmentName(
       catalogId: catalogId,
@@ -53,16 +42,6 @@ class EquipmentStep extends StatelessWidget {
 
   bool get _hasStartingMoney => character.startingMoneyRoll != null;
 
-  int get _strength {
-    for (final attribute in character.attributes) {
-      if (attribute.name == 'STRENGTH') {
-        return attribute.value;
-      }
-    }
-
-    return 0;
-  }
-
   List<Weapon> get _availableWeapons {
     return [
       ...CharacterEquipmentService.getAvailableMeleeWeapons(character),
@@ -70,24 +49,7 @@ class EquipmentStep extends StatelessWidget {
     ];
   }
 
-  bool _ownsWeapon(Weapon weapon) {
-    return [
-      ...character.inventory.meleeWeapons,
-      ...character.inventory.rangedWeapons,
-    ].any((item) => item.catalogId == weapon.catalogId);
-  }
-
-  bool _ownsArmor(Armor armor) {
-    return character.inventory.armors.any(
-      (item) => item.catalogId == armor.catalogId,
-    );
-  }
-
-  bool _ownsShield(Shield shield) {
-    return character.inventory.shields.any(
-      (item) => item.catalogId == shield.catalogId,
-    );
-  }
+  bool _canAfford(int cost) => character.money.totalCopperCoins >= cost;
 
   String _formatCost(int cost, AppLocalizations l10n) {
     final silver = cost ~/ 100;
@@ -106,273 +68,44 @@ class EquipmentStep extends StatelessWidget {
         weaponGroupNameTranslations['en']![group]!;
   }
 
-  void _addWeapon(Weapon weapon) {
-    final updatedCharacter = CharacterEquipmentService.addSelectedWeapon(
-      character,
-      weapon,
-    );
-
-    if (weapon is RangedWeapon) {
-      final ammunitionId = weapon.catalogId == 'crossbow'
-          ? 'bolts'
-          : weapon.weaponGroup == WeaponGroup.bows
-          ? 'arrows'
-          : null;
-
-      final stack = ammunitionId == null
-          ? null
-          : updatedCharacter.inventory.ammunitionStorage.stacks
-                .where((item) => item.ammunition.catalogId == ammunitionId)
-                .firstOrNull;
-
-      onChanged(
-        updatedCharacter.copyWith(
-          equipment: updatedCharacter.equipment.copyWith(
-            equippedRangedWeaponId:
-                updatedCharacter.inventory.rangedWeapons.last.id,
-            equippedAmmunitionId: stack?.id,
-          ),
-        ),
-      );
-
-      return;
-    }
-
-    if (weapon is MeleeWeapon) {
-      onChanged(
-        updatedCharacter.copyWith(
-          equipment: updatedCharacter.equipment.copyWith(
-            equippedMeleeWeaponId:
-                updatedCharacter.inventory.meleeWeapons.last.id,
-          ),
-        ),
-      );
+  /// Reports [updated] unless the service left the character unchanged.
+  void _apply(Character updated) {
+    if (!identical(updated, character)) {
+      onChanged(updated);
     }
   }
 
-  void _equipMeleeWeapon(String id) {
-    onChanged(
-      character.copyWith(
-        equipment: character.equipment.copyWith(equippedMeleeWeaponId: id),
+  void _changeItem(MiscellaneousItem item, int change) {
+    _apply(
+      CharacterEquipmentService.changeMiscellaneousItemQuantity(
+        character,
+        item,
+        change,
       ),
     );
   }
 
-  void _equipRangedWeapon(String id) {
-    onChanged(
-      character.copyWith(
-        equipment: character.equipment.copyWith(equippedRangedWeaponId: id),
+  void _changeAmmunition(String catalogId, int change) {
+    _apply(
+      CharacterEquipmentService.changeAmmunitionQuantity(
+        character,
+        catalogId,
+        change,
       ),
     );
   }
 
-  void _equipArmor(String id) {
-    onChanged(
-      character.copyWith(
-        equipment: character.equipment.copyWith(equippedArmorId: id),
-      ),
-    );
+  Text? _includedAmmunitionText(RangedWeapon weapon, AppLocalizations l10n) {
+    return switch (CharacterEquipmentService.getStartingAmmunition(weapon)
+        ?.catalogId) {
+      'bolts' => Text(l10n.includes20Bolts),
+      'arrows' => Text(l10n.includes20Arrows),
+      _ => null,
+    };
   }
 
-  void _equipShield(String id) {
-    onChanged(
-      character.copyWith(
-        equipment: character.equipment.copyWith(equippedShieldId: id),
-      ),
-    );
-  }
-
-  void _buyArmor(Armor armor) {
-    if (character.money.totalCopperCoins < armor.cost || _ownsArmor(armor)) {
-      return;
-    }
-
-    final newArmor = CharacterEquipmentService.createArmor(armor);
-
-    onChanged(
-      character.copyWith(
-        inventory: character.inventory.copyWith(
-          armors: [...character.inventory.armors, newArmor],
-        ),
-        equipment: character.equipment.copyWith(equippedArmorId: newArmor.id),
-        money: CharacterMoney(
-          totalCopperCoins: character.money.totalCopperCoins - armor.cost,
-        ),
-      ),
-    );
-  }
-
-  void _buyShield(Shield shield) {
-    if (character.money.totalCopperCoins < shield.cost || _ownsShield(shield)) {
-      return;
-    }
-
-    final newShield = CharacterEquipmentService.createShield(shield);
-
-    onChanged(
-      character.copyWith(
-        inventory: character.inventory.copyWith(
-          shields: [...character.inventory.shields, newShield],
-        ),
-        equipment: character.equipment.copyWith(equippedShieldId: newShield.id),
-        money: CharacterMoney(
-          totalCopperCoins: character.money.totalCopperCoins - shield.cost,
-        ),
-      ),
-    );
-  }
-
-  // Ammunition purchase and pricing.
-
-  int _getAmmunitionUnitCost(String catalogId) {
-    final packCost = EquipmentCatalog.ammunitionCosts[catalogId]!;
-    return (packCost + 19) ~/ 20;
-  }
-
-  int _getAmmunitionPurchasedQuantity(String catalogId) {
-    return character.inventory.ammunitionStorage.stacks
-        .where((stack) => stack.ammunition.catalogId == catalogId)
-        .fold(0, (total, stack) => total + stack.purchasedQuantity);
-  }
-
-  void _changeAmmunitionQuantity(String catalogId, int change) {
-    if (change != 1 && change != -1) return;
-
-    final unitCost = _getAmmunitionUnitCost(catalogId);
-    final stacks = [...character.inventory.ammunitionStorage.stacks];
-
-    final existingIndex = stacks.indexWhere(
-      (stack) => stack.ammunition.catalogId == catalogId,
-    );
-
-    final existing = existingIndex >= 0 ? stacks[existingIndex] : null;
-    final purchasedQuantity = existing?.purchasedQuantity ?? 0;
-
-    // The first purchase adds 20 units. Further purchases add one.
-    final quantityChange = change > 0 ? (purchasedQuantity == 0 ? 20 : 1) : -1;
-
-    // Free ammunition cannot be sold.
-    if (change < 0 && purchasedQuantity == 0) {
-      return;
-    }
-
-    final transactionCost = quantityChange > 0
-        ? quantityChange * unitCost
-        : -unitCost;
-
-    if (transactionCost > 0 &&
-        character.money.totalCopperCoins < transactionCost) {
-      return;
-    }
-
-    final ammunition = catalogId == 'arrows'
-        ? EquipmentCatalog.arrows
-        : EquipmentCatalog.bolts;
-
-    final newQuantity = (existing?.quantity ?? 0) + quantityChange;
-    final newPurchasedQuantity = purchasedQuantity + quantityChange;
-
-    String? stackId;
-
-    if (newQuantity == 0) {
-      stacks.removeAt(existingIndex);
-    } else if (existing != null) {
-      stacks[existingIndex] = AmmunitionStack(
-        id: existing.id,
-        ammunition: existing.ammunition,
-        quantity: newQuantity,
-        purchasedQuantity: newPurchasedQuantity,
-      );
-      stackId = existing.id;
-    } else {
-      final newStack = AmmunitionStack(
-        ammunition: ammunition,
-        quantity: newQuantity,
-        purchasedQuantity: newPurchasedQuantity,
-      );
-
-      stacks.add(newStack);
-      stackId = newStack.id;
-    }
-
-    final equipment =
-        newQuantity == 0 &&
-            character.equipment.equippedAmmunitionId == existing?.id
-        ? character.equipment.copyWith(clearEquippedAmmunitionId: true)
-        : character.equipment.equippedAmmunitionId == null && stackId != null
-        ? character.equipment.copyWith(equippedAmmunitionId: stackId)
-        : character.equipment;
-
-    onChanged(
-      character.copyWith(
-        inventory: character.inventory.copyWith(
-          ammunitionStorage: AmmunitionStorage(stacks: stacks),
-        ),
-        equipment: equipment,
-        money: CharacterMoney(
-          totalCopperCoins: character.money.totalCopperCoins - transactionCost,
-        ),
-      ),
-    );
-  }
-
-  void _changeMiscellaneousItemQuantity(MiscellaneousItem item, int change) {
-    final cost = item.cost;
-
-    if (cost == null) return;
-
-    final items = [...character.inventory.miscellaneousItems];
-
-    final existingIndex = items.indexWhere(
-      (existing) => existing.catalogId == item.catalogId,
-    );
-
-    final currentQuantity = existingIndex >= 0
-        ? items[existingIndex].quantity
-        : 0;
-
-    if (change > 0 && character.money.totalCopperCoins < cost) {
-      return;
-    }
-
-    if (change < 0 && currentQuantity == 0) {
-      return;
-    }
-
-    final newQuantity = currentQuantity + change;
-
-    if (newQuantity == 0) {
-      items.removeAt(existingIndex);
-    } else if (existingIndex >= 0) {
-      final existing = items[existingIndex];
-
-      items[existingIndex] = MiscellaneousItem(
-        id: existing.id,
-        catalogId: existing.catalogId,
-        name: existing.name,
-        quantity: newQuantity,
-        cost: existing.cost,
-        details: existing.details,
-      );
-    } else {
-      items.add(
-        MiscellaneousItem(
-          catalogId: item.catalogId,
-          name: item.name,
-          quantity: newQuantity,
-          cost: cost,
-        ),
-      );
-    }
-
-    onChanged(
-      character.copyWith(
-        inventory: character.inventory.copyWith(miscellaneousItems: items),
-        money: CharacterMoney(
-          totalCopperCoins: character.money.totalCopperCoins - (change * cost),
-        ),
-      ),
-    );
+  void _equip(CharacterEquipment equipment) {
+    onChanged(character.copyWith(equipment: equipment));
   }
 
   @override
@@ -487,11 +220,14 @@ class EquipmentStep extends StatelessWidget {
           Text(l10n.noWeaponsForClass)
         else
           ...availableWeapons.map((weapon) {
-            final owned = _ownsWeapon(weapon);
+            final owned = CharacterEquipmentService.ownsWeapon(
+              character,
+              weapon,
+            );
             final insufficientStrength =
                 CharacterEquipmentService.hasStrengthRequirementWarning(
                   weapon,
-                  _strength,
+                  CharacterEquipmentService.getStrength(character),
                 );
 
             return Card(
@@ -518,13 +254,8 @@ class EquipmentStep extends StatelessWidget {
                       ),
                     if (weapon is RangedWeapon)
                       Text(l10n.range(weapon.shortRange, weapon.longRange)),
-                    if (weapon is RangedWeapon &&
-                        weapon.weaponGroup == WeaponGroup.bows)
-                      Text(
-                        weapon.catalogId == 'crossbow'
-                            ? l10n.includes20Bolts
-                            : l10n.includes20Arrows,
-                      ),
+                    if (weapon is RangedWeapon)
+                      ?_includedAmmunitionText(weapon, l10n),
                   ],
                 ),
                 trailing: owned
@@ -534,7 +265,12 @@ class EquipmentStep extends StatelessWidget {
                         size: 20,
                       )
                     : TextButton(
-                        onPressed: () => _addWeapon(weapon),
+                        onPressed: () => _apply(
+                          CharacterEquipmentService.addAndEquipSelectedWeapon(
+                            character,
+                            weapon,
+                          ),
+                        ),
                         child: Text(l10n.addFree),
                       ),
               ),
@@ -562,7 +298,9 @@ class EquipmentStep extends StatelessWidget {
           RadioGroup<String>(
             groupValue: character.equipment.equippedMeleeWeaponId,
             onChanged: (id) {
-              if (id != null) _equipMeleeWeapon(id);
+              if (id != null) {
+                _equip(character.equipment.copyWith(equippedMeleeWeaponId: id));
+              }
             },
             child: Column(
               children: meleeWeapons
@@ -593,7 +331,11 @@ class EquipmentStep extends StatelessWidget {
           RadioGroup<String>(
             groupValue: character.equipment.equippedRangedWeaponId,
             onChanged: (id) {
-              if (id != null) _equipRangedWeapon(id);
+              if (id != null) {
+                _equip(
+                  character.equipment.copyWith(equippedRangedWeaponId: id),
+                );
+              }
             },
             child: Column(
               children: rangedWeapons
@@ -629,7 +371,9 @@ class EquipmentStep extends StatelessWidget {
         RadioGroup<String>(
           groupValue: character.equipment.equippedArmorId,
           onChanged: (id) {
-            if (id != null) _equipArmor(id);
+            if (id != null) {
+              _equip(character.equipment.copyWith(equippedArmorId: id));
+            }
           },
           child: Column(
             children: character.inventory.armors
@@ -654,8 +398,8 @@ class EquipmentStep extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         ...EquipmentCatalog.armors.map((armor) {
-          final owned = _ownsArmor(armor);
-          final canAfford = character.money.totalCopperCoins >= armor.cost;
+          final owned = CharacterEquipmentService.ownsArmor(character, armor);
+          final canAfford = _canAfford(armor.cost);
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
@@ -669,7 +413,12 @@ class EquipmentStep extends StatelessWidget {
                 : TextButton(
                     onPressed: !_hasStartingMoney || !canAfford
                         ? null
-                        : () => _buyArmor(armor),
+                        : () => _apply(
+                            CharacterEquipmentService.buyArmor(
+                              character,
+                              armor,
+                            ),
+                          ),
                     child: Text(l10n.buy),
                   ),
           );
@@ -688,7 +437,9 @@ class EquipmentStep extends StatelessWidget {
         RadioGroup<String>(
           groupValue: character.equipment.equippedShieldId,
           onChanged: (id) {
-            if (id != null) _equipShield(id);
+            if (id != null) {
+              _equip(character.equipment.copyWith(equippedShieldId: id));
+            }
           },
           child: Column(
             children: character.inventory.shields
@@ -711,8 +462,8 @@ class EquipmentStep extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         ...EquipmentCatalog.shields.map((shield) {
-          final owned = _ownsShield(shield);
-          final canAfford = character.money.totalCopperCoins >= shield.cost;
+          final owned = CharacterEquipmentService.ownsShield(character, shield);
+          final canAfford = _canAfford(shield.cost);
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
@@ -726,7 +477,12 @@ class EquipmentStep extends StatelessWidget {
                 : TextButton(
                     onPressed: !_hasStartingMoney || !canAfford
                         ? null
-                        : () => _buyShield(shield),
+                        : () => _apply(
+                            CharacterEquipmentService.buyShield(
+                              character,
+                              shield,
+                            ),
+                          ),
                     child: Text(l10n.buy),
                   ),
           );
@@ -774,11 +530,19 @@ class EquipmentStep extends StatelessWidget {
         ),
         ...[EquipmentCatalog.arrows, EquipmentCatalog.bolts].map((ammunition) {
           final id = ammunition.catalogId!;
-          final unitCost = _getAmmunitionUnitCost(id);
-          final quantity = _getAmmunitionPurchasedQuantity(id);
-          final purchaseQuantity = quantity == 0 ? 20 : 1;
-          final purchaseCost = unitCost * purchaseQuantity;
-          final canAfford = character.money.totalCopperCoins >= purchaseCost;
+          final unitCost = CharacterEquipmentService.getAmmunitionUnitCost(id);
+          final quantity =
+              CharacterEquipmentService.getAmmunitionPurchasedQuantity(
+                character,
+                id,
+              );
+          final purchaseCost =
+              unitCost *
+              CharacterEquipmentService.getNextAmmunitionPurchaseQuantity(
+                character,
+                id,
+              );
+          final canAfford = _canAfford(purchaseCost);
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
@@ -794,14 +558,14 @@ class EquipmentStep extends StatelessWidget {
                 ? TextButton(
                     onPressed: !_hasStartingMoney || !canAfford
                         ? null
-                        : () => _changeAmmunitionQuantity(id, 1),
+                        : () => _changeAmmunition(id, 1),
                     child: Text(l10n.buy20),
                   )
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        onPressed: () => _changeAmmunitionQuantity(id, -1),
+                        onPressed: () => _changeAmmunition(id, -1),
                         icon: const Icon(Icons.remove),
                       ),
                       Text(
@@ -814,7 +578,7 @@ class EquipmentStep extends StatelessWidget {
                       IconButton(
                         onPressed: !_hasStartingMoney || !canAfford
                             ? null
-                            : () => _changeAmmunitionQuantity(id, 1),
+                            : () => _changeAmmunition(id, 1),
                         icon: const Icon(Icons.add),
                       ),
                     ],
@@ -839,8 +603,12 @@ class EquipmentStep extends StatelessWidget {
               title: Text(getEquipmentCategoryName(category.key, languageCode)),
               children: category.value.map((item) {
                 final cost = item.cost!;
-                final quantity = _getMiscellaneousItemQuantity(item.catalogId);
-                final canAfford = character.money.totalCopperCoins >= cost;
+                final quantity =
+                    CharacterEquipmentService.getMiscellaneousItemQuantity(
+                      character,
+                      item.catalogId,
+                    );
+                final canAfford = _canAfford(cost);
 
                 return ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -852,15 +620,14 @@ class EquipmentStep extends StatelessWidget {
                       ? TextButton(
                           onPressed: !_hasStartingMoney || !canAfford
                               ? null
-                              : () => _changeMiscellaneousItemQuantity(item, 1),
+                              : () => _changeItem(item, 1),
                           child: Text(l10n.buy),
                         )
                       : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              onPressed: () =>
-                                  _changeMiscellaneousItemQuantity(item, -1),
+                              onPressed: () => _changeItem(item, -1),
                               icon: const Icon(Icons.remove),
                             ),
                             Text(
@@ -873,10 +640,7 @@ class EquipmentStep extends StatelessWidget {
                             IconButton(
                               onPressed: !_hasStartingMoney || !canAfford
                                   ? null
-                                  : () => _changeMiscellaneousItemQuantity(
-                                      item,
-                                      1,
-                                    ),
+                                  : () => _changeItem(item, 1),
                               icon: const Icon(Icons.add),
                             ),
                           ],
