@@ -16,6 +16,12 @@
   "createCharacter": "Створення персонажа",
   "back": "НАЗАД",
   "next": "ДАЛІ",
+  "saveAsDraft": "ЗБЕРЕГТИ ЧЕРНЕТКУ",
+  "draftSaved": "ЗБЕРЕЖЕНО",
+  "saveDraftDialogTitle": "Зберегти чернетку?",
+  "saveDraftDialogMessage": "Персонажа не збережено. Зберегти його як чернетку, щоб пізніше продовжити створення з цього кроку?",
+  "dontSaveDraft": "НЕ ЗБЕРІГАТИ",
+  "saveDraft": "ЗБЕРЕГТИ",
   "unableToRollDice": "Не вдалося кинути кубики: {error}",
   "noBackgroundBonusForRoll": "Для цього кидка немає бонусу походження.",
 

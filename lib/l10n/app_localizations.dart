@@ -176,6 +176,42 @@ abstract class AppLocalizations {
   /// **'NEXT'**
   String get next;
 
+  /// No description provided for @saveAsDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVE AS DRAFT'**
+  String get saveAsDraft;
+
+  /// No description provided for @draftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVED'**
+  String get draftSaved;
+
+  /// No description provided for @saveDraftDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft?'**
+  String get saveDraftDialogTitle;
+
+  /// No description provided for @saveDraftDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The character is not saved. Save it as a draft to continue creation later from this step?'**
+  String get saveDraftDialogMessage;
+
+  /// No description provided for @dontSaveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'DON\'T SAVE'**
+  String get dontSaveDraft;
+
+  /// No description provided for @saveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVE DRAFT'**
+  String get saveDraft;
+
   /// No description provided for @unableToRollDice.
   ///
   /// In en, this message translates to:

@@ -66,4 +66,54 @@ void main() {
     expect(find.text('Гном'), findsOneWidget);
     expect(find.text('Dwarf'), findsNothing);
   });
+
+  testWidgets('continues a saved draft on the step where it was saved', (
+    tester,
+  ) async {
+    // Room for the app bar, the step and the dice panel.
+    await tester.binding.setSurfaceSize(const Size(1400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(const DiceRollerApp());
+
+    await tester.tap(find.text('all4'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elf'));
+    await tester.pump();
+    await tester.tap(find.text('SAVE AS DRAFT'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('MY CHARACTERS'), findsOneWidget);
+
+    await tester.tap(find.text('all4'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<RaceStep>(find.byType(RaceStep)).selectedRace, 'elf');
+  });
+
+  testWidgets('drops the changes when the draft is not saved on leaving', (
+    tester,
+  ) async {
+    // Room for the app bar, the step and the dice panel.
+    await tester.binding.setSurfaceSize(const Size(1400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(const DiceRollerApp());
+
+    await tester.tap(find.text('all4'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elf'));
+    await tester.pump();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("DON'T SAVE"));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('all4'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<RaceStep>(find.byType(RaceStep)).selectedRace, '');
+  });
 }

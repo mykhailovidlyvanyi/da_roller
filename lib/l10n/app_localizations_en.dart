@@ -49,6 +49,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get next => 'NEXT';
 
   @override
+  String get saveAsDraft => 'SAVE AS DRAFT';
+
+  @override
+  String get draftSaved => 'SAVED';
+
+  @override
+  String get saveDraftDialogTitle => 'Save draft?';
+
+  @override
+  String get saveDraftDialogMessage =>
+      'The character is not saved. Save it as a draft to continue creation later from this step?';
+
+  @override
+  String get dontSaveDraft => 'DON\'T SAVE';
+
+  @override
+  String get saveDraft => 'SAVE DRAFT';
+
+  @override
   String unableToRollDice(String error) {
     return 'Unable to roll dice: $error';
   }

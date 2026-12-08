@@ -16,6 +16,12 @@
   "createCharacter": "Create Character",
   "back": "BACK",
   "next": "NEXT",
+  "saveAsDraft": "SAVE AS DRAFT",
+  "draftSaved": "SAVED",
+  "saveDraftDialogTitle": "Save draft?",
+  "saveDraftDialogMessage": "The character is not saved. Save it as a draft to continue creation later from this step?",
+  "dontSaveDraft": "DON'T SAVE",
+  "saveDraft": "SAVE DRAFT",
   "unableToRollDice": "Unable to roll dice: {error}",
   "@unableToRollDice": {
     "placeholders": { "error": { "type": "String" } }
