@@ -11,6 +11,7 @@ class MeleeWeapon extends Weapon {
     super.damageDice = 1,
     super.damageModifier = 0,
     super.details,
+    super.isTwoHanded,
     super.weaponGroup,
     super.mainAttribute,
     super.minStrength,

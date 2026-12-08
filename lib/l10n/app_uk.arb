@@ -237,6 +237,7 @@
   "minStrength": "Мін. Сила",
   "cost": "Ціна",
   "weaponDetails": "Опис зброї",
+  "twoHandedWeapon": "Дворучна",
   "shortRange": "Мала дальність",
   "longRange": "Велика дальність",
   "quantityLabel": "Кількість",

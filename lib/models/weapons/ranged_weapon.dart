@@ -19,6 +19,7 @@ class RangedWeapon extends Weapon {
     required this.longRange,
     required this.reload,
     super.details,
+    super.isTwoHanded,
     super.weaponGroup,
     super.mainAttribute,
     super.minStrength,

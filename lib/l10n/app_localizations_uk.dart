@@ -805,6 +805,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get weaponDetails => 'Опис зброї';
 
   @override
+  String get twoHandedWeapon => 'Дворучна';
+
+  @override
   String get shortRange => 'Мала дальність';
 
   @override

@@ -340,6 +340,7 @@
   "minStrength": "Min Strength",
   "cost": "Cost",
   "weaponDetails": "Weapon Details",
+  "twoHandedWeapon": "Two-handed",
   "shortRange": "Short Range",
   "longRange": "Long Range",
   "quantityLabel": "Quantity",

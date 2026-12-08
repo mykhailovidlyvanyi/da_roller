@@ -20,6 +20,9 @@ abstract class Weapon {
   final int damageModifier;
   final String details;
 
+  /// Whether the weapon must be held in both hands to be used well.
+  final bool isTwoHanded;
+
   final WeaponGroup? weaponGroup;
   final WeaponAttribute? mainAttribute;
   final int? minStrength;
@@ -33,6 +36,7 @@ abstract class Weapon {
     required this.damageDice,
     required this.damageModifier,
     this.details = '',
+    this.isTwoHanded = false,
     this.weaponGroup,
     this.mainAttribute,
     this.minStrength,
