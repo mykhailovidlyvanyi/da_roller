@@ -801,6 +801,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weaponDetails => 'Weapon Details';
 
   @override
+  String get twoHandedWeapon => 'Two-handed';
+
+  @override
   String get shortRange => 'Short Range';
 
   @override

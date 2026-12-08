@@ -1436,6 +1436,12 @@ abstract class AppLocalizations {
   /// **'Weapon Details'**
   String get weaponDetails;
 
+  /// No description provided for @twoHandedWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-handed'**
+  String get twoHandedWeapon;
+
   /// No description provided for @shortRange.
   ///
   /// In en, this message translates to:

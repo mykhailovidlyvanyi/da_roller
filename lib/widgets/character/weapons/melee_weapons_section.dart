@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
+import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 
@@ -165,7 +166,11 @@ class MeleeWeaponsSection extends StatelessWidget {
           ),
         ),
       ],
-      details: weapon.details,
+      details: getWeaponDetails(
+        catalogId: weapon.catalogId,
+        details: weapon.details,
+        languageCode: Localizations.localeOf(context).languageCode,
+      ),
       emptyDetailsText: l10n.addWeaponDetails,
       onDetailsTap: () => _editWeapon(context, existingWeapon: weapon),
     );

@@ -149,6 +149,7 @@ class EquipmentCatalog {
     MeleeWeapon(
       catalogId: 'maul',
       name: 'Maul',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 3,
@@ -162,6 +163,7 @@ class EquipmentCatalog {
     MeleeWeapon(
       catalogId: 'halberd',
       name: 'Halberd',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 3,
@@ -173,6 +175,7 @@ class EquipmentCatalog {
     MeleeWeapon(
       catalogId: 'military_fork',
       name: 'Military Fork',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 0,
@@ -184,6 +187,7 @@ class EquipmentCatalog {
     MeleeWeapon(
       catalogId: 'glaive',
       name: 'Glaive',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 1,
@@ -330,6 +334,7 @@ class EquipmentCatalog {
     MeleeWeapon(
       catalogId: 'greatsword',
       name: 'Greatsword',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 3,
       damageModifier: 0,
@@ -365,6 +370,7 @@ class EquipmentCatalog {
     MeleeWeapon(
       catalogId: 'pike',
       name: 'Pike',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 0,
@@ -424,6 +430,7 @@ class EquipmentCatalog {
     MeleeWeapon(
       catalogId: 'greataxe',
       name: 'Greataxe',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 3,
       damageModifier: 0,
@@ -442,6 +449,7 @@ class EquipmentCatalog {
     RangedWeapon(
       catalogId: 'shortbow',
       name: 'Shortbow',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 1,
       damageModifier: 1,
@@ -456,6 +464,7 @@ class EquipmentCatalog {
     RangedWeapon(
       catalogId: 'longbow',
       name: 'Longbow',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 1,
       damageModifier: 3,
@@ -470,6 +479,7 @@ class EquipmentCatalog {
     RangedWeapon(
       catalogId: 'crossbow',
       name: 'Crossbow',
+      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 1,

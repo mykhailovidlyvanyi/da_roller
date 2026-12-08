@@ -335,6 +335,7 @@ class EquipmentStep extends StatelessWidget {
               '${weapon.damageModifier >= 0 ? '+' : ''}'
               '${weapon.damageModifier}',
             ),
+            if (weapon.isTwoHanded) Text(l10n.twoHandedWeapon),
             if (weapon.minStrength != null)
               Text(
                 l10n.minimumStrength(weapon.minStrength!),

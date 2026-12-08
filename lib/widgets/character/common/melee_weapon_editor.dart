@@ -11,6 +11,8 @@ import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
+import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
+import 'package:da_roller/widgets/character/common/two_handed_checkbox.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
@@ -41,12 +43,19 @@ class MeleeWeaponEditor {
       text: (existingWeapon?.damageModifier ?? 0).toString(),
     );
     final detailsController = TextEditingController(
-      text: existingWeapon?.details ?? '',
+      text: existingWeapon == null
+          ? ''
+          : getWeaponDetails(
+              catalogId: existingWeapon.catalogId,
+              details: existingWeapon.details,
+              languageCode: languageCode,
+            ),
     );
     final minStrengthController = TextEditingController(
       text: existingWeapon?.minStrength?.toString() ?? '',
     );
     final costControllers = CostControllers(existingWeapon?.cost);
+    var isTwoHanded = existingWeapon?.isTwoHanded ?? false;
 
     WeaponGroup? selectedWeaponGroup = existingWeapon?.weaponGroup;
     WeaponAttribute? selectedMainAttribute = existingWeapon?.mainAttribute;
@@ -217,13 +226,21 @@ class MeleeWeaponEditor {
                         isInteger: true,
                         minValue: 0,
                       ),
-                      const SizedBox(height: 12),
+                      TwoHandedCheckbox(
+                        value: isTwoHanded,
+                        onChanged: (value) {
+                          setDialogState(() {
+                            isTwoHanded = value;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 4),
                       CostInput(controllers: costControllers),
                       const SizedBox(height: 8),
                       FormInput(
                         controller: detailsController,
                         label: l10n.weaponDetails,
-                        maxLines: 1,
+                        maxLines: 4,
                       ),
                     ],
                   ),
@@ -269,7 +286,12 @@ class MeleeWeaponEditor {
         attackBonus: int.parse(attackBonusController.text.trim()),
         damageDice: int.parse(damageDiceController.text.trim()),
         damageModifier: int.parse(damageModifierController.text.trim()),
-        details: detailsController.text.trim(),
+        details: resolveEditedWeaponDetails(
+          catalogId: resolvedName.catalogId,
+          editedDetails: detailsController.text.trim(),
+          languageCode: languageCode,
+        ),
+        isTwoHanded: isTwoHanded,
         weaponGroup: selectedWeaponGroup,
         mainAttribute: selectedMainAttribute,
         minStrength: int.tryParse(minStrengthController.text.trim()),
