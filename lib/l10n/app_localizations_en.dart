@@ -860,10 +860,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get equipped => 'Equipped';
 
   @override
-  String get type => 'Type';
+  String get actions => 'Actions';
 
   @override
-  String get actions => 'Actions';
+  String get allItemTypes => 'All';
+
+  @override
+  String typeFilter(String type) {
+    return 'Type: $type';
+  }
 
   @override
   String get noItemsInInventory => 'No items in inventory';

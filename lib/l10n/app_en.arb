@@ -362,8 +362,12 @@
   "miscellaneous": "Miscellaneous",
   "deleteItem": "Delete item",
   "equipped": "Equipped",
-  "type": "Type",
   "actions": "Actions",
+  "allItemTypes": "All",
+  "typeFilter": "Type: {type}",
+  "@typeFilter": {
+    "placeholders": { "type": { "type": "String" } }
+  },
   "noItemsInInventory": "No items in inventory",
   "noFocusesYet": "No focuses yet",
   "manageFocuses": "Manage Focuses",

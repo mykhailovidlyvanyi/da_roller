@@ -864,10 +864,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get equipped => 'Споряджено';
 
   @override
-  String get type => 'Тип';
+  String get actions => 'Дії';
 
   @override
-  String get actions => 'Дії';
+  String get allItemTypes => 'Усі';
+
+  @override
+  String typeFilter(String type) {
+    return 'Тип: $type';
+  }
 
   @override
   String get noItemsInInventory => 'В інвентарі немає предметів';

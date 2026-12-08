@@ -126,6 +126,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Додати предмет'), findsOneWidget);
-    expect(find.text('Тип'), findsOneWidget);
+    expect(find.text('Тип: Усі'), findsOneWidget);
   });
 }
