@@ -1550,17 +1550,23 @@ abstract class AppLocalizations {
   /// **'Equipped'**
   String get equipped;
 
-  /// No description provided for @type.
-  ///
-  /// In en, this message translates to:
-  /// **'Type'**
-  String get type;
-
   /// No description provided for @actions.
   ///
   /// In en, this message translates to:
   /// **'Actions'**
   String get actions;
+
+  /// No description provided for @allItemTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allItemTypes;
+
+  /// No description provided for @typeFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Type: {type}'**
+  String typeFilter(String type);
 
   /// No description provided for @noItemsInInventory.
   ///

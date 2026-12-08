@@ -22,6 +22,25 @@ import 'package:da_roller/widgets/character/common/armor_editor.dart';
 import 'package:da_roller/widgets/character/common/shield_editor.dart';
 import 'package:da_roller/widgets/character/common/cost_format.dart';
 
+/// Item types the inventory list can be filtered by.
+enum InventoryItemType {
+  meleeWeapon,
+  rangedWeapon,
+  ammunition,
+  armor,
+  shield,
+  miscellaneous;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    meleeWeapon => l10n.meleeWeapon,
+    rangedWeapon => l10n.rangedWeapon,
+    ammunition => l10n.ammunition,
+    armor => l10n.armor,
+    shield => l10n.shield,
+    miscellaneous => l10n.miscellaneous,
+  };
+}
+
 class InventorySection extends StatelessWidget {
   final CharacterInventory inventory;
   final CharacterEquipment equipment;
@@ -511,7 +530,7 @@ class InventorySection extends StatelessWidget {
     );
   }
 
-  Widget _buildTableHeader(AppLocalizations l10n) {
+  Widget _buildTableHeader(AppLocalizations l10n, Widget typeHeaderCell) {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -519,7 +538,7 @@ class InventorySection extends StatelessWidget {
         children: [
           _buildHeaderCell(l10n.equipped, flex: 2),
           _buildHeaderCell(l10n.itemName, flex: 3),
-          _buildHeaderCell(l10n.type, flex: 2),
+          Expanded(flex: 2, child: typeHeaderCell),
           _buildHeaderCell(l10n.quantityShort),
           _buildHeaderCell(l10n.cost, flex: 2),
           _buildHeaderCell(l10n.actions),
@@ -538,6 +557,32 @@ class InventorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final presentTypes = {
+      if (inventory.meleeWeapons.isNotEmpty) InventoryItemType.meleeWeapon,
+      if (inventory.rangedWeapons.isNotEmpty) InventoryItemType.rangedWeapon,
+      if (inventory.ammunitionStorage.stacks.isNotEmpty)
+        InventoryItemType.ammunition,
+      if (inventory.armors.isNotEmpty) InventoryItemType.armor,
+      if (inventory.shields.isNotEmpty) InventoryItemType.shield,
+      if (inventory.miscellaneousItems.isNotEmpty)
+        InventoryItemType.miscellaneous,
+    };
+
+    return _InventoryTypeFilter(
+      presentTypes: presentTypes,
+      builder: (context, typeHeaderCell, selectedType) =>
+          _buildTable(context, typeHeaderCell, selectedType),
+    );
+  }
+
+  Widget _buildTable(
+    BuildContext context,
+    Widget typeHeaderCell,
+    InventoryItemType? selectedType,
+  ) {
+    bool shows(InventoryItemType type) =>
+        selectedType == null || selectedType == type;
+
     bool isMeleeEquipped(MeleeWeapon weapon) =>
         weapon.id == equipment.equippedMeleeWeaponId;
     bool isRangedEquipped(RangedWeapon weapon) =>
@@ -548,14 +593,25 @@ class InventorySection extends StatelessWidget {
     bool isShieldEquipped(Shield shield) =>
         shield.id == equipment.equippedShieldId;
 
-    final meleeWeapons = inventory.meleeWeapons;
-    final rangedWeapons = inventory.rangedWeapons;
-    final ammunitionStacks = inventory.ammunitionStorage.stacks;
-    final armors = inventory.armors;
-    final shields = inventory.shields;
-    final miscellaneousItems = inventory.miscellaneousItems;
+    final meleeWeapons = shows(InventoryItemType.meleeWeapon)
+        ? inventory.meleeWeapons
+        : const <MeleeWeapon>[];
+    final rangedWeapons = shows(InventoryItemType.rangedWeapon)
+        ? inventory.rangedWeapons
+        : const <RangedWeapon>[];
+    final ammunitionStacks = shows(InventoryItemType.ammunition)
+        ? inventory.ammunitionStorage.stacks
+        : const <AmmunitionStack>[];
+    final armors = shows(InventoryItemType.armor)
+        ? inventory.armors
+        : const <Armor>[];
+    final shields = shows(InventoryItemType.shield)
+        ? inventory.shields
+        : const <Shield>[];
+    final miscellaneousItems = shows(InventoryItemType.miscellaneous)
+        ? inventory.miscellaneousItems
+        : const <MiscellaneousItem>[];
     final l10n = context.l10n;
-
     List<Widget> weaponRows({required bool equipped}) => [
       ...meleeWeapons
           .where((weapon) => isMeleeEquipped(weapon) == equipped)
@@ -595,7 +651,7 @@ class InventorySection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildTableHeader(l10n),
+          _buildTableHeader(l10n, typeHeaderCell),
           if (totalItems == 0)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -619,5 +675,125 @@ class InventorySection extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Keeps the selected item type and builds the "Type" header cell, which
+/// opens a dropdown for filtering the inventory by item type.
+class _InventoryTypeFilter extends StatefulWidget {
+  final Set<InventoryItemType> presentTypes;
+  final Widget Function(
+    BuildContext context,
+    Widget typeHeaderCell,
+    InventoryItemType? selectedType,
+  )
+  builder;
+
+  const _InventoryTypeFilter({
+    required this.presentTypes,
+    required this.builder,
+  });
+
+  @override
+  State<_InventoryTypeFilter> createState() => _InventoryTypeFilterState();
+}
+
+class _InventoryTypeFilterState extends State<_InventoryTypeFilter> {
+  InventoryItemType? _selectedType;
+
+  static const _headerStyle = TextStyle(
+    color: Colors.white54,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+  );
+
+  Widget _buildMenuItem({
+    required Key key,
+    required String label,
+    required bool selected,
+    required VoidCallback onPressed,
+  }) {
+    return MenuItemButton(
+      key: key,
+      onPressed: onPressed,
+      trailingIcon: selected
+          ? const Icon(Icons.check, size: 16, color: Colors.greenAccent)
+          : null,
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13,
+          color: selected ? Colors.greenAccent : Colors.white,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final presentTypes = widget.presentTypes;
+
+    // Fall back to all items once the selected type is gone from the
+    // inventory, so the list never ends up empty behind a hidden option.
+    final selectedType = presentTypes.contains(_selectedType)
+        ? _selectedType
+        : null;
+
+    final typeHeaderCell = MenuAnchor(
+      style: const MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(Color(0xFF2A2A2A)),
+      ),
+      menuChildren: [
+        _buildMenuItem(
+          key: const ValueKey('inventory-filter-all'),
+          label: l10n.allItemTypes,
+          selected: selectedType == null,
+          onPressed: () => setState(() => _selectedType = null),
+        ),
+        for (final type in InventoryItemType.values)
+          if (presentTypes.contains(type))
+            _buildMenuItem(
+              key: ValueKey('inventory-filter-${type.name}'),
+              label: type.label(l10n),
+              selected: selectedType == type,
+              onPressed: () => setState(() => _selectedType = type),
+            ),
+      ],
+      builder: (context, controller, _) {
+        return InkWell(
+          key: const ValueKey('inventory-type-filter'),
+          onTap: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  l10n.typeFilter(
+                    selectedType?.label(l10n) ?? l10n.allItemTypes,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _headerStyle.copyWith(
+                    color: selectedType == null
+                        ? Colors.white54
+                        : Colors.greenAccent,
+                  ),
+                ),
+              ),
+              Icon(
+                controller.isOpen ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                size: 18,
+                color: Colors.white54,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    return widget.builder(context, typeHeaderCell, selectedType);
   }
 }

@@ -155,8 +155,18 @@ void main() {
     expect(find.text('Test Leather'), findsOneWidget);
     expect(find.text('Test Mail'), findsOneWidget);
     expect(find.text('Test Buckler'), findsOneWidget);
-    expect(find.text('Armor'), findsNWidgets(2));
-    expect(find.text('Shield'), findsOneWidget);
+    expect(
+      find.descendant(of: rowOf('Test Leather'), matching: find.text('Armor')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: rowOf('Test Mail'), matching: find.text('Armor')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: rowOf('Test Buckler'), matching: find.text('Shield')),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: rowOf('Test Mail'),
@@ -362,5 +372,118 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(inventory.armors.first.armorRating, 3);
+  });
+
+  final typeFilterButton = find.byKey(const ValueKey('inventory-type-filter'));
+
+  Finder filterOption(String key) =>
+      find.byKey(ValueKey('inventory-filter-$key'));
+
+  Future<void> selectType(WidgetTester tester, String key) async {
+    await tester.tap(typeFilterButton);
+    await tester.pumpAndSettle();
+    await tester.tap(filterOption(key));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('type header opens and closes the filter list', (tester) async {
+    await pumpSection(tester);
+
+    expect(find.text('Type: All'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: typeFilterButton,
+        matching: find.byIcon(Icons.arrow_drop_down),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(typeFilterButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: typeFilterButton,
+        matching: find.byIcon(Icons.arrow_drop_up),
+      ),
+      findsOneWidget,
+    );
+    expect(filterOption('all'), findsOneWidget);
+    expect(filterOption('armor'), findsOneWidget);
+    expect(filterOption('shield'), findsOneWidget);
+    expect(filterOption('meleeWeapon'), findsNothing);
+    expect(filterOption('miscellaneous'), findsNothing);
+
+    await tester.tap(typeFilterButton);
+    await tester.pumpAndSettle();
+
+    expect(filterOption('all'), findsNothing);
+    expect(
+      find.descendant(
+        of: typeFilterButton,
+        matching: find.byIcon(Icons.arrow_drop_down),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('filters inventory items by type', (tester) async {
+    inventory = inventory.copyWith(
+      meleeWeapons: [MeleeWeapon(id: 'club', name: 'Test Club')],
+      miscellaneousItems: [MiscellaneousItem(name: 'Test Rope')],
+    );
+    await pumpSection(tester);
+
+    await selectType(tester, 'armor');
+
+    expect(find.text('Type: Armor'), findsOneWidget);
+    expect(find.text('Test Leather'), findsOneWidget);
+    expect(find.text('Test Mail'), findsOneWidget);
+    expect(find.text('Test Buckler'), findsNothing);
+    expect(find.text('Test Club'), findsNothing);
+    expect(find.text('Test Rope'), findsNothing);
+
+    await selectType(tester, 'miscellaneous');
+
+    expect(find.text('Type: Miscellaneous'), findsOneWidget);
+    expect(find.text('Test Rope'), findsOneWidget);
+    expect(find.text('Test Mail'), findsNothing);
+
+    await selectType(tester, 'all');
+
+    expect(find.text('Type: All'), findsOneWidget);
+    for (final name in [
+      'Test Leather',
+      'Test Mail',
+      'Test Buckler',
+      'Test Club',
+      'Test Rope',
+    ]) {
+      expect(find.text(name), findsOneWidget);
+    }
+  });
+
+  testWidgets('shows all items again when the filtered type runs out', (
+    tester,
+  ) async {
+    inventory = inventory.copyWith(
+      miscellaneousItems: [MiscellaneousItem(name: 'Test Rope')],
+    );
+    await pumpSection(tester);
+
+    await selectType(tester, 'shield');
+    expect(find.text('Test Mail'), findsNothing);
+
+    await tester.tap(
+      find.descendant(
+        of: rowOf('Test Buckler'),
+        matching: find.byIcon(Icons.delete_outline),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Type: All'), findsOneWidget);
+    expect(find.text('Test Mail'), findsOneWidget);
+    expect(find.text('Test Rope'), findsOneWidget);
   });
 }
