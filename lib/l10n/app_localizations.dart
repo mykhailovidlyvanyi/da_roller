@@ -1922,6 +1922,210 @@ abstract class AppLocalizations {
   /// **'+{mana} Mana.'**
   String levelUpManaGained(int mana);
 
+  /// No description provided for @levelUpFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get levelUpFocusTitle;
+
+  /// No description provided for @levelUpPrimaryFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Even level: take a focus of a primary attribute.'**
+  String get levelUpPrimaryFocus;
+
+  /// No description provided for @levelUpSecondaryFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Odd level: take a focus of a secondary attribute.'**
+  String get levelUpSecondaryFocus;
+
+  /// No description provided for @levelUpAnyFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a focus of any attribute.'**
+  String get levelUpAnyFocus;
+
+  /// No description provided for @levelUpNoFocusTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No focus of this level is left to take.'**
+  String get levelUpNoFocusTarget;
+
+  /// No description provided for @levelUpPrimaryFocusOrImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Even level: take or improve an existing focus of a primary attribute.'**
+  String get levelUpPrimaryFocusOrImprove;
+
+  /// No description provided for @levelUpSecondaryFocusOrImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Odd level: take or improve an existing focus of a secondary attribute.'**
+  String get levelUpSecondaryFocusOrImprove;
+
+  /// No description provided for @levelUpAnyFocusOrImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take or improve an existing focus.'**
+  String get levelUpAnyFocusOrImprove;
+
+  /// No description provided for @levelUpUpgradePrimaryFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade an existing focus of a primary attribute to +3.'**
+  String get levelUpUpgradePrimaryFocus;
+
+  /// No description provided for @levelUpUpgradeSecondaryFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade an existing focus of a secondary attribute to +3.'**
+  String get levelUpUpgradeSecondaryFocus;
+
+  /// No description provided for @levelUpUpgradeAnyFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade an existing focus to +3.'**
+  String get levelUpUpgradeAnyFocus;
+
+  /// No description provided for @levelUpNewFocusTab.
+  ///
+  /// In en, this message translates to:
+  /// **'New Focus'**
+  String get levelUpNewFocusTab;
+
+  /// No description provided for @levelUpImproveFocusTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve Focus'**
+  String get levelUpImproveFocusTab;
+
+  /// No description provided for @levelUpFocusTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'New focus: {attribute} ({focus}) +2.'**
+  String levelUpFocusTaken(String attribute, String focus);
+
+  /// No description provided for @levelUpFocusImproved.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} ({focus}) improves to +3.'**
+  String levelUpFocusImproved(String attribute, String focus);
+
+  /// No description provided for @focusSourceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up'**
+  String get focusSourceLevel;
+
+  /// No description provided for @levelUpClassPowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Class powers'**
+  String get levelUpClassPowers;
+
+  /// No description provided for @levelUpChoosePower.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get levelUpChoosePower;
+
+  /// No description provided for @levelUpChoosePowerOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the choice to continue.'**
+  String get levelUpChoosePowerOption;
+
+  /// No description provided for @levelUpNoPowerOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left to choose.'**
+  String get levelUpNoPowerOptions;
+
+  /// No description provided for @levelUpPowerOptionChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen: {option}.'**
+  String levelUpPowerOptionChosen(String option);
+
+  /// No description provided for @levelUpSpecializationPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Specializations are not supported yet, so this power gives nothing for now.'**
+  String get levelUpSpecializationPlaceholder;
+
+  /// No description provided for @weaponGroupKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'You already know this weapon group.'**
+  String get weaponGroupKnown;
+
+  /// No description provided for @levelUpDiceRollingTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the dice stop rolling'**
+  String get levelUpDiceRollingTooltip;
+
+  /// No description provided for @levelUpAdvanceAlreadySpentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The point already goes to {attribute}. Return it to spend it elsewhere'**
+  String levelUpAdvanceAlreadySpentTooltip(String attribute);
+
+  /// No description provided for @levelUpAdvanceMaxRatingTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} cannot be raised further'**
+  String levelUpAdvanceMaxRatingTooltip(String attribute);
+
+  /// No description provided for @levelUpFocusOwnedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have this focus'**
+  String get levelUpFocusOwnedTooltip;
+
+  /// No description provided for @levelUpFocusTakenAsLevelFocusTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Already taken as the focus of the level'**
+  String get levelUpFocusTakenAsLevelFocusTooltip;
+
+  /// No description provided for @levelUpStillToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to do: {items}.'**
+  String levelUpStillToDo(String items);
+
+  /// No description provided for @levelUpTodoAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'spend the advance point'**
+  String get levelUpTodoAdvance;
+
+  /// No description provided for @levelUpTodoFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'choose a focus'**
+  String get levelUpTodoFocus;
+
+  /// No description provided for @levelUpTodoPower.
+  ///
+  /// In en, this message translates to:
+  /// **'choose {power}'**
+  String levelUpTodoPower(String power);
+
+  /// No description provided for @levelUpTodoHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'roll Health'**
+  String get levelUpTodoHealth;
+
+  /// No description provided for @levelUpTodoMana.
+  ///
+  /// In en, this message translates to:
+  /// **'roll Mana'**
+  String get levelUpTodoMana;
+
   /// No description provided for @levelUpConfirm.
   ///
   /// In en, this message translates to:

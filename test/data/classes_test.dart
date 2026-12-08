@@ -7,6 +7,7 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
 
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/class_power.dart';
 
@@ -69,10 +70,18 @@ void main() {
       }
     });
 
-    test('all class powers are available at level 1', () {
+    test('every class power has a level from 1 to 20 and a unique id', () {
       for (final characterClass in characterClassData) {
+        final ids = characterClass.powers.map((power) => power.id).toList();
+
+        expect(ids.toSet(), hasLength(ids.length));
+
         for (final power in characterClass.powers) {
-          expect(power.level, 1, reason: '${characterClass.id}: ${power.id}');
+          expect(
+            power.level,
+            inInclusiveRange(1, Character.maxLevel),
+            reason: '${characterClass.id}: ${power.id}',
+          );
         }
       }
     });

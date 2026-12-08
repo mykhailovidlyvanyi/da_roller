@@ -3,9 +3,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_mana.dart';
@@ -94,14 +96,89 @@ void main() {
   }
 
   Future<void> rollHealth(WidgetTester tester) async {
+    await tester.ensureVisible(find.byType(DiceRollButton).first);
+    await tester.pump();
     await tester.tap(find.byType(DiceRollButton).first);
     await tester.pump();
     await tester.pump();
   }
 
+  Future<void> pickFocus(WidgetTester tester, String focusId) async {
+    final option = find.byKey(ValueKey('level-up-focus-$focusId'));
+
+    await tester.ensureVisible(option);
+    await tester.pumpAndSettle();
+    await tester.tap(option);
+    await tester.pump();
+  }
+
+  Future<void> openFocusTab(WidgetTester tester, String tab) async {
+    await tester.ensureVisible(find.text(tab));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tab));
+    await tester.pumpAndSettle();
+  }
+
+  // The focus of the attribute of the level, as the tests pick it.
+  String focusOf(String attribute) {
+    return switch (attribute) {
+      'STRENGTH' => 'strength_climbing',
+      'CUNNING' => 'cunning_heraldry',
+      _ => throw ArgumentError(attribute),
+    };
+  }
+
+  // Takes the first option of every class power of the level.
+  Future<void> chooseClassPowers(WidgetTester tester) async {
+    final focusChips = find.byWidgetPredicate(
+      (widget) => widget is FilterChip && widget.onSelected != null,
+    );
+    final chosenChips = find.byWidgetPredicate(
+      (widget) =>
+          widget is FilterChip && widget.selected && widget.onSelected != null,
+    );
+
+    if (focusChips.evaluate().isNotEmpty && chosenChips.evaluate().isEmpty) {
+      await tester.ensureVisible(focusChips.first);
+      await tester.pumpAndSettle();
+      await tester.tap(focusChips.first);
+      await tester.pump();
+    }
+
+    while (true) {
+      final buttons = find.byWidgetPredicate((widget) {
+        final key = widget.key;
+
+        return key is ValueKey<String> &&
+            key.value.startsWith('level-up-choose-');
+      });
+
+      if (buttons.evaluate().isEmpty) return;
+
+      await tester.ensureVisible(buttons.first);
+      await tester.tap(buttons.first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(ListTile),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+    }
+  }
+
   Future<void> chooseAndRoll(WidgetTester tester, String attribute) async {
+    await tester.ensureVisible(
+      find.byKey(ValueKey('level-up-spend-$attribute')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('level-up-spend-$attribute')));
     await tester.pump();
+    await pickFocus(tester, focusOf(attribute));
+    await chooseClassPowers(tester);
     await rollHealth(tester);
   }
 
@@ -145,6 +222,14 @@ void main() {
     expect(button(tester, 'Level up').onPressed, isNull);
 
     await rollHealth(tester);
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await pickFocus(tester, 'strength_climbing');
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await chooseClassPowers(tester);
 
     expect(find.text('+7 Health.'), findsOneWidget);
     expect(button(tester, 'Level up').onPressed, isNotNull);
@@ -263,6 +348,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
     await tester.pump();
+    await pickFocus(tester, 'cunning_military_lore');
+    await chooseClassPowers(tester);
 
     expect(button(tester, 'Level up').onPressed, isNotNull);
   });
@@ -423,11 +510,482 @@ void main() {
 
     expect(find.text('Full Mana: 15 + ? = ?'), findsOneWidget);
 
+    await tester.ensureVisible(find.byType(DiceRollButton).last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(DiceRollButton).last);
     await tester.pump();
     await tester.pump();
 
     // Magic 2 + roll 5.
     expect(find.text('Full Mana: 15 + 7 = 22'), findsOneWidget);
+  });
+
+  testWidgets('offers the focuses of the attributes of the level', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    expect(
+      find.text('Even level: take a focus of a primary attribute.'),
+      findsWidgets,
+    );
+    expect(find.text('Upgrade an existing focus'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-constitution_drinking')),
+      findsOne,
+    );
+
+    await pickFocus(tester, 'constitution_drinking');
+
+    expect(find.text('New focus: Constitution (Drinking) +2.'), findsOne);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-constitution_drinking')),
+      findsOne,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_military_lore')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('the focus is saved with the level and returned on Back', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(find.text('New focus: Strength (Climbing) +2.'), findsOne);
+
+    await tester.tap(find.text('Level up once more'));
+    await tester.pump();
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New focus: Strength (Climbing) +2.'), findsOne);
+
+    // A tap on the chosen focus returns it.
+    await pickFocus(tester, 'strength_climbing');
+
+    expect(
+      find.text('Even level: take a focus of a primary attribute.'),
+      findsWidgets,
+    );
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await pickFocus(tester, 'strength_climbing');
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    final strength = popResult!.attributes.firstWhere(
+      (attribute) => attribute.name == 'STRENGTH',
+    );
+    expect(strength.focuses.single.focusId, 'strength_climbing');
+    expect(strength.focuses.single.source.id, 'level_2');
+  });
+
+  testWidgets('from level 11 offers to improve a focus to +3', (tester) async {
+    final character = warrior(level: 10);
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'CUNNING'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('cunning_military_lore'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    // The New Focus tab comes first; the rule names both choices.
+    const rule =
+        'Odd level: take or improve an existing focus of a secondary '
+        'attribute.';
+
+    expect(find.text(rule), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_heraldry')),
+      findsOne,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_military_lore')),
+      findsNothing,
+    );
+
+    await openFocusTab(tester, 'Improve Focus');
+
+    expect(find.text(rule), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_heraldry')),
+      findsNothing,
+    );
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-spend-CUNNING')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await pickFocus(tester, 'cunning_military_lore');
+    await chooseClassPowers(tester);
+
+    expect(find.text('Cunning (Military Lore) improves to +3.'), findsOne);
+
+    // A new focus on the other tab replaces the improvement.
+    await openFocusTab(tester, 'New Focus');
+    await pickFocus(tester, 'cunning_heraldry');
+
+    expect(find.text('New focus: Cunning (Heraldry) +2.'), findsOne);
+
+    await openFocusTab(tester, 'Improve Focus');
+    await pickFocus(tester, 'cunning_military_lore');
+
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    final cunning = popResult!.attributes.firstWhere(
+      (attribute) => attribute.name == 'CUNNING',
+    );
+    expect(cunning.focuses.single.bonus, 3);
+  });
+
+  testWidgets('the level focus leaves out the class focus taken', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    expect(find.text('Class powers'), findsOne);
+    expect(find.text('New Focus'), findsOne);
+
+    final classChip = find.byKey(
+      const ValueKey('level-up-option-strength_climbing'),
+    );
+
+    expect(
+      find.byKey(const ValueKey('level-up-option-cunning_military_lore')),
+      findsOne,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-option-dexterity_riding')),
+      findsOne,
+    );
+
+    await tester.ensureVisible(classChip);
+    await tester.pumpAndSettle();
+    await tester.tap(classChip);
+    await tester.pump();
+
+    expect(find.text('Chosen: Strength (Climbing).'), findsOne);
+    expect(tester.widget<FilterChip>(classChip).selected, isTrue);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-strength_climbing')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-strength_jumping')),
+      findsOne,
+    );
+
+    // Returned, the class focus goes back to the level table.
+    await tester.tap(classChip);
+    await tester.pump();
+    await pickFocus(tester, 'strength_climbing');
+
+    expect(tester.widget<FilterChip>(classChip).onSelected, isNull);
+  });
+
+  testWidgets('a new talent goes to the character', (tester) async {
+    await openScreen(tester, warrior(level: 2));
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await pickFocus(tester, 'cunning_heraldry');
+    await rollHealth(tester);
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-choose-warrior_level_3_talent')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('level-up-choose-warrior_level_3_talent')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('level-up-option-armor_training')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chosen: Armor Training: Novice.'), findsOne);
+
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.talents.single.talentId, 'armor_training');
+  });
+
+  testWidgets('a specialization is shown as a placeholder', (tester) async {
+    await openScreen(tester, warrior(level: 5));
+
+    expect(find.text('New Specialization'), findsOne);
+    expect(
+      find.text(
+        'Specializations are not supported yet, '
+        'so this power gives nothing for now.',
+      ),
+      findsOne,
+    );
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(button(tester, 'Level up').onPressed, isNotNull);
+  });
+
+  testWidgets('Back opens the Improve Focus tab of an improvement', (
+    tester,
+  ) async {
+    final character = warrior(level: 10);
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'CUNNING'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('cunning_military_lore'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await openFocusTab(tester, 'Improve Focus');
+    await pickFocus(tester, 'cunning_military_lore');
+    await chooseClassPowers(tester);
+    await tester.tap(find.text('Level up once more'));
+    await tester.pumpAndSettle();
+
+    // Level 12 starts on the New Focus tab.
+    expect(
+      find.text('Even level: take a focus of a primary attribute.'),
+      findsWidgets,
+    );
+
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cunning (Military Lore) improves to +3.'), findsOne);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_military_lore')),
+      findsOne,
+    );
+  });
+
+  testWidgets('a new weapon group is chosen with chips', (tester) async {
+    await openScreen(
+      tester,
+      warrior(level: 3).copyWith(weaponProficiencies: [WeaponGroup.brawling]),
+    );
+
+    final brawling = find.byKey(const ValueKey('level-up-option-brawling'));
+    final axes = find.byKey(const ValueKey('level-up-option-axes'));
+
+    expect(tester.widget<FilterChip>(brawling).onSelected, isNull);
+    expect(tester.widget<FilterChip>(brawling).selected, isTrue);
+    expect(
+      find.ancestor(
+        of: brawling,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Tooltip &&
+              widget.message == 'You already know this weapon group.',
+        ),
+      ),
+      findsOne,
+    );
+
+    await tester.ensureVisible(axes);
+    await tester.pumpAndSettle();
+    await tester.tap(axes);
+    await tester.pump();
+
+    expect(find.text('Chosen: Axes.'), findsOne);
+    expect(tester.widget<FilterChip>(axes).selected, isTrue);
+
+    await chooseAndRoll(tester, 'STRENGTH');
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.weaponProficiencies, [
+      WeaponGroup.brawling,
+      WeaponGroup.axes,
+    ]);
+  });
+
+  // The color of a focus name on the attributes panel.
+  Color? focusColor(WidgetTester tester, String attribute, String focus) {
+    return tester
+        .widget<AnimatedDefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.descendant(
+                  of: find.byKey(ValueKey(attribute)),
+                  matching: find.text(focus),
+                ),
+                matching: find.byType(AnimatedDefaultTextStyle),
+              )
+              .first,
+        )
+        .style
+        .color;
+  }
+
+  testWidgets('an improved focus flashes green, its return red', (
+    tester,
+  ) async {
+    final character = warrior(level: 10);
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'CUNNING'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('cunning_military_lore'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    await openFocusTab(tester, 'Improve Focus');
+    await pickFocus(tester, 'cunning_military_lore');
+
+    expect(focusColor(tester, 'CUNNING', 'Military Lore'), Colors.greenAccent);
+
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    // A tap on the chosen focus takes the improvement back.
+    await pickFocus(tester, 'cunning_military_lore');
+
+    expect(focusColor(tester, 'CUNNING', 'Military Lore'), Colors.redAccent);
+
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+  });
+
+  // The message of the tooltip around the widget found.
+  String? tooltipOf(WidgetTester tester, Finder finder) {
+    final tooltips = find.ancestor(of: finder, matching: find.byType(Tooltip));
+
+    if (tooltips.evaluate().isEmpty) return null;
+
+    return tester.widget<Tooltip>(tooltips.first).message;
+  }
+
+  testWidgets('tells what is still to do before Level up', (tester) async {
+    await openScreen(tester, warrior());
+
+    const stillToDo =
+        'Still to do: spend the advance point, choose a focus, '
+        'choose New Focus, roll Health.';
+
+    expect(find.text(stillToDo), findsOne);
+    expect(tooltipOf(tester, find.text('Level up')), stillToDo);
+    expect(tooltipOf(tester, find.text('Level up once more')), stillToDo);
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(find.byKey(const ValueKey('level-up-still-to-do')), findsNothing);
+    expect(tooltipOf(tester, find.text('Level up')), isNull);
+  });
+
+  testWidgets('a disabled Spend tells why', (tester) async {
+    await openScreen(tester, warrior());
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-STRENGTH')));
+    await tester.pump();
+
+    expect(
+      tooltipOf(tester, find.byKey(const ValueKey('level-up-spend-DEXTERITY'))),
+      'The point already goes to Strength. Return it to spend it elsewhere',
+    );
+    expect(
+      tooltipOf(
+        tester,
+        find.byKey(const ValueKey('level-up-unspend-STRENGTH')),
+      ),
+      isNull,
+    );
+  });
+
+  testWidgets('a Spend at the top rating tells why', (tester) async {
+    final character = warrior();
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'STRENGTH'
+              ? attribute.copyWith(baseValue: 12)
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    expect(
+      tooltipOf(tester, find.byKey(const ValueKey('level-up-spend-STRENGTH'))),
+      'Strength cannot be raised further',
+    );
+  });
+
+  testWidgets('a class focus taken as the level focus tells why', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await pickFocus(tester, 'strength_climbing');
+
+    final chip = find.byKey(
+      const ValueKey('level-up-option-strength_climbing'),
+    );
+
+    expect(tester.widget<FilterChip>(chip).selected, isTrue);
+    expect(tester.widget<FilterChip>(chip).onSelected, isNull);
+    expect(tooltipOf(tester, chip), 'Already taken as the focus of the level');
+  });
+
+  testWidgets('a class focus the character has tells why', (tester) async {
+    final character = warrior();
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'DEXTERITY'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('dexterity_riding'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    final chip = find.byKey(const ValueKey('level-up-option-dexterity_riding'));
+
+    expect(tester.widget<FilterChip>(chip).selected, isTrue);
+    expect(tooltipOf(tester, chip), 'You already have this focus');
   });
 }

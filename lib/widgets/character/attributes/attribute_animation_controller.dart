@@ -14,17 +14,28 @@ class AttributeAnimation {
   final Set<String> addedFocusKeys;
   final List<CharacterFocusAssignment> removedFocuses;
 
+  // Focuses improved to +3, shown as added, and focuses whose improvement
+  // was taken back, shown as removed.
+  final Set<String> improvedFocusKeys;
+  final Set<String> unimprovedFocusKeys;
+
   const AttributeAnimation({
     required this.id,
     this.valueAdded = false,
     this.removedValue,
     this.addedFocusKeys = const {},
     this.removedFocuses = const [],
+    this.improvedFocusKeys = const {},
+    this.unimprovedFocusKeys = const {},
   });
 
   bool get hasValueRemoval => removedValue != null;
 
-  bool get hasFocusRemoval => removedFocuses.isNotEmpty;
+  bool get hasFocusRemoval =>
+      removedFocuses.isNotEmpty || unimprovedFocusKeys.isNotEmpty;
+
+  bool get hasFocusAddition =>
+      addedFocusKeys.isNotEmpty || improvedFocusKeys.isNotEmpty;
 }
 
 /// Detects attribute changes and notifies AttributeCards when an animation
@@ -90,12 +101,24 @@ class AttributeAnimationController extends ChangeNotifier {
           .where((focus) => removedFocusKeys.contains(_getFocusKey(focus)))
           .toList();
 
+      final previousImproved = _getImprovedFocusKeys(previousAttribute.focuses);
+      final updatedImproved = _getImprovedFocusKeys(updatedAttribute.focuses);
+
+      final improvedFocusKeys = updatedImproved
+          .difference(previousImproved)
+          .intersection(previousFocusKeys);
+      final unimprovedFocusKeys = previousImproved
+          .difference(updatedImproved)
+          .intersection(updatedFocusKeys);
+
       final shouldAnimate =
           valueAdded ||
           hasBackgroundBonusRemoval ||
           hasBackgroundBonusIncrease ||
           addedFocusKeys.isNotEmpty ||
-          removedFocuses.isNotEmpty;
+          removedFocuses.isNotEmpty ||
+          improvedFocusKeys.isNotEmpty ||
+          unimprovedFocusKeys.isNotEmpty;
 
       if (!shouldAnimate) continue;
 
@@ -107,6 +130,8 @@ class AttributeAnimationController extends ChangeNotifier {
             : null,
         addedFocusKeys: addedFocusKeys,
         removedFocuses: removedFocuses,
+        improvedFocusKeys: improvedFocusKeys,
+        unimprovedFocusKeys: unimprovedFocusKeys,
       );
 
       _animations[updatedAttribute.name] = animation;
@@ -139,6 +164,10 @@ class AttributeAnimationController extends ChangeNotifier {
 
   Set<String> _getFocusKeys(List<CharacterFocusAssignment> focuses) {
     return focuses.map(_getFocusKey).toSet();
+  }
+
+  Set<String> _getImprovedFocusKeys(List<CharacterFocusAssignment> focuses) {
+    return focuses.where((focus) => focus.isImproved).map(_getFocusKey).toSet();
   }
 
   String _getFocusKey(CharacterFocusAssignment focus) {

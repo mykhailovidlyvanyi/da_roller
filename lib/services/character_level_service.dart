@@ -2,11 +2,15 @@
 
 import 'package:da_roller/data/attribute_advance_costs.dart';
 import 'package:da_roller/data/classes.dart';
+import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/services/class_level_power_service.dart';
 
 // Level up rules.
 //
@@ -17,7 +21,33 @@ import 'package:da_roller/models/character/character_mana.dart';
 // attribute; once the progress reaches the cost of the next rating (see
 // attributeAdvanceCosts) the attribute grows by 1.
 //
+// Every level also gives one focus of the same kind of attribute as the
+// advance. From level 11 on, a focus the character has in one of those
+// attributes may be improved from +2 to +3 instead.
+//
+// Then come the class powers of the level, see ClassLevelPowerService.
+// Their choices are checked on the character with the advance and the
+// focus of the level, so a class focus cannot repeat the level focus.
+//
 // Every method is pure: it receives a Character and returns an updated copy.
+
+// A focus the level may give: a new one or the improvement of one the
+// character has.
+class LevelUpFocusOption {
+  final String focusId;
+
+  // Uppercase, as CharacterAttribute.name.
+  final String attributeName;
+
+  final bool isImprovement;
+
+  const LevelUpFocusOption({
+    required this.focusId,
+    required this.attributeName,
+    required this.isImprovement,
+  });
+}
+
 class CharacterLevelService {
   CharacterLevelService._();
 
@@ -126,6 +156,144 @@ class CharacterLevelService {
     );
   }
 
+  // The first level whose focus may improve one the character has.
+  static const int focusImprovementLevel = 11;
+
+  static bool canImproveFocus(int level) => level >= focusImprovementLevel;
+
+  // The source of the focus a level gives, for example 'level_5'.
+  static CharacterFocusSource focusSource(int level) {
+    return CharacterFocusSource(
+      type: CharacterFocusSourceType.level,
+      id: advanceBonusKey(level),
+    );
+  }
+
+  // Focuses the level may give, by the attributes of advanceAttributes:
+  // new catalog focuses the character may have and does not have yet,
+  // then, from level 11, the focuses of those attributes that are not
+  // improved yet.
+  static List<LevelUpFocusOption> focusOptions(Character character, int level) {
+    final info = character.info;
+    final ownedIds = {
+      for (final attribute in character.attributes)
+        for (final focus in attribute.focuses) focus.focusId,
+    };
+    final options = <LevelUpFocusOption>[];
+
+    for (final name in advanceAttributes(character, level)) {
+      for (final focus in focuses) {
+        if (focus.attribute.toUpperCase() != name) continue;
+        if (ownedIds.contains(focus.id)) continue;
+
+        final isAvailable = focus.isAvailableFor(
+          race: info.race,
+          isGreyWarden: info.isGreyWarden,
+          isTranquil: info.isTranquil,
+        );
+
+        if (!isAvailable) continue;
+
+        options.add(
+          LevelUpFocusOption(
+            focusId: focus.id,
+            attributeName: name,
+            isImprovement: false,
+          ),
+        );
+      }
+
+      if (!canImproveFocus(level)) continue;
+
+      final owned = _attribute(character, name)?.focuses ?? const [];
+      final improvable = <String>{};
+
+      for (final focus in owned) {
+        if (focus.isImproved) continue;
+        if (_isImproved(character, focus.focusId)) continue;
+
+        improvable.add(focus.focusId);
+      }
+
+      options.addAll(
+        improvable.map(
+          (focusId) => LevelUpFocusOption(
+            focusId: focusId,
+            attributeName: name,
+            isImprovement: true,
+          ),
+        ),
+      );
+    }
+
+    return options;
+  }
+
+  static bool _isImproved(Character character, String focusId) {
+    return character.attributes.any(
+      (attribute) => attribute.focuses.any(
+        (focus) => focus.focusId == focusId && focus.isImproved,
+      ),
+    );
+  }
+
+  static LevelUpFocusOption? focusOption(
+    Character character,
+    int level,
+    String focusId,
+  ) {
+    for (final option in focusOptions(character, level)) {
+      if (option.focusId == focusId) return option;
+    }
+
+    return null;
+  }
+
+  // True when the level may give the focus.
+  static bool canTakeFocus(Character character, int level, String focusId) {
+    return focusOption(character, level, focusId) != null;
+  }
+
+  // Gives the focus of the level: adds a new focus to its attribute or
+  // improves the focus the character has.
+  static Character takeFocus(Character character, int level, String focusId) {
+    final option = focusOption(character, level, focusId);
+
+    if (option == null) {
+      throw ArgumentError('The focus of level $level cannot be $focusId.');
+    }
+
+    return character.copyWith(
+      attributes: character.attributes.map((attribute) {
+        if (attribute.name != option.attributeName) return attribute;
+
+        if (!option.isImprovement) {
+          return attribute.copyWith(
+            focuses: [
+              ...attribute.focuses,
+              CharacterFocusAssignment(
+                focusId: focusId,
+                source: focusSource(level),
+              ),
+            ],
+          );
+        }
+
+        var isDone = false;
+
+        return attribute.copyWith(
+          focuses: attribute.focuses.map((focus) {
+            if (isDone || focus.focusId != focusId) return focus;
+
+            isDone = true;
+
+            return focus.copyWith(isImproved: true);
+          }).toList(),
+        );
+      }).toList(),
+    );
+  }
+
   // Health this level adds. Needs the 1d6 roll at levels up to 10.
   static int healthGain(Character character, int level, int? roll) {
     final constitution = attributeValue(
@@ -140,12 +308,92 @@ class CharacterLevelService {
     return attributeValue(character, CharacterMana.attributeName) + roll;
   }
 
+  // The character with the advance, the focus and the class powers of
+  // the level, or null when a choice does not suit the level.
+  // powerChoices holds the choice of each class power by its id.
+  static Character? _applyChoices(
+    Character character, {
+    required int level,
+    required String? attributeName,
+    required String? focusId,
+    required Map<String, String> powerChoices,
+  }) {
+    final powers = ClassLevelPowerService.powersAt(character, level);
+    final powerIds = powers.map((power) => power.id).toSet();
+
+    if (!powerChoices.keys.every(powerIds.contains)) return null;
+
+    var result = character;
+
+    if (attributeName != null) {
+      result = spendAdvance(result, level, attributeName);
+    }
+
+    if (focusId != null) {
+      result = takeFocus(result, level, focusId);
+    }
+
+    for (final power in powers) {
+      final choice = powerChoices[power.id];
+
+      if (!ClassLevelPowerService.isChoiceValid(result, power, choice)) {
+        return null;
+      }
+
+      result = ClassLevelPowerService.apply(result, power, choice);
+    }
+
+    return result;
+  }
+
+  // The character with the choices of the level that suit it, applied in
+  // the order of levelUp; the others are left out. With beforePowerId it
+  // stops at that class power: its options are made for the result.
+  static Character preview(
+    Character character, {
+    required int level,
+    String? attributeName,
+    String? focusId,
+    Map<String, String> powerChoices = const {},
+    String? beforePowerId,
+  }) {
+    var result = character;
+
+    if (attributeName != null &&
+        canSpendAdvance(result, level, attributeName)) {
+      result = spendAdvance(result, level, attributeName);
+    }
+
+    if (focusId != null && canTakeFocus(result, level, focusId)) {
+      result = takeFocus(result, level, focusId);
+    }
+
+    for (final power in ClassLevelPowerService.powersAt(character, level)) {
+      if (power.id == beforePowerId) break;
+
+      final choice = powerChoices[power.id];
+
+      if (choice == null ||
+          !ClassLevelPowerService.isChoiceValid(result, power, choice)) {
+        continue;
+      }
+
+      result = ClassLevelPowerService.apply(result, power, choice);
+    }
+
+    return result;
+  }
+
   // True when every choice of the level is made. The advance must be spent
-  // unless no attribute of the level can take it.
+  // unless no attribute of the level can take it, and the focus must be
+  // taken unless the level has none to give. So must the choice of every
+  // class power that has options left.
   static bool isComplete(
     Character character, {
     required int level,
     required String? attributeName,
+    required String? focusId,
+    Map<String, String> powerChoices = const {},
     required int? healthRoll,
     required int? manaRoll,
   }) {
@@ -156,17 +404,36 @@ class CharacterLevelService {
           ).any((name) => canSpendAdvance(character, level, name))
         : canSpendAdvance(character, level, attributeName);
 
-    return isAdvanceDone &&
+    final isFocusDone = focusId == null
+        ? focusOptions(character, level).isEmpty
+        : canTakeFocus(character, level, focusId);
+
+    if (!isAdvanceDone || !isFocusDone) return false;
+
+    final isPowersDone =
+        _applyChoices(
+          character,
+          level: level,
+          attributeName: attributeName,
+          focusId: focusId,
+          powerChoices: powerChoices,
+        ) !=
+        null;
+
+    return isPowersDone &&
         (!hasHealthRoll(level) || healthRoll != null) &&
         (!hasMana(character) || manaRoll != null);
   }
 
   // Raises the character to the next level. Health and Mana use the
-  // attribute values from before the advance. Max and current Health and
+  // attribute values from before the advance. The focus options are the
+  // same before and after the advance: it changes no focus. Max and current Health and
   // Mana grow by the gain.
   static Character levelUp(
     Character character, {
     required String? attributeName,
+    required String? focusId,
+    Map<String, String> powerChoices = const {},
     int? healthRoll,
     int? manaRoll,
   }) {
@@ -186,6 +453,8 @@ class CharacterLevelService {
       character,
       level: level,
       attributeName: attributeName,
+      focusId: focusId,
+      powerChoices: powerChoices,
       healthRoll: healthRoll,
       manaRoll: manaRoll,
     )) {
@@ -219,11 +488,15 @@ class CharacterLevelService {
       includeArmor: combat.includeArmor,
     );
 
-    final advanced = attributeName == null
-        ? character
-        : spendAdvance(character, level, attributeName);
+    final chosen = _applyChoices(
+      character,
+      level: level,
+      attributeName: attributeName,
+      focusId: focusId,
+      powerChoices: powerChoices,
+    )!;
 
-    return advanced.copyWith(
+    return chosen.copyWith(
       level: level,
       combat: updatedCombat,
       health: _addHealthLevel(character, level, healthRoll),

@@ -1105,6 +1105,131 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get levelUpFocusTitle => 'Фокус';
+
+  @override
+  String get levelUpPrimaryFocus =>
+      'Парний рівень: оберіть фокус основного атрибута.';
+
+  @override
+  String get levelUpSecondaryFocus =>
+      'Непарний рівень: оберіть фокус другорядного атрибута.';
+
+  @override
+  String get levelUpAnyFocus => 'Оберіть фокус будь-якого атрибута.';
+
+  @override
+  String get levelUpNoFocusTarget => 'Для цього рівня не залишилося фокусів.';
+
+  @override
+  String get levelUpPrimaryFocusOrImprove =>
+      'Парний рівень: оберіть новий або покращте наявний фокус основного атрибута.';
+
+  @override
+  String get levelUpSecondaryFocusOrImprove =>
+      'Непарний рівень: оберіть новий або покращте наявний фокус другорядного атрибута.';
+
+  @override
+  String get levelUpAnyFocusOrImprove =>
+      'Оберіть новий або покращте наявний фокус.';
+
+  @override
+  String get levelUpUpgradePrimaryFocus =>
+      'Покращте наявний фокус основного атрибута до +3.';
+
+  @override
+  String get levelUpUpgradeSecondaryFocus =>
+      'Покращте наявний фокус другорядного атрибута до +3.';
+
+  @override
+  String get levelUpUpgradeAnyFocus => 'Покращте наявний фокус до +3.';
+
+  @override
+  String get levelUpNewFocusTab => 'Новий фокус';
+
+  @override
+  String get levelUpImproveFocusTab => 'Покращити фокус';
+
+  @override
+  String levelUpFocusTaken(String attribute, String focus) {
+    return 'Новий фокус: $attribute ($focus) +2.';
+  }
+
+  @override
+  String levelUpFocusImproved(String attribute, String focus) {
+    return '$attribute ($focus) покращено до +3.';
+  }
+
+  @override
+  String get focusSourceLevel => 'Підвищення рівня';
+
+  @override
+  String get levelUpClassPowers => 'Здібності класу';
+
+  @override
+  String get levelUpChoosePower => 'Обрати';
+
+  @override
+  String get levelUpChoosePowerOption => 'Зробіть вибір, щоб продовжити.';
+
+  @override
+  String get levelUpNoPowerOptions => 'Вибирати вже нічого.';
+
+  @override
+  String levelUpPowerOptionChosen(String option) {
+    return 'Обрано: $option.';
+  }
+
+  @override
+  String get levelUpSpecializationPlaceholder =>
+      'Спеціалізації ще не підтримуються, тож поки ця здібність нічого не дає.';
+
+  @override
+  String get weaponGroupKnown => 'Ви вже володієте цією групою зброї.';
+
+  @override
+  String get levelUpDiceRollingTooltip => 'Зачекайте, доки кубики зупиняться';
+
+  @override
+  String levelUpAdvanceAlreadySpentTooltip(String attribute) {
+    return 'Очко вже витрачено на атрибут «$attribute». Поверніть його, щоб витратити деінде';
+  }
+
+  @override
+  String levelUpAdvanceMaxRatingTooltip(String attribute) {
+    return 'Атрибут «$attribute» вище підняти не можна';
+  }
+
+  @override
+  String get levelUpFocusOwnedTooltip => 'Ви вже маєте цей фокус';
+
+  @override
+  String get levelUpFocusTakenAsLevelFocusTooltip =>
+      'Уже обрано як фокус рівня';
+
+  @override
+  String levelUpStillToDo(String items) {
+    return 'Ще треба: $items.';
+  }
+
+  @override
+  String get levelUpTodoAdvance => 'витратити очко підвищення';
+
+  @override
+  String get levelUpTodoFocus => 'обрати фокус';
+
+  @override
+  String levelUpTodoPower(String power) {
+    return 'обрати «$power»';
+  }
+
+  @override
+  String get levelUpTodoHealth => 'кинути здоров\'я';
+
+  @override
+  String get levelUpTodoMana => 'кинути ману';
+
+  @override
   String get levelUpConfirm => 'Підняти';
 
   @override

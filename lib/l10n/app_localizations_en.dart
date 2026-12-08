@@ -1098,6 +1098,130 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get levelUpFocusTitle => 'Focus';
+
+  @override
+  String get levelUpPrimaryFocus =>
+      'Even level: take a focus of a primary attribute.';
+
+  @override
+  String get levelUpSecondaryFocus =>
+      'Odd level: take a focus of a secondary attribute.';
+
+  @override
+  String get levelUpAnyFocus => 'Take a focus of any attribute.';
+
+  @override
+  String get levelUpNoFocusTarget => 'No focus of this level is left to take.';
+
+  @override
+  String get levelUpPrimaryFocusOrImprove =>
+      'Even level: take or improve an existing focus of a primary attribute.';
+
+  @override
+  String get levelUpSecondaryFocusOrImprove =>
+      'Odd level: take or improve an existing focus of a secondary attribute.';
+
+  @override
+  String get levelUpAnyFocusOrImprove => 'Take or improve an existing focus.';
+
+  @override
+  String get levelUpUpgradePrimaryFocus =>
+      'Upgrade an existing focus of a primary attribute to +3.';
+
+  @override
+  String get levelUpUpgradeSecondaryFocus =>
+      'Upgrade an existing focus of a secondary attribute to +3.';
+
+  @override
+  String get levelUpUpgradeAnyFocus => 'Upgrade an existing focus to +3.';
+
+  @override
+  String get levelUpNewFocusTab => 'New Focus';
+
+  @override
+  String get levelUpImproveFocusTab => 'Improve Focus';
+
+  @override
+  String levelUpFocusTaken(String attribute, String focus) {
+    return 'New focus: $attribute ($focus) +2.';
+  }
+
+  @override
+  String levelUpFocusImproved(String attribute, String focus) {
+    return '$attribute ($focus) improves to +3.';
+  }
+
+  @override
+  String get focusSourceLevel => 'Level up';
+
+  @override
+  String get levelUpClassPowers => 'Class powers';
+
+  @override
+  String get levelUpChoosePower => 'Choose';
+
+  @override
+  String get levelUpChoosePowerOption => 'Make the choice to continue.';
+
+  @override
+  String get levelUpNoPowerOptions => 'Nothing is left to choose.';
+
+  @override
+  String levelUpPowerOptionChosen(String option) {
+    return 'Chosen: $option.';
+  }
+
+  @override
+  String get levelUpSpecializationPlaceholder =>
+      'Specializations are not supported yet, so this power gives nothing for now.';
+
+  @override
+  String get weaponGroupKnown => 'You already know this weapon group.';
+
+  @override
+  String get levelUpDiceRollingTooltip => 'Wait until the dice stop rolling';
+
+  @override
+  String levelUpAdvanceAlreadySpentTooltip(String attribute) {
+    return 'The point already goes to $attribute. Return it to spend it elsewhere';
+  }
+
+  @override
+  String levelUpAdvanceMaxRatingTooltip(String attribute) {
+    return '$attribute cannot be raised further';
+  }
+
+  @override
+  String get levelUpFocusOwnedTooltip => 'You already have this focus';
+
+  @override
+  String get levelUpFocusTakenAsLevelFocusTooltip =>
+      'Already taken as the focus of the level';
+
+  @override
+  String levelUpStillToDo(String items) {
+    return 'Still to do: $items.';
+  }
+
+  @override
+  String get levelUpTodoAdvance => 'spend the advance point';
+
+  @override
+  String get levelUpTodoFocus => 'choose a focus';
+
+  @override
+  String levelUpTodoPower(String power) {
+    return 'choose $power';
+  }
+
+  @override
+  String get levelUpTodoHealth => 'roll Health';
+
+  @override
+  String get levelUpTodoMana => 'roll Mana';
+
+  @override
   String get levelUpConfirm => 'Level up';
 
   @override

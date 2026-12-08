@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_mana.dart';
@@ -44,6 +46,15 @@ void main() {
       ),
       combat: CharacterCombat(maxHealth: 36, currentHealth: 20),
     );
+  }
+
+  // Class power choices the warrior needs at the level.
+  Map<String, String> warriorChoices(int level) {
+    return switch (level) {
+      2 => {'warrior_level_2_focus': 'dexterity_riding'},
+      11 => {'warrior_level_11_talent': 'armor_training'},
+      _ => const {},
+    };
   }
 
   Character mage() {
@@ -114,6 +125,8 @@ void main() {
           character,
           level: 2,
           attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: null,
           manaRoll: null,
         ),
@@ -124,6 +137,8 @@ void main() {
           character,
           level: 2,
           attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
           manaRoll: null,
         ),
@@ -137,6 +152,8 @@ void main() {
           warrior(),
           level: 2,
           attributeName: 'CUNNING',
+          focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
           manaRoll: null,
         ),
@@ -150,6 +167,8 @@ void main() {
           warrior(level: 10),
           level: 11,
           attributeName: 'CUNNING',
+          focusId: 'cunning_military_lore',
+          powerChoices: warriorChoices(11),
           healthRoll: null,
           manaRoll: null,
         ),
@@ -163,6 +182,7 @@ void main() {
           mage(),
           level: 2,
           attributeName: 'MAGIC',
+          focusId: 'magic_creation',
           healthRoll: 4,
           manaRoll: null,
         ),
@@ -176,6 +196,8 @@ void main() {
       final result = CharacterLevelService.levelUp(
         warrior(),
         attributeName: 'STRENGTH',
+        focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
         healthRoll: 5,
       );
 
@@ -199,6 +221,8 @@ void main() {
       final result = CharacterLevelService.levelUp(
         warrior(),
         attributeName: 'CONSTITUTION',
+        focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
         healthRoll: 1,
       );
 
@@ -210,6 +234,8 @@ void main() {
       final result = CharacterLevelService.levelUp(
         warrior(level: 10),
         attributeName: 'CUNNING',
+        focusId: 'cunning_military_lore',
+        powerChoices: warriorChoices(11),
       );
 
       expect(result.level, 11);
@@ -222,6 +248,7 @@ void main() {
       final result = CharacterLevelService.levelUp(
         character,
         attributeName: 'STRENGTH',
+        focusId: 'strength_climbing',
         healthRoll: 2,
       );
 
@@ -233,6 +260,7 @@ void main() {
       final result = CharacterLevelService.levelUp(
         mage(),
         attributeName: 'MAGIC',
+        focusId: 'magic_creation',
         healthRoll: 4,
         manaRoll: 6,
       );
@@ -246,8 +274,12 @@ void main() {
 
     test('refuses an incomplete level', () {
       expect(
-        () =>
-            CharacterLevelService.levelUp(warrior(), attributeName: 'STRENGTH'),
+        () => CharacterLevelService.levelUp(
+          warrior(),
+          attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
+        ),
         throwsArgumentError,
       );
     });
@@ -257,6 +289,8 @@ void main() {
         () => CharacterLevelService.levelUp(
           warrior(level: null),
           attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
         ),
         throwsStateError,
@@ -268,6 +302,8 @@ void main() {
         () => CharacterLevelService.levelUp(
           warrior(level: 20),
           attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
         ),
         throwsStateError,
       );
@@ -354,10 +390,307 @@ void main() {
     final result = CharacterLevelService.levelUp(
       character.copyWith(attributes: attributes),
       attributeName: null,
+      focusId: 'strength_climbing',
+      powerChoices: warriorChoices(2),
       healthRoll: 3,
     );
 
     expect(result.level, 2);
+  });
+
+  group('focus', () {
+    Character withFocuses(
+      Character character,
+      Map<String, List<CharacterFocusAssignment>> focuses,
+    ) {
+      return character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          final added = focuses[attribute.name];
+
+          return added == null
+              ? attribute
+              : attribute.copyWith(focuses: [...attribute.focuses, ...added]);
+        }).toList(),
+      );
+    }
+
+    List<CharacterFocusAssignment> focusesOf(Character character, String name) {
+      return character.attributes
+          .firstWhere((attribute) => attribute.name == name)
+          .focuses;
+    }
+
+    Set<String> attributesOf(List<LevelUpFocusOption> options) {
+      return options.map((option) => option.attributeName).toSet();
+    }
+
+    test('even levels offer focuses of primary attributes', () {
+      final options = CharacterLevelService.focusOptions(warrior(), 2);
+
+      expect(attributesOf(options), {'CONSTITUTION', 'STRENGTH', 'DEXTERITY'});
+      expect(options.any((option) => option.isImprovement), isFalse);
+    });
+
+    test('odd levels offer focuses of secondary attributes', () {
+      final options = CharacterLevelService.focusOptions(warrior(), 3);
+
+      expect(attributesOf(options), {
+        'CUNNING',
+        'COMMUNICATION',
+        'MAGIC',
+        'PERCEPTION',
+        'WILLPOWER',
+      });
+    });
+
+    test('leaves out the focuses the character has', () {
+      final character = withFocuses(warrior(), {
+        'STRENGTH': [CharacterFocusAssignment.manual('strength_axes')],
+      });
+
+      expect(
+        CharacterLevelService.canTakeFocus(character, 2, 'strength_axes'),
+        isFalse,
+      );
+      expect(
+        CharacterLevelService.canTakeFocus(character, 2, 'strength_climbing'),
+        isTrue,
+      );
+    });
+
+    test('leaves out focuses of other races', () {
+      final options = CharacterLevelService.focusOptions(warrior(), 3);
+
+      expect(
+        options.map((option) => option.focusId),
+        isNot(contains('cunning_enchantment')),
+      );
+      expect(
+        options.map((option) => option.focusId),
+        isNot(contains('perception_detect_darkspawn')),
+      );
+    });
+
+    test('offers no improvement before level 11', () {
+      final character = withFocuses(warrior(level: 8), {
+        'CUNNING': [CharacterFocusAssignment.manual('cunning_military_lore')],
+      });
+
+      expect(
+        CharacterLevelService.canTakeFocus(
+          character,
+          9,
+          'cunning_military_lore',
+        ),
+        isFalse,
+      );
+    });
+
+    test('from level 11 improves a focus of the attributes of the level', () {
+      final character = withFocuses(warrior(level: 10), {
+        'CUNNING': [CharacterFocusAssignment.manual('cunning_military_lore')],
+        'STRENGTH': [CharacterFocusAssignment.manual('strength_axes')],
+      });
+
+      final options = CharacterLevelService.focusOptions(character, 11);
+      final improvements = options.where((option) => option.isImprovement);
+
+      expect(improvements.map((option) => option.focusId), [
+        'cunning_military_lore',
+      ]);
+      expect(
+        CharacterLevelService.canTakeFocus(character, 11, 'strength_axes'),
+        isFalse,
+      );
+      expect(
+        CharacterLevelService.canTakeFocus(character, 12, 'strength_axes'),
+        isTrue,
+      );
+    });
+
+    test('does not improve a focus twice', () {
+      final character = withFocuses(warrior(level: 10), {
+        'CUNNING': [
+          const CharacterFocusAssignment(
+            focusId: 'cunning_military_lore',
+            source: CharacterFocusSource(
+              type: CharacterFocusSourceType.custom,
+              id: 'manual',
+            ),
+            isImproved: true,
+          ),
+        ],
+      });
+
+      expect(
+        CharacterLevelService.canTakeFocus(
+          character,
+          11,
+          'cunning_military_lore',
+        ),
+        isFalse,
+      );
+    });
+
+    test('levelUp adds the new focus with the level as its source', () {
+      final result = CharacterLevelService.levelUp(
+        warrior(),
+        attributeName: 'STRENGTH',
+        focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
+        healthRoll: 3,
+      );
+
+      expect(focusesOf(result, 'STRENGTH'), [
+        CharacterFocusAssignment(
+          focusId: 'strength_climbing',
+          source: CharacterLevelService.focusSource(2),
+        ),
+      ]);
+      expect(focusesOf(result, 'STRENGTH').single.bonus, 2);
+    });
+
+    test('levelUp improves the focus to +3', () {
+      final character = withFocuses(warrior(level: 10), {
+        'CUNNING': [CharacterFocusAssignment.manual('cunning_military_lore')],
+      });
+
+      final result = CharacterLevelService.levelUp(
+        character,
+        attributeName: 'CUNNING',
+        focusId: 'cunning_military_lore',
+        powerChoices: warriorChoices(11),
+      );
+
+      expect(focusesOf(result, 'CUNNING'), hasLength(1));
+      expect(focusesOf(result, 'CUNNING').single.bonus, 3);
+    });
+
+    test('isComplete needs the focus while the level has one to give', () {
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(),
+          level: 2,
+          attributeName: 'STRENGTH',
+          focusId: null,
+          powerChoices: warriorChoices(2),
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isFalse,
+      );
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(),
+          level: 2,
+          attributeName: 'STRENGTH',
+          focusId: 'cunning_military_lore',
+          powerChoices: warriorChoices(2),
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('isComplete allows no focus when the level has none to give', () {
+      final primaryFocuses = CharacterLevelService.focusOptions(warrior(), 2);
+      final character = withFocuses(warrior(), {
+        for (final name in ['CONSTITUTION', 'STRENGTH', 'DEXTERITY'])
+          name: primaryFocuses
+              .where((option) => option.attributeName == name)
+              .map((option) => CharacterFocusAssignment.manual(option.focusId))
+              .toList(),
+      });
+
+      expect(
+        CharacterLevelService.isComplete(
+          character,
+          level: 2,
+          attributeName: 'STRENGTH',
+          focusId: null,
+          powerChoices: {'warrior_level_2_focus': 'cunning_military_lore'},
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('class powers', () {
+    test('the class focus cannot repeat the level focus', () {
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(),
+          level: 2,
+          attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: {'warrior_level_2_focus': 'strength_climbing'},
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('refuses a choice of a power of another level', () {
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(),
+          level: 2,
+          attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: {
+            ...warriorChoices(2),
+            'warrior_level_3_talent': 'armor_training',
+          },
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('levelUp applies the choices of the class powers', () {
+      final result = CharacterLevelService.levelUp(
+        warrior(level: 2),
+        attributeName: 'CUNNING',
+        focusId: 'cunning_heraldry',
+        powerChoices: {'warrior_level_3_talent': 'armor_training'},
+        healthRoll: 2,
+      );
+
+      expect(result.talents.single.talentId, 'armor_training');
+    });
+
+    test('a level with a specialization needs no choice for it', () {
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(level: 5),
+          level: 6,
+          attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isTrue,
+      );
+    });
+
+    test('preview skips a choice that does not suit the level', () {
+      final result = CharacterLevelService.preview(
+        warrior(),
+        level: 2,
+        focusId: 'strength_climbing',
+        powerChoices: {'warrior_level_2_focus': 'strength_climbing'},
+      );
+
+      final strength = result.attributes.firstWhere(
+        (attribute) => attribute.name == 'STRENGTH',
+      );
+      expect(strength.focuses, hasLength(1));
+    });
   });
 
   test('reads the level of an advance bonus key', () {

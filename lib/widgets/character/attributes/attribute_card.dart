@@ -70,6 +70,9 @@ class _AttributeCardState extends State<AttributeCard> {
 
   Set<String> _addedFocusKeys = {};
   List<CharacterFocusAssignment> _removedFocuses = [];
+
+  // Focuses whose improvement was taken back: they stay, flashing red.
+  Set<String> _unimprovedFocusKeys = {};
   bool _isFocusRemovalFlashOn = true;
 
   @override
@@ -156,7 +159,9 @@ class _AttributeCardState extends State<AttributeCard> {
       // One change can add and remove focuses at once, for example when a
       // focus is swapped for another of the same attribute. Each animation
       // clears the other only when the change does not trigger both.
-      final addsFocus = animation.addedFocusKeys.isNotEmpty;
+      // An improved focus shows as added, a taken back improvement as
+      // removed.
+      final addsFocus = animation.hasFocusAddition;
       final removesFocus = animation.hasFocusRemoval;
 
       if (addsFocus) {
@@ -164,10 +169,14 @@ class _AttributeCardState extends State<AttributeCard> {
           _focusRemovalTimer?.cancel();
 
           _removedFocuses = [];
+          _unimprovedFocusKeys = {};
           _isFocusRemovalFlashOn = true;
         }
 
-        _addedFocusKeys = animation.addedFocusKeys;
+        _addedFocusKeys = {
+          ...animation.addedFocusKeys,
+          ...animation.improvedFocusKeys,
+        };
 
         _startFocusAdditionAnimation();
       }
@@ -180,6 +189,7 @@ class _AttributeCardState extends State<AttributeCard> {
         }
 
         _removedFocuses = animation.removedFocuses;
+        _unimprovedFocusKeys = animation.unimprovedFocusKeys;
 
         _startFocusRemovalAnimation();
       }
@@ -264,6 +274,7 @@ class _AttributeCardState extends State<AttributeCard> {
 
     _addedFocusKeys = {};
     _removedFocuses = [];
+    _unimprovedFocusKeys = {};
     _isFocusRemovalFlashOn = true;
   }
 
@@ -340,6 +351,7 @@ class _AttributeCardState extends State<AttributeCard> {
 
         setState(() {
           _removedFocuses = [];
+          _unimprovedFocusKeys = {};
           _isFocusRemovalFlashOn = true;
         });
 
@@ -421,8 +433,9 @@ class _AttributeCardState extends State<AttributeCard> {
     final isAdded = _addedFocusKeys.contains(focusKey);
     final isHovered =
         !isRemoved && !widget.readOnly && _hoveredFocusKey == focusKey;
+    final isFlashing = isRemoved || _unimprovedFocusKeys.contains(focusKey);
 
-    final color = isRemoved
+    final color = isFlashing
         ? (_isFocusRemovalFlashOn ? Colors.redAccent : Colors.white)
         : isHovered
         ? Colors.amberAccent
@@ -449,7 +462,13 @@ class _AttributeCardState extends State<AttributeCard> {
         AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 100),
           style: TextStyle(
-            color: isHovered ? Colors.amberAccent : Colors.white38,
+            color: isHovered
+                ? Colors.amberAccent
+                : isFlashing
+                ? color
+                : isAdded
+                ? Colors.greenAccent
+                : Colors.white38,
             fontSize: 10,
           ),
           child: Text('+${focus.bonus}'),
@@ -800,6 +819,7 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
       CharacterFocusSourceType.background => l10n.focusSourceBackground,
       CharacterFocusSourceType.characterClass => l10n.focusSourceClass,
       CharacterFocusSourceType.specialAbility => l10n.focusSourceSpecialAbility,
+      CharacterFocusSourceType.level => l10n.focusSourceLevel,
       CharacterFocusSourceType.custom => l10n.focusSourceCustom,
     };
   }

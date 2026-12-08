@@ -11,6 +11,7 @@ import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_creation_step/character_creation_step_name_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
+import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 
 void main() {
@@ -64,8 +65,9 @@ void main() {
           for (final talent in talentData) talent.nameId,
           for (final characterClass in characterClassData)
             for (final power in characterClass.powers)
-              for (final option in power.selectionOptions)
-                'talent.$option.name',
+              if (power.type == ClassPowerType.talent)
+                for (final option in power.selectionOptions)
+                  'talent.$option.name',
         };
 
         for (final nameId in nameIds) {

@@ -509,6 +509,61 @@
   "@levelUpManaGained": {
     "placeholders": { "mana": { "type": "int" } }
   },
+  "levelUpFocusTitle": "Focus",
+  "levelUpPrimaryFocus": "Even level: take a focus of a primary attribute.",
+  "levelUpSecondaryFocus": "Odd level: take a focus of a secondary attribute.",
+  "levelUpAnyFocus": "Take a focus of any attribute.",
+  "levelUpNoFocusTarget": "No focus of this level is left to take.",
+  "levelUpPrimaryFocusOrImprove": "Even level: take or improve an existing focus of a primary attribute.",
+  "levelUpSecondaryFocusOrImprove": "Odd level: take or improve an existing focus of a secondary attribute.",
+  "levelUpAnyFocusOrImprove": "Take or improve an existing focus.",
+  "levelUpUpgradePrimaryFocus": "Upgrade an existing focus of a primary attribute to +3.",
+  "levelUpUpgradeSecondaryFocus": "Upgrade an existing focus of a secondary attribute to +3.",
+  "levelUpUpgradeAnyFocus": "Upgrade an existing focus to +3.",
+  "levelUpNewFocusTab": "New Focus",
+  "levelUpImproveFocusTab": "Improve Focus",
+  "levelUpFocusTaken": "New focus: {attribute} ({focus}) +2.",
+  "@levelUpFocusTaken": {
+    "placeholders": { "attribute": { "type": "String" }, "focus": { "type": "String" } }
+  },
+  "levelUpFocusImproved": "{attribute} ({focus}) improves to +3.",
+  "@levelUpFocusImproved": {
+    "placeholders": { "attribute": { "type": "String" }, "focus": { "type": "String" } }
+  },
+  "focusSourceLevel": "Level up",
+  "levelUpClassPowers": "Class powers",
+  "levelUpChoosePower": "Choose",
+  "levelUpChoosePowerOption": "Make the choice to continue.",
+  "levelUpNoPowerOptions": "Nothing is left to choose.",
+  "levelUpPowerOptionChosen": "Chosen: {option}.",
+  "@levelUpPowerOptionChosen": {
+    "placeholders": { "option": { "type": "String" } }
+  },
+  "levelUpSpecializationPlaceholder": "Specializations are not supported yet, so this power gives nothing for now.",
+  "weaponGroupKnown": "You already know this weapon group.",
+  "levelUpDiceRollingTooltip": "Wait until the dice stop rolling",
+  "levelUpAdvanceAlreadySpentTooltip": "The point already goes to {attribute}. Return it to spend it elsewhere",
+  "@levelUpAdvanceAlreadySpentTooltip": {
+    "placeholders": { "attribute": { "type": "String" } }
+  },
+  "levelUpAdvanceMaxRatingTooltip": "{attribute} cannot be raised further",
+  "@levelUpAdvanceMaxRatingTooltip": {
+    "placeholders": { "attribute": { "type": "String" } }
+  },
+  "levelUpFocusOwnedTooltip": "You already have this focus",
+  "levelUpFocusTakenAsLevelFocusTooltip": "Already taken as the focus of the level",
+  "levelUpStillToDo": "Still to do: {items}.",
+  "@levelUpStillToDo": {
+    "placeholders": { "items": { "type": "String" } }
+  },
+  "levelUpTodoAdvance": "spend the advance point",
+  "levelUpTodoFocus": "choose a focus",
+  "levelUpTodoPower": "choose {power}",
+  "@levelUpTodoPower": {
+    "placeholders": { "power": { "type": "String" } }
+  },
+  "levelUpTodoHealth": "roll Health",
+  "levelUpTodoMana": "roll Mana",
   "levelUpConfirm": "Level up",
   "levelUpOnceMore": "Level up once more",
   "levelUpCongratulations": "Congratulations!",
