@@ -8,7 +8,11 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/widgets/character/character_info/character_info_section.dart';
 
 void main() {
-  Future<void> pumpSection(WidgetTester tester, CharacterInfo info) async {
+  Future<void> pumpSection(
+    WidgetTester tester,
+    CharacterInfo info, {
+    int? level,
+  }) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -17,7 +21,11 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: CharacterInfoSection(info: info, onChanged: (_) {}),
+            child: CharacterInfoSection(
+              info: info,
+              level: level,
+              onChanged: (_) {},
+            ),
           ),
         ),
       ),
@@ -54,6 +62,16 @@ void main() {
       await pumpSection(tester, const CharacterInfo(gender: 'Agender'));
 
       expect(showsText(tester, 'Agender'), isTrue);
+    });
+
+    testWidgets('shows the level in a read-only field', (tester) async {
+      await pumpSection(tester, const CharacterInfo(), level: 4);
+
+      final levelField = tester
+          .widgetList<EditableText>(find.byType(EditableText))
+          .firstWhere((field) => field.controller.text == '4');
+
+      expect(levelField.readOnly, isTrue);
     });
   });
 }

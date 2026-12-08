@@ -107,7 +107,7 @@ void main() {
       expect(a.hashCode, b.hashCode);
     });
 
-    test('differs by name, base value, bonuses or focuses', () {
+    test('differs by name, base value, bonuses, focuses or progress', () {
       final base = attribute();
 
       expect(base, isNot(base.copyWith(name: 'MAGIC')));
@@ -117,6 +117,7 @@ void main() {
       expect(base, isNot(attribute(bonuses: {})));
       expect(base, isNot(attribute(focuses: [])));
       expect(base, isNot(attribute(focuses: [_focus('strength_climbing')])));
+      expect(base, isNot(base.copyWith(advanceProgress: 1)));
     });
 
     test('takes focus order into account', () {

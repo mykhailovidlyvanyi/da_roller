@@ -1,0 +1,768 @@
+//lib/screens/level_up_screen.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/screens/skin_selection_screen.dart';
+import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
+import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
+import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
+import 'package:da_roller/widgets/dice/dice_roll_button.dart';
+import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
+import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
+
+// Raises the character one level at a time: the attribute advance, the
+// Health roll (levels up to 10) and, for classes with Mana, the Mana roll.
+//
+// Nothing is saved until Level up: it pops the screen with the character
+// raised by every level made on it. Level up once more keeps the level on
+// screen aside and shows the next one. Back returns to the level kept
+// aside last, with its choices and rolls, or leaves the screen without any
+// change from the first level.
+class LevelUpScreen extends StatefulWidget {
+  final Character character;
+
+  // Rolls the dice instead of the dice panel. Tests use it.
+  final DiceRollController? diceController;
+
+  const LevelUpScreen({
+    super.key,
+    required this.character,
+    this.diceController,
+  });
+
+  // Opens the screen. Returns the raised character when the player left it
+  // with Level up, null otherwise.
+  static Future<Character?> open(
+    BuildContext context, {
+    required Character character,
+  }) {
+    return Navigator.of(context).push<Character>(
+      MaterialPageRoute(builder: (_) => LevelUpScreen(character: character)),
+    );
+  }
+
+  @override
+  State<LevelUpScreen> createState() => _LevelUpScreenState();
+}
+
+// One level kept aside by Level up once more: the character before it and
+// the choices made for it.
+class _PendingLevel {
+  final Character character;
+  final String? attributeName;
+  final int? healthRoll;
+  final int? manaRoll;
+
+  const _PendingLevel({
+    required this.character,
+    required this.attributeName,
+    required this.healthRoll,
+    required this.manaRoll,
+  });
+}
+
+// The full value after the level: the current maximum + the gain of the
+// level = the new maximum.
+class _TotalFormula extends StatelessWidget {
+  final String text;
+
+  const _TotalFormula(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: const TextStyle(fontWeight: FontWeight.bold));
+  }
+}
+
+// The advance points left to spend on the level, in a frame.
+class _AdvancePointsBox extends StatelessWidget {
+  final int points;
+  final String tooltip;
+
+  const _AdvancePointsBox({required this.points, required this.tooltip});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = points > 0 ? Colors.amberAccent : Colors.white38;
+
+    return Tooltip(
+      message: tooltip,
+      child: Container(
+        key: const ValueKey('level-up-advance-points'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          border: Border.all(color: color, width: 2),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          '$points',
+          style: TextStyle(
+            color: color,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LevelUpScreenState extends State<LevelUpScreen> {
+  static const String _diceLabel =
+      '${CharacterHealth.diceCount}d${CharacterHealth.diceSides}';
+
+  // Stands for the gain and the total until the die is rolled.
+  static const String _unknown = '?';
+
+  late final DiceRollController _dice;
+  late final bool _ownsDice;
+
+  final _attributeAnimations = AttributeAnimationController();
+
+  // The character before the level on screen, with the pending levels.
+  late Character _character;
+
+  final List<_PendingLevel> _pendingLevels = [];
+
+  String? _attributeName;
+  int? _healthRoll;
+  int? _manaRoll;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _character = widget.character;
+    _ownsDice = widget.diceController == null;
+    _dice = widget.diceController ?? DiceRollController();
+    _dice.addListener(_onDiceChanged);
+  }
+
+  @override
+  void dispose() {
+    _dice.removeListener(_onDiceChanged);
+    if (_ownsDice) _dice.dispose();
+    _attributeAnimations.dispose();
+    super.dispose();
+  }
+
+  void _onDiceChanged() {
+    if (mounted) setState(() {});
+  }
+
+  // The level on screen. The screen opens only for a character with a
+  // level, see CharacterLevelService.canLevelUp.
+  int get _level => _character.level! + 1;
+
+  // The attributes with the advance spent, shown on the attributes panel.
+  List<CharacterAttribute> get _shownAttributes {
+    final name = _attributeName;
+
+    if (name == null) return _character.attributes;
+
+    return CharacterLevelService.spendAdvance(
+      _character,
+      _level,
+      name,
+    ).attributes;
+  }
+
+  // Changes the spent advance and plays the attribute animation.
+  void _setSpentAdvance(String? name) {
+    final before = _shownAttributes;
+
+    setState(() => _attributeName = name);
+
+    _attributeAnimations.update(before, _shownAttributes);
+  }
+
+  void _spendAdvance(String name) {
+    if (_dice.isRolling || _attributeName != null) return;
+    if (!CharacterLevelService.canSpendAdvance(_character, _level, name)) {
+      return;
+    }
+
+    _setSpentAdvance(name);
+  }
+
+  void _unspendAdvance() {
+    if (_dice.isRolling) return;
+
+    _setSpentAdvance(null);
+  }
+
+  bool get _isComplete => CharacterLevelService.isComplete(
+    _character,
+    level: _level,
+    attributeName: _attributeName,
+    healthRoll: _healthRoll,
+    manaRoll: _manaRoll,
+  );
+
+  bool get _canSave => _isComplete && !_dice.isRolling;
+
+  bool get _canLevelUpOnceMore =>
+      _canSave && _level < CharacterLevelService.maxLevel;
+
+  Future<DiceRollResult?> _roll(DiceRoll roll) async {
+    try {
+      final result = await _dice.roll(roll);
+
+      return mounted ? result : null;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.unableToRollDice('$error'))),
+        );
+      }
+
+      return null;
+    }
+  }
+
+  // The panel adds the attribute to the die, so its total is the gain.
+  Future<void> _rollHealth() async {
+    if (_dice.isRolling || _healthRoll != null) return;
+
+    final result = await _roll(
+      DiceRoll(
+        type: DiceRollType.simple1d6roll,
+        diceCount: CharacterHealth.diceCount,
+        targetDieIndex: 0,
+        modifier: CharacterLevelService.attributeValue(
+          _character,
+          CharacterHealth.attributeName,
+        ),
+        modifierLabel: context.l10n.health,
+      ),
+    );
+
+    if (result == null) return;
+
+    setState(() => _healthRoll = result.diceSum);
+  }
+
+  Future<void> _rollMana() async {
+    if (_dice.isRolling || _manaRoll != null) return;
+
+    final result = await _roll(
+      DiceRoll(
+        type: DiceRollType.simple1d6roll,
+        diceCount: CharacterMana.diceCount,
+        targetDieIndex: 0,
+        modifier: CharacterLevelService.attributeValue(
+          _character,
+          CharacterMana.attributeName,
+        ),
+        modifierLabel: context.l10n.mana,
+      ),
+    );
+
+    if (result == null) return;
+
+    setState(() => _manaRoll = result.diceSum);
+  }
+
+  Character _raised() {
+    return CharacterLevelService.levelUp(
+      _character,
+      attributeName: _attributeName,
+      healthRoll: _healthRoll,
+      manaRoll: _manaRoll,
+    );
+  }
+
+  void _levelUp() {
+    if (!_canSave) return;
+
+    Navigator.of(context).pop(_raised());
+  }
+
+  void _levelUpOnceMore() {
+    if (!_canLevelUpOnceMore) return;
+
+    final character = _raised();
+
+    setState(() {
+      _pendingLevels.add(
+        _PendingLevel(
+          character: _character,
+          attributeName: _attributeName,
+          healthRoll: _healthRoll,
+          manaRoll: _manaRoll,
+        ),
+      );
+      _character = character;
+      _attributeName = null;
+      _healthRoll = null;
+      _manaRoll = null;
+    });
+
+    _attributeAnimations.reset();
+  }
+
+  // Returns to the previous level with its choices and rolls. The rolls
+  // stay done, so going back cannot reroll them.
+  void _goBack() {
+    if (_dice.isRolling) return;
+
+    if (_pendingLevels.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    final previous = _pendingLevels.removeLast();
+    final before = _shownAttributes;
+
+    setState(() {
+      _character = previous.character;
+      _attributeName = previous.attributeName;
+      _healthRoll = previous.healthRoll;
+      _manaRoll = previous.manaRoll;
+    });
+
+    // An attribute raised by the advance of the left level blinks red, as
+    // when the point is returned.
+    _attributeAnimations.update(before, _shownAttributes);
+  }
+
+  Future<void> _openSkinSelection() async {
+    if (_dice.isRolling) return;
+
+    final skin = await SkinSelectionScreen.pick(context, _dice.skin);
+
+    if (skin != null) _dice.changeSkin(skin);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    // The system back goes through Back too.
+    return PopScope<Character>(
+      canPop: _pendingLevels.isEmpty && !_dice.isRolling,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final content = Column(
+                      children: [
+                        Expanded(child: _buildContent(l10n)),
+                        _buildActions(l10n),
+                      ],
+                    );
+
+                    if (constraints.maxWidth >= 800) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(width: 280, child: _buildAttributesPanel()),
+                          const SizedBox(width: 16),
+                          Expanded(child: content),
+                        ],
+                      );
+                    }
+
+                    return Column(
+                      children: [
+                        SizedBox(height: 220, child: _buildAttributesPanel()),
+                        const Divider(),
+                        Expanded(child: content),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              DicePanel(
+                controller: _dice,
+                onOpenSkinSelection: _openSkinSelection,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // The attributes as on the creation wizard: read-only and animated when
+  // an advance raises one.
+  Widget _buildAttributesPanel() {
+    return AttributesSection(
+      attributes: _shownAttributes,
+      readOnly: true,
+      animationController: _attributeAnimations,
+      info: _character.info,
+      onChanged: (_) {},
+      onRoll: (_) {},
+    );
+  }
+
+  Widget _buildContent(AppLocalizations l10n) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(l10n),
+              const SizedBox(height: 24),
+              _buildAdvance(l10n),
+              const SizedBox(height: 12),
+              CreationBlockPair(
+                first: _buildHealth(l10n),
+                second: CharacterLevelService.hasMana(_character)
+                    ? _buildMana(l10n)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(AppLocalizations l10n) {
+    final name = _character.info.name.trim();
+    final theme = Theme.of(context);
+
+    return Column(
+      children: [
+        const Icon(Icons.emoji_events, size: 48, color: Colors.amberAccent),
+        const SizedBox(height: 12),
+        Text(
+          name.isEmpty
+              ? l10n.levelUpTitleUnnamed(_level)
+              : l10n.levelUpTitle(name, _level),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.levelUpSubtitle,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAdvance(AppLocalizations l10n) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final attributeNames = CharacterLevelService.advanceAttributes(
+      _character,
+      _level,
+    );
+    final hasClass = _character.info.characterClassId.isNotEmpty;
+
+    final rule = !hasClass
+        ? l10n.levelUpAnyAdvance
+        : CharacterLevelService.isPrimaryAdvance(_level)
+        ? l10n.levelUpPrimaryAdvance
+        : l10n.levelUpSecondaryAdvance;
+
+    final spent = _attributeName;
+    final hasTarget = attributeNames.any(
+      (name) => CharacterLevelService.canSpendAdvance(_character, _level, name),
+    );
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.levelUpAdvanceTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                _AdvancePointsBox(
+                  points: spent == null && hasTarget ? 1 : 0,
+                  tooltip: l10n.levelUpAdvancePointsTooltip,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(rule),
+            const SizedBox(height: 12),
+            CreationChoiceStatus(
+              isSelected: spent != null || !hasTarget,
+              pendingMessage: l10n.levelUpChooseAttribute,
+              selectedMessage: spent == null
+                  ? l10n.levelUpNoAdvanceTarget
+                  : _advanceSpentMessage(l10n, spent, languageCode),
+            ),
+            const SizedBox(height: 8),
+            ...attributeNames.map(
+              (name) => _buildAdvanceRow(l10n, name, languageCode),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _advanceSpentMessage(
+    AppLocalizations l10n,
+    String name,
+    String languageCode,
+  ) {
+    final attribute = getAttributeName(name, languageCode);
+    final cost = CharacterLevelService.advanceCost(_character, name);
+    final progress =
+        CharacterLevelService.advanceProgress(_character, name) + 1;
+
+    if (cost != null && progress >= cost) {
+      return l10n.levelUpAttributeChosen(
+        attribute,
+        CharacterLevelService.attributeValue(_character, name) + 1,
+      );
+    }
+
+    return l10n.levelUpAdvanceSpent(attribute);
+  }
+
+  // The attribute with its progress toward the next rating and the button
+  // that spends the point on it, or returns the point spent on it.
+  Widget _buildAdvanceRow(
+    AppLocalizations l10n,
+    String name,
+    String languageCode,
+  ) {
+    final attribute = getAttributeName(name, languageCode);
+    final value = CharacterLevelService.attributeValue(_character, name);
+    final cost = CharacterLevelService.advanceCost(_character, name);
+    final isSpentHere = _attributeName == name;
+    final progress =
+        CharacterLevelService.advanceProgress(_character, name) +
+        (isSpentHere ? 1 : 0);
+
+    final text = cost == null
+        ? l10n.levelUpAdvanceMaxRating(attribute, value)
+        : l10n.levelUpAdvanceProgress(
+            attribute,
+            value,
+            progress,
+            cost,
+            value + 1,
+          );
+
+    final Widget button = isSpentHere
+        ? OutlinedButton(
+            key: ValueKey('level-up-unspend-$name'),
+            onPressed: _dice.isRolling ? null : _unspendAdvance,
+            child: Text(l10n.levelUpUnspend),
+          )
+        : ElevatedButton(
+            key: ValueKey('level-up-spend-$name'),
+            onPressed: _dice.isRolling || _attributeName != null || cost == null
+                ? null
+                : () => _spendAdvance(name),
+            child: Text(l10n.levelUpSpend),
+          );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontWeight: isSpentHere ? FontWeight.bold : null,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          button,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHealth(AppLocalizations l10n) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final attribute = getAttributeName(
+      CharacterHealth.attributeName,
+      languageCode,
+    );
+    final constitution = CharacterLevelService.attributeValue(
+      _character,
+      CharacterHealth.attributeName,
+    );
+
+    final currentHealth = _character.combat.maxHealth;
+
+    if (!CharacterLevelService.hasHealthRoll(_level)) {
+      return CreationBlockCard(
+        title: l10n.health,
+        children: [
+          Text('$attribute ($constitution)'),
+          const SizedBox(height: 8),
+          _TotalFormula(
+            l10n.levelUpHealthTotal(
+              '$currentHealth',
+              '$constitution',
+              '${currentHealth + constitution}',
+            ),
+          ),
+          const SizedBox(height: 12),
+          CreationDoneStatus(
+            '${l10n.levelUpHealthNoRoll} '
+            '${l10n.levelUpHealthGained(constitution)}',
+          ),
+        ],
+      );
+    }
+
+    final roll = _healthRoll;
+    final gain = roll == null
+        ? null
+        : CharacterLevelService.healthGain(_character, _level, roll);
+
+    return _buildRolledBlock(
+      title: l10n.health,
+      formula: roll == null
+          ? '$attribute ($constitution) + $_diceLabel'
+          : '$attribute ($constitution) + $_diceLabel ($roll)',
+      total: l10n.levelUpHealthTotal(
+        '$currentHealth',
+        gain?.toString() ?? _unknown,
+        gain == null ? _unknown : '${currentHealth + gain}',
+      ),
+      subject: l10n.levelUpHealthSubject,
+      isRolled: roll != null,
+      onRoll: _rollHealth,
+      pendingMessage: l10n.levelUpRollHealth(_diceLabel),
+      selectedMessage: l10n.levelUpHealthGained(
+        CharacterLevelService.healthGain(_character, _level, roll),
+      ),
+    );
+  }
+
+  Widget _buildMana(AppLocalizations l10n) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final attribute = getAttributeName(
+      CharacterMana.attributeName,
+      languageCode,
+    );
+    final magic = CharacterLevelService.attributeValue(
+      _character,
+      CharacterMana.attributeName,
+    );
+    final roll = _manaRoll;
+    final gain = roll == null
+        ? null
+        : CharacterLevelService.manaGain(_character, roll);
+    final currentMana = _character.combat.maxMana;
+
+    return _buildRolledBlock(
+      title: l10n.mana,
+      formula: roll == null
+          ? '$attribute ($magic) + $_diceLabel'
+          : '$attribute ($magic) + $_diceLabel ($roll)',
+      total: currentMana == null
+          ? null
+          : l10n.levelUpManaTotal(
+              '$currentMana',
+              gain?.toString() ?? _unknown,
+              gain == null ? _unknown : '${currentMana + gain}',
+            ),
+      subject: l10n.levelUpManaSubject,
+      isRolled: roll != null,
+      onRoll: _rollMana,
+      pendingMessage: l10n.levelUpRollMana(_diceLabel),
+      selectedMessage: l10n.levelUpManaGained(
+        roll == null ? 0 : CharacterLevelService.manaGain(_character, roll),
+      ),
+    );
+  }
+
+  Widget _buildRolledBlock({
+    required String title,
+    required String formula,
+    String? total,
+    required String subject,
+    required bool isRolled,
+    required VoidCallback onRoll,
+    required String pendingMessage,
+    required String selectedMessage,
+  }) {
+    return CreationBlockCard(
+      title: title,
+      children: [
+        Text(formula),
+        if (total != null) ...[const SizedBox(height: 8), _TotalFormula(total)],
+        const SizedBox(height: 12),
+        CreationChoiceStatus(
+          isSelected: isRolled,
+          pendingMessage: pendingMessage,
+          selectedMessage: selectedMessage,
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: DiceRollButton(
+            diceCount: 1,
+            subject: subject,
+            isRolling: _dice.isRolling,
+            isRolled: isRolled,
+            onPressed: onRoll,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActions(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Row(
+        children: [
+          OutlinedButton(
+            onPressed: _dice.isRolling ? null : _goBack,
+            child: Text(l10n.back),
+          ),
+          const Spacer(),
+          if (_level < CharacterLevelService.maxLevel) ...[
+            OutlinedButton(
+              onPressed: _canLevelUpOnceMore ? _levelUpOnceMore : null,
+              child: Text(l10n.levelUpOnceMore),
+            ),
+            const SizedBox(width: 12),
+          ],
+          ElevatedButton(
+            onPressed: _canSave ? _levelUp : null,
+            child: Text(l10n.levelUpConfirm),
+          ),
+        ],
+      ),
+    );
+  }
+}

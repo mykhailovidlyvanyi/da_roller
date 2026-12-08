@@ -16,10 +16,19 @@ class CharacterInfoSection extends StatefulWidget {
   final CharacterInfo info;
   final ValueChanged<CharacterInfo> onChanged;
 
+  // Shown read-only; empty while the character has no level.
+  final int? level;
+
+  // Opens the level up screen. Null disables the button, for example at
+  // the highest level.
+  final VoidCallback? onLevelUp;
+
   const CharacterInfoSection({
     super.key,
     required this.info,
     required this.onChanged,
+    this.level,
+    this.onLevelUp,
   });
 
   @override
@@ -56,7 +65,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
   void didUpdateWidget(covariant CharacterInfoSection oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.info != widget.info) {
+    if (oldWidget.info != widget.info || oldWidget.level != widget.level) {
       _syncControllers(widget.info, _languageCode ?? 'en');
     }
   }
@@ -89,7 +98,7 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
     _setControllerText(_heightController, info.height);
     _setControllerText(_appearanceController, info.appearance);
     _setControllerText(_experienceController, info.experience);
-    _setControllerText(_levelController, info.level);
+    _setControllerText(_levelController, widget.level?.toString() ?? '');
   }
 
   void _setControllerText(TextEditingController controller, String value) {
@@ -192,13 +201,28 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: CharacterField(
-                label: l10n.level.toUpperCase(),
-                controller: _levelController,
-                hint: '1',
-                keyboardType: TextInputType.number,
-                horizontal: true,
-                onChanged: (value) => _updateInfo(info.copyWith(level: value)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CharacterField(
+                      label: l10n.level.toUpperCase(),
+                      controller: _levelController,
+                      hint: '-',
+                      horizontal: true,
+                      // The level changes only on the level up screen.
+                      readOnly: true,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    key: const ValueKey('level-up-button'),
+                    onPressed: widget.onLevelUp,
+                    tooltip: widget.onLevelUp == null
+                        ? l10n.levelUpMaxLevelTooltip
+                        : l10n.levelUp,
+                    icon: const Icon(Icons.keyboard_double_arrow_up),
+                  ),
+                ],
               ),
             ),
           ],

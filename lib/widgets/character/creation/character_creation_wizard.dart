@@ -365,6 +365,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       var completedCharacter = _character.copyWith(
         status: CharacterStatus.completed,
+        level: 1,
         clearCreationStep: true,
         talents: talents,
       );

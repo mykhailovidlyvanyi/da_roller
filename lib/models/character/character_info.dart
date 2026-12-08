@@ -20,7 +20,6 @@ class CharacterInfo {
   final String height;
   final String appearance;
   final String experience;
-  final String level;
   final Uint8List? avatarBytes;
   final String race;
   final String goals;
@@ -44,7 +43,6 @@ class CharacterInfo {
     this.height = '',
     this.appearance = '',
     this.experience = '',
-    this.level = '1',
     this.avatarBytes,
     this.race = '',
     this.goals = '',
@@ -70,7 +68,6 @@ class CharacterInfo {
     String? height,
     String? appearance,
     String? experience,
-    String? level,
     Uint8List? avatarBytes,
     bool clearAvatar = false,
     String? race,
@@ -97,7 +94,6 @@ class CharacterInfo {
       height: height ?? this.height,
       appearance: appearance ?? this.appearance,
       experience: experience ?? this.experience,
-      level: level ?? this.level,
       avatarBytes: clearAvatar ? null : avatarBytes ?? this.avatarBytes,
       race: race ?? this.race,
       goals: goals ?? this.goals,

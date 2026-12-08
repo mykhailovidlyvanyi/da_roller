@@ -980,4 +980,134 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get levelUp => 'Level up';
+
+  @override
+  String get levelUpMaxLevelTooltip => 'The character is at the highest level';
+
+  @override
+  String levelUpTitle(String name, int level) {
+    return 'Congratulations! $name reaches level $level';
+  }
+
+  @override
+  String levelUpTitleUnnamed(int level) {
+    return 'Congratulations! Your hero reaches level $level';
+  }
+
+  @override
+  String get levelUpSubtitle =>
+      'Make every choice of the new level to raise your hero.';
+
+  @override
+  String get levelUpAdvanceTitle => 'Attribute advance';
+
+  @override
+  String get levelUpPrimaryAdvance =>
+      'Even level: add 1 to a primary attribute.';
+
+  @override
+  String get levelUpSecondaryAdvance =>
+      'Odd level: add 1 to a secondary attribute.';
+
+  @override
+  String get levelUpAnyAdvance => 'Add 1 to an attribute.';
+
+  @override
+  String get levelUpChooseAttribute => 'Spend the advance point to continue.';
+
+  @override
+  String get levelUpAdvancePointsTooltip => 'Attribute advance points to spend';
+
+  @override
+  String levelUpAdvanceProgress(
+    String attribute,
+    int value,
+    int progress,
+    int cost,
+    int next,
+  ) {
+    return '$attribute $value ($progress/$cost points to increase to $next)';
+  }
+
+  @override
+  String levelUpAdvanceMaxRating(String attribute, int value) {
+    return '$attribute $value (cannot be raised further)';
+  }
+
+  @override
+  String levelUpAdvanceSpent(String attribute) {
+    return 'The point goes to $attribute.';
+  }
+
+  @override
+  String get levelUpNoAdvanceTarget =>
+      'No attribute of this level can be raised further.';
+
+  @override
+  String get levelUpSpend => 'Spend';
+
+  @override
+  String get levelUpUnspend => 'Return';
+
+  @override
+  String levelUpAttributeChosen(String attribute, int value) {
+    return '$attribute grows to $value.';
+  }
+
+  @override
+  String get levelUpHealthSubject => 'health for the level';
+
+  @override
+  String levelUpRollHealth(String dice) {
+    return 'Roll $dice to gain Health.';
+  }
+
+  @override
+  String levelUpHealthGained(int health) {
+    return '+$health Health.';
+  }
+
+  @override
+  String levelUpHealthTotal(String current, String gain, String total) {
+    return 'Full Health: $current + $gain = $total';
+  }
+
+  @override
+  String levelUpManaTotal(String current, String gain, String total) {
+    return 'Full Mana: $current + $gain = $total';
+  }
+
+  @override
+  String get levelUpHealthNoRoll =>
+      'At levels 11-20 Health grows by Constitution only.';
+
+  @override
+  String get levelUpManaSubject => 'mana for the level';
+
+  @override
+  String levelUpRollMana(String dice) {
+    return 'Roll $dice to gain Mana.';
+  }
+
+  @override
+  String levelUpManaGained(int mana) {
+    return '+$mana Mana.';
+  }
+
+  @override
+  String get levelUpConfirm => 'Level up';
+
+  @override
+  String get levelUpOnceMore => 'Level up once more';
+
+  @override
+  String get levelUpCongratulations => 'Congratulations!';
+
+  @override
+  String attributeSourceLevel(int level) {
+    return 'Level $level';
+  }
 }

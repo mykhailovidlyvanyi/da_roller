@@ -39,7 +39,10 @@ class _GameScreenState extends State<GameScreen> {
   late Character _character;
 
   bool _showConfetti = false;
-  int _confettiStuntCount = 0;
+
+  // Text under the confetti. Built at show time, so it follows the
+  // language of the app.
+  String Function(AppLocalizations l10n) _confettiText = (_) => '';
 
   @override
   void initState() {
@@ -97,10 +100,18 @@ class _GameScreenState extends State<GameScreen> {
 
     final stuntCount = result.stuntCount ?? 0;
 
+    _celebrate((l10n) => l10n.stuntCount(stuntCount));
+  }
+
+  void _celebrate(String Function(AppLocalizations l10n) text) {
     setState(() {
-      _confettiStuntCount = stuntCount;
+      _confettiText = text;
       _showConfetti = true;
     });
+  }
+
+  void _onLeveledUp() {
+    _celebrate((l10n) => l10n.levelUpCongratulations);
   }
 
   Future<void> _openSkinSelection() async {
@@ -135,6 +146,7 @@ class _GameScreenState extends State<GameScreen> {
                 character: _character,
                 onCharacterChanged: _onCharacterChanged,
                 onRoll: _executeRoll,
+                onLeveledUp: _onLeveledUp,
               ),
             ),
 
@@ -161,7 +173,7 @@ class _GameScreenState extends State<GameScreen> {
             if (_showConfetti)
               Positioned.fill(
                 child: ConfettiOverlay(
-                  stuntCount: _confettiStuntCount,
+                  text: _confettiText(context.l10n),
                   onComplete: _onConfettiComplete,
                 ),
               ),

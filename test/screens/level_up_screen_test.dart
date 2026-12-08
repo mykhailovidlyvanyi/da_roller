@@ -1,0 +1,433 @@
+//test/screens/level_up_screen_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/screens/level_up_screen.dart';
+import 'package:da_roller/widgets/dice/dice_roll_button.dart';
+import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
+
+void main() {
+  Character warrior({int level = 1}) {
+    return Character(
+      info: const CharacterInfo(name: 'Aveline', characterClassId: 'warrior'),
+      level: level,
+      attributes: [
+        'COMMUNICATION',
+        'CONSTITUTION',
+        'CUNNING',
+        'DEXTERITY',
+        'MAGIC',
+        'PERCEPTION',
+        'STRENGTH',
+        'WILLPOWER',
+      ].map((name) => CharacterAttribute(name: name, baseValue: 2)).toList(),
+      health: CharacterHealth.starting(
+        baseHealth: 30,
+        constitution: 2,
+        roll: 4,
+      ),
+      combat: CharacterCombat(maxHealth: 36, currentHealth: 36),
+    );
+  }
+
+  late DiceRollController dice;
+  late bool closed;
+  Character? popResult;
+
+  setUp(() {
+    dice = DiceRollController(
+      roller: (roll) async => [5],
+      waitForPanel: () async {},
+    );
+    closed = false;
+    popResult = null;
+  });
+
+  tearDown(() => dice.dispose());
+
+  Future<void> openScreen(WidgetTester tester, Character character) async {
+    tester.view.physicalSize = const Size(1400, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () async {
+                popResult = await Navigator.of(context).push<Character>(
+                  MaterialPageRoute(
+                    builder: (_) => LevelUpScreen(
+                      character: character,
+                      diceController: dice,
+                    ),
+                  ),
+                );
+                closed = true;
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  ButtonStyleButton button(WidgetTester tester, String text) {
+    return tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: find.text(text),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      ),
+    );
+  }
+
+  Future<void> rollHealth(WidgetTester tester) async {
+    await tester.tap(find.byType(DiceRollButton).first);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  Future<void> chooseAndRoll(WidgetTester tester, String attribute) async {
+    await tester.tap(find.byKey(ValueKey('level-up-spend-$attribute')));
+    await tester.pump();
+    await rollHealth(tester);
+  }
+
+  String advancePoints(WidgetTester tester) {
+    return tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('level-up-advance-points')),
+            matching: find.byType(Text),
+          ),
+        )
+        .data!;
+  }
+
+  testWidgets('greets the player with the new level', (tester) async {
+    await openScreen(tester, warrior());
+
+    expect(
+      find.text('Congratulations! Aveline reaches level 2'),
+      findsOneWidget,
+    );
+    expect(find.text('Even level: add 1 to a primary attribute.'), findsOne);
+    expect(
+      find.byKey(const ValueKey('level-up-spend-STRENGTH')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('level-up-spend-CUNNING')), findsNothing);
+  });
+
+  testWidgets('Level up stays disabled until every choice is made', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+    expect(button(tester, 'Level up once more').onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-STRENGTH')));
+    await tester.pump();
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await rollHealth(tester);
+
+    expect(find.text('+7 Health.'), findsOneWidget);
+    expect(button(tester, 'Level up').onPressed, isNotNull);
+    expect(button(tester, 'Level up once more').onPressed, isNotNull);
+  });
+
+  testWidgets('Level up returns the raised character', (tester) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(closed, isTrue);
+    expect(popResult!.level, 2);
+    expect(popResult!.combat.maxHealth, 43);
+    expect(find.byType(LevelUpScreen), findsNothing);
+  });
+
+  testWidgets('Back on the first level leaves without a change', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+
+    expect(closed, isTrue);
+    expect(popResult, isNull);
+  });
+
+  testWidgets('Level up once more shows the next level without saving', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    await tester.tap(find.text('Level up once more'));
+    await tester.pump();
+
+    expect(closed, isFalse);
+    expect(
+      find.text('Congratulations! Aveline reaches level 3'),
+      findsOneWidget,
+    );
+    expect(find.text('Odd level: add 1 to a secondary attribute.'), findsOne);
+    expect(button(tester, 'Level up').onPressed, isNull);
+  });
+
+  testWidgets('Back returns to the previous level with its choices', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+    await tester.tap(find.text('Level up once more'));
+    await tester.pump();
+
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+
+    expect(closed, isFalse);
+    expect(
+      find.text('Congratulations! Aveline reaches level 2'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-unspend-STRENGTH')),
+      findsOneWidget,
+    );
+    expect(find.text('+7 Health.'), findsOneWidget);
+    expect(button(tester, 'Level up').onPressed, isNotNull);
+
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+
+    expect(closed, isTrue);
+    expect(popResult, isNull);
+  });
+
+  testWidgets('Level up after once more saves every level', (tester) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+    await tester.tap(find.text('Level up once more'));
+    await tester.pump();
+
+    await chooseAndRoll(tester, 'CUNNING');
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.level, 3);
+    // Constitution 2 + roll 5 at both levels.
+    expect(popResult!.combat.maxHealth, 50);
+    expect(
+      popResult!.attributes
+          .firstWhere((attribute) => attribute.name == 'CUNNING')
+          .bonuses,
+      {'level_3': 1},
+    );
+  });
+
+  testWidgets('needs no Health roll after level 10', (tester) async {
+    await openScreen(tester, warrior(level: 10));
+
+    expect(
+      find.text(
+        'At levels 11-20 Health grows by Constitution only. +2 Health.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+
+    expect(button(tester, 'Level up').onPressed, isNotNull);
+  });
+
+  testWidgets('hides Level up once more at the last level', (tester) async {
+    await openScreen(tester, warrior(level: 19));
+
+    expect(find.text('Level up once more'), findsNothing);
+  });
+
+  testWidgets('shows the progress of every attribute toward its next rating', (
+    tester,
+  ) async {
+    final character = warrior();
+    final attributes = character.attributes.map((attribute) {
+      return switch (attribute.name) {
+        'STRENGTH' => attribute.copyWith(baseValue: 6),
+        'CONSTITUTION' => attribute.copyWith(baseValue: 10, advanceProgress: 2),
+        _ => attribute,
+      };
+    }).toList();
+
+    await openScreen(tester, character.copyWith(attributes: attributes));
+
+    expect(
+      find.text('Dexterity 2 (0/1 points to increase to 3)'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Strength 6 (0/2 points to increase to 7)'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Constitution 10 (2/3 points to increase to 11)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('spending the point moves it from the box to the attribute', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    expect(advancePoints(tester), '1');
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-STRENGTH')));
+    await tester.pump();
+
+    expect(advancePoints(tester), '0');
+    expect(
+      find.text('Strength 2 (1/1 points to increase to 3)'),
+      findsOneWidget,
+    );
+    expect(find.text('Strength grows to 3.'), findsOneWidget);
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.byKey(const ValueKey('level-up-spend-DEXTERITY')),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('level-up-unspend-STRENGTH')));
+    await tester.pump();
+
+    expect(advancePoints(tester), '1');
+    expect(
+      find.text('Strength 2 (0/1 points to increase to 3)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a point short of the cost keeps the rating', (tester) async {
+    final character = warrior();
+    final attributes = character.attributes.map((attribute) {
+      return attribute.name == 'STRENGTH'
+          ? attribute.copyWith(baseValue: 6)
+          : attribute;
+    }).toList();
+
+    await openScreen(tester, character.copyWith(attributes: attributes));
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(find.text('The point goes to Strength.'), findsOneWidget);
+
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    final strength = popResult!.attributes.firstWhere(
+      (attribute) => attribute.name == 'STRENGTH',
+    );
+    expect(strength.value, 6);
+    expect(strength.advanceProgress, 1);
+  });
+
+  testWidgets('Back to the previous level flashes the dropped advance red', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+    await tester.tap(find.text('Level up once more'));
+    await tester.pump();
+    await chooseAndRoll(tester, 'CUNNING');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('BACK'));
+    await tester.pump();
+
+    final cunningValue = tester.widget<AnimatedDefaultTextStyle>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('CUNNING')),
+            matching: find.byType(AnimatedDefaultTextStyle),
+          )
+          .first,
+    );
+
+    expect(cunningValue.style.color, Colors.redAccent);
+
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('shows the full Health before and after the roll', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    expect(find.text('Full Health: 36 + ? = ?'), findsOneWidget);
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(find.text('Full Health: 36 + 7 = 43'), findsOneWidget);
+  });
+
+  testWidgets('shows the full Health after level 10 without a roll', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior(level: 10));
+
+    expect(find.text('Full Health: 36 + 2 = 38'), findsOneWidget);
+  });
+
+  testWidgets('shows the full Mana for a class with Mana', (tester) async {
+    final character = warrior().copyWith(
+      info: const CharacterInfo(name: 'Merrill', characterClassId: 'mage'),
+      mana: CharacterMana.starting(baseMana: 10, magic: 2, roll: 3),
+      combat: CharacterCombat(
+        maxHealth: 36,
+        currentHealth: 36,
+        maxMana: 15,
+        currentMana: 15,
+      ),
+    );
+
+    await openScreen(tester, character);
+
+    expect(find.text('Full Mana: 15 + ? = ?'), findsOneWidget);
+
+    await tester.tap(find.byType(DiceRollButton).last);
+    await tester.pump();
+    await tester.pump();
+
+    // Magic 2 + roll 5.
+    expect(find.text('Full Mana: 15 + 7 = 22'), findsOneWidget);
+  });
+}
