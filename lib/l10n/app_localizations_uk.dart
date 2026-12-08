@@ -734,9 +734,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get unequip => 'Зняти';
 
   @override
-  String get noMeleeWeapons => 'Зброю ближнього бою не додано';
-
-  @override
   String get noRangedWeapons => 'Дистанційну зброю не додано';
 
   @override

@@ -730,9 +730,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unequip => 'Unequip';
 
   @override
-  String get noMeleeWeapons => 'No melee weapons added';
-
-  @override
   String get noRangedWeapons => 'No ranged weapons added';
 
   @override

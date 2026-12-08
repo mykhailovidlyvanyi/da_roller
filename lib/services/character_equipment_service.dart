@@ -325,7 +325,7 @@ class CharacterEquipmentService {
   static const int startingAmmunitionPerBow = 20;
 
   /// Weapon groups that are never offered for free: every character already
-  /// fights with Fists, and Brawling weapons are not chosen as starting gear.
+  /// fights with a Fist, and Brawling weapons are not chosen as starting gear.
   static const Set<WeaponGroup> _excludedFreeWeaponGroups = {
     WeaponGroup.brawling,
   };

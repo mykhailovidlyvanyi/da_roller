@@ -316,7 +316,6 @@
   "damageModifier": "Damage Modifier",
   "equip": "Equip",
   "unequip": "Unequip",
-  "noMeleeWeapons": "No melee weapons added",
   "noRangedWeapons": "No ranged weapons added",
   "addWeapon": "Add Weapon",
   "rangeLabel": "Range",

@@ -10,7 +10,6 @@ const Map<String, Map<String, String>> equipmentNameTranslations = {
     'backpack': 'Рюкзак',
     'travellers_clothes': 'Дорожній одяг',
     'waterskin': 'Бурдюк',
-    'fists': 'Кулаки',
 
     // Armour
     'light_leather_armour': 'Легкий шкіряний обладунок',

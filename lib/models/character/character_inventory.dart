@@ -6,9 +6,6 @@ import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
-import 'package:da_roller/models/weapons/weapon_attribute.dart';
-
-import 'package:da_roller/data/weapon_groups.dart';
 
 class CharacterInventory {
   final List<MeleeWeapon> meleeWeapons;
@@ -19,27 +16,13 @@ class CharacterInventory {
   final List<Shield> shields;
 
   CharacterInventory({
-    List<MeleeWeapon>? meleeWeapons,
+    this.meleeWeapons = const [],
     this.rangedWeapons = const [],
     this.ammunitionStorage = const AmmunitionStorage(),
     this.miscellaneousItems = const [],
     this.armors = const [],
     this.shields = const [],
-  }) : meleeWeapons =
-           meleeWeapons ??
-           [
-             MeleeWeapon(
-               catalogId: 'fists',
-               name: 'Fists',
-               attackBonus: 0,
-               damageDice: 1,
-               damageModifier: 0,
-               weaponGroup: WeaponGroup.brawling,
-               mainAttribute: WeaponAttribute.strength,
-               minStrength: null,
-               cost: 0,
-             ),
-           ];
+  });
 
   CharacterInventory copyWith({
     List<MeleeWeapon>? meleeWeapons,

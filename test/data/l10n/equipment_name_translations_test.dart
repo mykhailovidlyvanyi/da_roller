@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
-import 'package:da_roller/models/character/character_inventory.dart';
 
 void main() {
   final catalogIds = <String?>[
@@ -17,7 +16,7 @@ void main() {
       ...items.map((item) => item.catalogId),
     EquipmentCatalog.arrows.catalogId,
     EquipmentCatalog.bolts.catalogId,
-    ...CharacterInventory().meleeWeapons.map((item) => item.catalogId),
+    EquipmentCatalog.fist.catalogId,
   ];
 
   group('Equipment names', () {

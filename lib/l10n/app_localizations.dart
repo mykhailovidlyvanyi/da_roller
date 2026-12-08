@@ -1292,12 +1292,6 @@ abstract class AppLocalizations {
   /// **'Unequip'**
   String get unequip;
 
-  /// No description provided for @noMeleeWeapons.
-  ///
-  /// In en, this message translates to:
-  /// **'No melee weapons added'**
-  String get noMeleeWeapons;
-
   /// No description provided for @noRangedWeapons.
   ///
   /// In en, this message translates to:

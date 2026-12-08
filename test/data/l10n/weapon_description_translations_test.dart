@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
-import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 
@@ -12,7 +11,7 @@ void main() {
   final weapons = <Weapon>[
     ...EquipmentCatalog.meleeWeapons,
     ...EquipmentCatalog.rangedWeapons,
-    ...CharacterInventory().meleeWeapons,
+    EquipmentCatalog.fist,
   ];
 
   group('Weapon descriptions', () {

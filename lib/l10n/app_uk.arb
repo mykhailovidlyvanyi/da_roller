@@ -213,7 +213,6 @@
   "damageModifier": "Модифікатор шкоди",
   "equip": "Узяти",
   "unequip": "Зняти",
-  "noMeleeWeapons": "Зброю ближнього бою не додано",
   "noRangedWeapons": "Дистанційну зброю не додано",
   "addWeapon": "Додати зброю",
   "rangeLabel": "Дальність",

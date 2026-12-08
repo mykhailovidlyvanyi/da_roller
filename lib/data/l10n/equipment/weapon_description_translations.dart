@@ -6,7 +6,6 @@
 const Map<String, Map<String, String>> weaponDescriptionTranslations = {
   'en': {
     // Melee weapons
-    'fists': 'The favourite weapon of the taverns of Thedas.',
     'mace': 'A blunt crushing weapon made to dent armour. A mace is a heavy head of stone or metal on a wooden or metal haft. The head often has flanges or knobs to better pierce armour.',
     'hammer': 'Usually a smith\'s or carpenter\'s tool, this long-hafted hammer can be used in combat as a bludgeoning weapon to smash enemies.',
     'maul': 'A sturdy wooden haft a little over a metre long, topped with a brutal metal head. It takes both hands to wield.',
@@ -48,7 +47,6 @@ const Map<String, Map<String, String>> weaponDescriptionTranslations = {
   },
   'uk': {
     // Melee weapons
-    'fists': 'Улюблена зброя таверн Тедасу.',
     'mace': 'Тупа дробильна зброя, створена, щоб м\'яти обладунки. Булава - це важке навершя з каменю чи металу на дерев\'яному або металевому руків\'ї. Навершя часто має пера чи виступи, щоб краще пробивати обладунки.',
     'hammer': 'Зазвичай це інструмент ковалів чи теслярів, але цей молот на довгому руків\'ї можна використовувати в бою як ударну зброю, щоб трощити ворогів.',
     'maul': 'Міцне дерев\'яне руків\'я трохи довше за метр, увінчане брутальним металевим навершям. Щоб орудувати ним, потрібні обидві руки.',
