@@ -1185,7 +1185,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Спеціалізації ще не підтримуються, тож поки ця здібність нічого не дає.';
 
   @override
-  String get levelUpWeaponGroupKnown => 'Ви вже володієте цією групою зброї.';
+  String get weaponGroupKnown => 'Ви вже володієте цією групою зброї.';
 
   @override
   String get levelUpConfirm => 'Підняти';

@@ -341,7 +341,7 @@
   "levelUpNoPowerOptions": "Вибирати вже нічого.",
   "levelUpPowerOptionChosen": "Обрано: {option}.",
   "levelUpSpecializationPlaceholder": "Спеціалізації ще не підтримуються, тож поки ця здібність нічого не дає.",
-  "levelUpWeaponGroupKnown": "Ви вже володієте цією групою зброї.",
+  "weaponGroupKnown": "Ви вже володієте цією групою зброї.",
   "levelUpConfirm": "Підняти",
   "levelUpOnceMore": "Підняти ще на 1",
   "levelUpCongratulations": "Вітаємо!",

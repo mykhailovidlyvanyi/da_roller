@@ -383,26 +383,34 @@ void main() {
         expect(updatedSelection!.additionalWeaponGroups, isEmpty);
       });
 
-      testWidgets(
-        'does not offer automatically granted Brawling as a selection',
-        (tester) async {
-          await tester.pumpWidget(
-            createTestWidget(
-              availableClasses: ['warrior'],
-              selectedClass: 'warrior',
-            ),
-          );
+      testWidgets('shows automatically granted Brawling checked and disabled', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            availableClasses: ['warrior'],
+            selectedClass: 'warrior',
+          ),
+        );
 
-          expect(find.text('Brawling'), findsOneWidget);
-          expect(
-            find.ancestor(
-              of: find.text('Brawling'),
-              matching: find.byType(FilterChip),
+        final brawling = tester.widget<FilterChip>(
+          find.byKey(const ValueKey('weapon-group-brawling')),
+        );
+
+        expect(brawling.selected, isTrue);
+        expect(brawling.onSelected, isNull);
+        expect(
+          find.ancestor(
+            of: find.byKey(const ValueKey('weapon-group-brawling')),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Tooltip &&
+                  widget.message == 'You already know this weapon group.',
             ),
-            findsNothing,
-          );
-        },
-      );
+          ),
+          findsOne,
+        );
+      });
     });
     group('Choice status', () {
       testWidgets('asks to choose weapon groups until all are selected', (

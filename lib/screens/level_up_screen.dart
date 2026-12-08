@@ -23,6 +23,7 @@ import 'package:da_roller/widgets/character/attributes/attribute_animation_contr
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
+import 'package:da_roller/widgets/character/common/weapon_group_chips.dart';
 import 'package:da_roller/widgets/character/level_up/level_up_focus_table.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
@@ -1023,39 +1024,36 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     String? choice,
     String languageCode,
   ) {
+    final onChanged = _dice.isRolling
+        ? null
+        : (String option) =>
+              _setPowerChoice(power, option == choice ? null : option);
+
+    if (power.type == ClassPowerType.weaponGroup) {
+      return WeaponGroupChips(
+        groups: WeaponGroup.values,
+        knownGroups: base.weaponProficiencies.toSet(),
+        selectedGroups: {if (choice != null) WeaponGroup.values.byName(choice)},
+        onToggle: onChanged == null ? null : (group) => onChanged(group.name),
+        keyPrefix: 'level-up-option-',
+      );
+    }
+
     final options = ClassLevelPowerService.options(base, power);
-    final allOptions = power.type == ClassPowerType.weaponGroup
-        ? WeaponGroup.values.map((group) => group.name).toList()
-        : power.selectionOptions;
 
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: allOptions.map((option) {
+      children: power.selectionOptions.map((option) {
         final isSelected = option == choice;
         final isEnabled =
-            !_dice.isRolling && (isSelected || options.contains(option));
+            onChanged != null && (isSelected || options.contains(option));
 
-        // A weapon group the character knows shows checked and disabled,
-        // with a tooltip that tells why.
-        final isKnown =
-            power.type == ClassPowerType.weaponGroup &&
-            base.isProficientWith(WeaponGroup.values.byName(option));
-
-        final chip = FilterChip(
+        return FilterChip(
           key: ValueKey('level-up-option-$option'),
           label: Text(_optionLabel(base, power, option, languageCode)),
-          selected: isSelected || isKnown,
-          onSelected: isEnabled
-              ? (_) => _setPowerChoice(power, isSelected ? null : option)
-              : null,
-        );
-
-        if (!isKnown) return chip;
-
-        return Tooltip(
-          message: context.l10n.levelUpWeaponGroupKnown,
-          child: chip,
+          selected: isSelected,
+          onSelected: isEnabled ? (_) => onChanged(option) : null,
         );
       }).toList(),
     );

@@ -15,13 +15,13 @@ import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
-import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
+import 'package:da_roller/widgets/character/common/weapon_group_chips.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
@@ -66,11 +66,6 @@ class ClassStep extends StatelessWidget {
     }
 
     return null;
-  }
-
-  String _getWeaponGroupName(WeaponGroup group, String languageCode) {
-    return weaponGroupNameTranslations[languageCode]?[group] ??
-        weaponGroupNameTranslations['en']![group]!;
   }
 
   String _getTalentName(String talentId, String languageCode) {
@@ -204,7 +199,7 @@ class ClassStep extends StatelessWidget {
         const SizedBox(height: 24),
         CreationSectionTitle(l10n.weaponGroups),
         const SizedBox(height: 8),
-        _buildWeaponGroups(characterClass, languageCode, l10n),
+        _buildWeaponGroups(characterClass, l10n),
 
         const SizedBox(height: 24),
         CreationSectionTitle(l10n.classPowersLevel1),
@@ -391,7 +386,6 @@ class ClassStep extends StatelessWidget {
 
   Widget _buildWeaponGroups(
     CharacterClass characterClass,
-    String languageCode,
     AppLocalizations l10n,
   ) {
     final selection = characterClass.additionalWeaponGroupSelection;
@@ -399,15 +393,7 @@ class ClassStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: characterClass.weaponGroups.map((group) {
-            return Chip(label: Text(_getWeaponGroupName(group, languageCode)));
-          }).toList(),
-        ),
         if (selection != null) ...[
-          const SizedBox(height: 12),
           CreationChoiceStatus(
             isSelected:
                 classSelection.additionalWeaponGroups.length >=
@@ -420,23 +406,15 @@ class ClassStep extends StatelessWidget {
               selection.selectionCount,
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: selection.options.map((group) {
-              final isSelected = classSelection.additionalWeaponGroups.contains(
-                group,
-              );
-
-              return FilterChip(
-                label: Text(_getWeaponGroupName(group, languageCode)),
-                selected: isSelected,
-                onSelected: (_) => _toggleWeaponGroup(characterClass, group),
-              );
-            }).toList(),
-          ),
+          const SizedBox(height: 12),
         ],
+        // Groups the class grants are known: checked and disabled.
+        WeaponGroupChips(
+          groups: [...characterClass.weaponGroups, ...?selection?.options],
+          knownGroups: characterClass.weaponGroups.toSet(),
+          selectedGroups: classSelection.additionalWeaponGroups.toSet(),
+          onToggle: (group) => _toggleWeaponGroup(characterClass, group),
+        ),
       ],
     );
   }

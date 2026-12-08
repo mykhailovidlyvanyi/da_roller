@@ -1177,7 +1177,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Specializations are not supported yet, so this power gives nothing for now.';
 
   @override
-  String get levelUpWeaponGroupKnown => 'You already know this weapon group.';
+  String get weaponGroupKnown => 'You already know this weapon group.';
 
   @override
   String get levelUpConfirm => 'Level up';
