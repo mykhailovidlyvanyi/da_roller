@@ -646,6 +646,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get armor => 'Обладунок';
 
   @override
+  String get shield => 'Щит';
+
+  @override
   String get armorPenalty => 'Штраф обладунку';
 
   @override
@@ -770,6 +773,18 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get editMiscellaneousItem => 'Редагувати інший предмет';
+
+  @override
+  String get editArmor => 'Редагувати обладунок';
+
+  @override
+  String get editShield => 'Редагувати щит';
+
+  @override
+  String get armorRating => 'Рейтинг обладунку';
+
+  @override
+  String get shieldDefenseBonus => 'Бонус до Захисту';
 
   @override
   String get itemName => 'Назва';
