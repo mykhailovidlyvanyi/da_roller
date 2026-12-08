@@ -34,6 +34,38 @@ void main() {
       expect(attribute.focuses.single.focusId, 'strength_axes');
     });
 
+    test('adds the custom value to the total', () {
+      const attribute = CharacterAttribute(
+        name: 'STRENGTH',
+        baseValue: 3,
+        bonuses: {'background': 1},
+        customValue: -2,
+      );
+
+      expect(attribute.value, 2);
+    });
+
+    test('keeps the custom value when the base value is cleared', () {
+      const attribute = CharacterAttribute(
+        name: 'STRENGTH',
+        baseValue: 3,
+        customValue: 2,
+      );
+
+      final cleared = attribute.clearBaseValue();
+
+      expect(cleared.baseValue, null);
+      expect(cleared.customValue, 2);
+    });
+
+    test('custom value takes part in equality', () {
+      const a = CharacterAttribute(name: 'STRENGTH', customValue: 1);
+      const b = CharacterAttribute(name: 'STRENGTH', customValue: 2);
+
+      expect(a == b, isFalse);
+      expect(a, const CharacterAttribute(name: 'STRENGTH', customValue: 1));
+    });
+
     test('should calculate total value without bonuses', () {
       const attribute = CharacterAttribute(name: 'STRENGTH', baseValue: 3);
 

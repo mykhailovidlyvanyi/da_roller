@@ -1592,6 +1592,60 @@ abstract class AppLocalizations {
   /// **'{focus}, gained from {source}'**
   String removedGainedFocus(String focus, String source);
 
+  /// No description provided for @manageAttributeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Value'**
+  String get manageAttributeValue;
+
+  /// No description provided for @attributeSourceRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll'**
+  String get attributeSourceRoll;
+
+  /// No description provided for @attributeSourceBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get attributeSourceBackground;
+
+  /// No description provided for @attributeSourceBackgroundRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Background Roll {number}'**
+  String attributeSourceBackgroundRoll(int number);
+
+  /// No description provided for @attributeSourceCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get attributeSourceCustom;
+
+  /// No description provided for @attributeSourceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get attributeSourceNone;
+
+  /// No description provided for @changeGainedValuesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change gained values?'**
+  String get changeGainedValuesTitle;
+
+  /// No description provided for @changeGainedValuesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} will be saved with these changes:'**
+  String changeGainedValuesMessage(String attribute);
+
+  /// No description provided for @changedGainedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {from} → {to}'**
+  String changedGainedValue(String source, String from, String to);
+
   /// No description provided for @noLanguages.
   ///
   /// In en, this message translates to:

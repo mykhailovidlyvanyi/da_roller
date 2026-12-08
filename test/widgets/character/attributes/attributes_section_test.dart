@@ -101,7 +101,7 @@ void main() {
       }
     });
 
-    testWidgets('updates only the selected attribute base value', (
+    testWidgets('updates only the selected attribute custom value', (
       tester,
     ) async {
       await setLargeScreen(tester);
@@ -120,14 +120,11 @@ void main() {
       await doubleTapFinder(tester, valueFinder);
 
       await tester.enterText(
-        find.descendant(of: strengthCard, matching: find.byType(TextField)),
+        find.byKey(const ValueKey('attribute-value-Custom')),
         '5',
       );
 
-      await tester.tap(
-        find.descendant(of: strengthCard, matching: find.byIcon(Icons.check)),
-      );
-
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
       expect(
@@ -146,7 +143,8 @@ void main() {
         (attribute) => attribute.name == 'STRENGTH',
       );
 
-      expect(strength.baseValue, 5);
+      expect(strength.baseValue, null);
+      expect(strength.customValue, 5);
       expect(strength.bonuses, isEmpty);
       expect(strength.value, 5);
 
@@ -158,7 +156,7 @@ void main() {
       }
     });
 
-    testWidgets('updates Dexterity base value', (tester) async {
+    testWidgets('updates Dexterity custom value', (tester) async {
       await setLargeScreen(tester);
       await tester.pumpWidget(createTestWidget());
 
@@ -175,14 +173,11 @@ void main() {
       await doubleTapFinder(tester, valueFinder);
 
       await tester.enterText(
-        find.descendant(of: dexterityCard, matching: find.byType(TextField)),
+        find.byKey(const ValueKey('attribute-value-Custom')),
         '5',
       );
 
-      await tester.tap(
-        find.descendant(of: dexterityCard, matching: find.byIcon(Icons.check)),
-      );
-
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
       expect(
@@ -194,7 +189,8 @@ void main() {
         (attribute) => attribute.name == 'DEXTERITY',
       );
 
-      expect(dexterity.baseValue, 5);
+      expect(dexterity.baseValue, null);
+      expect(dexterity.customValue, 5);
       expect(dexterity.bonuses, isEmpty);
       expect(dexterity.value, 5);
     });

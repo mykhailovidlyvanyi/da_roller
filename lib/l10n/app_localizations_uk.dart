@@ -889,6 +889,39 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get manageAttributeValue => 'Керування значенням';
+
+  @override
+  String get attributeSourceRoll => 'Кидок';
+
+  @override
+  String get attributeSourceBackground => 'Походження';
+
+  @override
+  String attributeSourceBackgroundRoll(int number) {
+    return 'Кидок походження $number';
+  }
+
+  @override
+  String get attributeSourceCustom => 'Власне';
+
+  @override
+  String get attributeSourceNone => 'немає';
+
+  @override
+  String get changeGainedValuesTitle => 'Змінити набуті значення?';
+
+  @override
+  String changeGainedValuesMessage(String attribute) {
+    return 'Атрибут «$attribute» буде збережено з такими змінами:';
+  }
+
+  @override
+  String changedGainedValue(String source, String from, String to) {
+    return '$source: $from → $to';
+  }
+
+  @override
   String get noLanguages => 'Мов немає';
 
   @override

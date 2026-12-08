@@ -418,6 +418,178 @@ void main() {
       });
     });
 
+    group('Value dialog', () {
+      const attribute = CharacterAttribute(
+        name: 'STRENGTH',
+        baseValue: 2,
+        bonuses: {'background_roll_1': 1, 'background': 1},
+      );
+
+      Finder field(String label) =>
+          find.byKey(ValueKey('attribute-value-$label'));
+
+      String fieldText(WidgetTester tester, String label) =>
+          tester.widget<TextField>(field(label)).controller!.text;
+
+      Future<void> openDialog(WidgetTester tester) async {
+        await tester.tap(find.text('4'));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(find.text('4'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('lists every source of the value and the total', (
+        tester,
+      ) async {
+        await tester.pumpWidget(createTestWidget(attribute: attribute));
+        await openDialog(tester);
+
+        expect(find.text('Manage Value'), findsOneWidget);
+
+        final labels = tester
+            .widgetList<TextField>(find.byType(TextField))
+            .map((field) => (field.key! as ValueKey<String>).value)
+            .toList();
+
+        expect(labels, [
+          'attribute-value-Roll',
+          'attribute-value-Background',
+          'attribute-value-Background Roll 2',
+          'attribute-value-Custom',
+          'attribute-value-Total',
+        ]);
+
+        expect(fieldText(tester, 'Roll'), '2');
+        expect(fieldText(tester, 'Background'), '1');
+        expect(fieldText(tester, 'Background Roll 2'), '1');
+        expect(fieldText(tester, 'Custom'), '');
+        expect(fieldText(tester, 'Total'), '4');
+      });
+
+      testWidgets('saves a custom value without confirmation', (tester) async {
+        CharacterAttribute? result;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: attribute,
+            onChanged: (value) => result = value,
+          ),
+        );
+        await openDialog(tester);
+
+        await tester.enterText(field('Custom'), '-1');
+        await tester.pump();
+
+        expect(fieldText(tester, 'Total'), '3');
+
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Change gained values?'), findsNothing);
+        expect(result!.customValue, -1);
+        expect(result!.baseValue, 2);
+        expect(result!.bonuses, {'background': 1, 'background_roll_1': 1});
+        expect(result!.value, 3);
+      });
+
+      testWidgets('editing the total changes the custom value', (tester) async {
+        CharacterAttribute? result;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: attribute,
+            onChanged: (value) => result = value,
+          ),
+        );
+        await openDialog(tester);
+
+        await tester.enterText(field('Total'), '7');
+        await tester.pump();
+
+        expect(fieldText(tester, 'Custom'), '3');
+
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(result!.customValue, 3);
+        expect(result!.value, 7);
+      });
+
+      testWidgets('asks to confirm changing a gained value', (tester) async {
+        CharacterAttribute? result;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: attribute,
+            onChanged: (value) => result = value,
+          ),
+        );
+        await openDialog(tester);
+
+        await tester.enterText(field('Background'), '3');
+        await tester.enterText(field('Background Roll 2'), '');
+        await tester.pump();
+
+        expect(fieldText(tester, 'Total'), '5');
+
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Change gained values?'), findsOneWidget);
+        expect(find.text('Background: 1 → 3'), findsOneWidget);
+        expect(find.text('Background Roll 2: 1 → none'), findsOneWidget);
+
+        await tester.tap(find.text('Save').last);
+        await tester.pumpAndSettle();
+
+        expect(result!.bonuses, {'background': 3});
+        expect(result!.value, 5);
+      });
+
+      testWidgets('cancelling the confirmation keeps the dialog open', (
+        tester,
+      ) async {
+        var changeCount = 0;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: attribute,
+            onChanged: (_) => changeCount++,
+          ),
+        );
+        await openDialog(tester);
+
+        await tester.enterText(field('Roll'), '5');
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Manage Value'), findsOneWidget);
+        expect(changeCount, 0);
+      });
+
+      testWidgets('cancel leaves the value unchanged', (tester) async {
+        var changeCount = 0;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: attribute,
+            onChanged: (_) => changeCount++,
+          ),
+        );
+        await openDialog(tester);
+
+        await tester.enterText(field('Custom'), '2');
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(changeCount, 0);
+      });
+    });
+
     group('Animations', () {
       late AttributeAnimationController animationController;
 
