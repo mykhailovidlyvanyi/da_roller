@@ -540,6 +540,7 @@
     "placeholders": { "option": { "type": "String" } }
   },
   "levelUpSpecializationPlaceholder": "Specializations are not supported yet, so this power gives nothing for now.",
+  "levelUpWeaponGroupKnown": "You already know this weapon group.",
   "levelUpConfirm": "Level up",
   "levelUpOnceMore": "Level up once more",
   "levelUpCongratulations": "Congratulations!",

@@ -1036,13 +1036,26 @@ class _LevelUpScreenState extends State<LevelUpScreen>
         final isEnabled =
             !_dice.isRolling && (isSelected || options.contains(option));
 
-        return FilterChip(
+        // A weapon group the character knows shows checked and disabled,
+        // with a tooltip that tells why.
+        final isKnown =
+            power.type == ClassPowerType.weaponGroup &&
+            base.isProficientWith(WeaponGroup.values.byName(option));
+
+        final chip = FilterChip(
           key: ValueKey('level-up-option-$option'),
           label: Text(_optionLabel(base, power, option, languageCode)),
-          selected: isSelected,
+          selected: isSelected || isKnown,
           onSelected: isEnabled
               ? (_) => _setPowerChoice(power, isSelected ? null : option)
               : null,
+        );
+
+        if (!isKnown) return chip;
+
+        return Tooltip(
+          message: context.l10n.levelUpWeaponGroupKnown,
+          child: chip,
         );
       }).toList(),
     );

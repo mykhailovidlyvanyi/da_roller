@@ -2054,6 +2054,12 @@ abstract class AppLocalizations {
   /// **'Specializations are not supported yet, so this power gives nothing for now.'**
   String get levelUpSpecializationPlaceholder;
 
+  /// No description provided for @levelUpWeaponGroupKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'You already know this weapon group.'**
+  String get levelUpWeaponGroupKnown;
+
   /// No description provided for @levelUpConfirm.
   ///
   /// In en, this message translates to:

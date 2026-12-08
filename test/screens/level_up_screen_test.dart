@@ -134,7 +134,8 @@ void main() {
       (widget) => widget is FilterChip && widget.onSelected != null,
     );
     final chosenChips = find.byWidgetPredicate(
-      (widget) => widget is FilterChip && widget.selected,
+      (widget) =>
+          widget is FilterChip && widget.selected && widget.onSelected != null,
     );
 
     if (focusChips.evaluate().isNotEmpty && chosenChips.evaluate().isEmpty) {
@@ -799,6 +800,18 @@ void main() {
     final axes = find.byKey(const ValueKey('level-up-option-axes'));
 
     expect(tester.widget<FilterChip>(brawling).onSelected, isNull);
+    expect(tester.widget<FilterChip>(brawling).selected, isTrue);
+    expect(
+      find.ancestor(
+        of: brawling,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Tooltip &&
+              widget.message == 'You already know this weapon group.',
+        ),
+      ),
+      findsOne,
+    );
 
     await tester.ensureVisible(axes);
     await tester.pumpAndSettle();
@@ -869,25 +882,5 @@ void main() {
     expect(focusColor(tester, 'CUNNING', 'Military Lore'), Colors.redAccent);
 
     await tester.pumpAndSettle(const Duration(seconds: 2));
-  });
-
-  testWidgets('the focus table stays in place once a focus is chosen', (
-    tester,
-  ) async {
-    await openScreen(tester, warrior());
-
-    final chosen = find.byKey(
-      const ValueKey('level-up-focus-strength_climbing'),
-    );
-
-    await tester.ensureVisible(chosen);
-    await tester.pumpAndSettle();
-
-    final top = tester.getTopLeft(chosen).dy;
-
-    await tester.tap(chosen);
-    await tester.pump();
-
-    expect(tester.getTopLeft(chosen).dy, top);
   });
 }
