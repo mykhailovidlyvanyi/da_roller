@@ -11,7 +11,6 @@ import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
-import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/class_power.dart';
@@ -24,6 +23,7 @@ import 'package:da_roller/widgets/character/attributes/attribute_animation_contr
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
+import 'package:da_roller/widgets/character/level_up/level_up_focus_table.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
@@ -279,20 +279,6 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     ).where((option) => !taken.contains(option.focusId)).toList();
   }
 
-  Future<void> _pickFocus() async {
-    if (_dice.isRolling || _focusId != null) return;
-
-    final focusId = await showDialog<String>(
-      context: context,
-      builder: (_) => _FocusDialog(level: _level, options: _focusOptions),
-    );
-
-    if (!mounted || focusId == null) return;
-    if (!_focusOptions.any((option) => option.focusId == focusId)) return;
-
-    _setFocus(focusId);
-  }
-
   Future<void> _pickPowerOption(ClassPower power) async {
     if (_dice.isRolling || _powerChoices[power.id] != null) return;
 
@@ -361,12 +347,6 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
       default:
         return option;
     }
-  }
-
-  void _returnFocus() {
-    if (_dice.isRolling) return;
-
-    _setFocus(null);
   }
 
   void _spendAdvance(String name) {
@@ -803,64 +783,95 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     );
   }
 
+  // The level focus: a table of new focuses and, from level 11, a table
+  // of focuses to improve above it. A choice in one table leaves the other
+  // inactive until it is returned.
   Widget _buildFocus(AppLocalizations l10n) {
     final languageCode = Localizations.localeOf(context).languageCode;
     final hasClass = _character.info.characterClassId.isNotEmpty;
+    final isPrimary = CharacterLevelService.isPrimaryAdvance(_level);
+    final options = _focusOptions;
+    final newOptions = options.where((option) => !option.isImprovement);
+    final upgradeOptions = options.where((option) => option.isImprovement);
     final focusId = _focusId;
-    final hasOptions = _focusOptions.isNotEmpty;
-
-    final rule = !hasClass
-        ? l10n.levelUpAnyFocus
-        : CharacterLevelService.isPrimaryAdvance(_level)
-        ? l10n.levelUpPrimaryFocus
-        : l10n.levelUpSecondaryFocus;
-
-    final option = focusId == null
+    final chosen = focusId == null
         ? null
         : CharacterLevelService.focusOption(_character, _level, focusId);
+    final onChanged = _dice.isRolling ? null : _setFocus;
 
-    final String selectedMessage;
-
-    if (option == null) {
-      selectedMessage = l10n.levelUpNoFocusTarget;
-    } else {
+    String chosenMessage(LevelUpFocusOption option) {
       final attribute = getAttributeName(option.attributeName, languageCode);
       final focus = getCharacterFocusName(option.focusId, languageCode);
 
-      selectedMessage = option.isImprovement
+      return option.isImprovement
           ? l10n.levelUpFocusImproved(attribute, focus)
           : l10n.levelUpFocusTaken(attribute, focus);
+    }
+
+    // The status above a table: what to do, what was done in it, or, after
+    // a choice in the other table, the rule in grey.
+    Widget status(String rule, {required bool isImprovement}) {
+      if (chosen == null) return CreationPendingStatus(rule);
+      if (chosen.isImprovement == isImprovement) {
+        return CreationDoneStatus(chosenMessage(chosen));
+      }
+
+      return _InactiveStatus(rule);
+    }
+
+    Widget table(Iterable<LevelUpFocusOption> tableOptions) {
+      return LevelUpFocusTable(
+        attributeNames: CharacterLevelService.advanceAttributes(
+          _character,
+          _level,
+        ),
+        options: tableOptions.toList(),
+        selectedFocusId: focusId,
+        onChanged: onChanged,
+      );
+    }
+
+    final newRule = !hasClass
+        ? l10n.levelUpAnyFocus
+        : isPrimary
+        ? l10n.levelUpPrimaryFocus
+        : l10n.levelUpSecondaryFocus;
+    final upgradeRule = !hasClass
+        ? l10n.levelUpUpgradeAnyFocus
+        : isPrimary
+        ? l10n.levelUpUpgradePrimaryFocus
+        : l10n.levelUpUpgradeSecondaryFocus;
+
+    if (options.isEmpty) {
+      return CreationBlockCard(
+        title: l10n.levelUpFocusTitle,
+        children: [CreationDoneStatus(l10n.levelUpNoFocusTarget)],
+      );
     }
 
     return CreationBlockCard(
       title: l10n.levelUpFocusTitle,
       children: [
-        Text(rule),
-        if (CharacterLevelService.canImproveFocus(_level)) ...[
-          const SizedBox(height: 4),
-          Text(l10n.levelUpFocusImprovementRule),
-        ],
-        const SizedBox(height: 12),
-        CreationChoiceStatus(
-          isSelected: focusId != null || !hasOptions,
-          pendingMessage: l10n.levelUpChooseFocus,
-          selectedMessage: selectedMessage,
-        ),
-        if (hasOptions || focusId != null) ...[
+        if (upgradeOptions.isNotEmpty) ...[
+          status(upgradeRule, isImprovement: true),
+          const SizedBox(height: 8),
+          table(upgradeOptions),
           const SizedBox(height: 12),
           Center(
-            child: focusId == null
-                ? ElevatedButton(
-                    key: const ValueKey('level-up-pick-focus'),
-                    onPressed: _dice.isRolling ? null : _pickFocus,
-                    child: Text(l10n.levelUpPickFocus),
-                  )
-                : OutlinedButton(
-                    key: const ValueKey('level-up-return-focus'),
-                    onPressed: _dice.isRolling ? null : _returnFocus,
-                    child: Text(l10n.levelUpUnspend),
-                  ),
+            child: Text(
+              l10n.levelUpFocusOr,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
+          const SizedBox(height: 12),
+        ],
+        if (newOptions.isNotEmpty) ...[
+          status(newRule, isImprovement: false),
+          const SizedBox(height: 8),
+          table(newOptions),
         ],
       ],
     );
@@ -936,7 +947,10 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
                         _optionLabel(base, power, choice, languageCode),
                       ),
               ),
-              if (hasOptions || choice != null) ...[
+              if (power.type == ClassPowerType.focus) ...[
+                const SizedBox(height: 12),
+                _buildFocusChips(power, base, choice, languageCode),
+              ] else if (hasOptions || choice != null) ...[
                 const SizedBox(height: 12),
                 Center(
                   child: choice == null
@@ -960,6 +974,37 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // Every focus of the power as a chip, as on the Class step. A focus the
+  // character has, or took as the level focus, is disabled. A tap on the
+  // chosen chip returns it.
+  Widget _buildFocusChips(
+    ClassPower power,
+    Character base,
+    String? choice,
+    String languageCode,
+  ) {
+    final options = ClassLevelPowerService.options(base, power);
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: power.selectionOptions.map((option) {
+        final isSelected = option == choice;
+        final isEnabled =
+            !_dice.isRolling && (isSelected || options.contains(option));
+
+        return FilterChip(
+          key: ValueKey('level-up-option-$option'),
+          label: Text(_optionLabel(base, power, option, languageCode)),
+          selected: isSelected,
+          onSelected: isEnabled
+              ? (_) => _setPowerChoice(power, isSelected ? null : option)
+              : null,
+        );
+      }).toList(),
     );
   }
 
@@ -1123,68 +1168,31 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
   }
 }
 
-// The focuses the level may give, by attribute. A tap returns the focus id.
-class _FocusDialog extends StatelessWidget {
-  final int level;
-  final List<LevelUpFocusOption> options;
+// A status line for a choice made elsewhere: the rule in grey.
+class _InactiveStatus extends StatelessWidget {
+  final String message;
 
-  const _FocusDialog({required this.level, required this.options});
+  const _InactiveStatus(this.message);
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final children = <Widget>[];
-    String? attributeName;
-
-    for (final option in options) {
-      if (option.attributeName != attributeName) {
-        attributeName = option.attributeName;
-        children.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(
-              getAttributeName(option.attributeName, languageCode),
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.amberAccent,
-              ),
-            ),
-          ),
-        );
-      }
-
-      children.add(
-        ListTile(
-          key: ValueKey('level-up-focus-${option.focusId}'),
-          dense: true,
-          title: Text(getCharacterFocusName(option.focusId, languageCode)),
-          trailing: Text(
-            option.isImprovement
-                ? '+${CharacterFocusAssignment.baseBonus} → '
-                      '+${CharacterFocusAssignment.improvedBonus}'
-                : '+${CharacterFocusAssignment.baseBonus}',
-            style: TextStyle(
-              color: option.isImprovement ? Colors.amberAccent : null,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          onTap: () => Navigator.of(context).pop(option.focusId),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.remove_circle_outline,
+          color: Colors.white38,
+          size: 20,
         ),
-      );
-    }
-
-    return AlertDialog(
-      title: Text(l10n.levelUpFocusDialogTitle(level)),
-      contentPadding: const EdgeInsets.symmetric(vertical: 8),
-      content: SizedBox(
-        width: 420,
-        child: ListView(shrinkWrap: true, children: children),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            message,
+            style: const TextStyle(
+              color: Colors.white38,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ],
     );

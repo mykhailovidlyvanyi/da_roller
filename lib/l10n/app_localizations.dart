@@ -1946,35 +1946,35 @@ abstract class AppLocalizations {
   /// **'Take a focus of any attribute.'**
   String get levelUpAnyFocus;
 
-  /// No description provided for @levelUpFocusImprovementRule.
-  ///
-  /// In en, this message translates to:
-  /// **'From level 11 on, you may improve a focus of these attributes from +2 to +3 instead.'**
-  String get levelUpFocusImprovementRule;
-
-  /// No description provided for @levelUpChooseFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the focus to continue.'**
-  String get levelUpChooseFocus;
-
   /// No description provided for @levelUpNoFocusTarget.
   ///
   /// In en, this message translates to:
   /// **'No focus of this level is left to take.'**
   String get levelUpNoFocusTarget;
 
-  /// No description provided for @levelUpPickFocus.
+  /// No description provided for @levelUpUpgradePrimaryFocus.
   ///
   /// In en, this message translates to:
-  /// **'Choose focus'**
-  String get levelUpPickFocus;
+  /// **'Upgrade an existing focus of a primary attribute to +3.'**
+  String get levelUpUpgradePrimaryFocus;
 
-  /// No description provided for @levelUpFocusDialogTitle.
+  /// No description provided for @levelUpUpgradeSecondaryFocus.
   ///
   /// In en, this message translates to:
-  /// **'Focus of level {level}'**
-  String levelUpFocusDialogTitle(int level);
+  /// **'Upgrade an existing focus of a secondary attribute to +3.'**
+  String get levelUpUpgradeSecondaryFocus;
+
+  /// No description provided for @levelUpUpgradeAnyFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade an existing focus to +3.'**
+  String get levelUpUpgradeAnyFocus;
+
+  /// No description provided for @levelUpFocusOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get levelUpFocusOr;
 
   /// No description provided for @levelUpFocusTaken.
   ///

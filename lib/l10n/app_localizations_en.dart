@@ -1112,22 +1112,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelUpAnyFocus => 'Take a focus of any attribute.';
 
   @override
-  String get levelUpFocusImprovementRule =>
-      'From level 11 on, you may improve a focus of these attributes from +2 to +3 instead.';
-
-  @override
-  String get levelUpChooseFocus => 'Choose the focus to continue.';
-
-  @override
   String get levelUpNoFocusTarget => 'No focus of this level is left to take.';
 
   @override
-  String get levelUpPickFocus => 'Choose focus';
+  String get levelUpUpgradePrimaryFocus =>
+      'Upgrade an existing focus of a primary attribute to +3.';
 
   @override
-  String levelUpFocusDialogTitle(int level) {
-    return 'Focus of level $level';
-  }
+  String get levelUpUpgradeSecondaryFocus =>
+      'Upgrade an existing focus of a secondary attribute to +3.';
+
+  @override
+  String get levelUpUpgradeAnyFocus => 'Upgrade an existing focus to +3.';
+
+  @override
+  String get levelUpFocusOr => 'or';
 
   @override
   String levelUpFocusTaken(String attribute, String focus) {

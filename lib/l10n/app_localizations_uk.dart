@@ -1119,22 +1119,21 @@ class AppLocalizationsUk extends AppLocalizations {
   String get levelUpAnyFocus => 'Оберіть фокус будь-якого атрибута.';
 
   @override
-  String get levelUpFocusImprovementRule =>
-      'Від 11 рівня замість нового фокуса можна покращити наявний фокус цих атрибутів з +2 до +3.';
-
-  @override
-  String get levelUpChooseFocus => 'Оберіть фокус, щоб продовжити.';
-
-  @override
   String get levelUpNoFocusTarget => 'Для цього рівня не залишилося фокусів.';
 
   @override
-  String get levelUpPickFocus => 'Обрати фокус';
+  String get levelUpUpgradePrimaryFocus =>
+      'Покращте наявний фокус основного атрибута до +3.';
 
   @override
-  String levelUpFocusDialogTitle(int level) {
-    return 'Фокус $level рівня';
-  }
+  String get levelUpUpgradeSecondaryFocus =>
+      'Покращте наявний фокус другорядного атрибута до +3.';
+
+  @override
+  String get levelUpUpgradeAnyFocus => 'Покращте наявний фокус до +3.';
+
+  @override
+  String get levelUpFocusOr => 'або';
 
   @override
   String levelUpFocusTaken(String attribute, String focus) {

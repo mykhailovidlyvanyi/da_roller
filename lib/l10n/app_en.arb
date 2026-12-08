@@ -513,14 +513,11 @@
   "levelUpPrimaryFocus": "Even level: take a focus of a primary attribute.",
   "levelUpSecondaryFocus": "Odd level: take a focus of a secondary attribute.",
   "levelUpAnyFocus": "Take a focus of any attribute.",
-  "levelUpFocusImprovementRule": "From level 11 on, you may improve a focus of these attributes from +2 to +3 instead.",
-  "levelUpChooseFocus": "Choose the focus to continue.",
   "levelUpNoFocusTarget": "No focus of this level is left to take.",
-  "levelUpPickFocus": "Choose focus",
-  "levelUpFocusDialogTitle": "Focus of level {level}",
-  "@levelUpFocusDialogTitle": {
-    "placeholders": { "level": { "type": "int" } }
-  },
+  "levelUpUpgradePrimaryFocus": "Upgrade an existing focus of a primary attribute to +3.",
+  "levelUpUpgradeSecondaryFocus": "Upgrade an existing focus of a secondary attribute to +3.",
+  "levelUpUpgradeAnyFocus": "Upgrade an existing focus to +3.",
+  "levelUpFocusOr": "or",
   "levelUpFocusTaken": "New focus: {attribute} ({focus}) +2.",
   "@levelUpFocusTaken": {
     "placeholders": { "attribute": { "type": "String" }, "focus": { "type": "String" } }

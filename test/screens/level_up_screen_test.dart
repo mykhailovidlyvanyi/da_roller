@@ -103,25 +103,12 @@ void main() {
   }
 
   Future<void> pickFocus(WidgetTester tester, String focusId) async {
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('level-up-pick-focus')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('level-up-pick-focus')));
-    await tester.pumpAndSettle();
-
     final option = find.byKey(ValueKey('level-up-focus-$focusId'));
 
-    await tester.scrollUntilVisible(
-      option,
-      200,
-      scrollable: find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.tap(option);
+    await tester.ensureVisible(option);
     await tester.pumpAndSettle();
+    await tester.tap(option);
+    await tester.pump();
   }
 
   // The focus of the attribute of the level, as the tests pick it.
@@ -135,6 +122,20 @@ void main() {
 
   // Takes the first option of every class power of the level.
   Future<void> chooseClassPowers(WidgetTester tester) async {
+    final focusChips = find.byWidgetPredicate(
+      (widget) => widget is FilterChip && widget.onSelected != null,
+    );
+    final chosenChips = find.byWidgetPredicate(
+      (widget) => widget is FilterChip && widget.selected,
+    );
+
+    if (focusChips.evaluate().isNotEmpty && chosenChips.evaluate().isEmpty) {
+      await tester.ensureVisible(focusChips.first);
+      await tester.pumpAndSettle();
+      await tester.tap(focusChips.first);
+      await tester.pump();
+    }
+
     while (true) {
       final buttons = find.byWidgetPredicate((widget) {
         final key = widget.key;
@@ -161,6 +162,10 @@ void main() {
   }
 
   Future<void> chooseAndRoll(WidgetTester tester, String attribute) async {
+    await tester.ensureVisible(
+      find.byKey(ValueKey('level-up-spend-$attribute')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('level-up-spend-$attribute')));
     await tester.pump();
     await pickFocus(tester, focusOf(attribute));
@@ -496,6 +501,8 @@ void main() {
 
     expect(find.text('Full Mana: 15 + ? = ?'), findsOneWidget);
 
+    await tester.ensureVisible(find.byType(DiceRollButton).last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(DiceRollButton).last);
     await tester.pump();
     await tester.pump();
@@ -513,12 +520,15 @@ void main() {
       find.text('Even level: take a focus of a primary attribute.'),
       findsOne,
     );
-    expect(find.text('Choose the focus to continue.'), findsOne);
+    expect(find.text('Upgrade an existing focus'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-constitution_drinking')),
+      findsOne,
+    );
 
-    await tester.tap(find.byKey(const ValueKey('level-up-pick-focus')));
-    await tester.pumpAndSettle();
+    await pickFocus(tester, 'constitution_drinking');
 
-    expect(find.text('Focus of level 2'), findsOne);
+    expect(find.text('New focus: Constitution (Drinking) +2.'), findsOne);
     expect(
       find.byKey(const ValueKey('level-up-focus-constitution_drinking')),
       findsOne,
@@ -545,10 +555,13 @@ void main() {
 
     expect(find.text('New focus: Strength (Climbing) +2.'), findsOne);
 
-    await tester.tap(find.byKey(const ValueKey('level-up-return-focus')));
-    await tester.pump();
+    // A tap on the chosen focus returns it.
+    await pickFocus(tester, 'strength_climbing');
 
-    expect(find.text('Choose the focus to continue.'), findsOne);
+    expect(
+      find.text('Even level: take a focus of a primary attribute.'),
+      findsOne,
+    );
     expect(button(tester, 'Level up').onPressed, isNull);
 
     await pickFocus(tester, 'strength_climbing');
@@ -581,10 +594,12 @@ void main() {
     );
 
     expect(
-      find.text(
-        'From level 11 on, you may improve a focus of these attributes '
-        'from +2 to +3 instead.',
-      ),
+      find.text('Upgrade an existing focus of a secondary attribute to +3.'),
+      findsOne,
+    );
+    expect(find.text('or'), findsOne);
+    expect(
+      find.text('Odd level: take a focus of a secondary attribute.'),
       findsOne,
     );
 
@@ -594,6 +609,19 @@ void main() {
     await chooseClassPowers(tester);
 
     expect(find.text('Cunning (Military Lore) improves to +3.'), findsOne);
+
+    // The new focus table stays, its rule now in grey.
+    final rule = tester.widget<Text>(
+      find.text('Odd level: take a focus of a secondary attribute.'),
+    );
+    expect(rule.style?.color, Colors.white38);
+
+    // Another focus replaces the improvement.
+    await pickFocus(tester, 'cunning_heraldry');
+
+    expect(find.text('New focus: Cunning (Heraldry) +2.'), findsOne);
+
+    await pickFocus(tester, 'cunning_military_lore');
 
     await tester.tap(find.text('Level up'));
     await tester.pumpAndSettle();
@@ -612,26 +640,26 @@ void main() {
     expect(find.text('Class powers'), findsOne);
     expect(find.text('New Focus'), findsOne);
 
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('level-up-choose-warrior_level_2_focus')),
+    final classChip = find.byKey(
+      const ValueKey('level-up-option-strength_climbing'),
     );
-    await tester.tap(
-      find.byKey(const ValueKey('level-up-choose-warrior_level_2_focus')),
+
+    expect(
+      find.byKey(const ValueKey('level-up-option-cunning_military_lore')),
+      findsOne,
     );
+    expect(
+      find.byKey(const ValueKey('level-up-option-dexterity_riding')),
+      findsOne,
+    );
+
+    await tester.ensureVisible(classChip);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('level-up-option-strength_climbing')),
-    );
-    await tester.pumpAndSettle();
+    await tester.tap(classChip);
+    await tester.pump();
 
     expect(find.text('Chosen: Strength (Climbing).'), findsOne);
-
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('level-up-pick-focus')),
-    );
-    await tester.tap(find.byKey(const ValueKey('level-up-pick-focus')));
-    await tester.pumpAndSettle();
-
+    expect(tester.widget<FilterChip>(classChip).selected, isTrue);
     expect(
       find.byKey(const ValueKey('level-up-focus-strength_climbing')),
       findsNothing,
@@ -640,6 +668,13 @@ void main() {
       find.byKey(const ValueKey('level-up-focus-strength_jumping')),
       findsOne,
     );
+
+    // Returned, the class focus goes back to the level table.
+    await tester.tap(classChip);
+    await tester.pump();
+    await pickFocus(tester, 'strength_climbing');
+
+    expect(tester.widget<FilterChip>(classChip).onSelected, isNull);
   });
 
   testWidgets('a new talent goes to the character', (tester) async {
