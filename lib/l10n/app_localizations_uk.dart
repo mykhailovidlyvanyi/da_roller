@@ -31,6 +31,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get openCharacterSheet => 'Відкрити аркуш персонажа';
 
   @override
+  String get continueCharacterCreation => 'Продовжити створення персонажа';
+
+  @override
   String get createNewCharacter => 'СТВОРИТИ ПЕРСОНАЖА';
 
   @override

@@ -3,8 +3,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_creation_steps.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+import 'package:da_roller/models/character/home_county.dart';
 
 import 'package:da_roller/screens/character_creation_screen.dart';
 
@@ -21,13 +32,108 @@ class CharacterSelectionScreen extends StatefulWidget {
 }
 
 class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
+  static const _attributeNames = [
+    'COMMUNICATION',
+    'CONSTITUTION',
+    'CUNNING',
+    'DEXTERITY',
+    'MAGIC',
+    'PERCEPTION',
+    'STRENGTH',
+    'WILLPOWER',
+  ];
+
   late final List<Character> _characters;
 
   @override
   void initState() {
     super.initState();
 
-    _characters = [Character(info: const CharacterInfo(name: 'Character 1'))];
+    _characters = [
+      Character(
+        status: CharacterStatus.completed,
+        level: 1,
+        info: const CharacterInfo(name: 'Character 1'),
+      ),
+      // A draft with every attribute rolled at the highest value (18 on 3d6)
+      // that opens on the Race step.
+      Character(
+        creationStep: CharacterCreationStep.race,
+        info: const CharacterInfo(name: 'all4'),
+        attributes: [
+          for (final name in _attributeNames)
+            CharacterAttribute(name: name, baseValue: 4),
+        ],
+      ),
+      // A male Elf Apostate Mage with the highest attributes, starting
+      // Health and Mana, that opens on the step after the Class step.
+      Character(
+        creationStep: CharacterCreationStep.nameAndAppearances,
+        info: const CharacterInfo(
+          name: 'all4-elf-male-ferelden-apostate-self_discipline-elven-bows-mage-30hp-20mp-knowledge',
+          race: 'elf',
+          gender: 'male',
+          backgroundId: 'apostate',
+          homeCounty: HomeCounty.ferelden,
+          backgroundBonusAttribute: 'Willpower +1',
+          backgroundBonusFocus: 'willpower_self_discipline',
+          backgroundBonusLanguages: ['trade_tongue'],
+          characterClassId: 'mage',
+        ),
+        attributes: [
+          for (final name in _attributeNames)
+            if (name == 'WILLPOWER')
+              CharacterAttribute(
+                name: name,
+                baseValue: 4,
+                bonuses: const {'background': 1},
+                focuses: const [
+                  CharacterFocusAssignment(
+                    focusId: 'willpower_self_discipline',
+                    source: CharacterFocusSource(
+                      type: CharacterFocusSourceType.background,
+                      id: 'apostate',
+                    ),
+                  ),
+                ],
+              )
+            else
+              CharacterAttribute(name: name, baseValue: 4),
+        ],
+        rollBackgroundBonuses: [
+          CharacterRollBackgroundBonus.language(
+            language: 'elven',
+            diceResults: [1, 2],
+          ),
+          CharacterRollBackgroundBonus.weaponProficiency(
+            weaponGroup: WeaponGroup.bows,
+            diceResults: [6, 6],
+          ),
+        ],
+        weaponProficiencies: const [
+          WeaponGroup.brawling,
+          WeaponGroup.staves,
+          WeaponGroup.bows,
+        ],
+        classSelection: CharacterClassSelection(
+          powerSelections: const {
+            'mage_initial_talent': ['knowledge'],
+          },
+        ),
+        health: CharacterHealth.starting(
+          baseHealth: 20,
+          constitution: 4,
+          roll: 6,
+        ),
+        mana: CharacterMana.starting(baseMana: 10, magic: 4, roll: 6),
+        combat: CharacterCombat(
+          maxHealth: 30,
+          currentHealth: 30,
+          maxMana: 20,
+          currentMana: 20,
+        ),
+      ),
+    ];
   }
 
   Future<void> _createCharacter() async {
@@ -45,6 +151,11 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   }
 
   Future<void> _openCharacter(Character character) async {
+    if (character.status == CharacterStatus.draft) {
+      await _continueCharacterCreation(character);
+      return;
+    }
+
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -55,6 +166,22 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _continueCharacterCreation(Character draft) async {
+    final character = await Navigator.of(context).push<Character>(
+      MaterialPageRoute(
+        builder: (_) => CharacterCreationScreen(
+          character: draft,
+          onCharacterChanged: _updateCharacter,
+        ),
+      ),
+    );
+
+    if (!mounted || character == null) return;
+
+    _updateCharacter(character);
+    _openCharacter(character);
   }
 
   void _updateCharacter(Character updatedCharacter) {
@@ -154,7 +281,11 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  subtitle: Text(l10n.openCharacterSheet),
+                                  subtitle: Text(
+                                    character.status == CharacterStatus.draft
+                                        ? l10n.continueCharacterCreation
+                                        : l10n.openCharacterSheet,
+                                  ),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: () => _openCharacter(character),
                                 ),

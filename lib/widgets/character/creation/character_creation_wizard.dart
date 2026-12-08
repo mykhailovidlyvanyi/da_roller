@@ -85,6 +85,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     _character = widget.character;
 
+    // A continued draft has passed every step before the current one.
+    final currentStep = _navigation.getCurrentStep(_character.creationStep);
+    _completedSteps.addAll(
+      _navigation.steps.takeWhile((step) => step != currentStep),
+    );
+
     _dice.addListener(_onDiceChanged);
 
     final selectedClassId = _character.info.characterClassId;

@@ -31,6 +31,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openCharacterSheet => 'Open character sheet';
 
   @override
+  String get continueCharacterCreation => 'Continue character creation';
+
+  @override
   String get createNewCharacter => 'CREATE NEW CHARACTER';
 
   @override

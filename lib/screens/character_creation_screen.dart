@@ -7,7 +7,17 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 
 class CharacterCreationScreen extends StatefulWidget {
-  const CharacterCreationScreen({super.key});
+  // A draft to continue. A new character is created when it is null.
+  final Character? character;
+
+  // Called on every change, so the caller can keep the draft.
+  final ValueChanged<Character>? onCharacterChanged;
+
+  const CharacterCreationScreen({
+    super.key,
+    this.character,
+    this.onCharacterChanged,
+  });
 
   @override
   State<CharacterCreationScreen> createState() =>
@@ -20,7 +30,7 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
   @override
   void initState() {
     super.initState();
-    _character = Character();
+    _character = widget.character ?? Character();
   }
 
   @override
@@ -36,6 +46,8 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
               setState(() {
                 _character = character;
               });
+
+              widget.onCharacterChanged?.call(character);
             },
             onCompleted: (character) {
               Navigator.of(context).pop(character);

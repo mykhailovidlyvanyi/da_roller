@@ -140,6 +140,12 @@ abstract class AppLocalizations {
   /// **'Open character sheet'**
   String get openCharacterSheet;
 
+  /// No description provided for @continueCharacterCreation.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue character creation'**
+  String get continueCharacterCreation;
+
   /// No description provided for @createNewCharacter.
   ///
   /// In en, this message translates to:
