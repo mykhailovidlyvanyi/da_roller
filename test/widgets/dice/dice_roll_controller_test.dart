@@ -61,6 +61,25 @@ void main() {
       await pending;
     });
 
+    test('keeps the extra modifier of the roll for the panel', () async {
+      final controller = _controller((_) async => [1, 2, 3]);
+
+      await controller.roll(
+        const DiceRoll(
+          type: DiceRollType.attribute,
+          diceCount: 3,
+          modifier: 1,
+          modifierLabel: 'Attribute',
+          extraModifier: 2,
+          extraModifierLabel: 'Focus',
+        ),
+      );
+
+      expect(controller.extraModifier, 2);
+      expect(controller.extraModifierLabel, 'Focus');
+      expect(controller.currentResult?.total, 9);
+    });
+
     test('shows at least three dice and marks a single die roll', () async {
       final controller = _controller((_) async => [4]);
 

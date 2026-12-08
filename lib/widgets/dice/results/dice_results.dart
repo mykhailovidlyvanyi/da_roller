@@ -9,6 +9,12 @@ class DiceResults extends StatelessWidget {
   final int diceCount;
   final int? modifier;
   final String modifierLabel;
+
+  // Shown in its own slot after the modifier. The slot stays empty when
+  // null, so the total keeps its place between rolls.
+  final int? extraModifier;
+  final String extraModifierLabel;
+
   final int? selectedSingleDieIndex;
 
   const DiceResults({
@@ -17,6 +23,8 @@ class DiceResults extends StatelessWidget {
     required this.diceCount,
     required this.modifier,
     required this.modifierLabel,
+    this.extraModifier,
+    this.extraModifierLabel = '',
     required this.selectedSingleDieIndex,
   });
 
@@ -44,7 +52,9 @@ class DiceResults extends StatelessWidget {
                     .fold<int>(0, (sum, value) => sum + value!)
         : null;
 
-    final total = diceSum != null ? diceSum + (modifier ?? 0) : null;
+    final total = diceSum != null
+        ? diceSum + (modifier ?? 0) + (extraModifier ?? 0)
+        : null;
 
     Widget resultItem(String label, int? value, {Color? color}) {
       return SizedBox(
@@ -125,6 +135,18 @@ class DiceResults extends StatelessWidget {
             modifier,
             color: Colors.greenAccent,
           ),
+          if (extraModifier != null)
+            resultItem(
+              extraModifierLabel.isEmpty ? l10n.modifier : extraModifierLabel,
+              extraModifier,
+              color: Colors.greenAccent,
+            )
+          else
+            const SizedBox(
+              key: ValueKey('extraModifierSlot'),
+              width: resultItemWidth,
+              height: resultItemHeight,
+            ),
           totalItem(),
         ],
       ),
