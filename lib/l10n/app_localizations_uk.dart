@@ -1105,6 +1105,51 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get levelUpFocusTitle => 'Фокус';
+
+  @override
+  String get levelUpPrimaryFocus =>
+      'Парний рівень: оберіть фокус основного атрибута.';
+
+  @override
+  String get levelUpSecondaryFocus =>
+      'Непарний рівень: оберіть фокус другорядного атрибута.';
+
+  @override
+  String get levelUpAnyFocus => 'Оберіть фокус будь-якого атрибута.';
+
+  @override
+  String get levelUpFocusImprovementRule =>
+      'Від 11 рівня замість нового фокуса можна покращити наявний фокус цих атрибутів з +2 до +3.';
+
+  @override
+  String get levelUpChooseFocus => 'Оберіть фокус, щоб продовжити.';
+
+  @override
+  String get levelUpNoFocusTarget => 'Для цього рівня не залишилося фокусів.';
+
+  @override
+  String get levelUpPickFocus => 'Обрати фокус';
+
+  @override
+  String levelUpFocusDialogTitle(int level) {
+    return 'Фокус $level рівня';
+  }
+
+  @override
+  String levelUpFocusTaken(String attribute, String focus) {
+    return 'Новий фокус: $attribute ($focus) +2.';
+  }
+
+  @override
+  String levelUpFocusImproved(String attribute, String focus) {
+    return '$attribute ($focus) покращено до +3.';
+  }
+
+  @override
+  String get focusSourceLevel => 'Підвищення рівня';
+
+  @override
   String get levelUpConfirm => 'Підняти';
 
   @override

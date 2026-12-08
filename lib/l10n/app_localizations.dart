@@ -1922,6 +1922,78 @@ abstract class AppLocalizations {
   /// **'+{mana} Mana.'**
   String levelUpManaGained(int mana);
 
+  /// No description provided for @levelUpFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get levelUpFocusTitle;
+
+  /// No description provided for @levelUpPrimaryFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Even level: take a focus of a primary attribute.'**
+  String get levelUpPrimaryFocus;
+
+  /// No description provided for @levelUpSecondaryFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Odd level: take a focus of a secondary attribute.'**
+  String get levelUpSecondaryFocus;
+
+  /// No description provided for @levelUpAnyFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a focus of any attribute.'**
+  String get levelUpAnyFocus;
+
+  /// No description provided for @levelUpFocusImprovementRule.
+  ///
+  /// In en, this message translates to:
+  /// **'From level 11 on, you may improve a focus of these attributes from +2 to +3 instead.'**
+  String get levelUpFocusImprovementRule;
+
+  /// No description provided for @levelUpChooseFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the focus to continue.'**
+  String get levelUpChooseFocus;
+
+  /// No description provided for @levelUpNoFocusTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No focus of this level is left to take.'**
+  String get levelUpNoFocusTarget;
+
+  /// No description provided for @levelUpPickFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose focus'**
+  String get levelUpPickFocus;
+
+  /// No description provided for @levelUpFocusDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus of level {level}'**
+  String levelUpFocusDialogTitle(int level);
+
+  /// No description provided for @levelUpFocusTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'New focus: {attribute} ({focus}) +2.'**
+  String levelUpFocusTaken(String attribute, String focus);
+
+  /// No description provided for @levelUpFocusImproved.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} ({focus}) improves to +3.'**
+  String levelUpFocusImproved(String attribute, String focus);
+
+  /// No description provided for @focusSourceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up'**
+  String get focusSourceLevel;
+
   /// No description provided for @levelUpConfirm.
   ///
   /// In en, this message translates to:

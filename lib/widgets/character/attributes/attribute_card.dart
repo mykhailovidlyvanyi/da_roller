@@ -800,6 +800,7 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
       CharacterFocusSourceType.background => l10n.focusSourceBackground,
       CharacterFocusSourceType.characterClass => l10n.focusSourceClass,
       CharacterFocusSourceType.specialAbility => l10n.focusSourceSpecialAbility,
+      CharacterFocusSourceType.level => l10n.focusSourceLevel,
       CharacterFocusSourceType.custom => l10n.focusSourceCustom,
     };
   }

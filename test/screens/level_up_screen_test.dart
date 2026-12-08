@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_mana.dart';
@@ -99,9 +100,37 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> pickFocus(WidgetTester tester, String focusId) async {
+    await tester.tap(find.byKey(const ValueKey('level-up-pick-focus')));
+    await tester.pumpAndSettle();
+
+    final option = find.byKey(ValueKey('level-up-focus-$focusId'));
+
+    await tester.scrollUntilVisible(
+      option,
+      200,
+      scrollable: find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+  }
+
+  // The focus of the attribute of the level, as the tests pick it.
+  String focusOf(String attribute) {
+    return switch (attribute) {
+      'STRENGTH' => 'strength_climbing',
+      'CUNNING' => 'cunning_military_lore',
+      _ => throw ArgumentError(attribute),
+    };
+  }
+
   Future<void> chooseAndRoll(WidgetTester tester, String attribute) async {
     await tester.tap(find.byKey(ValueKey('level-up-spend-$attribute')));
     await tester.pump();
+    await pickFocus(tester, focusOf(attribute));
     await rollHealth(tester);
   }
 
@@ -145,6 +174,10 @@ void main() {
     expect(button(tester, 'Level up').onPressed, isNull);
 
     await rollHealth(tester);
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await pickFocus(tester, 'strength_climbing');
 
     expect(find.text('+7 Health.'), findsOneWidget);
     expect(button(tester, 'Level up').onPressed, isNotNull);
@@ -263,6 +296,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
     await tester.pump();
+    await pickFocus(tester, 'cunning_military_lore');
 
     expect(button(tester, 'Level up').onPressed, isNotNull);
   });
@@ -429,5 +463,104 @@ void main() {
 
     // Magic 2 + roll 5.
     expect(find.text('Full Mana: 15 + 7 = 22'), findsOneWidget);
+  });
+
+  testWidgets('offers the focuses of the attributes of the level', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    expect(
+      find.text('Even level: take a focus of a primary attribute.'),
+      findsOne,
+    );
+    expect(find.text('Choose the focus to continue.'), findsOne);
+
+    await tester.tap(find.byKey(const ValueKey('level-up-pick-focus')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Focus of level 2'), findsOne);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-constitution_drinking')),
+      findsOne,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_military_lore')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('the focus is saved with the level and returned on Back', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(find.text('New focus: Strength (Climbing) +2.'), findsOne);
+
+    await tester.tap(find.text('Level up once more'));
+    await tester.pump();
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New focus: Strength (Climbing) +2.'), findsOne);
+
+    await tester.tap(find.byKey(const ValueKey('level-up-return-focus')));
+    await tester.pump();
+
+    expect(find.text('Choose the focus to continue.'), findsOne);
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await pickFocus(tester, 'strength_climbing');
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    final strength = popResult!.attributes.firstWhere(
+      (attribute) => attribute.name == 'STRENGTH',
+    );
+    expect(strength.focuses.single.focusId, 'strength_climbing');
+    expect(strength.focuses.single.source.id, 'level_2');
+  });
+
+  testWidgets('from level 11 offers to improve a focus to +3', (tester) async {
+    final character = warrior(level: 10);
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'CUNNING'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('cunning_military_lore'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    expect(
+      find.text(
+        'From level 11 on, you may improve a focus of these attributes '
+        'from +2 to +3 instead.',
+      ),
+      findsOne,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await pickFocus(tester, 'cunning_military_lore');
+
+    expect(find.text('Cunning (Military Lore) improves to +3.'), findsOne);
+
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    final cunning = popResult!.attributes.firstWhere(
+      (attribute) => attribute.name == 'CUNNING',
+    );
+    expect(cunning.focuses.single.bonus, 3);
   });
 }

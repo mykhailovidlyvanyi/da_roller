@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -21,7 +23,7 @@ import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
 // Raises the character one level at a time: the attribute advance, the
-// Health roll (levels up to 10) and, for classes with Mana, the Mana roll.
+// focus, the Health roll (levels up to 10) and, for classes with Mana, the Mana roll.
 //
 // Nothing is saved until Level up: it pops the screen with the character
 // raised by every level made on it. Level up once more keeps the level on
@@ -60,12 +62,14 @@ class LevelUpScreen extends StatefulWidget {
 class _PendingLevel {
   final Character character;
   final String? attributeName;
+  final String? focusId;
   final int? healthRoll;
   final int? manaRoll;
 
   const _PendingLevel({
     required this.character,
     required this.attributeName,
+    required this.focusId,
     required this.healthRoll,
     required this.manaRoll,
   });
@@ -135,6 +139,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
   final List<_PendingLevel> _pendingLevels = [];
 
   String? _attributeName;
+  String? _focusId;
   int? _healthRoll;
   int? _manaRoll;
 
@@ -164,17 +169,22 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
   // level, see CharacterLevelService.canLevelUp.
   int get _level => _character.level! + 1;
 
-  // The attributes with the advance spent, shown on the attributes panel.
+  // The attributes with the advance spent and the focus taken, shown on
+  // the attributes panel.
   List<CharacterAttribute> get _shownAttributes {
     final name = _attributeName;
+    final focusId = _focusId;
+    var character = _character;
 
-    if (name == null) return _character.attributes;
+    if (name != null) {
+      character = CharacterLevelService.spendAdvance(character, _level, name);
+    }
 
-    return CharacterLevelService.spendAdvance(
-      _character,
-      _level,
-      name,
-    ).attributes;
+    if (focusId != null) {
+      character = CharacterLevelService.takeFocus(character, _level, focusId);
+    }
+
+    return character.attributes;
   }
 
   // Changes the spent advance and plays the attribute animation.
@@ -184,6 +194,39 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     setState(() => _attributeName = name);
 
     _attributeAnimations.update(before, _shownAttributes);
+  }
+
+  void _setFocus(String? focusId) {
+    final before = _shownAttributes;
+
+    setState(() => _focusId = focusId);
+
+    _attributeAnimations.update(before, _shownAttributes);
+  }
+
+  Future<void> _pickFocus() async {
+    if (_dice.isRolling || _focusId != null) return;
+
+    final focusId = await showDialog<String>(
+      context: context,
+      builder: (_) => _FocusDialog(
+        level: _level,
+        options: CharacterLevelService.focusOptions(_character, _level),
+      ),
+    );
+
+    if (!mounted || focusId == null) return;
+    if (!CharacterLevelService.canTakeFocus(_character, _level, focusId)) {
+      return;
+    }
+
+    _setFocus(focusId);
+  }
+
+  void _returnFocus() {
+    if (_dice.isRolling) return;
+
+    _setFocus(null);
   }
 
   void _spendAdvance(String name) {
@@ -205,6 +248,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     _character,
     level: _level,
     attributeName: _attributeName,
+    focusId: _focusId,
     healthRoll: _healthRoll,
     manaRoll: _manaRoll,
   );
@@ -277,6 +321,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     return CharacterLevelService.levelUp(
       _character,
       attributeName: _attributeName,
+      focusId: _focusId,
       healthRoll: _healthRoll,
       manaRoll: _manaRoll,
     );
@@ -298,12 +343,14 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
         _PendingLevel(
           character: _character,
           attributeName: _attributeName,
+          focusId: _focusId,
           healthRoll: _healthRoll,
           manaRoll: _manaRoll,
         ),
       );
       _character = character;
       _attributeName = null;
+      _focusId = null;
       _healthRoll = null;
       _manaRoll = null;
     });
@@ -327,12 +374,13 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     setState(() {
       _character = previous.character;
       _attributeName = previous.attributeName;
+      _focusId = previous.focusId;
       _healthRoll = previous.healthRoll;
       _manaRoll = previous.manaRoll;
     });
 
     // An attribute raised by the advance of the left level blinks red, as
-    // when the point is returned.
+    // when the point is returned. So does the focus of the left level.
     _attributeAnimations.update(before, _shownAttributes);
   }
 
@@ -425,6 +473,8 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
               _buildHeader(l10n),
               const SizedBox(height: 24),
               _buildAdvance(l10n),
+              const SizedBox(height: 12),
+              _buildFocus(l10n),
               const SizedBox(height: 12),
               CreationBlockPair(
                 first: _buildHealth(l10n),
@@ -607,6 +657,72 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     );
   }
 
+  Widget _buildFocus(AppLocalizations l10n) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final hasClass = _character.info.characterClassId.isNotEmpty;
+    final focusId = _focusId;
+    final hasOptions = CharacterLevelService.focusOptions(
+      _character,
+      _level,
+    ).isNotEmpty;
+
+    final rule = !hasClass
+        ? l10n.levelUpAnyFocus
+        : CharacterLevelService.isPrimaryAdvance(_level)
+        ? l10n.levelUpPrimaryFocus
+        : l10n.levelUpSecondaryFocus;
+
+    final option = focusId == null
+        ? null
+        : CharacterLevelService.focusOption(_character, _level, focusId);
+
+    final String selectedMessage;
+
+    if (option == null) {
+      selectedMessage = l10n.levelUpNoFocusTarget;
+    } else {
+      final attribute = getAttributeName(option.attributeName, languageCode);
+      final focus = getCharacterFocusName(option.focusId, languageCode);
+
+      selectedMessage = option.isImprovement
+          ? l10n.levelUpFocusImproved(attribute, focus)
+          : l10n.levelUpFocusTaken(attribute, focus);
+    }
+
+    return CreationBlockCard(
+      title: l10n.levelUpFocusTitle,
+      children: [
+        Text(rule),
+        if (CharacterLevelService.canImproveFocus(_level)) ...[
+          const SizedBox(height: 4),
+          Text(l10n.levelUpFocusImprovementRule),
+        ],
+        const SizedBox(height: 12),
+        CreationChoiceStatus(
+          isSelected: focusId != null || !hasOptions,
+          pendingMessage: l10n.levelUpChooseFocus,
+          selectedMessage: selectedMessage,
+        ),
+        if (hasOptions || focusId != null) ...[
+          const SizedBox(height: 12),
+          Center(
+            child: focusId == null
+                ? ElevatedButton(
+                    key: const ValueKey('level-up-pick-focus'),
+                    onPressed: _dice.isRolling ? null : _pickFocus,
+                    child: Text(l10n.levelUpPickFocus),
+                  )
+                : OutlinedButton(
+                    key: const ValueKey('level-up-return-focus'),
+                    onPressed: _dice.isRolling ? null : _returnFocus,
+                    child: Text(l10n.levelUpUnspend),
+                  ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildHealth(AppLocalizations l10n) {
     final languageCode = Localizations.localeOf(context).languageCode;
     final attribute = getAttributeName(
@@ -763,6 +879,74 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+// The focuses the level may give, by attribute. A tap returns the focus id.
+class _FocusDialog extends StatelessWidget {
+  final int level;
+  final List<LevelUpFocusOption> options;
+
+  const _FocusDialog({required this.level, required this.options});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final children = <Widget>[];
+    String? attributeName;
+
+    for (final option in options) {
+      if (option.attributeName != attributeName) {
+        attributeName = option.attributeName;
+        children.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              getAttributeName(option.attributeName, languageCode),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.amberAccent,
+              ),
+            ),
+          ),
+        );
+      }
+
+      children.add(
+        ListTile(
+          key: ValueKey('level-up-focus-${option.focusId}'),
+          dense: true,
+          title: Text(getCharacterFocusName(option.focusId, languageCode)),
+          trailing: Text(
+            option.isImprovement
+                ? '+${CharacterFocusAssignment.baseBonus} → '
+                      '+${CharacterFocusAssignment.improvedBonus}'
+                : '+${CharacterFocusAssignment.baseBonus}',
+            style: TextStyle(
+              color: option.isImprovement ? Colors.amberAccent : null,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          onTap: () => Navigator.of(context).pop(option.focusId),
+        ),
+      );
+    }
+
+    return AlertDialog(
+      title: Text(l10n.levelUpFocusDialogTitle(level)),
+      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+      content: SizedBox(
+        width: 420,
+        child: ListView(shrinkWrap: true, children: children),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+      ],
     );
   }
 }

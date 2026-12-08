@@ -509,6 +509,27 @@
   "@levelUpManaGained": {
     "placeholders": { "mana": { "type": "int" } }
   },
+  "levelUpFocusTitle": "Focus",
+  "levelUpPrimaryFocus": "Even level: take a focus of a primary attribute.",
+  "levelUpSecondaryFocus": "Odd level: take a focus of a secondary attribute.",
+  "levelUpAnyFocus": "Take a focus of any attribute.",
+  "levelUpFocusImprovementRule": "From level 11 on, you may improve a focus of these attributes from +2 to +3 instead.",
+  "levelUpChooseFocus": "Choose the focus to continue.",
+  "levelUpNoFocusTarget": "No focus of this level is left to take.",
+  "levelUpPickFocus": "Choose focus",
+  "levelUpFocusDialogTitle": "Focus of level {level}",
+  "@levelUpFocusDialogTitle": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "levelUpFocusTaken": "New focus: {attribute} ({focus}) +2.",
+  "@levelUpFocusTaken": {
+    "placeholders": { "attribute": { "type": "String" }, "focus": { "type": "String" } }
+  },
+  "levelUpFocusImproved": "{attribute} ({focus}) improves to +3.",
+  "@levelUpFocusImproved": {
+    "placeholders": { "attribute": { "type": "String" }, "focus": { "type": "String" } }
+  },
+  "focusSourceLevel": "Level up",
   "levelUpConfirm": "Level up",
   "levelUpOnceMore": "Level up once more",
   "levelUpCongratulations": "Congratulations!",
