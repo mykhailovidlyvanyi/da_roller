@@ -970,9 +970,9 @@ class _LevelUpScreenState extends State<LevelUpScreen>
                         _optionLabel(base, power, choice, languageCode),
                       ),
               ),
-              if (power.type == ClassPowerType.focus) ...[
+              if (_hasChips(power)) ...[
                 const SizedBox(height: 12),
-                _buildFocusChips(power, base, choice, languageCode),
+                _buildChips(power, base, choice, languageCode),
               ] else if (hasOptions || choice != null) ...[
                 const SizedBox(height: 12),
                 Center(
@@ -1000,21 +1000,30 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     );
   }
 
-  // Every focus of the power as a chip, as on the Class step. A focus the
-  // character has, or took as the level focus, is disabled. A tap on the
-  // chosen chip returns it.
-  Widget _buildFocusChips(
+  // Focuses and weapon groups are chosen with chips, as on the Class step.
+  static bool _hasChips(ClassPower power) {
+    return power.type == ClassPowerType.focus ||
+        power.type == ClassPowerType.weaponGroup;
+  }
+
+  // Every option of the power as a chip: all of its focuses or every
+  // weapon group. One the character has, or the level focus took, is
+  // disabled. A tap on the chosen chip returns it.
+  Widget _buildChips(
     ClassPower power,
     Character base,
     String? choice,
     String languageCode,
   ) {
     final options = ClassLevelPowerService.options(base, power);
+    final allOptions = power.type == ClassPowerType.weaponGroup
+        ? WeaponGroup.values.map((group) => group.name).toList()
+        : power.selectionOptions;
 
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: power.selectionOptions.map((option) {
+      children: allOptions.map((option) {
         final isSelected = option == choice;
         final isEnabled =
             !_dice.isRolling && (isSelected || options.contains(option));

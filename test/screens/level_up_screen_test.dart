@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -788,5 +789,34 @@ void main() {
       find.byKey(const ValueKey('level-up-focus-cunning_military_lore')),
       findsOne,
     );
+  });
+
+  testWidgets('a new weapon group is chosen with chips', (tester) async {
+    await openScreen(
+      tester,
+      warrior(level: 3).copyWith(weaponProficiencies: [WeaponGroup.brawling]),
+    );
+
+    final brawling = find.byKey(const ValueKey('level-up-option-brawling'));
+    final axes = find.byKey(const ValueKey('level-up-option-axes'));
+
+    expect(tester.widget<FilterChip>(brawling).onSelected, isNull);
+
+    await tester.ensureVisible(axes);
+    await tester.pumpAndSettle();
+    await tester.tap(axes);
+    await tester.pump();
+
+    expect(find.text('Chosen: Axes.'), findsOne);
+    expect(tester.widget<FilterChip>(axes).selected, isTrue);
+
+    await chooseAndRoll(tester, 'STRENGTH');
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.weaponProficiencies, [
+      WeaponGroup.brawling,
+      WeaponGroup.axes,
+    ]);
   });
 }
