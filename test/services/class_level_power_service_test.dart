@@ -18,13 +18,15 @@ import 'package:da_roller/services/talents/character_talent_service.dart';
 
 void main() {
   Character warrior({
+    String classId = 'warrior',
     int strength = 1,
+    int dexterity = 1,
     List<CharacterTalent> talents = const [],
     List<WeaponGroup> weaponProficiencies = const [],
     List<CharacterFocusAssignment> cunningFocuses = const [],
   }) {
     return Character(
-      info: const CharacterInfo(characterClassId: 'warrior'),
+      info: CharacterInfo(characterClassId: classId),
       level: 1,
       attributes:
           [
@@ -39,7 +41,11 @@ void main() {
           ].map((name) {
             return CharacterAttribute(
               name: name,
-              baseValue: name == 'STRENGTH' ? strength : 1,
+              baseValue: switch (name) {
+                'STRENGTH' => strength,
+                'DEXTERITY' => dexterity,
+                _ => 1,
+              },
               focuses: name == 'CUNNING' ? cunningFocuses : const [],
             );
           }).toList(),
@@ -48,9 +54,13 @@ void main() {
     );
   }
 
-  ClassPower power(String id) {
+  Character rogue({int dexterity = 1}) {
+    return warrior(classId: 'rogue', dexterity: dexterity);
+  }
+
+  ClassPower power(String id, {String classId = 'warrior'}) {
     return characterClassData
-        .firstWhere((characterClass) => characterClass.id == 'warrior')
+        .firstWhere((characterClass) => characterClass.id == classId)
         .powers
         .firstWhere((power) => power.id == id);
   }
@@ -66,9 +76,9 @@ void main() {
     );
   }
 
-  List<ClassPowerType> typesAt(int level) {
+  List<ClassPowerType> typesAt(int level, {Character? character}) {
     return ClassLevelPowerService.powersAt(
-      warrior(),
+      character ?? warrior(),
       level,
     ).map((power) => power.type).toList();
   }
@@ -131,6 +141,77 @@ void main() {
         'two_handed_style',
         'armor_training',
       });
+    });
+  });
+
+  group('rogue powers', () {
+    List<ClassPowerType> rogueTypesAt(int level) {
+      return typesAt(level, character: rogue());
+    }
+
+    test('follow the level table', () {
+      expect(rogueTypesAt(2), [ClassPowerType.stunt]);
+      expect(rogueTypesAt(4), [ClassPowerType.combat]);
+      expect(rogueTypesAt(6), [
+        ClassPowerType.stunt,
+        ClassPowerType.specialization,
+      ]);
+      expect(rogueTypesAt(7), [ClassPowerType.combat, ClassPowerType.talent]);
+      expect(rogueTypesAt(12), [ClassPowerType.combat]);
+      expect(rogueTypesAt(13), [ClassPowerType.talent, ClassPowerType.stunt]);
+      expect(rogueTypesAt(15), [ClassPowerType.talent, ClassPowerType.stunt]);
+      expect(rogueTypesAt(20), [ClassPowerType.stuntType]);
+    });
+
+    test('give a new talent at every odd level from 3 to 19', () {
+      final talentLevels = [
+        for (var level = 2; level <= 20; level++)
+          if (rogueTypesAt(level).contains(ClassPowerType.talent)) level,
+      ];
+
+      expect(talentLevels, [3, 5, 7, 9, 11, 13, 15, 17, 19]);
+    });
+
+    test('raise the specialization rank every 2 levels', () {
+      final ranks = {
+        for (var level = 2; level <= 20; level++)
+          for (final power in ClassLevelPowerService.powersAt(rogue(), level))
+            if (power.type == ClassPowerType.specialization) level: power.rank,
+      };
+
+      expect(ranks, {
+        6: TalentLevel.novice,
+        8: TalentLevel.expert,
+        10: TalentLevel.master,
+        14: TalentLevel.novice,
+        16: TalentLevel.expert,
+        18: TalentLevel.master,
+      });
+    });
+
+    test('a new talent offers the talents of the rogue', () {
+      final options = ClassLevelPowerService.options(
+        rogue(dexterity: 3),
+        power('rogue_level_3_talent', classId: 'rogue'),
+      );
+
+      expect(options, containsAll(['scouting', 'thievery', 'contacts']));
+      // Warrior talent.
+      expect(options, isNot(contains('armor_training')));
+      // Mage talent.
+      expect(options, isNot(contains('creation_magic')));
+    });
+
+    test('Epic Rogue keeps the stunt type in the class selection', () {
+      final result = ClassLevelPowerService.apply(
+        rogue(),
+        power('rogue_epic_rogue', classId: 'rogue'),
+        'roleplaying',
+      );
+
+      expect(result.classSelection.selectionsFor('rogue_epic_rogue'), [
+        'roleplaying',
+      ]);
     });
   });
 
