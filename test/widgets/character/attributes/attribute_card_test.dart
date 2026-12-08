@@ -76,7 +76,7 @@ void main() {
 
       await tester.pumpWidget(createTestWidget(attribute: attribute));
 
-      expect(find.text('Add focus...'), findsOneWidget);
+      expect(find.text('No focuses yet'), findsOneWidget);
     });
 
     testWidgets('calls onRoll with attribute DiceRoll', (tester) async {
@@ -269,7 +269,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1200));
 
         expect(find.text('Athletics'), findsNothing);
-        expect(find.text('Add focus...'), findsOneWidget);
+        expect(find.text('No focuses yet'), findsOneWidget);
       });
 
       testWidgets('shows a swapped focus in green and the old one in red', (
@@ -357,7 +357,7 @@ void main() {
         expect(find.text('5'), findsNothing);
         expect(find.text('3'), findsOneWidget);
         expect(find.text('Athletics'), findsNothing);
-        expect(find.text('Add focus...'), findsOneWidget);
+        expect(find.text('No focuses yet'), findsOneWidget);
       });
     });
   });

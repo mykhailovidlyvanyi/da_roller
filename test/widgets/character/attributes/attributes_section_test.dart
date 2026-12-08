@@ -210,7 +210,7 @@ void main() {
 
       final focusFinder = find.descendant(
         of: strengthCard,
-        matching: find.text('Add focus...'),
+        matching: find.text('No focuses yet'),
       );
 
       await doubleTapFinder(tester, focusFinder);
@@ -228,7 +228,7 @@ void main() {
         findsOneWidget,
       );
 
-      expect(find.text('Add focus...'), findsNWidgets(7));
+      expect(find.text('No focuses yet'), findsNWidgets(7));
 
       final strength = updatedAttributes!.firstWhere(
         (attribute) => attribute.name == 'STRENGTH',

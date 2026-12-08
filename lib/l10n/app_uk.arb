@@ -254,7 +254,7 @@
   "type": "Тип",
   "actions": "Дії",
   "noItemsInInventory": "В інвентарі немає предметів",
-  "addFocusPlaceholder": "Додати фокус...",
+  "noFocusesYet": "Фокусів ще немає",
   "editFocus": "Редагувати фокус",
   "enterFocus": "Введіть фокус...",
   "manageFocuses": "Керування фокусами",

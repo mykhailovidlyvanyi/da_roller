@@ -567,7 +567,7 @@ class _AttributeCardState extends State<AttributeCard> {
             ),
             if (attributeFocuses.isEmpty && _removedFocuses.isEmpty)
               Text(
-                context.l10n.addFocusPlaceholder,
+                context.l10n.noFocusesYet,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white24, fontSize: 10),

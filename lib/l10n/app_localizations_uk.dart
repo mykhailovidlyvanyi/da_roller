@@ -858,7 +858,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get noItemsInInventory => 'В інвентарі немає предметів';
 
   @override
-  String get addFocusPlaceholder => 'Додати фокус...';
+  String get noFocusesYet => 'Фокусів ще немає';
 
   @override
   String get editFocus => 'Редагувати фокус';

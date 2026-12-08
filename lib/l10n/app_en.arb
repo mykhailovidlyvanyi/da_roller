@@ -360,7 +360,7 @@
   "type": "Type",
   "actions": "Actions",
   "noItemsInInventory": "No items in inventory",
-  "addFocusPlaceholder": "Add focus...",
+  "noFocusesYet": "No focuses yet",
   "editFocus": "Edit Focus",
   "enterFocus": "Enter focus...",
   "manageFocuses": "Manage Focuses",
