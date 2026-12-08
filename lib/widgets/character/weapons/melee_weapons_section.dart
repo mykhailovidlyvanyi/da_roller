@@ -7,6 +7,8 @@ import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/services/attack_roll_service.dart';
 
 import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
@@ -22,8 +24,12 @@ class MeleeWeaponsSection extends StatelessWidget {
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
 
+  // Character attributes, for the attribute and focus of attack rolls.
+  final List<CharacterAttribute> attributes;
+
   const MeleeWeaponsSection({
     super.key,
+    required this.attributes,
     required this.weapons,
     required this.onAddWeapon,
     required this.onUpdateWeapon,
@@ -106,11 +112,12 @@ class MeleeWeaponsSection extends StatelessWidget {
                 onPressed: canRoll
                     ? () {
                         onRoll(
-                          DiceRoll(
-                            type: DiceRollType.attack,
-                            diceCount: 3,
-                            modifier: weapon.attackBonus,
-                            modifierLabel: l10n.attackBonus,
+                          AttackRollService.createAttackRoll(
+                            weapon: weapon,
+                            attributes: attributes,
+                            attributeLabel: l10n.attribute,
+                            focusLabel: l10n.focus,
+                            weaponBonusLabel: l10n.attackBonus,
                           ),
                         );
                       }

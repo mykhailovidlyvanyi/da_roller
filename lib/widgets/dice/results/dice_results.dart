@@ -15,6 +15,10 @@ class DiceResults extends StatelessWidget {
   final int? extraModifier;
   final String extraModifierLabel;
 
+  // Shown in its own slot after the extra modifier, kept empty the same way.
+  final int? bonusModifier;
+  final String bonusModifierLabel;
+
   final int? selectedSingleDieIndex;
 
   const DiceResults({
@@ -25,6 +29,8 @@ class DiceResults extends StatelessWidget {
     required this.modifierLabel,
     this.extraModifier,
     this.extraModifierLabel = '',
+    this.bonusModifier,
+    this.bonusModifierLabel = '',
     required this.selectedSingleDieIndex,
   });
 
@@ -53,7 +59,10 @@ class DiceResults extends StatelessWidget {
         : null;
 
     final total = diceSum != null
-        ? diceSum + (modifier ?? 0) + (extraModifier ?? 0)
+        ? diceSum +
+              (modifier ?? 0) +
+              (extraModifier ?? 0) +
+              (bonusModifier ?? 0)
         : null;
 
     Widget resultItem(String label, int? value, {Color? color}) {
@@ -81,6 +90,22 @@ class DiceResults extends StatelessWidget {
             ),
           ],
         ),
+      );
+    }
+
+    Widget modifierSlot(String label, int? value, String emptySlotKey) {
+      if (value == null) {
+        return SizedBox(
+          key: ValueKey(emptySlotKey),
+          width: resultItemWidth,
+          height: resultItemHeight,
+        );
+      }
+
+      return resultItem(
+        label.isEmpty ? l10n.modifier : label,
+        value,
+        color: Colors.greenAccent,
       );
     }
 
@@ -135,18 +160,8 @@ class DiceResults extends StatelessWidget {
             modifier,
             color: Colors.greenAccent,
           ),
-          if (extraModifier != null)
-            resultItem(
-              extraModifierLabel.isEmpty ? l10n.modifier : extraModifierLabel,
-              extraModifier,
-              color: Colors.greenAccent,
-            )
-          else
-            const SizedBox(
-              key: ValueKey('extraModifierSlot'),
-              width: resultItemWidth,
-              height: resultItemHeight,
-            ),
+          modifierSlot(extraModifierLabel, extraModifier, 'extraModifierSlot'),
+          modifierSlot(bonusModifierLabel, bonusModifier, 'bonusModifierSlot'),
           totalItem(),
         ],
       ),

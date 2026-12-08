@@ -81,6 +81,8 @@ class DicePanel extends StatelessWidget {
           modifierLabel: controller.modifierLabel,
           extraModifier: controller.extraModifier,
           extraModifierLabel: controller.extraModifierLabel,
+          bonusModifier: controller.bonusModifier,
+          bonusModifierLabel: controller.bonusModifierLabel,
           selectedSingleDieIndex: controller.selectedSingleDieIndex,
         );
 

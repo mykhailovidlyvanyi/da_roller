@@ -21,6 +21,11 @@ class DiceRoll {
   final int? extraModifier;
   final String? extraModifierLabel;
 
+  // A third modifier shown after the extra one, for example the attack
+  // bonus of a weapon next to the attribute and the focus.
+  final int? bonusModifier;
+  final String? bonusModifierLabel;
+
   final int? targetDieIndex;
 
   const DiceRoll({
@@ -30,6 +35,8 @@ class DiceRoll {
     this.modifierLabel,
     this.extraModifier,
     this.extraModifierLabel,
+    this.bonusModifier,
+    this.bonusModifierLabel,
     this.targetDieIndex,
   }) : assert(diceCount > 0),
        assert(
@@ -40,5 +47,6 @@ class DiceRoll {
                  targetDieIndex < 3),
        );
 
-  int get totalModifier => modifier + (extraModifier ?? 0);
+  int get totalModifier =>
+      modifier + (extraModifier ?? 0) + (bonusModifier ?? 0);
 }

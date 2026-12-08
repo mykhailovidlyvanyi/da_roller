@@ -41,5 +41,17 @@ void main() {
 
       expect(result.total, 13);
     });
+
+    test('total modifier includes the bonus modifier', () {
+      const roll = DiceRoll(
+        type: DiceRollType.attack,
+        diceCount: 3,
+        modifier: 2,
+        extraModifier: 2,
+        bonusModifier: 1,
+      );
+
+      expect(roll.totalModifier, 5);
+    });
   });
 }

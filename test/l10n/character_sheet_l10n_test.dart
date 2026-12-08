@@ -66,6 +66,7 @@ void main() {
     await tester.pumpWidget(
       localized(
         RangedWeaponsSection(
+          attributes: const [],
           weapons: [
             RangedWeapon(
               name: 'Test Bow',

@@ -8,6 +8,8 @@ import 'package:da_roller/data/l10n/equipment/weapon_description_translations.da
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/services/attack_roll_service.dart';
 
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/reload_action_label.dart';
@@ -27,8 +29,12 @@ class RangedWeaponsSection extends StatelessWidget {
   final ValueChanged<DiceRoll> onRangedAttack;
   final bool hasAvailableAmmunition;
 
+  // Character attributes, for the attribute and focus of attack rolls.
+  final List<CharacterAttribute> attributes;
+
   const RangedWeaponsSection({
     super.key,
+    required this.attributes,
     required this.weapons,
     required this.onAddWeapon,
     required this.onUpdateWeapon,
@@ -126,11 +132,12 @@ class RangedWeaponsSection extends StatelessWidget {
                 onPressed: canRoll
                     ? () {
                         onRangedAttack(
-                          DiceRoll(
-                            type: DiceRollType.attack,
-                            diceCount: 3,
-                            modifier: weapon.attackBonus,
-                            modifierLabel: l10n.attackBonus,
+                          AttackRollService.createAttackRoll(
+                            weapon: weapon,
+                            attributes: attributes,
+                            attributeLabel: l10n.attribute,
+                            focusLabel: l10n.focus,
+                            weaponBonusLabel: l10n.attackBonus,
                           ),
                         );
                       }

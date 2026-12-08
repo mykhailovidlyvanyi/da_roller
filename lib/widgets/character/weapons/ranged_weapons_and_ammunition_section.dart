@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
@@ -23,9 +24,11 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   final String? equippedAmmunitionId;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<DiceRoll> onRangedAttack;
+  final List<CharacterAttribute> attributes;
 
   const RangedWeaponsAndAmmunitionSection({
     super.key,
+    required this.attributes,
     required this.onRoll,
     required this.storage,
     required this.onStorageChanged,
@@ -49,6 +52,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
         final isNarrow = constraints.maxWidth < 700;
 
         final rangedWeapons = RangedWeaponsSection(
+          attributes: attributes,
           weapons: weapons,
           onAddWeapon: onAddWeapon,
           onUpdateWeapon: onUpdateWeapon,
