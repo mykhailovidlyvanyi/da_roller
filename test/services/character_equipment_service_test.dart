@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
@@ -193,7 +195,7 @@ void main() {
     });
 
     group('addMandatoryStartingEquipment', () {
-      test('adds and equips Heavy Leather Armour for Warrior', () {
+      test('adds Heavy Leather Armour for Warrior', () {
         final character = Character(
           info: const CharacterInfo(characterClassId: 'warrior'),
         );
@@ -202,11 +204,7 @@ void main() {
           character,
         );
 
-        final armor = result.inventory.armors.firstWhere(
-          (item) => item.name == 'Heavy Leather Armour',
-        );
-
-        expect(result.equipment.equippedArmorId, armor.id);
+        expect(result.inventory.armors.single.name, 'Heavy Leather Armour');
       });
 
       test('does not duplicate Mage starting equipment', () {
@@ -235,7 +233,7 @@ void main() {
         );
       });
 
-      test('adds and equips Medium Shield when talent is selected', () {
+      test('adds Medium Shield when talent is selected', () {
         final character = Character(
           info: const CharacterInfo(characterClassId: 'warrior'),
           classSelection: CharacterClassSelection(
@@ -249,14 +247,10 @@ void main() {
           character,
         );
 
-        final shield = result.inventory.shields.firstWhere(
-          (item) => item.name == 'Medium Shield',
-        );
-
-        expect(result.equipment.equippedShieldId, shield.id);
+        expect(result.inventory.shields.single.name, 'Medium Shield');
       });
 
-      test('adds and equips Light Leather Armour for Rogue', () {
+      test('adds Light Leather Armour for Rogue', () {
         final character = Character(
           info: const CharacterInfo(characterClassId: 'rogue'),
         );
@@ -265,11 +259,7 @@ void main() {
           character,
         );
 
-        final armor = result.inventory.armors.firstWhere(
-          (item) => item.name == 'Light Leather Armour',
-        );
-
-        expect(result.equipment.equippedArmorId, armor.id);
+        expect(result.inventory.armors.single.name, 'Light Leather Armour');
       });
 
       test('adds common starting items', () {
@@ -305,7 +295,7 @@ void main() {
         );
       });
 
-      test('adds and equips Mage Staff', () {
+      test('adds Mage Staff', () {
         final character = Character(
           info: const CharacterInfo(characterClassId: 'mage'),
         );
@@ -314,11 +304,355 @@ void main() {
           character,
         );
 
-        final staff = result.inventory.meleeWeapons.firstWhere(
-          (weapon) => weapon.name == 'Staff',
+        expect(
+          result.inventory.meleeWeapons.map((weapon) => weapon.catalogId),
+          contains('staff'),
+        );
+      });
+    });
+
+    group('equipBestGear', () {
+      Character armed({
+        String classId = 'warrior',
+        bool shieldStyle = false,
+        List<MeleeWeapon> melee = const [],
+        List<RangedWeapon> ranged = const [],
+        List<String> shields = const [],
+      }) {
+        return CharacterEquipmentService.equipBestGear(
+          Character(
+            info: CharacterInfo(characterClassId: classId),
+            classSelection: CharacterClassSelection(
+              powerSelections: {
+                if (shieldStyle)
+                  'warrior_initial_talents': ['weapon_and_shield_style'],
+              },
+            ),
+            inventory: CharacterInventory(
+              meleeWeapons: melee,
+              rangedWeapons: ranged,
+              shields: [for (final id in shields) catalogShield(id)],
+            ),
+          ),
+        );
+      }
+
+      String? equippedMelee(Character character) => character
+          .inventory
+          .meleeWeapons
+          .where((item) => item.id == character.equipment.equippedMeleeWeaponId)
+          .firstOrNull
+          ?.name;
+
+      String? equippedRanged(Character character) => character
+          .inventory
+          .rangedWeapons
+          .where(
+            (item) => item.id == character.equipment.equippedRangedWeaponId,
+          )
+          .firstOrNull
+          ?.name;
+
+      String? equippedShield(Character character) => character.inventory.shields
+          .where((item) => item.id == character.equipment.equippedShieldId)
+          .firstOrNull
+          ?.catalogId;
+
+      test('a Mage always wields the Staff', () {
+        final result = armed(
+          classId: 'mage',
+          melee: [meleeWeapon('Greatsword'), meleeWeapon('Staff')],
+          shields: ['light_shield'],
         );
 
-        expect(result.equipment.equippedMeleeWeaponId, staff.id);
+        expect(equippedMelee(result), 'Staff');
+        expect(equippedShield(result), 'light_shield');
+      });
+
+      test('Weapon and Shield Style keeps the shield and a one-handed '
+          'weapon', () {
+        final result = armed(
+          shieldStyle: true,
+          melee: [meleeWeapon('Greatsword'), meleeWeapon('Shortsword')],
+          shields: ['light_shield', 'heavy_shield'],
+        );
+
+        expect(equippedMelee(result), 'Shortsword');
+        expect(equippedShield(result), 'heavy_shield');
+      });
+
+      test('Weapon and Shield Style without a shield equips the best '
+          'weapon', () {
+        final result = armed(
+          shieldStyle: true,
+          melee: [meleeWeapon('Shortsword'), meleeWeapon('Greatsword')],
+        );
+
+        expect(equippedMelee(result), 'Greatsword');
+      });
+
+      test('a two-handed melee weapon leaves the shield off', () {
+        final result = armed(
+          melee: [meleeWeapon('Shortsword'), meleeWeapon('Greatsword')],
+          shields: ['heavy_shield'],
+        );
+
+        expect(equippedMelee(result), 'Greatsword');
+        expect(result.equipment.equippedShieldId, isNull);
+      });
+
+      test('a one-handed best weapon is used with the shield', () {
+        final result = armed(
+          melee: [meleeWeapon('Shortsword'), meleeWeapon('Longsword')],
+          shields: ['heavy_shield'],
+        );
+
+        expect(equippedMelee(result), 'Longsword');
+        expect(equippedShield(result), 'heavy_shield');
+      });
+
+      test('a two-handed ranged weapon leaves the shield off', () {
+        final result = armed(
+          melee: [meleeWeapon('Longsword')],
+          ranged: [rangedWeapon('Javelin'), rangedWeapon('Crossbow')],
+          shields: ['heavy_shield'],
+        );
+
+        expect(equippedRanged(result), 'Crossbow');
+        expect(result.equipment.equippedShieldId, isNull);
+      });
+
+      test('Weapon and Shield Style prefers a one-handed ranged weapon', () {
+        final result = armed(
+          shieldStyle: true,
+          melee: [meleeWeapon('Longsword')],
+          ranged: [rangedWeapon('Crossbow'), rangedWeapon('Throwing Axe')],
+          shields: ['heavy_shield'],
+        );
+
+        expect(equippedRanged(result), 'Throwing Axe');
+        expect(equippedShield(result), 'heavy_shield');
+      });
+
+      test('Weapon and Shield Style with only a two-handed ranged weapon '
+          'equips it, the best melee weapon and no shield', () {
+        final result = armed(
+          shieldStyle: true,
+          melee: [meleeWeapon('Shortsword'), meleeWeapon('Greatsword')],
+          ranged: [rangedWeapon('Longbow')],
+          shields: ['heavy_shield'],
+        );
+
+        expect(equippedRanged(result), 'Longbow');
+        expect(equippedMelee(result), 'Greatsword');
+        expect(result.equipment.equippedShieldId, isNull);
+      });
+
+      test('on equal damage a one-handed weapon wins', () {
+        // Both deal at most 12.
+        final result = armed(
+          melee: [meleeWeapon('Military Fork'), meleeWeapon('Longsword')],
+        );
+
+        expect(equippedMelee(result), 'Longsword');
+      });
+
+      test('on equal damage and hands the higher attack bonus wins', () {
+        final result = armed(
+          melee: [
+            MeleeWeapon(name: 'Plain', damageDice: 2),
+            MeleeWeapon(name: 'Accurate', damageDice: 2, attackBonus: 1),
+          ],
+        );
+
+        expect(equippedMelee(result), 'Accurate');
+      });
+
+      test('one-handed beats a higher attack bonus on equal damage', () {
+        final result = armed(
+          melee: [
+            MeleeWeapon(
+              name: 'Two-handed',
+              damageDice: 2,
+              attackBonus: 2,
+              isTwoHanded: true,
+            ),
+            MeleeWeapon(name: 'One-handed', damageDice: 2),
+          ],
+        );
+
+        expect(equippedMelee(result), 'One-handed');
+      });
+
+      test('equips the weapons with the highest maximum damage', () {
+        final character = Character(
+          inventory: CharacterInventory(
+            meleeWeapons: [
+              meleeWeapon('Dagger'),
+              meleeWeapon('Greatsword'),
+              meleeWeapon('Shortsword'),
+            ],
+            rangedWeapons: [
+              rangedWeapon('Shortbow'),
+              rangedWeapon('Crossbow'),
+              rangedWeapon('Longbow'),
+            ],
+          ),
+        );
+
+        final result = CharacterEquipmentService.equipBestGear(character);
+
+        // Greatsword 3d6 = 18 beats Shortsword 1d6+2 = 8.
+        expect(
+          result.equipment.equippedMeleeWeaponId,
+          character.inventory.meleeWeapons[1].id,
+        );
+        // Crossbow 2d6+1 = 13 beats Longbow 1d6+3 = 9.
+        expect(
+          result.equipment.equippedRangedWeaponId,
+          character.inventory.rangedWeapons[1].id,
+        );
+      });
+
+      test('equips the first of equally strong weapons', () {
+        final character = Character(
+          inventory: CharacterInventory(
+            meleeWeapons: [meleeWeapon('Rapier'), meleeWeapon('Spear')],
+          ),
+        );
+
+        final result = CharacterEquipmentService.equipBestGear(character);
+
+        expect(
+          result.equipment.equippedMeleeWeaponId,
+          character.inventory.meleeWeapons.first.id,
+        );
+      });
+
+      test('equips bolts for a crossbow', () {
+        var character = withMoney(
+          hero('warrior', [WeaponGroup.bows], strength: 1),
+          1000,
+        );
+        character = CharacterEquipmentService.changeAmmunitionPacks(
+          character,
+          'arrows',
+          1,
+        );
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          rangedWeapon('Crossbow'),
+        );
+
+        final result = CharacterEquipmentService.equipBestGear(character);
+        final bolts = result.inventory.ammunitionStorage.stacks.singleWhere(
+          (stack) => stack.ammunition.catalogId == 'bolts',
+        );
+
+        expect(result.equipment.equippedAmmunitionId, bolts.id);
+      });
+
+      test('equips arrows for a bow', () {
+        var character = withMoney(
+          hero('warrior', [WeaponGroup.bows], strength: 1),
+          1000,
+        );
+        character = CharacterEquipmentService.changeAmmunitionPacks(
+          character,
+          'bolts',
+          1,
+        );
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          rangedWeapon('Longbow'),
+        );
+
+        final result = CharacterEquipmentService.equipBestGear(character);
+        final arrows = result.inventory.ammunitionStorage.stacks.singleWhere(
+          (stack) => stack.ammunition.catalogId == 'arrows',
+        );
+
+        expect(result.equipment.equippedAmmunitionId, arrows.id);
+      });
+
+      test('equips no ammunition for a thrown weapon', () {
+        var character = CharacterEquipmentService.changeAmmunitionPacks(
+          withMoney(rogue(), 1000),
+          'arrows',
+          1,
+        );
+        character = CharacterEquipmentService.chooseFreeWeapon(
+          character,
+          rangedWeapon('Throwing Knife'),
+        );
+
+        final result = CharacterEquipmentService.equipBestGear(character);
+
+        expect(
+          result.equipment.equippedRangedWeaponId,
+          result.inventory.rangedWeapons.single.id,
+        );
+        expect(result.equipment.equippedAmmunitionId, isNull);
+      });
+
+      test('equips the armour and shield with the highest rating', () {
+        var character = withMoney(
+          Character(info: const CharacterInfo(characterClassId: 'warrior')),
+          100000,
+        );
+        for (final id in ['light_mail_armour', 'heavy_plate_armour']) {
+          character = CharacterEquipmentService.buyArmor(
+            character,
+            catalogArmor(id),
+          );
+        }
+        for (final id in ['heavy_shield', 'light_shield']) {
+          character = CharacterEquipmentService.buyShield(
+            character,
+            catalogShield(id),
+          );
+        }
+
+        final result = CharacterEquipmentService.equipBestGear(character);
+
+        expect(
+          result.inventory.armors
+              .singleWhere(
+                (armor) => armor.id == result.equipment.equippedArmorId,
+              )
+              .catalogId,
+          'heavy_plate_armour',
+        );
+        expect(
+          result.inventory.shields
+              .singleWhere(
+                (shield) => shield.id == result.equipment.equippedShieldId,
+              )
+              .catalogId,
+          'heavy_shield',
+        );
+      });
+
+      test('clears slots with nothing to equip', () {
+        final character = Character().copyWith(
+          equipment: const CharacterEquipment(
+            equippedRangedWeaponId: 'gone',
+            equippedAmmunitionId: 'gone',
+            equippedArmorId: 'gone',
+            equippedShieldId: 'gone',
+          ),
+        );
+
+        final result = CharacterEquipmentService.equipBestGear(character);
+
+        expect(
+          result.equipment.equippedMeleeWeaponId,
+          result.inventory.meleeWeapons.single.id,
+        );
+        expect(result.equipment.equippedRangedWeaponId, isNull);
+        expect(result.equipment.equippedAmmunitionId, isNull);
+        expect(result.equipment.equippedArmorId, isNull);
+        expect(result.equipment.equippedShieldId, isNull);
       });
     });
 
@@ -614,18 +948,6 @@ void main() {
         );
       });
 
-      test('equips a chosen melee weapon', () {
-        final result = CharacterEquipmentService.chooseFreeWeapon(
-          rogue(),
-          meleeWeapon('Dagger'),
-        );
-
-        expect(
-          result.equipment.equippedMeleeWeaponId,
-          result.startingWeaponIds.single,
-        );
-      });
-
       test('each bow adds 20 arrows to one stack', () {
         var character = hero('warrior', [WeaponGroup.bows], strength: 1);
 
@@ -643,11 +965,6 @@ void main() {
         expect(stack.ammunition.catalogId, 'arrows');
         expect(stack.quantity, 40);
         expect(stack.purchasedQuantity, 0);
-        expect(character.equipment.equippedAmmunitionId, stack.id);
-        expect(
-          character.equipment.equippedRangedWeaponId,
-          character.inventory.rangedWeapons.last.id,
-        );
       });
 
       test('a crossbow adds 20 bolts', () {
@@ -691,10 +1008,6 @@ void main() {
           character.inventory.ammunitionStorage.stacks.single.quantity,
           20,
         );
-        expect(
-          character.equipment.equippedRangedWeaponId,
-          character.inventory.rangedWeapons.single.id,
-        );
 
         character = CharacterEquipmentService.removeFreeWeapon(
           character,
@@ -703,6 +1016,21 @@ void main() {
 
         expect(character.startingWeaponIds, isEmpty);
         expect(character.inventory.ammunitionStorage.stacks, isEmpty);
+      });
+
+      test('removing an equipped bow unequips it and its arrows', () {
+        var character = CharacterEquipmentService.equipBestGear(
+          CharacterEquipmentService.chooseFreeWeapon(
+            rogue(),
+            rangedWeapon('Shortbow'),
+          ),
+        );
+
+        character = CharacterEquipmentService.removeFreeWeapon(
+          character,
+          'shortbow',
+        );
+
         expect(character.equipment.equippedRangedWeaponId, isNull);
         expect(character.equipment.equippedAmmunitionId, isNull);
       });
@@ -729,10 +1057,12 @@ void main() {
         expect(stack.purchasedQuantity, 20);
       });
 
-      test('removing an equipped melee weapon equips the last one left', () {
-        var character = CharacterEquipmentService.chooseFreeWeapon(
-          rogue(),
-          meleeWeapon('Dagger'),
+      test('removing an equipped melee weapon equips nothing instead', () {
+        var character = CharacterEquipmentService.equipBestGear(
+          CharacterEquipmentService.chooseFreeWeapon(
+            rogue(),
+            meleeWeapon('Dagger'),
+          ),
         );
 
         character = CharacterEquipmentService.removeFreeWeapon(
@@ -741,10 +1071,7 @@ void main() {
         );
 
         expect(character.inventory.meleeWeapons.single.catalogId, 'fists');
-        expect(
-          character.equipment.equippedMeleeWeaponId,
-          character.inventory.meleeWeapons.single.id,
-        );
+        expect(character.equipment.equippedMeleeWeaponId, isNull);
       });
 
       test('does not remove a weapon that was not chosen for free', () {
@@ -761,17 +1088,13 @@ void main() {
     });
 
     group('buyArmor', () {
-      test('buys, equips and pays for armour', () {
+      test('buys and pays for armour', () {
         final armor = catalogArmor('light_leather_armour');
         final character = withMoney(Character(), 2000);
 
         final result = CharacterEquipmentService.buyArmor(character, armor);
 
         expect(result.inventory.armors, hasLength(1));
-        expect(
-          result.equipment.equippedArmorId,
-          result.inventory.armors.single.id,
-        );
         expect(result.money.totalCopperCoins, 2000 - armor.cost);
       });
 
@@ -785,43 +1108,37 @@ void main() {
         );
       });
 
-      test('buys a second copy and keeps the first one equipped', () {
+      test('buys a second copy', () {
         final armor = catalogArmor('light_leather_armour');
         var character = CharacterEquipmentService.buyArmor(
           withMoney(Character(), armor.cost * 2),
           armor,
         );
-        final firstId = character.equipment.equippedArmorId;
 
         character = CharacterEquipmentService.buyArmor(character, armor);
 
         expect(CharacterEquipmentService.getArmorQuantity(character, armor), 2);
-        expect(character.equipment.equippedArmorId, firstId);
         expect(character.money.totalCopperCoins, 0);
       });
     });
 
     group('buyShield', () {
-      test('buys, equips and pays for a shield', () {
+      test('buys and pays for a shield', () {
         final shield = catalogShield('light_shield');
         final character = withMoney(Character(), 2000);
 
         final result = CharacterEquipmentService.buyShield(character, shield);
 
-        expect(
-          result.equipment.equippedShieldId,
-          result.inventory.shields.single.id,
-        );
+        expect(result.inventory.shields, hasLength(1));
         expect(result.money.totalCopperCoins, 2000 - shield.cost);
       });
 
-      test('buys a second copy and keeps the first one equipped', () {
+      test('buys a second copy', () {
         final shield = catalogShield('light_shield');
         var character = CharacterEquipmentService.buyShield(
           withMoney(Character(), shield.cost * 2),
           shield,
         );
-        final firstId = character.equipment.equippedShieldId;
 
         character = CharacterEquipmentService.buyShield(character, shield);
 
@@ -829,7 +1146,6 @@ void main() {
           CharacterEquipmentService.getShieldQuantity(character, shield),
           2,
         );
-        expect(character.equipment.equippedShieldId, firstId);
         expect(character.money.totalCopperCoins, 0);
       });
 
@@ -847,9 +1163,11 @@ void main() {
     group('sellArmor', () {
       test('sells bought armour at full price and unequips it', () {
         final armor = catalogArmor('light_leather_armour');
-        final bought = CharacterEquipmentService.buyArmor(
-          withMoney(hero('mage', [WeaponGroup.staves]), 2000),
-          armor,
+        final bought = CharacterEquipmentService.equipBestGear(
+          CharacterEquipmentService.buyArmor(
+            withMoney(hero('mage', [WeaponGroup.staves]), 2000),
+            armor,
+          ),
         );
 
         expect(CharacterEquipmentService.canSellArmor(bought, armor), isTrue);
@@ -861,19 +1179,20 @@ void main() {
         expect(result.money.totalCopperCoins, 2000);
       });
 
-      test('equips the starting armour again after selling', () {
-        final armor = catalogArmor('light_leather_armour');
+      test('equips no other armour after selling the equipped one', () {
+        final armor = catalogArmor('heavy_mail_armour');
         var character = CharacterEquipmentService.addMandatoryStartingEquipment(
-          withMoney(hero('warrior', [WeaponGroup.brawling]), 2000),
+          withMoney(hero('warrior', [WeaponGroup.brawling]), 10000),
         );
-        final startingArmorId = character.equipment.equippedArmorId;
 
-        character = CharacterEquipmentService.buyArmor(character, armor);
+        character = CharacterEquipmentService.equipBestGear(
+          CharacterEquipmentService.buyArmor(character, armor),
+        );
         character = CharacterEquipmentService.sellArmor(character, armor);
 
         expect(character.inventory.armors, hasLength(1));
-        expect(character.equipment.equippedArmorId, startingArmorId);
-        expect(character.money.totalCopperCoins, 2000);
+        expect(character.equipment.equippedArmorId, isNull);
+        expect(character.money.totalCopperCoins, 10000);
       });
 
       test('keeps the other armour equipped when it was not equipped', () {
@@ -881,7 +1200,7 @@ void main() {
         var character = CharacterEquipmentService.addMandatoryStartingEquipment(
           withMoney(hero('warrior', [WeaponGroup.brawling]), 2000),
         );
-        final startingArmorId = character.equipment.equippedArmorId!;
+        final startingArmorId = character.inventory.armors.single.id;
 
         character = CharacterEquipmentService.buyArmor(character, armor);
         character = character.copyWith(
@@ -925,9 +1244,11 @@ void main() {
     group('sellShield', () {
       test('sells a bought shield at full price and unequips it', () {
         final shield = catalogShield('light_shield');
-        final bought = CharacterEquipmentService.buyShield(
-          withMoney(Character(), 2000),
-          shield,
+        final bought = CharacterEquipmentService.equipBestGear(
+          CharacterEquipmentService.buyShield(
+            withMoney(Character(), 2000),
+            shield,
+          ),
         );
 
         final result = CharacterEquipmentService.sellShield(bought, shield);
@@ -976,13 +1297,12 @@ void main() {
             2000,
           ),
         );
-        final startingShieldId = character.equipment.equippedShieldId;
+        final startingShieldId = character.inventory.shields.single.id;
 
         character = CharacterEquipmentService.buyShield(character, shield);
         character = CharacterEquipmentService.sellShield(character, shield);
 
-        expect(character.inventory.shields, hasLength(1));
-        expect(character.equipment.equippedShieldId, startingShieldId);
+        expect(character.inventory.shields.single.id, startingShieldId);
         expect(character.money.totalCopperCoins, 2000);
       });
     });
@@ -1004,16 +1324,14 @@ void main() {
         );
       }
 
-      test('buys extra starting armour without changing equipped', () {
+      test('buys extra copies of the starting armour', () {
         final armor = catalogArmor('heavy_leather_armour');
         var character = warriorWithShield(10000);
-        final startingArmorId = character.equipment.equippedArmorId;
 
         character = CharacterEquipmentService.buyArmor(character, armor);
         character = CharacterEquipmentService.buyArmor(character, armor);
 
         expect(CharacterEquipmentService.getArmorQuantity(character, armor), 3);
-        expect(character.equipment.equippedArmorId, startingArmorId);
         expect(character.money.totalCopperCoins, 10000 - 2 * armor.cost);
       });
 
@@ -1026,7 +1344,6 @@ void main() {
         character = CharacterEquipmentService.sellArmor(character, armor);
 
         expect(character.inventory.armors.single.id, startingArmorId);
-        expect(character.equipment.equippedArmorId, startingArmorId);
         expect(character.money.totalCopperCoins, 10000);
         expect(
           CharacterEquipmentService.sellArmor(character, armor),
@@ -1055,7 +1372,6 @@ void main() {
           CharacterEquipmentService.getShieldQuantity(character, shield),
           2,
         );
-        expect(character.equipment.equippedShieldId, startingShieldId);
 
         character = CharacterEquipmentService.sellShield(character, shield);
 
@@ -1091,7 +1407,7 @@ void main() {
         expect(CharacterEquipmentService.getAmmunitionPackCost('bolts'), 300);
       });
 
-      test('buys and equips a pack of 20', () {
+      test('buys a pack of 20', () {
         final result = CharacterEquipmentService.changeAmmunitionPacks(
           withMoney(Character(), 1000),
           'arrows',
@@ -1102,7 +1418,6 @@ void main() {
 
         expect(stack.quantity, 20);
         expect(stack.purchasedQuantity, 20);
-        expect(result.equipment.equippedAmmunitionId, stack.id);
         expect(result.money.totalCopperCoins, 800);
       });
 
@@ -1139,6 +1454,12 @@ void main() {
           withMoney(Character(), 200),
           'arrows',
           1,
+        );
+        character = character.copyWith(
+          equipment: character.equipment.copyWith(
+            equippedAmmunitionId:
+                character.inventory.ammunitionStorage.stacks.single.id,
+          ),
         );
 
         character = CharacterEquipmentService.changeAmmunitionPacks(

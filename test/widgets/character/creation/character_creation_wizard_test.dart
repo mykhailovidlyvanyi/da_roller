@@ -20,6 +20,8 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
 
 void main() {
   Widget createTestWidget({
@@ -1133,6 +1135,39 @@ void main() {
       expect(updatedCharacter, isNotNull);
       expect(updatedCharacter!.startingMoneyRoll, isNull);
       expect(updatedCharacter!.money.totalCopperCoins, 0);
+    });
+
+    testWidgets('continuing equips the best gear', (tester) async {
+      Character? updatedCharacter;
+
+      final lightMail = EquipmentCatalog.armors.firstWhere(
+        (armor) => armor.catalogId == 'light_mail_armour',
+      );
+      final heavyMail = EquipmentCatalog.armors.firstWhere(
+        (armor) => armor.catalogId == 'heavy_mail_armour',
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: Character(
+            creationStep: CharacterCreationStep.equipment,
+            money: CharacterMoney(),
+            startingMoneyRoll: 10,
+            inventory: CharacterInventory(armors: [lightMail, heavyMail]),
+          ),
+          onCharacterChanged: (character) => updatedCharacter = character,
+        ),
+      );
+
+      await tester.tap(find.text('NEXT'));
+      await tester.pump();
+
+      expect(updatedCharacter, isNotNull);
+      expect(
+        updatedCharacter!.creationStep,
+        CharacterCreationStep.goalsAndRelationships,
+      );
+      expect(updatedCharacter!.equipment.equippedArmorId, heavyMail.id);
     });
   });
 }

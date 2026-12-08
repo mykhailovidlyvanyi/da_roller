@@ -3,6 +3,7 @@
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -45,54 +46,31 @@ class CharacterEquipmentService {
     final startingArmor = getStartingArmor(character);
     final armors = [...inventory.armors];
 
-    Armor? equippedArmor;
-
-    if (startingArmor != null) {
-      equippedArmor = armors.cast<Armor?>().firstWhere(
-        (armor) => armor?.catalogId == startingArmor.catalogId,
-        orElse: () => null,
-      );
-
-      if (equippedArmor == null) {
-        armors.add(startingArmor);
-        equippedArmor = startingArmor;
-      }
+    if (startingArmor != null &&
+        !armors.any((armor) => armor.catalogId == startingArmor.catalogId)) {
+      armors.add(startingArmor);
     }
 
     // Starting shield from Style of Weapon and Shield talent.
     final startingShield = getStartingShield(character);
     final shields = [...inventory.shields];
 
-    Shield? equippedShield;
-
-    if (startingShield != null) {
-      equippedShield = shields.cast<Shield?>().firstWhere(
-        (shield) => shield?.catalogId == startingShield.catalogId,
-        orElse: () => null,
-      );
-
-      if (equippedShield == null) {
-        shields.add(startingShield);
-        equippedShield = startingShield;
-      }
+    if (startingShield != null &&
+        !shields.any(
+          (shield) => shield.catalogId == startingShield.catalogId,
+        )) {
+      shields.add(startingShield);
     }
 
     // Required starting weapon (Staff for Mage).
     final requiredWeapon = getRequiredStartingWeapon(character);
     final meleeWeapons = [...inventory.meleeWeapons];
 
-    MeleeWeapon? equippedRequiredWeapon;
-
-    if (requiredWeapon != null) {
-      equippedRequiredWeapon = meleeWeapons.cast<MeleeWeapon?>().firstWhere(
-        (weapon) => weapon?.catalogId == requiredWeapon.catalogId,
-        orElse: () => null,
-      );
-
-      if (equippedRequiredWeapon == null) {
-        meleeWeapons.add(requiredWeapon);
-        equippedRequiredWeapon = requiredWeapon;
-      }
+    if (requiredWeapon != null &&
+        !meleeWeapons.any(
+          (weapon) => weapon.catalogId == requiredWeapon.catalogId,
+        )) {
+      meleeWeapons.add(requiredWeapon);
     }
 
     final updatedInventory = inventory.copyWith(
@@ -102,19 +80,142 @@ class CharacterEquipmentService {
       shields: shields,
     );
 
-    final updatedEquipment = character.equipment.copyWith(
-      equippedArmorId: equippedArmor?.id ?? character.equipment.equippedArmorId,
-      equippedShieldId:
-          equippedShield?.id ?? character.equipment.equippedShieldId,
-      equippedMeleeWeaponId:
-          equippedRequiredWeapon?.id ??
-          character.equipment.equippedMeleeWeaponId,
+    return character.copyWith(inventory: updatedInventory);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Best gear
+  // ---------------------------------------------------------------------------
+
+  /// The most damage [weapon] can deal: every damage die rolls a 6.
+  static int getMaxDamage(Weapon weapon) {
+    return weapon.damageDice * 6 + weapon.damageModifier;
+  }
+
+  /// Equips the best gear the character owns:
+  ///
+  /// - Weapons: the one with the highest [getMaxDamage]; on a tie a
+  ///   one-handed weapon, then the higher attack bonus, then the one that
+  ///   comes first in the inventory (see [compareWeapons]).
+  /// - A Mage always wields a Staff when they have one.
+  /// - With the Weapon and Shield Style talent and a shield, only one-handed
+  ///   weapons are chosen, so the shield can be used. When every ranged
+  ///   weapon is two-handed, the best one is still equipped and the shield
+  ///   is not; the melee weapon is then the best of all.
+  /// - The shield with the highest Defense bonus, unless the melee or the
+  ///   ranged weapon is two-handed.
+  /// - The ammunition the ranged weapon shoots: bolts for a crossbow,
+  ///   arrows for other bows.
+  /// - The armour with the highest Armor Rating.
+  ///
+  /// A slot with nothing to equip is cleared.
+  static Character equipBestGear(Character character) {
+    final inventory = character.inventory;
+
+    final bestShield = _best(
+      inventory.shields,
+      (a, b) => a.defenseBonus.compareTo(b.defenseBonus),
+    );
+    final prefersShield =
+        bestShield != null && hasWeaponAndShieldStyle(character);
+
+    final rangedWeapon = _bestWeapon(
+      inventory.rangedWeapons,
+      oneHandedOnly: prefersShield,
+    );
+    final rangedAllowsShield = !(rangedWeapon?.isTwoHanded ?? false);
+
+    final meleeWeapon =
+        _mageStaff(character) ??
+        _bestWeapon(
+          inventory.meleeWeapons,
+          oneHandedOnly: prefersShield && rangedAllowsShield,
+        );
+
+    final usesShield =
+        rangedAllowsShield && !(meleeWeapon?.isTwoHanded ?? false);
+
+    final armor = _best(
+      inventory.armors,
+      (a, b) => a.armorRating.compareTo(b.armorRating),
     );
 
+    final ammunitionId = rangedWeapon == null
+        ? null
+        : getStartingAmmunition(rangedWeapon)?.catalogId;
+    final ammunitionStack = ammunitionId == null
+        ? null
+        : inventory.ammunitionStorage.stacks
+              .where(
+                (stack) =>
+                    stack.ammunition.catalogId == ammunitionId &&
+                    stack.quantity > 0,
+              )
+              .firstOrNull;
+
     return character.copyWith(
-      inventory: updatedInventory,
-      equipment: updatedEquipment,
+      equipment: CharacterEquipment(
+        equippedMeleeWeaponId: meleeWeapon?.id,
+        equippedRangedWeaponId: rangedWeapon?.id,
+        equippedAmmunitionId: ammunitionStack?.id,
+        equippedArmorId: armor?.id,
+        equippedShieldId: usesShield ? bestShield?.id : null,
+      ),
     );
+  }
+
+  /// Orders weapons from weaker to stronger: by [getMaxDamage], then a
+  /// one-handed weapon over a two-handed one, then by attack bonus.
+  /// Returns 0 when neither is stronger.
+  static int compareWeapons(Weapon a, Weapon b) {
+    final byDamage = getMaxDamage(a).compareTo(getMaxDamage(b));
+    if (byDamage != 0) return byDamage;
+
+    if (a.isTwoHanded != b.isTwoHanded) return a.isTwoHanded ? -1 : 1;
+
+    return a.attackBonus.compareTo(b.attackBonus);
+  }
+
+  /// The strongest of [weapons]. With [oneHandedOnly] the strongest
+  /// one-handed weapon is preferred, and a two-handed one is chosen only
+  /// when there is no other.
+  static T? _bestWeapon<T extends Weapon>(
+    List<T> weapons, {
+    bool oneHandedOnly = false,
+  }) {
+    if (oneHandedOnly) {
+      final oneHanded = _best(
+        weapons.where((weapon) => !weapon.isTwoHanded).toList(),
+        compareWeapons,
+      );
+
+      if (oneHanded != null) return oneHanded;
+    }
+
+    return _best(weapons, compareWeapons);
+  }
+
+  /// The Mage's Staff, or null for other classes or when they have none.
+  static MeleeWeapon? _mageStaff(Character character) {
+    if (character.info.characterClassId != 'mage') return null;
+
+    return character.inventory.meleeWeapons
+        .where((weapon) => weapon.catalogId == 'staff')
+        .firstOrNull;
+  }
+
+  /// The first of [items] that no later item beats by [compare], or null
+  /// when [items] is empty.
+  static T? _best<T>(List<T> items, int Function(T a, T b) compare) {
+    T? best;
+
+    for (final item in items) {
+      if (best == null || compare(item, best) > 0) {
+        best = item;
+      }
+    }
+
+    return best;
   }
 
   // ---------------------------------------------------------------------------
@@ -343,7 +444,7 @@ class CharacterEquipmentService {
         : EquipmentCatalog.arrows;
   }
 
-  /// Adds a free copy of [weapon] and equips it. A bow also adds and equips
+  /// Adds a free copy of [weapon] without equipping it. A bow also adds
   /// [startingAmmunitionPerBow] arrows or bolts. Returns [character]
   /// unchanged when [canChooseFreeWeapon] is false.
   static Character chooseFreeWeapon(Character character, Weapon weapon) {
@@ -359,9 +460,6 @@ class CharacterEquipmentService {
         inventory: inventory.copyWith(
           meleeWeapons: [...inventory.meleeWeapons, newWeapon],
         ),
-        equipment: character.equipment.copyWith(
-          equippedMeleeWeaponId: newWeapon.id,
-        ),
         startingWeaponIds: [...startingWeaponIds, newWeapon.id],
       );
     }
@@ -371,7 +469,6 @@ class CharacterEquipmentService {
       final ammunition = getStartingAmmunition(weapon);
 
       final stacks = [...inventory.ammunitionStorage.stacks];
-      String? stackId;
 
       if (ammunition != null) {
         final index = stacks.indexWhere(
@@ -387,15 +484,13 @@ class CharacterEquipmentService {
             quantity: existing.quantity + startingAmmunitionPerBow,
             purchasedQuantity: existing.purchasedQuantity,
           );
-          stackId = existing.id;
         } else {
-          final newStack = AmmunitionStack(
-            ammunition: ammunition,
-            quantity: startingAmmunitionPerBow,
+          stacks.add(
+            AmmunitionStack(
+              ammunition: ammunition,
+              quantity: startingAmmunitionPerBow,
+            ),
           );
-
-          stacks.add(newStack);
-          stackId = newStack.id;
         }
       }
 
@@ -403,10 +498,6 @@ class CharacterEquipmentService {
         inventory: inventory.copyWith(
           rangedWeapons: [...inventory.rangedWeapons, newWeapon],
           ammunitionStorage: AmmunitionStorage(stacks: stacks),
-        ),
-        equipment: character.equipment.copyWith(
-          equippedRangedWeaponId: newWeapon.id,
-          equippedAmmunitionId: stackId,
         ),
         startingWeaponIds: [...startingWeaponIds, newWeapon.id],
       );
@@ -416,8 +507,9 @@ class CharacterEquipmentService {
   }
 
   /// Removes the last free copy of [catalogId] chosen, with the free
-  /// ammunition it brought. Bought ammunition stays. An equipped weapon
-  /// is replaced by the last remaining weapon of the same kind. Returns
+  /// ammunition it brought. Bought ammunition stays. A removed weapon or
+  /// ammunition that was equipped is unequipped, and nothing is equipped
+  /// in its place. Returns
   /// [character] unchanged when no free copy of [catalogId] was chosen.
   static Character removeFreeWeapon(Character character, String? catalogId) {
     final weapon = getChosenFreeWeapons(character)
@@ -437,11 +529,7 @@ class CharacterEquipmentService {
           .toList();
 
       final equipment = character.equipment.equippedMeleeWeaponId == weapon.id
-          ? meleeWeapons.isEmpty
-                ? character.equipment.copyWith(clearEquippedMeleeWeaponId: true)
-                : character.equipment.copyWith(
-                    equippedMeleeWeaponId: meleeWeapons.last.id,
-                  )
+          ? character.equipment.copyWith(clearEquippedMeleeWeaponId: true)
           : character.equipment;
 
       return character.copyWith(
@@ -457,13 +545,7 @@ class CharacterEquipmentService {
           .toList();
 
       var equipment = character.equipment.equippedRangedWeaponId == weapon.id
-          ? rangedWeapons.isEmpty
-                ? character.equipment.copyWith(
-                    clearEquippedRangedWeaponId: true,
-                  )
-                : character.equipment.copyWith(
-                    equippedRangedWeaponId: rangedWeapons.last.id,
-                  )
+          ? character.equipment.copyWith(clearEquippedRangedWeaponId: true)
           : character.equipment;
 
       final stacks = [...inventory.ammunitionStorage.stacks];
@@ -559,44 +641,34 @@ class CharacterEquipmentService {
     return character.money.totalCopperCoins >= shield.cost;
   }
 
-  /// Buys [armor]. The first copy is also equipped; a further copy leaves
-  /// the equipped armour as it is. Returns
+  /// Buys [armor] without equipping it. Returns
   /// [character] unchanged when [canBuyArmor] is false.
   static Character buyArmor(Character character, Armor armor) {
     if (!canBuyArmor(character, armor)) return character;
 
     final newArmor = createArmor(armor);
-    final firstCopy = !ownsArmor(character, armor);
 
     return character.copyWith(
       inventory: character.inventory.copyWith(
         armors: [...character.inventory.armors, newArmor],
       ),
-      equipment: firstCopy
-          ? character.equipment.copyWith(equippedArmorId: newArmor.id)
-          : character.equipment,
       money: CharacterMoney(
         totalCopperCoins: character.money.totalCopperCoins - armor.cost,
       ),
     );
   }
 
-  /// Buys [shield]. The first copy is also equipped; a further copy leaves
-  /// the equipped shield as it is. Returns
+  /// Buys [shield] without equipping it. Returns
   /// [character] unchanged when [canBuyShield] is false.
   static Character buyShield(Character character, Shield shield) {
     if (!canBuyShield(character, shield)) return character;
 
     final newShield = createShield(shield);
-    final firstCopy = !ownsShield(character, shield);
 
     return character.copyWith(
       inventory: character.inventory.copyWith(
         shields: [...character.inventory.shields, newShield],
       ),
-      equipment: firstCopy
-          ? character.equipment.copyWith(equippedShieldId: newShield.id)
-          : character.equipment,
       money: CharacterMoney(
         totalCopperCoins: character.money.totalCopperCoins - shield.cost,
       ),
@@ -621,8 +693,8 @@ class CharacterEquipmentService {
 
   /// Sells the last bought copy of [armor] back at full price. The
   /// starting armour is added before any purchase, so it is never the
-  /// one sold. When the sold copy was equipped, the last armour left is
-  /// equipped instead. Returns [character] unchanged when [canSellArmor]
+  /// one sold. When the sold copy was equipped, it is unequipped and no
+  /// other armour is equipped in its place. Returns [character] unchanged when [canSellArmor]
   /// is false.
   static Character sellArmor(Character character, Armor armor) {
     if (!canSellArmor(character, armor)) return character;
@@ -635,9 +707,7 @@ class CharacterEquipmentService {
         .toList();
 
     final equipment = character.equipment.equippedArmorId == sold.id
-        ? armors.isEmpty
-              ? character.equipment.copyWith(clearEquippedArmorId: true)
-              : character.equipment.copyWith(equippedArmorId: armors.last.id)
+        ? character.equipment.copyWith(clearEquippedArmorId: true)
         : character.equipment;
 
     return character.copyWith(
@@ -651,8 +721,8 @@ class CharacterEquipmentService {
 
   /// Sells the last bought copy of [shield] back at full price. The
   /// starting shield is added before any purchase, so it is never the one
-  /// sold. When the sold copy was equipped, the last shield left is
-  /// equipped instead. Returns [character] unchanged when [canSellShield]
+  /// sold. When the sold copy was equipped, it is unequipped and no other
+  /// shield is equipped in its place. Returns [character] unchanged when [canSellShield]
   /// is false.
   static Character sellShield(Character character, Shield shield) {
     if (!canSellShield(character, shield)) return character;
@@ -665,9 +735,7 @@ class CharacterEquipmentService {
         .toList();
 
     final equipment = character.equipment.equippedShieldId == sold.id
-        ? shields.isEmpty
-              ? character.equipment.copyWith(clearEquippedShieldId: true)
-              : character.equipment.copyWith(equippedShieldId: shields.last.id)
+        ? character.equipment.copyWith(clearEquippedShieldId: true)
         : character.equipment;
 
     return character.copyWith(
@@ -753,8 +821,6 @@ class CharacterEquipmentService {
     final newQuantity = (existing?.quantity ?? 0) + quantityChange;
     final newPurchasedQuantity = purchasedQuantity + quantityChange;
 
-    String? stackId;
-
     if (newQuantity == 0) {
       stacks.removeAt(existingIndex);
     } else if (existing != null) {
@@ -764,27 +830,22 @@ class CharacterEquipmentService {
         quantity: newQuantity,
         purchasedQuantity: newPurchasedQuantity,
       );
-      stackId = existing.id;
     } else {
-      final newStack = AmmunitionStack(
-        ammunition: getAmmunition(catalogId),
-        quantity: newQuantity,
-        purchasedQuantity: newPurchasedQuantity,
+      stacks.add(
+        AmmunitionStack(
+          ammunition: getAmmunition(catalogId),
+          quantity: newQuantity,
+          purchasedQuantity: newPurchasedQuantity,
+        ),
       );
-
-      stacks.add(newStack);
-      stackId = newStack.id;
     }
 
     final equipment = character.equipment;
 
-    // Unequip a stack that ran out, or equip the new stack when no
-    // ammunition is equipped.
+    // Unequip a stack that ran out. Bought ammunition is never equipped.
     final updatedEquipment =
         newQuantity == 0 && equipment.equippedAmmunitionId == existing?.id
         ? equipment.copyWith(clearEquippedAmmunitionId: true)
-        : equipment.equippedAmmunitionId == null && stackId != null
-        ? equipment.copyWith(equippedAmmunitionId: stackId)
         : equipment;
 
     return character.copyWith(
