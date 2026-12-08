@@ -49,6 +49,25 @@ class AppLocalizationsUk extends AppLocalizations {
   String get next => 'ДАЛІ';
 
   @override
+  String get saveAsDraft => 'ЗБЕРЕГТИ ЧЕРНЕТКУ';
+
+  @override
+  String get draftSaved => 'ЗБЕРЕЖЕНО';
+
+  @override
+  String get saveDraftDialogTitle => 'Зберегти чернетку?';
+
+  @override
+  String get saveDraftDialogMessage =>
+      'Персонажа не збережено. Зберегти його як чернетку, щоб пізніше продовжити створення з цього кроку?';
+
+  @override
+  String get dontSaveDraft => 'НЕ ЗБЕРІГАТИ';
+
+  @override
+  String get saveDraft => 'ЗБЕРЕГТИ';
+
+  @override
   String unableToRollDice(String error) {
     return 'Не вдалося кинути кубики: $error';
   }

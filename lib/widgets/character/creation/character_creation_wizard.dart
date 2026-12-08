@@ -50,11 +50,20 @@ class CharacterCreationWizard extends StatefulWidget {
   final ValueChanged<Character> onCompleted;
   final ValueChanged<Character> onCharacterChanged;
 
+  // Saves the current state as a draft. The Save as Draft button is hidden
+  // when it is null.
+  final VoidCallback? onSaveDraft;
+
+  // Shows the Save as Draft button as Saved until the next change.
+  final bool isDraftSaved;
+
   const CharacterCreationWizard({
     super.key,
     required this.character,
     required this.onCompleted,
     required this.onCharacterChanged,
+    this.onSaveDraft,
+    this.isDraftSaved = false,
   });
 
   @override
@@ -768,6 +777,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
                             child: Text(context.l10n.back),
                           ),
                         const Spacer(),
+                        if (widget.onSaveDraft != null) ...[
+                          SaveDraftButton(
+                            isSaved: widget.isDraftSaved,
+                            onPressed: _isBusy ? null : widget.onSaveDraft,
+                          ),
+                          const SizedBox(width: 12),
+                        ],
                         ElevatedButton(
                           onPressed: _isBusy || !areRequiredFieldsCompleted
                               ? null
@@ -803,6 +819,58 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         ),
         DicePanel(controller: _dice, onOpenSkinSelection: _openSkinSelection),
       ],
+    );
+  }
+}
+
+// Save as Draft button. After a save it turns into a Saved label with a
+// check mark until the next change.
+class SaveDraftButton extends StatelessWidget {
+  static const _savedColor = Color(0xFF66BB6A);
+  static const _duration = Duration(milliseconds: 350);
+
+  final bool isSaved;
+  final VoidCallback? onPressed;
+
+  const SaveDraftButton({super.key, required this.isSaved, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return OutlinedButton(
+      // Nothing to save until the next change.
+      onPressed: isSaved ? null : onPressed,
+      style: isSaved
+          ? OutlinedButton.styleFrom(
+              disabledForegroundColor: _savedColor,
+              side: const BorderSide(color: _savedColor),
+            )
+          : null,
+      child: AnimatedSize(
+        duration: _duration,
+        curve: Curves.easeOutCubic,
+        child: AnimatedSwitcher(
+          duration: _duration,
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(scale: animation, child: child),
+          ),
+          child: isSaved
+              ? Row(
+                  key: const ValueKey('saved'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.check, size: 18),
+                    const SizedBox(width: 6),
+                    Text(l10n.draftSaved),
+                  ],
+                )
+              : Text(l10n.saveAsDraft, key: const ValueKey('save')),
+        ),
+      ),
     );
   }
 }

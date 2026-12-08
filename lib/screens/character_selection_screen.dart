@@ -138,15 +138,14 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
   Future<void> _createCharacter() async {
     final character = await Navigator.of(context).push<Character>(
-      MaterialPageRoute(builder: (_) => const CharacterCreationScreen()),
+      MaterialPageRoute(
+        builder: (_) => CharacterCreationScreen(onSaveDraft: _saveCharacter),
+      ),
     );
 
     if (!mounted || character == null) return;
 
-    setState(() {
-      _characters.add(character);
-    });
-
+    _saveCharacter(character);
     _openCharacter(character);
   }
 
@@ -173,15 +172,28 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       MaterialPageRoute(
         builder: (_) => CharacterCreationScreen(
           character: draft,
-          onCharacterChanged: _updateCharacter,
+          onSaveDraft: _saveCharacter,
         ),
       ),
     );
 
     if (!mounted || character == null) return;
 
-    _updateCharacter(character);
+    _saveCharacter(character);
     _openCharacter(character);
+  }
+
+  // Adds a new character to the list or replaces the one with the same id.
+  void _saveCharacter(Character character) {
+    final index = _characters.indexWhere((item) => item.id == character.id);
+
+    setState(() {
+      if (index == -1) {
+        _characters.add(character);
+      } else {
+        _characters[index] = character;
+      }
+    });
   }
 
   void _updateCharacter(Character updatedCharacter) {
