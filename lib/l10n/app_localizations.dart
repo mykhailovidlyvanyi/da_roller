@@ -1118,6 +1118,12 @@ abstract class AppLocalizations {
   /// **'Armor'**
   String get armor;
 
+  /// No description provided for @shield.
+  ///
+  /// In en, this message translates to:
+  /// **'Shield'**
+  String get shield;
+
   /// No description provided for @armorPenalty.
   ///
   /// In en, this message translates to:
@@ -1369,6 +1375,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit Miscellaneous Item'**
   String get editMiscellaneousItem;
+
+  /// No description provided for @editArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Armor'**
+  String get editArmor;
+
+  /// No description provided for @editShield.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Shield'**
+  String get editShield;
+
+  /// No description provided for @armorRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor rating'**
+  String get armorRating;
+
+  /// No description provided for @shieldDefenseBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Defense bonus'**
+  String get shieldDefenseBonus;
 
   /// No description provided for @itemName.
   ///

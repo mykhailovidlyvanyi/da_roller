@@ -9,6 +9,8 @@ import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -318,6 +320,92 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
+  void _setEquippedArmor(String? armorId) {
+    final equipment = _character.equipment;
+
+    _updateEquipment(
+      equipment.copyWith(
+        equippedArmorId: armorId,
+        clearEquippedArmorId: armorId == null,
+      ),
+    );
+  }
+
+  void _setEquippedShield(String? shieldId) {
+    final equipment = _character.equipment;
+
+    _updateEquipment(
+      equipment.copyWith(
+        equippedShieldId: shieldId,
+        clearEquippedShieldId: shieldId == null,
+      ),
+    );
+  }
+
+  void _updateArmor(Armor updatedArmor) {
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      inventory.copyWith(
+        armors: inventory.armors.map((armor) {
+          return armor.id == updatedArmor.id ? updatedArmor : armor;
+        }).toList(),
+      ),
+    );
+  }
+
+  void _updateShield(Shield updatedShield) {
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      inventory.copyWith(
+        shields: inventory.shields.map((shield) {
+          return shield.id == updatedShield.id ? updatedShield : shield;
+        }).toList(),
+      ),
+    );
+  }
+
+  void _removeArmor(String armorId) {
+    final inventory = _character.inventory;
+    final equipment = _character.equipment;
+
+    final updatedEquipment = equipment.equippedArmorId == armorId
+        ? equipment.copyWith(clearEquippedArmorId: true)
+        : equipment;
+
+    _updateCharacter(
+      _character.copyWith(
+        inventory: inventory.copyWith(
+          armors: inventory.armors
+              .where((armor) => armor.id != armorId)
+              .toList(),
+        ),
+        equipment: updatedEquipment,
+      ),
+    );
+  }
+
+  void _removeShield(String shieldId) {
+    final inventory = _character.inventory;
+    final equipment = _character.equipment;
+
+    final updatedEquipment = equipment.equippedShieldId == shieldId
+        ? equipment.copyWith(clearEquippedShieldId: true)
+        : equipment;
+
+    _updateCharacter(
+      _character.copyWith(
+        inventory: inventory.copyWith(
+          shields: inventory.shields
+              .where((shield) => shield.id != shieldId)
+              .toList(),
+        ),
+        equipment: updatedEquipment,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return CharacterSheet(
@@ -345,6 +433,12 @@ class _CharacterControllerState extends State<CharacterController> {
       onEquipMeleeWeapon: _setEquippedMeleeWeapon,
       onEquipRangedWeapon: _setEquippedRangedWeapon,
       onEquipAmmunition: _setEquippedAmmunition,
+      onEquipArmor: _setEquippedArmor,
+      onEquipShield: _setEquippedShield,
+      onUpdateArmor: _updateArmor,
+      onUpdateShield: _updateShield,
+      onRemoveArmor: _removeArmor,
+      onRemoveShield: _removeShield,
       onRangedAttack: _rollRangedAttack,
       attributes: _character.attributes,
       onAttributesChanged: _updateAttributes,

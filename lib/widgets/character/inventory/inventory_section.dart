@@ -9,6 +9,8 @@ import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
@@ -16,6 +18,8 @@ import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/ammunition_editor.dart';
 import 'package:da_roller/widgets/character/common/miscellaneous_item_editor.dart';
+import 'package:da_roller/widgets/character/common/armor_editor.dart';
+import 'package:da_roller/widgets/character/common/shield_editor.dart';
 
 class InventorySection extends StatelessWidget {
   final CharacterInventory inventory;
@@ -37,6 +41,13 @@ class InventorySection extends StatelessWidget {
   final ValueChanged<String?> onEquipMeleeWeapon;
   final ValueChanged<String?> onEquipRangedWeapon;
   final ValueChanged<String?> onEquipAmmunition;
+  final ValueChanged<String?> onEquipArmor;
+  final ValueChanged<String?> onEquipShield;
+
+  final ValueChanged<Armor> onUpdateArmor;
+  final ValueChanged<Shield> onUpdateShield;
+  final ValueChanged<String> onRemoveArmor;
+  final ValueChanged<String> onRemoveShield;
 
   const InventorySection({
     super.key,
@@ -55,6 +66,12 @@ class InventorySection extends StatelessWidget {
     required this.onEquipMeleeWeapon,
     required this.onEquipRangedWeapon,
     required this.onEquipAmmunition,
+    required this.onEquipArmor,
+    required this.onEquipShield,
+    required this.onUpdateArmor,
+    required this.onUpdateShield,
+    required this.onRemoveArmor,
+    required this.onRemoveShield,
   });
 
   Future<void> _addMeleeWeapon(BuildContext context) async {
@@ -149,6 +166,25 @@ class InventorySection extends StatelessWidget {
     if (updatedItem == null || !context.mounted) return;
 
     onUpdateMiscellaneousItem(updatedItem);
+  }
+
+  Future<void> _editArmor(BuildContext context, Armor armor) async {
+    final updatedArmor = await ArmorEditor.show(context, existingArmor: armor);
+
+    if (updatedArmor == null || !context.mounted) return;
+
+    onUpdateArmor(updatedArmor);
+  }
+
+  Future<void> _editShield(BuildContext context, Shield shield) async {
+    final updatedShield = await ShieldEditor.show(
+      context,
+      existingShield: shield,
+    );
+
+    if (updatedShield == null || !context.mounted) return;
+
+    onUpdateShield(updatedShield);
   }
 
   Future<void> _showAddItemDialog(BuildContext context) async {
@@ -356,6 +392,50 @@ class InventorySection extends StatelessWidget {
     );
   }
 
+  Widget _buildArmorRow(BuildContext context, Armor armor) {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final isEquipped = armor.id == equipment.equippedArmorId;
+
+    return _buildRow(
+      l10n,
+      name: getEquipmentName(
+        catalogId: armor.catalogId,
+        name: armor.name,
+        languageCode: languageCode,
+      ),
+      type: l10n.armor,
+      quantity: 1,
+      cost: armor.cost.toString(),
+      isEquipped: isEquipped,
+      onEquip: () => onEquipArmor(isEquipped ? null : armor.id),
+      onDelete: () => onRemoveArmor(armor.id),
+      onNameTap: () => _editArmor(context, armor),
+    );
+  }
+
+  Widget _buildShieldRow(BuildContext context, Shield shield) {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final isEquipped = shield.id == equipment.equippedShieldId;
+
+    return _buildRow(
+      l10n,
+      name: getEquipmentName(
+        catalogId: shield.catalogId,
+        name: shield.name,
+        languageCode: languageCode,
+      ),
+      type: l10n.shield,
+      quantity: 1,
+      cost: shield.cost.toString(),
+      isEquipped: isEquipped,
+      onEquip: () => onEquipShield(isEquipped ? null : shield.id),
+      onDelete: () => onRemoveShield(shield.id),
+      onNameTap: () => _editShield(context, shield),
+    );
+  }
+
   Widget _buildTableHeader(AppLocalizations l10n) {
     return Container(
       height: 40,
@@ -410,6 +490,24 @@ class InventorySection extends StatelessWidget {
       ),
     ];
 
+    final armors = [
+      ...inventory.armors.where(
+        (armor) => armor.id == equipment.equippedArmorId,
+      ),
+      ...inventory.armors.where(
+        (armor) => armor.id != equipment.equippedArmorId,
+      ),
+    ];
+
+    final shields = [
+      ...inventory.shields.where(
+        (shield) => shield.id == equipment.equippedShieldId,
+      ),
+      ...inventory.shields.where(
+        (shield) => shield.id != equipment.equippedShieldId,
+      ),
+    ];
+
     final miscellaneousItems = inventory.miscellaneousItems;
     final l10n = context.l10n;
 
@@ -417,6 +515,8 @@ class InventorySection extends StatelessWidget {
         meleeWeapons.length +
         rangedWeapons.length +
         ammunitionStacks.length +
+        armors.length +
+        shields.length +
         miscellaneousItems.length;
 
     return Container(
@@ -507,6 +607,8 @@ class InventorySection extends StatelessWidget {
                 onNameTap: () => _editAmmunition(context, stack),
               ),
             ),
+            ...armors.map((armor) => _buildArmorRow(context, armor)),
+            ...shields.map((shield) => _buildShieldRow(context, shield)),
             ...miscellaneousItems.map(
               (item) => _buildMiscellaneousRow(context, item),
             ),

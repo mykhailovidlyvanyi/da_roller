@@ -1,0 +1,273 @@
+//test/widgets/character/inventory/inventory_section_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
+
+void main() {
+  final leather = Armor(
+    id: 'leather',
+    name: 'Test Leather',
+    armorRating: 3,
+    armorPenalty: 0,
+    cost: 25,
+  );
+  final mail = Armor(
+    id: 'mail',
+    name: 'Test Mail',
+    armorRating: 5,
+    armorPenalty: 2,
+    cost: 60,
+  );
+  final buckler = Shield(
+    id: 'buckler',
+    name: 'Test Buckler',
+    defenseBonus: 1,
+    cost: 10,
+  );
+
+  late CharacterInventory inventory;
+  late CharacterEquipment equipment;
+
+  setUp(() {
+    inventory = CharacterInventory(
+      meleeWeapons: const [],
+      armors: [leather, mail],
+      shields: [buckler],
+    );
+    equipment = const CharacterEquipment(
+      equippedArmorId: 'mail',
+      equippedShieldId: 'buckler',
+    );
+  });
+
+  Future<void> pumpSection(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              return SingleChildScrollView(
+                child: InventorySection(
+                  inventory: inventory,
+                  equipment: equipment,
+                  onAddMeleeWeapon: (_) {},
+                  onAddRangedWeapon: (_) {},
+                  onUpdateMeleeWeapon: (_) {},
+                  onUpdateRangedWeapon: (_) {},
+                  onRemoveMeleeWeapon: (_) {},
+                  onRemoveRangedWeapon: (_) {},
+                  onAmmunitionStorageChanged: (_) {},
+                  onAddMiscellaneousItem: (_) {},
+                  onUpdateMiscellaneousItem: (_) {},
+                  onRemoveMiscellaneousItem: (_) {},
+                  onEquipMeleeWeapon: (_) {},
+                  onEquipRangedWeapon: (_) {},
+                  onEquipAmmunition: (_) {},
+                  onEquipArmor: (id) => setState(() {
+                    equipment = equipment.copyWith(
+                      equippedArmorId: id,
+                      clearEquippedArmorId: id == null,
+                    );
+                  }),
+                  onEquipShield: (id) => setState(() {
+                    equipment = equipment.copyWith(
+                      equippedShieldId: id,
+                      clearEquippedShieldId: id == null,
+                    );
+                  }),
+                  onUpdateArmor: (updated) => setState(() {
+                    inventory = inventory.copyWith(
+                      armors: inventory.armors
+                          .map(
+                            (armor) => armor.id == updated.id ? updated : armor,
+                          )
+                          .toList(),
+                    );
+                  }),
+                  onUpdateShield: (updated) => setState(() {
+                    inventory = inventory.copyWith(
+                      shields: inventory.shields
+                          .map(
+                            (shield) =>
+                                shield.id == updated.id ? updated : shield,
+                          )
+                          .toList(),
+                    );
+                  }),
+                  onRemoveArmor: (id) => setState(() {
+                    inventory = inventory.copyWith(
+                      armors: inventory.armors
+                          .where((armor) => armor.id != id)
+                          .toList(),
+                    );
+                  }),
+                  onRemoveShield: (id) => setState(() {
+                    inventory = inventory.copyWith(
+                      shields: inventory.shields
+                          .where((shield) => shield.id != id)
+                          .toList(),
+                    );
+                  }),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder rowOf(String name) {
+    return find.ancestor(of: find.text(name), matching: find.byType(Row)).first;
+  }
+
+  Finder buttonInRow(String name, String label) {
+    return find.descendant(
+      of: rowOf(name),
+      matching: find.widgetWithText(TextButton, label),
+    );
+  }
+
+  testWidgets('shows armour and shields with their type and cost', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+
+    expect(find.text('Test Leather'), findsOneWidget);
+    expect(find.text('Test Mail'), findsOneWidget);
+    expect(find.text('Test Buckler'), findsOneWidget);
+    expect(find.text('Armor'), findsNWidgets(2));
+    expect(find.text('Shield'), findsOneWidget);
+    expect(
+      find.descendant(of: rowOf('Test Mail'), matching: find.text('60')),
+      findsOneWidget,
+    );
+    expect(find.text('No items in inventory'), findsNothing);
+  });
+
+  testWidgets('lists the equipped armour first', (tester) async {
+    await pumpSection(tester);
+
+    final mailTop = tester.getTopLeft(find.text('Test Mail')).dy;
+    final leatherTop = tester.getTopLeft(find.text('Test Leather')).dy;
+
+    expect(mailTop, lessThan(leatherTop));
+  });
+
+  testWidgets('equipping another armour replaces the equipped one', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+
+    await tester.tap(buttonInRow('Test Leather', 'Equip'));
+    await tester.pumpAndSettle();
+
+    expect(equipment.equippedArmorId, 'leather');
+    expect(buttonInRow('Test Leather', 'Unequip'), findsOneWidget);
+    expect(buttonInRow('Test Mail', 'Equip'), findsOneWidget);
+  });
+
+  testWidgets('unequips the shield', (tester) async {
+    await pumpSection(tester);
+
+    await tester.tap(buttonInRow('Test Buckler', 'Unequip'));
+    await tester.pumpAndSettle();
+
+    expect(equipment.equippedShieldId, isNull);
+    expect(buttonInRow('Test Buckler', 'Equip'), findsOneWidget);
+  });
+
+  testWidgets('deletes armour and shields', (tester) async {
+    await pumpSection(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: rowOf('Test Leather'),
+        matching: find.byIcon(Icons.delete_outline),
+      ),
+    );
+    await tester.tap(
+      find.descendant(
+        of: rowOf('Test Buckler'),
+        matching: find.byIcon(Icons.delete_outline),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(inventory.armors.map((armor) => armor.id), ['mail']);
+    expect(inventory.shields, isEmpty);
+  });
+
+  Finder fieldLabelled(String label) {
+    return find.widgetWithText(TextFormField, label);
+  }
+
+  testWidgets('edits armour from its name', (tester) async {
+    await pumpSection(tester);
+
+    await tester.tap(find.text('Test Mail'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Armor'), findsOneWidget);
+
+    await tester.enterText(fieldLabelled('Name'), 'Dented Mail');
+    await tester.enterText(fieldLabelled('Armor rating'), '4');
+    await tester.enterText(fieldLabelled('Armor penalty'), '-3');
+    await tester.enterText(fieldLabelled('Cost'), '40');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final edited = inventory.armors.firstWhere((armor) => armor.id == 'mail');
+    expect(edited.name, 'Dented Mail');
+    expect(edited.armorRating, 4);
+    expect(edited.armorPenalty, -3);
+    expect(edited.cost, 40);
+    expect(find.text('Dented Mail'), findsOneWidget);
+    expect(equipment.equippedArmorId, 'mail');
+  });
+
+  testWidgets('edits a shield from its name', (tester) async {
+    await pumpSection(tester);
+
+    await tester.tap(find.text('Test Buckler'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Shield'), findsOneWidget);
+
+    await tester.enterText(fieldLabelled('Defense bonus'), '2');
+    await tester.enterText(fieldLabelled('Details'), 'Painted blue');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final edited = inventory.shields.single;
+    expect(edited.name, 'Test Buckler');
+    expect(edited.defenseBonus, 2);
+    expect(edited.details, 'Painted blue');
+  });
+
+  testWidgets('keeps armour unchanged when editing is cancelled', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+
+    await tester.tap(find.text('Test Leather'));
+    await tester.pumpAndSettle();
+    await tester.enterText(fieldLabelled('Armor rating'), '9');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(inventory.armors.first.armorRating, 3);
+  });
+}

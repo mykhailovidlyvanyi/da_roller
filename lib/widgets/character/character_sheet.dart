@@ -10,6 +10,8 @@ import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -61,6 +63,13 @@ class CharacterSheet extends StatelessWidget {
   final ValueChanged<String?> onEquipMeleeWeapon;
   final ValueChanged<String?> onEquipRangedWeapon;
   final ValueChanged<String?> onEquipAmmunition;
+  final ValueChanged<String?> onEquipArmor;
+  final ValueChanged<String?> onEquipShield;
+
+  final ValueChanged<Armor> onUpdateArmor;
+  final ValueChanged<Shield> onUpdateShield;
+  final ValueChanged<String> onRemoveArmor;
+  final ValueChanged<String> onRemoveShield;
 
   final CharacterMoney money;
   final ValueChanged<CharacterMoney> onMoneyChanged;
@@ -106,6 +115,12 @@ class CharacterSheet extends StatelessWidget {
     required this.onEquipMeleeWeapon,
     required this.onEquipRangedWeapon,
     required this.onEquipAmmunition,
+    required this.onEquipArmor,
+    required this.onEquipShield,
+    required this.onUpdateArmor,
+    required this.onUpdateShield,
+    required this.onRemoveArmor,
+    required this.onRemoveShield,
     required this.money,
     required this.onMoneyChanged,
     required this.onRangedAttack,
@@ -214,6 +229,12 @@ class CharacterSheet extends StatelessWidget {
                   onEquipMeleeWeapon: onEquipMeleeWeapon,
                   onEquipRangedWeapon: onEquipRangedWeapon,
                   onEquipAmmunition: onEquipAmmunition,
+                  onEquipArmor: onEquipArmor,
+                  onEquipShield: onEquipShield,
+                  onUpdateArmor: onUpdateArmor,
+                  onUpdateShield: onUpdateShield,
+                  onRemoveArmor: onRemoveArmor,
+                  onRemoveShield: onRemoveShield,
                   onUpdateMeleeWeapon: onUpdateMeleeWeapon,
                   onUpdateRangedWeapon: onUpdateRangedWeapon,
                   onAddMiscellaneousItem: onAddMiscellaneousItem,

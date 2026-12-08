@@ -642,6 +642,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get armor => 'Armor';
 
   @override
+  String get shield => 'Shield';
+
+  @override
   String get armorPenalty => 'Armor penalty';
 
   @override
@@ -766,6 +769,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editMiscellaneousItem => 'Edit Miscellaneous Item';
+
+  @override
+  String get editArmor => 'Edit Armor';
+
+  @override
+  String get editShield => 'Edit Shield';
+
+  @override
+  String get armorRating => 'Armor rating';
+
+  @override
+  String get shieldDefenseBonus => 'Defense bonus';
 
   @override
   String get itemName => 'Name';
