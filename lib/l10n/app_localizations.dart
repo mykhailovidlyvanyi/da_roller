@@ -1753,6 +1753,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 Stunt} other{{count} Stunts}}'**
   String stuntCount(int count);
+
+  /// No description provided for @levelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up'**
+  String get levelUp;
+
+  /// No description provided for @levelUpMaxLevelTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The character is at the highest level'**
+  String get levelUpMaxLevelTooltip;
+
+  /// No description provided for @levelUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations! {name} reaches level {level}'**
+  String levelUpTitle(String name, int level);
+
+  /// No description provided for @levelUpTitleUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations! Your hero reaches level {level}'**
+  String levelUpTitleUnnamed(int level);
+
+  /// No description provided for @levelUpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make every choice of the new level to raise your hero.'**
+  String get levelUpSubtitle;
+
+  /// No description provided for @levelUpAdvanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attribute advance'**
+  String get levelUpAdvanceTitle;
+
+  /// No description provided for @levelUpPrimaryAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Even level: add 1 to a primary attribute.'**
+  String get levelUpPrimaryAdvance;
+
+  /// No description provided for @levelUpSecondaryAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Odd level: add 1 to a secondary attribute.'**
+  String get levelUpSecondaryAdvance;
+
+  /// No description provided for @levelUpAnyAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 1 to an attribute.'**
+  String get levelUpAnyAdvance;
+
+  /// No description provided for @levelUpChooseAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend the advance point to continue.'**
+  String get levelUpChooseAttribute;
+
+  /// No description provided for @levelUpAdvancePointsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Attribute advance points to spend'**
+  String get levelUpAdvancePointsTooltip;
+
+  /// No description provided for @levelUpAdvanceProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} {value} ({progress}/{cost} points to increase to {next})'**
+  String levelUpAdvanceProgress(
+    String attribute,
+    int value,
+    int progress,
+    int cost,
+    int next,
+  );
+
+  /// No description provided for @levelUpAdvanceMaxRating.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} {value} (cannot be raised further)'**
+  String levelUpAdvanceMaxRating(String attribute, int value);
+
+  /// No description provided for @levelUpAdvanceSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'The point goes to {attribute}.'**
+  String levelUpAdvanceSpent(String attribute);
+
+  /// No description provided for @levelUpNoAdvanceTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No attribute of this level can be raised further.'**
+  String get levelUpNoAdvanceTarget;
+
+  /// No description provided for @levelUpSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend'**
+  String get levelUpSpend;
+
+  /// No description provided for @levelUpUnspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get levelUpUnspend;
+
+  /// No description provided for @levelUpAttributeChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} grows to {value}.'**
+  String levelUpAttributeChosen(String attribute, int value);
+
+  /// No description provided for @levelUpHealthSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'health for the level'**
+  String get levelUpHealthSubject;
+
+  /// No description provided for @levelUpRollHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {dice} to gain Health.'**
+  String levelUpRollHealth(String dice);
+
+  /// No description provided for @levelUpHealthGained.
+  ///
+  /// In en, this message translates to:
+  /// **'+{health} Health.'**
+  String levelUpHealthGained(int health);
+
+  /// No description provided for @levelUpHealthTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Health: {current} + {gain} = {total}'**
+  String levelUpHealthTotal(String current, String gain, String total);
+
+  /// No description provided for @levelUpManaTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Mana: {current} + {gain} = {total}'**
+  String levelUpManaTotal(String current, String gain, String total);
+
+  /// No description provided for @levelUpHealthNoRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'At levels 11-20 Health grows by Constitution only.'**
+  String get levelUpHealthNoRoll;
+
+  /// No description provided for @levelUpManaSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'mana for the level'**
+  String get levelUpManaSubject;
+
+  /// No description provided for @levelUpRollMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {dice} to gain Mana.'**
+  String levelUpRollMana(String dice);
+
+  /// No description provided for @levelUpManaGained.
+  ///
+  /// In en, this message translates to:
+  /// **'+{mana} Mana.'**
+  String levelUpManaGained(int mana);
+
+  /// No description provided for @levelUpConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up'**
+  String get levelUpConfirm;
+
+  /// No description provided for @levelUpOnceMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up once more'**
+  String get levelUpOnceMore;
+
+  /// No description provided for @levelUpCongratulations.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations!'**
+  String get levelUpCongratulations;
+
+  /// No description provided for @attributeSourceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String attributeSourceLevel(int level);
 }
 
 class _AppLocalizationsDelegate

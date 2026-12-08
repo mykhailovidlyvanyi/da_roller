@@ -17,12 +17,17 @@ class CharacterAttribute {
 
   final List<CharacterFocusAssignment> focuses;
 
+  // Level advances spent on the attribute that have not raised it yet.
+  // See attributeAdvanceCosts.
+  final int advanceProgress;
+
   const CharacterAttribute({
     required this.name,
     this.baseValue,
     this.bonuses = const {},
     this.customValue,
     this.focuses = const [],
+    this.advanceProgress = 0,
   });
 
   int get value =>
@@ -36,6 +41,7 @@ class CharacterAttribute {
     Map<String, int>? bonuses,
     int? customValue,
     List<CharacterFocusAssignment>? focuses,
+    int? advanceProgress,
   }) {
     return CharacterAttribute(
       name: name ?? this.name,
@@ -43,6 +49,7 @@ class CharacterAttribute {
       bonuses: bonuses ?? this.bonuses,
       customValue: customValue ?? this.customValue,
       focuses: focuses ?? this.focuses,
+      advanceProgress: advanceProgress ?? this.advanceProgress,
     );
   }
 
@@ -53,6 +60,7 @@ class CharacterAttribute {
       bonuses: bonuses,
       customValue: customValue,
       focuses: focuses,
+      advanceProgress: advanceProgress,
     );
   }
 
@@ -64,7 +72,8 @@ class CharacterAttribute {
       other.baseValue == baseValue &&
       _bonusesEquality.equals(other.bonuses, bonuses) &&
       other.customValue == customValue &&
-      _focusesEquality.equals(other.focuses, focuses);
+      _focusesEquality.equals(other.focuses, focuses) &&
+      other.advanceProgress == advanceProgress;
 
   @override
   int get hashCode => Object.hash(
@@ -73,5 +82,6 @@ class CharacterAttribute {
     _bonusesEquality.hash(bonuses),
     customValue,
     _focusesEquality.hash(focuses),
+    advanceProgress,
   );
 }

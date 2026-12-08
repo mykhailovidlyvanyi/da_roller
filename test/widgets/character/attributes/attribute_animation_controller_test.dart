@@ -81,6 +81,27 @@ void main() {
       expect(animation!.valueAdded, isTrue);
     });
 
+    test('detects a level advance and its removal', () {
+      const before = [CharacterAttribute(name: 'Strength', baseValue: 3)];
+      const after = [
+        CharacterAttribute(
+          name: 'Strength',
+          baseValue: 3,
+          bonuses: {'level_2': 1},
+        ),
+      ];
+
+      controller.update(before, after);
+
+      expect(controller.animationFor('Strength')!.valueAdded, isTrue);
+
+      controller.update(after, before);
+
+      final removal = controller.animationFor('Strength')!;
+      expect(removal.hasValueRemoval, isTrue);
+      expect(removal.removedValue, 4);
+    });
+
     test('detects background bonus removal and preserves previous value', () {
       final previous = [
         const CharacterAttribute(

@@ -70,6 +70,12 @@ class CharacterSheet extends StatelessWidget {
   final CharacterInfo info;
   final ValueChanged<CharacterInfo> onInfoChanged;
 
+  // Null while the character has no level.
+  final int? level;
+
+  // Opens the level up screen. Null at the highest level.
+  final VoidCallback? onLevelUp;
+
   final List<CharacterAttribute> attributes;
   final ValueChanged<List<CharacterAttribute>> onAttributesChanged;
 
@@ -105,6 +111,8 @@ class CharacterSheet extends StatelessWidget {
     required this.onRangedAttack,
     required this.info,
     required this.onInfoChanged,
+    this.level,
+    this.onLevelUp,
     required this.attributes,
     required this.onAttributesChanged,
     required this.combat,
@@ -142,7 +150,12 @@ class CharacterSheet extends StatelessWidget {
               children: [
                 const CharacterHeader(),
                 const SizedBox(height: 24),
-                CharacterInfoSection(info: info, onChanged: onInfoChanged),
+                CharacterInfoSection(
+                  info: info,
+                  onChanged: onInfoChanged,
+                  level: level,
+                  onLevelUp: onLevelUp,
+                ),
                 const SizedBox(height: 32),
                 CombatSection(
                   combat: combat,

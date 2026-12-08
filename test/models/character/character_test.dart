@@ -22,6 +22,22 @@ void main() {
       expect(character.attributes, hasLength(8));
     });
 
+    test('has no level while being created', () {
+      expect(Character().level, isNull);
+    });
+
+    test('copyWith keeps and updates the level', () {
+      final character = Character(level: 3);
+
+      expect(character.copyWith().level, 3);
+      expect(character.copyWith(level: 4).level, 4);
+    });
+
+    test('rejects a level outside 1-20', () {
+      expect(() => Character(level: 0), throwsArgumentError);
+      expect(() => Character(level: 21), throwsArgumentError);
+    });
+
     test('has no starting money roll by default', () {
       expect(Character().startingMoneyRoll, isNull);
     });

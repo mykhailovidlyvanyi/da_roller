@@ -28,6 +28,14 @@ class Character {
   final CharacterCreationStep? creationStep;
 
   final CharacterInfo info;
+
+  // Level of the character, from 1 to maxLevel. Null while the character
+  // is being created: it gets level 1 when the creation is completed.
+  final int? level;
+
+  // Attribute advances gained at level up and not spent yet. Raising an
+  // attribute can cost more than one advance, so the player may keep them.
+  final int unspentAdvances;
   final List<CharacterAttribute> attributes;
   final CharacterCombat combat;
   final CharacterInventory inventory;
@@ -65,6 +73,8 @@ class Character {
     this.status = CharacterStatus.draft,
     this.creationStep,
     CharacterInfo? info,
+    this.level,
+    this.unspentAdvances = 0,
     List<CharacterAttribute>? attributes,
     CharacterCombat? combat,
     CharacterInventory? inventory,
@@ -94,12 +104,24 @@ class Character {
        rollBackgroundBonuses = List.unmodifiable(
          rollBackgroundBonuses ?? const [],
        ) {
+    final level = this.level;
+
+    if (level != null && (level < 1 || level > maxLevel)) {
+      throw ArgumentError('The level must be between 1 and $maxLevel.');
+    }
+
+    if (unspentAdvances < 0) {
+      throw ArgumentError('Unspent advances cannot be negative.');
+    }
+
     final roll = startingMoneyRoll;
 
     if (roll != null && (roll < 3 || roll > 18)) {
       throw ArgumentError('The starting money roll must be between 3 and 18.');
     }
   }
+
+  static const int maxLevel = 20;
 
   static List<CharacterAttribute> _defaultAttributes() {
     return [
@@ -140,6 +162,8 @@ class Character {
     CharacterCreationStep? creationStep,
     bool clearCreationStep = false,
     CharacterInfo? info,
+    int? level,
+    int? unspentAdvances,
     List<CharacterAttribute>? attributes,
     CharacterCombat? combat,
     CharacterInventory? inventory,
@@ -165,6 +189,8 @@ class Character {
           ? null
           : creationStep ?? this.creationStep,
       info: info ?? this.info,
+      level: level ?? this.level,
+      unspentAdvances: unspentAdvances ?? this.unspentAdvances,
       attributes: attributes ?? this.attributes,
       combat: combat ?? this.combat,
       inventory: inventory ?? this.inventory,

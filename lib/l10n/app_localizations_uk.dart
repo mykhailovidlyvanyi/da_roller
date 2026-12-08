@@ -985,4 +985,136 @@ class AppLocalizationsUk extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get levelUp => 'Підняти рівень';
+
+  @override
+  String get levelUpMaxLevelTooltip => 'Персонаж уже на найвищому рівні';
+
+  @override
+  String levelUpTitle(String name, int level) {
+    return 'Вітаємо! $name досягає $level рівня';
+  }
+
+  @override
+  String levelUpTitleUnnamed(int level) {
+    return 'Вітаємо! Ваш герой досягає $level рівня';
+  }
+
+  @override
+  String get levelUpSubtitle =>
+      'Зробіть усі вибори нового рівня, щоб підняти героя.';
+
+  @override
+  String get levelUpAdvanceTitle => 'Підвищення атрибута';
+
+  @override
+  String get levelUpPrimaryAdvance =>
+      'Парний рівень: додайте 1 до основного атрибута.';
+
+  @override
+  String get levelUpSecondaryAdvance =>
+      'Непарний рівень: додайте 1 до другорядного атрибута.';
+
+  @override
+  String get levelUpAnyAdvance => 'Додайте 1 до атрибута.';
+
+  @override
+  String get levelUpChooseAttribute =>
+      'Витратіть очко підвищення, щоб продовжити.';
+
+  @override
+  String get levelUpAdvancePointsTooltip =>
+      'Очки підвищення атрибутів, які можна витратити';
+
+  @override
+  String levelUpAdvanceProgress(
+    String attribute,
+    int value,
+    int progress,
+    int cost,
+    int next,
+  ) {
+    return '$attribute $value ($progress/$cost очок, щоб підняти до $next)';
+  }
+
+  @override
+  String levelUpAdvanceMaxRating(String attribute, int value) {
+    return '$attribute $value (вище підняти не можна)';
+  }
+
+  @override
+  String levelUpAdvanceSpent(String attribute) {
+    return 'Очко витрачено на атрибут «$attribute».';
+  }
+
+  @override
+  String get levelUpNoAdvanceTarget =>
+      'Жоден атрибут цього рівня вже не можна підняти.';
+
+  @override
+  String get levelUpSpend => 'Витратити';
+
+  @override
+  String get levelUpUnspend => 'Повернути';
+
+  @override
+  String levelUpAttributeChosen(String attribute, int value) {
+    return '$attribute зростає до $value.';
+  }
+
+  @override
+  String get levelUpHealthSubject => 'здоров\'я за рівень';
+
+  @override
+  String levelUpRollHealth(String dice) {
+    return 'Киньте $dice, щоб отримати здоров\'я.';
+  }
+
+  @override
+  String levelUpHealthGained(int health) {
+    return '+$health до здоров\'я.';
+  }
+
+  @override
+  String levelUpHealthTotal(String current, String gain, String total) {
+    return 'Повне здоров\'я: $current + $gain = $total';
+  }
+
+  @override
+  String levelUpManaTotal(String current, String gain, String total) {
+    return 'Повна мана: $current + $gain = $total';
+  }
+
+  @override
+  String get levelUpHealthNoRoll =>
+      'На рівнях 11-20 здоров\'я зростає лише на Статуру.';
+
+  @override
+  String get levelUpManaSubject => 'мана за рівень';
+
+  @override
+  String levelUpRollMana(String dice) {
+    return 'Киньте $dice, щоб отримати ману.';
+  }
+
+  @override
+  String levelUpManaGained(int mana) {
+    return '+$mana до мани.';
+  }
+
+  @override
+  String get levelUpConfirm => 'Підняти';
+
+  @override
+  String get levelUpOnceMore => 'Підняти ще на 1';
+
+  @override
+  String get levelUpCongratulations => 'Вітаємо!';
+
+  @override
+  String attributeSourceLevel(int level) {
+    return 'Рівень $level';
+  }
 }

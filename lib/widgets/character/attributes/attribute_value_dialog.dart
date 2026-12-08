@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/character_background_service.dart';
+import 'package:da_roller/services/character_level_service.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 
@@ -112,14 +113,15 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
   List<_ValueSource> get _gainedSources => [?_roll, ..._bonuses];
 
   // The background bonus goes first, then background rolls in roll order,
-  // then any other bonus.
+  // then level advances in level order, then any other bonus.
   static int _compareBonusKeys(String a, String b) {
     int rank(String key) {
       if (key == CharacterBackgroundService.attributeBonusKey) return 0;
       if (key.startsWith(CharacterBackgroundService.rollBonusKeyPrefix)) {
         return 1;
       }
-      return 2;
+      if (CharacterLevelService.advanceLevel(key) != null) return 2;
+      return 3;
     }
 
     final byRank = rank(a).compareTo(rank(b));
@@ -129,6 +131,11 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     final rollB = _rollIndex(b);
 
     if (rollA != null && rollB != null) return rollA.compareTo(rollB);
+
+    final levelA = CharacterLevelService.advanceLevel(a);
+    final levelB = CharacterLevelService.advanceLevel(b);
+
+    if (levelA != null && levelB != null) return levelA.compareTo(levelB);
 
     return a.compareTo(b);
   }
@@ -155,6 +162,10 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     if (rollIndex != null) {
       return l10n.attributeSourceBackgroundRoll(rollIndex + 1);
     }
+
+    final level = CharacterLevelService.advanceLevel(key);
+
+    if (level != null) return l10n.attributeSourceLevel(level);
 
     return key;
   }

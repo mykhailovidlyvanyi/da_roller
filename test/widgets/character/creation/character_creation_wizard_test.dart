@@ -786,6 +786,7 @@ void main() {
       expect(completedCharacter, isNotNull);
       expect(completedCharacter!.status, CharacterStatus.completed);
       expect(completedCharacter!.creationStep, isNull);
+      expect(completedCharacter!.level, 1);
       expect(completedCharacter!.info.goals, '');
       expect(completedCharacter!.info.relationships, '');
     });

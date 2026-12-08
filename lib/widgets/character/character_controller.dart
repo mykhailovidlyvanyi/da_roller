@@ -17,6 +17,8 @@ import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 
+import 'package:da_roller/screens/level_up_screen.dart';
+import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
 class CharacterController extends StatefulWidget {
@@ -24,11 +26,15 @@ class CharacterController extends StatefulWidget {
   final ValueChanged<Character> onCharacterChanged;
   final ValueChanged<DiceRoll> onRoll;
 
+  // Called when the player leaves the level up screen with Level up.
+  final VoidCallback? onLeveledUp;
+
   const CharacterController({
     super.key,
     required this.character,
     required this.onCharacterChanged,
     required this.onRoll,
+    this.onLeveledUp,
   });
 
   @override
@@ -63,6 +69,17 @@ class _CharacterControllerState extends State<CharacterController> {
 
   void _updateCharacterInfo(CharacterInfo info) {
     _updateCharacter(_character.copyWith(info: info));
+  }
+
+  // The level up screen saves nothing itself: it returns the raised
+  // character on Level up and null otherwise.
+  Future<void> _openLevelUp() async {
+    final character = await LevelUpScreen.open(context, character: _character);
+
+    if (character == null || !mounted) return;
+
+    _updateCharacter(character);
+    widget.onLeveledUp?.call();
   }
 
   void _updateAttributes(List<CharacterAttribute> attributes) {
@@ -307,6 +324,10 @@ class _CharacterControllerState extends State<CharacterController> {
       onRoll: widget.onRoll,
       info: _character.info,
       onInfoChanged: _updateCharacterInfo,
+      level: _character.level,
+      onLevelUp: CharacterLevelService.canLevelUp(_character)
+          ? _openLevelUp
+          : null,
       inventory: _character.inventory,
       equipment: _character.equipment,
       money: _character.money,

@@ -430,5 +430,90 @@
   "stuntCount": "{count, plural, =1{1 Stunt} other{{count} Stunts}}",
   "@stuntCount": {
     "placeholders": { "count": { "type": "int" } }
+  },
+
+  "levelUp": "Level up",
+  "levelUpMaxLevelTooltip": "The character is at the highest level",
+  "levelUpTitle": "Congratulations! {name} reaches level {level}",
+  "@levelUpTitle": {
+    "placeholders": { "name": { "type": "String" }, "level": { "type": "int" } }
+  },
+  "levelUpTitleUnnamed": "Congratulations! Your hero reaches level {level}",
+  "@levelUpTitleUnnamed": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "levelUpSubtitle": "Make every choice of the new level to raise your hero.",
+  "levelUpAdvanceTitle": "Attribute advance",
+  "levelUpPrimaryAdvance": "Even level: add 1 to a primary attribute.",
+  "levelUpSecondaryAdvance": "Odd level: add 1 to a secondary attribute.",
+  "levelUpAnyAdvance": "Add 1 to an attribute.",
+  "levelUpChooseAttribute": "Spend the advance point to continue.",
+  "levelUpAdvancePointsTooltip": "Attribute advance points to spend",
+  "levelUpAdvanceProgress": "{attribute} {value} ({progress}/{cost} points to increase to {next})",
+  "@levelUpAdvanceProgress": {
+    "placeholders": {
+      "attribute": { "type": "String" },
+      "value": { "type": "int" },
+      "progress": { "type": "int" },
+      "cost": { "type": "int" },
+      "next": { "type": "int" }
+    }
+  },
+  "levelUpAdvanceMaxRating": "{attribute} {value} (cannot be raised further)",
+  "@levelUpAdvanceMaxRating": {
+    "placeholders": { "attribute": { "type": "String" }, "value": { "type": "int" } }
+  },
+  "levelUpAdvanceSpent": "The point goes to {attribute}.",
+  "@levelUpAdvanceSpent": {
+    "placeholders": { "attribute": { "type": "String" } }
+  },
+  "levelUpNoAdvanceTarget": "No attribute of this level can be raised further.",
+  "levelUpSpend": "Spend",
+  "levelUpUnspend": "Return",
+  "levelUpAttributeChosen": "{attribute} grows to {value}.",
+  "@levelUpAttributeChosen": {
+    "placeholders": { "attribute": { "type": "String" }, "value": { "type": "int" } }
+  },
+  "levelUpHealthSubject": "health for the level",
+  "levelUpRollHealth": "Roll {dice} to gain Health.",
+  "@levelUpRollHealth": {
+    "placeholders": { "dice": { "type": "String" } }
+  },
+  "levelUpHealthGained": "+{health} Health.",
+  "@levelUpHealthGained": {
+    "placeholders": { "health": { "type": "int" } }
+  },
+  "levelUpHealthTotal": "Full Health: {current} + {gain} = {total}",
+  "@levelUpHealthTotal": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "gain": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "levelUpManaTotal": "Full Mana: {current} + {gain} = {total}",
+  "@levelUpManaTotal": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "gain": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "levelUpHealthNoRoll": "At levels 11-20 Health grows by Constitution only.",
+  "levelUpManaSubject": "mana for the level",
+  "levelUpRollMana": "Roll {dice} to gain Mana.",
+  "@levelUpRollMana": {
+    "placeholders": { "dice": { "type": "String" } }
+  },
+  "levelUpManaGained": "+{mana} Mana.",
+  "@levelUpManaGained": {
+    "placeholders": { "mana": { "type": "int" } }
+  },
+  "levelUpConfirm": "Level up",
+  "levelUpOnceMore": "Level up once more",
+  "levelUpCongratulations": "Congratulations!",
+  "attributeSourceLevel": "Level {level}",
+  "@attributeSourceLevel": {
+    "placeholders": { "level": { "type": "int" } }
   }
 }

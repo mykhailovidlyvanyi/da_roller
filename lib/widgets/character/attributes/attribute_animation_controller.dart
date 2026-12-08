@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/services/character_background_service.dart';
+import 'package:da_roller/services/character_level_service.dart';
 
 class AttributeAnimation {
   final int id;
@@ -60,10 +61,10 @@ class AttributeAnimationController extends ChangeNotifier {
           previousAttribute.baseValue == null &&
           updatedAttribute.baseValue != null;
 
-      // Bonuses granted by the Background: its attribute benefit and the
-      // attribute bonuses rolled on its table.
-      final previousBackgroundBonuses = _backgroundBonuses(previousAttribute);
-      final updatedBackgroundBonuses = _backgroundBonuses(updatedAttribute);
+      // Bonuses granted by the Background (its attribute benefit and the
+      // attribute bonuses rolled on its table) and by level advances.
+      final previousBackgroundBonuses = _gainedBonuses(previousAttribute);
+      final updatedBackgroundBonuses = _gainedBonuses(updatedAttribute);
 
       final hasBackgroundBonusRemoval = previousBackgroundBonuses.keys.any(
         (key) => !updatedBackgroundBonuses.containsKey(key),
@@ -124,11 +125,14 @@ class AttributeAnimationController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Map<String, int> _backgroundBonuses(CharacterAttribute attribute) {
+  Map<String, int> _gainedBonuses(CharacterAttribute attribute) {
     return {
       for (final entry in attribute.bonuses.entries)
         if (entry.key == CharacterBackgroundService.attributeBonusKey ||
-            entry.key.startsWith(CharacterBackgroundService.rollBonusKeyPrefix))
+            entry.key.startsWith(
+              CharacterBackgroundService.rollBonusKeyPrefix,
+            ) ||
+            CharacterLevelService.advanceLevel(entry.key) != null)
           entry.key: entry.value,
     };
   }
