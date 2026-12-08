@@ -854,7 +854,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noItemsInInventory => 'No items in inventory';
 
   @override
-  String get addFocusPlaceholder => 'Add focus...';
+  String get noFocusesYet => 'No focuses yet';
 
   @override
   String get editFocus => 'Edit Focus';

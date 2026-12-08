@@ -1538,11 +1538,11 @@ abstract class AppLocalizations {
   /// **'No items in inventory'**
   String get noItemsInInventory;
 
-  /// No description provided for @addFocusPlaceholder.
+  /// No description provided for @noFocusesYet.
   ///
   /// In en, this message translates to:
-  /// **'Add focus...'**
-  String get addFocusPlaceholder;
+  /// **'No focuses yet'**
+  String get noFocusesYet;
 
   /// No description provided for @editFocus.
   ///
