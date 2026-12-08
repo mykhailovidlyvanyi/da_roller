@@ -1,5 +1,7 @@
 //test/widgets/character/attributes/attribute_card_test.dart
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +21,7 @@ void main() {
     ValueChanged<DiceRoll>? onRoll,
     AttributeAnimationController? animationController,
     CharacterInfo? info,
+    bool readOnly = false,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -31,6 +34,7 @@ void main() {
             onRoll: onRoll ?? (_) {},
             animationController: animationController,
             info: info,
+            readOnly: readOnly,
           ),
         ),
       ),
@@ -138,6 +142,149 @@ void main() {
 
       expect(receivedRoll, isNotNull);
       expect(receivedRoll!.modifier, 6);
+    });
+
+    testWidgets('tapping a focus rolls the attribute with the focus bonus', (
+      tester,
+    ) async {
+      DiceRoll? receivedRoll;
+
+      final attribute = CharacterAttribute(
+        name: 'DEXTERITY',
+        baseValue: 1,
+        focuses: [CharacterFocusAssignment.manual('dexterity_bows')],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          attribute: attribute,
+          onRoll: (roll) => receivedRoll = roll,
+        ),
+      );
+
+      expect(find.text('+2'), findsOneWidget);
+
+      await tester.tap(find.text('Bows'));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(receivedRoll, isNotNull);
+      expect(receivedRoll!.type, DiceRollType.attribute);
+      expect(receivedRoll!.diceCount, 3);
+      expect(receivedRoll!.modifier, 1);
+      expect(receivedRoll!.modifierLabel, 'Attribute');
+      expect(receivedRoll!.extraModifier, 2);
+      expect(receivedRoll!.extraModifierLabel, 'Focus');
+    });
+
+    testWidgets('an improved focus rolls with +3', (tester) async {
+      DiceRoll? receivedRoll;
+
+      final attribute = CharacterAttribute(
+        name: 'DEXTERITY',
+        baseValue: 1,
+        focuses: [
+          CharacterFocusAssignment.manual('dexterity_bows')
+              .copyWith(isImproved: true),
+        ],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          attribute: attribute,
+          onRoll: (roll) => receivedRoll = roll,
+        ),
+      );
+
+      expect(find.text('+3'), findsOneWidget);
+
+      await tester.tap(find.text('Bows'));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(receivedRoll?.extraModifier, 3);
+    });
+
+    testWidgets('hovering a focus shows a click cursor and highlights it', (
+      tester,
+    ) async {
+      final attribute = CharacterAttribute(
+        name: 'DEXTERITY',
+        baseValue: 1,
+        focuses: [
+          CharacterFocusAssignment.manual('dexterity_bows'),
+          CharacterFocusAssignment.manual('dexterity_stealth'),
+        ],
+      );
+
+      await tester.pumpWidget(createTestWidget(attribute: attribute));
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(tester.getCenter(find.text('Bows')));
+      await tester.pumpAndSettle();
+
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.click,
+      );
+      expect(animatedTextColor(tester, 'Bows'), Colors.amberAccent);
+      expect(animatedTextColor(tester, 'Stealth'), Colors.white);
+
+      await mouse.moveTo(const Offset(1, 1));
+      await tester.pumpAndSettle();
+
+      expect(animatedTextColor(tester, 'Bows'), Colors.white);
+    });
+
+    testWidgets('a read only focus keeps the basic cursor on hover', (
+      tester,
+    ) async {
+      final attribute = CharacterAttribute(
+        name: 'DEXTERITY',
+        baseValue: 1,
+        focuses: [CharacterFocusAssignment.manual('dexterity_bows')],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(attribute: attribute, readOnly: true),
+      );
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(tester.getCenter(find.text('Bows')));
+      await tester.pumpAndSettle();
+
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.basic,
+      );
+      expect(animatedTextColor(tester, 'Bows'), Colors.white);
+    });
+
+    testWidgets('tapping a focus does not roll when read only', (tester) async {
+      DiceRoll? receivedRoll;
+
+      final attribute = CharacterAttribute(
+        name: 'DEXTERITY',
+        baseValue: 1,
+        focuses: [CharacterFocusAssignment.manual('dexterity_bows')],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          attribute: attribute,
+          readOnly: true,
+          onRoll: (roll) => receivedRoll = roll,
+        ),
+      );
+
+      await tester.tap(find.text('Bows'));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(receivedRoll, isNull);
     });
 
     group('Focus picker', () {

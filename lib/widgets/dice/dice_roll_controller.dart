@@ -33,6 +33,8 @@ class DiceRollController extends ChangeNotifier {
   int _diceCount = _minimumDisplayedDice;
   int? _modifier;
   String _modifierLabel = '';
+  int? _extraModifier;
+  String _extraModifierLabel = '';
   int? _selectedSingleDieIndex;
 
   DiceSetSkin _skin = DiceSetSkin.classic;
@@ -58,6 +60,8 @@ class DiceRollController extends ChangeNotifier {
   int get diceCount => _diceCount;
   int? get modifier => _modifier;
   String get modifierLabel => _modifierLabel;
+  int? get extraModifier => _extraModifier;
+  String get extraModifierLabel => _extraModifierLabel;
   int? get selectedSingleDieIndex => _selectedSingleDieIndex;
   DiceSetSkin get skin => _skin;
   bool get isAttackRoll => _currentRoll?.type == DiceRollType.attack;
@@ -73,6 +77,8 @@ class DiceRollController extends ChangeNotifier {
     _diceCount = roll.diceCount;
     _modifier = roll.modifierLabel == null ? null : roll.modifier;
     _modifierLabel = roll.modifierLabel ?? '';
+    _extraModifier = roll.extraModifier;
+    _extraModifierLabel = roll.extraModifierLabel ?? '';
     _selectedSingleDieIndex = roll.type == DiceRollType.simple1d6roll
         ? roll.targetDieIndex
         : null;

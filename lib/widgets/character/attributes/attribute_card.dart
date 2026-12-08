@@ -65,6 +65,9 @@ class _AttributeCardState extends State<AttributeCard> {
   bool _isValueRemoving = false;
   bool _isValueRemovalFlashOn = true;
 
+  // Focus under the mouse cursor, shown as ready to roll.
+  String? _hoveredFocusKey;
+
   Set<String> _addedFocusKeys = {};
   List<CharacterFocusAssignment> _removedFocuses = [];
   bool _isFocusRemovalFlashOn = true;
@@ -185,14 +188,8 @@ class _AttributeCardState extends State<AttributeCard> {
 
   // Dice roll
 
-  void _rollDice() {
-    _rollTimer?.cancel();
-
-    setState(() {
-      _isRolling = true;
-    });
-
-    widget.onRoll(
+  void _rollAttribute() {
+    _roll(
       DiceRoll(
         type: DiceRollType.attribute,
         diceCount: 3,
@@ -200,6 +197,30 @@ class _AttributeCardState extends State<AttributeCard> {
         modifierLabel: context.l10n.attribute,
       ),
     );
+  }
+
+  // A focus test adds the bonus of the focus to the attribute value.
+  void _rollFocus(CharacterFocusAssignment focus) {
+    _roll(
+      DiceRoll(
+        type: DiceRollType.attribute,
+        diceCount: 3,
+        modifier: widget.attribute.value,
+        modifierLabel: context.l10n.attribute,
+        extraModifier: focus.bonus,
+        extraModifierLabel: context.l10n.focus,
+      ),
+    );
+  }
+
+  void _roll(DiceRoll roll) {
+    _rollTimer?.cancel();
+
+    setState(() {
+      _isRolling = true;
+    });
+
+    widget.onRoll(roll);
 
     _rollTimer = Timer(const Duration(milliseconds: 450), () {
       if (!mounted) return;
@@ -398,20 +419,59 @@ class _AttributeCardState extends State<AttributeCard> {
     final focusKey = _getFocusKey(focus);
 
     final isAdded = _addedFocusKeys.contains(focusKey);
+    final isHovered =
+        !isRemoved && !widget.readOnly && _hoveredFocusKey == focusKey;
 
     final color = isRemoved
         ? (_isFocusRemovalFlashOn ? Colors.redAccent : Colors.white)
+        : isHovered
+        ? Colors.amberAccent
         : isAdded
         ? Colors.greenAccent
         : Colors.white;
 
-    return AnimatedDefaultTextStyle(
+    final name = AnimatedDefaultTextStyle(
       duration: const Duration(milliseconds: 100),
       style: TextStyle(color: color, fontSize: 10),
       child: Text(
         _getFocusName(focus),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
+      ),
+    );
+
+    if (isRemoved) return name;
+
+    final row = Row(
+      children: [
+        Flexible(child: name),
+        const SizedBox(width: 4),
+        AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 100),
+          style: TextStyle(
+            color: isHovered ? Colors.amberAccent : Colors.white38,
+            fontSize: 10,
+          ),
+          child: Text('+${focus.bonus}'),
+        ),
+      ],
+    );
+
+    if (widget.readOnly) return row;
+
+    // A tap on a focus rolls a test of the attribute with the focus bonus.
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hoveredFocusKey = focusKey),
+      onExit: (_) {
+        if (_hoveredFocusKey != focusKey) return;
+
+        setState(() => _hoveredFocusKey = null);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _rollFocus(focus),
+        child: row,
       ),
     );
   }
@@ -421,7 +481,7 @@ class _AttributeCardState extends State<AttributeCard> {
   Widget _buildValue() {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: widget.readOnly ? null : _rollDice,
+      onTap: widget.readOnly ? null : _rollAttribute,
       onDoubleTap: widget.readOnly ? null : _editValue,
       child: Center(
         child: AnimatedDefaultTextStyle(

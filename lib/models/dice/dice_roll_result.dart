@@ -31,5 +31,5 @@ class DiceRollResult {
 
   int get diceSum => diceResults.fold(0, (sum, value) => sum + value);
 
-  int get total => diceSum + roll.modifier;
+  int get total => diceSum + roll.totalModifier;
 }
