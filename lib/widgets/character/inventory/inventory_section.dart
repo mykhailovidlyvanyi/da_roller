@@ -392,6 +392,69 @@ class InventorySection extends StatelessWidget {
     );
   }
 
+  Widget _buildMeleeWeaponRow(BuildContext context, MeleeWeapon weapon) {
+    final l10n = context.l10n;
+    final isEquipped = weapon.id == equipment.equippedMeleeWeaponId;
+
+    return _buildRow(
+      l10n,
+      name: getEquipmentName(
+        catalogId: weapon.catalogId,
+        name: weapon.name,
+        languageCode: Localizations.localeOf(context).languageCode,
+      ),
+      type: l10n.meleeWeapon,
+      quantity: 1,
+      cost: weapon.cost?.toString() ?? '-',
+      isEquipped: isEquipped,
+      onEquip: () => onEquipMeleeWeapon(isEquipped ? null : weapon.id),
+      onDelete: () => onRemoveMeleeWeapon(weapon.id),
+      onNameTap: () => _editMeleeWeapon(context, weapon),
+    );
+  }
+
+  Widget _buildRangedWeaponRow(BuildContext context, RangedWeapon weapon) {
+    final l10n = context.l10n;
+    final isEquipped = weapon.id == equipment.equippedRangedWeaponId;
+
+    return _buildRow(
+      l10n,
+      name: getEquipmentName(
+        catalogId: weapon.catalogId,
+        name: weapon.name,
+        languageCode: Localizations.localeOf(context).languageCode,
+      ),
+      type: l10n.rangedWeapon,
+      quantity: 1,
+      cost: weapon.cost?.toString() ?? '-',
+      isEquipped: isEquipped,
+      onEquip: () => onEquipRangedWeapon(isEquipped ? null : weapon.id),
+      onDelete: () => onRemoveRangedWeapon(weapon.id),
+      onNameTap: () => _editRangedWeapon(context, weapon),
+    );
+  }
+
+  Widget _buildAmmunitionRow(BuildContext context, AmmunitionStack stack) {
+    final l10n = context.l10n;
+    final isEquipped = stack.id == equipment.equippedAmmunitionId;
+
+    return _buildRow(
+      l10n,
+      name: getEquipmentName(
+        catalogId: stack.ammunition.catalogId,
+        name: stack.ammunition.name,
+        languageCode: Localizations.localeOf(context).languageCode,
+      ),
+      type: l10n.ammunition,
+      quantity: stack.quantity,
+      cost: '-',
+      isEquipped: isEquipped,
+      onEquip: () => onEquipAmmunition(isEquipped ? null : stack.id),
+      onDelete: () => _deleteAmmunitionStack(stack),
+      onNameTap: () => _editAmmunition(context, stack),
+    );
+  }
+
   Widget _buildArmorRow(BuildContext context, Armor armor) {
     final l10n = context.l10n;
     final languageCode = Localizations.localeOf(context).languageCode;
@@ -463,53 +526,45 @@ class InventorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final meleeWeapons = [
-      ...inventory.meleeWeapons.where(
-        (weapon) => weapon.id == equipment.equippedMeleeWeaponId,
-      ),
-      ...inventory.meleeWeapons.where(
-        (weapon) => weapon.id != equipment.equippedMeleeWeaponId,
-      ),
-    ];
+    bool isMeleeEquipped(MeleeWeapon weapon) =>
+        weapon.id == equipment.equippedMeleeWeaponId;
+    bool isRangedEquipped(RangedWeapon weapon) =>
+        weapon.id == equipment.equippedRangedWeaponId;
+    bool isAmmunitionEquipped(AmmunitionStack stack) =>
+        stack.id == equipment.equippedAmmunitionId;
+    bool isArmorEquipped(Armor armor) => armor.id == equipment.equippedArmorId;
+    bool isShieldEquipped(Shield shield) =>
+        shield.id == equipment.equippedShieldId;
 
-    final rangedWeapons = [
-      ...inventory.rangedWeapons.where(
-        (weapon) => weapon.id == equipment.equippedRangedWeaponId,
-      ),
-      ...inventory.rangedWeapons.where(
-        (weapon) => weapon.id != equipment.equippedRangedWeaponId,
-      ),
-    ];
-
-    final ammunitionStacks = [
-      ...inventory.ammunitionStorage.stacks.where(
-        (stack) => stack.id == equipment.equippedAmmunitionId,
-      ),
-      ...inventory.ammunitionStorage.stacks.where(
-        (stack) => stack.id != equipment.equippedAmmunitionId,
-      ),
-    ];
-
-    final armors = [
-      ...inventory.armors.where(
-        (armor) => armor.id == equipment.equippedArmorId,
-      ),
-      ...inventory.armors.where(
-        (armor) => armor.id != equipment.equippedArmorId,
-      ),
-    ];
-
-    final shields = [
-      ...inventory.shields.where(
-        (shield) => shield.id == equipment.equippedShieldId,
-      ),
-      ...inventory.shields.where(
-        (shield) => shield.id != equipment.equippedShieldId,
-      ),
-    ];
-
+    final meleeWeapons = inventory.meleeWeapons;
+    final rangedWeapons = inventory.rangedWeapons;
+    final ammunitionStacks = inventory.ammunitionStorage.stacks;
+    final armors = inventory.armors;
+    final shields = inventory.shields;
     final miscellaneousItems = inventory.miscellaneousItems;
     final l10n = context.l10n;
+
+    List<Widget> weaponRows({required bool equipped}) => [
+      ...meleeWeapons
+          .where((weapon) => isMeleeEquipped(weapon) == equipped)
+          .map((weapon) => _buildMeleeWeaponRow(context, weapon)),
+      ...rangedWeapons
+          .where((weapon) => isRangedEquipped(weapon) == equipped)
+          .map((weapon) => _buildRangedWeaponRow(context, weapon)),
+      ...ammunitionStacks
+          .where((stack) => isAmmunitionEquipped(stack) == equipped)
+          .map((stack) => _buildAmmunitionRow(context, stack)),
+    ];
+
+    List<Widget> armorRows({required bool equipped}) => armors
+        .where((armor) => isArmorEquipped(armor) == equipped)
+        .map((armor) => _buildArmorRow(context, armor))
+        .toList();
+
+    List<Widget> shieldRows({required bool equipped}) => shields
+        .where((shield) => isShieldEquipped(shield) == equipped)
+        .map((shield) => _buildShieldRow(context, shield))
+        .toList();
 
     final totalItems =
         meleeWeapons.length +
@@ -538,77 +593,12 @@ class InventorySection extends StatelessWidget {
               ),
             )
           else ...[
-            ...meleeWeapons.map(
-              (weapon) => _buildRow(
-                l10n,
-                name: getEquipmentName(
-                  catalogId: weapon.catalogId,
-                  name: weapon.name,
-                  languageCode: Localizations.localeOf(context).languageCode,
-                ),
-                type: l10n.meleeWeapon,
-                quantity: 1,
-                cost: weapon.cost?.toString() ?? '-',
-                isEquipped: weapon.id == equipment.equippedMeleeWeaponId,
-                onEquip: () {
-                  onEquipMeleeWeapon(
-                    weapon.id == equipment.equippedMeleeWeaponId
-                        ? null
-                        : weapon.id,
-                  );
-                },
-                onDelete: () => onRemoveMeleeWeapon(weapon.id),
-                onNameTap: () => _editMeleeWeapon(context, weapon),
-              ),
-            ),
-            ...rangedWeapons.map(
-              (weapon) => _buildRow(
-                l10n,
-                name: getEquipmentName(
-                  catalogId: weapon.catalogId,
-                  name: weapon.name,
-                  languageCode: Localizations.localeOf(context).languageCode,
-                ),
-                type: l10n.rangedWeapon,
-                quantity: 1,
-                cost: weapon.cost?.toString() ?? '-',
-                isEquipped: weapon.id == equipment.equippedRangedWeaponId,
-                onEquip: () {
-                  onEquipRangedWeapon(
-                    weapon.id == equipment.equippedRangedWeaponId
-                        ? null
-                        : weapon.id,
-                  );
-                },
-                onDelete: () => onRemoveRangedWeapon(weapon.id),
-                onNameTap: () => _editRangedWeapon(context, weapon),
-              ),
-            ),
-            ...ammunitionStacks.map(
-              (stack) => _buildRow(
-                l10n,
-                name: getEquipmentName(
-                  catalogId: stack.ammunition.catalogId,
-                  name: stack.ammunition.name,
-                  languageCode: Localizations.localeOf(context).languageCode,
-                ),
-                type: l10n.ammunition,
-                quantity: stack.quantity,
-                cost: '-',
-                isEquipped: stack.id == equipment.equippedAmmunitionId,
-                onEquip: () {
-                  onEquipAmmunition(
-                    stack.id == equipment.equippedAmmunitionId
-                        ? null
-                        : stack.id,
-                  );
-                },
-                onDelete: () => _deleteAmmunitionStack(stack),
-                onNameTap: () => _editAmmunition(context, stack),
-              ),
-            ),
-            ...armors.map((armor) => _buildArmorRow(context, armor)),
-            ...shields.map((shield) => _buildShieldRow(context, shield)),
+            ...weaponRows(equipped: true),
+            ...armorRows(equipped: true),
+            ...shieldRows(equipped: true),
+            ...weaponRows(equipped: false),
+            ...armorRows(equipped: false),
+            ...shieldRows(equipped: false),
             ...miscellaneousItems.map(
               (item) => _buildMiscellaneousRow(context, item),
             ),
