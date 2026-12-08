@@ -10,6 +10,7 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/services/class_level_power_service.dart';
 
 // Level up rules.
 //
@@ -24,7 +25,12 @@ import 'package:da_roller/models/character/character_mana.dart';
 // advance. From level 11 on, a focus the character has in one of those
 // attributes may be improved from +2 to +3 instead.
 //
+// Then come the class powers of the level, see ClassLevelPowerService.
+// Their choices are checked on the character with the advance and the
+// focus of the level, so a class focus cannot repeat the level focus.
+//
 // Every method is pure: it receives a Character and returns an updated copy.
+
 // A focus the level may give: a new one or the improvement of one the
 // character has.
 class LevelUpFocusOption {
@@ -302,14 +308,92 @@ class CharacterLevelService {
     return attributeValue(character, CharacterMana.attributeName) + roll;
   }
 
+  // The character with the advance, the focus and the class powers of
+  // the level, or null when a choice does not suit the level.
+  // powerChoices holds the choice of each class power by its id.
+  static Character? _applyChoices(
+    Character character, {
+    required int level,
+    required String? attributeName,
+    required String? focusId,
+    required Map<String, String> powerChoices,
+  }) {
+    final powers = ClassLevelPowerService.powersAt(character, level);
+    final powerIds = powers.map((power) => power.id).toSet();
+
+    if (!powerChoices.keys.every(powerIds.contains)) return null;
+
+    var result = character;
+
+    if (attributeName != null) {
+      result = spendAdvance(result, level, attributeName);
+    }
+
+    if (focusId != null) {
+      result = takeFocus(result, level, focusId);
+    }
+
+    for (final power in powers) {
+      final choice = powerChoices[power.id];
+
+      if (!ClassLevelPowerService.isChoiceValid(result, power, choice)) {
+        return null;
+      }
+
+      result = ClassLevelPowerService.apply(result, power, choice);
+    }
+
+    return result;
+  }
+
+  // The character with the choices of the level that suit it, applied in
+  // the order of levelUp; the others are left out. With beforePowerId it
+  // stops at that class power: its options are made for the result.
+  static Character preview(
+    Character character, {
+    required int level,
+    String? attributeName,
+    String? focusId,
+    Map<String, String> powerChoices = const {},
+    String? beforePowerId,
+  }) {
+    var result = character;
+
+    if (attributeName != null &&
+        canSpendAdvance(result, level, attributeName)) {
+      result = spendAdvance(result, level, attributeName);
+    }
+
+    if (focusId != null && canTakeFocus(result, level, focusId)) {
+      result = takeFocus(result, level, focusId);
+    }
+
+    for (final power in ClassLevelPowerService.powersAt(character, level)) {
+      if (power.id == beforePowerId) break;
+
+      final choice = powerChoices[power.id];
+
+      if (choice == null ||
+          !ClassLevelPowerService.isChoiceValid(result, power, choice)) {
+        continue;
+      }
+
+      result = ClassLevelPowerService.apply(result, power, choice);
+    }
+
+    return result;
+  }
+
   // True when every choice of the level is made. The advance must be spent
   // unless no attribute of the level can take it, and the focus must be
-  // taken unless the level has none to give.
+  // taken unless the level has none to give. So must the choice of every
+  // class power that has options left.
   static bool isComplete(
     Character character, {
     required int level,
     required String? attributeName,
     required String? focusId,
+    Map<String, String> powerChoices = const {},
     required int? healthRoll,
     required int? manaRoll,
   }) {
@@ -324,8 +408,19 @@ class CharacterLevelService {
         ? focusOptions(character, level).isEmpty
         : canTakeFocus(character, level, focusId);
 
-    return isAdvanceDone &&
-        isFocusDone &&
+    if (!isAdvanceDone || !isFocusDone) return false;
+
+    final isPowersDone =
+        _applyChoices(
+          character,
+          level: level,
+          attributeName: attributeName,
+          focusId: focusId,
+          powerChoices: powerChoices,
+        ) !=
+        null;
+
+    return isPowersDone &&
         (!hasHealthRoll(level) || healthRoll != null) &&
         (!hasMana(character) || manaRoll != null);
   }
@@ -338,6 +433,7 @@ class CharacterLevelService {
     Character character, {
     required String? attributeName,
     required String? focusId,
+    Map<String, String> powerChoices = const {},
     int? healthRoll,
     int? manaRoll,
   }) {
@@ -358,6 +454,7 @@ class CharacterLevelService {
       level: level,
       attributeName: attributeName,
       focusId: focusId,
+      powerChoices: powerChoices,
       healthRoll: healthRoll,
       manaRoll: manaRoll,
     )) {
@@ -391,14 +488,15 @@ class CharacterLevelService {
       includeArmor: combat.includeArmor,
     );
 
-    final advanced = attributeName == null
-        ? character
-        : spendAdvance(character, level, attributeName);
-    final focused = focusId == null
-        ? advanced
-        : takeFocus(advanced, level, focusId);
+    final chosen = _applyChoices(
+      character,
+      level: level,
+      attributeName: attributeName,
+      focusId: focusId,
+      powerChoices: powerChoices,
+    )!;
 
-    return focused.copyWith(
+    return chosen.copyWith(
       level: level,
       combat: updatedCombat,
       health: _addHealthLevel(character, level, healthRoll),

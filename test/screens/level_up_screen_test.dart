@@ -95,12 +95,18 @@ void main() {
   }
 
   Future<void> rollHealth(WidgetTester tester) async {
+    await tester.ensureVisible(find.byType(DiceRollButton).first);
+    await tester.pump();
     await tester.tap(find.byType(DiceRollButton).first);
     await tester.pump();
     await tester.pump();
   }
 
   Future<void> pickFocus(WidgetTester tester, String focusId) async {
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-pick-focus')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('level-up-pick-focus')));
     await tester.pumpAndSettle();
 
@@ -122,15 +128,43 @@ void main() {
   String focusOf(String attribute) {
     return switch (attribute) {
       'STRENGTH' => 'strength_climbing',
-      'CUNNING' => 'cunning_military_lore',
+      'CUNNING' => 'cunning_heraldry',
       _ => throw ArgumentError(attribute),
     };
+  }
+
+  // Takes the first option of every class power of the level.
+  Future<void> chooseClassPowers(WidgetTester tester) async {
+    while (true) {
+      final buttons = find.byWidgetPredicate((widget) {
+        final key = widget.key;
+
+        return key is ValueKey<String> &&
+            key.value.startsWith('level-up-choose-');
+      });
+
+      if (buttons.evaluate().isEmpty) return;
+
+      await tester.ensureVisible(buttons.first);
+      await tester.tap(buttons.first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(ListTile),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> chooseAndRoll(WidgetTester tester, String attribute) async {
     await tester.tap(find.byKey(ValueKey('level-up-spend-$attribute')));
     await tester.pump();
     await pickFocus(tester, focusOf(attribute));
+    await chooseClassPowers(tester);
     await rollHealth(tester);
   }
 
@@ -178,6 +212,10 @@ void main() {
     expect(button(tester, 'Level up').onPressed, isNull);
 
     await pickFocus(tester, 'strength_climbing');
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await chooseClassPowers(tester);
 
     expect(find.text('+7 Health.'), findsOneWidget);
     expect(button(tester, 'Level up').onPressed, isNotNull);
@@ -297,6 +335,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
     await tester.pump();
     await pickFocus(tester, 'cunning_military_lore');
+    await chooseClassPowers(tester);
 
     expect(button(tester, 'Level up').onPressed, isNotNull);
   });
@@ -552,6 +591,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
     await tester.pump();
     await pickFocus(tester, 'cunning_military_lore');
+    await chooseClassPowers(tester);
 
     expect(find.text('Cunning (Military Lore) improves to +3.'), findsOne);
 
@@ -562,5 +602,90 @@ void main() {
       (attribute) => attribute.name == 'CUNNING',
     );
     expect(cunning.focuses.single.bonus, 3);
+  });
+
+  testWidgets('the level focus leaves out the class focus taken', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    expect(find.text('Class powers'), findsOne);
+    expect(find.text('New Focus'), findsOne);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-choose-warrior_level_2_focus')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('level-up-choose-warrior_level_2_focus')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('level-up-option-strength_climbing')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chosen: Strength (Climbing).'), findsOne);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-pick-focus')),
+    );
+    await tester.tap(find.byKey(const ValueKey('level-up-pick-focus')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('level-up-focus-strength_climbing')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-strength_jumping')),
+      findsOne,
+    );
+  });
+
+  testWidgets('a new talent goes to the character', (tester) async {
+    await openScreen(tester, warrior(level: 2));
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await pickFocus(tester, 'cunning_heraldry');
+    await rollHealth(tester);
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-choose-warrior_level_3_talent')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('level-up-choose-warrior_level_3_talent')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('level-up-option-armor_training')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chosen: Armor Training: Novice.'), findsOne);
+
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.talents.single.talentId, 'armor_training');
+  });
+
+  testWidgets('a specialization is shown as a placeholder', (tester) async {
+    await openScreen(tester, warrior(level: 5));
+
+    expect(find.text('New Specialization'), findsOne);
+    expect(
+      find.text(
+        'Specializations are not supported yet, '
+        'so this power gives nothing for now.',
+      ),
+      findsOne,
+    );
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(button(tester, 'Level up').onPressed, isNotNull);
   });
 }

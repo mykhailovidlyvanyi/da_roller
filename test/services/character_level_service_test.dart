@@ -48,6 +48,15 @@ void main() {
     );
   }
 
+  // Class power choices the warrior needs at the level.
+  Map<String, String> warriorChoices(int level) {
+    return switch (level) {
+      2 => {'warrior_level_2_focus': 'dexterity_riding'},
+      11 => {'warrior_level_11_talent': 'armor_training'},
+      _ => const {},
+    };
+  }
+
   Character mage() {
     return Character(
       info: const CharacterInfo(characterClassId: 'mage'),
@@ -117,6 +126,7 @@ void main() {
           level: 2,
           attributeName: 'STRENGTH',
           focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: null,
           manaRoll: null,
         ),
@@ -128,6 +138,7 @@ void main() {
           level: 2,
           attributeName: 'STRENGTH',
           focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
           manaRoll: null,
         ),
@@ -142,6 +153,7 @@ void main() {
           level: 2,
           attributeName: 'CUNNING',
           focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
           manaRoll: null,
         ),
@@ -156,6 +168,7 @@ void main() {
           level: 11,
           attributeName: 'CUNNING',
           focusId: 'cunning_military_lore',
+          powerChoices: warriorChoices(11),
           healthRoll: null,
           manaRoll: null,
         ),
@@ -184,6 +197,7 @@ void main() {
         warrior(),
         attributeName: 'STRENGTH',
         focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
         healthRoll: 5,
       );
 
@@ -208,6 +222,7 @@ void main() {
         warrior(),
         attributeName: 'CONSTITUTION',
         focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
         healthRoll: 1,
       );
 
@@ -220,6 +235,7 @@ void main() {
         warrior(level: 10),
         attributeName: 'CUNNING',
         focusId: 'cunning_military_lore',
+        powerChoices: warriorChoices(11),
       );
 
       expect(result.level, 11);
@@ -262,6 +278,7 @@ void main() {
           warrior(),
           attributeName: 'STRENGTH',
           focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
         ),
         throwsArgumentError,
       );
@@ -273,6 +290,7 @@ void main() {
           warrior(level: null),
           attributeName: 'STRENGTH',
           focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
         ),
         throwsStateError,
@@ -285,6 +303,7 @@ void main() {
           warrior(level: 20),
           attributeName: 'STRENGTH',
           focusId: 'strength_climbing',
+          powerChoices: warriorChoices(2),
         ),
         throwsStateError,
       );
@@ -372,6 +391,7 @@ void main() {
       character.copyWith(attributes: attributes),
       attributeName: null,
       focusId: 'strength_climbing',
+      powerChoices: warriorChoices(2),
       healthRoll: 3,
     );
 
@@ -517,6 +537,7 @@ void main() {
         warrior(),
         attributeName: 'STRENGTH',
         focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
         healthRoll: 3,
       );
 
@@ -538,6 +559,7 @@ void main() {
         character,
         attributeName: 'CUNNING',
         focusId: 'cunning_military_lore',
+        powerChoices: warriorChoices(11),
       );
 
       expect(focusesOf(result, 'CUNNING'), hasLength(1));
@@ -551,6 +573,7 @@ void main() {
           level: 2,
           attributeName: 'STRENGTH',
           focusId: null,
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
           manaRoll: null,
         ),
@@ -562,6 +585,7 @@ void main() {
           level: 2,
           attributeName: 'STRENGTH',
           focusId: 'cunning_military_lore',
+          powerChoices: warriorChoices(2),
           healthRoll: 3,
           manaRoll: null,
         ),
@@ -585,11 +609,87 @@ void main() {
           level: 2,
           attributeName: 'STRENGTH',
           focusId: null,
+          powerChoices: {'warrior_level_2_focus': 'cunning_military_lore'},
           healthRoll: 3,
           manaRoll: null,
         ),
         isTrue,
       );
+    });
+  });
+
+  group('class powers', () {
+    test('the class focus cannot repeat the level focus', () {
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(),
+          level: 2,
+          attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: {'warrior_level_2_focus': 'strength_climbing'},
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('refuses a choice of a power of another level', () {
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(),
+          level: 2,
+          attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          powerChoices: {
+            ...warriorChoices(2),
+            'warrior_level_3_talent': 'armor_training',
+          },
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('levelUp applies the choices of the class powers', () {
+      final result = CharacterLevelService.levelUp(
+        warrior(level: 2),
+        attributeName: 'CUNNING',
+        focusId: 'cunning_heraldry',
+        powerChoices: {'warrior_level_3_talent': 'armor_training'},
+        healthRoll: 2,
+      );
+
+      expect(result.talents.single.talentId, 'armor_training');
+    });
+
+    test('a level with a specialization needs no choice for it', () {
+      expect(
+        CharacterLevelService.isComplete(
+          warrior(level: 5),
+          level: 6,
+          attributeName: 'STRENGTH',
+          focusId: 'strength_climbing',
+          healthRoll: 3,
+          manaRoll: null,
+        ),
+        isTrue,
+      );
+    });
+
+    test('preview skips a choice that does not suit the level', () {
+      final result = CharacterLevelService.preview(
+        warrior(),
+        level: 2,
+        focusId: 'strength_climbing',
+        powerChoices: {'warrior_level_2_focus': 'strength_climbing'},
+      );
+
+      final strength = result.attributes.firstWhere(
+        (attribute) => attribute.name == 'STRENGTH',
+      );
+      expect(strength.focuses, hasLength(1));
     });
   });
 

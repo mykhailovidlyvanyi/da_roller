@@ -33,6 +33,7 @@ class CharacterClass {
   /// Optional additional weapon group choices.
   final WeaponGroupSelection? additionalWeaponGroupSelection;
 
+  // Powers of every level. See powersAt.
   final List<ClassPower> powers;
 
   const CharacterClass({
@@ -45,4 +46,9 @@ class CharacterClass {
     this.additionalWeaponGroupSelection,
     required this.powers,
   });
+
+  // Powers the class gains at the level.
+  List<ClassPower> powersAt(int level) {
+    return powers.where((power) => power.level == level).toList();
+  }
 }

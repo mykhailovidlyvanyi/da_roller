@@ -37,7 +37,9 @@ class CharacterTalentService {
       return List.unmodifiable(talents);
     }
 
-    for (final power in selectedClass.powers) {
+    // Powers of higher levels come with level up, see
+    // CharacterLevelService.
+    for (final power in selectedClass.powersAt(1)) {
       final rank = power.rank;
 
       if (rank == null) {

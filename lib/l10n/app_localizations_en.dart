@@ -1143,6 +1143,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusSourceLevel => 'Level up';
 
   @override
+  String get levelUpClassPowers => 'Class powers';
+
+  @override
+  String get levelUpChoosePower => 'Choose';
+
+  @override
+  String get levelUpChoosePowerOption => 'Make the choice to continue.';
+
+  @override
+  String get levelUpNoPowerOptions => 'Nothing is left to choose.';
+
+  @override
+  String levelUpPowerOptionChosen(String option) {
+    return 'Chosen: $option.';
+  }
+
+  @override
+  String get levelUpSpecializationPlaceholder =>
+      'Specializations are not supported yet, so this power gives nothing for now.';
+
+  @override
   String get levelUpConfirm => 'Level up';
 
   @override

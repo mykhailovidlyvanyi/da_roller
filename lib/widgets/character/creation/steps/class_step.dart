@@ -209,9 +209,9 @@ class ClassStep extends StatelessWidget {
         const SizedBox(height: 24),
         CreationSectionTitle(l10n.classPowersLevel1),
         const SizedBox(height: 12),
-        ...characterClass.powers.map(
-          (power) => _buildPowerCard(power, languageCode, l10n),
-        ),
+        ...characterClass
+            .powersAt(1)
+            .map((power) => _buildPowerCard(power, languageCode, l10n)),
       ],
     );
   }
@@ -460,7 +460,7 @@ class ClassStep extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    getClassPowerName(power.id, languageCode),
+                    getClassPowerName(power.textId, languageCode),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -474,7 +474,7 @@ class ClassStep extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(getClassPowerDescription(power.id, languageCode)),
+            Text(getClassPowerDescription(power.textId, languageCode)),
             if (power.selectionOptions.isNotEmpty) ...[
               const SizedBox(height: 12),
               CreationChoiceStatus(

@@ -1994,6 +1994,42 @@ abstract class AppLocalizations {
   /// **'Level up'**
   String get focusSourceLevel;
 
+  /// No description provided for @levelUpClassPowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Class powers'**
+  String get levelUpClassPowers;
+
+  /// No description provided for @levelUpChoosePower.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get levelUpChoosePower;
+
+  /// No description provided for @levelUpChoosePowerOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the choice to continue.'**
+  String get levelUpChoosePowerOption;
+
+  /// No description provided for @levelUpNoPowerOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left to choose.'**
+  String get levelUpNoPowerOptions;
+
+  /// No description provided for @levelUpPowerOptionChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen: {option}.'**
+  String levelUpPowerOptionChosen(String option);
+
+  /// No description provided for @levelUpSpecializationPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Specializations are not supported yet, so this power gives nothing for now.'**
+  String get levelUpSpecializationPlaceholder;
+
   /// No description provided for @levelUpConfirm.
   ///
   /// In en, this message translates to:

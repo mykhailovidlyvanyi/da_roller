@@ -1150,6 +1150,27 @@ class AppLocalizationsUk extends AppLocalizations {
   String get focusSourceLevel => 'Підвищення рівня';
 
   @override
+  String get levelUpClassPowers => 'Здібності класу';
+
+  @override
+  String get levelUpChoosePower => 'Обрати';
+
+  @override
+  String get levelUpChoosePowerOption => 'Зробіть вибір, щоб продовжити.';
+
+  @override
+  String get levelUpNoPowerOptions => 'Вибирати вже нічого.';
+
+  @override
+  String levelUpPowerOptionChosen(String option) {
+    return 'Обрано: $option.';
+  }
+
+  @override
+  String get levelUpSpecializationPlaceholder =>
+      'Спеціалізації ще не підтримуються, тож поки ця здібність нічого не дає.';
+
+  @override
   String get levelUpConfirm => 'Підняти';
 
   @override

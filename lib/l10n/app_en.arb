@@ -530,6 +530,15 @@
     "placeholders": { "attribute": { "type": "String" }, "focus": { "type": "String" } }
   },
   "focusSourceLevel": "Level up",
+  "levelUpClassPowers": "Class powers",
+  "levelUpChoosePower": "Choose",
+  "levelUpChoosePowerOption": "Make the choice to continue.",
+  "levelUpNoPowerOptions": "Nothing is left to choose.",
+  "levelUpPowerOptionChosen": "Chosen: {option}.",
+  "@levelUpPowerOptionChosen": {
+    "placeholders": { "option": { "type": "String" } }
+  },
+  "levelUpSpecializationPlaceholder": "Specializations are not supported yet, so this power gives nothing for now.",
   "levelUpConfirm": "Level up",
   "levelUpOnceMore": "Level up once more",
   "levelUpCongratulations": "Congratulations!",

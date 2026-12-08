@@ -5,15 +5,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
+import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
@@ -23,7 +29,7 @@ import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
 // Raises the character one level at a time: the attribute advance, the
-// focus, the Health roll (levels up to 10) and, for classes with Mana, the Mana roll.
+// focus, the class powers of the level, the Health roll (levels up to 10) and, for classes with Mana, the Mana roll.
 //
 // Nothing is saved until Level up: it pops the screen with the character
 // raised by every level made on it. Level up once more keeps the level on
@@ -63,6 +69,7 @@ class _PendingLevel {
   final Character character;
   final String? attributeName;
   final String? focusId;
+  final Map<String, String> powerChoices;
   final int? healthRoll;
   final int? manaRoll;
 
@@ -70,6 +77,7 @@ class _PendingLevel {
     required this.character,
     required this.attributeName,
     required this.focusId,
+    required this.powerChoices,
     required this.healthRoll,
     required this.manaRoll,
   });
@@ -140,6 +148,10 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
 
   String? _attributeName;
   String? _focusId;
+
+  // The choice of each class power of the level, by power id.
+  Map<String, String> _powerChoices = const {};
+
   int? _healthRoll;
   int? _manaRoll;
 
@@ -169,39 +181,102 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
   // level, see CharacterLevelService.canLevelUp.
   int get _level => _character.level! + 1;
 
-  // The attributes with the advance spent and the focus taken, shown on
-  // the attributes panel.
-  List<CharacterAttribute> get _shownAttributes {
-    final name = _attributeName;
-    final focusId = _focusId;
-    var character = _character;
+  List<ClassPower> get _powers =>
+      ClassLevelPowerService.powersAt(_character, _level);
 
-    if (name != null) {
-      character = CharacterLevelService.spendAdvance(character, _level, name);
-    }
-
-    if (focusId != null) {
-      character = CharacterLevelService.takeFocus(character, _level, focusId);
-    }
-
-    return character.attributes;
+  // The character with the choices of the level. With beforePowerId, the
+  // character that class power chooses for.
+  Character _preview({String? beforePowerId}) {
+    return CharacterLevelService.preview(
+      _character,
+      level: _level,
+      attributeName: _attributeName,
+      focusId: _focusId,
+      powerChoices: _powerChoices,
+      beforePowerId: beforePowerId,
+    );
   }
 
-  // Changes the spent advance and plays the attribute animation.
-  void _setSpentAdvance(String? name) {
+  // The attributes with the advance spent and the focuses taken, shown on
+  // the attributes panel.
+  List<CharacterAttribute> get _shownAttributes => _preview().attributes;
+
+  // Drops the class power choices an earlier change left without a place,
+  // for example a talent whose requirement was a returned focus.
+  void _dropInvalidPowerChoices() {
+    final kept = <String, String>{};
+
+    for (final power in _powers) {
+      final choice = _powerChoices[power.id];
+
+      if (choice == null) continue;
+
+      final base = CharacterLevelService.preview(
+        _character,
+        level: _level,
+        attributeName: _attributeName,
+        focusId: _focusId,
+        powerChoices: kept,
+        beforePowerId: power.id,
+      );
+
+      if (ClassLevelPowerService.canChoose(base, power, choice)) {
+        kept[power.id] = choice;
+      }
+    }
+
+    _powerChoices = kept;
+  }
+
+  // Changes a choice of the level and plays the attribute animation.
+  void _changeChoices(VoidCallback change) {
     final before = _shownAttributes;
 
-    setState(() => _attributeName = name);
+    setState(() {
+      change();
+      _dropInvalidPowerChoices();
+    });
 
     _attributeAnimations.update(before, _shownAttributes);
+  }
+
+  void _setSpentAdvance(String? name) {
+    _changeChoices(() => _attributeName = name);
   }
 
   void _setFocus(String? focusId) {
-    final before = _shownAttributes;
+    _changeChoices(() => _focusId = focusId);
+  }
 
-    setState(() => _focusId = focusId);
+  void _setPowerChoice(ClassPower power, String? choice) {
+    _changeChoices(() {
+      final choices = Map.of(_powerChoices);
 
-    _attributeAnimations.update(before, _shownAttributes);
+      if (choice == null) {
+        choices.remove(power.id);
+      } else {
+        choices[power.id] = choice;
+      }
+
+      _powerChoices = choices;
+    });
+  }
+
+  // Focuses the class powers of the level took, which the level focus
+  // cannot repeat.
+  Set<String> get _classFocusIds => {
+    for (final power in _powers)
+      if (power.type == ClassPowerType.focus && _powerChoices[power.id] != null)
+        _powerChoices[power.id]!,
+  };
+
+  List<LevelUpFocusOption> get _focusOptions {
+    final taken = _classFocusIds;
+
+    return CharacterLevelService.focusOptions(
+      _character,
+      _level,
+    ).where((option) => !taken.contains(option.focusId)).toList();
   }
 
   Future<void> _pickFocus() async {
@@ -209,18 +284,83 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
 
     final focusId = await showDialog<String>(
       context: context,
-      builder: (_) => _FocusDialog(
-        level: _level,
-        options: CharacterLevelService.focusOptions(_character, _level),
-      ),
+      builder: (_) => _FocusDialog(level: _level, options: _focusOptions),
     );
 
     if (!mounted || focusId == null) return;
-    if (!CharacterLevelService.canTakeFocus(_character, _level, focusId)) {
+    if (!_focusOptions.any((option) => option.focusId == focusId)) return;
+
+    _setFocus(focusId);
+  }
+
+  Future<void> _pickPowerOption(ClassPower power) async {
+    if (_dice.isRolling || _powerChoices[power.id] != null) return;
+
+    final base = _preview(beforePowerId: power.id);
+    final options = ClassLevelPowerService.options(base, power);
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (_) => _OptionDialog(
+        title: getClassPowerName(power.textId, languageCode),
+        options: {
+          for (final option in options)
+            option: _optionLabel(base, power, option, languageCode),
+        },
+      ),
+    );
+
+    if (!mounted || choice == null) return;
+    if (!ClassLevelPowerService.canChoose(
+      _preview(beforePowerId: power.id),
+      power,
+      choice,
+    )) {
       return;
     }
 
-    _setFocus(focusId);
+    _setPowerChoice(power, choice);
+  }
+
+  void _returnPowerOption(ClassPower power) {
+    if (_dice.isRolling) return;
+
+    _setPowerChoice(power, null);
+  }
+
+  // The option as the player reads it. A talent shows the rank it gains.
+  String _optionLabel(
+    Character base,
+    ClassPower power,
+    String option,
+    String languageCode,
+  ) {
+    switch (power.type) {
+      case ClassPowerType.talent:
+        final name = getTalentName('talent.$option.name', languageCode);
+        final rank = ClassLevelPowerService.nextTalentLevel(base, option);
+
+        return rank == null
+            ? name
+            : '$name: ${getTalentLevelName(rank, languageCode)}';
+      case ClassPowerType.focus:
+        final attribute = ClassLevelPowerService.focusAttribute(option);
+        final focus = getCharacterFocusName(option, languageCode);
+
+        return attribute == null
+            ? focus
+            : '${getAttributeName(attribute, languageCode)} ($focus)';
+      case ClassPowerType.weaponGroup:
+        return getWeaponGroupName(
+          WeaponGroup.values.byName(option),
+          languageCode,
+        );
+      case ClassPowerType.stuntType:
+        return getStuntTypeName(option, languageCode);
+      default:
+        return option;
+    }
   }
 
   void _returnFocus() {
@@ -249,6 +389,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     level: _level,
     attributeName: _attributeName,
     focusId: _focusId,
+    powerChoices: _powerChoices,
     healthRoll: _healthRoll,
     manaRoll: _manaRoll,
   );
@@ -322,6 +463,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
       _character,
       attributeName: _attributeName,
       focusId: _focusId,
+      powerChoices: _powerChoices,
       healthRoll: _healthRoll,
       manaRoll: _manaRoll,
     );
@@ -344,6 +486,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
           character: _character,
           attributeName: _attributeName,
           focusId: _focusId,
+          powerChoices: _powerChoices,
           healthRoll: _healthRoll,
           manaRoll: _manaRoll,
         ),
@@ -351,6 +494,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
       _character = character;
       _attributeName = null;
       _focusId = null;
+      _powerChoices = const {};
       _healthRoll = null;
       _manaRoll = null;
     });
@@ -375,6 +519,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
       _character = previous.character;
       _attributeName = previous.attributeName;
       _focusId = previous.focusId;
+      _powerChoices = previous.powerChoices;
       _healthRoll = previous.healthRoll;
       _manaRoll = previous.manaRoll;
     });
@@ -476,6 +621,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
               const SizedBox(height: 12),
               _buildFocus(l10n),
               const SizedBox(height: 12),
+              ..._buildPowers(l10n),
               CreationBlockPair(
                 first: _buildHealth(l10n),
                 second: CharacterLevelService.hasMana(_character)
@@ -661,10 +807,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     final languageCode = Localizations.localeOf(context).languageCode;
     final hasClass = _character.info.characterClassId.isNotEmpty;
     final focusId = _focusId;
-    final hasOptions = CharacterLevelService.focusOptions(
-      _character,
-      _level,
-    ).isNotEmpty;
+    final hasOptions = _focusOptions.isNotEmpty;
 
     final rule = !hasClass
         ? l10n.levelUpAnyFocus
@@ -720,6 +863,103 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
           ),
         ],
       ],
+    );
+  }
+
+  // A card for each class power of the level, with its choice when it has
+  // one.
+  List<Widget> _buildPowers(AppLocalizations l10n) {
+    final powers = _powers;
+
+    if (powers.isEmpty) return const [];
+
+    return [
+      Text(
+        l10n.levelUpClassPowers,
+        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      ),
+      const SizedBox(height: 8),
+      for (final power in powers) ...[
+        _buildPower(l10n, power),
+        const SizedBox(height: 12),
+      ],
+    ];
+  }
+
+  Widget _buildPower(AppLocalizations l10n, ClassPower power) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final rank = power.rank;
+    final choice = _powerChoices[power.id];
+    final base = _preview(beforePowerId: power.id);
+    final hasChoice = ClassLevelPowerService.hasChoice(power);
+    final hasOptions =
+        hasChoice && ClassLevelPowerService.options(base, power).isNotEmpty;
+
+    return Card(
+      key: ValueKey('level-up-power-${power.id}'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    getClassPowerName(power.textId, languageCode),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                if (rank != null)
+                  Chip(label: Text(getTalentLevelName(rank, languageCode))),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(getClassPowerDescription(power.textId, languageCode)),
+            if (power.type == ClassPowerType.specialization) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.levelUpSpecializationPlaceholder,
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ],
+            if (hasChoice) ...[
+              const SizedBox(height: 12),
+              CreationChoiceStatus(
+                isSelected: choice != null || !hasOptions,
+                pendingMessage: l10n.levelUpChoosePowerOption,
+                selectedMessage: choice == null
+                    ? l10n.levelUpNoPowerOptions
+                    : l10n.levelUpPowerOptionChosen(
+                        _optionLabel(base, power, choice, languageCode),
+                      ),
+              ),
+              if (hasOptions || choice != null) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: choice == null
+                      ? ElevatedButton(
+                          key: ValueKey('level-up-choose-${power.id}'),
+                          onPressed: _dice.isRolling
+                              ? null
+                              : () => _pickPowerOption(power),
+                          child: Text(l10n.levelUpChoosePower),
+                        )
+                      : OutlinedButton(
+                          key: ValueKey('level-up-return-${power.id}'),
+                          onPressed: _dice.isRolling
+                              ? null
+                              : () => _returnPowerOption(power),
+                          child: Text(l10n.levelUpUnspend),
+                        ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -945,6 +1185,45 @@ class _FocusDialog extends StatelessWidget {
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
+        ),
+      ],
+    );
+  }
+}
+
+// Options of a class power. A tap returns the option.
+class _OptionDialog extends StatelessWidget {
+  final String title;
+
+  // Labels by option.
+  final Map<String, String> options;
+
+  const _OptionDialog({required this.title, required this.options});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(title),
+      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+      content: SizedBox(
+        width: 420,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final entry in options.entries)
+              ListTile(
+                key: ValueKey('level-up-option-${entry.key}'),
+                dense: true,
+                title: Text(entry.value),
+                onTap: () => Navigator.of(context).pop(entry.key),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.l10n.cancel),
         ),
       ],
     );
