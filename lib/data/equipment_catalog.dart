@@ -122,6 +122,23 @@ class EquipmentCatalog {
   // Melee weapons
   // ---------------------------------------------------------------------------
 
+  /// The Fist every character fights with when no melee weapon is
+  /// equipped. It is not an inventory item and cannot be bought, so it is
+  /// not in [meleeWeapons].
+  static final MeleeWeapon fist = MeleeWeapon(
+    id: fistId,
+    catalogId: 'fist',
+    name: 'Fist',
+    attackBonus: 0,
+    damageDice: 1,
+    damageModifier: 0,
+    weaponGroup: WeaponGroup.brawling,
+    mainAttribute: WeaponAttribute.dexterity,
+    cost: 0,
+  );
+
+  static const String fistId = 'fist';
+
   static final List<MeleeWeapon> meleeWeapons = [
     // Bludgeoning Weapons - Strength
     MeleeWeapon(
@@ -217,16 +234,6 @@ class EquipmentCatalog {
       weaponGroup: WeaponGroup.brawling,
       mainAttribute: WeaponAttribute.dexterity,
       cost: 400,
-    ),
-    MeleeWeapon(
-      catalogId: 'fist',
-      name: 'Fist',
-      attackBonus: 0,
-      damageDice: 1,
-      damageModifier: 0,
-      weaponGroup: WeaponGroup.brawling,
-      mainAttribute: WeaponAttribute.dexterity,
-      cost: 0,
     ),
 
     // Staves - Dexterity

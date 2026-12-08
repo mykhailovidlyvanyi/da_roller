@@ -4,11 +4,16 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
+
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
 
 void main() {
   group('Character', () {
@@ -178,6 +183,35 @@ void main() {
       expect(completedCharacter.status, CharacterStatus.completed);
       expect(completedCharacter.info.avatarBytes, avatarBytes);
       expect(character.info.avatarBytes, avatarBytes);
+    });
+
+    group('equippedMeleeWeapon', () {
+      final dagger = MeleeWeapon(id: 'dagger', name: 'Dagger');
+
+      test('is the Fist when no melee weapon is equipped', () {
+        final character = Character(
+          inventory: CharacterInventory(meleeWeapons: [dagger]),
+        );
+
+        expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
+      });
+
+      test('is the equipped weapon from the inventory', () {
+        final character = Character(
+          inventory: CharacterInventory(meleeWeapons: [dagger]),
+          equipment: const CharacterEquipment(equippedMeleeWeaponId: 'dagger'),
+        );
+
+        expect(character.equippedMeleeWeapon, dagger);
+      });
+
+      test('is the Fist when the equipped weapon is no longer owned', () {
+        final character = Character(
+          equipment: const CharacterEquipment(equippedMeleeWeaponId: 'dagger'),
+        );
+
+        expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
+      });
     });
   });
 }

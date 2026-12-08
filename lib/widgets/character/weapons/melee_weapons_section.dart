@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -16,6 +17,9 @@ import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 import 'package:da_roller/widgets/character/common/table_header.dart';
 
+/// Melee weapons from the inventory and the Fist. The Fist is equipped
+/// when no other weapon is: [equippedWeaponId] is then null. The equipped
+/// weapon comes first, and the Fist comes last unless it is equipped.
 class MeleeWeaponsSection extends StatelessWidget {
   final List<MeleeWeapon> weapons;
   final ValueChanged<MeleeWeapon> onAddWeapon;
@@ -61,9 +65,15 @@ class MeleeWeaponsSection extends StatelessWidget {
     }
   }
 
+  String get _equippedId => equippedWeaponId ?? EquipmentCatalog.fistId;
+
   Widget _weaponRow(BuildContext context, MeleeWeapon weapon) {
-    final canRoll = weapon.id == equippedWeaponId;
+    final canRoll = weapon.id == _equippedId;
+    final isFist = weapon.id == EquipmentCatalog.fistId;
     final l10n = context.l10n;
+    final VoidCallback? edit = isFist
+        ? null
+        : () => _editWeapon(context, existingWeapon: weapon);
 
     return EditableItemRow(
       cells: [
@@ -78,14 +88,14 @@ class MeleeWeaponsSection extends StatelessWidget {
             languageCode: Localizations.localeOf(context).languageCode,
           ),
           flex: 3,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         EditableValueCell(
           value: weapon.attackBonus >= 0
               ? '+${weapon.attackBonus}'
               : weapon.attackBonus.toString(),
           flex: 1,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         EditableValueCell(
           value:
@@ -96,7 +106,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                   ? ' + ${weapon.damageModifier}'
                   : ' - ${weapon.damageModifier.abs()}'}',
           flex: 2,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         Expanded(
           flex: 3,
@@ -156,21 +166,24 @@ class MeleeWeaponsSection extends StatelessWidget {
                   size: 18,
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 28,
-                  height: 36,
+              if (isFist)
+                const SizedBox(width: 28, height: 36)
+              else
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 36,
+                  ),
+                  tooltip: l10n.removeWeapon,
+                  onPressed: () => onRemoveWeapon(weapon.id),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.white38,
+                    size: 17,
+                  ),
                 ),
-                tooltip: l10n.removeWeapon,
-                onPressed: () => onRemoveWeapon(weapon.id),
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Colors.white38,
-                  size: 17,
-                ),
-              ),
             ],
           ),
         ),
@@ -181,16 +194,22 @@ class MeleeWeaponsSection extends StatelessWidget {
         languageCode: Localizations.localeOf(context).languageCode,
       ),
       emptyDetailsText: l10n.addWeaponDetails,
-      onDetailsTap: () => _editWeapon(context, existingWeapon: weapon),
+      onDetailsTap: edit,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final fistEquipped = equippedWeaponId == null;
     final displayedWeapons = [
-      ...weapons.where((weapon) => weapon.id == equippedWeaponId),
-      ...weapons.where((weapon) => weapon.id != equippedWeaponId),
+      if (fistEquipped) EquipmentCatalog.fist,
+      ...weapons.where((weapon) => weapon.id == _equippedId),
+      ...weapons.where((weapon) => weapon.id != _equippedId),
+      if (!fistEquipped) EquipmentCatalog.fist,
     ];
+    final visibleRows = displayedWeapons.length > 3
+        ? 3
+        : displayedWeapons.length;
     final l10n = context.l10n;
 
     return Container(
@@ -207,40 +226,21 @@ class MeleeWeaponsSection extends StatelessWidget {
             showUnequip: equippedWeaponId != null,
             onUnequip: () => onEquipWeapon(null),
           ),
-          if (weapons.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Center(
-                child: Text(
-                  l10n.noMeleeWeapons,
-                  style: const TextStyle(color: Colors.white30, fontSize: 12),
-                ),
-              ),
-            )
-          else
-            SizedBox(
-              height:
-                  _weaponRowHeight * (weapons.length > 3 ? 3 : weapons.length),
-              child: RadioGroup<String>(
-                groupValue: equippedWeaponId,
-                onChanged: (value) {
-                  onEquipWeapon(value);
-                },
-                child: SizedBox(
-                  height:
-                      _weaponRowHeight *
-                      (displayedWeapons.length > 3
-                          ? 3
-                          : displayedWeapons.length),
-                  child: ListView.builder(
-                    itemCount: displayedWeapons.length,
-                    itemExtent: _weaponRowHeight,
-                    itemBuilder: (context, index) =>
-                        _weaponRow(context, displayedWeapons[index]),
-                  ),
-                ),
+          SizedBox(
+            height: _weaponRowHeight * visibleRows,
+            child: RadioGroup<String>(
+              groupValue: _equippedId,
+              onChanged: (value) {
+                onEquipWeapon(value == EquipmentCatalog.fistId ? null : value);
+              },
+              child: ListView.builder(
+                itemCount: displayedWeapons.length,
+                itemExtent: _weaponRowHeight,
+                itemBuilder: (context, index) =>
+                    _weaponRow(context, displayedWeapons[index]),
               ),
             ),
+          ),
           Container(
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: Color(0xFF383838))),

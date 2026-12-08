@@ -6,7 +6,9 @@ class EditableItemRow extends StatelessWidget {
   final List<Widget> cells;
   final String details;
   final String emptyDetailsText;
-  final VoidCallback onDetailsTap;
+
+  /// Null for details the player cannot edit.
+  final VoidCallback? onDetailsTap;
   final double detailsHeight;
 
   const EditableItemRow({
@@ -14,7 +16,7 @@ class EditableItemRow extends StatelessWidget {
     required this.cells,
     required this.details,
     required this.emptyDetailsText,
-    required this.onDetailsTap,
+    this.onDetailsTap,
     this.detailsHeight = 20,
   });
 

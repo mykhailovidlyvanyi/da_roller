@@ -2,6 +2,7 @@
 
 import 'package:uuid/uuid.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/models/character/character_creation_steps.dart';
@@ -17,6 +18,7 @@ import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
 
 const _uuid = Uuid();
 
@@ -134,6 +136,17 @@ class Character {
       'STRENGTH',
       'WILLPOWER',
     ].map((name) => CharacterAttribute(name: name)).toList();
+  }
+
+  /// The melee weapon the character fights with: the equipped one from the
+  /// inventory, or the Fist when none is equipped.
+  MeleeWeapon get equippedMeleeWeapon {
+    final id = equipment.equippedMeleeWeaponId;
+
+    return inventory.meleeWeapons
+            .where((weapon) => weapon.id == id)
+            .firstOrNull ??
+        EquipmentCatalog.fist;
   }
 
   bool isProficientWith(WeaponGroup group) {

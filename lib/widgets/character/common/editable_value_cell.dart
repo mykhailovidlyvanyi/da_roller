@@ -5,13 +5,15 @@ import 'package:material_ui/material_ui.dart';
 class EditableValueCell extends StatelessWidget {
   final String value;
   final int flex;
-  final VoidCallback onTap;
+
+  /// Null for a value the player cannot edit.
+  final VoidCallback? onTap;
 
   const EditableValueCell({
     super.key,
     required this.value,
     required this.flex,
-    required this.onTap,
+    this.onTap,
   });
 
   @override

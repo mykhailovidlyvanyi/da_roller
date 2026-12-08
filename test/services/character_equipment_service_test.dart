@@ -633,9 +633,10 @@ void main() {
         );
       });
 
-      test('clears slots with nothing to equip', () {
+      test('clears slots with nothing to equip, leaving the Fist', () {
         final character = Character().copyWith(
           equipment: const CharacterEquipment(
+            equippedMeleeWeaponId: 'gone',
             equippedRangedWeaponId: 'gone',
             equippedAmmunitionId: 'gone',
             equippedArmorId: 'gone',
@@ -645,10 +646,8 @@ void main() {
 
         final result = CharacterEquipmentService.equipBestGear(character);
 
-        expect(
-          result.equipment.equippedMeleeWeaponId,
-          result.inventory.meleeWeapons.single.id,
-        );
+        expect(result.equipment.equippedMeleeWeaponId, isNull);
+        expect(result.equippedMeleeWeapon, EquipmentCatalog.fist);
         expect(result.equipment.equippedRangedWeaponId, isNull);
         expect(result.equipment.equippedAmmunitionId, isNull);
         expect(result.equipment.equippedArmorId, isNull);
@@ -757,14 +756,6 @@ void main() {
           CharacterEquipmentService.getFreeWeaponOptions(character)
               .any((weapon) => weapon.catalogId == 'rapier'),
           isTrue,
-        );
-      });
-
-      test('does not offer Fist: every character has Fists', () {
-        expect(
-          CharacterEquipmentService.getFreeWeaponOptions(rogue())
-              .any((weapon) => weapon.catalogId == 'fist'),
-          isFalse,
         );
       });
 
@@ -1057,7 +1048,7 @@ void main() {
         expect(stack.purchasedQuantity, 20);
       });
 
-      test('removing an equipped melee weapon equips nothing instead', () {
+      test('removing an equipped melee weapon equips the Fist instead', () {
         var character = CharacterEquipmentService.equipBestGear(
           CharacterEquipmentService.chooseFreeWeapon(
             rogue(),
@@ -1070,8 +1061,9 @@ void main() {
           'dagger',
         );
 
-        expect(character.inventory.meleeWeapons.single.catalogId, 'fists');
+        expect(character.inventory.meleeWeapons, isEmpty);
         expect(character.equipment.equippedMeleeWeaponId, isNull);
+        expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
       });
 
       test('does not remove a weapon that was not chosen for free', () {
