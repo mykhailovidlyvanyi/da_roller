@@ -5,8 +5,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/ammunition/ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
 
 void main() {
@@ -157,14 +164,87 @@ void main() {
     expect(find.text('No items in inventory'), findsNothing);
   });
 
-  testWidgets('lists the equipped armour first', (tester) async {
-    await pumpSection(tester);
+  testWidgets(
+    'lists equipped weapons, armour and shield first, then the rest',
+    (tester) async {
+      inventory = CharacterInventory(
+        meleeWeapons: [
+          MeleeWeapon(id: 'club', name: 'Test Club'),
+          MeleeWeapon(id: 'sword', name: 'Test Sword'),
+        ],
+        rangedWeapons: [
+          RangedWeapon(
+            id: 'sling',
+            name: 'Test Sling',
+            shortRange: 10,
+            longRange: 20,
+            reload: ReloadAction.minorAction,
+          ),
+          RangedWeapon(
+            id: 'bow',
+            name: 'Test Bow',
+            shortRange: 30,
+            longRange: 60,
+            reload: ReloadAction.minorAction,
+          ),
+        ],
+        ammunitionStorage: AmmunitionStorage(
+          stacks: [
+            AmmunitionStack(
+              id: 'stones',
+              ammunition: const Ammunition(name: 'Test Stones'),
+              quantity: 5,
+            ),
+            AmmunitionStack(
+              id: 'arrows',
+              ammunition: const Ammunition(name: 'Test Arrows'),
+              quantity: 20,
+            ),
+          ],
+        ),
+        armors: [leather, mail],
+        shields: [
+          Shield(id: 'kite', name: 'Test Kite', defenseBonus: 2, cost: 20),
+          buckler,
+        ],
+        miscellaneousItems: [MiscellaneousItem(name: 'Test Rope')],
+      );
+      equipment = const CharacterEquipment(
+        equippedMeleeWeaponId: 'sword',
+        equippedRangedWeaponId: 'bow',
+        equippedAmmunitionId: 'arrows',
+        equippedArmorId: 'mail',
+        equippedShieldId: 'buckler',
+      );
 
-    final mailTop = tester.getTopLeft(find.text('Test Mail')).dy;
-    final leatherTop = tester.getTopLeft(find.text('Test Leather')).dy;
+      await pumpSection(tester);
 
-    expect(mailTop, lessThan(leatherTop));
-  });
+      const expectedOrder = [
+        'Test Sword',
+        'Test Bow',
+        'Test Arrows',
+        'Test Mail',
+        'Test Buckler',
+        'Test Club',
+        'Test Sling',
+        'Test Stones',
+        'Test Leather',
+        'Test Kite',
+        'Test Rope',
+      ];
+      final tops = expectedOrder
+          .map((name) => tester.getTopLeft(find.text(name)).dy)
+          .toList();
+
+      for (var i = 1; i < tops.length; i++) {
+        expect(
+          tops[i],
+          greaterThan(tops[i - 1]),
+          reason: '${expectedOrder[i]} should be below ${expectedOrder[i - 1]}',
+        );
+      }
+    },
+  );
 
   testWidgets('equipping another armour replaces the equipped one', (
     tester,
