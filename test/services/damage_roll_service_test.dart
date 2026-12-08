@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -87,6 +88,20 @@ void main() {
 
       expect(roll.extraModifier, isNull);
       expect(roll.totalModifier, 2);
+    });
+
+    test('the Arcane Lance deals 1d6 + Magic', () {
+      final roll = damageRoll(
+        EquipmentCatalog.arcaneLance,
+        characterAttributes: const [
+          CharacterAttribute(name: 'STRENGTH', baseValue: 3),
+          CharacterAttribute(name: 'MAGIC', baseValue: 2),
+        ],
+      );
+
+      expect(roll.diceCount, 1);
+      expect(roll.modifier, 2);
+      expect(roll.extraModifier, isNull);
     });
 
     test('a missing attribute adds 0', () {

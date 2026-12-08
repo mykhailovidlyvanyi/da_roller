@@ -26,6 +26,9 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   final ValueChanged<DiceRoll> onRangedAttack;
   final List<CharacterAttribute> attributes;
 
+  // Whether the character can attack with the Arcane Lance.
+  final bool hasArcaneLance;
+
   const RangedWeaponsAndAmmunitionSection({
     super.key,
     required this.attributes,
@@ -41,6 +44,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     required this.equippedAmmunitionId,
     required this.onEquipAmmunition,
     required this.onRangedAttack,
+    this.hasArcaneLance = false,
   });
 
   @override
@@ -62,6 +66,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           equippedWeaponId: equippedWeaponId,
           onEquipWeapon: onEquipWeapon,
           equippedAmmunitionId: equippedAmmunitionId,
+          hasArcaneLance: hasArcaneLance,
           hasAvailableAmmunition: storage.stacks.any(
             (stack) => stack.id == equippedAmmunitionId && stack.quantity > 0,
           ),

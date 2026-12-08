@@ -369,6 +369,27 @@ void main() {
         expect(equippedShield(result), 'light_shield');
       });
 
+      test('a Mage with the Staff gets no ranged weapon, so the Arcane '
+          'Lance is used', () {
+        final result = armed(
+          classId: 'mage',
+          melee: [meleeWeapon('Staff')],
+          ranged: [rangedWeapon('Shortbow')],
+        );
+
+        expect(result.equipment.equippedRangedWeaponId, isNull);
+        expect(result.equippedRangedWeapon, EquipmentCatalog.arcaneLance);
+      });
+
+      test('a Mage without a Staff gets the best ranged weapon', () {
+        final result = armed(
+          classId: 'mage',
+          ranged: [rangedWeapon('Shortbow')],
+        );
+
+        expect(equippedRanged(result), 'Shortbow');
+      });
+
       test('Weapon and Shield Style keeps the shield and a one-handed '
           'weapon', () {
         final result = armed(

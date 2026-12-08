@@ -139,6 +139,24 @@ class EquipmentCatalog {
 
   static const String fistId = 'fist';
 
+  /// The Arcane Lance a Mage casts while holding a Staff (a level 1 class
+  /// power). It is not an inventory item, so it is not in [rangedWeapons].
+  static final RangedWeapon arcaneLance = RangedWeapon(
+    id: arcaneLanceId,
+    catalogId: 'arcane_lance',
+    name: 'Arcane Lance',
+    attackBonus: 0,
+    damageDice: 1,
+    damageModifier: 0,
+    shortRange: 16,
+    longRange: 16,
+    reload: ReloadAction.none,
+    mainAttribute: WeaponAttribute.magic,
+    cost: 0,
+  );
+
+  static const String arcaneLanceId = 'arcane_lance';
+
   static final List<MeleeWeapon> meleeWeapons = [
     // Bludgeoning Weapons - Strength
     MeleeWeapon(

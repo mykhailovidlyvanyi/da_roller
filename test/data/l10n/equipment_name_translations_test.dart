@@ -17,6 +17,7 @@ void main() {
     EquipmentCatalog.arrows.catalogId,
     EquipmentCatalog.bolts.catalogId,
     EquipmentCatalog.fist.catalogId,
+    EquipmentCatalog.arcaneLance.catalogId,
   ];
 
   group('Equipment names', () {

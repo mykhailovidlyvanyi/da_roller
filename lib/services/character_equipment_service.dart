@@ -97,7 +97,8 @@ class CharacterEquipmentService {
   /// - Weapons: the one with the highest [getMaxDamage]; on a tie a
   ///   one-handed weapon, then the higher attack bonus, then the one that
   ///   comes first in the inventory (see [compareWeapons]).
-  /// - A Mage always wields a Staff when they have one.
+  /// - A Mage always wields a Staff when they have one, and then gets no
+  ///   ranged weapon, so they attack at range with the Arcane Lance.
   /// - With the Weapon and Shield Style talent and a shield, only one-handed
   ///   weapons are chosen, so the shield can be used. When every ranged
   ///   weapon is two-handed, the best one is still equipped and the shield
@@ -119,14 +120,15 @@ class CharacterEquipmentService {
     final prefersShield =
         bestShield != null && hasWeaponAndShieldStyle(character);
 
-    final rangedWeapon = _bestWeapon(
-      inventory.rangedWeapons,
-      oneHandedOnly: prefersShield,
-    );
+    final mageStaff = _mageStaff(character);
+
+    final rangedWeapon = mageStaff != null
+        ? null
+        : _bestWeapon(inventory.rangedWeapons, oneHandedOnly: prefersShield);
     final rangedAllowsShield = !(rangedWeapon?.isTwoHanded ?? false);
 
     final meleeWeapon =
-        _mageStaff(character) ??
+        mageStaff ??
         _bestWeapon(
           inventory.meleeWeapons,
           oneHandedOnly: prefersShield && rangedAllowsShield,

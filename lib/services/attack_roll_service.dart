@@ -2,6 +2,7 @@
 
 import 'package:collection/collection.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -11,8 +12,10 @@ import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
 // Builds the attack roll of a weapon:
 // 3d6 + weapon attribute + focus of the weapon group + attack bonus of the
-// weapon.
+// weapon. The Arcane Lance uses Magic and the Arcane Lance focus.
 class AttackRollService {
+  static const String arcaneLanceFocusId = 'magic_arcane_lance';
+
   // Focus that improves attacks with each weapon group.
   static const Map<WeaponGroup, String> weaponGroupFocusIds = {
     WeaponGroup.axes: 'strength_axes',
@@ -69,7 +72,7 @@ class AttackRollService {
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
   }) {
-    final focusId = weaponGroupFocusIds[weapon.weaponGroup];
+    final focusId = _focusId(weapon);
     if (focusId == null) return 0;
 
     return attributes
@@ -90,12 +93,20 @@ class AttackRollService {
       };
     }
 
-    final focusId = weaponGroupFocusIds[weapon.weaponGroup];
+    final focusId = _focusId(weapon);
     if (focusId == null) return null;
 
     return focuses
         .firstWhereOrNull((focus) => focus.id == focusId)
         ?.attribute
         .toUpperCase();
+  }
+
+  static String? _focusId(Weapon weapon) {
+    if (weapon.id == EquipmentCatalog.arcaneLanceId) {
+      return arcaneLanceFocusId;
+    }
+
+    return weaponGroupFocusIds[weapon.weaponGroup];
   }
 }

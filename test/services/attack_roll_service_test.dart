@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
@@ -114,6 +115,44 @@ void main() {
       expect(roll.modifier, 0);
       expect(roll.extraModifier, 0);
       expect(roll.totalModifier, -1);
+    });
+
+    test('the Arcane Lance adds Magic and the Arcane Lance focus', () {
+      final roll = AttackRollService.createAttackRoll(
+        weapon: EquipmentCatalog.arcaneLance,
+        attributes: const [
+          CharacterAttribute(name: 'DEXTERITY', baseValue: 3),
+          CharacterAttribute(
+            name: 'MAGIC',
+            baseValue: 2,
+            focuses: [
+              CharacterFocusAssignment(
+                focusId: AttackRollService.arcaneLanceFocusId,
+                source: CharacterFocusSource(
+                  type: CharacterFocusSourceType.custom,
+                  id: 'manual',
+                ),
+              ),
+            ],
+          ),
+        ],
+        attributeLabel: 'Attribute',
+        focusLabel: 'Focus',
+        weaponBonusLabel: 'Attack Bonus',
+      );
+
+      expect(roll.diceCount, 3);
+      expect(roll.modifier, 2);
+      expect(roll.extraModifier, 2);
+      expect(roll.totalModifier, 4);
+    });
+
+    test('the Arcane Lance without its focus adds only Magic', () {
+      final roll = attackRoll(EquipmentCatalog.arcaneLance);
+
+      expect(roll.modifier, 1);
+      expect(roll.extraModifier, 0);
+      expect(roll.totalModifier, 1);
     });
 
     test('every weapon group has a focus', () {

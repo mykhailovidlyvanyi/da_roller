@@ -34,6 +34,7 @@ const Map<String, Map<String, String>> equipmentNameTranslations = {
     'improvised_weapon': 'Імпровізована зброя',
     'gauntlet': 'Латна рукавиця',
     'fist': 'Кулак',
+    'arcane_lance': 'Містичний спис',
     'staff': 'Посох',
     'morningstar': 'Моргенштерн',
     'club': 'Кийок',

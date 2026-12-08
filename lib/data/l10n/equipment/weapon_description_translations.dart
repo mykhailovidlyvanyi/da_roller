@@ -15,6 +15,7 @@ const Map<String, Map<String, String>> weaponDescriptionTranslations = {
     'improvised_weapon': 'When you hit someone with whatever is at hand, you are using an improvised weapon. It can be almost anything.',
     'gauntlet': 'A heavy glove made of leather, sometimes reinforced with metal. This category also includes weapons like knuckle-dusters.',
     'fist': 'The favourite weapon of the taverns of Thedas.',
+    'arcane_lance': 'A bolt of arcane energy a mage hurls from their staff. It costs no mana.',
     'staff':
         'A simple weapon made of wood, sometimes reinforced with metal tips.',
     'morningstar': 'Also called a spiked mace, it is shorter than a regular mace, but its head is studded with metal spikes.',
@@ -56,6 +57,7 @@ const Map<String, Map<String, String>> weaponDescriptionTranslations = {
     'improvised_weapon': 'Коли ви намагаєтеся вдарити когось тим, що трапилося під руку, ви використовуєте імпровізовану зброю. Це може бути практично що завгодно.',
     'gauntlet': 'Важка рукавиця зі шкіри, іноді посилена металом. До цієї категорії також належить зброя на кшталт кастетів.',
     'fist': 'Улюблена зброя таверн Тедасу.',
+    'arcane_lance': 'Згусток магічної енергії, який маг випускає зі свого посоха. Не потребує мани.',
     'staff':
         'Проста дерев\'яна зброя, іноді посилена металевими наконечниками.',
     'morningstar': 'Також відомий як шипована булава, він коротший за звичайну булаву, але має навершя з металевими шипами.',

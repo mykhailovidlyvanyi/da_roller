@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -18,6 +19,10 @@ import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 
+/// Ranged weapons from the inventory, and the Arcane Lance when
+/// [hasArcaneLance] is true. The Arcane Lance is equipped when no other
+/// weapon is: [equippedWeaponId] is then null. The equipped weapon comes
+/// first, and the Arcane Lance comes last unless it is equipped.
 class RangedWeaponsSection extends StatelessWidget {
   final List<RangedWeapon> weapons;
   final ValueChanged<RangedWeapon> onAddWeapon;
@@ -29,6 +34,10 @@ class RangedWeaponsSection extends StatelessWidget {
   final String? equippedAmmunitionId;
   final ValueChanged<DiceRoll> onRangedAttack;
   final bool hasAvailableAmmunition;
+
+  // Whether the character can attack with the Arcane Lance: a Mage holding
+  // a Staff.
+  final bool hasArcaneLance;
 
   // Character attributes, for the attribute and focus of attack rolls
   // and the attribute of damage rolls.
@@ -47,6 +56,7 @@ class RangedWeaponsSection extends StatelessWidget {
     required this.equippedAmmunitionId,
     required this.onRangedAttack,
     required this.hasAvailableAmmunition,
+    this.hasArcaneLance = false,
   });
 
   static const double _weaponRowHeight = 80;
@@ -69,11 +79,20 @@ class RangedWeaponsSection extends StatelessWidget {
     }
   }
 
+  // Id of the weapon the radio buttons show as equipped.
+  String? get _equippedId =>
+      equippedWeaponId ??
+      (hasArcaneLance ? EquipmentCatalog.arcaneLanceId : null);
+
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
     final canRoll =
-        weapon.id == equippedWeaponId &&
+        weapon.id == _equippedId &&
         (weapon.reload == ReloadAction.none || hasAvailableAmmunition);
+    final isArcaneLance = weapon.id == EquipmentCatalog.arcaneLanceId;
     final l10n = context.l10n;
+    final VoidCallback? edit = isArcaneLance
+        ? null
+        : () => _editWeapon(context, existingWeapon: weapon);
 
     return EditableItemRow(
       cells: [
@@ -88,14 +107,14 @@ class RangedWeaponsSection extends StatelessWidget {
             languageCode: Localizations.localeOf(context).languageCode,
           ),
           flex: 3,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         EditableValueCell(
           value: weapon.attackBonus >= 0
               ? '+${weapon.attackBonus}'
               : weapon.attackBonus.toString(),
           flex: 1,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         EditableValueCell(
           value:
@@ -106,17 +125,17 @@ class RangedWeaponsSection extends StatelessWidget {
                   ? ' + ${weapon.damageModifier}'
                   : ' - ${weapon.damageModifier.abs()}'}',
           flex: 2,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         EditableValueCell(
           value: '${weapon.shortRange}/${weapon.longRange}',
           flex: 2,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         EditableValueCell(
           value: reloadActionLabel(weapon.reload, l10n),
           flex: 2,
-          onTap: () => _editWeapon(context, existingWeapon: weapon),
+          onTap: edit,
         ),
         SizedBox(
           width: 88,
@@ -179,18 +198,21 @@ class RangedWeaponsSection extends StatelessWidget {
             ],
           ),
         ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 28, height: 36),
-          tooltip: l10n.removeWeapon,
-          onPressed: () => onRemoveWeapon(weapon.id),
-          icon: const Icon(
-            Icons.delete_outline,
-            color: Colors.white38,
-            size: 17,
+        if (isArcaneLance)
+          const SizedBox(width: 28, height: 36)
+        else
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 28, height: 36),
+            tooltip: l10n.removeWeapon,
+            onPressed: () => onRemoveWeapon(weapon.id),
+            icon: const Icon(
+              Icons.delete_outline,
+              color: Colors.white38,
+              size: 17,
+            ),
           ),
-        ),
       ],
       details: getWeaponDetails(
         catalogId: weapon.catalogId,
@@ -198,15 +220,18 @@ class RangedWeaponsSection extends StatelessWidget {
         languageCode: Localizations.localeOf(context).languageCode,
       ),
       emptyDetailsText: l10n.addWeaponDetails,
-      onDetailsTap: () => _editWeapon(context, existingWeapon: weapon),
+      onDetailsTap: edit,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final lanceEquipped = hasArcaneLance && equippedWeaponId == null;
     final displayedWeapons = [
+      if (lanceEquipped) EquipmentCatalog.arcaneLance,
       ...weapons.where((weapon) => weapon.id == equippedWeaponId),
       ...weapons.where((weapon) => weapon.id != equippedWeaponId),
+      if (hasArcaneLance && !lanceEquipped) EquipmentCatalog.arcaneLance,
     ];
     final l10n = context.l10n;
 
@@ -250,7 +275,7 @@ class RangedWeaponsSection extends StatelessWidget {
               ],
             ),
           ),
-          if (weapons.isEmpty)
+          if (displayedWeapons.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
@@ -262,8 +287,12 @@ class RangedWeaponsSection extends StatelessWidget {
             )
           else
             RadioGroup<String>(
-              groupValue: equippedWeaponId,
-              onChanged: onEquipWeapon,
+              groupValue: _equippedId,
+              onChanged: (value) {
+                onEquipWeapon(
+                  value == EquipmentCatalog.arcaneLanceId ? null : value,
+                );
+              },
               child: SizedBox(
                 height:
                     _weaponRowHeight *
