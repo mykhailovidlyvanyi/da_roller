@@ -1122,6 +1122,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get levelUpNoFocusTarget => 'Для цього рівня не залишилося фокусів.';
 
   @override
+  String get levelUpPrimaryFocusOrImprove =>
+      'Парний рівень: оберіть новий або покращте наявний фокус основного атрибута.';
+
+  @override
+  String get levelUpSecondaryFocusOrImprove =>
+      'Непарний рівень: оберіть новий або покращте наявний фокус другорядного атрибута.';
+
+  @override
+  String get levelUpAnyFocusOrImprove =>
+      'Оберіть новий або покращте наявний фокус.';
+
+  @override
   String get levelUpUpgradePrimaryFocus =>
       'Покращте наявний фокус основного атрибута до +3.';
 

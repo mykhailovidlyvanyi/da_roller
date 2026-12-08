@@ -526,7 +526,7 @@ void main() {
 
     expect(
       find.text('Even level: take a focus of a primary attribute.'),
-      findsOne,
+      findsWidgets,
     );
     expect(find.text('Upgrade an existing focus'), findsNothing);
     expect(
@@ -568,7 +568,7 @@ void main() {
 
     expect(
       find.text('Even level: take a focus of a primary attribute.'),
-      findsOne,
+      findsWidgets,
     );
     expect(button(tester, 'Level up').onPressed, isNull);
 
@@ -601,11 +601,12 @@ void main() {
       ),
     );
 
-    // The New Focus tab comes first.
-    expect(
-      find.text('Odd level: take a focus of a secondary attribute.'),
-      findsOne,
-    );
+    // The New Focus tab comes first; the rule names both choices.
+    const rule =
+        'Odd level: take or improve an existing focus of a secondary '
+        'attribute.';
+
+    expect(find.text(rule), findsWidgets);
     expect(
       find.byKey(const ValueKey('level-up-focus-cunning_heraldry')),
       findsOne,
@@ -617,10 +618,7 @@ void main() {
 
     await openFocusTab(tester, 'Improve Focus');
 
-    expect(
-      find.text('Upgrade an existing focus of a secondary attribute to +3.'),
-      findsOne,
-    );
+    expect(find.text(rule), findsWidgets);
     expect(
       find.byKey(const ValueKey('level-up-focus-cunning_heraldry')),
       findsNothing,
@@ -778,7 +776,7 @@ void main() {
     // Level 12 starts on the New Focus tab.
     expect(
       find.text('Even level: take a focus of a primary attribute.'),
-      findsOne,
+      findsWidgets,
     );
 
     await tester.tap(find.text('BACK'));
@@ -818,5 +816,78 @@ void main() {
       WeaponGroup.brawling,
       WeaponGroup.axes,
     ]);
+  });
+
+  // The color of a focus name on the attributes panel.
+  Color? focusColor(WidgetTester tester, String attribute, String focus) {
+    return tester
+        .widget<AnimatedDefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.descendant(
+                  of: find.byKey(ValueKey(attribute)),
+                  matching: find.text(focus),
+                ),
+                matching: find.byType(AnimatedDefaultTextStyle),
+              )
+              .first,
+        )
+        .style
+        .color;
+  }
+
+  testWidgets('an improved focus flashes green, its return red', (
+    tester,
+  ) async {
+    final character = warrior(level: 10);
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'CUNNING'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('cunning_military_lore'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    await openFocusTab(tester, 'Improve Focus');
+    await pickFocus(tester, 'cunning_military_lore');
+
+    expect(focusColor(tester, 'CUNNING', 'Military Lore'), Colors.greenAccent);
+
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    // A tap on the chosen focus takes the improvement back.
+    await pickFocus(tester, 'cunning_military_lore');
+
+    expect(focusColor(tester, 'CUNNING', 'Military Lore'), Colors.redAccent);
+
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+  });
+
+  testWidgets('the focus table stays in place once a focus is chosen', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    final chosen = find.byKey(
+      const ValueKey('level-up-focus-strength_climbing'),
+    );
+
+    await tester.ensureVisible(chosen);
+    await tester.pumpAndSettle();
+
+    final top = tester.getTopLeft(chosen).dy;
+
+    await tester.tap(chosen);
+    await tester.pump();
+
+    expect(tester.getTopLeft(chosen).dy, top);
   });
 }

@@ -813,8 +813,8 @@ class _LevelUpScreenState extends State<LevelUpScreen>
   }
 
   // The level focus: a table of new focuses. From level 11 a tab shows
-  // the focuses to improve instead. The status above tells the rule of the
-  // tab on screen until a focus is chosen in either tab.
+  // the focuses to improve instead. The status above tells the rule until
+  // a focus is chosen in either tab.
   Widget _buildFocus(AppLocalizations l10n) {
     final languageCode = Localizations.localeOf(context).languageCode;
     final hasClass = _character.info.characterClassId.isNotEmpty;
@@ -843,7 +843,13 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
     final String rule;
 
-    if (showsUpgrades) {
+    if (hasTabs) {
+      rule = !hasClass
+          ? l10n.levelUpAnyFocusOrImprove
+          : isPrimary
+          ? l10n.levelUpPrimaryFocusOrImprove
+          : l10n.levelUpSecondaryFocusOrImprove;
+    } else if (showsUpgrades) {
       rule = !hasClass
           ? l10n.levelUpUpgradeAnyFocus
           : isPrimary
@@ -872,7 +878,9 @@ class _LevelUpScreenState extends State<LevelUpScreen>
         CreationChoiceStatus(
           isSelected: chosen != null,
           pendingMessage: rule,
-          selectedMessage: chosen == null ? '' : chosenMessage(chosen),
+          // The hidden line keeps a text: an empty one is a little taller,
+          // so the table would move up once a focus is chosen.
+          selectedMessage: chosen == null ? rule : chosenMessage(chosen),
         ),
         const SizedBox(height: 8),
         if (hasTabs) ...[

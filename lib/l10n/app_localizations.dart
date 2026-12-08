@@ -1952,6 +1952,24 @@ abstract class AppLocalizations {
   /// **'No focus of this level is left to take.'**
   String get levelUpNoFocusTarget;
 
+  /// No description provided for @levelUpPrimaryFocusOrImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Even level: take or improve an existing focus of a primary attribute.'**
+  String get levelUpPrimaryFocusOrImprove;
+
+  /// No description provided for @levelUpSecondaryFocusOrImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Odd level: take or improve an existing focus of a secondary attribute.'**
+  String get levelUpSecondaryFocusOrImprove;
+
+  /// No description provided for @levelUpAnyFocusOrImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take or improve an existing focus.'**
+  String get levelUpAnyFocusOrImprove;
+
   /// No description provided for @levelUpUpgradePrimaryFocus.
   ///
   /// In en, this message translates to:

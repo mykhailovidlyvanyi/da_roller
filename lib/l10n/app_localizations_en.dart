@@ -1115,6 +1115,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelUpNoFocusTarget => 'No focus of this level is left to take.';
 
   @override
+  String get levelUpPrimaryFocusOrImprove =>
+      'Even level: take or improve an existing focus of a primary attribute.';
+
+  @override
+  String get levelUpSecondaryFocusOrImprove =>
+      'Odd level: take or improve an existing focus of a secondary attribute.';
+
+  @override
+  String get levelUpAnyFocusOrImprove => 'Take or improve an existing focus.';
+
+  @override
   String get levelUpUpgradePrimaryFocus =>
       'Upgrade an existing focus of a primary attribute to +3.';
 
