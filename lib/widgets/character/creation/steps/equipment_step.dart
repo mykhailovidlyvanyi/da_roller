@@ -10,6 +10,7 @@ import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
+import 'package:da_roller/widgets/character/common/cost_format.dart';
 import 'package:da_roller/widgets/character/money/money_section.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
@@ -41,18 +42,6 @@ class EquipmentStep extends StatelessWidget {
   bool get _hasStartingMoney => character.startingMoneyRoll != null;
 
   bool _canAfford(int cost) => character.money.totalCopperCoins >= cost;
-
-  String _formatCost(int cost, AppLocalizations l10n) {
-    final silver = cost ~/ 100;
-    final copper = cost % 100;
-    final sc = l10n.silverCoinsAbbr;
-    final cc = l10n.copperCoinsAbbr;
-
-    if (silver == 0) return '$copper $cc';
-    if (copper == 0) return '$silver $sc';
-
-    return '$silver $sc $copper $cc';
-  }
 
   String _getWeaponGroupName(WeaponGroup group, String languageCode) {
     return weaponGroupNameTranslations[languageCode]?[group] ??
@@ -416,7 +405,7 @@ class EquipmentStep extends StatelessWidget {
             title: Text(name),
             subtitle: Text(
               '${l10n.armorStats(armor.armorRating, armor.armorPenalty)} • '
-              '${_formatCost(armor.cost, l10n)}',
+              '${formatCost(armor.cost, l10n)}',
             ),
             // Any number of copies can be bought. The starting armour
             // always keeps one copy.
@@ -482,7 +471,7 @@ class EquipmentStep extends StatelessWidget {
             title: Text(name),
             subtitle: Text(
               '${l10n.defenseBonus(shield.defenseBonus)} • '
-              '${_formatCost(shield.cost, l10n)}',
+              '${formatCost(shield.cost, l10n)}',
             ),
             // Any number of copies can be bought. The starting shield
             // always keeps one copy.
@@ -544,7 +533,7 @@ class EquipmentStep extends StatelessWidget {
           return ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(packName),
-            subtitle: Text(_formatCost(packCost, l10n)),
+            subtitle: Text(formatCost(packCost, l10n)),
             trailing: packs == 0
                 ? _buildTextButton(
                     l10n.buy,
@@ -607,7 +596,7 @@ class EquipmentStep extends StatelessWidget {
                   return ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     title: Text(name),
-                    subtitle: Text(_formatCost(cost, l10n)),
+                    subtitle: Text(formatCost(cost, l10n)),
                     trailing: quantity == 0
                         ? _buildTextButton(
                             l10n.buy,

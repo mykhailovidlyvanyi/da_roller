@@ -29,7 +29,7 @@ void main() {
     name: 'Test Mail',
     armorRating: 5,
     armorPenalty: 2,
-    cost: 60,
+    cost: 10520,
   );
   final buckler = Shield(
     id: 'buckler',
@@ -158,7 +158,10 @@ void main() {
     expect(find.text('Armor'), findsNWidgets(2));
     expect(find.text('Shield'), findsOneWidget);
     expect(
-      find.descendant(of: rowOf('Test Mail'), matching: find.text('60')),
+      find.descendant(
+        of: rowOf('Test Mail'),
+        matching: find.text('1 GC 5 SC 20 CC'),
+      ),
       findsOneWidget,
     );
     expect(find.text('No items in inventory'), findsNothing);
@@ -305,7 +308,13 @@ void main() {
     await tester.enterText(fieldLabelled('Name'), 'Dented Mail');
     await tester.enterText(fieldLabelled('Armor rating'), '4');
     await tester.enterText(fieldLabelled('Armor penalty'), '-3');
-    await tester.enterText(fieldLabelled('Cost'), '40');
+    expect(find.widgetWithText(TextFormField, '1'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '5'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '20'), findsOneWidget);
+
+    await tester.enterText(fieldLabelled('GC'), '');
+    await tester.enterText(fieldLabelled('SC'), '1');
+    await tester.enterText(fieldLabelled('CC'), '100');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -313,7 +322,11 @@ void main() {
     expect(edited.name, 'Dented Mail');
     expect(edited.armorRating, 4);
     expect(edited.armorPenalty, -3);
-    expect(edited.cost, 40);
+    expect(edited.cost, 200);
+    expect(
+      find.descendant(of: rowOf('Dented Mail'), matching: find.text('2 SC')),
+      findsOneWidget,
+    );
     expect(find.text('Dented Mail'), findsOneWidget);
     expect(equipment.equippedArmorId, 'mail');
   });

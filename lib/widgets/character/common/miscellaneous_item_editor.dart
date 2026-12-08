@@ -6,6 +6,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
 class MiscellaneousItemEditor {
@@ -27,9 +28,7 @@ class MiscellaneousItemEditor {
     final quantityController = TextEditingController(
       text: (existingItem?.quantity ?? 1).toString(),
     );
-    final costController = TextEditingController(
-      text: existingItem?.cost?.toString() ?? '',
-    );
+    final costControllers = CostControllers(existingItem?.cost);
     final detailsController = TextEditingController(
       text: existingItem?.details ?? '',
     );
@@ -38,7 +37,6 @@ class MiscellaneousItemEditor {
 
     final screenWidth = MediaQuery.of(context).size.width;
     final contentWidth = (screenWidth - 128).clamp(160.0, 512.0);
-    final isWide = contentWidth >= 440;
 
     try {
       final result = await showDialog<bool>(
@@ -65,53 +63,16 @@ class MiscellaneousItemEditor {
                       isRequired: true,
                     ),
                     const SizedBox(height: 8),
-                    if (isWide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: FormInput(
-                              controller: quantityController,
-                              label: l10n.quantityLabel,
-                              keyboardType: TextInputType.number,
-                              isRequired: true,
-                              isInteger: true,
-                              minValue: 1,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FormInput(
-                              controller: costController,
-                              label: l10n.cost,
-                              keyboardType: TextInputType.number,
-                              isInteger: true,
-                              minValue: 0,
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          FormInput(
-                            controller: quantityController,
-                            label: l10n.quantityLabel,
-                            keyboardType: TextInputType.number,
-                            isRequired: true,
-                            isInteger: true,
-                            minValue: 1,
-                          ),
-                          const SizedBox(height: 8),
-                          FormInput(
-                            controller: costController,
-                            label: l10n.cost,
-                            keyboardType: TextInputType.number,
-                            isInteger: true,
-                            minValue: 0,
-                          ),
-                        ],
-                      ),
+                    FormInput(
+                      controller: quantityController,
+                      label: l10n.quantityLabel,
+                      keyboardType: TextInputType.number,
+                      isRequired: true,
+                      isInteger: true,
+                      minValue: 1,
+                    ),
+                    const SizedBox(height: 12),
+                    CostInput(controllers: costControllers),
                     const SizedBox(height: 8),
                     FormInput(
                       controller: detailsController,
@@ -159,14 +120,14 @@ class MiscellaneousItemEditor {
         catalogId: resolvedName.catalogId,
         name: resolvedName.name,
         quantity: int.parse(quantityController.text.trim()),
-        cost: int.tryParse(costController.text.trim()),
+        cost: costControllers.totalCopperCoins,
         details: detailsController.text.trim(),
       );
     } finally {
       Future<void>.delayed(const Duration(milliseconds: 300), () {
         nameController.dispose();
         quantityController.dispose();
-        costController.dispose();
+        costControllers.dispose();
         detailsController.dispose();
       });
     }

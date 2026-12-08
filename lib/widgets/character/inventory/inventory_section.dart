@@ -20,6 +20,7 @@ import 'package:da_roller/widgets/character/common/ammunition_editor.dart';
 import 'package:da_roller/widgets/character/common/miscellaneous_item_editor.dart';
 import 'package:da_roller/widgets/character/common/armor_editor.dart';
 import 'package:da_roller/widgets/character/common/shield_editor.dart';
+import 'package:da_roller/widgets/character/common/cost_format.dart';
 
 class InventorySection extends StatelessWidget {
   final CharacterInventory inventory;
@@ -273,7 +274,12 @@ class InventorySection extends StatelessWidget {
     );
   }
 
-  Widget _buildCell(String text, {int flex = 1, VoidCallback? onTap}) {
+  Widget _buildCell(
+    String text, {
+    int flex = 1,
+    int maxLines = 1,
+    VoidCallback? onTap,
+  }) {
     final content = Text(
       text,
       textAlign: TextAlign.center,
@@ -281,6 +287,7 @@ class InventorySection extends StatelessWidget {
         color: onTap != null ? Colors.greenAccent : Colors.white,
         fontSize: 12,
       ),
+      maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
     );
 
@@ -294,6 +301,11 @@ class InventorySection extends StatelessWidget {
             ),
     );
   }
+
+  Widget _buildCostCell(String cost) => _buildCell(cost, flex: 2, maxLines: 2);
+
+  String _formatCost(AppLocalizations l10n, int? cost) =>
+      cost == null ? '-' : formatCost(cost, l10n);
 
   Widget _buildEquipButton(
     AppLocalizations l10n, {
@@ -356,7 +368,7 @@ class InventorySection extends StatelessWidget {
           _buildCell(name, flex: 3, onTap: onNameTap),
           _buildCell(type, flex: 2),
           _buildCell(quantity.toString()),
-          _buildCell(cost),
+          _buildCostCell(cost),
           _buildDeleteButton(l10n, onDelete),
         ],
       ),
@@ -385,7 +397,7 @@ class InventorySection extends StatelessWidget {
           ),
           _buildCell(l10n.miscellaneous, flex: 2),
           _buildCell(item.quantity.toString()),
-          _buildCell(item.cost?.toString() ?? '-'),
+          _buildCostCell(_formatCost(l10n, item.cost)),
           _buildDeleteButton(l10n, () => onRemoveMiscellaneousItem(item.id)),
         ],
       ),
@@ -405,7 +417,7 @@ class InventorySection extends StatelessWidget {
       ),
       type: l10n.meleeWeapon,
       quantity: 1,
-      cost: weapon.cost?.toString() ?? '-',
+      cost: _formatCost(l10n, weapon.cost),
       isEquipped: isEquipped,
       onEquip: () => onEquipMeleeWeapon(isEquipped ? null : weapon.id),
       onDelete: () => onRemoveMeleeWeapon(weapon.id),
@@ -426,7 +438,7 @@ class InventorySection extends StatelessWidget {
       ),
       type: l10n.rangedWeapon,
       quantity: 1,
-      cost: weapon.cost?.toString() ?? '-',
+      cost: _formatCost(l10n, weapon.cost),
       isEquipped: isEquipped,
       onEquip: () => onEquipRangedWeapon(isEquipped ? null : weapon.id),
       onDelete: () => onRemoveRangedWeapon(weapon.id),
@@ -469,7 +481,7 @@ class InventorySection extends StatelessWidget {
       ),
       type: l10n.armor,
       quantity: 1,
-      cost: armor.cost.toString(),
+      cost: _formatCost(l10n, armor.cost),
       isEquipped: isEquipped,
       onEquip: () => onEquipArmor(isEquipped ? null : armor.id),
       onDelete: () => onRemoveArmor(armor.id),
@@ -491,7 +503,7 @@ class InventorySection extends StatelessWidget {
       ),
       type: l10n.shield,
       quantity: 1,
-      cost: shield.cost.toString(),
+      cost: _formatCost(l10n, shield.cost),
       isEquipped: isEquipped,
       onEquip: () => onEquipShield(isEquipped ? null : shield.id),
       onDelete: () => onRemoveShield(shield.id),
@@ -509,7 +521,7 @@ class InventorySection extends StatelessWidget {
           _buildHeaderCell(l10n.itemName, flex: 3),
           _buildHeaderCell(l10n.type, flex: 2),
           _buildHeaderCell(l10n.quantityShort),
-          _buildHeaderCell(l10n.cost),
+          _buildHeaderCell(l10n.cost, flex: 2),
           _buildHeaderCell(l10n.actions),
         ],
       ),
