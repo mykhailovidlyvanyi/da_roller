@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_language_source.dart';
 
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
 
+import 'package:da_roller/widgets/character/creation/character_creation_stepper.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
@@ -36,6 +37,30 @@ void main() {
       ),
     );
   }
+
+  group('CharacterCreationWizard - continued draft', () {
+    testWidgets('marks the steps before the current one as completed', (
+      tester,
+    ) async {
+      final character = Character(
+        creationStep: CharacterCreationStep.background,
+      );
+
+      await tester.pumpWidget(createTestWidget(character: character));
+
+      final stepper = tester.widget<CharacterCreationStepper>(
+        find.byType(CharacterCreationStepper),
+      );
+
+      expect(stepper.isStepCompleted(CharacterCreationStep.attributes), isTrue);
+      expect(stepper.isStepCompleted(CharacterCreationStep.race), isTrue);
+      expect(stepper.isStepCompleted(CharacterCreationStep.gender), isTrue);
+      expect(
+        stepper.isStepCompleted(CharacterCreationStep.background),
+        isFalse,
+      );
+    });
+  });
 
   group('CharacterCreationWizard - Race step', () {
     testWidgets('displays race step when character creation step is race', (

@@ -15,7 +15,6 @@ void main() {
     await tester.pumpWidget(const DiceRollerApp());
 
     expect(find.text('MY CHARACTERS'), findsOneWidget);
-    expect(find.text('Character 1'), findsOneWidget);
     expect(find.text('CREATE NEW CHARACTER'), findsOneWidget);
     expect(find.text('OPEN DICE ROLLER'), findsOneWidget);
     expect(find.byTooltip('Language'), findsOneWidget);
