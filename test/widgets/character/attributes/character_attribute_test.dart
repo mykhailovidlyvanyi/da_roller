@@ -23,7 +23,7 @@ void main() {
         name: 'STRENGTH',
         baseValue: 3,
         bonuses: {'race': 2, 'background': 1},
-        focuses: [CharacterFocusAssignment.custom('Melee combat')],
+        focuses: [CharacterFocusAssignment.manual('strength_axes')],
       );
 
       expect(attribute.name, 'STRENGTH');
@@ -31,7 +31,7 @@ void main() {
       expect(attribute.bonuses, {'race': 2, 'background': 1});
       expect(attribute.value, 6);
       expect(attribute.focuses, hasLength(1));
-      expect(attribute.focuses.single.customName, 'Melee combat');
+      expect(attribute.focuses.single.focusId, 'strength_axes');
     });
 
     test('should calculate total value without bonuses', () {
@@ -55,7 +55,7 @@ void main() {
         name: 'STRENGTH',
         baseValue: 2,
         bonuses: {'race': 1},
-        focuses: [CharacterFocusAssignment.custom('Melee combat')],
+        focuses: [CharacterFocusAssignment.manual('strength_axes')],
       );
 
       final updated = attribute.copyWith(baseValue: 4);
@@ -64,7 +64,7 @@ void main() {
       expect(updated.value, 5);
       expect(updated.bonuses, {'race': 1});
       expect(updated.name, 'STRENGTH');
-      expect(updated.focuses.single.customName, 'Melee combat');
+      expect(updated.focuses.single.focusId, 'strength_axes');
     });
 
     test('copyWith should update bonuses', () {

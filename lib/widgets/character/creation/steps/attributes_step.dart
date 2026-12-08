@@ -31,10 +31,6 @@ class AttributesStep extends StatelessWidget {
     CharacterFocusAssignment assignment,
     String languageCode,
   ) {
-    if (assignment.customName != null) {
-      return assignment.customName!;
-    }
-
     for (final focus in focuses) {
       if (focus.id == assignment.focusId) {
         return getCharacterFocusName(focus.id, languageCode);

@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
@@ -16,6 +18,7 @@ void main() {
     ValueChanged<CharacterAttribute>? onChanged,
     ValueChanged<DiceRoll>? onRoll,
     AttributeAnimationController? animationController,
+    CharacterInfo? info,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -27,6 +30,7 @@ void main() {
             onChanged: onChanged ?? (_) {},
             onRoll: onRoll ?? (_) {},
             animationController: animationController,
+            info: info,
           ),
         ),
       ),
@@ -63,12 +67,12 @@ void main() {
     testWidgets('displays focus when provided', (tester) async {
       final attribute = CharacterAttribute(
         name: 'STRENGTH',
-        focuses: [CharacterFocusAssignment.custom('Melee combat')],
+        focuses: [CharacterFocusAssignment.manual('strength_axes')],
       );
 
       await tester.pumpWidget(createTestWidget(attribute: attribute));
 
-      expect(find.text('Melee combat'), findsOneWidget);
+      expect(find.text('Axes'), findsOneWidget);
     });
 
     testWidgets('displays placeholder when focus is empty', (tester) async {
@@ -134,6 +138,284 @@ void main() {
 
       expect(receivedRoll, isNotNull);
       expect(receivedRoll!.modifier, 6);
+    });
+
+    group('Focus picker', () {
+      const backgroundBows = CharacterFocusAssignment(
+        focusId: 'dexterity_bows',
+        source: CharacterFocusSource(
+          type: CharacterFocusSourceType.background,
+          id: 'soldier',
+        ),
+      );
+
+      Future<void> openPicker(WidgetTester tester) async {
+        final focusArea = find.text('FOCUS');
+        await tester.tap(focusArea);
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(focusArea);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('lists catalog focuses of the attribute', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 2000));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(name: 'DEXTERITY'),
+          ),
+        );
+
+        await openPicker(tester);
+
+        expect(find.text('Acrobatics'), findsOneWidget);
+        expect(find.text('Bows'), findsOneWidget);
+        expect(find.byType(CheckboxListTile), findsNWidgets(15));
+      });
+
+      testWidgets('saves picked focus as a manual assignment', (tester) async {
+        CharacterAttribute? changed;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(name: 'DEXTERITY'),
+            onChanged: (attribute) => changed = attribute,
+          ),
+        );
+
+        await openPicker(tester);
+        await tester.tap(find.text('Acrobatics'));
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(changed!.focuses, [
+          CharacterFocusAssignment.manual('dexterity_acrobatics'),
+        ]);
+      });
+
+      testWidgets('unchecking a picked focus removes it', (tester) async {
+        CharacterAttribute? changed;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: CharacterAttribute(
+              name: 'DEXTERITY',
+              focuses: [CharacterFocusAssignment.manual('dexterity_bows')],
+            ),
+            onChanged: (attribute) => changed = attribute,
+          ),
+        );
+
+        await openPicker(tester);
+        await tester.tap(find.text('Bows').last);
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(changed!.focuses, isEmpty);
+      });
+
+      testWidgets('keeps gained focuses when adding a custom one', (
+        tester,
+      ) async {
+        CharacterAttribute? changed;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(
+              name: 'DEXTERITY',
+              focuses: [backgroundBows],
+            ),
+            onChanged: (attribute) => changed = attribute,
+          ),
+        );
+
+        await openPicker(tester);
+        await tester.tap(find.text('Acrobatics'));
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(changed!.focuses, [
+          backgroundBows,
+          CharacterFocusAssignment.manual('dexterity_acrobatics'),
+        ]);
+      });
+
+      testWidgets('asks to confirm removing gained focuses', (tester) async {
+        CharacterAttribute? changed;
+
+        const classAcrobatics = CharacterFocusAssignment(
+          focusId: 'dexterity_acrobatics',
+          source: CharacterFocusSource(
+            type: CharacterFocusSourceType.characterClass,
+            id: 'rogue_level_1',
+          ),
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(
+              name: 'DEXTERITY',
+              focuses: [backgroundBows, classAcrobatics],
+            ),
+            onChanged: (attribute) => changed = attribute,
+          ),
+        );
+
+        await openPicker(tester);
+        await tester.tap(find.text('Bows').last);
+        await tester.tap(find.text('Acrobatics').last);
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Remove gained focuses?'), findsOneWidget);
+        expect(
+          find.text('Your Dexterity focuses will be saved without:'),
+          findsOneWidget,
+        );
+        expect(find.text('Bows, gained from Background'), findsOneWidget);
+        expect(find.text('Acrobatics, gained from Class'), findsOneWidget);
+
+        await tester.tap(find.text('Save').last);
+        await tester.pumpAndSettle();
+
+        expect(changed!.focuses, isEmpty);
+        expect(find.text('Remove gained focuses?'), findsNothing);
+      });
+
+      testWidgets('cancelling the confirmation keeps the picker open', (
+        tester,
+      ) async {
+        var changeCount = 0;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(
+              name: 'DEXTERITY',
+              focuses: [backgroundBows],
+            ),
+            onChanged: (_) => changeCount++,
+          ),
+        );
+
+        await openPicker(tester);
+        await tester.tap(find.text('Bows').last);
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+
+        expect(changeCount, 0);
+        expect(find.text('Manage Focuses'), findsOneWidget);
+      });
+
+      testWidgets('removes a custom focus without confirmation', (
+        tester,
+      ) async {
+        CharacterAttribute? changed;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: CharacterAttribute(
+              name: 'DEXTERITY',
+              focuses: [
+                backgroundBows,
+                CharacterFocusAssignment.manual('dexterity_brawling'),
+              ],
+            ),
+            onChanged: (attribute) => changed = attribute,
+          ),
+        );
+
+        await openPicker(tester);
+        await tester.tap(find.text('Brawling').last);
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Remove gained focuses?'), findsNothing);
+        expect(changed!.focuses, [backgroundBows]);
+      });
+
+      testWidgets('shows how each checked focus was gained', (tester) async {
+        const granted = CharacterFocusAssignment(
+          focusId: 'dexterity_bows',
+          source: CharacterFocusSource(
+            type: CharacterFocusSourceType.background,
+            id: 'soldier',
+          ),
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(
+              name: 'DEXTERITY',
+              focuses: [granted],
+            ),
+          ),
+        );
+
+        await openPicker(tester);
+
+        Finder sourceOf(String focusName) => find.descendant(
+          of: find.ancestor(
+            of: find.text(focusName).last,
+            matching: find.byType(CheckboxListTile),
+          ),
+          matching: find.text('Custom'),
+        );
+
+        expect(find.text('Background'), findsOneWidget);
+        expect(find.text('Custom'), findsNothing);
+
+        await tester.tap(find.text('Acrobatics'));
+        await tester.pump();
+
+        expect(sourceOf('Acrobatics'), findsOneWidget);
+
+        await tester.tap(find.text('Acrobatics'));
+        await tester.pump();
+
+        expect(find.text('Custom'), findsNothing);
+      });
+
+      testWidgets('hides focuses the character cannot take', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(name: 'PERCEPTION'),
+            info: const CharacterInfo(race: 'human'),
+          ),
+        );
+
+        await openPicker(tester);
+
+        expect(find.text('Detect Darkspawn'), findsNothing);
+        expect(find.text('Empathy'), findsOneWidget);
+      });
+
+      testWidgets('cancel leaves focuses unchanged', (tester) async {
+        var changeCount = 0;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(name: 'DEXTERITY'),
+            onChanged: (_) => changeCount++,
+          ),
+        );
+
+        await openPicker(tester);
+        await tester.tap(find.text('Acrobatics'));
+        await tester.pump();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(changeCount, 0);
+      });
     });
 
     group('Animations', () {
@@ -212,7 +494,7 @@ void main() {
       testWidgets('highlights added focus in green', (tester) async {
         const previous = CharacterAttribute(name: 'STRENGTH');
 
-        final focus = CharacterFocusAssignment.custom('Athletics');
+        final focus = CharacterFocusAssignment.manual('strength_might');
 
         final updated = CharacterAttribute(name: 'STRENGTH', focuses: [focus]);
 
@@ -233,14 +515,14 @@ void main() {
         animationController.update([previous], [updated]);
         await tester.pump();
 
-        expect(find.text('Athletics'), findsOneWidget);
-        expect(animatedTextColor(tester, 'Athletics'), Colors.greenAccent);
+        expect(find.text('Might'), findsOneWidget);
+        expect(animatedTextColor(tester, 'Might'), Colors.greenAccent);
       });
 
       testWidgets('shows removed focus in red before removing it', (
         tester,
       ) async {
-        final focus = CharacterFocusAssignment.custom('Athletics');
+        final focus = CharacterFocusAssignment.manual('strength_might');
 
         final previous = CharacterAttribute(name: 'STRENGTH', focuses: [focus]);
 
@@ -263,20 +545,20 @@ void main() {
         animationController.update([previous], [updated]);
         await tester.pump();
 
-        expect(find.text('Athletics'), findsOneWidget);
-        expect(animatedTextColor(tester, 'Athletics'), Colors.redAccent);
+        expect(find.text('Might'), findsOneWidget);
+        expect(animatedTextColor(tester, 'Might'), Colors.redAccent);
 
         await tester.pump(const Duration(milliseconds: 1200));
 
-        expect(find.text('Athletics'), findsNothing);
+        expect(find.text('Might'), findsNothing);
         expect(find.text('No focuses yet'), findsOneWidget);
       });
 
       testWidgets('shows a swapped focus in green and the old one in red', (
         tester,
       ) async {
-        final oldFocus = CharacterFocusAssignment.custom('Athletics');
-        final newFocus = CharacterFocusAssignment.custom('Climbing');
+        final oldFocus = CharacterFocusAssignment.manual('strength_might');
+        final newFocus = CharacterFocusAssignment.manual('strength_climbing');
 
         final previous = CharacterAttribute(
           name: 'STRENGTH',
@@ -305,11 +587,11 @@ void main() {
         await tester.pump();
 
         expect(animatedTextColor(tester, 'Climbing'), Colors.greenAccent);
-        expect(animatedTextColor(tester, 'Athletics'), Colors.redAccent);
+        expect(animatedTextColor(tester, 'Might'), Colors.redAccent);
 
         await tester.pump(const Duration(milliseconds: 1200));
 
-        expect(find.text('Athletics'), findsNothing);
+        expect(find.text('Might'), findsNothing);
         expect(animatedTextColor(tester, 'Climbing'), Colors.greenAccent);
 
         await tester.pump(const Duration(milliseconds: 400));
@@ -320,7 +602,7 @@ void main() {
       testWidgets('reset clears active value and focus removal animations', (
         tester,
       ) async {
-        final focus = CharacterFocusAssignment.custom('Athletics');
+        final focus = CharacterFocusAssignment.manual('strength_might');
 
         final previous = CharacterAttribute(
           name: 'STRENGTH',
@@ -349,14 +631,14 @@ void main() {
         await tester.pump();
 
         expect(find.text('5'), findsOneWidget);
-        expect(find.text('Athletics'), findsOneWidget);
+        expect(find.text('Might'), findsOneWidget);
 
         animationController.reset();
         await tester.pump();
 
         expect(find.text('5'), findsNothing);
         expect(find.text('3'), findsOneWidget);
-        expect(find.text('Athletics'), findsNothing);
+        expect(find.text('Might'), findsNothing);
         expect(find.text('No focuses yet'), findsOneWidget);
       });
     });

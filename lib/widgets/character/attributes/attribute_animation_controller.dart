@@ -138,10 +138,6 @@ class AttributeAnimationController extends ChangeNotifier {
   }
 
   String _getFocusKey(CharacterFocusAssignment focus) {
-    if (focus.customName != null) {
-      return 'custom:${focus.customName!.toLowerCase()}';
-    }
-
     return 'focus:${focus.focusId}';
   }
 }

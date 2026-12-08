@@ -129,6 +129,7 @@ class CharacterSheet extends StatelessWidget {
             attributes: attributes,
             onChanged: onAttributesChanged,
             onRoll: onRoll,
+            info: info,
           ),
         ),
         const SizedBox(width: 16),

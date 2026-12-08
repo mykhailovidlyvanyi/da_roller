@@ -361,13 +361,25 @@
   "actions": "Actions",
   "noItemsInInventory": "No items in inventory",
   "noFocusesYet": "No focuses yet",
-  "editFocus": "Edit Focus",
-  "enterFocus": "Enter focus...",
   "manageFocuses": "Manage Focuses",
-  "edit": "Edit",
-  "remove": "Remove",
-  "noCustomFocuses": "No custom focuses yet.",
-  "addFocus": "Add focus",
+  "focusSourceBackground": "Background",
+  "focusSourceClass": "Class",
+  "focusSourceSpecialAbility": "Special ability",
+  "focusSourceCustom": "Custom",
+  "removeGainedFocusesTitle": "Remove gained focuses?",
+  "removeGainedFocusesMessage": "Your {attribute} focuses will be saved without:",
+  "@removeGainedFocusesMessage": {
+    "placeholders": {
+      "attribute": {"type": "String"}
+    }
+  },
+  "removedGainedFocus": "{focus}, gained from {source}",
+  "@removedGainedFocus": {
+    "placeholders": {
+      "focus": {"type": "String"},
+      "source": {"type": "String"}
+    }
+  },
   "noLanguages": "No languages",
   "canSpeak": "Speak",
   "canRead": "Read",

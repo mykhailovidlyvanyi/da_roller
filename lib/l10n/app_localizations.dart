@@ -1544,47 +1544,53 @@ abstract class AppLocalizations {
   /// **'No focuses yet'**
   String get noFocusesYet;
 
-  /// No description provided for @editFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Focus'**
-  String get editFocus;
-
-  /// No description provided for @enterFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter focus...'**
-  String get enterFocus;
-
   /// No description provided for @manageFocuses.
   ///
   /// In en, this message translates to:
   /// **'Manage Focuses'**
   String get manageFocuses;
 
-  /// No description provided for @edit.
+  /// No description provided for @focusSourceBackground.
   ///
   /// In en, this message translates to:
-  /// **'Edit'**
-  String get edit;
+  /// **'Background'**
+  String get focusSourceBackground;
 
-  /// No description provided for @remove.
+  /// No description provided for @focusSourceClass.
   ///
   /// In en, this message translates to:
-  /// **'Remove'**
-  String get remove;
+  /// **'Class'**
+  String get focusSourceClass;
 
-  /// No description provided for @noCustomFocuses.
+  /// No description provided for @focusSourceSpecialAbility.
   ///
   /// In en, this message translates to:
-  /// **'No custom focuses yet.'**
-  String get noCustomFocuses;
+  /// **'Special ability'**
+  String get focusSourceSpecialAbility;
 
-  /// No description provided for @addFocus.
+  /// No description provided for @focusSourceCustom.
   ///
   /// In en, this message translates to:
-  /// **'Add focus'**
-  String get addFocus;
+  /// **'Custom'**
+  String get focusSourceCustom;
+
+  /// No description provided for @removeGainedFocusesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove gained focuses?'**
+  String get removeGainedFocusesTitle;
+
+  /// No description provided for @removeGainedFocusesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {attribute} focuses will be saved without:'**
+  String removeGainedFocusesMessage(String attribute);
+
+  /// No description provided for @removedGainedFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'{focus}, gained from {source}'**
+  String removedGainedFocus(String focus, String source);
 
   /// No description provided for @noLanguages.
   ///

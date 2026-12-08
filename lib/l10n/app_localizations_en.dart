@@ -857,25 +857,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noFocusesYet => 'No focuses yet';
 
   @override
-  String get editFocus => 'Edit Focus';
-
-  @override
-  String get enterFocus => 'Enter focus...';
-
-  @override
   String get manageFocuses => 'Manage Focuses';
 
   @override
-  String get edit => 'Edit';
+  String get focusSourceBackground => 'Background';
 
   @override
-  String get remove => 'Remove';
+  String get focusSourceClass => 'Class';
 
   @override
-  String get noCustomFocuses => 'No custom focuses yet.';
+  String get focusSourceSpecialAbility => 'Special ability';
 
   @override
-  String get addFocus => 'Add focus';
+  String get focusSourceCustom => 'Custom';
+
+  @override
+  String get removeGainedFocusesTitle => 'Remove gained focuses?';
+
+  @override
+  String removeGainedFocusesMessage(String attribute) {
+    return 'Your $attribute focuses will be saved without:';
+  }
+
+  @override
+  String removedGainedFocus(String focus, String source) {
+    return '$focus, gained from $source';
+  }
 
   @override
   String get noLanguages => 'No languages';

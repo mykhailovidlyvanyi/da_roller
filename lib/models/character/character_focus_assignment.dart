@@ -1,40 +1,29 @@
 //lib/models/character/character_focus_assignment.dart
 
-import 'package:uuid/uuid.dart';
-
 import 'package:da_roller/models/character/character_focus_source.dart';
 
-const _uuid = Uuid();
+const _manualSource = CharacterFocusSource(
+  type: CharacterFocusSourceType.custom,
+  id: 'manual',
+);
 
 class CharacterFocusAssignment {
   final String focusId;
-  final String? customName;
   final CharacterFocusSource source;
 
-  const CharacterFocusAssignment({
-    required this.focusId,
-    this.customName,
-    required this.source,
-  });
+  const CharacterFocusAssignment({required this.focusId, required this.source});
 
-  factory CharacterFocusAssignment.custom(String name) {
-    return CharacterFocusAssignment(
-      focusId: _uuid.v4(),
-      customName: name,
-      source: const CharacterFocusSource(
-        type: CharacterFocusSourceType.custom,
-        id: 'manual',
-      ),
-    );
+  // A catalog focus the player picked on the character sheet.
+  factory CharacterFocusAssignment.manual(String focusId) {
+    return CharacterFocusAssignment(focusId: focusId, source: _manualSource);
   }
 
   @override
   bool operator ==(Object other) =>
       other is CharacterFocusAssignment &&
       other.focusId == focusId &&
-      other.customName == customName &&
       other.source == source;
 
   @override
-  int get hashCode => Object.hash(focusId, customName, source);
+  int get hashCode => Object.hash(focusId, source);
 }

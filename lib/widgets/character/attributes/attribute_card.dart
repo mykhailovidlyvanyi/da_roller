@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_focus.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
+import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 
 import 'package:da_roller/data/focuses.dart';
@@ -23,6 +25,9 @@ class AttributeCard extends StatefulWidget {
   final bool readOnly;
   final AttributeAnimationController? animationController;
 
+  // Used to hide focuses the character cannot take.
+  final CharacterInfo? info;
+
   const AttributeCard({
     super.key,
     required this.attribute,
@@ -30,6 +35,7 @@ class AttributeCard extends StatefulWidget {
     required this.onRoll,
     this.readOnly = false,
     this.animationController,
+    this.info,
   });
 
   @override
@@ -243,10 +249,6 @@ class _AttributeCardState extends State<AttributeCard> {
   // Animation helpers
 
   String _getFocusKey(CharacterFocusAssignment focus) {
-    if (focus.customName != null) {
-      return 'custom:${focus.customName!.toLowerCase()}';
-    }
-
     return 'focus:${focus.focusId}';
   }
 
@@ -384,33 +386,23 @@ class _AttributeCardState extends State<AttributeCard> {
   Future<void> _editFocus() async {
     final currentFocuses = widget.attribute.focuses;
 
-    final customFocuses = currentFocuses
-        .where((focus) => focus.source.type == CharacterFocusSourceType.custom)
-        .toList();
-
     final result = await showDialog<List<CharacterFocusAssignment>>(
       context: context,
       builder: (_) {
-        return FocusEditDialog(initialFocuses: customFocuses);
+        return FocusPickerDialog(
+          attributeName: widget.attribute.name,
+          currentFocuses: currentFocuses,
+          info: widget.info,
+        );
       },
     );
 
     if (!mounted || result == null) return;
 
-    final externalFocuses = currentFocuses
-        .where((focus) => focus.source.type != CharacterFocusSourceType.custom)
-        .toList();
-
-    widget.onChanged(
-      widget.attribute.copyWith(focuses: [...externalFocuses, ...result]),
-    );
+    widget.onChanged(widget.attribute.copyWith(focuses: result));
   }
 
   String _getFocusName(CharacterFocusAssignment assignment) {
-    if (assignment.customName != null) {
-      return assignment.customName!;
-    }
-
     final languageCode = Localizations.localeOf(context).languageCode;
 
     for (final focus in focuses) {
@@ -668,133 +660,217 @@ class _AttributeCardState extends State<AttributeCard> {
   }
 }
 
-// Focus edit dialog
+// Focus picker dialog
 
-class FocusEditDialog extends StatefulWidget {
-  final List<CharacterFocusAssignment> initialFocuses;
+// Lets the player pick focuses of one attribute from the focus catalog and
+// returns the attribute's new focus list. Removing a focus gained from a
+// background, class or ability asks the player to confirm before saving.
+class FocusPickerDialog extends StatefulWidget {
+  final String attributeName;
+  final List<CharacterFocusAssignment> currentFocuses;
+  final CharacterInfo? info;
 
-  const FocusEditDialog({super.key, required this.initialFocuses});
+  const FocusPickerDialog({
+    super.key,
+    required this.attributeName,
+    required this.currentFocuses,
+    this.info,
+  });
 
   @override
-  State<FocusEditDialog> createState() => _FocusEditDialogState();
+  State<FocusPickerDialog> createState() => _FocusPickerDialogState();
 }
 
-class _FocusEditDialogState extends State<FocusEditDialog> {
-  late List<CharacterFocusAssignment> _focuses;
-
-  final _controller = TextEditingController();
+class _FocusPickerDialogState extends State<FocusPickerDialog> {
+  // Ids of checked focuses, in the order they were checked.
+  late Set<String> _selectedIds;
 
   @override
   void initState() {
     super.initState();
-    _focuses = List.of(widget.initialFocuses);
+
+    _selectedIds = widget.currentFocuses.map((focus) => focus.focusId).toSet();
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  CharacterFocusAssignment? _currentFocus(String focusId) {
+    for (final focus in widget.currentFocuses) {
+      if (focus.focusId == focusId) return focus;
+    }
+
+    return null;
   }
 
-  void _addFocus() {
-    final name = _controller.text.trim();
+  List<CharacterFocus> _availableFocuses() {
+    final attributeName = widget.attributeName.toLowerCase();
+    final info = widget.info;
 
-    if (name.isEmpty) return;
+    return focuses.where((focus) {
+      if (focus.attribute.toLowerCase() != attributeName) return false;
 
-    final alreadyExists = _focuses.any(
-      (focus) => focus.customName!.toLowerCase() == name.toLowerCase(),
-    );
+      // A focus the character already has is always listed.
+      if (_currentFocus(focus.id) != null || _selectedIds.contains(focus.id)) {
+        return true;
+      }
 
-    if (alreadyExists) return;
+      if (info == null) return true;
 
+      return focus.isAvailableFor(
+        race: info.race,
+        isGreyWarden: info.isGreyWarden,
+        isTranquil: info.isTranquil,
+      );
+    }).toList();
+  }
+
+  void _toggleFocus(String focusId, bool selected) {
     setState(() {
-      _focuses.add(CharacterFocusAssignment.custom(name));
-      _controller.clear();
+      if (selected) {
+        _selectedIds.add(focusId);
+      } else {
+        _selectedIds.remove(focusId);
+      }
     });
   }
 
-  Future<void> _editFocusName(int index) async {
-    final currentFocus = _focuses[index];
+  List<CharacterFocusAssignment> _buildResult() {
+    final kept = widget.currentFocuses
+        .where((focus) => _selectedIds.contains(focus.focusId))
+        .toList();
 
-    final controller = TextEditingController(text: currentFocus.customName);
+    final added = _selectedIds
+        .where((focusId) => _currentFocus(focusId) == null)
+        .map(CharacterFocusAssignment.manual);
 
-    final result = await showDialog<String>(
+    return [...kept, ...added];
+  }
+
+  Future<void> _save() async {
+    final removedGranted = widget.currentFocuses
+        .where(
+          (focus) =>
+              focus.source.type != CharacterFocusSourceType.custom &&
+              !_selectedIds.contains(focus.focusId),
+        )
+        .toList();
+
+    if (removedGranted.isNotEmpty) {
+      final confirmed = await _confirmRemoval(removedGranted);
+
+      if (!mounted || confirmed != true) return;
+    }
+
+    Navigator.pop(context, _buildResult());
+  }
+
+  Future<bool?> _confirmRemoval(List<CharacterFocusAssignment> removed) {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
           backgroundColor: const Color(0xFF2A2A2A),
           title: Text(
-            context.l10n.editFocus,
+            l10n.removeGainedFocusesTitle,
             style: const TextStyle(color: Colors.white, fontSize: 18),
           ),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
-            decoration: InputDecoration(
-              hintText: context.l10n.enterFocus,
-              hintStyle: const TextStyle(color: Colors.white38),
-              enabledBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: Colors.white24),
-                borderRadius: BorderRadius.circular(8),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.removeGainedFocusesMessage(
+                  getAttributeName(widget.attributeName, languageCode),
+                ),
+                style: const TextStyle(color: Colors.white70, fontSize: 14),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: Colors.white54),
-                borderRadius: BorderRadius.circular(8),
+              const SizedBox(height: 8),
+              ...removed.map(
+                (focus) => Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    l10n.removedGainedFocus(
+                      getCharacterFocusName(focus.focusId, languageCode),
+                      _getSourceLabel(focus.source.type),
+                    ),
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(context, false),
               child: Text(
-                context.l10n.cancel,
+                l10n.cancel,
                 style: const TextStyle(color: Colors.white54),
               ),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.pop(context, controller.text.trim());
-              },
+              onPressed: () => Navigator.pop(context, true),
               child: Text(
-                context.l10n.save,
-                style: const TextStyle(color: Colors.greenAccent),
+                l10n.save,
+                style: const TextStyle(color: Colors.redAccent),
               ),
             ),
           ],
         );
       },
     );
-
-    controller.dispose();
-
-    if (!mounted || result == null || result.isEmpty) return;
-
-    final duplicate = _focuses.asMap().entries.any(
-      (entry) =>
-          entry.key != index &&
-          entry.value.customName!.toLowerCase() == result.toLowerCase(),
-    );
-
-    if (duplicate) return;
-
-    setState(() {
-      _focuses[index] = CharacterFocusAssignment(
-        focusId: currentFocus.focusId,
-        customName: result,
-        source: currentFocus.source,
-      );
-    });
   }
 
-  void _removeFocus(int index) {
-    setState(() {
-      _focuses.removeAt(index);
-    });
+  String _getSourceLabel(CharacterFocusSourceType type) {
+    final l10n = context.l10n;
+
+    return switch (type) {
+      CharacterFocusSourceType.background => l10n.focusSourceBackground,
+      CharacterFocusSourceType.characterClass => l10n.focusSourceClass,
+      CharacterFocusSourceType.specialAbility => l10n.focusSourceSpecialAbility,
+      CharacterFocusSourceType.custom => l10n.focusSourceCustom,
+    };
+  }
+
+  Widget _buildTile({
+    required String title,
+    required bool value,
+    required ValueChanged<bool?> onChanged,
+    CharacterFocusSourceType? source,
+  }) {
+    return CheckboxListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      activeColor: Colors.greenAccent,
+      checkColor: Colors.black,
+      value: value,
+      onChanged: onChanged,
+      title: Text(
+        title,
+        style: const TextStyle(color: Colors.white, fontSize: 14),
+      ),
+      subtitle: source == null
+          ? null
+          : Text(
+              _getSourceLabel(source),
+              style: const TextStyle(color: Colors.white38, fontSize: 11),
+            ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    final catalogFocuses = _availableFocuses()
+      ..sort(
+        (a, b) => getCharacterFocusName(
+          a.id,
+          languageCode,
+        ).compareTo(getCharacterFocusName(b.id, languageCode)),
+      );
+
     return AlertDialog(
       backgroundColor: const Color(0xFF2A2A2A),
       title: Text(
@@ -803,95 +879,26 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
       ),
       content: SizedBox(
         width: 320,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
-            if (_focuses.isNotEmpty)
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _focuses.length,
-                  itemBuilder: (context, index) {
-                    final focus = _focuses[index];
+            ...catalogFocuses.map((focus) {
+              final isSelected = _selectedIds.contains(focus.id);
 
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            focus.customName!,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: context.l10n.edit,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _editFocusName(index),
-                          icon: const Icon(
-                            Icons.edit,
-                            color: Colors.white54,
-                            size: 18,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: context.l10n.remove,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _removeFocus(index),
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.redAccent,
-                            size: 18,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  context.l10n.noCustomFocuses,
-                  style: const TextStyle(color: Colors.white38, fontSize: 13),
-                ),
-              ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    autofocus: true,
-                    onSubmitted: (_) => _addFocus(),
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
-                    decoration: InputDecoration(
-                      hintText: context.l10n.enterFocus,
-                      hintStyle: const TextStyle(color: Colors.white38),
-                      isDense: true,
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: const BorderSide(color: Colors.white24),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: const BorderSide(color: Colors.white54),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.l10n.addFocus,
-                  onPressed: _addFocus,
-                  icon: const Icon(
-                    Icons.add_circle_outline,
-                    color: Colors.greenAccent,
-                  ),
-                ),
-              ],
-            ),
+              // A focus the character had keeps showing where it came from,
+              // so the player sees what they are about to remove.
+              final source =
+                  _currentFocus(focus.id)?.source.type ??
+                  (isSelected ? CharacterFocusSourceType.custom : null);
+
+              return _buildTile(
+                title: getCharacterFocusName(focus.id, languageCode),
+                value: isSelected,
+                source: source,
+                onChanged: (selected) =>
+                    _toggleFocus(focus.id, selected ?? false),
+              );
+            }),
           ],
         ),
       ),
@@ -904,7 +911,7 @@ class _FocusEditDialogState extends State<FocusEditDialog> {
           ),
         ),
         TextButton(
-          onPressed: () => Navigator.pop(context, _focuses),
+          onPressed: _save,
           child: Text(
             context.l10n.save,
             style: const TextStyle(color: Colors.greenAccent),

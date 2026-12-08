@@ -180,7 +180,7 @@ void main() {
     });
 
     test('detects focus addition', () {
-      final focus = CharacterFocusAssignment.custom('Athletics');
+      final focus = CharacterFocusAssignment.manual('strength_might');
 
       final previous = [
         const CharacterAttribute(name: 'Strength', baseValue: 3),
@@ -195,12 +195,12 @@ void main() {
       final animation = controller.animationFor('Strength');
 
       expect(animation, isNotNull);
-      expect(animation!.addedFocusKeys, {'custom:athletics'});
+      expect(animation!.addedFocusKeys, {'focus:strength_might'});
       expect(animation.hasFocusRemoval, isFalse);
     });
 
     test('detects focus removal', () {
-      final focus = CharacterFocusAssignment.custom('Athletics');
+      final focus = CharacterFocusAssignment.manual('strength_might');
 
       final previous = [
         CharacterAttribute(name: 'Strength', baseValue: 3, focuses: [focus]),
@@ -217,23 +217,6 @@ void main() {
       expect(animation, isNotNull);
       expect(animation!.hasFocusRemoval, isTrue);
       expect(animation.removedFocuses, [focus]);
-    });
-
-    test('compares custom focus names case-insensitively', () {
-      final previousFocus = CharacterFocusAssignment.custom('Athletics');
-      final updatedFocus = CharacterFocusAssignment.custom('ATHLETICS');
-
-      final previous = [
-        CharacterAttribute(name: 'Strength', focuses: [previousFocus]),
-      ];
-
-      final updated = [
-        CharacterAttribute(name: 'Strength', focuses: [updatedFocus]),
-      ];
-
-      controller.update(previous, updated);
-
-      expect(controller.animationFor('Strength'), isNull);
     });
 
     test('does not notify when attributes have not changed', () {
