@@ -26,6 +26,9 @@ enum ClassPowerType {
 // Stunt types a stuntType power may choose.
 const List<String> stuntTypes = ['combat', 'exploration', 'roleplaying'];
 
+// Mages also have spell stunts.
+const List<String> mageStuntTypes = [...stuntTypes, 'spell'];
+
 class ClassPower {
   /// Key of the power, unique in the class. Selections are kept by it.
   final String id;

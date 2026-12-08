@@ -739,6 +739,13 @@ void main() {
     );
   });
 
+  testWidgets('a mage gets a new spell at level 2', (tester) async {
+    await openScreen(tester, warrior(classId: 'mage'));
+
+    expect(find.text('New Spell'), findsOne);
+    expect(find.text('You learn a new spell.'), findsOne);
+  });
+
   testWidgets('a rogue new talent offers the rogue talents', (tester) async {
     await openScreen(tester, warrior(level: 2, classId: 'rogue'));
 
