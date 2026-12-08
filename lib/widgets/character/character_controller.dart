@@ -128,16 +128,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
     final equipment = _character.equipment;
 
-    final weaponId = equipment.equippedRangedWeaponId;
-
-    RangedWeapon? equippedWeapon;
-
-    for (final weapon in inventory.rangedWeapons) {
-      if (weapon.id == weaponId) {
-        equippedWeapon = weapon;
-        break;
-      }
-    }
+    final equippedWeapon = _character.equippedRangedWeapon;
 
     if (equippedWeapon == null) return;
 
@@ -447,6 +438,7 @@ class _CharacterControllerState extends State<CharacterController> {
       weaponProficiencies: _character.weaponProficiencies,
       talents: _character.talents,
       languages: _character.languages,
+      hasArcaneLance: _character.hasArcaneLance,
     );
   }
 }

@@ -97,6 +97,10 @@ class CharacterSheet extends StatelessWidget {
 
   final List<CharacterLanguage> languages;
 
+  // Whether the character can attack with the Arcane Lance: a Mage holding
+  // a Staff.
+  final bool hasArcaneLance;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -135,6 +139,7 @@ class CharacterSheet extends StatelessWidget {
     required this.weaponProficiencies,
     required this.talents,
     required this.languages,
+    required this.hasArcaneLance,
   });
 
   @override
@@ -204,6 +209,7 @@ class CharacterSheet extends StatelessWidget {
                   onEquipWeapon: onEquipRangedWeapon,
                   equippedAmmunitionId: equipment.equippedAmmunitionId,
                   onEquipAmmunition: onEquipAmmunition,
+                  hasArcaneLance: hasArcaneLance,
                 ),
                 const SizedBox(height: 24),
                 SectionTitle(title: l10n.weaponProficiencies.toUpperCase()),

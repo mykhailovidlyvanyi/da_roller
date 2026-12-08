@@ -14,6 +14,8 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 
 void main() {
   group('Character', () {
@@ -211,6 +213,65 @@ void main() {
         );
 
         expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
+      });
+    });
+
+    group('Arcane Lance', () {
+      final staff = MeleeWeapon(id: 'staff', catalogId: 'staff', name: 'Staff');
+      final bow = RangedWeapon(
+        id: 'bow',
+        name: 'Bow',
+        shortRange: 10,
+        longRange: 20,
+        reload: ReloadAction.minorAction,
+      );
+
+      Character character({
+        String classId = 'mage',
+        String? equippedMeleeWeaponId = 'staff',
+        String? equippedRangedWeaponId,
+      }) {
+        return Character(
+          info: CharacterInfo(characterClassId: classId),
+          inventory: CharacterInventory(
+            meleeWeapons: [staff],
+            rangedWeapons: [bow],
+          ),
+          equipment: CharacterEquipment(
+            equippedMeleeWeaponId: equippedMeleeWeaponId,
+            equippedRangedWeaponId: equippedRangedWeaponId,
+          ),
+        );
+      }
+
+      test('a Mage holding a Staff has it', () {
+        expect(character().hasArcaneLance, isTrue);
+      });
+
+      test('a Mage without a Staff in hand does not have it', () {
+        expect(character(equippedMeleeWeaponId: null).hasArcaneLance, isFalse);
+      });
+
+      test('other classes holding a Staff do not have it', () {
+        expect(character(classId: 'warrior').hasArcaneLance, isFalse);
+      });
+
+      test('is the ranged weapon when none is equipped', () {
+        expect(character().equippedRangedWeapon, EquipmentCatalog.arcaneLance);
+      });
+
+      test('an equipped ranged weapon is used instead', () {
+        expect(
+          character(equippedRangedWeaponId: 'bow').equippedRangedWeapon,
+          bow,
+        );
+      });
+
+      test('without it no ranged weapon is equipped by default', () {
+        expect(
+          character(equippedMeleeWeaponId: null).equippedRangedWeapon,
+          isNull,
+        );
       });
     });
   });

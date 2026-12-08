@@ -6,10 +6,12 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
+import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
 // Builds the damage roll of a weapon:
 // damage dice of the weapon + Strength + damage bonus of the weapon.
-// Bows and crossbows use Perception instead of Strength.
+// Bows and crossbows use Perception instead of Strength, and magic weapons,
+// such as the Arcane Lance, use Magic.
 class DamageRollService {
   static DiceRoll createDamageRoll({
     required Weapon weapon,
@@ -35,7 +37,9 @@ class DamageRollService {
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
   }) {
-    final name = weapon.weaponGroup == WeaponGroup.bows
+    final name = weapon.mainAttribute == WeaponAttribute.magic
+        ? 'MAGIC'
+        : weapon.weaponGroup == WeaponGroup.bows
         ? 'PERCEPTION'
         : 'STRENGTH';
 

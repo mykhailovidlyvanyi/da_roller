@@ -22,6 +22,7 @@ void main() {
     ValueChanged<DiceRoll>? onRoll,
     String? equippedAmmunitionId,
     bool hasAvailableAmmunition = false,
+    bool hasArcaneLance = false,
   }) async {
     final weapons = <RangedWeapon>[];
     String? equippedWeaponId;
@@ -69,6 +70,7 @@ void main() {
                 },
                 equippedAmmunitionId: equippedAmmunitionId,
                 hasAvailableAmmunition: hasAvailableAmmunition,
+                hasArcaneLance: hasArcaneLance,
               );
             },
           ),
@@ -398,5 +400,79 @@ void main() {
     expect(receivedRoll!.modifierLabel, 'Attribute');
     expect(receivedRoll!.extraModifier, -2);
     expect(receivedRoll!.extraModifierLabel, 'Damage Modifier');
+  });
+
+  group('Arcane Lance', () {
+    testWidgets('is shown first and equipped when nothing else is', (
+      tester,
+    ) async {
+      await setTestScreenSize(tester);
+      await pumpSection(tester, hasArcaneLance: true);
+
+      expect(find.text('Arcane Lance'), findsOneWidget);
+      expect(find.text('16/16'), findsOneWidget);
+      expect(find.text('1d6'), findsOneWidget);
+      expect(find.text('No ranged weapons added'), findsNothing);
+      expect(find.text('Unequip'), findsNothing);
+      expectRollButtonsEnabled(tester);
+    });
+
+    testWidgets('cannot be removed', (tester) async {
+      await setTestScreenSize(tester);
+      await pumpSection(tester, hasArcaneLance: true);
+
+      expect(find.byTooltip('Remove weapon'), findsNothing);
+    });
+
+    testWidgets('moves last when another weapon is equipped', (tester) async {
+      await setTestScreenSize(tester);
+      await pumpSection(tester, hasArcaneLance: true);
+
+      await addTestWeapon(tester);
+      await tester.tap(find.byType(Radio<String>).last);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Test Bow')).dy,
+        lessThan(tester.getTopLeft(find.text('Arcane Lance')).dy),
+      );
+      expect(find.text('Unequip'), findsOneWidget);
+    });
+
+    testWidgets('choosing it unequips the other weapon', (tester) async {
+      await setTestScreenSize(tester);
+      await pumpSection(tester, hasArcaneLance: true);
+
+      await addTestWeapon(tester);
+      await tester.tap(find.byType(Radio<String>).last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Radio<String>).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unequip'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Arcane Lance')).dy,
+        lessThan(tester.getTopLeft(find.text('Test Bow')).dy),
+      );
+    });
+
+    testWidgets('sends an attack roll and a damage roll', (tester) async {
+      await setTestScreenSize(tester);
+
+      final rolls = <DiceRoll>[];
+
+      await pumpSection(tester, hasArcaneLance: true, onRoll: rolls.add);
+
+      await tester.tap(find.byTooltip('Roll attack'));
+      await tester.tap(find.byTooltip('Roll damage'));
+      await tester.pumpAndSettle();
+
+      expect(rolls.map((roll) => roll.type), [
+        DiceRollType.attack,
+        DiceRollType.damage,
+      ]);
+      expect(rolls.last.diceCount, 1);
+    });
   });
 }

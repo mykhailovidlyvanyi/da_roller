@@ -12,6 +12,7 @@ void main() {
     ...EquipmentCatalog.meleeWeapons,
     ...EquipmentCatalog.rangedWeapons,
     EquipmentCatalog.fist,
+    EquipmentCatalog.arcaneLance,
   ];
 
   group('Weapon descriptions', () {

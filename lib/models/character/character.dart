@@ -19,6 +19,7 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
 const _uuid = Uuid();
 
@@ -147,6 +148,25 @@ class Character {
             .where((weapon) => weapon.id == id)
             .firstOrNull ??
         EquipmentCatalog.fist;
+  }
+
+  /// Whether the character can attack with the Arcane Lance: a Mage
+  /// holding a Staff.
+  bool get hasArcaneLance {
+    return info.characterClassId == 'mage' &&
+        equippedMeleeWeapon.catalogId == 'staff';
+  }
+
+  /// The ranged weapon the character attacks with: the equipped one from
+  /// the inventory, or the Arcane Lance when none is equipped and the
+  /// character has it, or null.
+  RangedWeapon? get equippedRangedWeapon {
+    final id = equipment.equippedRangedWeaponId;
+
+    return inventory.rangedWeapons
+            .where((weapon) => weapon.id == id)
+            .firstOrNull ??
+        (hasArcaneLance ? EquipmentCatalog.arcaneLance : null);
   }
 
   bool isProficientWith(WeaponGroup group) {
