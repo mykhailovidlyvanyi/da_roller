@@ -16,9 +16,9 @@ import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 
 void main() {
-  Character warrior({int level = 1}) {
+  Character warrior({int level = 1, String classId = 'warrior'}) {
     return Character(
-      info: const CharacterInfo(name: 'Aveline', characterClassId: 'warrior'),
+      info: CharacterInfo(name: 'Aveline', characterClassId: classId),
       level: level,
       attributes: [
         'COMMUNICATION',
@@ -727,6 +727,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(popResult!.talents.single.talentId, 'armor_training');
+  });
+
+  testWidgets('a rogue gets the stunt bonus of level 2', (tester) async {
+    await openScreen(tester, warrior(classId: 'rogue'));
+
+    expect(find.text('Stunt Bonus: Pierce Armor'), findsOne);
+    expect(
+      find.textContaining('Pierce Armor stunt for 1 stunt point'),
+      findsOne,
+    );
+  });
+
+  testWidgets('a rogue new talent offers the rogue talents', (tester) async {
+    await openScreen(tester, warrior(level: 2, classId: 'rogue'));
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await pickFocus(tester, 'cunning_heraldry');
+    await rollHealth(tester);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-choose-rogue_level_3_talent')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('level-up-choose-rogue_level_3_talent')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('level-up-option-armor_training')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('level-up-option-scouting')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.talents.single.talentId, 'scouting');
   });
 
   testWidgets('a specialization is shown as a placeholder', (tester) async {
