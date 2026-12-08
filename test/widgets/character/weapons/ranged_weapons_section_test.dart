@@ -394,7 +394,9 @@ void main() {
     expect(receivedRoll, isNotNull);
     expect(receivedRoll!.type, DiceRollType.damage);
     expect(receivedRoll!.diceCount, 4);
-    expect(receivedRoll!.modifier, -2);
-    expect(receivedRoll!.modifierLabel, 'Damage Modifier');
+    expect(receivedRoll!.modifier, 0);
+    expect(receivedRoll!.modifierLabel, 'Attribute');
+    expect(receivedRoll!.extraModifier, -2);
+    expect(receivedRoll!.extraModifierLabel, 'Damage Modifier');
   });
 }
