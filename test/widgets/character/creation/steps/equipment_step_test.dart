@@ -242,7 +242,7 @@ void main() {
       );
     });
 
-    testWidgets('adds and equips a free melee weapon', (tester) async {
+    testWidgets('adds a free melee weapon', (tester) async {
       Character? updatedCharacter;
 
       final character = Character(
@@ -266,14 +266,13 @@ void main() {
 
       expect(updatedCharacter, isNotNull);
 
-      final addedWeapon = updatedCharacter!.inventory.meleeWeapons.firstWhere(
-        (weapon) => weapon.name == 'Dagger',
+      expect(
+        updatedCharacter!.inventory.meleeWeapons.map((weapon) => weapon.name),
+        contains('Dagger'),
       );
-
-      expect(updatedCharacter!.equipment.equippedMeleeWeaponId, addedWeapon.id);
     });
 
-    testWidgets('adds 20 arrows and equips them with Shortbow', (tester) async {
+    testWidgets('adds 20 arrows with Shortbow', (tester) async {
       Character? updatedCharacter;
 
       final character = Character(
@@ -297,19 +296,12 @@ void main() {
 
       expect(updatedCharacter, isNotNull);
 
-      final addedWeapon = updatedCharacter!.inventory.rangedWeapons.firstWhere(
-        (weapon) => weapon.name == 'Shortbow',
-      );
+      expect(updatedCharacter!.inventory.rangedWeapons.single.name, 'Shortbow');
 
       final arrows = updatedCharacter!.inventory.ammunitionStorage.stacks
           .firstWhere((stack) => stack.ammunition.name == 'Arrows');
 
-      expect(
-        updatedCharacter!.equipment.equippedRangedWeaponId,
-        addedWeapon.id,
-      );
       expect(arrows.quantity, 20);
-      expect(updatedCharacter!.equipment.equippedAmmunitionId, arrows.id);
     });
 
     testWidgets('starting money roll button is enabled before the roll', (
@@ -359,7 +351,7 @@ void main() {
       expect(button.isRolled, isTrue);
     });
 
-    testWidgets('buys armour, equips it and deducts money', (tester) async {
+    testWidgets('buys armour and deducts money', (tester) async {
       Character? updatedCharacter;
 
       final character = Character(
@@ -383,11 +375,10 @@ void main() {
 
       expect(updatedCharacter, isNotNull);
 
-      final purchasedArmor = updatedCharacter!.inventory.armors.firstWhere(
-        (armor) => armor.name == 'Light Mail Armour',
+      expect(
+        updatedCharacter!.inventory.armors.map((armor) => armor.name),
+        contains('Light Mail Armour'),
       );
-
-      expect(updatedCharacter!.equipment.equippedArmorId, purchasedArmor.id);
       expect(updatedCharacter!.money.totalCopperCoins, 5000);
     });
 
@@ -498,7 +489,7 @@ void main() {
       expect(tester.widget<IconButton>(plus).onPressed, isNull);
     });
 
-    testWidgets('buys shield, equips it and deducts money', (tester) async {
+    testWidgets('buys shield and deducts money', (tester) async {
       Character? updatedCharacter;
 
       final character = Character(
@@ -522,11 +513,10 @@ void main() {
 
       expect(updatedCharacter, isNotNull);
 
-      final purchasedShield = updatedCharacter!.inventory.shields.firstWhere(
-        (shield) => shield.name == 'Medium Shield',
+      expect(
+        updatedCharacter!.inventory.shields.map((shield) => shield.name),
+        contains('Medium Shield'),
       );
-
-      expect(updatedCharacter!.equipment.equippedShieldId, purchasedShield.id);
       expect(updatedCharacter!.money.totalCopperCoins, 7000);
     });
 
@@ -590,7 +580,6 @@ void main() {
 
       expect(arrows.quantity, 20);
       expect(arrows.purchasedQuantity, 20);
-      expect(updatedCharacter!.equipment.equippedAmmunitionId, arrows.id);
       expect(
         updatedCharacter!.money.totalCopperCoins,
         1000 - EquipmentCatalog.ammunitionCosts['arrows']!,

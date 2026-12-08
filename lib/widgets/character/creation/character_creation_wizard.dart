@@ -398,6 +398,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     var updatedCharacter = _character;
 
+    if (currentStep == CharacterCreationStep.equipment) {
+      updatedCharacter = CharacterEquipmentService.equipBestGear(
+        updatedCharacter,
+      );
+    }
+
     if (nextStep == CharacterCreationStep.equipment) {
       updatedCharacter =
           CharacterEquipmentService.addMandatoryStartingEquipment(
