@@ -11,6 +11,8 @@ void main() {
   Widget createTestWidget({
     int? extraModifier,
     String extraModifierLabel = '',
+    int? bonusModifier,
+    String bonusModifierLabel = '',
   }) {
     return MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -23,6 +25,8 @@ void main() {
           modifierLabel: 'Attribute',
           extraModifier: extraModifier,
           extraModifierLabel: extraModifierLabel,
+          bonusModifier: bonusModifier,
+          bonusModifierLabel: bonusModifierLabel,
           selectedSingleDieIndex: null,
         ),
       ),
@@ -71,6 +75,36 @@ void main() {
 
       expect(find.text('Focus'), findsNothing);
       expect(find.text('7'), findsOneWidget);
+    });
+
+    testWidgets('adds the bonus modifier in its own slot to the total', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          extraModifier: 2,
+          extraModifierLabel: 'Focus',
+          bonusModifier: 3,
+          bonusModifierLabel: 'Attack Bonus',
+        ),
+      );
+
+      // Dice 1 + 2 + 3, attribute 1, focus 2, attack bonus 3.
+      expect(find.text('Attack Bonus'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+    });
+
+    testWidgets('keeps the total in place without a bonus modifier', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(bonusModifier: 3, bonusModifierLabel: 'Attack Bonus'),
+      );
+      final withBonus = tester.getTopLeft(find.text('Total'));
+
+      await tester.pumpWidget(createTestWidget());
+
+      expect(tester.getTopLeft(find.text('Total')), withBonus);
     });
   });
 }

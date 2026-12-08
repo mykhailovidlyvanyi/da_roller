@@ -32,6 +32,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, setState) {
               return RangedWeaponsSection(
+                attributes: const [],
                 weapons: weapons,
                 onAddWeapon: (weapon) {
                   setState(() {
@@ -356,8 +357,10 @@ void main() {
     expect(receivedRoll, isNotNull);
     expect(receivedRoll!.type, DiceRollType.attack);
     expect(receivedRoll!.diceCount, 3);
-    expect(receivedRoll!.modifier, 4);
-    expect(receivedRoll!.modifierLabel, 'Attack Bonus');
+    expect(receivedRoll!.modifierLabel, 'Attribute');
+    expect(receivedRoll!.extraModifierLabel, 'Focus');
+    expect(receivedRoll!.bonusModifier, 4);
+    expect(receivedRoll!.bonusModifierLabel, 'Attack Bonus');
   });
 
   testWidgets('sends a damage roll with the weapon damage values', (

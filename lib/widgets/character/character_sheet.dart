@@ -180,6 +180,7 @@ class CharacterSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 MeleeWeaponsSection(
+                  attributes: attributes,
                   weapons: inventory.meleeWeapons,
                   onAddWeapon: onAddMeleeWeapon,
                   onUpdateWeapon: onUpdateMeleeWeapon,
@@ -190,6 +191,7 @@ class CharacterSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 RangedWeaponsAndAmmunitionSection(
+                  attributes: attributes,
                   onRoll: onRoll,
                   onRangedAttack: onRangedAttack,
                   weapons: inventory.rangedWeapons,
