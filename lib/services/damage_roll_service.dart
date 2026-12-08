@@ -1,0 +1,49 @@
+//lib/services/damage_roll_service.dart
+
+import 'package:collection/collection.dart';
+
+import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
+
+// Builds the damage roll of a weapon:
+// damage dice of the weapon + Strength + damage bonus of the weapon.
+// Bows and crossbows use Perception instead of Strength.
+class DamageRollService {
+  static DiceRoll createDamageRoll({
+    required Weapon weapon,
+    required List<CharacterAttribute> attributes,
+    required String attributeLabel,
+    required String weaponBonusLabel,
+  }) {
+    final weaponBonus = weapon.damageModifier;
+
+    return DiceRoll(
+      type: DiceRollType.damage,
+      diceCount: weapon.damageDice,
+      modifier: attributeValue(weapon: weapon, attributes: attributes),
+      modifierLabel: attributeLabel,
+      extraModifier: weaponBonus == 0 ? null : weaponBonus,
+      extraModifierLabel: weaponBonusLabel,
+    );
+  }
+
+  // Value of the attribute added to the damage of the weapon, or 0 when the
+  // character does not have it.
+  static int attributeValue({
+    required Weapon weapon,
+    required List<CharacterAttribute> attributes,
+  }) {
+    final name = weapon.weaponGroup == WeaponGroup.bows
+        ? 'PERCEPTION'
+        : 'STRENGTH';
+
+    return attributes
+            .firstWhereOrNull(
+              (attribute) => attribute.name.toUpperCase() == name,
+            )
+            ?.value ??
+        0;
+  }
+}

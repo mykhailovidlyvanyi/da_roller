@@ -10,6 +10,7 @@ import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
+import 'package:da_roller/services/damage_roll_service.dart';
 
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/reload_action_label.dart';
@@ -29,7 +30,8 @@ class RangedWeaponsSection extends StatelessWidget {
   final ValueChanged<DiceRoll> onRangedAttack;
   final bool hasAvailableAmmunition;
 
-  // Character attributes, for the attribute and focus of attack rolls.
+  // Character attributes, for the attribute and focus of attack rolls
+  // and the attribute of damage rolls.
   final List<CharacterAttribute> attributes;
 
   const RangedWeaponsSection({
@@ -159,11 +161,11 @@ class RangedWeaponsSection extends StatelessWidget {
                 onPressed: canRoll
                     ? () {
                         onRoll(
-                          DiceRoll(
-                            type: DiceRollType.damage,
-                            diceCount: weapon.damageDice,
-                            modifier: weapon.damageModifier,
-                            modifierLabel: l10n.damageModifier,
+                          DamageRollService.createDamageRoll(
+                            weapon: weapon,
+                            attributes: attributes,
+                            attributeLabel: l10n.attribute,
+                            weaponBonusLabel: l10n.damageModifier,
                           ),
                         );
                       }
