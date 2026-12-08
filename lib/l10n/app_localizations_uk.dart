@@ -1133,7 +1133,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get levelUpUpgradeAnyFocus => 'Покращте наявний фокус до +3.';
 
   @override
-  String get levelUpFocusOr => 'або';
+  String get levelUpNewFocusTab => 'Новий фокус';
+
+  @override
+  String get levelUpImproveFocusTab => 'Покращити фокус';
 
   @override
   String levelUpFocusTaken(String attribute, String focus) {

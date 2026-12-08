@@ -1126,7 +1126,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelUpUpgradeAnyFocus => 'Upgrade an existing focus to +3.';
 
   @override
-  String get levelUpFocusOr => 'or';
+  String get levelUpNewFocusTab => 'New Focus';
+
+  @override
+  String get levelUpImproveFocusTab => 'Improve Focus';
 
   @override
   String levelUpFocusTaken(String attribute, String focus) {

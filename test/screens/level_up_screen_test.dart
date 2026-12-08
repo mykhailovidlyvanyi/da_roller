@@ -111,6 +111,13 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> openFocusTab(WidgetTester tester, String tab) async {
+    await tester.ensureVisible(find.text(tab));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tab));
+    await tester.pumpAndSettle();
+  }
+
   // The focus of the attribute of the level, as the tests pick it.
   String focusOf(String attribute) {
     return switch (attribute) {
@@ -593,16 +600,35 @@ void main() {
       ),
     );
 
-    expect(
-      find.text('Upgrade an existing focus of a secondary attribute to +3.'),
-      findsOne,
-    );
-    expect(find.text('or'), findsOne);
+    // The New Focus tab comes first.
     expect(
       find.text('Odd level: take a focus of a secondary attribute.'),
       findsOne,
     );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_heraldry')),
+      findsOne,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_military_lore')),
+      findsNothing,
+    );
 
+    await openFocusTab(tester, 'Improve Focus');
+
+    expect(
+      find.text('Upgrade an existing focus of a secondary attribute to +3.'),
+      findsOne,
+    );
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_heraldry')),
+      findsNothing,
+    );
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('level-up-spend-CUNNING')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
     await tester.pump();
     await pickFocus(tester, 'cunning_military_lore');
@@ -610,17 +636,13 @@ void main() {
 
     expect(find.text('Cunning (Military Lore) improves to +3.'), findsOne);
 
-    // The new focus table stays, its rule now in grey.
-    final rule = tester.widget<Text>(
-      find.text('Odd level: take a focus of a secondary attribute.'),
-    );
-    expect(rule.style?.color, Colors.white38);
-
-    // Another focus replaces the improvement.
+    // A new focus on the other tab replaces the improvement.
+    await openFocusTab(tester, 'New Focus');
     await pickFocus(tester, 'cunning_heraldry');
 
     expect(find.text('New focus: Cunning (Heraldry) +2.'), findsOne);
 
+    await openFocusTab(tester, 'Improve Focus');
     await pickFocus(tester, 'cunning_military_lore');
 
     await tester.tap(find.text('Level up'));
@@ -722,5 +744,49 @@ void main() {
     await chooseAndRoll(tester, 'STRENGTH');
 
     expect(button(tester, 'Level up').onPressed, isNotNull);
+  });
+
+  testWidgets('Back opens the Improve Focus tab of an improvement', (
+    tester,
+  ) async {
+    final character = warrior(level: 10);
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'CUNNING'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('cunning_military_lore'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await openFocusTab(tester, 'Improve Focus');
+    await pickFocus(tester, 'cunning_military_lore');
+    await chooseClassPowers(tester);
+    await tester.tap(find.text('Level up once more'));
+    await tester.pumpAndSettle();
+
+    // Level 12 starts on the New Focus tab.
+    expect(
+      find.text('Even level: take a focus of a primary attribute.'),
+      findsOne,
+    );
+
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cunning (Military Lore) improves to +3.'), findsOne);
+    expect(
+      find.byKey(const ValueKey('level-up-focus-cunning_military_lore')),
+      findsOne,
+    );
   });
 }

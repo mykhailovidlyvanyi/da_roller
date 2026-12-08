@@ -517,7 +517,8 @@
   "levelUpUpgradePrimaryFocus": "Upgrade an existing focus of a primary attribute to +3.",
   "levelUpUpgradeSecondaryFocus": "Upgrade an existing focus of a secondary attribute to +3.",
   "levelUpUpgradeAnyFocus": "Upgrade an existing focus to +3.",
-  "levelUpFocusOr": "or",
+  "levelUpNewFocusTab": "New Focus",
+  "levelUpImproveFocusTab": "Improve Focus",
   "levelUpFocusTaken": "New focus: {attribute} ({focus}) +2.",
   "@levelUpFocusTaken": {
     "placeholders": { "attribute": { "type": "String" }, "focus": { "type": "String" } }

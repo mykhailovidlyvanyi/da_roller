@@ -1970,11 +1970,17 @@ abstract class AppLocalizations {
   /// **'Upgrade an existing focus to +3.'**
   String get levelUpUpgradeAnyFocus;
 
-  /// No description provided for @levelUpFocusOr.
+  /// No description provided for @levelUpNewFocusTab.
   ///
   /// In en, this message translates to:
-  /// **'or'**
-  String get levelUpFocusOr;
+  /// **'New Focus'**
+  String get levelUpNewFocusTab;
+
+  /// No description provided for @levelUpImproveFocusTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve Focus'**
+  String get levelUpImproveFocusTab;
 
   /// No description provided for @levelUpFocusTaken.
   ///

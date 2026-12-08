@@ -129,7 +129,12 @@ class _AdvancePointsBox extends StatelessWidget {
   }
 }
 
-class _LevelUpScreenState extends State<LevelUpScreen> {
+class _LevelUpScreenState extends State<LevelUpScreen>
+    with SingleTickerProviderStateMixin {
+  // Tabs of the level focus from level 11: a new focus or an improvement.
+  static const int _newFocusTab = 0;
+  static const int _improveFocusTab = 1;
+
   static const String _diceLabel =
       '${CharacterHealth.diceCount}d${CharacterHealth.diceSides}';
 
@@ -140,6 +145,8 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
   late final bool _ownsDice;
 
   final _attributeAnimations = AttributeAnimationController();
+
+  late final TabController _focusTabs;
 
   // The character before the level on screen, with the pending levels.
   late Character _character;
@@ -159,6 +166,9 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
   void initState() {
     super.initState();
 
+    _focusTabs = TabController(length: 2, vsync: this)
+      ..addListener(_onFocusTabChanged);
+
     _character = widget.character;
     _ownsDice = widget.diceController == null;
     _dice = widget.diceController ?? DiceRollController();
@@ -170,7 +180,24 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     _dice.removeListener(_onDiceChanged);
     if (_ownsDice) _dice.dispose();
     _attributeAnimations.dispose();
+    _focusTabs.dispose();
     super.dispose();
+  }
+
+  void _onFocusTabChanged() {
+    if (mounted) setState(() {});
+  }
+
+  // Shows the tab of the chosen focus, the New focus tab without one.
+  void _showChosenFocusTab() {
+    final focusId = _focusId;
+    final chosen = focusId == null
+        ? null
+        : CharacterLevelService.focusOption(_character, _level, focusId);
+
+    _focusTabs.index = chosen?.isImprovement ?? false
+        ? _improveFocusTab
+        : _newFocusTab;
   }
 
   void _onDiceChanged() {
@@ -475,6 +502,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
       _attributeName = null;
       _focusId = null;
       _powerChoices = const {};
+      _focusTabs.index = _newFocusTab;
       _healthRoll = null;
       _manaRoll = null;
     });
@@ -500,6 +528,7 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
       _attributeName = previous.attributeName;
       _focusId = previous.focusId;
       _powerChoices = previous.powerChoices;
+      _showChosenFocusTab();
       _healthRoll = previous.healthRoll;
       _manaRoll = previous.manaRoll;
     });
@@ -783,9 +812,9 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     );
   }
 
-  // The level focus: a table of new focuses and, from level 11, a table
-  // of focuses to improve above it. A choice in one table leaves the other
-  // inactive until it is returned.
+  // The level focus: a table of new focuses. From level 11 a tab shows
+  // the focuses to improve instead. The status above tells the rule of the
+  // tab on screen until a focus is chosen in either tab.
   Widget _buildFocus(AppLocalizations l10n) {
     final languageCode = Localizations.localeOf(context).languageCode;
     final hasClass = _character.info.characterClassId.isNotEmpty;
@@ -797,7 +826,36 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
     final chosen = focusId == null
         ? null
         : CharacterLevelService.focusOption(_character, _level, focusId);
-    final onChanged = _dice.isRolling ? null : _setFocus;
+
+    if (options.isEmpty) {
+      return CreationBlockCard(
+        title: l10n.levelUpFocusTitle,
+        children: [CreationDoneStatus(l10n.levelUpNoFocusTarget)],
+      );
+    }
+
+    // With both kinds of options the tabs choose the table; otherwise the
+    // only kind there is shows without tabs.
+    final hasTabs = newOptions.isNotEmpty && upgradeOptions.isNotEmpty;
+    final showsUpgrades = hasTabs
+        ? _focusTabs.index == _improveFocusTab
+        : newOptions.isEmpty;
+
+    final String rule;
+
+    if (showsUpgrades) {
+      rule = !hasClass
+          ? l10n.levelUpUpgradeAnyFocus
+          : isPrimary
+          ? l10n.levelUpUpgradePrimaryFocus
+          : l10n.levelUpUpgradeSecondaryFocus;
+    } else {
+      rule = !hasClass
+          ? l10n.levelUpAnyFocus
+          : isPrimary
+          ? l10n.levelUpPrimaryFocus
+          : l10n.levelUpSecondaryFocus;
+    }
 
     String chosenMessage(LevelUpFocusOption option) {
       final attribute = getAttributeName(option.attributeName, languageCode);
@@ -808,71 +866,36 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
           : l10n.levelUpFocusTaken(attribute, focus);
     }
 
-    // The status above a table: what to do, what was done in it, or, after
-    // a choice in the other table, the rule in grey.
-    Widget status(String rule, {required bool isImprovement}) {
-      if (chosen == null) return CreationPendingStatus(rule);
-      if (chosen.isImprovement == isImprovement) {
-        return CreationDoneStatus(chosenMessage(chosen));
-      }
-
-      return _InactiveStatus(rule);
-    }
-
-    Widget table(Iterable<LevelUpFocusOption> tableOptions) {
-      return LevelUpFocusTable(
-        attributeNames: CharacterLevelService.advanceAttributes(
-          _character,
-          _level,
-        ),
-        options: tableOptions.toList(),
-        selectedFocusId: focusId,
-        onChanged: onChanged,
-      );
-    }
-
-    final newRule = !hasClass
-        ? l10n.levelUpAnyFocus
-        : isPrimary
-        ? l10n.levelUpPrimaryFocus
-        : l10n.levelUpSecondaryFocus;
-    final upgradeRule = !hasClass
-        ? l10n.levelUpUpgradeAnyFocus
-        : isPrimary
-        ? l10n.levelUpUpgradePrimaryFocus
-        : l10n.levelUpUpgradeSecondaryFocus;
-
-    if (options.isEmpty) {
-      return CreationBlockCard(
-        title: l10n.levelUpFocusTitle,
-        children: [CreationDoneStatus(l10n.levelUpNoFocusTarget)],
-      );
-    }
-
     return CreationBlockCard(
       title: l10n.levelUpFocusTitle,
       children: [
-        if (upgradeOptions.isNotEmpty) ...[
-          status(upgradeRule, isImprovement: true),
-          const SizedBox(height: 8),
-          table(upgradeOptions),
-          const SizedBox(height: 12),
-          Center(
-            child: Text(
-              l10n.levelUpFocusOr,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+        CreationChoiceStatus(
+          isSelected: chosen != null,
+          pendingMessage: rule,
+          selectedMessage: chosen == null ? '' : chosenMessage(chosen),
+        ),
+        const SizedBox(height: 8),
+        if (hasTabs) ...[
+          TabBar(
+            controller: _focusTabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: l10n.levelUpNewFocusTab),
+              Tab(text: l10n.levelUpImproveFocusTab),
+            ],
           ),
-          const SizedBox(height: 12),
-        ],
-        if (newOptions.isNotEmpty) ...[
-          status(newRule, isImprovement: false),
           const SizedBox(height: 8),
-          table(newOptions),
         ],
+        LevelUpFocusTable(
+          attributeNames: CharacterLevelService.advanceAttributes(
+            _character,
+            _level,
+          ),
+          options: (showsUpgrades ? upgradeOptions : newOptions).toList(),
+          selectedFocusId: focusId,
+          onChanged: _dice.isRolling ? null : _setFocus,
+        ),
       ],
     );
   }
@@ -1164,37 +1187,6 @@ class _LevelUpScreenState extends State<LevelUpScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-// A status line for a choice made elsewhere: the rule in grey.
-class _InactiveStatus extends StatelessWidget {
-  final String message;
-
-  const _InactiveStatus(this.message);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(
-          Icons.remove_circle_outline,
-          color: Colors.white38,
-          size: 20,
-        ),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            message,
-            style: const TextStyle(
-              color: Colors.white38,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
