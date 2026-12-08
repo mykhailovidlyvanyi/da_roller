@@ -861,25 +861,32 @@ class AppLocalizationsUk extends AppLocalizations {
   String get noFocusesYet => 'Фокусів ще немає';
 
   @override
-  String get editFocus => 'Редагувати фокус';
-
-  @override
-  String get enterFocus => 'Введіть фокус...';
-
-  @override
   String get manageFocuses => 'Керування фокусами';
 
   @override
-  String get edit => 'Редагувати';
+  String get focusSourceBackground => 'Походження';
 
   @override
-  String get remove => 'Прибрати';
+  String get focusSourceClass => 'Клас';
 
   @override
-  String get noCustomFocuses => 'Власних фокусів ще немає.';
+  String get focusSourceSpecialAbility => 'Особлива здібність';
 
   @override
-  String get addFocus => 'Додати фокус';
+  String get focusSourceCustom => 'Власний';
+
+  @override
+  String get removeGainedFocusesTitle => 'Прибрати набуті фокуси?';
+
+  @override
+  String removeGainedFocusesMessage(String attribute) {
+    return 'Фокуси атрибута «$attribute» буде збережено без:';
+  }
+
+  @override
+  String removedGainedFocus(String focus, String source) {
+    return '$focus, джерело: $source';
+  }
 
   @override
   String get noLanguages => 'Мов немає';

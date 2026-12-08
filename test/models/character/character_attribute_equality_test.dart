@@ -10,11 +10,9 @@ CharacterFocusAssignment _focus(
   String focusId, {
   String sourceId = 'soldier',
   CharacterFocusSourceType type = CharacterFocusSourceType.background,
-  String? customName,
 }) {
   return CharacterFocusAssignment(
     focusId: focusId,
-    customName: customName,
     source: CharacterFocusSource(type: type, id: sourceId),
   );
 }
@@ -71,11 +69,10 @@ void main() {
       );
     });
 
-    test('differs by focus, custom name or source', () {
+    test('differs by focus or source', () {
       final base = _focus('strength_might');
 
       expect(base, isNot(_focus('strength_climbing')));
-      expect(base, isNot(_focus('strength_might', customName: 'Lifting')));
       expect(base, isNot(_focus('strength_might', sourceId: 'apostate')));
     });
   });

@@ -215,16 +215,14 @@ void main() {
 
       await doubleTapFinder(tester, focusFinder);
 
-      await tester.enterText(find.byType(TextField).last, 'Melee combat');
-
-      await tester.tap(find.byTooltip('Add focus'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Climbing'));
+      await tester.pump();
 
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
       expect(
-        find.descendant(of: strengthCard, matching: find.text('Melee combat')),
+        find.descendant(of: strengthCard, matching: find.text('Climbing')),
         findsOneWidget,
       );
 
@@ -235,7 +233,7 @@ void main() {
       );
 
       expect(strength.focuses, hasLength(1));
-      expect(strength.focuses.single.customName, 'Melee combat');
+      expect(strength.focuses.single.focusId, 'strength_climbing');
       expect(
         strength.focuses.single.source.type,
         CharacterFocusSourceType.custom,
