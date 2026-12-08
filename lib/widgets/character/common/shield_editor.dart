@@ -6,6 +6,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
 class ShieldEditor {
@@ -25,9 +26,7 @@ class ShieldEditor {
     final bonusController = TextEditingController(
       text: existingShield.defenseBonus.toString(),
     );
-    final costController = TextEditingController(
-      text: existingShield.cost.toString(),
-    );
+    final costControllers = CostControllers(existingShield.cost);
     final detailsController = TextEditingController(
       text: existingShield.details,
     );
@@ -36,19 +35,10 @@ class ShieldEditor {
 
     final screenWidth = MediaQuery.of(context).size.width;
     final contentWidth = (screenWidth - 128).clamp(160.0, 512.0);
-    final isWide = contentWidth >= 440;
 
     final bonusField = FormInput(
       controller: bonusController,
       label: l10n.shieldDefenseBonus,
-      keyboardType: TextInputType.number,
-      isRequired: true,
-      isInteger: true,
-      minValue: 0,
-    );
-    final costField = FormInput(
-      controller: costController,
-      label: l10n.cost,
       keyboardType: TextInputType.number,
       isRequired: true,
       isInteger: true,
@@ -78,23 +68,9 @@ class ShieldEditor {
                       isRequired: true,
                     ),
                     const SizedBox(height: 8),
-                    if (isWide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: bonusField),
-                          const SizedBox(width: 8),
-                          Expanded(child: costField),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          bonusField,
-                          const SizedBox(height: 8),
-                          costField,
-                        ],
-                      ),
+                    bonusField,
+                    const SizedBox(height: 12),
+                    CostInput(controllers: costControllers),
                     const SizedBox(height: 8),
                     FormInput(
                       controller: detailsController,
@@ -142,14 +118,14 @@ class ShieldEditor {
         catalogId: resolvedName.catalogId,
         name: resolvedName.name,
         defenseBonus: int.parse(bonusController.text.trim()),
-        cost: int.parse(costController.text.trim()),
+        cost: costControllers.totalCopperCoins ?? 0,
         details: detailsController.text.trim(),
       );
     } finally {
       Future<void>.delayed(const Duration(milliseconds: 300), () {
         nameController.dispose();
         bonusController.dispose();
-        costController.dispose();
+        costControllers.dispose();
         detailsController.dispose();
       });
     }

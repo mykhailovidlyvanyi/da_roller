@@ -10,6 +10,7 @@ import 'package:da_roller/models/weapons/reload_action.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/widgets/character/common/reload_action_label.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
@@ -53,9 +54,7 @@ class RangedWeaponEditor {
     final minStrengthController = TextEditingController(
       text: existingWeapon?.minStrength?.toString() ?? '',
     );
-    final costController = TextEditingController(
-      text: existingWeapon?.cost?.toString() ?? '',
-    );
+    final costControllers = CostControllers(existingWeapon?.cost);
 
     WeaponGroup? selectedWeaponGroup = existingWeapon?.weaponGroup;
     WeaponAttribute? selectedMainAttribute = existingWeapon?.mainAttribute;
@@ -300,50 +299,15 @@ class RangedWeaponEditor {
                           ],
                         ),
                       const SizedBox(height: 8),
-                      if (isWide)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FormInput(
-                                controller: minStrengthController,
-                                label: l10n.minStrength,
-                                keyboardType: TextInputType.number,
-                                isInteger: true,
-                                minValue: 0,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: FormInput(
-                                controller: costController,
-                                label: l10n.cost,
-                                keyboardType: TextInputType.number,
-                                isInteger: true,
-                                minValue: 0,
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        Column(
-                          children: [
-                            FormInput(
-                              controller: minStrengthController,
-                              label: l10n.minStrength,
-                              keyboardType: TextInputType.number,
-                              isInteger: true,
-                              minValue: 0,
-                            ),
-                            const SizedBox(height: 8),
-                            FormInput(
-                              controller: costController,
-                              label: l10n.cost,
-                              keyboardType: TextInputType.number,
-                              isInteger: true,
-                              minValue: 0,
-                            ),
-                          ],
-                        ),
+                      FormInput(
+                        controller: minStrengthController,
+                        label: l10n.minStrength,
+                        keyboardType: TextInputType.number,
+                        isInteger: true,
+                        minValue: 0,
+                      ),
+                      const SizedBox(height: 12),
+                      CostInput(controllers: costControllers),
                       const SizedBox(height: 8),
                       FormInput(
                         controller: detailsController,
@@ -401,7 +365,7 @@ class RangedWeaponEditor {
         weaponGroup: selectedWeaponGroup,
         mainAttribute: selectedMainAttribute,
         minStrength: int.tryParse(minStrengthController.text.trim()),
-        cost: int.tryParse(costController.text.trim()),
+        cost: costControllers.totalCopperCoins,
       );
     } finally {
       Future<void>.delayed(const Duration(milliseconds: 300), () {
@@ -413,7 +377,7 @@ class RangedWeaponEditor {
         longRangeController.dispose();
         detailsController.dispose();
         minStrengthController.dispose();
-        costController.dispose();
+        costControllers.dispose();
       });
     }
   }

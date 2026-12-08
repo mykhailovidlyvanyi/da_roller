@@ -6,6 +6,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 
 import 'package:da_roller/widgets/character/common/form_input.dart';
+import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 
 class ArmorEditor {
@@ -28,9 +29,7 @@ class ArmorEditor {
     final penaltyController = TextEditingController(
       text: existingArmor.armorPenalty.toString(),
     );
-    final costController = TextEditingController(
-      text: existingArmor.cost.toString(),
-    );
+    final costControllers = CostControllers(existingArmor.cost);
     final detailsController = TextEditingController(
       text: existingArmor.details,
     );
@@ -56,14 +55,6 @@ class ArmorEditor {
         keyboardType: const TextInputType.numberWithOptions(signed: true),
         isRequired: true,
         isInteger: true,
-      ),
-      FormInput(
-        controller: costController,
-        label: l10n.cost,
-        keyboardType: TextInputType.number,
-        isRequired: true,
-        isInteger: true,
-        minValue: 0,
       ),
     ];
 
@@ -109,6 +100,8 @@ class ArmorEditor {
                           ],
                         ],
                       ),
+                    const SizedBox(height: 12),
+                    CostInput(controllers: costControllers),
                     const SizedBox(height: 8),
                     FormInput(
                       controller: detailsController,
@@ -157,7 +150,7 @@ class ArmorEditor {
         name: resolvedName.name,
         armorRating: int.parse(ratingController.text.trim()),
         armorPenalty: int.parse(penaltyController.text.trim()),
-        cost: int.parse(costController.text.trim()),
+        cost: costControllers.totalCopperCoins ?? 0,
         details: detailsController.text.trim(),
       );
     } finally {
@@ -165,7 +158,7 @@ class ArmorEditor {
         nameController.dispose();
         ratingController.dispose();
         penaltyController.dispose();
-        costController.dispose();
+        costControllers.dispose();
         detailsController.dispose();
       });
     }
