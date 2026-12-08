@@ -780,19 +780,39 @@ class _LevelUpScreenState extends State<LevelUpScreen>
             value + 1,
           );
 
-    final Widget button = isSpentHere
-        ? OutlinedButton(
-            key: ValueKey('level-up-unspend-$name'),
-            onPressed: _dice.isRolling ? null : _unspendAdvance,
-            child: Text(l10n.levelUpUnspend),
-          )
-        : ElevatedButton(
-            key: ValueKey('level-up-spend-$name'),
-            onPressed: _dice.isRolling || _attributeName != null || cost == null
-                ? null
-                : () => _spendAdvance(name),
-            child: Text(l10n.levelUpSpend),
-          );
+    final spentName = _attributeName;
+
+    // Why the button is disabled, or null while it works.
+    final String? reason;
+
+    if (_dice.isRolling) {
+      reason = l10n.levelUpDiceRollingTooltip;
+    } else if (isSpentHere) {
+      reason = null;
+    } else if (spentName != null) {
+      reason = l10n.levelUpAdvanceAlreadySpentTooltip(
+        getAttributeName(spentName, languageCode),
+      );
+    } else if (cost == null) {
+      reason = l10n.levelUpAdvanceMaxRatingTooltip(attribute);
+    } else {
+      reason = null;
+    }
+
+    final Widget button = _withReason(
+      reason,
+      isSpentHere
+          ? OutlinedButton(
+              key: ValueKey('level-up-unspend-$name'),
+              onPressed: reason == null ? _unspendAdvance : null,
+              child: Text(l10n.levelUpUnspend),
+            )
+          : ElevatedButton(
+              key: ValueKey('level-up-spend-$name'),
+              onPressed: reason == null ? () => _spendAdvance(name) : null,
+              child: Text(l10n.levelUpSpend),
+            ),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -904,6 +924,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
           options: (showsUpgrades ? upgradeOptions : newOptions).toList(),
           selectedFocusId: focusId,
           onChanged: _dice.isRolling ? null : _setFocus,
+          disabledTooltip: l10n.levelUpDiceRollingTooltip,
         ),
       ],
     );
@@ -985,21 +1006,24 @@ class _LevelUpScreenState extends State<LevelUpScreen>
               ] else if (hasOptions || choice != null) ...[
                 const SizedBox(height: 12),
                 Center(
-                  child: choice == null
-                      ? ElevatedButton(
-                          key: ValueKey('level-up-choose-${power.id}'),
-                          onPressed: _dice.isRolling
-                              ? null
-                              : () => _pickPowerOption(power),
-                          child: Text(l10n.levelUpChoosePower),
-                        )
-                      : OutlinedButton(
-                          key: ValueKey('level-up-return-${power.id}'),
-                          onPressed: _dice.isRolling
-                              ? null
-                              : () => _returnPowerOption(power),
-                          child: Text(l10n.levelUpUnspend),
-                        ),
+                  child: _withReason(
+                    _dice.isRolling ? l10n.levelUpDiceRollingTooltip : null,
+                    choice == null
+                        ? ElevatedButton(
+                            key: ValueKey('level-up-choose-${power.id}'),
+                            onPressed: _dice.isRolling
+                                ? null
+                                : () => _pickPowerOption(power),
+                            child: Text(l10n.levelUpChoosePower),
+                          )
+                        : OutlinedButton(
+                            key: ValueKey('level-up-return-${power.id}'),
+                            onPressed: _dice.isRolling
+                                ? null
+                                : () => _returnPowerOption(power),
+                            child: Text(l10n.levelUpUnspend),
+                          ),
+                  ),
                 ),
               ],
             ],
@@ -1036,6 +1060,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
         selectedGroups: {if (choice != null) WeaponGroup.values.byName(choice)},
         onToggle: onChanged == null ? null : (group) => onChanged(group.name),
         keyPrefix: 'level-up-option-',
+        disabledTooltip: context.l10n.levelUpDiceRollingTooltip,
       );
     }
 
@@ -1049,11 +1074,29 @@ class _LevelUpScreenState extends State<LevelUpScreen>
         final isEnabled =
             onChanged != null && (isSelected || options.contains(option));
 
-        return FilterChip(
-          key: ValueKey('level-up-option-$option'),
-          label: Text(_optionLabel(base, power, option, languageCode)),
-          selected: isSelected,
-          onSelected: isEnabled ? (_) => onChanged(option) : null,
+        // A focus the character has, or took as the focus of the level,
+        // shows checked, as a known weapon group.
+        final isOwned = !isSelected && !options.contains(option);
+        final String? reason;
+
+        if (_dice.isRolling) {
+          reason = context.l10n.levelUpDiceRollingTooltip;
+        } else if (!isOwned) {
+          reason = null;
+        } else if (_focusId == option) {
+          reason = context.l10n.levelUpFocusTakenAsLevelFocusTooltip;
+        } else {
+          reason = context.l10n.levelUpFocusOwnedTooltip;
+        }
+
+        return _withReason(
+          reason,
+          FilterChip(
+            key: ValueKey('level-up-option-$option'),
+            label: Text(_optionLabel(base, power, option, languageCode)),
+            selected: isSelected || isOwned,
+            onSelected: isEnabled ? (_) => onChanged(option) : null,
+          ),
         );
       }).toList(),
     );
@@ -1192,30 +1235,124 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     );
   }
 
+  // What the level still needs, as the player reads it, in the order of
+  // the screen. Empty once every choice is made.
+  List<String> _missingChoices(AppLocalizations l10n) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final missing = <String>[];
+
+    final canSpend = CharacterLevelService.advanceAttributes(_character, _level)
+        .any(
+          (name) =>
+              CharacterLevelService.canSpendAdvance(_character, _level, name),
+        );
+
+    if (_attributeName == null && canSpend) {
+      missing.add(l10n.levelUpTodoAdvance);
+    }
+
+    if (_focusId == null && _focusOptions.isNotEmpty) {
+      missing.add(l10n.levelUpTodoFocus);
+    }
+
+    for (final power in _powers) {
+      final base = _preview(beforePowerId: power.id);
+
+      if (!ClassLevelPowerService.isChoiceValid(
+        base,
+        power,
+        _powerChoices[power.id],
+      )) {
+        missing.add(
+          l10n.levelUpTodoPower(getClassPowerName(power.textId, languageCode)),
+        );
+      }
+    }
+
+    if (CharacterLevelService.hasHealthRoll(_level) && _healthRoll == null) {
+      missing.add(l10n.levelUpTodoHealth);
+    }
+
+    if (CharacterLevelService.hasMana(_character) && _manaRoll == null) {
+      missing.add(l10n.levelUpTodoMana);
+    }
+
+    return missing;
+  }
+
   Widget _buildActions(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Row(
-        children: [
+    final missing = _missingChoices(l10n);
+    final stillToDo = missing.isEmpty
+        ? null
+        : l10n.levelUpStillToDo(missing.join(', '));
+
+    // Why Level up is disabled, or null while it works.
+    final saveReason = _dice.isRolling
+        ? l10n.levelUpDiceRollingTooltip
+        : stillToDo;
+
+    final buttons = Row(
+      children: [
+        _withReason(
+          _dice.isRolling ? l10n.levelUpDiceRollingTooltip : null,
           OutlinedButton(
             onPressed: _dice.isRolling ? null : _goBack,
             child: Text(l10n.back),
           ),
-          const Spacer(),
-          if (_level < CharacterLevelService.maxLevel) ...[
+        ),
+        const Spacer(),
+        if (_level < CharacterLevelService.maxLevel) ...[
+          _withReason(
+            saveReason,
             OutlinedButton(
               onPressed: _canLevelUpOnceMore ? _levelUpOnceMore : null,
               child: Text(l10n.levelUpOnceMore),
             ),
-            const SizedBox(width: 12),
-          ],
+          ),
+          const SizedBox(width: 12),
+        ],
+        _withReason(
+          saveReason,
           ElevatedButton(
             onPressed: _canSave ? _levelUp : null,
             child: Text(l10n.levelUpConfirm),
           ),
+        ),
+      ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // The label tells what blocks Level up, even when the card with
+          // the missing choice is scrolled out of sight.
+          if (stillToDo != null) ...[
+            Text(
+              stillToDo,
+              key: const ValueKey('level-up-still-to-do'),
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                color: Colors.orange,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          buttons,
         ],
       ),
     );
+  }
+
+  // Shows why the control is disabled on hover. A null reason leaves the
+  // control as it is.
+  Widget _withReason(String? reason, Widget child) {
+    if (reason == null) return child;
+
+    return Tooltip(message: reason, child: child);
   }
 }
 

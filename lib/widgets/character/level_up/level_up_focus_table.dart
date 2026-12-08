@@ -25,12 +25,16 @@ class LevelUpFocusTable extends StatelessWidget {
   // Null disables the table, for example while the dice roll.
   final ValueChanged<String?>? onChanged;
 
+  // Tells why the table is disabled when onChanged is null.
+  final String? disabledTooltip;
+
   const LevelUpFocusTable({
     super.key,
     required this.attributeNames,
     required this.options,
     required this.selectedFocusId,
     required this.onChanged,
+    this.disabledTooltip,
   });
 
   @override
@@ -73,6 +77,7 @@ class LevelUpFocusTable extends StatelessWidget {
                         isSelected: column[row].focusId == selectedFocusId,
                         languageCode: languageCode,
                         onChanged: onChanged,
+                        disabledTooltip: disabledTooltip,
                       )
                     : const SizedBox.shrink(),
             ],
@@ -100,12 +105,14 @@ class _FocusCell extends StatelessWidget {
   final bool isSelected;
   final String languageCode;
   final ValueChanged<String?>? onChanged;
+  final String? disabledTooltip;
 
   const _FocusCell({
     required this.option,
     required this.isSelected,
     required this.languageCode,
     required this.onChanged,
+    required this.disabledTooltip,
   });
 
   @override
@@ -116,7 +123,9 @@ class _FocusCell extends StatelessWidget {
               '+${CharacterFocusAssignment.improvedBonus}'
         : '+${CharacterFocusAssignment.baseBonus}';
 
-    return Padding(
+    final tooltip = onChanged == null ? disabledTooltip : null;
+
+    final cell = Padding(
       padding: const EdgeInsets.all(4),
       child: Material(
         color: isSelected
@@ -166,5 +175,9 @@ class _FocusCell extends StatelessWidget {
         ),
       ),
     );
+
+    if (tooltip == null) return cell;
+
+    return Tooltip(message: tooltip, child: cell);
   }
 }

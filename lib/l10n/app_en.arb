@@ -541,6 +541,29 @@
   },
   "levelUpSpecializationPlaceholder": "Specializations are not supported yet, so this power gives nothing for now.",
   "weaponGroupKnown": "You already know this weapon group.",
+  "levelUpDiceRollingTooltip": "Wait until the dice stop rolling",
+  "levelUpAdvanceAlreadySpentTooltip": "The point already goes to {attribute}. Return it to spend it elsewhere",
+  "@levelUpAdvanceAlreadySpentTooltip": {
+    "placeholders": { "attribute": { "type": "String" } }
+  },
+  "levelUpAdvanceMaxRatingTooltip": "{attribute} cannot be raised further",
+  "@levelUpAdvanceMaxRatingTooltip": {
+    "placeholders": { "attribute": { "type": "String" } }
+  },
+  "levelUpFocusOwnedTooltip": "You already have this focus",
+  "levelUpFocusTakenAsLevelFocusTooltip": "Already taken as the focus of the level",
+  "levelUpStillToDo": "Still to do: {items}.",
+  "@levelUpStillToDo": {
+    "placeholders": { "items": { "type": "String" } }
+  },
+  "levelUpTodoAdvance": "spend the advance point",
+  "levelUpTodoFocus": "choose a focus",
+  "levelUpTodoPower": "choose {power}",
+  "@levelUpTodoPower": {
+    "placeholders": { "power": { "type": "String" } }
+  },
+  "levelUpTodoHealth": "roll Health",
+  "levelUpTodoMana": "roll Mana",
   "levelUpConfirm": "Level up",
   "levelUpOnceMore": "Level up once more",
   "levelUpCongratulations": "Congratulations!",

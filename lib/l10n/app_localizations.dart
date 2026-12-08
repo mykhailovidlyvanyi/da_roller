@@ -2060,6 +2060,72 @@ abstract class AppLocalizations {
   /// **'You already know this weapon group.'**
   String get weaponGroupKnown;
 
+  /// No description provided for @levelUpDiceRollingTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the dice stop rolling'**
+  String get levelUpDiceRollingTooltip;
+
+  /// No description provided for @levelUpAdvanceAlreadySpentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The point already goes to {attribute}. Return it to spend it elsewhere'**
+  String levelUpAdvanceAlreadySpentTooltip(String attribute);
+
+  /// No description provided for @levelUpAdvanceMaxRatingTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute} cannot be raised further'**
+  String levelUpAdvanceMaxRatingTooltip(String attribute);
+
+  /// No description provided for @levelUpFocusOwnedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have this focus'**
+  String get levelUpFocusOwnedTooltip;
+
+  /// No description provided for @levelUpFocusTakenAsLevelFocusTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Already taken as the focus of the level'**
+  String get levelUpFocusTakenAsLevelFocusTooltip;
+
+  /// No description provided for @levelUpStillToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to do: {items}.'**
+  String levelUpStillToDo(String items);
+
+  /// No description provided for @levelUpTodoAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'spend the advance point'**
+  String get levelUpTodoAdvance;
+
+  /// No description provided for @levelUpTodoFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'choose a focus'**
+  String get levelUpTodoFocus;
+
+  /// No description provided for @levelUpTodoPower.
+  ///
+  /// In en, this message translates to:
+  /// **'choose {power}'**
+  String levelUpTodoPower(String power);
+
+  /// No description provided for @levelUpTodoHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'roll Health'**
+  String get levelUpTodoHealth;
+
+  /// No description provided for @levelUpTodoMana.
+  ///
+  /// In en, this message translates to:
+  /// **'roll Mana'**
+  String get levelUpTodoMana;
+
   /// No description provided for @levelUpConfirm.
   ///
   /// In en, this message translates to:

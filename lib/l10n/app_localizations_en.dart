@@ -1180,6 +1180,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weaponGroupKnown => 'You already know this weapon group.';
 
   @override
+  String get levelUpDiceRollingTooltip => 'Wait until the dice stop rolling';
+
+  @override
+  String levelUpAdvanceAlreadySpentTooltip(String attribute) {
+    return 'The point already goes to $attribute. Return it to spend it elsewhere';
+  }
+
+  @override
+  String levelUpAdvanceMaxRatingTooltip(String attribute) {
+    return '$attribute cannot be raised further';
+  }
+
+  @override
+  String get levelUpFocusOwnedTooltip => 'You already have this focus';
+
+  @override
+  String get levelUpFocusTakenAsLevelFocusTooltip =>
+      'Already taken as the focus of the level';
+
+  @override
+  String levelUpStillToDo(String items) {
+    return 'Still to do: $items.';
+  }
+
+  @override
+  String get levelUpTodoAdvance => 'spend the advance point';
+
+  @override
+  String get levelUpTodoFocus => 'choose a focus';
+
+  @override
+  String levelUpTodoPower(String power) {
+    return 'choose $power';
+  }
+
+  @override
+  String get levelUpTodoHealth => 'roll Health';
+
+  @override
+  String get levelUpTodoMana => 'roll Mana';
+
+  @override
   String get levelUpConfirm => 'Level up';
 
   @override

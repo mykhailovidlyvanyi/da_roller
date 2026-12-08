@@ -1188,6 +1188,48 @@ class AppLocalizationsUk extends AppLocalizations {
   String get weaponGroupKnown => 'Ви вже володієте цією групою зброї.';
 
   @override
+  String get levelUpDiceRollingTooltip => 'Зачекайте, доки кубики зупиняться';
+
+  @override
+  String levelUpAdvanceAlreadySpentTooltip(String attribute) {
+    return 'Очко вже витрачено на атрибут «$attribute». Поверніть його, щоб витратити деінде';
+  }
+
+  @override
+  String levelUpAdvanceMaxRatingTooltip(String attribute) {
+    return 'Атрибут «$attribute» вище підняти не можна';
+  }
+
+  @override
+  String get levelUpFocusOwnedTooltip => 'Ви вже маєте цей фокус';
+
+  @override
+  String get levelUpFocusTakenAsLevelFocusTooltip =>
+      'Уже обрано як фокус рівня';
+
+  @override
+  String levelUpStillToDo(String items) {
+    return 'Ще треба: $items.';
+  }
+
+  @override
+  String get levelUpTodoAdvance => 'витратити очко підвищення';
+
+  @override
+  String get levelUpTodoFocus => 'обрати фокус';
+
+  @override
+  String levelUpTodoPower(String power) {
+    return 'обрати «$power»';
+  }
+
+  @override
+  String get levelUpTodoHealth => 'кинути здоров\'я';
+
+  @override
+  String get levelUpTodoMana => 'кинути ману';
+
+  @override
   String get levelUpConfirm => 'Підняти';
 
   @override

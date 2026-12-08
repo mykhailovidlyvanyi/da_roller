@@ -24,6 +24,9 @@ class WeaponGroupChips extends StatelessWidget {
   // Prefix of the chip keys, followed by the group name.
   final String keyPrefix;
 
+  // Tells why the chips are disabled when onToggle is null.
+  final String? disabledTooltip;
+
   const WeaponGroupChips({
     super.key,
     required this.groups,
@@ -31,6 +34,7 @@ class WeaponGroupChips extends StatelessWidget {
     this.selectedGroups = const {},
     required this.onToggle,
     this.keyPrefix = 'weapon-group-',
+    this.disabledTooltip,
   });
 
   @override
@@ -53,9 +57,15 @@ class WeaponGroupChips extends StatelessWidget {
               : (_) => onToggle(group),
         );
 
-        if (!isKnown) return chip;
+        final tooltip = isKnown
+            ? context.l10n.weaponGroupKnown
+            : onToggle == null
+            ? disabledTooltip
+            : null;
 
-        return Tooltip(message: context.l10n.weaponGroupKnown, child: chip);
+        if (tooltip == null) return chip;
+
+        return Tooltip(message: tooltip, child: chip);
       }).toList(),
     );
   }

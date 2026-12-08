@@ -883,4 +883,109 @@ void main() {
 
     await tester.pumpAndSettle(const Duration(seconds: 2));
   });
+
+  // The message of the tooltip around the widget found.
+  String? tooltipOf(WidgetTester tester, Finder finder) {
+    final tooltips = find.ancestor(of: finder, matching: find.byType(Tooltip));
+
+    if (tooltips.evaluate().isEmpty) return null;
+
+    return tester.widget<Tooltip>(tooltips.first).message;
+  }
+
+  testWidgets('tells what is still to do before Level up', (tester) async {
+    await openScreen(tester, warrior());
+
+    const stillToDo =
+        'Still to do: spend the advance point, choose a focus, '
+        'choose New Focus, roll Health.';
+
+    expect(find.text(stillToDo), findsOne);
+    expect(tooltipOf(tester, find.text('Level up')), stillToDo);
+    expect(tooltipOf(tester, find.text('Level up once more')), stillToDo);
+
+    await chooseAndRoll(tester, 'STRENGTH');
+
+    expect(find.byKey(const ValueKey('level-up-still-to-do')), findsNothing);
+    expect(tooltipOf(tester, find.text('Level up')), isNull);
+  });
+
+  testWidgets('a disabled Spend tells why', (tester) async {
+    await openScreen(tester, warrior());
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-STRENGTH')));
+    await tester.pump();
+
+    expect(
+      tooltipOf(tester, find.byKey(const ValueKey('level-up-spend-DEXTERITY'))),
+      'The point already goes to Strength. Return it to spend it elsewhere',
+    );
+    expect(
+      tooltipOf(
+        tester,
+        find.byKey(const ValueKey('level-up-unspend-STRENGTH')),
+      ),
+      isNull,
+    );
+  });
+
+  testWidgets('a Spend at the top rating tells why', (tester) async {
+    final character = warrior();
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'STRENGTH'
+              ? attribute.copyWith(baseValue: 12)
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    expect(
+      tooltipOf(tester, find.byKey(const ValueKey('level-up-spend-STRENGTH'))),
+      'Strength cannot be raised further',
+    );
+  });
+
+  testWidgets('a class focus taken as the level focus tells why', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior());
+
+    await pickFocus(tester, 'strength_climbing');
+
+    final chip = find.byKey(
+      const ValueKey('level-up-option-strength_climbing'),
+    );
+
+    expect(tester.widget<FilterChip>(chip).selected, isTrue);
+    expect(tester.widget<FilterChip>(chip).onSelected, isNull);
+    expect(tooltipOf(tester, chip), 'Already taken as the focus of the level');
+  });
+
+  testWidgets('a class focus the character has tells why', (tester) async {
+    final character = warrior();
+
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: character.attributes.map((attribute) {
+          return attribute.name == 'DEXTERITY'
+              ? attribute.copyWith(
+                  focuses: [
+                    CharacterFocusAssignment.manual('dexterity_riding'),
+                  ],
+                )
+              : attribute;
+        }).toList(),
+      ),
+    );
+
+    final chip = find.byKey(const ValueKey('level-up-option-dexterity_riding'));
+
+    expect(tester.widget<FilterChip>(chip).selected, isTrue);
+    expect(tooltipOf(tester, chip), 'You already have this focus');
+  });
 }
