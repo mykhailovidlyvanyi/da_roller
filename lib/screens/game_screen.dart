@@ -1,4 +1,4 @@
-//lib/screens/dice_screen.dart
+//lib/screens/game_screen.dart
 
 import 'package:material_ui/material_ui.dart';
 
@@ -17,12 +17,12 @@ import 'package:da_roller/widgets/character/character_controller.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
-class DiceScreen extends StatefulWidget {
+class GameScreen extends StatefulWidget {
   final Character? character;
   final ValueChanged<Character>? onCharacterChanged;
   final VoidCallback onBackToCharacters;
 
-  const DiceScreen({
+  const GameScreen({
     super.key,
     this.character,
     this.onCharacterChanged,
@@ -30,10 +30,10 @@ class DiceScreen extends StatefulWidget {
   });
 
   @override
-  State<DiceScreen> createState() => _DiceScreenState();
+  State<GameScreen> createState() => _GameScreenState();
 }
 
-class _DiceScreenState extends State<DiceScreen> {
+class _GameScreenState extends State<GameScreen> {
   final _dice = DiceRollController();
 
   late Character _character;
@@ -48,7 +48,7 @@ class _DiceScreenState extends State<DiceScreen> {
   }
 
   @override
-  void didUpdateWidget(covariant DiceScreen oldWidget) {
+  void didUpdateWidget(covariant GameScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.character?.id != widget.character?.id &&

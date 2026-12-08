@@ -8,7 +8,7 @@ import 'package:da_roller/models/character/character_info.dart';
 
 import 'package:da_roller/screens/character_creation_screen.dart';
 
-import 'package:da_roller/screens/dice_screen.dart';
+import 'package:da_roller/screens/game_screen.dart';
 
 import 'package:da_roller/widgets/settings/language_menu_button.dart';
 
@@ -48,7 +48,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => DiceScreen(
+        builder: (_) => GameScreen(
           character: character,
           onCharacterChanged: _updateCharacter,
           onBackToCharacters: _returnToCharacterSelection,
@@ -74,7 +74,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       context,
       MaterialPageRoute(
         builder: (_) =>
-            DiceScreen(onBackToCharacters: _returnToCharacterSelection),
+            GameScreen(onBackToCharacters: _returnToCharacterSelection),
       ),
     );
   }
