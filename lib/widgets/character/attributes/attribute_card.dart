@@ -14,6 +14,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
+import 'package:da_roller/widgets/character/attributes/attribute_value_dialog.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
@@ -48,9 +49,6 @@ class _AttributeCardState extends State<AttributeCard> {
   int _lastAnimationId = 0;
   int _lastResetVersion = 0;
 
-  final _valueController = TextEditingController();
-
-  bool _isValueEditing = false;
   bool _isRolling = false;
 
   Timer? _rollTimer;
@@ -86,8 +84,6 @@ class _AttributeCardState extends State<AttributeCard> {
     _valueAdditionTimer?.cancel();
     _focusRemovalTimer?.cancel();
     _focusAdditionTimer?.cancel();
-
-    _valueController.dispose();
 
     super.dispose();
   }
@@ -190,8 +186,6 @@ class _AttributeCardState extends State<AttributeCard> {
   // Dice roll
 
   void _rollDice() {
-    if (_isValueEditing) return;
-
     _rollTimer?.cancel();
 
     setState(() {
@@ -218,32 +212,15 @@ class _AttributeCardState extends State<AttributeCard> {
 
   // Attribute value editing
 
-  void _startValueEditing() {
-    if (_isValueEditing) return;
+  Future<void> _editValue() async {
+    final result = await showDialog<CharacterAttribute>(
+      context: context,
+      builder: (_) => AttributeValueDialog(attribute: widget.attribute),
+    );
 
-    _valueController.text = (widget.attribute.baseValue ?? 0).toString();
+    if (!mounted || result == null) return;
 
-    setState(() {
-      _isValueEditing = true;
-    });
-  }
-
-  void _saveValue() {
-    final value = int.tryParse(_valueController.text.trim());
-
-    if (value == null) return;
-
-    widget.onChanged(widget.attribute.copyWith(baseValue: value));
-
-    setState(() {
-      _isValueEditing = false;
-    });
-  }
-
-  void _cancelValueEditing() {
-    setState(() {
-      _isValueEditing = false;
-    });
+    widget.onChanged(result);
   }
 
   // Animation helpers
@@ -444,89 +421,24 @@ class _AttributeCardState extends State<AttributeCard> {
   Widget _buildValue() {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _isValueEditing || widget.readOnly ? null : _rollDice,
-      onDoubleTap: _isValueEditing || widget.readOnly
-          ? null
-          : _startValueEditing,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  height: 30,
-                  child: _isValueEditing
-                      ? TextField(
-                          controller: _valueController,
-                          autofocus: true,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                            border: InputBorder.none,
-                          ),
-                          onSubmitted: (_) => _saveValue(),
-                        )
-                      : Center(
-                          child: AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 100),
-                            style: TextStyle(
-                              color: _isValueRemoving
-                                  ? (_isValueRemovalFlashOn
-                                        ? Colors.redAccent
-                                        : Colors.white)
-                                  : _isValueAdded
-                                  ? Colors.greenAccent
-                                  : Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            child: Text(
-                              (_displayedValueOverride ??
-                                      widget.attribute.value)
-                                  .toString(),
-                            ),
-                          ),
-                        ),
-                ),
-              ],
-            ),
+      onTap: widget.readOnly ? null : _rollDice,
+      onDoubleTap: widget.readOnly ? null : _editValue,
+      child: Center(
+        child: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 100),
+          style: TextStyle(
+            color: _isValueRemoving
+                ? (_isValueRemovalFlashOn ? Colors.redAccent : Colors.white)
+                : _isValueAdded
+                ? Colors.greenAccent
+                : Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
           ),
-          if (_isValueEditing)
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  GestureDetector(
-                    onTap: _saveValue,
-                    child: const Icon(
-                      Icons.check,
-                      color: Colors.greenAccent,
-                      size: 14,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: _cancelValueEditing,
-                    child: const Icon(
-                      Icons.close,
-                      color: Colors.white54,
-                      size: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+          child: Text(
+            (_displayedValueOverride ?? widget.attribute.value).toString(),
+          ),
+        ),
       ),
     );
   }

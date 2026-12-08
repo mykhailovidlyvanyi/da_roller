@@ -380,6 +380,32 @@
       "source": {"type": "String"}
     }
   },
+  "manageAttributeValue": "Manage Value",
+  "attributeSourceRoll": "Roll",
+  "attributeSourceBackground": "Background",
+  "attributeSourceBackgroundRoll": "Background Roll {number}",
+  "@attributeSourceBackgroundRoll": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
+  "attributeSourceCustom": "Custom",
+  "attributeSourceNone": "none",
+  "changeGainedValuesTitle": "Change gained values?",
+  "changeGainedValuesMessage": "{attribute} will be saved with these changes:",
+  "@changeGainedValuesMessage": {
+    "placeholders": {
+      "attribute": {"type": "String"}
+    }
+  },
+  "changedGainedValue": "{source}: {from} → {to}",
+  "@changedGainedValue": {
+    "placeholders": {
+      "source": {"type": "String"},
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
   "noLanguages": "No languages",
   "canSpeak": "Speak",
   "canRead": "Read",

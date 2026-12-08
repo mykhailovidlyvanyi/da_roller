@@ -885,6 +885,39 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get manageAttributeValue => 'Manage Value';
+
+  @override
+  String get attributeSourceRoll => 'Roll';
+
+  @override
+  String get attributeSourceBackground => 'Background';
+
+  @override
+  String attributeSourceBackgroundRoll(int number) {
+    return 'Background Roll $number';
+  }
+
+  @override
+  String get attributeSourceCustom => 'Custom';
+
+  @override
+  String get attributeSourceNone => 'none';
+
+  @override
+  String get changeGainedValuesTitle => 'Change gained values?';
+
+  @override
+  String changeGainedValuesMessage(String attribute) {
+    return '$attribute will be saved with these changes:';
+  }
+
+  @override
+  String changedGainedValue(String source, String from, String to) {
+    return '$source: $from → $to';
+  }
+
+  @override
   String get noLanguages => 'No languages';
 
   @override
