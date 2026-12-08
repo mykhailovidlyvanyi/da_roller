@@ -29,7 +29,7 @@ void main() {
 
     for (final language in ['en', 'uk']) {
       test('every stunt type has a $language name', () {
-        for (final stuntType in stuntTypes) {
+        for (final stuntType in mageStuntTypes) {
           expect(stuntTypeNameTranslations[language]![stuntType], isNotNull);
         }
       });

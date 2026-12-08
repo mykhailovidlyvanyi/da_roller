@@ -34,6 +34,12 @@ const Map<String, Map<String, String>> classPowerNameTranslations = {
     'rogue_puncture': 'Puncture',
     'rogue_quick_shot': 'Quick Shot',
     'rogue_epic_rogue': 'Epic Rogue',
+    'mage_new_spell': 'New Spell',
+    'mage_spell_lance': 'Spell Lance',
+    'mage_long_lance': 'Long Lance',
+    'mage_mighty_lance': 'Mighty Lance',
+    'mage_lightning_attack_bonus': 'Stunt Bonus: Lightning Attack',
+    'mage_epic_mage': 'Epic Mage',
   },
   'uk': {
     'warrior_initial_talents': 'Початкові таланти воїна',
@@ -68,6 +74,12 @@ const Map<String, Map<String, String>> classPowerNameTranslations = {
     'rogue_puncture': 'Пронизування',
     'rogue_quick_shot': 'Швидкий постріл',
     'rogue_epic_rogue': 'Епічний пройдисвіт',
+    'mage_new_spell': 'Нове закляття',
+    'mage_spell_lance': 'Магічний спис',
+    'mage_long_lance': 'Далекий спис',
+    'mage_mighty_lance': 'Могутній спис',
+    'mage_lightning_attack_bonus': 'Бонус трюку: Блискавична атака',
+    'mage_epic_mage': 'Епічний маг',
   },
 };
 
@@ -108,6 +120,13 @@ const Map<String, Map<String, String>> classPowerDescriptionTranslations = {
     'rogue_puncture': 'You know how to take advantage of an enemy whose guard is down. Puncture is a special stunt you can perform for 2 stunt points if you have just backstabbed an opponent. You make a second Backstab attack against the same opponent. This second attack does not generate stunt points.',
     'rogue_quick_shot': 'You can make a ranged attack against a visible opponent within range as a minor action. The attack and damage rolls of the quick shot take a -2 penalty. You cannot combine a quick shot with powers like Dirty Fighting or Backstab.',
     'rogue_epic_rogue': 'Choose a stunt type: combat, exploration or roleplaying. You gain +1 when you generate stunt points of that type.',
+    'mage_new_spell': 'You learn a new spell.',
+    'mage_spell_lance': 'You can cast a spell after you hit an enemy with an Arcane Lance. This is a stunt that costs 3 stunt points, and the spell you cast cannot cost more than 3 mana points. You still have to make a spell roll as normal.',
+    'mage_long_lance':
+        'The range of your Arcane Lance attack becomes 24 metres.',
+    'mage_mighty_lance': 'You can increase the damage of an Arcane Lance attack by 1d6 by spending 2 mana points. You must spend the mana points before you make the attack roll, and you cannot do this more than once per attack.',
+    'mage_lightning_attack_bonus': 'You attack faster than lesser mages. When you attack with an Arcane Lance, you can perform the Lightning Attack stunt for 2 stunt points instead of the usual 3.',
+    'mage_epic_mage': 'Choose a stunt type: combat, exploration, roleplaying or spell. You gain +1 when you generate stunt points of that type.',
   },
   'uk': {
     'warrior_initial_talents':
@@ -147,6 +166,12 @@ const Map<String, Map<String, String>> classPowerDescriptionTranslations = {
     'rogue_puncture': 'Ви вмієте скористатися тим, що ворог утратив пильність. Пронизування - це особливий трюк, який можна виконати за 2 очки трюків, якщо ви щойно вдарили супротивника в спину. Ви здійснюєте другу атаку Ударом у спину по тому самому супротивнику. Ця друга атака не генерує очок трюків.',
     'rogue_quick_shot': 'Ви можете здійснити дистанційну атаку по видимому супротивнику в межах дальності як другорядну дію. Кидки атаки й шкоди швидкого пострілу мають штраф -2. Швидкий постріл не можна поєднувати з такими здібностями, як Брудний бій чи Удар у спину.',
     'rogue_epic_rogue': 'Оберіть тип трюків: бій, дослідження або спілкування. Ви отримуєте +1, коли генеруєте очки трюків цього типу.',
+    'mage_new_spell': 'Ви вивчаєте нове закляття.',
+    'mage_spell_lance': 'Ви можете сотворити закляття після того, як влучили у ворога Містичним списом. Це трюк, що коштує 3 очки трюків, а закляття, яке ви творите, не може коштувати більше ніж 3 очки мани. Кидок закляття ви робите як звичайно.',
+    'mage_long_lance': 'Дальність атаки Містичним списом зростає до 24 метрів.',
+    'mage_mighty_lance': 'Ви можете збільшити шкоду атаки Містичним списом на 1d6, витративши 2 очки мани. Мана витрачається до кидка атаки, і зробити це можна не більше одного разу за атаку.',
+    'mage_lightning_attack_bonus': 'Ви атакуєте швидше за слабших магів. Атакуючи Містичним списом, ви можете виконати трюк Блискавична атака за 2 очки трюків замість звичайних 3.',
+    'mage_epic_mage': 'Оберіть тип трюків: бій, дослідження, спілкування або закляття. Ви отримуєте +1, коли генеруєте очки трюків цього типу.',
   },
 };
 
@@ -167,11 +192,13 @@ const Map<String, Map<String, String>> stuntTypeNameTranslations = {
     'combat': 'Combat',
     'exploration': 'Exploration',
     'roleplaying': 'Roleplaying',
+    'spell': 'Spell',
   },
   'uk': {
     'combat': 'Бій',
     'exploration': 'Дослідження',
     'roleplaying': 'Спілкування',
+    'spell': 'Закляття',
   },
 };
 

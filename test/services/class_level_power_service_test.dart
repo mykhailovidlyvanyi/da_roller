@@ -215,6 +215,94 @@ void main() {
     });
   });
 
+  group('mage powers', () {
+    final mage = warrior(classId: 'mage');
+
+    List<ClassPowerType> mageTypesAt(int level) {
+      return typesAt(level, character: mage);
+    }
+
+    test('follow the level table', () {
+      expect(mageTypesAt(2), [ClassPowerType.magic]);
+      expect(mageTypesAt(3), [ClassPowerType.talent]);
+      expect(mageTypesAt(4), [ClassPowerType.stunt, ClassPowerType.magic]);
+      expect(mageTypesAt(6), [ClassPowerType.specialization]);
+      expect(mageTypesAt(7), [ClassPowerType.combat, ClassPowerType.talent]);
+      expect(mageTypesAt(9), [ClassPowerType.combat, ClassPowerType.talent]);
+      expect(mageTypesAt(11), [ClassPowerType.magic, ClassPowerType.talent]);
+      expect(mageTypesAt(12), [ClassPowerType.stunt]);
+      expect(mageTypesAt(20), [ClassPowerType.stuntType]);
+    });
+
+    test('give a new spell at the levels of the table', () {
+      final spellLevels = [
+        for (var level = 2; level <= 20; level++)
+          if (mageTypesAt(level).contains(ClassPowerType.magic)) level,
+      ];
+
+      expect(spellLevels, [2, 4, 8, 10, 11, 13, 15, 17, 19]);
+    });
+
+    test('give a new talent at every odd level from 3 to 19', () {
+      final talentLevels = [
+        for (var level = 2; level <= 20; level++)
+          if (mageTypesAt(level).contains(ClassPowerType.talent)) level,
+      ];
+
+      expect(talentLevels, [3, 5, 7, 9, 11, 13, 15, 17, 19]);
+    });
+
+    test('raise the specialization rank every 2 levels', () {
+      final ranks = {
+        for (var level = 2; level <= 20; level++)
+          for (final power in ClassLevelPowerService.powersAt(mage, level))
+            if (power.type == ClassPowerType.specialization) level: power.rank,
+      };
+
+      expect(ranks, {
+        6: TalentLevel.novice,
+        8: TalentLevel.expert,
+        10: TalentLevel.master,
+        14: TalentLevel.novice,
+        16: TalentLevel.expert,
+        18: TalentLevel.master,
+      });
+    });
+
+    test('a new spell has nothing to choose and changes nothing', () {
+      final newSpell = power('mage_level_2_spell', classId: 'mage');
+
+      expect(ClassLevelPowerService.hasChoice(newSpell), isFalse);
+      expect(ClassLevelPowerService.apply(mage, newSpell, null), mage);
+    });
+
+    test('a new talent offers the talents of the mage', () {
+      final options = ClassLevelPowerService.options(
+        warrior(classId: 'mage'),
+        power('mage_level_3_talent', classId: 'mage'),
+      );
+
+      expect(options, contains('linguistics'));
+      // Warrior talent.
+      expect(options, isNot(contains('armor_training')));
+    });
+
+    test('Epic Mage may choose spell stunts', () {
+      final epicMage = power('mage_epic_mage', classId: 'mage');
+
+      expect(ClassLevelPowerService.options(mage, epicMage), [
+        'combat',
+        'exploration',
+        'roleplaying',
+        'spell',
+      ]);
+
+      final result = ClassLevelPowerService.apply(mage, epicMage, 'spell');
+
+      expect(result.classSelection.selectionsFor('mage_epic_mage'), ['spell']);
+    });
+  });
+
   group('talent', () {
     test('offers talents of the class the character qualifies for', () {
       final options = ClassLevelPowerService.options(
