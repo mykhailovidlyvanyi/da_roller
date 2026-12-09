@@ -155,6 +155,24 @@ void main() {
       expect(roll.totalModifier, 1);
     });
 
+    test('names the attribute the weapon attacks with', () {
+      expect(AttackRollService.attributeName(bow()), 'DEXTERITY');
+      expect(
+        AttackRollService.attributeName(bow(mainAttribute: null)),
+        'DEXTERITY',
+      );
+      expect(
+        AttackRollService.attributeName(EquipmentCatalog.arcaneLance),
+        'MAGIC',
+      );
+      expect(
+        AttackRollService.attributeName(
+          bow(mainAttribute: null, weaponGroup: null),
+        ),
+        isNull,
+      );
+    });
+
     test('every weapon group has a focus', () {
       expect(
         AttackRollService.weaponGroupFocusIds.keys,

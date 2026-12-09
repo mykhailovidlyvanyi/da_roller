@@ -18,6 +18,7 @@ import 'package:da_roller/widgets/character/common/reload_action_label.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 /// Ranged weapons from the inventory, and the Arcane Lance when
 /// [hasArcaneLance] is true. The Arcane Lance is equipped when no other
@@ -93,6 +94,7 @@ class RangedWeaponsSection extends StatelessWidget {
     final VoidCallback? edit = isArcaneLance
         ? null
         : () => _editWeapon(context, existingWeapon: weapon);
+    final modifiers = WeaponModifiers(weapon: weapon, attributes: attributes);
 
     return EditableItemRow(
       cells: [
@@ -109,24 +111,8 @@ class RangedWeaponsSection extends StatelessWidget {
           flex: 3,
           onTap: edit,
         ),
-        EditableValueCell(
-          value: weapon.attackBonus >= 0
-              ? '+${weapon.attackBonus}'
-              : weapon.attackBonus.toString(),
-          flex: 1,
-          onTap: edit,
-        ),
-        EditableValueCell(
-          value:
-              '${weapon.damageDice}d6'
-              '${weapon.damageModifier == 0
-                  ? ''
-                  : weapon.damageModifier > 0
-                  ? ' + ${weapon.damageModifier}'
-                  : ' - ${weapon.damageModifier.abs()}'}',
-          flex: 2,
-          onTap: edit,
-        ),
+        AttackModifiersCell(modifiers: modifiers, flex: 2, onTap: edit),
+        DamageModifiersCell(modifiers: modifiers, flex: 2, onTap: edit),
         EditableValueCell(
           value: '${weapon.shortRange}/${weapon.longRange}',
           flex: 2,
@@ -267,7 +253,7 @@ class RangedWeaponsSection extends StatelessWidget {
                   ),
                 ),
                 HeaderCell(text: l10n.rangedWeapons.toUpperCase(), flex: 3),
-                HeaderCell(text: l10n.attack.toUpperCase(), flex: 1),
+                HeaderCell(text: l10n.attack.toUpperCase(), flex: 2),
                 HeaderCell(text: l10n.damage.toUpperCase(), flex: 2),
                 HeaderCell(text: l10n.rangeLabel.toUpperCase(), flex: 2),
                 HeaderCell(text: l10n.reload.toUpperCase(), flex: 2),

@@ -728,6 +728,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get damageModifier => 'Модифікатор шкоди';
 
   @override
+  String get focusShort => 'Ф';
+
+  @override
+  String get weaponShort => 'З';
+
+  @override
   String get equip => 'Узяти';
 
   @override

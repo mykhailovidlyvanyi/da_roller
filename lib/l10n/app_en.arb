@@ -314,6 +314,8 @@
   "attack": "Attack",
   "attackBonus": "Attack Bonus",
   "damageModifier": "Damage Modifier",
+  "focusShort": "F",
+  "weaponShort": "W",
   "equip": "Equip",
   "unequip": "Unequip",
   "noRangedWeapons": "No ranged weapons added",

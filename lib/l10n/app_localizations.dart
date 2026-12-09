@@ -1280,6 +1280,18 @@ abstract class AppLocalizations {
   /// **'Damage Modifier'**
   String get damageModifier;
 
+  /// No description provided for @focusShort.
+  ///
+  /// In en, this message translates to:
+  /// **'F'**
+  String get focusShort;
+
+  /// No description provided for @weaponShort.
+  ///
+  /// In en, this message translates to:
+  /// **'W'**
+  String get weaponShort;
+
   /// No description provided for @equip.
   ///
   /// In en, this message translates to:

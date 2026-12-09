@@ -211,6 +211,8 @@
   "attack": "Атака",
   "attackBonus": "Бонус атаки",
   "damageModifier": "Модифікатор шкоди",
+  "focusShort": "Ф",
+  "weaponShort": "З",
   "equip": "Узяти",
   "unequip": "Зняти",
   "noRangedWeapons": "Дистанційну зброю не додано",

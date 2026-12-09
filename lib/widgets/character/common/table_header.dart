@@ -57,7 +57,7 @@ class TableHeader extends StatelessWidget {
               ),
             ),
           ),
-          HeaderCell(text: l10n.attackBonus.toUpperCase(), flex: 1),
+          HeaderCell(text: l10n.attack.toUpperCase(), flex: 2),
           HeaderCell(text: l10n.damage.toUpperCase(), flex: 2),
           const Expanded(flex: 3, child: SizedBox()),
         ],

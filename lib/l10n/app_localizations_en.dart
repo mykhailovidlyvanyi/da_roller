@@ -724,6 +724,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get damageModifier => 'Damage Modifier';
 
   @override
+  String get focusShort => 'F';
+
+  @override
+  String get weaponShort => 'W';
+
+  @override
   String get equip => 'Equip';
 
   @override

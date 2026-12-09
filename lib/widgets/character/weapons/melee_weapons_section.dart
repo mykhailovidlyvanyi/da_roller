@@ -15,6 +15,7 @@ import 'package:da_roller/services/damage_roll_service.dart';
 import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/character/common/table_header.dart';
 
 /// Melee weapons from the inventory and the Fist. The Fist is equipped
@@ -74,6 +75,7 @@ class MeleeWeaponsSection extends StatelessWidget {
     final VoidCallback? edit = isFist
         ? null
         : () => _editWeapon(context, existingWeapon: weapon);
+    final modifiers = WeaponModifiers(weapon: weapon, attributes: attributes);
 
     return EditableItemRow(
       cells: [
@@ -90,24 +92,8 @@ class MeleeWeaponsSection extends StatelessWidget {
           flex: 3,
           onTap: edit,
         ),
-        EditableValueCell(
-          value: weapon.attackBonus >= 0
-              ? '+${weapon.attackBonus}'
-              : weapon.attackBonus.toString(),
-          flex: 1,
-          onTap: edit,
-        ),
-        EditableValueCell(
-          value:
-              '${weapon.damageDice}d6'
-              '${weapon.damageModifier == 0
-                  ? ''
-                  : weapon.damageModifier > 0
-                  ? ' + ${weapon.damageModifier}'
-                  : ' - ${weapon.damageModifier.abs()}'}',
-          flex: 2,
-          onTap: edit,
-        ),
+        AttackModifiersCell(modifiers: modifiers, flex: 2, onTap: edit),
+        DamageModifiersCell(modifiers: modifiers, flex: 2, onTap: edit),
         Expanded(
           flex: 3,
           child: Row(
