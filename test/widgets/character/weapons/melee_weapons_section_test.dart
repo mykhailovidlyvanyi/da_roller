@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 
 void main() {
@@ -16,6 +19,8 @@ void main() {
     String? equippedWeaponId,
     List<MeleeWeapon>? inventoryWeapons,
     MeleeWeapon? unarmedWeapon,
+    bool isMounted = false,
+    RangedWeapon? equippedRangedWeapon,
   }) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
@@ -51,6 +56,8 @@ void main() {
                   setState(() => equippedId = weaponId);
                 },
                 unarmedWeapon: unarmedWeapon ?? EquipmentCatalog.fist,
+                isMounted: isMounted,
+                equippedRangedWeapon: equippedRangedWeapon,
               );
             },
           ),
@@ -189,5 +196,135 @@ void main() {
 
     expect(equipCalls, [null]);
     expect(radioGroup(tester).groupValue, EquipmentCatalog.plateGauntletId);
+  });
+
+  group('mounted', () {
+    final greatsword = MeleeWeapon(
+      id: 'greatsword',
+      name: 'Greatsword',
+      isTwoHanded: true,
+    );
+    final lance = MeleeWeapon(
+      id: 'lance',
+      name: 'Lance',
+      weaponGroup: WeaponGroup.cavalryLances,
+    );
+    final longbow = RangedWeapon(
+      id: 'longbow',
+      name: 'Longbow',
+      isTwoHanded: true,
+      shortRange: 26,
+      longRange: 52,
+      reload: ReloadAction.minorAction,
+    );
+
+    double top(WidgetTester tester, String text) =>
+        tester.getTopLeft(find.text(text)).dy;
+
+    testWidgets('mounted, a two-handed weapon becomes the first Improvised '
+        'Weapon', (tester) async {
+      await pumpSection(
+        tester,
+        inventoryWeapons: [greatsword, sword],
+        equippedWeaponId: greatsword.id,
+        isMounted: true,
+      );
+
+      expect(find.text('Greatsword'), findsNothing);
+      expect(find.text('Improvised Weapon (Greatsword)'), findsOneWidget);
+      expect(
+        top(tester, 'Improvised Weapon (Greatsword)'),
+        lessThan(top(tester, 'Sword')),
+      );
+    });
+
+    testWidgets('getting off the mount shows the two-handed weapon again', (
+      tester,
+    ) async {
+      await pumpSection(
+        tester,
+        inventoryWeapons: [greatsword, sword],
+        equippedWeaponId: greatsword.id,
+        isMounted: true,
+      );
+      await pumpSection(
+        tester,
+        inventoryWeapons: [greatsword, sword],
+        equippedWeaponId: greatsword.id,
+      );
+
+      expect(find.text('Improvised Weapon'), findsOneWidget);
+      expect(
+        top(tester, 'Greatsword'),
+        lessThan(top(tester, 'Improvised Weapon')),
+      );
+      expect(radioGroup(tester).groupValue, greatsword.id);
+    });
+
+    testWidgets('mounted with a hidden melee weapon and a longbow, the '
+        'Improvised Weapon names the melee weapon', (tester) async {
+      await pumpSection(
+        tester,
+        inventoryWeapons: [greatsword],
+        equippedWeaponId: greatsword.id,
+        isMounted: true,
+        equippedRangedWeapon: longbow,
+      );
+
+      expect(find.text('Improvised Weapon (Greatsword)'), findsOneWidget);
+    });
+
+    testWidgets('on foot, a cavalry lance becomes the first Improvised '
+        'Weapon', (tester) async {
+      await pumpSection(
+        tester,
+        inventoryWeapons: [lance, sword],
+        equippedWeaponId: lance.id,
+      );
+
+      expect(find.text('Lance'), findsNothing);
+      expect(
+        top(tester, 'Improvised Weapon (Lance)'),
+        lessThan(top(tester, 'Sword')),
+      );
+    });
+
+    testWidgets('mounted, a cavalry lance is shown', (tester) async {
+      await pumpSection(
+        tester,
+        inventoryWeapons: [lance],
+        equippedWeaponId: lance.id,
+        isMounted: true,
+      );
+
+      expect(top(tester, 'Lance'), lessThan(top(tester, 'Improvised Weapon')));
+    });
+
+    testWidgets('mounted with a longbow and no melee weapon in hand, the '
+        'Improvised Weapon comes first', (tester) async {
+      await pumpSection(tester, isMounted: true, equippedRangedWeapon: longbow);
+
+      expect(
+        top(tester, 'Improvised Weapon (Longbow)'),
+        lessThan(top(tester, 'Fist')),
+      );
+    });
+
+    testWidgets('mounted with a longbow, an equipped sword stays first', (
+      tester,
+    ) async {
+      await pumpSection(
+        tester,
+        inventoryWeapons: [sword],
+        equippedWeaponId: sword.id,
+        isMounted: true,
+        equippedRangedWeapon: longbow,
+      );
+
+      expect(
+        top(tester, 'Sword'),
+        lessThan(top(tester, 'Improvised Weapon (Longbow)')),
+      );
+    });
   });
 }

@@ -689,6 +689,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get run => 'Біг';
 
   @override
+  String get mounted => 'Верхи';
+
+  @override
   String get maxHealth => 'Макс. здоров\'я';
 
   @override
@@ -735,6 +738,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get weaponShort => 'З';
+
+  @override
+  String get talent => 'Талант';
+
+  @override
+  String get talentShort => 'Т';
 
   @override
   String get equip => 'Узяти';

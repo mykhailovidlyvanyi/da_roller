@@ -501,7 +501,6 @@ class EquipmentCatalog {
     RangedWeapon(
       catalogId: 'shortbow',
       name: 'Shortbow',
-      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 1,
       damageModifier: 1,
@@ -531,7 +530,6 @@ class EquipmentCatalog {
     RangedWeapon(
       catalogId: 'crossbow',
       name: 'Crossbow',
-      isTwoHanded: true,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 1,

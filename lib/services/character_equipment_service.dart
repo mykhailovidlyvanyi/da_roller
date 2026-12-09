@@ -99,12 +99,15 @@ class CharacterEquipmentService {
   ///   comes first in the inventory (see [compareWeapons]).
   /// - A Mage always wields a Staff when they have one, and then gets no
   ///   ranged weapon, so they attack at range with the Arcane Lance.
-  /// - With the Weapon and Shield Style talent and a shield, only one-handed
-  ///   weapons are chosen, so the shield can be used. When every ranged
-  ///   weapon is two-handed, the best one is still equipped and the shield
-  ///   is not; the melee weapon is then the best of all.
+  /// - With the Weapon and Shield Style talent and a shield, only weapons
+  ///   that leave a hand free for it are chosen (see
+  ///   [Weapon.excludesShield]). When every ranged weapon is a bow, a
+  ///   crossbow or two-handed, the best one is still equipped and the
+  ///   shield is not; the melee weapon is then the best of all.
   /// - The shield with the highest Defense bonus, unless the melee or the
-  ///   ranged weapon is two-handed.
+  ///   ranged weapon excludes a shield.
+  /// - A new character is on foot, so a cavalry lance is never equipped
+  ///   (see [Weapon.isUsable]).
   /// - The ammunition the ranged weapon shoots: bolts for a crossbow,
   ///   arrows for other bows.
   /// - The armour with the highest Armor Rating.
@@ -124,18 +127,20 @@ class CharacterEquipmentService {
 
     final rangedWeapon = mageStaff != null
         ? null
-        : _bestWeapon(inventory.rangedWeapons, oneHandedOnly: prefersShield);
-    final rangedAllowsShield = !(rangedWeapon?.isTwoHanded ?? false);
+        : _bestWeapon(inventory.rangedWeapons, shieldOnly: prefersShield);
+    final rangedAllowsShield = !(rangedWeapon?.excludesShield ?? false);
 
     final meleeWeapon =
         mageStaff ??
         _bestWeapon(
-          inventory.meleeWeapons,
-          oneHandedOnly: prefersShield && rangedAllowsShield,
+          inventory.meleeWeapons
+              .where((weapon) => weapon.isUsable(isMounted: false))
+              .toList(),
+          shieldOnly: prefersShield && rangedAllowsShield,
         );
 
     final usesShield =
-        rangedAllowsShield && !(meleeWeapon?.isTwoHanded ?? false);
+        rangedAllowsShield && !(meleeWeapon?.excludesShield ?? false);
 
     final armor = _best(
       inventory.armors,
@@ -178,20 +183,20 @@ class CharacterEquipmentService {
     return a.attackBonus.compareTo(b.attackBonus);
   }
 
-  /// The strongest of [weapons]. With [oneHandedOnly] the strongest
-  /// one-handed weapon is preferred, and a two-handed one is chosen only
-  /// when there is no other.
+  /// The strongest of [weapons]. With [shieldOnly] the strongest weapon
+  /// that can be used with a shield is preferred, and one that excludes a
+  /// shield is chosen only when there is no other.
   static T? _bestWeapon<T extends Weapon>(
     List<T> weapons, {
-    bool oneHandedOnly = false,
+    bool shieldOnly = false,
   }) {
-    if (oneHandedOnly) {
-      final oneHanded = _best(
-        weapons.where((weapon) => !weapon.isTwoHanded).toList(),
+    if (shieldOnly) {
+      final withShield = _best(
+        weapons.where((weapon) => !weapon.excludesShield).toList(),
         compareWeapons,
       );
 
-      if (oneHanded != null) return oneHanded;
+      if (withShield != null) return withShield;
     }
 
     return _best(weapons, compareWeapons);
@@ -1005,6 +1010,61 @@ class CharacterEquipmentService {
       cost: shield.cost,
       details: shield.details,
     );
+  }
+
+  /// [character] with the shield [shieldId] equipped. The equipped melee
+  /// or ranged weapon is taken off when it leaves no hand free for the
+  /// shield (see [Weapon.excludesShield]).
+  static Character equipShield(Character character, String? shieldId) {
+    var equipment = character.equipment.copyWith(
+      equippedShieldId: shieldId,
+      clearEquippedShieldId: shieldId == null,
+    );
+
+    if (shieldId != null) {
+      if (_equippedMelee(character)?.excludesShield ?? false) {
+        equipment = equipment.copyWith(clearEquippedMeleeWeaponId: true);
+      }
+
+      if (_equippedRanged(character)?.excludesShield ?? false) {
+        equipment = equipment.copyWith(clearEquippedRangedWeaponId: true);
+      }
+    }
+
+    return character.copyWith(equipment: equipment);
+  }
+
+  /// [character] without the shield when the equipped melee or ranged
+  /// weapon leaves no hand free for it (see [Weapon.excludesShield]).
+  /// Called after a weapon is equipped or edited.
+  static Character takeOffShieldBlockedByWeapon(Character character) {
+    final equipment = character.equipment;
+    if (equipment.equippedShieldId == null) return character;
+
+    final blocked =
+        (_equippedMelee(character)?.excludesShield ?? false) ||
+        (_equippedRanged(character)?.excludesShield ?? false);
+    if (!blocked) return character;
+
+    return character.copyWith(
+      equipment: equipment.copyWith(clearEquippedShieldId: true),
+    );
+  }
+
+  static MeleeWeapon? _equippedMelee(Character character) {
+    final id = character.equipment.equippedMeleeWeaponId;
+
+    return character.inventory.meleeWeapons
+        .where((weapon) => weapon.id == id)
+        .firstOrNull;
+  }
+
+  static RangedWeapon? _equippedRanged(Character character) {
+    final id = character.equipment.equippedRangedWeaponId;
+
+    return character.inventory.rangedWeapons
+        .where((weapon) => weapon.id == id)
+        .firstOrNull;
   }
 
   static MeleeWeapon createMeleeWeapon(MeleeWeapon weapon) {

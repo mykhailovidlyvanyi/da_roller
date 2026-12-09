@@ -57,6 +57,7 @@ void main() {
       expect(find.text('Speed'), findsOneWidget);
       expect(find.text('Charge'), findsOneWidget);
       expect(find.text('Run'), findsOneWidget);
+      expect(find.text('Mounted'), findsOneWidget);
 
       expect(find.text('Max health'), findsOneWidget);
       expect(find.text('Current health'), findsOneWidget);
@@ -276,9 +277,25 @@ void main() {
 
       final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
 
-      expect(switches, hasLength(2));
+      expect(switches, hasLength(3));
       expect(switches[0].value, false);
-      expect(switches[1].value, true);
+      expect(switches[1].value, false);
+      expect(switches[2].value, true);
+    });
+
+    testWidgets('toggles Mounted', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+
+      final mountedSwitch = find.descendant(
+        of: find.byKey(const ValueKey('combat_mounted')),
+        matching: find.byType(Switch),
+      );
+
+      await tester.ensureVisible(mountedSwitch);
+      await tester.tap(mountedSwitch);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Switch>(mountedSwitch).value, true);
     });
 
     testWidgets('negative damage does not restore health', (tester) async {

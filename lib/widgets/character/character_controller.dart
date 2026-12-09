@@ -20,6 +20,7 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
+import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
@@ -88,12 +89,26 @@ class _CharacterControllerState extends State<CharacterController> {
     _updateCharacter(_character.copyWith(attributes: attributes));
   }
 
+  // An edited weapon may now exclude the shield, so the shield is checked.
   void _updateInventory(CharacterInventory inventory) {
-    _updateCharacter(_character.copyWith(inventory: inventory));
+    _updateCharacter(
+      CharacterEquipmentService.takeOffShieldBlockedByWeapon(
+        _character.copyWith(inventory: inventory),
+      ),
+    );
   }
 
   void _updateEquipment(CharacterEquipment equipment) {
     _updateCharacter(_character.copyWith(equipment: equipment));
+  }
+
+  // An equipped weapon that leaves no hand free takes the shield off.
+  void _updateWeaponEquipment(CharacterEquipment equipment) {
+    _updateCharacter(
+      CharacterEquipmentService.takeOffShieldBlockedByWeapon(
+        _character.copyWith(equipment: equipment),
+      ),
+    );
   }
 
   void _updateMoney(CharacterMoney money) {
@@ -281,7 +296,7 @@ class _CharacterControllerState extends State<CharacterController> {
   void _setEquippedMeleeWeapon(String? weaponId) {
     final equipment = _character.equipment;
 
-    _updateEquipment(
+    _updateWeaponEquipment(
       equipment.copyWith(
         equippedMeleeWeaponId: weaponId,
         clearEquippedMeleeWeaponId: weaponId == null,
@@ -292,7 +307,7 @@ class _CharacterControllerState extends State<CharacterController> {
   void _setEquippedRangedWeapon(String? weaponId) {
     final equipment = _character.equipment;
 
-    _updateEquipment(
+    _updateWeaponEquipment(
       equipment.copyWith(
         equippedRangedWeaponId: weaponId,
         clearEquippedRangedWeaponId: weaponId == null,
@@ -322,14 +337,10 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
+  // Equipping a shield takes off a weapon that leaves no hand free for it.
   void _setEquippedShield(String? shieldId) {
-    final equipment = _character.equipment;
-
-    _updateEquipment(
-      equipment.copyWith(
-        equippedShieldId: shieldId,
-        clearEquippedShieldId: shieldId == null,
-      ),
+    _updateCharacter(
+      CharacterEquipmentService.equipShield(_character, shieldId),
     );
   }
 

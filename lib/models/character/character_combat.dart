@@ -26,6 +26,9 @@ class CharacterCombat {
   int? damageTaken;
   bool includeArmor;
 
+  /// Whether the character rides a horse or another mount.
+  bool isMounted;
+
   CharacterCombat({
     this.shieldBonus = 0,
     this.shieldActive = false,
@@ -37,6 +40,7 @@ class CharacterCombat {
     this.currentMana,
     this.damageTaken,
     this.includeArmor = true,
+    this.isMounted = false,
   }) : _maxHealth = maxHealth < 0 ? 0 : maxHealth,
        _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth);
 
@@ -53,8 +57,10 @@ class CharacterCombat {
     _currentHealth = value.clamp(0, _maxHealth);
   }
 
-  int calculateDefence(int dexterity) {
-    return 10 + dexterity + (shieldActive ? shieldBonus : 0);
+  /// [mountedBonus] is the Defence talents add while mounted (see
+  /// MountedCombatService.defenceBonus).
+  int calculateDefence(int dexterity, {int mountedBonus = 0}) {
+    return 10 + dexterity + (shieldActive ? shieldBonus : 0) + mountedBonus;
   }
 
   int calculateBaseSpeed(String race) {

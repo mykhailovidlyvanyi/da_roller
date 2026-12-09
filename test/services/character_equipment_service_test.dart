@@ -422,6 +422,15 @@ void main() {
         expect(result.equipment.equippedShieldId, isNull);
       });
 
+      test('a cavalry lance is not equipped, as a new character is on '
+          'foot', () {
+        final result = armed(
+          melee: [meleeWeapon('Heavy Mounted Lance'), meleeWeapon('Mace')],
+        );
+
+        expect(equippedMelee(result), 'Mace');
+      });
+
       test('a one-handed best weapon is used with the shield', () {
         final result = armed(
           melee: [meleeWeapon('Shortsword'), meleeWeapon('Longsword')],
@@ -432,7 +441,7 @@ void main() {
         expect(equippedShield(result), 'heavy_shield');
       });
 
-      test('a two-handed ranged weapon leaves the shield off', () {
+      test('a bow or crossbow leaves the shield off', () {
         final result = armed(
           melee: [meleeWeapon('Longsword')],
           ranged: [rangedWeapon('Javelin'), rangedWeapon('Crossbow')],
@@ -452,6 +461,19 @@ void main() {
         );
 
         expect(equippedRanged(result), 'Throwing Axe');
+        expect(equippedShield(result), 'heavy_shield');
+      });
+
+      test('Weapon and Shield Style prefers a throwing weapon to a '
+          'shortbow', () {
+        final result = armed(
+          shieldStyle: true,
+          melee: [meleeWeapon('Longsword')],
+          ranged: [rangedWeapon('Shortbow'), rangedWeapon('Throwing Knife')],
+          shields: ['heavy_shield'],
+        );
+
+        expect(equippedRanged(result), 'Throwing Knife');
         expect(equippedShield(result), 'heavy_shield');
       });
 
@@ -1816,6 +1838,136 @@ void main() {
           ),
           same(character),
         );
+      });
+    });
+
+    group('shield and weapons', () {
+      Character holding({
+        MeleeWeapon? melee,
+        RangedWeapon? ranged,
+        Shield? shield,
+      }) {
+        return Character(
+          inventory: CharacterInventory(
+            meleeWeapons: [?melee],
+            rangedWeapons: [?ranged],
+            shields: [?shield],
+          ),
+          equipment: CharacterEquipment(
+            equippedMeleeWeaponId: melee?.id,
+            equippedRangedWeaponId: ranged?.id,
+            equippedShieldId: shield?.id,
+          ),
+        );
+      }
+
+      test('two-handed weapons cannot be used mounted, cavalry lances '
+          'only mounted', () {
+        expect(meleeWeapon('Greatsword').isUsable(isMounted: true), isFalse);
+        expect(meleeWeapon('Greatsword').isUsable(isMounted: false), isTrue);
+        expect(rangedWeapon('Longbow').isUsable(isMounted: true), isFalse);
+        expect(rangedWeapon('Shortbow').isUsable(isMounted: true), isTrue);
+        expect(rangedWeapon('Crossbow').isUsable(isMounted: true), isTrue);
+
+        final lance = meleeWeapon('Mounted Lance');
+        expect(lance.isUsable(isMounted: true), isTrue);
+        expect(lance.isUsable(isMounted: false), isFalse);
+
+        expect(meleeWeapon('Longsword').isUsable(isMounted: true), isTrue);
+        expect(meleeWeapon('Longsword').isUsable(isMounted: false), isTrue);
+      });
+
+      test('bows, crossbows and two-handed weapons exclude a shield', () {
+        expect(rangedWeapon('Shortbow').excludesShield, isTrue);
+        expect(rangedWeapon('Longbow').excludesShield, isTrue);
+        expect(rangedWeapon('Crossbow').excludesShield, isTrue);
+        expect(meleeWeapon('Greatsword').excludesShield, isTrue);
+
+        expect(rangedWeapon('Throwing Axe').excludesShield, isFalse);
+        expect(rangedWeapon('Javelin').excludesShield, isFalse);
+        expect(meleeWeapon('Longsword').excludesShield, isFalse);
+      });
+
+      test('equipping a shield takes off a crossbow and a greatsword', () {
+        final shield = catalogShield('heavy_shield');
+        final character = holding(
+          melee: meleeWeapon('Greatsword'),
+          ranged: rangedWeapon('Crossbow'),
+        );
+        final withShield = character.copyWith(
+          inventory: character.inventory.copyWith(shields: [shield]),
+        );
+
+        final result = CharacterEquipmentService.equipShield(
+          withShield,
+          shield.id,
+        );
+
+        expect(result.equipment.equippedShieldId, shield.id);
+        expect(result.equipment.equippedMeleeWeaponId, isNull);
+        expect(result.equipment.equippedRangedWeaponId, isNull);
+      });
+
+      test('equipping a shield keeps one-handed and throwing weapons', () {
+        final shield = catalogShield('heavy_shield');
+        final longsword = meleeWeapon('Longsword');
+        final javelin = rangedWeapon('Javelin');
+        final character = holding(melee: longsword, ranged: javelin);
+        final withShield = character.copyWith(
+          inventory: character.inventory.copyWith(shields: [shield]),
+        );
+
+        final result = CharacterEquipmentService.equipShield(
+          withShield,
+          shield.id,
+        );
+
+        expect(result.equipment.equippedShieldId, shield.id);
+        expect(result.equipment.equippedMeleeWeaponId, longsword.id);
+        expect(result.equipment.equippedRangedWeaponId, javelin.id);
+      });
+
+      test('a bow takes the shield off', () {
+        final result = CharacterEquipmentService.takeOffShieldBlockedByWeapon(
+          holding(
+            ranged: rangedWeapon('Shortbow'),
+            shield: catalogShield('heavy_shield'),
+          ),
+        );
+
+        expect(result.equipment.equippedShieldId, isNull);
+      });
+
+      test('a weapon edited to two-handed takes the shield off', () {
+        final longsword = meleeWeapon('Longsword');
+        final character = holding(
+          melee: longsword,
+          shield: catalogShield('heavy_shield'),
+        );
+        final twoHanded = MeleeWeapon(
+          id: longsword.id,
+          name: longsword.name,
+          isTwoHanded: true,
+        );
+
+        final result = CharacterEquipmentService.takeOffShieldBlockedByWeapon(
+          character.copyWith(
+            inventory: character.inventory.copyWith(meleeWeapons: [twoHanded]),
+          ),
+        );
+
+        expect(result.equipment.equippedShieldId, isNull);
+        expect(result.equipment.equippedMeleeWeaponId, longsword.id);
+      });
+
+      test('a throwing weapon keeps the shield', () {
+        final shield = catalogShield('heavy_shield');
+
+        final result = CharacterEquipmentService.takeOffShieldBlockedByWeapon(
+          holding(ranged: rangedWeapon('Throwing Axe'), shield: shield),
+        );
+
+        expect(result.equipment.equippedShieldId, shield.id);
       });
     });
   });

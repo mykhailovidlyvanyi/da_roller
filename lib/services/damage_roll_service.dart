@@ -11,13 +11,16 @@ import 'package:da_roller/models/weapons/weapon_attribute.dart';
 // Builds the damage roll of a weapon:
 // damage dice of the weapon + Strength + damage bonus of the weapon.
 // Bows and crossbows use Perception instead of Strength, and magic weapons,
-// such as the Arcane Lance, use Magic.
+// such as the Arcane Lance, use Magic. Talents can add a bonus of their own
+// (see MountedCombatService.damageBonus).
 class DamageRollService {
   static DiceRoll createDamageRoll({
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
     required String attributeLabel,
     required String weaponBonusLabel,
+    int talentBonus = 0,
+    String? talentBonusLabel,
   }) {
     final weaponBonus = weapon.damageModifier;
 
@@ -28,6 +31,8 @@ class DamageRollService {
       modifierLabel: attributeLabel,
       extraModifier: weaponBonus == 0 ? null : weaponBonus,
       extraModifierLabel: weaponBonusLabel,
+      bonusModifier: talentBonus == 0 ? null : talentBonus,
+      bonusModifierLabel: talentBonusLabel,
     );
   }
 

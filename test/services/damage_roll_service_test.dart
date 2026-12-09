@@ -83,6 +83,21 @@ void main() {
       expect(roll.modifier, 3);
     });
 
+    test('adds a talent bonus in its own slot', () {
+      final roll = DamageRollService.createDamageRoll(
+        weapon: EquipmentCatalog.improvisedWeapon,
+        attributes: attributes,
+        attributeLabel: 'Attribute',
+        weaponBonusLabel: 'Damage Modifier',
+        talentBonus: 1,
+        talentBonusLabel: 'Talent',
+      );
+
+      expect(roll.bonusModifier, 1);
+      expect(roll.bonusModifierLabel, 'Talent');
+      expect(roll.totalModifier, 3);
+    });
+
     test('a weapon without a damage bonus leaves the bonus slot empty', () {
       final roll = damageRoll(rangedWeapon());
 

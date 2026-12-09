@@ -24,6 +24,10 @@ import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 /// [hasArcaneLance] is true. The Arcane Lance is equipped when no other
 /// weapon is: [equippedWeaponId] is then null. The equipped weapon comes
 /// first, and the Arcane Lance comes last unless it is equipped.
+///
+/// Weapons that cannot be used while [isMounted] is as it is (the longbow
+/// while mounted) are hidden: they count as an improvised weapon, which the
+/// melee weapons section shows.
 class RangedWeaponsSection extends StatelessWidget {
   final List<RangedWeapon> weapons;
   final ValueChanged<RangedWeapon> onAddWeapon;
@@ -39,6 +43,13 @@ class RangedWeaponsSection extends StatelessWidget {
   // Whether the character can attack with the Arcane Lance: a Mage holding
   // a Staff.
   final bool hasArcaneLance;
+
+  /// Whether the character is mounted.
+  final bool isMounted;
+
+  /// Damage talents add to every attack (see
+  /// MountedCombatService.damageBonus).
+  final int talentDamageBonus;
 
   // Character attributes, for the attribute and focus of attack rolls
   // and the attribute of damage rolls.
@@ -58,6 +69,8 @@ class RangedWeaponsSection extends StatelessWidget {
     required this.onRangedAttack,
     required this.hasAvailableAmmunition,
     this.hasArcaneLance = false,
+    this.isMounted = false,
+    this.talentDamageBonus = 0,
   });
 
   static const double _weaponRowHeight = 80;
@@ -94,7 +107,11 @@ class RangedWeaponsSection extends StatelessWidget {
     final VoidCallback? edit = isArcaneLance
         ? null
         : () => _editWeapon(context, existingWeapon: weapon);
-    final modifiers = WeaponModifiers(weapon: weapon, attributes: attributes);
+    final modifiers = WeaponModifiers(
+      weapon: weapon,
+      attributes: attributes,
+      talentDamageBonus: talentDamageBonus,
+    );
 
     return EditableItemRow(
       cells: [
@@ -171,6 +188,8 @@ class RangedWeaponsSection extends StatelessWidget {
                             attributes: attributes,
                             attributeLabel: l10n.attribute,
                             weaponBonusLabel: l10n.damageModifier,
+                            talentBonus: talentDamageBonus,
+                            talentBonusLabel: l10n.talent,
                           ),
                         );
                       }
@@ -213,10 +232,13 @@ class RangedWeaponsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lanceEquipped = hasArcaneLance && equippedWeaponId == null;
+    final usable = weapons.where(
+      (weapon) => weapon.isUsable(isMounted: isMounted),
+    );
     final displayedWeapons = [
       if (lanceEquipped) EquipmentCatalog.arcaneLance,
-      ...weapons.where((weapon) => weapon.id == equippedWeaponId),
-      ...weapons.where((weapon) => weapon.id != equippedWeaponId),
+      ...usable.where((weapon) => weapon.id == equippedWeaponId),
+      ...usable.where((weapon) => weapon.id != equippedWeaponId),
       if (hasArcaneLance && !lanceEquipped) EquipmentCatalog.arcaneLance,
     ];
     final l10n = context.l10n;

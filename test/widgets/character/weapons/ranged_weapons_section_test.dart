@@ -479,4 +479,44 @@ void main() {
       expect(rolls.last.diceCount, 1);
     });
   });
+
+  testWidgets('hides the longbow while mounted', (tester) async {
+    await setTestScreenSize(tester);
+
+    RangedWeapon weapon(String name, {bool isTwoHanded = false}) =>
+        RangedWeapon(
+          id: name,
+          name: name,
+          isTwoHanded: isTwoHanded,
+          shortRange: 16,
+          longRange: 32,
+          reload: ReloadAction.minorAction,
+        );
+
+    Widget section({required bool isMounted}) => MaterialApp(
+      home: Scaffold(
+        body: RangedWeaponsSection(
+          attributes: const [],
+          weapons: [weapon('Longbow', isTwoHanded: true), weapon('Shortbow')],
+          onAddWeapon: (_) {},
+          onUpdateWeapon: (_) {},
+          onRemoveWeapon: (_) {},
+          onRoll: (_) {},
+          onRangedAttack: (_) {},
+          equippedWeaponId: 'Longbow',
+          onEquipWeapon: (_) {},
+          equippedAmmunitionId: null,
+          hasAvailableAmmunition: true,
+          isMounted: isMounted,
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(section(isMounted: false));
+    expect(find.text('Longbow'), findsOneWidget);
+
+    await tester.pumpWidget(section(isMounted: true));
+    expect(find.text('Longbow'), findsNothing);
+    expect(find.text('Shortbow'), findsOneWidget);
+  });
 }

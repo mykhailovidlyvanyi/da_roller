@@ -22,6 +22,7 @@ void main() {
 
       expect(combat.damageTaken, isNull);
       expect(combat.includeArmor, true);
+      expect(combat.isMounted, false);
     });
 
     test('allows setting mana and damage values', () {
@@ -108,6 +109,12 @@ void main() {
         final combat = CharacterCombat(shieldBonus: 2, shieldActive: true);
 
         expect(combat.calculateDefence(4), 16);
+      });
+
+      test('adds the mounted bonus', () {
+        final combat = CharacterCombat();
+
+        expect(combat.calculateDefence(4, mountedBonus: 1), 15);
       });
     });
 

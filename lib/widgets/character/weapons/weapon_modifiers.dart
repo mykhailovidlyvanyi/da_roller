@@ -33,9 +33,13 @@ class WeaponModifiers {
   final int damageAttribute;
   final int damageBonus;
 
+  /// Damage talents add, such as Mounted Combat Style while mounted.
+  final int talentDamageBonus;
+
   WeaponModifiers({
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
+    this.talentDamageBonus = 0,
   }) : attackAttributeName = AttackRollService.attributeName(weapon),
        attackAttribute = AttackRollService.attributeValue(
          weapon: weapon,
@@ -56,7 +60,8 @@ class WeaponModifiers {
 
   int get attackTotal => attackAttribute + focus + attackBonus;
 
-  int get damageModifierTotal => damageAttribute + damageBonus;
+  int get damageModifierTotal =>
+      damageAttribute + damageBonus + talentDamageBonus;
 }
 
 /// Attack column of a weapon row: the total attack modifier and the
@@ -97,7 +102,8 @@ class AttackModifiersCell extends StatelessWidget {
 }
 
 /// Damage column of a weapon row: the total damage and the attribute and
-/// weapon bonus added to the weapon dice, as 2d6 + 2 (+3Str -1W).
+/// weapon bonus added to the weapon dice, as 2d6 + 2 (+3Str -1W), and the
+/// talent bonus when there is one, as 2d6 + 3 (+3Str -1W +1T).
 class DamageModifiersCell extends StatelessWidget {
   final WeaponModifiers modifiers;
   final int flex;
@@ -125,6 +131,9 @@ class DamageModifiersCell extends StatelessWidget {
             '${getAttributeShortName(modifiers.damageAttributeName, languageCode)}',
         '${formatSignedModifier(modifiers.damageBonus)}'
             '${context.l10n.weaponShort}',
+        if (modifiers.talentDamageBonus != 0)
+          '${formatSignedModifier(modifiers.talentDamageBonus)}'
+              '${context.l10n.talentShort}',
       ],
     );
   }

@@ -1202,6 +1202,12 @@ abstract class AppLocalizations {
   /// **'Run'**
   String get run;
 
+  /// No description provided for @mounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mounted'**
+  String get mounted;
+
   /// No description provided for @maxHealth.
   ///
   /// In en, this message translates to:
@@ -1297,6 +1303,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'W'**
   String get weaponShort;
+
+  /// No description provided for @talent.
+  ///
+  /// In en, this message translates to:
+  /// **'Talent'**
+  String get talent;
+
+  /// No description provided for @talentShort.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get talentShort;
 
   /// No description provided for @equip.
   ///
