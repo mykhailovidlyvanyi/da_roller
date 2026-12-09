@@ -12,23 +12,25 @@ import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 class ShieldEditor {
   static Future<Shield?> show(
     BuildContext context, {
-    required Shield existingShield,
+    Shield? existingShield,
   }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
     final l10n = context.l10n;
     final nameController = TextEditingController(
-      text: getEquipmentName(
-        catalogId: existingShield.catalogId,
-        name: existingShield.name,
-        languageCode: languageCode,
-      ),
+      text: existingShield == null
+          ? ''
+          : getEquipmentName(
+              catalogId: existingShield.catalogId,
+              name: existingShield.name,
+              languageCode: languageCode,
+            ),
     );
     final bonusController = TextEditingController(
-      text: existingShield.defenseBonus.toString(),
+      text: existingShield?.defenseBonus.toString() ?? '',
     );
-    final costControllers = CostControllers(existingShield.cost);
+    final costControllers = CostControllers(existingShield?.cost);
     final detailsController = TextEditingController(
-      text: existingShield.details,
+      text: existingShield?.details ?? '',
     );
 
     final formKey = GlobalKey<FormState>();
@@ -51,7 +53,7 @@ class ShieldEditor {
         builder: (dialogContext) => AlertDialog(
           backgroundColor: const Color(0xFF2A2A2A),
           title: Text(
-            l10n.editShield,
+            existingShield == null ? l10n.addShield : l10n.editShield,
             style: const TextStyle(color: Colors.white, fontSize: 18),
           ),
           content: SingleChildScrollView(
@@ -107,14 +109,14 @@ class ShieldEditor {
       if (result != true) return null;
 
       final resolvedName = resolveEditedEquipmentName(
-        catalogId: existingShield.catalogId,
-        storedName: existingShield.name,
+        catalogId: existingShield?.catalogId,
+        storedName: existingShield?.name ?? '',
         editedName: nameController.text.trim(),
         languageCode: languageCode,
       );
 
       return Shield(
-        id: existingShield.id,
+        id: existingShield?.id,
         catalogId: resolvedName.catalogId,
         name: resolvedName.name,
         defenseBonus: int.parse(bonusController.text.trim()),

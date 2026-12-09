@@ -333,6 +333,20 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
+  void _addArmor(Armor armor) {
+    final inventory = _character.inventory;
+
+    _updateInventory(inventory.copyWith(armors: [...inventory.armors, armor]));
+  }
+
+  void _addShield(Shield shield) {
+    final inventory = _character.inventory;
+
+    _updateInventory(
+      inventory.copyWith(shields: [...inventory.shields, shield]),
+    );
+  }
+
   void _updateArmor(Armor updatedArmor) {
     final inventory = _character.inventory;
 
@@ -426,6 +440,8 @@ class _CharacterControllerState extends State<CharacterController> {
       onEquipAmmunition: _setEquippedAmmunition,
       onEquipArmor: _setEquippedArmor,
       onEquipShield: _setEquippedShield,
+      onAddArmor: _addArmor,
+      onAddShield: _addShield,
       onUpdateArmor: _updateArmor,
       onUpdateShield: _updateShield,
       onRemoveArmor: _removeArmor,

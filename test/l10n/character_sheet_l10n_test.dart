@@ -112,6 +112,8 @@ void main() {
           onEquipAmmunition: (_) {},
           onEquipArmor: (_) {},
           onEquipShield: (_) {},
+          onAddArmor: (_) {},
+          onAddShield: (_) {},
           onUpdateArmor: (_) {},
           onUpdateShield: (_) {},
           onRemoveArmor: (_) {},

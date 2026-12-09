@@ -66,6 +66,8 @@ class CharacterSheet extends StatelessWidget {
   final ValueChanged<String?> onEquipArmor;
   final ValueChanged<String?> onEquipShield;
 
+  final ValueChanged<Armor> onAddArmor;
+  final ValueChanged<Shield> onAddShield;
   final ValueChanged<Armor> onUpdateArmor;
   final ValueChanged<Shield> onUpdateShield;
   final ValueChanged<String> onRemoveArmor;
@@ -121,6 +123,8 @@ class CharacterSheet extends StatelessWidget {
     required this.onEquipAmmunition,
     required this.onEquipArmor,
     required this.onEquipShield,
+    required this.onAddArmor,
+    required this.onAddShield,
     required this.onUpdateArmor,
     required this.onUpdateShield,
     required this.onRemoveArmor,
@@ -239,6 +243,8 @@ class CharacterSheet extends StatelessWidget {
                   onEquipAmmunition: onEquipAmmunition,
                   onEquipArmor: onEquipArmor,
                   onEquipShield: onEquipShield,
+                  onAddArmor: onAddArmor,
+                  onAddShield: onAddShield,
                   onUpdateArmor: onUpdateArmor,
                   onUpdateShield: onUpdateShield,
                   onRemoveArmor: onRemoveArmor,

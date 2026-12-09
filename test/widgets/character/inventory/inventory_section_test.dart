@@ -93,6 +93,16 @@ void main() {
                       clearEquippedShieldId: id == null,
                     );
                   }),
+                  onAddArmor: (armor) => setState(() {
+                    inventory = inventory.copyWith(
+                      armors: [...inventory.armors, armor],
+                    );
+                  }),
+                  onAddShield: (shield) => setState(() {
+                    inventory = inventory.copyWith(
+                      shields: [...inventory.shields, shield],
+                    );
+                  }),
                   onUpdateArmor: (updated) => setState(() {
                     inventory = inventory.copyWith(
                       armors: inventory.armors
@@ -372,6 +382,82 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(inventory.armors.first.armorRating, 3);
+  });
+
+  Future<void> chooseItemType(WidgetTester tester, String type) async {
+    await tester.tap(find.text('Add Item'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text(type)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('adds armour through Add Item', (tester) async {
+    await pumpSection(tester);
+
+    await chooseItemType(tester, 'Armor');
+
+    expect(find.text('Add Armor'), findsOneWidget);
+
+    await tester.enterText(fieldLabelled('Name'), 'Test Plate');
+    await tester.enterText(fieldLabelled('Armor rating'), '7');
+    await tester.enterText(fieldLabelled('Armor penalty'), '4');
+    await tester.enterText(fieldLabelled('GC'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final added = inventory.armors.last;
+    expect(inventory.armors, hasLength(3));
+    expect(added.name, 'Test Plate');
+    expect(added.armorRating, 7);
+    expect(added.armorPenalty, 4);
+    expect(added.cost, 20000);
+    expect(
+      find.descendant(of: rowOf('Test Plate'), matching: find.text('Armor')),
+      findsOneWidget,
+    );
+    expect(equipment.equippedArmorId, 'mail');
+  });
+
+  testWidgets('adds a shield through Add Item', (tester) async {
+    await pumpSection(tester);
+
+    await chooseItemType(tester, 'Shield');
+
+    expect(find.text('Add Shield'), findsOneWidget);
+
+    await tester.enterText(fieldLabelled('Name'), 'Test Kite Shield');
+    await tester.enterText(fieldLabelled('Defense bonus'), '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final added = inventory.shields.last;
+    expect(inventory.shields, hasLength(2));
+    expect(added.name, 'Test Kite Shield');
+    expect(added.defenseBonus, 2);
+    expect(added.cost, 0);
+    expect(
+      find.descendant(
+        of: rowOf('Test Kite Shield'),
+        matching: find.text('Shield'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('requires armour rating and penalty for new armour', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+
+    await chooseItemType(tester, 'Armor');
+    await tester.enterText(fieldLabelled('Name'), 'Test Plate');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Armor'), findsOneWidget);
+    expect(inventory.armors, hasLength(2));
   });
 
   final typeFilterButton = find.byKey(const ValueKey('inventory-type-filter'));
