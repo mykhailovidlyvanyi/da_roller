@@ -1,6 +1,8 @@
 //test/widgets/character/weapons/weapon_modifiers_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
@@ -93,6 +95,7 @@ void main() {
             onRoll: (_) {},
             equippedWeaponId: axe.id,
             onEquipWeapon: (_) {},
+            unarmedWeapon: EquipmentCatalog.fist,
           ),
         ),
       ),

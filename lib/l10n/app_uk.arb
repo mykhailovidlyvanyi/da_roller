@@ -193,6 +193,7 @@
   "armor": "Обладунок",
   "shield": "Щит",
   "armorPenalty": "Штраф обладунку",
+  "plateArmor": "Лати",
   "movement": "Пересування",
   "speed": "Швидкість",
   "charge": "Натиск",

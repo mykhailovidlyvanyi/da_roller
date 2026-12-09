@@ -18,9 +18,16 @@ import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/character/common/table_header.dart';
 
-/// Melee weapons from the inventory and the Fist. The Fist is equipped
-/// when no other weapon is: [equippedWeaponId] is then null. The equipped
-/// weapon comes first, and the Fist comes last unless it is equipped.
+/// Melee weapons from the inventory, the [unarmedWeapon] (the Fist, or the
+/// Gauntlet while plate armour is worn) and the Improvised Weapon.
+///
+/// The unarmed weapon is equipped when no other weapon is: [equippedWeaponId]
+/// is then null. The Improvised Weapon is always at hand, so it can be
+/// rolled whatever is equipped and has no equip radio.
+///
+/// The equipped weapon comes first, then the Improvised Weapon, then the
+/// other inventory weapons, and the unarmed weapon last unless it is
+/// equipped.
 class MeleeWeaponsSection extends StatelessWidget {
   final List<MeleeWeapon> weapons;
   final ValueChanged<MeleeWeapon> onAddWeapon;
@@ -29,6 +36,7 @@ class MeleeWeaponsSection extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
+  final MeleeWeapon unarmedWeapon;
 
   // Character attributes, for the attribute and focus of attack rolls
   // and the attribute of damage rolls.
@@ -44,6 +52,7 @@ class MeleeWeaponsSection extends StatelessWidget {
     required this.onRoll,
     required this.equippedWeaponId,
     required this.onEquipWeapon,
+    required this.unarmedWeapon,
   });
 
   static const double _weaponRowHeight = 76;
@@ -66,13 +75,14 @@ class MeleeWeaponsSection extends StatelessWidget {
     }
   }
 
-  String get _equippedId => equippedWeaponId ?? EquipmentCatalog.fistId;
+  String get _equippedId => equippedWeaponId ?? unarmedWeapon.id;
 
   Widget _weaponRow(BuildContext context, MeleeWeapon weapon) {
-    final canRoll = weapon.id == _equippedId;
-    final isFist = weapon.id == EquipmentCatalog.fistId;
+    final isImprovised = weapon.id == EquipmentCatalog.improvisedWeaponId;
+    final canRoll = isImprovised || weapon.id == _equippedId;
+    final isBuiltIn = isImprovised || weapon.id == unarmedWeapon.id;
     final l10n = context.l10n;
-    final VoidCallback? edit = isFist
+    final VoidCallback? edit = isBuiltIn
         ? null
         : () => _editWeapon(context, existingWeapon: weapon);
     final modifiers = WeaponModifiers(weapon: weapon, attributes: attributes);
@@ -81,7 +91,9 @@ class MeleeWeaponsSection extends StatelessWidget {
       cells: [
         Expanded(
           flex: 2,
-          child: Center(child: Radio<String>(value: weapon.id)),
+          child: isImprovised
+              ? const SizedBox.shrink()
+              : Center(child: Radio<String>(value: weapon.id)),
         ),
         EditableValueCell(
           value: getEquipmentName(
@@ -152,7 +164,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                   size: 18,
                 ),
               ),
-              if (isFist)
+              if (isBuiltIn)
                 const SizedBox(width: 28, height: 36)
               else
                 IconButton(
@@ -186,12 +198,13 @@ class MeleeWeaponsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fistEquipped = equippedWeaponId == null;
+    final unarmedEquipped = equippedWeaponId == null;
     final displayedWeapons = [
-      if (fistEquipped) EquipmentCatalog.fist,
+      if (unarmedEquipped) unarmedWeapon,
       ...weapons.where((weapon) => weapon.id == _equippedId),
+      EquipmentCatalog.improvisedWeapon,
       ...weapons.where((weapon) => weapon.id != _equippedId),
-      if (!fistEquipped) EquipmentCatalog.fist,
+      if (!unarmedEquipped) unarmedWeapon,
     ];
     final visibleRows = displayedWeapons.length > 3
         ? 3
@@ -217,7 +230,7 @@ class MeleeWeaponsSection extends StatelessWidget {
             child: RadioGroup<String>(
               groupValue: _equippedId,
               onChanged: (value) {
-                onEquipWeapon(value == EquipmentCatalog.fistId ? null : value);
+                onEquipWeapon(value == unarmedWeapon.id ? null : value);
               },
               child: ListView.builder(
                 itemCount: displayedWeapons.length,

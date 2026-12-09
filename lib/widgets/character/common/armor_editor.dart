@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 
+import 'package:da_roller/widgets/character/common/form_checkbox.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
@@ -35,6 +36,7 @@ class ArmorEditor {
     final detailsController = TextEditingController(
       text: existingArmor?.details ?? '',
     );
+    var isPlate = existingArmor?.isPlate ?? false;
 
     final formKey = GlobalKey<FormState>();
 
@@ -63,77 +65,88 @@ class ArmorEditor {
     try {
       final result = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: const Color(0xFF2A2A2A),
-          title: Text(
-            existingArmor == null ? l10n.addArmor : l10n.editArmor,
-            style: const TextStyle(color: Colors.white, fontSize: 18),
-          ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: contentWidth,
-              child: Form(
-                key: formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FormInput(
-                      controller: nameController,
-                      label: l10n.itemName,
-                      isRequired: true,
-                    ),
-                    const SizedBox(height: 8),
-                    if (isWide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var i = 0; i < numberFields.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            Expanded(child: numberFields[i]),
-                          ],
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          for (var i = 0; i < numberFields.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            numberFields[i],
-                          ],
-                        ],
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            backgroundColor: const Color(0xFF2A2A2A),
+            title: Text(
+              existingArmor == null ? l10n.addArmor : l10n.editArmor,
+              style: const TextStyle(color: Colors.white, fontSize: 18),
+            ),
+            content: SingleChildScrollView(
+              child: SizedBox(
+                width: contentWidth,
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FormInput(
+                        controller: nameController,
+                        label: l10n.itemName,
+                        isRequired: true,
                       ),
-                    const SizedBox(height: 12),
-                    CostInput(controllers: costControllers),
-                    const SizedBox(height: 8),
-                    FormInput(
-                      controller: detailsController,
-                      label: l10n.details,
-                      maxLines: 3,
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      if (isWide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var i = 0; i < numberFields.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              Expanded(child: numberFields[i]),
+                            ],
+                          ],
+                        )
+                      else
+                        Column(
+                          children: [
+                            for (var i = 0; i < numberFields.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 8),
+                              numberFields[i],
+                            ],
+                          ],
+                        ),
+                      FormCheckbox(
+                        label: l10n.plateArmor,
+                        value: isPlate,
+                        onChanged: (value) {
+                          setDialogState(() {
+                            isPlate = value;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 4),
+                      CostInput(controllers: costControllers),
+                      const SizedBox(height: 8),
+                      FormInput(
+                        controller: detailsController,
+                        label: l10n.details,
+                        maxLines: 3,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(
+                  l10n.cancel,
+                  style: const TextStyle(color: Colors.white54),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (!formKey.currentState!.validate()) return;
+                  Navigator.pop(dialogContext, true);
+                },
+                child: Text(
+                  l10n.save,
+                  style: const TextStyle(color: Colors.greenAccent),
+                ),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(
-                l10n.cancel,
-                style: const TextStyle(color: Colors.white54),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                Navigator.pop(dialogContext, true);
-              },
-              child: Text(
-                l10n.save,
-                style: const TextStyle(color: Colors.greenAccent),
-              ),
-            ),
-          ],
         ),
       );
 
@@ -154,6 +167,7 @@ class ArmorEditor {
         armorPenalty: int.parse(penaltyController.text.trim()),
         cost: costControllers.totalCopperCoins ?? 0,
         details: detailsController.text.trim(),
+        isPlate: isPlate,
       );
     } finally {
       Future<void>.delayed(const Duration(milliseconds: 300), () {

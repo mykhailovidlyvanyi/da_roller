@@ -83,6 +83,7 @@ class EquipmentCatalog {
       armorRating: 8,
       armorPenalty: -4,
       cost: 10000,
+      isPlate: true,
     ),
     Armor(
       catalogId: 'heavy_plate_armour',
@@ -90,6 +91,7 @@ class EquipmentCatalog {
       armorRating: 10,
       armorPenalty: -5,
       cost: 15000,
+      isPlate: true,
     ),
   ];
 
@@ -123,8 +125,8 @@ class EquipmentCatalog {
   // ---------------------------------------------------------------------------
 
   /// The Fist every character fights with when no melee weapon is
-  /// equipped. It is not an inventory item and cannot be bought, so it is
-  /// not in [meleeWeapons].
+  /// equipped and no plate armour is worn. It is not an inventory item and
+  /// cannot be bought, so it is not in [meleeWeapons].
   static final MeleeWeapon fist = MeleeWeapon(
     id: fistId,
     catalogId: 'fist',
@@ -138,6 +140,40 @@ class EquipmentCatalog {
   );
 
   static const String fistId = 'fist';
+
+  /// The Gauntlet of plate armour, which replaces the Fist while the
+  /// character wears plate. It shares the bought Gauntlet's catalog id for
+  /// its name and description, but is not an inventory item.
+  static final MeleeWeapon plateGauntlet = MeleeWeapon(
+    id: plateGauntletId,
+    catalogId: 'gauntlet',
+    name: 'Gauntlet',
+    attackBonus: 0,
+    damageDice: 1,
+    damageModifier: 1,
+    weaponGroup: WeaponGroup.brawling,
+    mainAttribute: WeaponAttribute.dexterity,
+    cost: 0,
+  );
+
+  static const String plateGauntletId = 'plate_gauntlet';
+
+  /// The Improvised Weapon every character can attack with at any time,
+  /// whatever weapon is equipped. It is not an inventory item and cannot
+  /// be bought, so it is not in [meleeWeapons].
+  static final MeleeWeapon improvisedWeapon = MeleeWeapon(
+    id: improvisedWeaponId,
+    catalogId: 'improvised_weapon',
+    name: 'Improvised Weapon',
+    attackBonus: 0,
+    damageDice: 1,
+    damageModifier: -1,
+    weaponGroup: WeaponGroup.brawling,
+    mainAttribute: WeaponAttribute.dexterity,
+    cost: 0,
+  );
+
+  static const String improvisedWeaponId = 'improvised_weapon';
 
   /// The Arcane Lance a Mage casts while holding a Staff (a level 1 class
   /// power). It is not an inventory item, so it is not in [rangedWeapons].
@@ -233,16 +269,6 @@ class EquipmentCatalog {
     ),
 
     // Brawling - Dexterity
-    MeleeWeapon(
-      catalogId: 'improvised_weapon',
-      name: 'Improvised Weapon',
-      attackBonus: 0,
-      damageDice: 1,
-      damageModifier: -1,
-      weaponGroup: WeaponGroup.brawling,
-      mainAttribute: WeaponAttribute.dexterity,
-      cost: 0,
-    ),
     MeleeWeapon(
       catalogId: 'gauntlet',
       name: 'Gauntlet',

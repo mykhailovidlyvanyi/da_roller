@@ -1172,6 +1172,12 @@ abstract class AppLocalizations {
   /// **'Armor penalty'**
   String get armorPenalty;
 
+  /// No description provided for @plateArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get plateArmor;
+
   /// No description provided for @movement.
   ///
   /// In en, this message translates to:

@@ -993,6 +993,7 @@ class CharacterEquipmentService {
       armorPenalty: armor.armorPenalty,
       cost: armor.cost,
       details: armor.details,
+      isPlate: armor.isPlate,
     );
   }
 

@@ -296,6 +296,7 @@
   "armor": "Armor",
   "shield": "Shield",
   "armorPenalty": "Armor penalty",
+  "plateArmor": "Plate",
   "movement": "Movement",
   "speed": "Speed",
   "charge": "Charge",
