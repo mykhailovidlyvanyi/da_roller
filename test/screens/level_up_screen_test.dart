@@ -11,7 +11,11 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/level_up_screen.dart';
+import 'package:da_roller/widgets/character/common/talent_chips.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 
@@ -162,7 +166,13 @@ void main() {
         find
             .descendant(
               of: find.byType(AlertDialog),
-              matching: find.byType(ListTile),
+              // A list row or a talent chip.
+              matching: find.byWidgetPredicate((widget) {
+                final key = widget.key;
+
+                return key is ValueKey<String> &&
+                    key.value.startsWith('level-up-option-');
+              }),
             )
             .first,
       );
@@ -697,6 +707,47 @@ void main() {
     await pickFocus(tester, 'strength_climbing');
 
     expect(tester.widget<FilterChip>(classChip).onSelected, isNull);
+  });
+
+  testWidgets('the talent popup offers the talents as chips', (tester) async {
+    await openScreen(
+      tester,
+      warrior(level: 2).copyWith(
+        talents: const [
+          CharacterTalent(
+            talentId: 'armor_training',
+            level: TalentLevel.novice,
+            source: CharacterTalentSource(
+              type: CharacterTalentSourceType.classPower,
+              id: 'warrior',
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final choose = find.byKey(
+      const ValueKey('level-up-choose-warrior_level_3_talent'),
+    );
+    await tester.ensureVisible(choose);
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+
+    final chips = tester.widget<TalentChips>(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TalentChips),
+      ),
+    );
+
+    expect(chips.gainableLevels['armor_training'], TalentLevel.expert);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('level-up-option-armor_training')),
+        matching: find.widgetWithText(ActionChip, 'Armor Training: Expert'),
+      ),
+      findsOne,
+    );
   });
 
   testWidgets('a new talent goes to the character', (tester) async {
