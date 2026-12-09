@@ -56,7 +56,7 @@ class AttackRollService {
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
   }) {
-    final name = _attributeName(weapon);
+    final name = attributeName(weapon);
     if (name == null) return 0;
 
     return attributes
@@ -83,7 +83,9 @@ class AttackRollService {
         0;
   }
 
-  static String? _attributeName(Weapon weapon) {
+  // Name of the attribute the weapon attacks with, such as STRENGTH, or
+  // null when the weapon has neither its own attribute nor a group focus.
+  static String? attributeName(Weapon weapon) {
     final mainAttribute = weapon.mainAttribute;
     if (mainAttribute != null) {
       return switch (mainAttribute) {

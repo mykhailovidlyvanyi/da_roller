@@ -37,11 +37,7 @@ class DamageRollService {
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
   }) {
-    final name = weapon.mainAttribute == WeaponAttribute.magic
-        ? 'MAGIC'
-        : weapon.weaponGroup == WeaponGroup.bows
-        ? 'PERCEPTION'
-        : 'STRENGTH';
+    final name = attributeName(weapon);
 
     return attributes
             .firstWhereOrNull(
@@ -49,5 +45,13 @@ class DamageRollService {
             )
             ?.value ??
         0;
+  }
+
+  // Name of the attribute added to the damage of the weapon, such as
+  // STRENGTH.
+  static String attributeName(Weapon weapon) {
+    if (weapon.mainAttribute == WeaponAttribute.magic) return 'MAGIC';
+    if (weapon.weaponGroup == WeaponGroup.bows) return 'PERCEPTION';
+    return 'STRENGTH';
   }
 }

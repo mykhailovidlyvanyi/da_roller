@@ -25,6 +25,39 @@ const Map<String, Map<String, String>> attributeNameTranslations = {
   },
 };
 
+/// Short attribute names for compact modifiers such as +3Str. Keys are
+/// lowercase attribute ids, as in [attributeNameTranslations].
+const Map<String, Map<String, String>> attributeShortNameTranslations = {
+  'en': {
+    'communication': 'Com',
+    'constitution': 'Con',
+    'cunning': 'Cun',
+    'dexterity': 'Dex',
+    'magic': 'Mag',
+    'perception': 'Per',
+    'strength': 'Str',
+    'willpower': 'Will',
+  },
+  'uk': {
+    'communication': 'Спіл',
+    'constitution': 'Стат',
+    'cunning': 'Хитр',
+    'dexterity': 'Спрт',
+    'magic': 'Маг',
+    'perception': 'Сприй',
+    'strength': 'Сил',
+    'willpower': 'Вол',
+  },
+};
+
+String getAttributeShortName(String attribute, String languageCode) {
+  final id = attribute.trim().toLowerCase();
+
+  return attributeShortNameTranslations[languageCode]?[id] ??
+      attributeShortNameTranslations['en']?[id] ??
+      attribute;
+}
+
 String getAttributeName(String attribute, String languageCode) {
   final id = attribute.trim().toLowerCase();
 

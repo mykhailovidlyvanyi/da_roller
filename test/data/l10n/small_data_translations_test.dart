@@ -111,6 +111,11 @@ void main() {
             isNotNull,
             reason: '$attribute has no $language name',
           );
+          expect(
+            attributeShortNameTranslations[language]![attribute.toLowerCase()],
+            isNotNull,
+            reason: '$attribute has no $language short name',
+          );
         }
       });
     }
@@ -120,6 +125,18 @@ void main() {
       expect(getAttributeName('Willpower', 'uk'), 'Сила волі');
       expect(getAttributeName('STRENGTH', 'en'), 'Strength');
       expect(getAttributeName('CUNNING', 'de'), 'Cunning');
+    });
+
+    test('short names are unique in each language', () {
+      for (final names in attributeShortNameTranslations.values) {
+        expect(names.values.toSet(), hasLength(names.length));
+      }
+    });
+
+    test('gives short attribute names', () {
+      expect(getAttributeShortName('DEXTERITY', 'en'), 'Dex');
+      expect(getAttributeShortName('STRENGTH', 'uk'), 'Сил');
+      expect(getAttributeShortName('Perception', 'de'), 'Per');
     });
 
     test('translates attribute bonuses', () {

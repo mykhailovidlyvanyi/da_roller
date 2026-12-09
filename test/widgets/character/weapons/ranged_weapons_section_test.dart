@@ -257,8 +257,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Test Bow'), findsOneWidget);
-    expect(find.text('+2'), findsOneWidget);
-    expect(find.text('3d6 + 1'), findsOneWidget);
+    // A weapon without a group has no attack attribute.
+    expect(find.text('+2 (+0F +2W)', findRichText: true), findsOneWidget);
+    expect(
+      find.text('3d6 + 1 (+0Str +1W)', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('20/60'), findsOneWidget);
     expect(find.text('N/A'), findsOneWidget);
     expect(find.text('No ranged weapons added'), findsNothing);
@@ -411,7 +415,7 @@ void main() {
 
       expect(find.text('Arcane Lance'), findsOneWidget);
       expect(find.text('16/16'), findsOneWidget);
-      expect(find.text('1d6'), findsOneWidget);
+      expect(find.text('1d6 (+0Mag +0W)', findRichText: true), findsOneWidget);
       expect(find.text('No ranged weapons added'), findsNothing);
       expect(find.text('Unequip'), findsNothing);
       expectRollButtonsEnabled(tester);

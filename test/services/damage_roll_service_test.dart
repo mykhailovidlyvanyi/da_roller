@@ -104,6 +104,20 @@ void main() {
       expect(roll.extraModifier, isNull);
     });
 
+    test('names the attribute added to the damage', () {
+      expect(DamageRollService.attributeName(rangedWeapon()), 'PERCEPTION');
+      expect(
+        DamageRollService.attributeName(
+          rangedWeapon(weaponGroup: WeaponGroup.lightBlades),
+        ),
+        'STRENGTH',
+      );
+      expect(
+        DamageRollService.attributeName(EquipmentCatalog.arcaneLance),
+        'MAGIC',
+      );
+    });
+
     test('a missing attribute adds 0', () {
       final roll = damageRoll(
         rangedWeapon(damageModifier: -1),
