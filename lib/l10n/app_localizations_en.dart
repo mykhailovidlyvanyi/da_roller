@@ -796,7 +796,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editMiscellaneousItem => 'Edit Miscellaneous Item';
 
   @override
+  String get addArmor => 'Add Armor';
+
+  @override
   String get editArmor => 'Edit Armor';
+
+  @override
+  String get addShield => 'Add Shield';
 
   @override
   String get editShield => 'Edit Shield';

@@ -1424,11 +1424,23 @@ abstract class AppLocalizations {
   /// **'Edit Miscellaneous Item'**
   String get editMiscellaneousItem;
 
+  /// No description provided for @addArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Armor'**
+  String get addArmor;
+
   /// No description provided for @editArmor.
   ///
   /// In en, this message translates to:
   /// **'Edit Armor'**
   String get editArmor;
+
+  /// No description provided for @addShield.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Shield'**
+  String get addShield;
 
   /// No description provided for @editShield.
   ///

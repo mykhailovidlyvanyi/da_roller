@@ -800,7 +800,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get editMiscellaneousItem => 'Редагувати інший предмет';
 
   @override
+  String get addArmor => 'Додати обладунок';
+
+  @override
   String get editArmor => 'Редагувати обладунок';
+
+  @override
+  String get addShield => 'Додати щит';
 
   @override
   String get editShield => 'Редагувати щит';

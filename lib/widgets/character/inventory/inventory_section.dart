@@ -64,6 +64,8 @@ class InventorySection extends StatelessWidget {
   final ValueChanged<String?> onEquipArmor;
   final ValueChanged<String?> onEquipShield;
 
+  final ValueChanged<Armor> onAddArmor;
+  final ValueChanged<Shield> onAddShield;
   final ValueChanged<Armor> onUpdateArmor;
   final ValueChanged<Shield> onUpdateShield;
   final ValueChanged<String> onRemoveArmor;
@@ -88,6 +90,8 @@ class InventorySection extends StatelessWidget {
     required this.onEquipAmmunition,
     required this.onEquipArmor,
     required this.onEquipShield,
+    required this.onAddArmor,
+    required this.onAddShield,
     required this.onUpdateArmor,
     required this.onUpdateShield,
     required this.onRemoveArmor,
@@ -118,6 +122,22 @@ class InventorySection extends StatelessWidget {
     final updatedStacks = [...inventory.ammunitionStorage.stacks, stack];
 
     onAmmunitionStorageChanged(AmmunitionStorage(stacks: updatedStacks));
+  }
+
+  Future<void> _addArmor(BuildContext context) async {
+    final armor = await ArmorEditor.show(context);
+
+    if (armor == null || !context.mounted) return;
+
+    onAddArmor(armor);
+  }
+
+  Future<void> _addShield(BuildContext context) async {
+    final shield = await ShieldEditor.show(context);
+
+    if (shield == null || !context.mounted) return;
+
+    onAddShield(shield);
   }
 
   Future<void> _addMiscellaneousItem(BuildContext context) async {
@@ -224,6 +244,8 @@ class InventorySection extends StatelessWidget {
             _buildItemTypeOption(dialogContext, l10n.meleeWeapon, 'melee'),
             _buildItemTypeOption(dialogContext, l10n.rangedWeapon, 'ranged'),
             _buildItemTypeOption(dialogContext, l10n.ammunition, 'ammunition'),
+            _buildItemTypeOption(dialogContext, l10n.armor, 'armor'),
+            _buildItemTypeOption(dialogContext, l10n.shield, 'shield'),
             _buildItemTypeOption(
               dialogContext,
               l10n.miscellaneous,
@@ -243,6 +265,10 @@ class InventorySection extends StatelessWidget {
         await _addRangedWeapon(context);
       case 'ammunition':
         await _addAmmunition(context);
+      case 'armor':
+        await _addArmor(context);
+      case 'shield':
+        await _addShield(context);
       case 'miscellaneous':
         await _addMiscellaneousItem(context);
     }

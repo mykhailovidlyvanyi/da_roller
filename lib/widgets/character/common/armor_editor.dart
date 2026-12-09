@@ -12,26 +12,28 @@ import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 class ArmorEditor {
   static Future<Armor?> show(
     BuildContext context, {
-    required Armor existingArmor,
+    Armor? existingArmor,
   }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
     final l10n = context.l10n;
     final nameController = TextEditingController(
-      text: getEquipmentName(
-        catalogId: existingArmor.catalogId,
-        name: existingArmor.name,
-        languageCode: languageCode,
-      ),
+      text: existingArmor == null
+          ? ''
+          : getEquipmentName(
+              catalogId: existingArmor.catalogId,
+              name: existingArmor.name,
+              languageCode: languageCode,
+            ),
     );
     final ratingController = TextEditingController(
-      text: existingArmor.armorRating.toString(),
+      text: existingArmor?.armorRating.toString() ?? '',
     );
     final penaltyController = TextEditingController(
-      text: existingArmor.armorPenalty.toString(),
+      text: existingArmor?.armorPenalty.toString() ?? '',
     );
-    final costControllers = CostControllers(existingArmor.cost);
+    final costControllers = CostControllers(existingArmor?.cost);
     final detailsController = TextEditingController(
-      text: existingArmor.details,
+      text: existingArmor?.details ?? '',
     );
 
     final formKey = GlobalKey<FormState>();
@@ -64,7 +66,7 @@ class ArmorEditor {
         builder: (dialogContext) => AlertDialog(
           backgroundColor: const Color(0xFF2A2A2A),
           title: Text(
-            l10n.editArmor,
+            existingArmor == null ? l10n.addArmor : l10n.editArmor,
             style: const TextStyle(color: Colors.white, fontSize: 18),
           ),
           content: SingleChildScrollView(
@@ -138,14 +140,14 @@ class ArmorEditor {
       if (result != true) return null;
 
       final resolvedName = resolveEditedEquipmentName(
-        catalogId: existingArmor.catalogId,
-        storedName: existingArmor.name,
+        catalogId: existingArmor?.catalogId,
+        storedName: existingArmor?.name ?? '',
         editedName: nameController.text.trim(),
         languageCode: languageCode,
       );
 
       return Armor(
-        id: existingArmor.id,
+        id: existingArmor?.id,
         catalogId: resolvedName.catalogId,
         name: resolvedName.name,
         armorRating: int.parse(ratingController.text.trim()),
