@@ -13,7 +13,9 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/class_power.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
@@ -24,6 +26,7 @@ import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 import 'package:da_roller/widgets/character/common/weapon_group_chips.dart';
+import 'package:da_roller/widgets/character/common/talent_chips.dart';
 import 'package:da_roller/widgets/character/level_up/level_up_focus_table.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
@@ -321,6 +324,13 @@ class _LevelUpScreenState extends State<LevelUpScreen>
         options: {
           for (final option in options)
             option: _optionLabel(base, power, option, languageCode),
+        },
+        // Talents show as chips with a tooltip of their ranks.
+        talents: power.type == ClassPowerType.talent ? base.talents : null,
+        gainableLevels: {
+          if (power.type == ClassPowerType.talent)
+            for (final option in options)
+              option: ?ClassLevelPowerService.nextTalentLevel(base, option),
         },
       ),
     );
@@ -1363,27 +1373,51 @@ class _OptionDialog extends StatelessWidget {
   // Labels by option.
   final Map<String, String> options;
 
-  const _OptionDialog({required this.title, required this.options});
+  // With talents the options are talents and show as chips: the talents
+  // the character has and the rank each option gains.
+  final List<CharacterTalent>? talents;
+  final Map<String, TalentLevel> gainableLevels;
+
+  const _OptionDialog({
+    required this.title,
+    required this.options,
+    this.talents,
+    this.gainableLevels = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
+    final talents = this.talents;
+
     return AlertDialog(
       title: Text(title),
-      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+      contentPadding: talents == null
+          ? const EdgeInsets.symmetric(vertical: 8)
+          : const EdgeInsets.fromLTRB(24, 16, 24, 8),
       content: SizedBox(
         width: 420,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final entry in options.entries)
-              ListTile(
-                key: ValueKey('level-up-option-${entry.key}'),
-                dense: true,
-                title: Text(entry.value),
-                onTap: () => Navigator.of(context).pop(entry.key),
+        child: talents == null
+            ? ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final entry in options.entries)
+                    ListTile(
+                      key: ValueKey('level-up-option-${entry.key}'),
+                      dense: true,
+                      title: Text(entry.value),
+                      onTap: () => Navigator.of(context).pop(entry.key),
+                    ),
+                ],
+              )
+            : SingleChildScrollView(
+                child: TalentChips(
+                  talents: talents,
+                  talentIds: options.keys.toList(),
+                  gainableLevels: gainableLevels,
+                  onSelected: (talentId) => Navigator.of(context).pop(talentId),
+                  keyPrefix: 'level-up-option-',
+                ),
               ),
-          ],
-        ),
       ),
       actions: [
         TextButton(
