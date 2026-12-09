@@ -5,13 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
-import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
-
-import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+import 'package:da_roller/widgets/character/common/ammunition_type_label.dart';
 
 class AmmunitionEditor {
   static Future<AmmunitionStack?> show(
@@ -38,8 +37,7 @@ class AmmunitionEditor {
       text: existingAmmunition?.details ?? '',
     );
 
-    WeaponGroup? selectedGroup =
-        existingAmmunition?.compatibleWeaponGroups.firstOrNull;
+    AmmunitionType? selectedType = existingAmmunition?.type;
 
     final formKey = GlobalKey<FormState>();
 
@@ -79,24 +77,15 @@ class AmmunitionEditor {
                         minValue: 0,
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        l10n.compatibleWeaponGroups,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      FormDropdown<WeaponGroup>(
-                        label: l10n.compatibleWeaponGroup,
-                        value: selectedGroup,
-                        items: WeaponGroup.rangedGroups,
-                        itemLabel: (group) =>
-                            getWeaponGroupName(group, languageCode),
-                        onChanged: (group) {
+                      FormDropdown<AmmunitionType>(
+                        label: l10n.ammunitionType,
+                        value: selectedType,
+                        items: AmmunitionType.values,
+                        itemLabel: (type) => ammunitionTypeLabel(type, l10n),
+                        noneLabel: l10n.notSpecified,
+                        onChanged: (type) {
                           setDialogState(() {
-                            selectedGroup = group;
+                            selectedType = type;
                           });
                         },
                       ),
@@ -149,7 +138,7 @@ class AmmunitionEditor {
           catalogId: resolvedName.catalogId,
           name: resolvedName.name,
           details: detailsController.text.trim(),
-          compatibleWeaponGroups: selectedGroup == null ? [] : [selectedGroup!],
+          type: selectedType,
         ),
         quantity: int.parse(quantityController.text.trim()),
       );

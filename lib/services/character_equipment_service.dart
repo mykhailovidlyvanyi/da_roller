@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 
 class CharacterEquipmentService {
   CharacterEquipmentService._();
@@ -108,8 +109,8 @@ class CharacterEquipmentService {
   ///   ranged weapon excludes a shield.
   /// - A new character is on foot, so a cavalry lance is never equipped
   ///   (see [Weapon.isUsable]).
-  /// - The ammunition the ranged weapon shoots: bolts for a crossbow,
-  ///   arrows for other bows.
+  /// - The ammunition the ranged weapon shoots (see
+  ///   [RangedWeapon.ammunitionType]).
   /// - The armour with the highest Armor Rating.
   ///
   /// A slot with nothing to equip is cleared.
@@ -147,18 +148,9 @@ class CharacterEquipmentService {
       (a, b) => a.armorRating.compareTo(b.armorRating),
     );
 
-    final ammunitionId = rangedWeapon == null
+    final ammunitionStack = rangedWeapon == null
         ? null
-        : getStartingAmmunition(rangedWeapon)?.catalogId;
-    final ammunitionStack = ammunitionId == null
-        ? null
-        : inventory.ammunitionStorage.stacks
-              .where(
-                (stack) =>
-                    stack.ammunition.catalogId == ammunitionId &&
-                    stack.quantity > 0,
-              )
-              .firstOrNull;
+        : _firstFittingStack(character, rangedWeapon);
 
     return character.copyWith(
       equipment: CharacterEquipment(
@@ -439,16 +431,56 @@ class CharacterEquipmentService {
         meetsStrengthRequirement(character, weapon);
   }
 
-  /// The ammunition that comes free with [weapon]: bolts with a crossbow,
-  /// arrows with any other bow, nothing with other weapons.
+  /// The ammunition that comes free with [weapon]: the catalog arrows or
+  /// bolts it shoots, nothing for a weapon that needs no ammunition.
   static Ammunition? getStartingAmmunition(RangedWeapon weapon) {
-    if (weapon.weaponGroup != WeaponGroup.bows) {
-      return null;
+    return switch (weapon.ammunitionType) {
+      AmmunitionType.arrows => EquipmentCatalog.arrows,
+      AmmunitionType.bolts => EquipmentCatalog.bolts,
+      null => null,
+    };
+  }
+
+  /// The first ammunition stack with units left that [weapon] shoots, or
+  /// null when there is none.
+  static AmmunitionStack? _firstFittingStack(
+    Character character,
+    RangedWeapon weapon,
+  ) {
+    return character.inventory.ammunitionStorage.stacks
+        .where((stack) => stack.quantity > 0 && weapon.fits(stack))
+        .firstOrNull;
+  }
+
+  /// Equips the ranged weapon [weaponId] (null unequips it). When the
+  /// weapon shoots ammunition and the equipped ammunition does not fit it
+  /// or has run out, the first stack it shoots is equipped instead. With
+  /// no such stack the equipped ammunition stays.
+  static Character equipRangedWeapon(Character character, String? weaponId) {
+    var equipment = character.equipment.copyWith(
+      equippedRangedWeaponId: weaponId,
+      clearEquippedRangedWeaponId: weaponId == null,
+    );
+
+    final weapon = character.inventory.rangedWeapons
+        .where((item) => item.id == weaponId)
+        .firstOrNull;
+
+    if (weapon != null && weapon.ammunitionType != null) {
+      final equippedStack = character.inventory.ammunitionStorage.stacks
+          .where((stack) => stack.id == equipment.equippedAmmunitionId)
+          .firstOrNull;
+
+      if (!weapon.canShoot(equippedStack)) {
+        final fitting = _firstFittingStack(character, weapon);
+
+        if (fitting != null) {
+          equipment = equipment.copyWith(equippedAmmunitionId: fitting.id);
+        }
+      }
     }
 
-    return weapon.catalogId == 'crossbow'
-        ? EquipmentCatalog.bolts
-        : EquipmentCatalog.arrows;
+    return character.copyWith(equipment: equipment);
   }
 
   /// Adds a free copy of [weapon] without equipping it. A bow also adds
@@ -1094,6 +1126,7 @@ class CharacterEquipmentService {
       shortRange: weapon.shortRange,
       longRange: weapon.longRange,
       reload: weapon.reload,
+      ammunitionType: weapon.ammunitionType,
       details: weapon.details,
       isTwoHanded: weapon.isTwoHanded,
       weaponGroup: weapon.weaponGroup,

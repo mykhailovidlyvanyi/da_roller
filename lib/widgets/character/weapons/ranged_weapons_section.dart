@@ -6,8 +6,8 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
-import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
@@ -36,9 +36,12 @@ class RangedWeaponsSection extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
-  final String? equippedAmmunitionId;
   final ValueChanged<DiceRoll> onRangedAttack;
-  final bool hasAvailableAmmunition;
+
+  /// The equipped ammunition stack. A weapon that shoots ammunition can
+  /// attack only while it holds units of its type (see
+  /// [RangedWeapon.canShoot]).
+  final AmmunitionStack? equippedAmmunition;
 
   // Whether the character can attack with the Arcane Lance: a Mage holding
   // a Staff.
@@ -65,9 +68,8 @@ class RangedWeaponsSection extends StatelessWidget {
     required this.onRoll,
     required this.equippedWeaponId,
     required this.onEquipWeapon,
-    required this.equippedAmmunitionId,
     required this.onRangedAttack,
-    required this.hasAvailableAmmunition,
+    required this.equippedAmmunition,
     this.hasArcaneLance = false,
     this.isMounted = false,
     this.talentDamageBonus = 0,
@@ -100,8 +102,7 @@ class RangedWeaponsSection extends StatelessWidget {
 
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
     final canRoll =
-        weapon.id == _equippedId &&
-        (weapon.reload == ReloadAction.none || hasAvailableAmmunition);
+        weapon.id == _equippedId && weapon.canShoot(equippedAmmunition);
     final isArcaneLance = weapon.id == EquipmentCatalog.arcaneLanceId;
     final l10n = context.l10n;
     final VoidCallback? edit = isArcaneLance

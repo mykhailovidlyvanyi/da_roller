@@ -772,7 +772,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quantityShort => 'Qty';
 
   @override
-  String get compatibleGroups => 'Compatible Groups';
+  String get ammunitionTypeShort => 'Type';
 
   @override
   String get notSpecified => 'Not specified';
@@ -862,10 +862,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get details => 'Details';
 
   @override
-  String get compatibleWeaponGroups => 'Compatible Weapon Groups';
+  String get ammunitionType => 'Ammunition Type';
 
   @override
-  String get compatibleWeaponGroup => 'Compatible Weapon Group';
+  String get ammunitionTypeArrows => 'Arrows';
+
+  @override
+  String get ammunitionTypeBolts => 'Bolts';
+
+  @override
+  String get noAmmunitionNeeded => 'None';
 
   @override
   String get ammunitionDetails => 'Ammunition Details';

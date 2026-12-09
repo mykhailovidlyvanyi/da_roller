@@ -16,6 +16,11 @@ import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/models/ammunition/ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 
 void main() {
   group('CharacterEquipmentService', () {
@@ -707,6 +712,123 @@ void main() {
         );
 
         expect(CharacterEquipmentService.getStrength(character), 0);
+      });
+    });
+
+    group('equipRangedWeapon', () {
+      AmmunitionStack stack(String id, AmmunitionType? type, {int qty = 20}) =>
+          AmmunitionStack(
+            id: id,
+            ammunition: Ammunition(name: id, type: type),
+            quantity: qty,
+          );
+
+      RangedWeapon weapon(String id, AmmunitionType? type) => RangedWeapon(
+        id: id,
+        name: id,
+        shortRange: 10,
+        longRange: 20,
+        reload: ReloadAction.minorAction,
+        ammunitionType: type,
+      );
+
+      Character armed(List<AmmunitionStack> stacks, {String? equippedStack}) =>
+          Character(
+            inventory: CharacterInventory(
+              rangedWeapons: [
+                weapon('bow', AmmunitionType.arrows),
+                weapon('crossbow', AmmunitionType.bolts),
+                weapon('knife', null),
+              ],
+              ammunitionStorage: AmmunitionStorage(stacks: stacks),
+            ),
+            equipment: CharacterEquipment(equippedAmmunitionId: equippedStack),
+          );
+
+      test('a bow equips arrows instead of bolts', () {
+        final result = CharacterEquipmentService.equipRangedWeapon(
+          armed([
+            stack('bolts', AmmunitionType.bolts),
+            stack('arrows', AmmunitionType.arrows),
+          ], equippedStack: 'bolts'),
+          'bow',
+        );
+
+        expect(result.equipment.equippedRangedWeaponId, 'bow');
+        expect(result.equipment.equippedAmmunitionId, 'arrows');
+      });
+
+      test('a crossbow equips bolts', () {
+        final result = CharacterEquipmentService.equipRangedWeapon(
+          armed([
+            stack('arrows', AmmunitionType.arrows),
+            stack('bolts', AmmunitionType.bolts),
+          ]),
+          'crossbow',
+        );
+
+        expect(result.equipment.equippedAmmunitionId, 'bolts');
+      });
+
+      test('skips stacks that have run out', () {
+        final result = CharacterEquipmentService.equipRangedWeapon(
+          armed([
+            stack('empty', AmmunitionType.arrows, qty: 0),
+            stack('full', AmmunitionType.arrows),
+          ], equippedStack: 'empty'),
+          'bow',
+        );
+
+        expect(result.equipment.equippedAmmunitionId, 'full');
+      });
+
+      test('keeps fitting ammunition already equipped', () {
+        final result = CharacterEquipmentService.equipRangedWeapon(
+          armed([
+            stack('first', AmmunitionType.arrows),
+            stack('second', AmmunitionType.arrows),
+          ], equippedStack: 'second'),
+          'bow',
+        );
+
+        expect(result.equipment.equippedAmmunitionId, 'second');
+      });
+
+      test('keeps the equipped ammunition when none fits', () {
+        final result = CharacterEquipmentService.equipRangedWeapon(
+          armed([stack('bolts', AmmunitionType.bolts)], equippedStack: 'bolts'),
+          'bow',
+        );
+
+        expect(result.equipment.equippedRangedWeaponId, 'bow');
+        expect(result.equipment.equippedAmmunitionId, 'bolts');
+      });
+
+      test('keeps the ammunition for a weapon that needs none', () {
+        final result = CharacterEquipmentService.equipRangedWeapon(
+          armed([
+            stack('bolts', AmmunitionType.bolts),
+            stack('arrows', AmmunitionType.arrows),
+          ], equippedStack: 'bolts'),
+          'knife',
+        );
+
+        expect(result.equipment.equippedAmmunitionId, 'bolts');
+      });
+
+      test('unequips the weapon and keeps the ammunition', () {
+        final character = CharacterEquipmentService.equipRangedWeapon(
+          armed([stack('arrows', AmmunitionType.arrows)]),
+          'bow',
+        );
+
+        final result = CharacterEquipmentService.equipRangedWeapon(
+          character,
+          null,
+        );
+
+        expect(result.equipment.equippedRangedWeaponId, isNull);
+        expect(result.equipment.equippedAmmunitionId, 'arrows');
       });
     });
 

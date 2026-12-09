@@ -776,7 +776,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get quantityShort => 'К-сть';
 
   @override
-  String get compatibleGroups => 'Сумісні групи';
+  String get ammunitionTypeShort => 'Тип';
 
   @override
   String get notSpecified => 'Не вказано';
@@ -866,10 +866,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get details => 'Опис';
 
   @override
-  String get compatibleWeaponGroups => 'Сумісні групи зброї';
+  String get ammunitionType => 'Тип боєприпасів';
 
   @override
-  String get compatibleWeaponGroup => 'Сумісна група зброї';
+  String get ammunitionTypeArrows => 'Стріли';
+
+  @override
+  String get ammunitionTypeBolts => 'Болти';
+
+  @override
+  String get noAmmunitionNeeded => 'Немає';
 
   @override
   String get ammunitionDetails => 'Опис боєприпасів';

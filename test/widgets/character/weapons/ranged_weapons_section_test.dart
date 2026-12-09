@@ -3,6 +3,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/ammunition/ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
@@ -20,8 +23,7 @@ void main() {
   Future<void> pumpSection(
     WidgetTester tester, {
     ValueChanged<DiceRoll>? onRoll,
-    String? equippedAmmunitionId,
-    bool hasAvailableAmmunition = false,
+    AmmunitionStack? equippedAmmunition,
     bool hasArcaneLance = false,
   }) async {
     final weapons = <RangedWeapon>[];
@@ -68,8 +70,7 @@ void main() {
                     equippedWeaponId = weaponId;
                   });
                 },
-                equippedAmmunitionId: equippedAmmunitionId,
-                hasAvailableAmmunition: hasAvailableAmmunition,
+                equippedAmmunition: equippedAmmunition,
                 hasArcaneLance: hasArcaneLance,
               );
             },
@@ -155,13 +156,34 @@ void main() {
     expect(find.text('Add Ranged Weapon'), findsOneWidget);
   }
 
+  Future<void> selectAmmunitionType(
+    WidgetTester tester,
+    AmmunitionType? type,
+  ) async {
+    if (type == null) return;
+
+    await tester.ensureVisible(find.text('None'));
+    await tester.tap(find.text('None'));
+    await tester.pumpAndSettle();
+
+    final typeLabel = switch (type) {
+      AmmunitionType.arrows => 'Arrows',
+      AmmunitionType.bolts => 'Bolts',
+    };
+
+    await tester.tap(find.text(typeLabel).last);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> addTestWeapon(
     WidgetTester tester, {
     ReloadAction reload = ReloadAction.none,
+    AmmunitionType? ammunitionType,
   }) async {
     await openAddWeaponDialog(tester);
     await fillRequiredWeaponFields(tester);
     await selectReloadAction(tester, reload);
+    await selectAmmunitionType(tester, ammunitionType);
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -312,25 +334,72 @@ void main() {
     expectRollButtonsDisabled(tester);
   });
 
+  AmmunitionStack stack(AmmunitionType type, {int quantity = 20}) =>
+      AmmunitionStack(
+        ammunition: Ammunition(name: type.name, type: type),
+        quantity: quantity,
+      );
+
   testWidgets('disables attack and damage rolls without equipped ammunition', (
     tester,
   ) async {
     await setTestScreenSize(tester);
     await pumpSection(tester);
 
-    await addTestWeapon(tester, reload: ReloadAction.majorAction);
+    await addTestWeapon(
+      tester,
+      reload: ReloadAction.majorAction,
+      ammunitionType: AmmunitionType.bolts,
+    );
     await equipTestWeapon(tester);
 
     expectRollButtonsDisabled(tester);
   });
 
-  testWidgets('allows rolls for equipped weapons with no reload requirement', (
+  testWidgets('disables rolls when the ammunition is of another type', (
+    tester,
+  ) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester, equippedAmmunition: stack(AmmunitionType.bolts));
+
+    await addTestWeapon(tester, ammunitionType: AmmunitionType.arrows);
+    await equipTestWeapon(tester);
+
+    expectRollButtonsDisabled(tester);
+  });
+
+  testWidgets('disables rolls when the ammunition has run out', (tester) async {
+    await setTestScreenSize(tester);
+    await pumpSection(
+      tester,
+      equippedAmmunition: stack(AmmunitionType.arrows, quantity: 0),
+    );
+
+    await addTestWeapon(tester, ammunitionType: AmmunitionType.arrows);
+    await equipTestWeapon(tester);
+
+    expectRollButtonsDisabled(tester);
+  });
+
+  testWidgets('allows rolls with ammunition of the weapon type', (
+    tester,
+  ) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester, equippedAmmunition: stack(AmmunitionType.arrows));
+
+    await addTestWeapon(tester, ammunitionType: AmmunitionType.arrows);
+    await equipTestWeapon(tester);
+
+    expectRollButtonsEnabled(tester);
+  });
+
+  testWidgets('allows rolls for weapons that need no ammunition', (
     tester,
   ) async {
     await setTestScreenSize(tester);
     await pumpSection(tester);
 
-    await addTestWeapon(tester, reload: ReloadAction.none);
+    await addTestWeapon(tester, reload: ReloadAction.minorAction);
     await equipTestWeapon(tester);
 
     expectRollButtonsEnabled(tester);
@@ -343,11 +412,7 @@ void main() {
 
     DiceRoll? receivedRoll;
 
-    await pumpSection(
-      tester,
-      onRoll: (roll) => receivedRoll = roll,
-      equippedAmmunitionId: 'test-ammunition-id',
-    );
+    await pumpSection(tester, onRoll: (roll) => receivedRoll = roll);
 
     await openAddWeaponDialog(tester);
     await fillRequiredWeaponFields(tester, attackBonus: '4');
@@ -376,11 +441,7 @@ void main() {
 
     DiceRoll? receivedRoll;
 
-    await pumpSection(
-      tester,
-      onRoll: (roll) => receivedRoll = roll,
-      equippedAmmunitionId: 'test-ammunition-id',
-    );
+    await pumpSection(tester, onRoll: (roll) => receivedRoll = roll);
 
     await openAddWeaponDialog(tester);
     await fillRequiredWeaponFields(
@@ -505,8 +566,7 @@ void main() {
           onRangedAttack: (_) {},
           equippedWeaponId: 'Longbow',
           onEquipWeapon: (_) {},
-          equippedAmmunitionId: null,
-          hasAvailableAmmunition: true,
+          equippedAmmunition: null,
           isMounted: isMounted,
         ),
       ),

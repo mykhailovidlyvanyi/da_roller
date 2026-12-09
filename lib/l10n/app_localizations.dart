@@ -1376,11 +1376,11 @@ abstract class AppLocalizations {
   /// **'Qty'**
   String get quantityShort;
 
-  /// No description provided for @compatibleGroups.
+  /// No description provided for @ammunitionTypeShort.
   ///
   /// In en, this message translates to:
-  /// **'Compatible Groups'**
-  String get compatibleGroups;
+  /// **'Type'**
+  String get ammunitionTypeShort;
 
   /// No description provided for @notSpecified.
   ///
@@ -1556,17 +1556,29 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get details;
 
-  /// No description provided for @compatibleWeaponGroups.
+  /// No description provided for @ammunitionType.
   ///
   /// In en, this message translates to:
-  /// **'Compatible Weapon Groups'**
-  String get compatibleWeaponGroups;
+  /// **'Ammunition Type'**
+  String get ammunitionType;
 
-  /// No description provided for @compatibleWeaponGroup.
+  /// No description provided for @ammunitionTypeArrows.
   ///
   /// In en, this message translates to:
-  /// **'Compatible Weapon Group'**
-  String get compatibleWeaponGroup;
+  /// **'Arrows'**
+  String get ammunitionTypeArrows;
+
+  /// No description provided for @ammunitionTypeBolts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bolts'**
+  String get ammunitionTypeBolts;
+
+  /// No description provided for @noAmmunitionNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get noAmmunitionNeeded;
 
   /// No description provided for @ammunitionDetails.
   ///

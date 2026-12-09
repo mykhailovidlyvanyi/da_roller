@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/l10n/app_localizations.dart';
+import 'package:da_roller/models/ammunition/ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
@@ -57,6 +60,7 @@ void main() {
     List<MeleeWeapon> meleeWeapons = const [],
     List<RangedWeapon> rangedWeapons = const [],
     List<Shield> shields = const [],
+    List<AmmunitionStack> ammunition = const [],
     CharacterEquipment equipment = const CharacterEquipment(),
     List<CharacterTalent> talents = const [],
     bool isMounted = false,
@@ -68,6 +72,7 @@ void main() {
         meleeWeapons: meleeWeapons,
         rangedWeapons: rangedWeapons,
         shields: shields,
+        ammunitionStorage: AmmunitionStorage(stacks: ammunition),
       ),
       equipment: equipment,
       talents: talents,
@@ -185,6 +190,84 @@ void main() {
       expect(current().inventory.meleeWeapons.single.isTwoHanded, isTrue);
       expect(current().equipment.equippedMeleeWeaponId, longsword.id);
       expect(current().equipment.equippedShieldId, isNull);
+    });
+  });
+
+  group('ammunition', () {
+    AmmunitionStack stack(Ammunition ammunition) =>
+        AmmunitionStack(ammunition: ammunition, quantity: 20);
+
+    Finder rangedAttackButton() => find.descendant(
+      of: find.byType(RangedWeaponsSection),
+      matching: find.byTooltip('Roll attack'),
+    );
+
+    testWidgets('equipping a crossbow equips bolts', (tester) async {
+      final crossbow = ranged('Crossbow');
+      final arrows = stack(EquipmentCatalog.arrows);
+      final bolts = stack(EquipmentCatalog.bolts);
+      final current = await pumpController(
+        tester,
+        character(
+          rangedWeapons: [crossbow],
+          ammunition: [arrows, bolts],
+          equipment: CharacterEquipment(equippedAmmunitionId: arrows.id),
+        ),
+      );
+
+      await tester.tap(radioIn<RangedWeaponsSection>(crossbow.id));
+      await tester.pumpAndSettle();
+
+      expect(current().equipment.equippedAmmunitionId, bolts.id);
+    });
+
+    testWidgets('a bow shoots arrows and uses one up', (tester) async {
+      final bow = ranged('Shortbow');
+      final arrows = stack(EquipmentCatalog.arrows);
+      DiceRoll? roll;
+      final current = await pumpController(
+        tester,
+        character(
+          rangedWeapons: [bow],
+          ammunition: [arrows],
+          equipment: CharacterEquipment(
+            equippedRangedWeaponId: bow.id,
+            equippedAmmunitionId: arrows.id,
+          ),
+        ),
+        onRoll: (value) => roll = value,
+      );
+
+      await tester.tap(rangedAttackButton());
+      await tester.pumpAndSettle();
+
+      expect(roll, isNotNull);
+      expect(current().inventory.ammunitionStorage.stacks.single.quantity, 19);
+    });
+
+    testWidgets('a bow cannot shoot bolts', (tester) async {
+      final bow = ranged('Shortbow');
+      final bolts = stack(EquipmentCatalog.bolts);
+      await pumpController(
+        tester,
+        character(
+          rangedWeapons: [bow],
+          ammunition: [bolts],
+          equipment: CharacterEquipment(
+            equippedRangedWeaponId: bow.id,
+            equippedAmmunitionId: bolts.id,
+          ),
+        ),
+      );
+
+      final button = tester.widget<IconButton>(
+        find.ancestor(
+          of: rangedAttackButton(),
+          matching: find.byType(IconButton),
+        ),
+      );
+
+      expect(button.onPressed, isNull);
     });
   });
 

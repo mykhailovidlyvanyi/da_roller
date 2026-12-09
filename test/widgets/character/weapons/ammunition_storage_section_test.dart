@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/widgets/character/weapons/ammunition_storage_section.dart';
 
-import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 
 class AmmunitionTestHost extends StatefulWidget {
   const AmmunitionTestHost({super.key});
@@ -76,9 +76,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> selectWeaponGroup(WidgetTester tester, String group) async {
+  Future<void> selectType(WidgetTester tester, String type) async {
     final dropdown = find
-        .byType(DropdownButtonFormField<WeaponGroup>)
+        .byType(DropdownButtonFormField<AmmunitionType>)
         .hitTestable()
         .last;
 
@@ -86,7 +86,7 @@ void main() {
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(group).last);
+    await tester.tap(find.text(type).last);
     await tester.pumpAndSettle();
   }
 
@@ -94,15 +94,15 @@ void main() {
     WidgetTester tester, {
     String name = 'Arrows',
     String quantity = '20',
-    bool selectBows = false,
+    String? type,
   }) async {
     await openAddAmmunitionDialog(tester);
 
     await enterField(tester, 'Name', name);
     await enterField(tester, 'Quantity', quantity);
 
-    if (selectBows) {
-      await selectWeaponGroup(tester, 'Bows');
+    if (type != null) {
+      await selectType(tester, type);
     }
 
     await tester.tap(find.text('Save'));
@@ -126,7 +126,7 @@ void main() {
     await openAddAmmunitionDialog(tester);
 
     expect(find.text('Add Ammunition'), findsWidgets);
-    expect(find.text('Compatible Weapon Group'), findsAtLeastNWidgets(1));
+    expect(find.text('Ammunition Type'), findsAtLeastNWidgets(1));
     expect(field('Name'), findsOneWidget);
     expect(field('Quantity'), findsOneWidget);
     expect(field('Ammunition Details'), findsOneWidget);
@@ -169,18 +169,19 @@ void main() {
 
     await addAmmunition(
       tester,
-      name: 'Arrows',
+      name: 'Elven Arrows',
       quantity: '20',
-      selectBows: true,
+      type: 'Arrows',
     );
 
     expect(find.text('AMMUNITION'), findsOneWidget);
-    expect(find.text('Arrows'), findsOneWidget);
+    expect(find.text('TYPE'), findsOneWidget);
+    expect(find.text('Elven Arrows'), findsOneWidget);
     expect(find.text('20'), findsOneWidget);
-    expect(find.text('Bows'), findsOneWidget);
+    expect(find.text('Arrows'), findsOneWidget);
   });
 
-  testWidgets('adds ammunition without compatible groups', (tester) async {
+  testWidgets('adds ammunition without a type', (tester) async {
     await setTestScreenSize(tester);
     await pumpSection(tester);
 
@@ -227,9 +228,7 @@ void main() {
     expect(find.text('Add Ammunition'), findsOneWidget);
   });
 
-  testWidgets('allows selecting only one compatible weapon group', (
-    tester,
-  ) async {
+  testWidgets('changes the ammunition type', (tester) async {
     await setTestScreenSize(tester);
     await pumpSection(tester);
 
@@ -238,13 +237,13 @@ void main() {
     await enterField(tester, 'Name', 'Special Bolts');
     await enterField(tester, 'Quantity', '12');
 
-    await selectWeaponGroup(tester, 'Bows');
-    await selectWeaponGroup(tester, 'Light Blades');
+    await selectType(tester, 'Arrows');
+    await selectType(tester, 'Bolts');
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Light Blades'), findsOneWidget);
-    expect(find.text('Bows'), findsNothing);
+    expect(find.text('Bolts'), findsOneWidget);
+    expect(find.text('Arrows'), findsNothing);
   });
 }
