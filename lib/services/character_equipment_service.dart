@@ -1020,6 +1020,7 @@ class CharacterEquipmentService {
       mainAttribute: weapon.mainAttribute,
       minStrength: weapon.minStrength,
       cost: weapon.cost,
+      isMageWeapon: weapon.isMageWeapon,
     );
   }
 

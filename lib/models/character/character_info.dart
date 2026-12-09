@@ -51,6 +51,8 @@ class CharacterInfo {
     this.isTranquil = false,
   });
 
+  bool get isMage => characterClassId == 'mage';
+
   CharacterInfo copyWith({
     String? name,
     String? backgroundId,

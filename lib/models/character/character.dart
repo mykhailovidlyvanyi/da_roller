@@ -166,10 +166,9 @@ class Character {
   }
 
   /// Whether the character can attack with the Arcane Lance: a Mage
-  /// holding a Staff.
+  /// holding a mage weapon.
   bool get hasArcaneLance {
-    return info.characterClassId == 'mage' &&
-        equippedMeleeWeapon.catalogId == 'staff';
+    return info.isMage && equippedMeleeWeapon.isMageWeapon;
   }
 
   /// The ranged weapon the character attacks with: the equipped one from

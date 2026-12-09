@@ -38,6 +38,9 @@ class MeleeWeaponsSection extends StatelessWidget {
   final ValueChanged<String?> onEquipWeapon;
   final MeleeWeapon unarmedWeapon;
 
+  /// Whether the weapon editor shows the Mage Weapon toggle: only for Mages.
+  final bool showMageWeapon;
+
   // Character attributes, for the attribute and focus of attack rolls
   // and the attribute of damage rolls.
   final List<CharacterAttribute> attributes;
@@ -53,6 +56,7 @@ class MeleeWeaponsSection extends StatelessWidget {
     required this.equippedWeaponId,
     required this.onEquipWeapon,
     required this.unarmedWeapon,
+    this.showMageWeapon = false,
   });
 
   static const double _weaponRowHeight = 76;
@@ -64,6 +68,7 @@ class MeleeWeaponsSection extends StatelessWidget {
     final weapon = await MeleeWeaponEditor.show(
       context,
       existingWeapon: existingWeapon,
+      showMageWeapon: showMageWeapon,
     );
 
     if (weapon == null) return;

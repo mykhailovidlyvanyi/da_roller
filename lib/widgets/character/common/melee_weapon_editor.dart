@@ -21,6 +21,7 @@ class MeleeWeaponEditor {
   static Future<MeleeWeapon?> show(
     BuildContext context, {
     MeleeWeapon? existingWeapon,
+    bool showMageWeapon = false,
   }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
     final l10n = context.l10n;
@@ -56,6 +57,7 @@ class MeleeWeaponEditor {
     );
     final costControllers = CostControllers(existingWeapon?.cost);
     var isTwoHanded = existingWeapon?.isTwoHanded ?? false;
+    var isMageWeapon = existingWeapon?.isMageWeapon ?? false;
 
     WeaponGroup? selectedWeaponGroup = existingWeapon?.weaponGroup;
     WeaponAttribute? selectedMainAttribute = existingWeapon?.mainAttribute;
@@ -235,6 +237,16 @@ class MeleeWeaponEditor {
                           });
                         },
                       ),
+                      if (showMageWeapon)
+                        FormCheckbox(
+                          label: l10n.mageWeapon,
+                          value: isMageWeapon,
+                          onChanged: (value) {
+                            setDialogState(() {
+                              isMageWeapon = value;
+                            });
+                          },
+                        ),
                       const SizedBox(height: 4),
                       CostInput(controllers: costControllers),
                       const SizedBox(height: 8),
@@ -297,6 +309,7 @@ class MeleeWeaponEditor {
         mainAttribute: selectedMainAttribute,
         minStrength: int.tryParse(minStrengthController.text.trim()),
         cost: costControllers.totalCopperCoins,
+        isMageWeapon: isMageWeapon,
       );
     } finally {
       Future<void>.delayed(const Duration(milliseconds: 300), () {
