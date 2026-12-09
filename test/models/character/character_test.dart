@@ -13,6 +13,7 @@ import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
@@ -213,6 +214,66 @@ void main() {
         );
 
         expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
+      });
+
+      group('in plate armour', () {
+        Armor armor({required bool isPlate}) => Armor(
+          id: 'armour',
+          name: 'Armour',
+          armorRating: 8,
+          armorPenalty: -4,
+          cost: 0,
+          isPlate: isPlate,
+        );
+
+        Character wearing(Armor armour, {String? equippedArmorId}) {
+          return Character(
+            inventory: CharacterInventory(
+              meleeWeapons: [dagger],
+              armors: [armour],
+            ),
+            equipment: CharacterEquipment(equippedArmorId: equippedArmorId),
+          );
+        }
+
+        test('is the Gauntlet when no melee weapon is equipped', () {
+          final character = wearing(
+            armor(isPlate: true),
+            equippedArmorId: 'armour',
+          );
+
+          expect(character.equippedMeleeWeapon, EquipmentCatalog.plateGauntlet);
+        });
+
+        test('is still the equipped weapon from the inventory', () {
+          final character = Character(
+            inventory: CharacterInventory(
+              meleeWeapons: [dagger],
+              armors: [armor(isPlate: true)],
+            ),
+            equipment: const CharacterEquipment(
+              equippedArmorId: 'armour',
+              equippedMeleeWeaponId: 'dagger',
+            ),
+          );
+
+          expect(character.equippedMeleeWeapon, dagger);
+        });
+
+        test('is the Fist when the plate armour is not worn', () {
+          final character = wearing(armor(isPlate: true));
+
+          expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
+        });
+
+        test('is the Fist when the worn armour is not plate', () {
+          final character = wearing(
+            armor(isPlate: false),
+            equippedArmorId: 'armour',
+          );
+
+          expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
+        });
       });
     });
 

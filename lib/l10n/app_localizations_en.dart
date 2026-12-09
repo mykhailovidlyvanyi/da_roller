@@ -670,6 +670,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get armorPenalty => 'Armor penalty';
 
   @override
+  String get plateArmor => 'Plate';
+
+  @override
   String get movement => 'Movement';
 
   @override

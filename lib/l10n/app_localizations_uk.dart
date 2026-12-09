@@ -674,6 +674,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get armorPenalty => 'Штраф обладунку';
 
   @override
+  String get plateArmor => 'Лати';
+
+  @override
   String get movement => 'Пересування';
 
   @override

@@ -351,6 +351,20 @@ void main() {
     expect(equipment.equippedArmorId, 'mail');
   });
 
+  testWidgets('marks armour as plate in the editor', (tester) async {
+    await pumpSection(tester);
+
+    await tester.tap(find.text('Test Mail'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Plate'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final edited = inventory.armors.firstWhere((armor) => armor.id == 'mail');
+    expect(edited.isPlate, isTrue);
+  });
+
   testWidgets('edits a shield from its name', (tester) async {
     await pumpSection(tester);
 
@@ -418,6 +432,26 @@ void main() {
       findsOneWidget,
     );
     expect(equipment.equippedArmorId, 'mail');
+  });
+
+  testWidgets('adds plate armour through Add Item', (tester) async {
+    await pumpSection(tester);
+
+    await chooseItemType(tester, 'Armor');
+
+    final plate = find.widgetWithText(CheckboxListTile, 'Plate');
+    expect(tester.widget<CheckboxListTile>(plate).value, isFalse);
+
+    await tester.enterText(fieldLabelled('Name'), 'Test Plate');
+    await tester.enterText(fieldLabelled('Armor rating'), '8');
+    await tester.enterText(fieldLabelled('Armor penalty'), '-4');
+    await tester.tap(plate);
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(inventory.armors.last.name, 'Test Plate');
+    expect(inventory.armors.last.isPlate, isTrue);
   });
 
   testWidgets('adds a shield through Add Item', (tester) async {

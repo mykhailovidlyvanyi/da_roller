@@ -16,6 +16,10 @@ class Armor {
   final int cost;
   final String details;
 
+  /// Whether this is plate armour: a character wearing it hits with a
+  /// Gauntlet instead of a Fist.
+  final bool isPlate;
+
   Armor({
     String? id,
     this.catalogId,
@@ -24,5 +28,6 @@ class Armor {
     required this.armorPenalty,
     required this.cost,
     this.details = '',
+    this.isPlate = false,
   }) : id = id ?? _uuid.v4();
 }

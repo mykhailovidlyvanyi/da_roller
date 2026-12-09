@@ -139,15 +139,30 @@ class Character {
     ].map((name) => CharacterAttribute(name: name)).toList();
   }
 
+  /// Whether the equipped armour is plate.
+  bool get isWearingPlateArmor {
+    final id = equipment.equippedArmorId;
+
+    return inventory.armors.any((armor) => armor.id == id && armor.isPlate);
+  }
+
+  /// The weapon the character hits with when no melee weapon is equipped:
+  /// the Gauntlet while wearing plate armour, otherwise the Fist.
+  MeleeWeapon get unarmedWeapon {
+    return isWearingPlateArmor
+        ? EquipmentCatalog.plateGauntlet
+        : EquipmentCatalog.fist;
+  }
+
   /// The melee weapon the character fights with: the equipped one from the
-  /// inventory, or the Fist when none is equipped.
+  /// inventory, or [unarmedWeapon] when none is equipped.
   MeleeWeapon get equippedMeleeWeapon {
     final id = equipment.equippedMeleeWeaponId;
 
     return inventory.meleeWeapons
             .where((weapon) => weapon.id == id)
             .firstOrNull ??
-        EquipmentCatalog.fist;
+        unarmedWeapon;
   }
 
   /// Whether the character can attack with the Arcane Lance: a Mage

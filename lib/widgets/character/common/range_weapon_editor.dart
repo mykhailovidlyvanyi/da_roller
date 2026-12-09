@@ -14,7 +14,7 @@ import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/widgets/character/common/reload_action_label.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
-import 'package:da_roller/widgets/character/common/two_handed_checkbox.dart';
+import 'package:da_roller/widgets/character/common/form_checkbox.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
@@ -315,7 +315,8 @@ class RangedWeaponEditor {
                         isInteger: true,
                         minValue: 0,
                       ),
-                      TwoHandedCheckbox(
+                      FormCheckbox(
+                        label: l10n.twoHandedWeapon,
                         value: isTwoHanded,
                         onChanged: (value) {
                           setDialogState(() {

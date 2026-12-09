@@ -1,16 +1,16 @@
-//lib/widgets/character/common/two_handed_checkbox.dart
+//lib/widgets/character/common/form_checkbox.dart
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/l10n/l10n.dart';
-
-/// Checkbox for whether a weapon is used with both hands.
-class TwoHandedCheckbox extends StatelessWidget {
+/// Labelled checkbox for an item editor form.
+class FormCheckbox extends StatelessWidget {
+  final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  const TwoHandedCheckbox({
+  const FormCheckbox({
     super.key,
+    required this.label,
     required this.value,
     required this.onChanged,
   });
@@ -26,7 +26,7 @@ class TwoHandedCheckbox extends StatelessWidget {
       value: value,
       onChanged: (checked) => onChanged(checked ?? false),
       title: Text(
-        context.l10n.twoHandedWeapon,
+        label,
         style: const TextStyle(color: Colors.white, fontSize: 14),
       ),
     );

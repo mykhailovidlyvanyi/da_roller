@@ -103,6 +103,9 @@ class CharacterSheet extends StatelessWidget {
   // a Staff.
   final bool hasArcaneLance;
 
+  /// The Fist, or the Gauntlet while plate armour is worn.
+  final MeleeWeapon unarmedWeapon;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -144,6 +147,7 @@ class CharacterSheet extends StatelessWidget {
     required this.talents,
     required this.languages,
     required this.hasArcaneLance,
+    required this.unarmedWeapon,
   });
 
   @override
@@ -197,6 +201,7 @@ class CharacterSheet extends StatelessWidget {
                   onRoll: onRoll,
                   equippedWeaponId: equipment.equippedMeleeWeaponId,
                   onEquipWeapon: onEquipMeleeWeapon,
+                  unarmedWeapon: unarmedWeapon,
                 ),
                 const SizedBox(height: 16),
                 RangedWeaponsAndAmmunitionSection(
