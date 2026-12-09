@@ -1,5 +1,7 @@
 //lib/models/weapons/ranged_weapon.dart
 
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 
@@ -7,6 +9,10 @@ class RangedWeapon extends Weapon {
   final int shortRange;
   final int longRange;
   final ReloadAction reload;
+
+  /// The ammunition the weapon shoots, or null for a weapon that needs
+  /// none (a thrown weapon, the Arcane Lance).
+  final AmmunitionType? ammunitionType;
 
   RangedWeapon({
     super.id,
@@ -18,6 +24,7 @@ class RangedWeapon extends Weapon {
     required this.shortRange,
     required this.longRange,
     required this.reload,
+    this.ammunitionType,
     super.details,
     super.isTwoHanded,
     super.weaponGroup,
@@ -25,4 +32,17 @@ class RangedWeapon extends Weapon {
     super.minStrength,
     super.cost,
   });
+
+  /// Whether [stack] is ammunition this weapon shoots.
+  bool fits(AmmunitionStack stack) =>
+      ammunitionType != null && stack.ammunition.type == ammunitionType;
+
+  /// Whether the weapon can attack with [equippedStack] equipped: a weapon
+  /// that needs no ammunition always can, other weapons need ammunition of
+  /// their type left in the equipped stack.
+  bool canShoot(AmmunitionStack? equippedStack) =>
+      ammunitionType == null ||
+      (equippedStack != null &&
+          equippedStack.quantity > 0 &&
+          fits(equippedStack));
 }

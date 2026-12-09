@@ -73,13 +73,12 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           onRangedAttack: onRangedAttack,
           equippedWeaponId: equippedWeaponId,
           onEquipWeapon: onEquipWeapon,
-          equippedAmmunitionId: equippedAmmunitionId,
           hasArcaneLance: hasArcaneLance,
           isMounted: isMounted,
           talentDamageBonus: talentDamageBonus,
-          hasAvailableAmmunition: storage.stacks.any(
-            (stack) => stack.id == equippedAmmunitionId && stack.quantity > 0,
-          ),
+          equippedAmmunition: storage.stacks
+              .where((stack) => stack.id == equippedAmmunitionId)
+              .firstOrNull,
         );
 
         final ammunition = AmmunitionStorageSection(

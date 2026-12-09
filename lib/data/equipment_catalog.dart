@@ -2,6 +2,7 @@
 
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
@@ -507,6 +508,7 @@ class EquipmentCatalog {
       shortRange: 16,
       longRange: 32,
       reload: ReloadAction.minorAction,
+      ammunitionType: AmmunitionType.arrows,
       weaponGroup: WeaponGroup.bows,
       mainAttribute: WeaponAttribute.dexterity,
       minStrength: -1,
@@ -522,6 +524,7 @@ class EquipmentCatalog {
       shortRange: 26,
       longRange: 52,
       reload: ReloadAction.minorAction,
+      ammunitionType: AmmunitionType.arrows,
       weaponGroup: WeaponGroup.bows,
       mainAttribute: WeaponAttribute.dexterity,
       minStrength: 1,
@@ -536,6 +539,7 @@ class EquipmentCatalog {
       shortRange: 30,
       longRange: 60,
       reload: ReloadAction.majorAction,
+      ammunitionType: AmmunitionType.bolts,
       weaponGroup: WeaponGroup.bows,
       mainAttribute: WeaponAttribute.dexterity,
       minStrength: 1,
@@ -885,14 +889,14 @@ class EquipmentCatalog {
     catalogId: 'arrows',
     name: 'Arrows',
     details: '20 arrows',
-    compatibleWeaponGroups: [WeaponGroup.bows],
+    type: AmmunitionType.arrows,
   );
 
   static final Ammunition bolts = Ammunition(
     catalogId: 'bolts',
     name: 'Bolts',
     details: '20 bolts',
-    compatibleWeaponGroups: [WeaponGroup.bows],
+    type: AmmunitionType.bolts,
   );
 
   static final Map<String, int> ammunitionCosts = {'arrows': 200, 'bolts': 300};

@@ -15,7 +15,6 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
-import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 
@@ -147,24 +146,19 @@ class _CharacterControllerState extends State<CharacterController> {
 
     if (equippedWeapon == null) return;
 
-    if (equippedWeapon.reload == ReloadAction.none) {
+    if (equippedWeapon.ammunitionType == null) {
       widget.onRoll(roll);
       return;
     }
 
-    final ammunitionId = equipment.equippedAmmunitionId;
-
-    if (ammunitionId == null) return;
-
     final stacks = [...inventory.ammunitionStorage.stacks];
 
-    final stackIndex = stacks.indexWhere((stack) => stack.id == ammunitionId);
+    final stackIndex = stacks.indexWhere(
+      (stack) => stack.id == equipment.equippedAmmunitionId,
+    );
+    final stack = stackIndex == -1 ? null : stacks[stackIndex];
 
-    if (stackIndex == -1 || stacks[stackIndex].quantity <= 0) {
-      return;
-    }
-
-    final stack = stacks[stackIndex];
+    if (stack == null || !equippedWeapon.canShoot(stack)) return;
 
     stacks[stackIndex] = AmmunitionStack(
       id: stack.id,
@@ -304,14 +298,13 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
+  // Equipping a bow or a crossbow also equips ammunition it shoots.
   void _setEquippedRangedWeapon(String? weaponId) {
-    final equipment = _character.equipment;
-
     _updateWeaponEquipment(
-      equipment.copyWith(
-        equippedRangedWeaponId: weaponId,
-        clearEquippedRangedWeaponId: weaponId == null,
-      ),
+      CharacterEquipmentService.equipRangedWeapon(
+        _character,
+        weaponId,
+      ).equipment,
     );
   }
 

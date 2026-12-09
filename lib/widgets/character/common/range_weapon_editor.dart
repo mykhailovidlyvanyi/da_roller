@@ -7,11 +7,13 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/widgets/character/common/reload_action_label.dart';
+import 'package:da_roller/widgets/character/common/ammunition_type_label.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/widgets/character/common/form_checkbox.dart';
@@ -68,6 +70,7 @@ class RangedWeaponEditor {
     WeaponGroup? selectedWeaponGroup = existingWeapon?.weaponGroup;
     WeaponAttribute? selectedMainAttribute = existingWeapon?.mainAttribute;
     ReloadAction selectedReload = existingWeapon?.reload ?? ReloadAction.none;
+    AmmunitionType? selectedAmmunitionType = existingWeapon?.ammunitionType;
 
     final formKey = GlobalKey<FormState>();
 
@@ -308,6 +311,19 @@ class RangedWeaponEditor {
                           ],
                         ),
                       const SizedBox(height: 8),
+                      FormDropdown<AmmunitionType>(
+                        value: selectedAmmunitionType,
+                        label: l10n.ammunition,
+                        items: AmmunitionType.values,
+                        itemLabel: (type) => ammunitionTypeLabel(type, l10n),
+                        noneLabel: l10n.noAmmunitionNeeded,
+                        onChanged: (value) {
+                          setDialogState(() {
+                            selectedAmmunitionType = value;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 8),
                       FormInput(
                         controller: minStrengthController,
                         label: l10n.minStrength,
@@ -379,6 +395,7 @@ class RangedWeaponEditor {
         shortRange: int.parse(shortRangeController.text.trim()),
         longRange: int.parse(longRangeController.text.trim()),
         reload: selectedReload,
+        ammunitionType: selectedAmmunitionType,
         details: resolveEditedWeaponDetails(
           catalogId: resolvedName.catalogId,
           editedDetails: detailsController.text.trim(),

@@ -84,9 +84,8 @@ void main() {
           onRoll: (_) {},
           onRangedAttack: (_) {},
           equippedWeaponId: null,
-          equippedAmmunitionId: null,
           onEquipWeapon: (_) {},
-          hasAvailableAmmunition: false,
+          equippedAmmunition: null,
         ),
       ),
     );

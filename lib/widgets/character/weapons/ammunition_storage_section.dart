@@ -9,11 +9,10 @@ import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
 import 'package:da_roller/widgets/character/common/ammunition_editor.dart';
+import 'package:da_roller/widgets/character/common/ammunition_type_label.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
-
-import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 class AmmunitionStorageSection extends StatefulWidget {
   final AmmunitionStorage storage;
@@ -75,16 +74,12 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
     widget.onStorageChanged(AmmunitionStorage(stacks: updatedStacks));
   }
 
-  String _compatibleGroupsLabel(Ammunition ammunition) {
-    if (ammunition.compatibleWeaponGroups.isEmpty) {
-      return context.l10n.notSpecified;
-    }
+  String _typeLabel(Ammunition ammunition) {
+    final type = ammunition.type;
 
-    final languageCode = context.l10n.localeName;
-
-    return ammunition.compatibleWeaponGroups
-        .map((group) => getWeaponGroupName(group, languageCode))
-        .join(', ');
+    return type == null
+        ? context.l10n.notSpecified
+        : ammunitionTypeLabel(type, context.l10n);
   }
 
   Widget _ammunitionRow(AmmunitionStack stack) {
@@ -114,7 +109,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
           onTap: () => _editAmmunition(index: originalIndex),
         ),
         EditableValueCell(
-          value: _compatibleGroupsLabel(ammunition),
+          value: _typeLabel(ammunition),
           flex: 3,
           onTap: () => _editAmmunition(index: originalIndex),
         ),
@@ -212,7 +207,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
                   HeaderCell(text: l10n.ammunition.toUpperCase(), flex: 3),
                   HeaderCell(text: l10n.quantityShort.toUpperCase(), flex: 1),
                   HeaderCell(
-                    text: l10n.compatibleGroups.toUpperCase(),
+                    text: l10n.ammunitionTypeShort.toUpperCase(),
                     flex: 3,
                   ),
                   const SizedBox(width: 28),
