@@ -290,6 +290,7 @@ class EquipmentCatalog {
       weaponGroup: WeaponGroup.staves,
       mainAttribute: WeaponAttribute.dexterity,
       cost: 300,
+      isMageWeapon: true,
     ),
     MeleeWeapon(
       catalogId: 'morningstar',

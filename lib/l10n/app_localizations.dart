@@ -1508,6 +1508,12 @@ abstract class AppLocalizations {
   /// **'Two-handed'**
   String get twoHandedWeapon;
 
+  /// No description provided for @mageWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mage Weapon'**
+  String get mageWeapon;
+
   /// No description provided for @shortRange.
   ///
   /// In en, this message translates to:

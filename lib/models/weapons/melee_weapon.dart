@@ -3,6 +3,10 @@
 import 'package:da_roller/models/weapons/weapon.dart';
 
 class MeleeWeapon extends Weapon {
+  /// Whether this is a mage weapon: a Mage holding it can attack with the
+  /// Arcane Lance.
+  final bool isMageWeapon;
+
   MeleeWeapon({
     super.id,
     super.catalogId,
@@ -16,5 +20,6 @@ class MeleeWeapon extends Weapon {
     super.mainAttribute,
     super.minStrength,
     super.cost,
+    this.isMageWeapon = false,
   });
 }

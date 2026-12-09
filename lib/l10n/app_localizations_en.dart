@@ -838,6 +838,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get twoHandedWeapon => 'Two-handed';
 
   @override
+  String get mageWeapon => 'Mage Weapon';
+
+  @override
   String get shortRange => 'Short Range';
 
   @override

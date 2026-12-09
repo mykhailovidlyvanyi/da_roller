@@ -249,6 +249,7 @@
   "cost": "Ціна",
   "weaponDetails": "Опис зброї",
   "twoHandedWeapon": "Дворучна",
+  "mageWeapon": "Зброя мага",
   "shortRange": "Мала дальність",
   "longRange": "Велика дальність",
   "quantityLabel": "Кількість",

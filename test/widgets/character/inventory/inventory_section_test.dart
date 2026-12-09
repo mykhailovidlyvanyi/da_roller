@@ -53,7 +53,10 @@ void main() {
     );
   });
 
-  Future<void> pumpSection(WidgetTester tester) async {
+  Future<void> pumpSection(
+    WidgetTester tester, {
+    bool showMageWeapon = false,
+  }) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -66,11 +69,21 @@ void main() {
             builder: (context, setState) {
               return SingleChildScrollView(
                 child: InventorySection(
+                  showMageWeapon: showMageWeapon,
                   inventory: inventory,
                   equipment: equipment,
                   onAddMeleeWeapon: (_) {},
                   onAddRangedWeapon: (_) {},
-                  onUpdateMeleeWeapon: (_) {},
+                  onUpdateMeleeWeapon: (updated) => setState(() {
+                    inventory = inventory.copyWith(
+                      meleeWeapons: inventory.meleeWeapons
+                          .map(
+                            (weapon) =>
+                                weapon.id == updated.id ? updated : weapon,
+                          )
+                          .toList(),
+                    );
+                  }),
                   onUpdateRangedWeapon: (_) {},
                   onRemoveMeleeWeapon: (_) {},
                   onRemoveRangedWeapon: (_) {},
@@ -363,6 +376,49 @@ void main() {
 
     final edited = inventory.armors.firstWhere((armor) => armor.id == 'mail');
     expect(edited.isPlate, isTrue);
+  });
+
+  testWidgets('marks a melee weapon as a Mage Weapon in the editor', (
+    tester,
+  ) async {
+    inventory = inventory.copyWith(
+      meleeWeapons: [MeleeWeapon(id: 'club', name: 'Test Club')],
+    );
+    await pumpSection(tester, showMageWeapon: true);
+
+    await tester.tap(find.text('Test Club'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Mage Weapon'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final edited = inventory.meleeWeapons.firstWhere(
+      (weapon) => weapon.id == 'club',
+    );
+    expect(edited.isMageWeapon, isTrue);
+  });
+
+  testWidgets('hides the Mage Weapon toggle from non-Mages and keeps the '
+      'flag', (tester) async {
+    inventory = inventory.copyWith(
+      meleeWeapons: [
+        MeleeWeapon(id: 'staff', name: 'Test Staff', isMageWeapon: true),
+      ],
+    );
+    await pumpSection(tester);
+
+    await tester.tap(find.text('Test Staff'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(CheckboxListTile, 'Two-handed'), findsOneWidget);
+    expect(find.widgetWithText(CheckboxListTile, 'Mage Weapon'), findsNothing);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final edited = inventory.meleeWeapons.firstWhere(
+      (weapon) => weapon.id == 'staff',
+    );
+    expect(edited.isMageWeapon, isTrue);
   });
 
   testWidgets('edits a shield from its name', (tester) async {

@@ -100,7 +100,7 @@ class CharacterSheet extends StatelessWidget {
   final List<CharacterLanguage> languages;
 
   // Whether the character can attack with the Arcane Lance: a Mage holding
-  // a Staff.
+  // a mage weapon.
   final bool hasArcaneLance;
 
   /// The Fist, or the Gauntlet while plate armour is worn.
@@ -202,6 +202,7 @@ class CharacterSheet extends StatelessWidget {
                   equippedWeaponId: equipment.equippedMeleeWeaponId,
                   onEquipWeapon: onEquipMeleeWeapon,
                   unarmedWeapon: unarmedWeapon,
+                  showMageWeapon: info.isMage,
                 ),
                 const SizedBox(height: 16),
                 RangedWeaponsAndAmmunitionSection(
@@ -236,6 +237,7 @@ class CharacterSheet extends StatelessWidget {
                 SectionTitle(title: l10n.equipment.toUpperCase()),
                 const SizedBox(height: 12),
                 InventorySection(
+                  showMageWeapon: info.isMage,
                   inventory: inventory,
                   equipment: equipment,
                   onAddMeleeWeapon: onAddMeleeWeapon,

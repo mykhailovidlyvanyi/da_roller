@@ -278,7 +278,8 @@ void main() {
     });
 
     group('Arcane Lance', () {
-      final staff = MeleeWeapon(id: 'staff', catalogId: 'staff', name: 'Staff');
+      final staff = MeleeWeapon(id: 'staff', name: 'Staff', isMageWeapon: true);
+      final sword = MeleeWeapon(id: 'sword', name: 'Sword');
       final bow = RangedWeapon(
         id: 'bow',
         name: 'Bow',
@@ -295,7 +296,7 @@ void main() {
         return Character(
           info: CharacterInfo(characterClassId: classId),
           inventory: CharacterInventory(
-            meleeWeapons: [staff],
+            meleeWeapons: [staff, sword],
             rangedWeapons: [bow],
           ),
           equipment: CharacterEquipment(
@@ -307,6 +308,14 @@ void main() {
 
       test('a Mage holding a Staff has it', () {
         expect(character().hasArcaneLance, isTrue);
+      });
+
+      test('a Mage holding a weapon that is not a Mage Weapon does not '
+          'have it', () {
+        expect(
+          character(equippedMeleeWeaponId: 'sword').hasArcaneLance,
+          isFalse,
+        );
       });
 
       test('a Mage without a Staff in hand does not have it', () {

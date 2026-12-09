@@ -71,6 +71,10 @@ class InventorySection extends StatelessWidget {
   final ValueChanged<String> onRemoveArmor;
   final ValueChanged<String> onRemoveShield;
 
+  /// Whether the melee weapon editor shows the Mage Weapon toggle: only
+  /// for Mages.
+  final bool showMageWeapon;
+
   const InventorySection({
     super.key,
     required this.inventory,
@@ -96,10 +100,14 @@ class InventorySection extends StatelessWidget {
     required this.onUpdateShield,
     required this.onRemoveArmor,
     required this.onRemoveShield,
+    this.showMageWeapon = false,
   });
 
   Future<void> _addMeleeWeapon(BuildContext context) async {
-    final weapon = await MeleeWeaponEditor.show(context);
+    final weapon = await MeleeWeaponEditor.show(
+      context,
+      showMageWeapon: showMageWeapon,
+    );
 
     if (weapon == null || !context.mounted) return;
 
@@ -155,6 +163,7 @@ class InventorySection extends StatelessWidget {
     final updatedWeapon = await MeleeWeaponEditor.show(
       context,
       existingWeapon: weapon,
+      showMageWeapon: showMageWeapon,
     );
 
     if (updatedWeapon == null || !context.mounted) return;
