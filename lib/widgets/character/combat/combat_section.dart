@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 import 'package:da_roller/widgets/character/common/section_title.dart';
@@ -14,12 +16,16 @@ class CombatSection extends StatelessWidget {
   final String race;
   final ValueChanged<CharacterCombat> onChanged;
 
+  /// Talents of the character, for the Defence bonus while mounted.
+  final List<CharacterTalent> talents;
+
   const CombatSection({
     super.key,
     required this.combat,
     required this.dexterity,
     required this.race,
     required this.onChanged,
+    this.talents = const [],
   });
 
   void _applyDamage(int? damageTaken) {
@@ -53,7 +59,13 @@ class CombatSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final defence = combat.calculateDefence(dexterity);
+    final defence = combat.calculateDefence(
+      dexterity,
+      mountedBonus: MountedCombatService.defenceBonus(
+        isMounted: combat.isMounted,
+        talents: talents,
+      ),
+    );
 
     final speed = combat.calculateSpeed(race: race, dexterity: dexterity);
 
@@ -149,6 +161,16 @@ class CombatSection extends StatelessWidget {
                   value: run,
                   onChanged: (_) {},
                   editable: false,
+                ),
+                CombatStatCard(
+                  key: const ValueKey('combat_mounted'),
+                  title: l10n.mounted,
+                  isToggle: true,
+                  toggleValue: combat.isMounted,
+                  onToggleChanged: (v) {
+                    combat.isMounted = v;
+                    onChanged(combat);
+                  },
                 ),
               ],
             ),

@@ -39,6 +39,7 @@ import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/widgets/character/languages_section/languages_section.dart';
 
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
 
 class CharacterSheet extends StatelessWidget {
@@ -156,6 +157,10 @@ class CharacterSheet extends StatelessWidget {
         .firstWhere((attribute) => attribute.name == 'DEXTERITY')
         .value;
     final l10n = context.l10n;
+    final talentDamageBonus = MountedCombatService.damageBonus(
+      isMounted: combat.isMounted,
+      talents: talents,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -190,6 +195,7 @@ class CharacterSheet extends StatelessWidget {
                   dexterity: dexterity,
                   onChanged: onCombatChanged,
                   race: info.race,
+                  talents: talents,
                 ),
                 const SizedBox(height: 20),
                 MeleeWeaponsSection(
@@ -203,6 +209,14 @@ class CharacterSheet extends StatelessWidget {
                   onEquipWeapon: onEquipMeleeWeapon,
                   unarmedWeapon: unarmedWeapon,
                   showMageWeapon: info.isMage,
+                  isMounted: combat.isMounted,
+                  talentDamageBonus: talentDamageBonus,
+                  equippedRangedWeapon: inventory.rangedWeapons
+                      .where(
+                        (weapon) =>
+                            weapon.id == equipment.equippedRangedWeaponId,
+                      )
+                      .firstOrNull,
                 ),
                 const SizedBox(height: 16),
                 RangedWeaponsAndAmmunitionSection(
@@ -220,6 +234,8 @@ class CharacterSheet extends StatelessWidget {
                   equippedAmmunitionId: equipment.equippedAmmunitionId,
                   onEquipAmmunition: onEquipAmmunition,
                   hasArcaneLance: hasArcaneLance,
+                  isMounted: combat.isMounted,
+                  talentDamageBonus: talentDamageBonus,
                 ),
                 const SizedBox(height: 24),
                 SectionTitle(title: l10n.weaponProficiencies.toUpperCase()),

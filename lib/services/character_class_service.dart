@@ -229,6 +229,7 @@ class CharacterClassService {
         currentMana: mana,
         damageTaken: combat.damageTaken,
         includeArmor: combat.includeArmor,
+        isMounted: combat.isMounted,
       ),
     );
   }
@@ -248,6 +249,7 @@ class CharacterClassService {
         currentMana: combat.currentMana,
         damageTaken: combat.damageTaken,
         includeArmor: combat.includeArmor,
+        isMounted: combat.isMounted,
       ),
     );
   }

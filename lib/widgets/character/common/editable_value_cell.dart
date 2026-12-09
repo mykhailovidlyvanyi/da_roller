@@ -23,8 +23,9 @@ class EditableValueCell extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
+        // A two-line value still fits the fixed height of a weapon row.
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
           child: Text(
             value,
             textAlign: TextAlign.center,

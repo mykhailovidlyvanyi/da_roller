@@ -29,6 +29,12 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   // Whether the character can attack with the Arcane Lance.
   final bool hasArcaneLance;
 
+  /// Whether the character is mounted.
+  final bool isMounted;
+
+  /// Damage talents add to every attack.
+  final int talentDamageBonus;
+
   const RangedWeaponsAndAmmunitionSection({
     super.key,
     required this.attributes,
@@ -45,6 +51,8 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     required this.onEquipAmmunition,
     required this.onRangedAttack,
     this.hasArcaneLance = false,
+    this.isMounted = false,
+    this.talentDamageBonus = 0,
   });
 
   @override
@@ -67,6 +75,8 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           onEquipWeapon: onEquipWeapon,
           equippedAmmunitionId: equippedAmmunitionId,
           hasArcaneLance: hasArcaneLance,
+          isMounted: isMounted,
+          talentDamageBonus: talentDamageBonus,
           hasAvailableAmmunition: storage.stacks.any(
             (stack) => stack.id == equippedAmmunitionId && stack.quantity > 0,
           ),

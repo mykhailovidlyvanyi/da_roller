@@ -37,9 +37,9 @@ const Map<String, Map<String, String>> weaponDescriptionTranslations = {
     'greataxe': 'The bigger cousin of the battleaxe. This imposing weapon can have a double blade or a metal spike on its side.',
 
     // Ranged weapons
-    'shortbow': 'Also known as a hunting bow, this weapon is smaller than the longbow but more practical. It is used with both hands.',
+    'shortbow': 'Also known as a hunting bow, this weapon is smaller than the longbow but more practical.',
     'longbow': 'Also known as a war bow, this weapon is long, about the height of a man, and made from a single piece of wood. It allows a long draw. It is used with both hands.',
-    'crossbow': 'A crossbow is a kind of mechanical bow: the bow is mounted on a wooden stock and drawn with a lever. It is used with both hands.',
+    'crossbow': 'A crossbow is a kind of mechanical bow: the bow is mounted on a wooden stock and drawn with a lever.',
     'javelin':
         'A light spear thrown at range. This category also includes darts.',
     'throwing_knife':
@@ -79,9 +79,9 @@ const Map<String, Map<String, String>> weaponDescriptionTranslations = {
     'greataxe': 'Старша сестра бойової сокири. Ця грізна зброя може мати подвійне лезо або металевий шип збоку.',
 
     // Ranged weapons
-    'shortbow': 'Також відомий як мисливський лук, він менший за довгий лук, але практичніший. Використовується двома руками.',
+    'shortbow': 'Також відомий як мисливський лук, він менший за довгий лук, але практичніший.',
     'longbow': 'Також відомий як бойовий лук, він довгий - приблизно на зріст людини - і зроблений з цільного шматка дерева. Дозволяє довгий натяг. Використовується двома руками.',
-    'crossbow': 'Арбалет - це механізований лук: дуга закріплена на дерев\'яному ложі, а натягують її важелем. Використовується двома руками.',
+    'crossbow': 'Арбалет - це механізований лук: дуга закріплена на дерев\'яному ложі, а натягують її важелем.',
     'javelin': 'Легкий спис, який метають на відстань. До цієї категорії також належать дротики.',
     'throwing_knife':
         'Схожий на кинджал, але менший і збалансований для метання.',

@@ -61,6 +61,16 @@ void main() {
       expect(modifiers.damageAttributeName, 'STRENGTH');
       expect(modifiers.damageModifierTotal, 2);
     });
+
+    test('adds the talent bonus to the damage', () {
+      final modifiers = WeaponModifiers(
+        weapon: axe,
+        attributes: attributes,
+        talentDamageBonus: 1,
+      );
+
+      expect(modifiers.damageModifierTotal, 3);
+    });
   });
 
   test('formats modifiers and damage', () {

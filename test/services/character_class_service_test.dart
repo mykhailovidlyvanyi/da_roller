@@ -317,6 +317,20 @@ void main() {
       });
     });
 
+    test('starting Health and Mana rolls keep the character mounted', () {
+      final mage = _character(classId: 'mage');
+      mage.combat.isMounted = true;
+
+      final withHealth = CharacterClassService.withStartingHealthRoll(mage, 3);
+      final withMana = CharacterClassService.withStartingManaRoll(
+        withHealth,
+        2,
+      );
+
+      expect(withHealth.combat.isMounted, isTrue);
+      expect(withMana.combat.isMounted, isTrue);
+    });
+
     group('weaponProficiencies', () {
       test('includes groups granted by the class', () {
         expect(

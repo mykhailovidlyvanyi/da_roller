@@ -1,0 +1,253 @@
+//test/widgets/character/character_controller_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/l10n/app_localizations.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/widgets/character/character_controller.dart';
+import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
+import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
+import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
+
+void main() {
+  MeleeWeapon melee(String name) => CharacterEquipmentService.createMeleeWeapon(
+    EquipmentCatalog.meleeWeapons.firstWhere((weapon) => weapon.name == name),
+  );
+
+  RangedWeapon ranged(String name) =>
+      CharacterEquipmentService.createRangedWeapon(
+        EquipmentCatalog.rangedWeapons.firstWhere(
+          (weapon) => weapon.name == name,
+        ),
+      );
+
+  Shield shield() => CharacterEquipmentService.createShield(
+    EquipmentCatalog.shields.firstWhere(
+      (shield) => shield.catalogId == 'heavy_shield',
+    ),
+  );
+
+  List<CharacterTalent> talent(String id, TalentLevel level) => [
+    for (final rank in TalentLevel.values.take(level.index + 1))
+      CharacterTalent(
+        talentId: id,
+        level: rank,
+        source: const CharacterTalentSource(
+          type: CharacterTalentSourceType.other,
+          id: 'test',
+        ),
+      ),
+  ];
+
+  Character character({
+    List<MeleeWeapon> meleeWeapons = const [],
+    List<RangedWeapon> rangedWeapons = const [],
+    List<Shield> shields = const [],
+    CharacterEquipment equipment = const CharacterEquipment(),
+    List<CharacterTalent> talents = const [],
+    bool isMounted = false,
+  }) {
+    return Character(
+      level: 1,
+      info: const CharacterInfo(characterClassId: 'warrior'),
+      inventory: CharacterInventory(
+        meleeWeapons: meleeWeapons,
+        rangedWeapons: rangedWeapons,
+        shields: shields,
+      ),
+      equipment: equipment,
+      talents: talents,
+      combat: CharacterCombat(isMounted: isMounted),
+    );
+  }
+
+  // Shows the sheet of [initial]. Returns the character as last changed.
+  Future<Character Function()> pumpController(
+    WidgetTester tester,
+    Character initial, {
+    ValueChanged<DiceRoll>? onRoll,
+  }) async {
+    tester.view.physicalSize = const Size(1600, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var latest = initial;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CharacterController(
+            character: initial,
+            onCharacterChanged: (character) => latest = character,
+            onRoll: onRoll ?? (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    return () => latest;
+  }
+
+  Finder radioIn<T extends Widget>(String weaponId) => find.descendant(
+    of: find.byType(T),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Radio<String> && widget.value == weaponId,
+    ),
+  );
+
+  group('shield and weapons', () {
+    testWidgets('equipping a crossbow takes the shield off', (tester) async {
+      final crossbow = ranged('Crossbow');
+      final heavyShield = shield();
+      final current = await pumpController(
+        tester,
+        character(
+          rangedWeapons: [crossbow],
+          shields: [heavyShield],
+          equipment: CharacterEquipment(equippedShieldId: heavyShield.id),
+        ),
+      );
+
+      await tester.tap(radioIn<RangedWeaponsSection>(crossbow.id));
+      await tester.pumpAndSettle();
+
+      expect(current().equipment.equippedRangedWeaponId, crossbow.id);
+      expect(current().equipment.equippedShieldId, isNull);
+    });
+
+    testWidgets('equipping a shield takes the crossbow off', (tester) async {
+      final crossbow = ranged('Crossbow');
+      final heavyShield = shield();
+      final current = await pumpController(
+        tester,
+        character(
+          rangedWeapons: [crossbow],
+          shields: [heavyShield],
+          equipment: CharacterEquipment(equippedRangedWeaponId: crossbow.id),
+        ),
+      );
+
+      final equip = find.text('Equip');
+      await tester.ensureVisible(equip);
+      await tester.tap(equip);
+      await tester.pumpAndSettle();
+
+      expect(current().equipment.equippedShieldId, heavyShield.id);
+      expect(current().equipment.equippedRangedWeaponId, isNull);
+    });
+
+    testWidgets('editing the equipped weapon to two-handed takes the shield '
+        'off', (tester) async {
+      final longsword = melee('Longsword');
+      final heavyShield = shield();
+      final current = await pumpController(
+        tester,
+        character(
+          meleeWeapons: [longsword],
+          shields: [heavyShield],
+          equipment: CharacterEquipment(
+            equippedMeleeWeaponId: longsword.id,
+            equippedShieldId: heavyShield.id,
+          ),
+        ),
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MeleeWeaponsSection),
+          matching: find.text('Longsword'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Two-handed'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(current().inventory.meleeWeapons.single.isTwoHanded, isTrue);
+      expect(current().equipment.equippedMeleeWeaponId, longsword.id);
+      expect(current().equipment.equippedShieldId, isNull);
+    });
+  });
+
+  group('mounted talent bonuses', () {
+    String defence(WidgetTester tester) {
+      final card = find.ancestor(
+        of: find.text('Defence'),
+        matching: find.byType(CombatStatCard),
+      );
+
+      return tester.widget<CombatStatCard>(card).value.toString();
+    }
+
+    testWidgets('Riding Master adds +1 Defence while mounted', (tester) async {
+      final talents = talent('riding', TalentLevel.master);
+
+      await pumpController(tester, character(talents: talents));
+      final onFoot = defence(tester);
+
+      await pumpController(
+        tester,
+        character(talents: talents, isMounted: true),
+      );
+
+      expect(int.parse(defence(tester)), int.parse(onFoot) + 1);
+    });
+
+    testWidgets('Mounted Combat Style Expert adds +1 damage while mounted', (
+      tester,
+    ) async {
+      final longsword = melee('Longsword');
+      final rolls = <DiceRoll>[];
+
+      await pumpController(
+        tester,
+        character(
+          meleeWeapons: [longsword],
+          equipment: CharacterEquipment(equippedMeleeWeaponId: longsword.id),
+          talents: talent('mounted_combat_style', TalentLevel.expert),
+          isMounted: true,
+        ),
+        onRoll: rolls.add,
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(MeleeWeaponsSection),
+          matching: find.textContaining('+1T'),
+        ),
+        findsWidgets,
+      );
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(MeleeWeaponsSection),
+              matching: find.byTooltip('Roll damage'),
+            )
+            .first,
+      );
+
+      expect(rolls.single.bonusModifier, 1);
+      expect(rolls.single.bonusModifierLabel, 'Talent');
+    });
+  });
+}

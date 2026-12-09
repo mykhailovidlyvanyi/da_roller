@@ -486,6 +486,7 @@ class CharacterLevelService {
       currentMana: currentMana == null ? null : currentMana + manaGain,
       damageTaken: combat.damageTaken,
       includeArmor: combat.includeArmor,
+      isMounted: combat.isMounted,
     );
 
     final chosen = _applyChoices(

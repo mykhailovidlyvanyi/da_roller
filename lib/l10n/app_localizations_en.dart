@@ -685,6 +685,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get run => 'Run';
 
   @override
+  String get mounted => 'Mounted';
+
+  @override
   String get maxHealth => 'Max health';
 
   @override
@@ -731,6 +734,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weaponShort => 'W';
+
+  @override
+  String get talent => 'Talent';
+
+  @override
+  String get talentShort => 'T';
 
   @override
   String get equip => 'Equip';

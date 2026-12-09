@@ -119,9 +119,7 @@ void main() {
         'greatsword',
         'pike',
         'greataxe',
-        'shortbow',
         'longbow',
-        'crossbow',
       });
     });
 
@@ -129,17 +127,15 @@ void main() {
       final glaive = EquipmentCatalog.meleeWeapons.firstWhere(
         (weapon) => weapon.catalogId == 'glaive',
       );
-      final crossbow = EquipmentCatalog.rangedWeapons.firstWhere(
-        (weapon) => weapon.catalogId == 'crossbow',
+      final longbow = EquipmentCatalog.rangedWeapons.firstWhere(
+        (weapon) => weapon.catalogId == 'longbow',
       );
 
       final glaiveCopy = CharacterEquipmentService.createMeleeWeapon(glaive);
-      final crossbowCopy = CharacterEquipmentService.createRangedWeapon(
-        crossbow,
-      );
+      final longbowCopy = CharacterEquipmentService.createRangedWeapon(longbow);
 
       expect(glaiveCopy.isTwoHanded, isTrue);
-      expect(crossbowCopy.isTwoHanded, isTrue);
+      expect(longbowCopy.isTwoHanded, isTrue);
     });
   });
 }

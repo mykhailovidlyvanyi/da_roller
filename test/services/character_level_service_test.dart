@@ -217,6 +217,21 @@ void main() {
       expect(result.health!.maxHealth, result.combat.maxHealth);
     });
 
+    test('keeps the character mounted', () {
+      final character = warrior();
+      character.combat.isMounted = true;
+
+      final result = CharacterLevelService.levelUp(
+        character,
+        attributeName: 'STRENGTH',
+        focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
+        healthRoll: 5,
+      );
+
+      expect(result.combat.isMounted, isTrue);
+    });
+
     test('uses Constitution from before the advance', () {
       final result = CharacterLevelService.levelUp(
         warrior(),

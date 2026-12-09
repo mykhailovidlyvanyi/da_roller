@@ -7,6 +7,8 @@ import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
@@ -28,6 +30,12 @@ import 'package:da_roller/widgets/character/common/table_header.dart';
 /// The equipped weapon comes first, then the Improvised Weapon, then the
 /// other inventory weapons, and the unarmed weapon last unless it is
 /// equipped.
+///
+/// Weapons that cannot be used while [isMounted] is as it is (see
+/// [Weapon.isUsable]) are hidden: they count as an improvised weapon. When
+/// the equipped melee weapon is hidden, or the equipped ranged weapon is
+/// hidden and no melee weapon is in hand, the Improvised Weapon comes first.
+/// The Improvised Weapon then shows that weapon's name in parentheses.
 class MeleeWeaponsSection extends StatelessWidget {
   final List<MeleeWeapon> weapons;
   final ValueChanged<MeleeWeapon> onAddWeapon;
@@ -40,6 +48,17 @@ class MeleeWeaponsSection extends StatelessWidget {
 
   /// Whether the weapon editor shows the Mage Weapon toggle: only for Mages.
   final bool showMageWeapon;
+
+  /// Whether the character is mounted.
+  final bool isMounted;
+
+  /// Damage talents add to every attack (see
+  /// MountedCombatService.damageBonus).
+  final int talentDamageBonus;
+
+  /// The equipped ranged weapon, which becomes an improvised weapon when
+  /// it cannot be used.
+  final RangedWeapon? equippedRangedWeapon;
 
   // Character attributes, for the attribute and focus of attack rolls
   // and the attribute of damage rolls.
@@ -57,6 +76,9 @@ class MeleeWeaponsSection extends StatelessWidget {
     required this.onEquipWeapon,
     required this.unarmedWeapon,
     this.showMageWeapon = false,
+    this.isMounted = false,
+    this.talentDamageBonus = 0,
+    this.equippedRangedWeapon,
   });
 
   static const double _weaponRowHeight = 76;
@@ -82,7 +104,20 @@ class MeleeWeaponsSection extends StatelessWidget {
 
   String get _equippedId => equippedWeaponId ?? unarmedWeapon.id;
 
-  Widget _weaponRow(BuildContext context, MeleeWeapon weapon) {
+  bool _isHidden(Weapon? weapon) =>
+      weapon != null && !weapon.isUsable(isMounted: isMounted);
+
+  String _name(BuildContext context, Weapon weapon) => getEquipmentName(
+    catalogId: weapon.catalogId,
+    name: weapon.name,
+    languageCode: Localizations.localeOf(context).languageCode,
+  );
+
+  Widget _weaponRow(
+    BuildContext context,
+    MeleeWeapon weapon, {
+    Weapon? improvisedFrom,
+  }) {
     final isImprovised = weapon.id == EquipmentCatalog.improvisedWeaponId;
     final canRoll = isImprovised || weapon.id == _equippedId;
     final isBuiltIn = isImprovised || weapon.id == unarmedWeapon.id;
@@ -90,7 +125,11 @@ class MeleeWeaponsSection extends StatelessWidget {
     final VoidCallback? edit = isBuiltIn
         ? null
         : () => _editWeapon(context, existingWeapon: weapon);
-    final modifiers = WeaponModifiers(weapon: weapon, attributes: attributes);
+    final modifiers = WeaponModifiers(
+      weapon: weapon,
+      attributes: attributes,
+      talentDamageBonus: talentDamageBonus,
+    );
 
     return EditableItemRow(
       cells: [
@@ -101,11 +140,9 @@ class MeleeWeaponsSection extends StatelessWidget {
               : Center(child: Radio<String>(value: weapon.id)),
         ),
         EditableValueCell(
-          value: getEquipmentName(
-            catalogId: weapon.catalogId,
-            name: weapon.name,
-            languageCode: Localizations.localeOf(context).languageCode,
-          ),
+          value: improvisedFrom == null
+              ? _name(context, weapon)
+              : '${_name(context, weapon)} (${_name(context, improvisedFrom)})',
           flex: 3,
           onTap: edit,
         ),
@@ -159,6 +196,8 @@ class MeleeWeaponsSection extends StatelessWidget {
                             attributes: attributes,
                             attributeLabel: l10n.attribute,
                             weaponBonusLabel: l10n.damageModifier,
+                            talentBonus: talentDamageBonus,
+                            talentBonusLabel: l10n.talent,
                           ),
                         );
                       }
@@ -204,11 +243,27 @@ class MeleeWeaponsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unarmedEquipped = equippedWeaponId == null;
-    final displayedWeapons = [
+    final equippedMelee = weapons
+        .where((weapon) => weapon.id == equippedWeaponId)
+        .firstOrNull;
+    final meleeHidden = _isHidden(equippedMelee);
+    final rangedHidden = _isHidden(equippedRangedWeapon);
+    final improvisedFrom = meleeHidden
+        ? equippedMelee
+        : (rangedHidden ? equippedRangedWeapon : null);
+    final improvisedFirst = meleeHidden || (rangedHidden && unarmedEquipped);
+    final usable = weapons.where(
+      (weapon) => weapon.isUsable(isMounted: isMounted),
+    );
+    final equippedRows = [
       if (unarmedEquipped) unarmedWeapon,
-      ...weapons.where((weapon) => weapon.id == _equippedId),
-      EquipmentCatalog.improvisedWeapon,
-      ...weapons.where((weapon) => weapon.id != _equippedId),
+      ...usable.where((weapon) => weapon.id == _equippedId),
+    ];
+    final displayedWeapons = [
+      if (improvisedFirst) EquipmentCatalog.improvisedWeapon,
+      ...equippedRows,
+      if (!improvisedFirst) EquipmentCatalog.improvisedWeapon,
+      ...usable.where((weapon) => weapon.id != _equippedId),
       if (!unarmedEquipped) unarmedWeapon,
     ];
     final visibleRows = displayedWeapons.length > 3
@@ -240,8 +295,18 @@ class MeleeWeaponsSection extends StatelessWidget {
               child: ListView.builder(
                 itemCount: displayedWeapons.length,
                 itemExtent: _weaponRowHeight,
-                itemBuilder: (context, index) =>
-                    _weaponRow(context, displayedWeapons[index]),
+                itemBuilder: (context, index) {
+                  final weapon = displayedWeapons[index];
+
+                  return _weaponRow(
+                    context,
+                    weapon,
+                    improvisedFrom:
+                        weapon.id == EquipmentCatalog.improvisedWeaponId
+                        ? improvisedFrom
+                        : null,
+                  );
+                },
               ),
             ),
           ),

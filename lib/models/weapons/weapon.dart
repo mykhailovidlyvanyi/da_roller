@@ -42,4 +42,15 @@ abstract class Weapon {
     this.minStrength,
     this.cost,
   }) : id = id ?? _uuid.v4();
+
+  /// Whether the weapon leaves no hand free for a shield: a two-handed
+  /// weapon, a bow or a crossbow.
+  bool get excludesShield => isTwoHanded || weaponGroup == WeaponGroup.bows;
+
+  /// Whether the weapon can be used as it is meant to be. Two-handed
+  /// weapons (the longbow among them) cannot be used while mounted, and
+  /// cavalry lances only while mounted. Otherwise the weapon counts as an
+  /// improvised weapon.
+  bool isUsable({required bool isMounted}) =>
+      isMounted ? !isTwoHanded : weaponGroup != WeaponGroup.cavalryLances;
 }
