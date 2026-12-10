@@ -16,6 +16,9 @@ class AttributesSection extends StatelessWidget {
   final ValueChanged<List<CharacterAttribute>> onChanged;
   final ValueChanged<DiceRoll> onRoll;
   final bool readOnly;
+
+  /// Whether taps roll attribute and focus tests: a dying character cannot.
+  final bool canRoll;
   final AttributeAnimationController? animationController;
   final CharacterInfo? info;
 
@@ -25,6 +28,7 @@ class AttributesSection extends StatelessWidget {
     required this.onChanged,
     required this.onRoll,
     this.readOnly = false,
+    this.canRoll = true,
     this.animationController,
     this.info,
   });
@@ -60,6 +64,7 @@ class AttributesSection extends StatelessWidget {
                   key: ValueKey(attribute.name),
                   attribute: attribute,
                   readOnly: readOnly,
+                  canRoll: canRoll,
                   animationController: animationController,
                   info: info,
                   onChanged: readOnly

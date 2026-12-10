@@ -8,11 +8,15 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
+import 'package:da_roller/widgets/character/combat/dying_rounds_card.dart';
 import 'package:da_roller/widgets/character/common/section_title.dart';
 
 class CombatSection extends StatelessWidget {
   final CharacterCombat combat;
   final int dexterity;
+
+  /// Sets how many rounds a dying character lives (Constitution + 2).
+  final int constitution;
   final String race;
   final ValueChanged<CharacterCombat> onChanged;
 
@@ -23,6 +27,7 @@ class CombatSection extends StatelessWidget {
     super.key,
     required this.combat,
     required this.dexterity,
+    required this.constitution,
     required this.race,
     required this.onChanged,
     this.talents = const [],
@@ -197,6 +202,15 @@ class CombatSection extends StatelessWidget {
                     }
                   },
                 ),
+                if (combat.isDying)
+                  DyingRoundsCard(
+                    rounds: CharacterCombat.dyingRounds(constitution),
+                    roundsPassed: combat.dyingRoundsPassed,
+                    onRoundsPassedChanged: (v) {
+                      combat.dyingRoundsPassed = v;
+                      onChanged(combat);
+                    },
+                  ),
               ],
             ),
             CombatColumn(

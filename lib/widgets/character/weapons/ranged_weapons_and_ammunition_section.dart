@@ -32,6 +32,9 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   /// Whether the character is mounted.
   final bool isMounted;
 
+  /// Whether the character can act (a dying one cannot attack).
+  final bool canAct;
+
   /// Damage talents add to every attack.
   final int talentDamageBonus;
 
@@ -52,6 +55,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     required this.onRangedAttack,
     this.hasArcaneLance = false,
     this.isMounted = false,
+    this.canAct = true,
     this.talentDamageBonus = 0,
   });
 
@@ -75,6 +79,7 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           onEquipWeapon: onEquipWeapon,
           hasArcaneLance: hasArcaneLance,
           isMounted: isMounted,
+          canAct: canAct,
           talentDamageBonus: talentDamageBonus,
           equippedAmmunition: storage.stacks
               .where((stack) => stack.id == equippedAmmunitionId)

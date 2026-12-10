@@ -52,6 +52,10 @@ class MeleeWeaponsSection extends StatelessWidget {
   /// Whether the character is mounted.
   final bool isMounted;
 
+  /// Whether the character can act: a dying character cannot roll attacks
+  /// or damage.
+  final bool canAct;
+
   /// Damage talents add to every attack (see
   /// MountedCombatService.damageBonus).
   final int talentDamageBonus;
@@ -77,6 +81,7 @@ class MeleeWeaponsSection extends StatelessWidget {
     required this.unarmedWeapon,
     this.showMageWeapon = false,
     this.isMounted = false,
+    this.canAct = true,
     this.talentDamageBonus = 0,
     this.equippedRangedWeapon,
   });
@@ -119,7 +124,7 @@ class MeleeWeaponsSection extends StatelessWidget {
     Weapon? improvisedFrom,
   }) {
     final isImprovised = weapon.id == EquipmentCatalog.improvisedWeaponId;
-    final canRoll = isImprovised || weapon.id == _equippedId;
+    final canRoll = canAct && (isImprovised || weapon.id == _equippedId);
     final isBuiltIn = isImprovised || weapon.id == unarmedWeapon.id;
     final l10n = context.l10n;
     final VoidCallback? edit = isBuiltIn

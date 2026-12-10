@@ -25,6 +25,7 @@ void main() {
     ValueChanged<DiceRoll>? onRoll,
     AmmunitionStack? equippedAmmunition,
     bool hasArcaneLance = false,
+    bool canAct = true,
   }) async {
     final weapons = <RangedWeapon>[];
     String? equippedWeaponId;
@@ -72,6 +73,7 @@ void main() {
                 },
                 equippedAmmunition: equippedAmmunition,
                 hasArcaneLance: hasArcaneLance,
+                canAct: canAct,
               );
             },
           ),
@@ -578,5 +580,15 @@ void main() {
     await tester.pumpWidget(section(isMounted: true));
     expect(find.text('Longbow'), findsNothing);
     expect(find.text('Shortbow'), findsOneWidget);
+  });
+
+  testWidgets('disables rolls when the character cannot act', (tester) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester, canAct: false);
+
+    await addTestWeapon(tester, reload: ReloadAction.minorAction);
+    await equipTestWeapon(tester);
+
+    expectRollButtonsDisabled(tester);
   });
 }

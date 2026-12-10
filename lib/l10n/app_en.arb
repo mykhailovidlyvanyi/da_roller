@@ -304,6 +304,13 @@
   "mounted": "Mounted",
   "maxHealth": "Max health",
   "currentHealth": "Current health",
+  "dyingRounds": "Rounds until death",
+  "dyingRound": "Round {round}",
+  "@dyingRound": {
+    "placeholders": { "round": { "type": "int" } }
+  },
+  "dyingRoundsHint": "Health is 0: the character can only speak. Heal them before the rounds run out",
+  "dyingRoundsOver": "No rounds left without healing",
   "maxMana": "Max mana",
   "currentMana": "Current mana",
   "damage": "Damage",

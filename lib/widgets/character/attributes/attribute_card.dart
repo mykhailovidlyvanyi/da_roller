@@ -24,6 +24,9 @@ class AttributeCard extends StatefulWidget {
   final ValueChanged<CharacterAttribute> onChanged;
   final ValueChanged<DiceRoll> onRoll;
   final bool readOnly;
+
+  /// Whether taps roll attribute and focus tests.
+  final bool canRoll;
   final AttributeAnimationController? animationController;
 
   // Used to hide focuses the character cannot take.
@@ -35,6 +38,7 @@ class AttributeCard extends StatefulWidget {
     required this.onChanged,
     required this.onRoll,
     this.readOnly = false,
+    this.canRoll = true,
     this.animationController,
     this.info,
   });
@@ -432,7 +436,10 @@ class _AttributeCardState extends State<AttributeCard> {
 
     final isAdded = _addedFocusKeys.contains(focusKey);
     final isHovered =
-        !isRemoved && !widget.readOnly && _hoveredFocusKey == focusKey;
+        !isRemoved &&
+        !widget.readOnly &&
+        widget.canRoll &&
+        _hoveredFocusKey == focusKey;
     final isFlashing = isRemoved || _unimprovedFocusKeys.contains(focusKey);
 
     final color = isFlashing
@@ -476,7 +483,7 @@ class _AttributeCardState extends State<AttributeCard> {
       ],
     );
 
-    if (widget.readOnly) return row;
+    if (widget.readOnly || !widget.canRoll) return row;
 
     // A tap on a focus rolls a test of the attribute with the focus bonus.
     return MouseRegion(
@@ -500,7 +507,7 @@ class _AttributeCardState extends State<AttributeCard> {
   Widget _buildValue() {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: widget.readOnly ? null : _rollAttribute,
+      onTap: widget.readOnly || !widget.canRoll ? null : _rollAttribute,
       onDoubleTap: widget.readOnly ? null : _editValue,
       child: Center(
         child: AnimatedDefaultTextStyle(

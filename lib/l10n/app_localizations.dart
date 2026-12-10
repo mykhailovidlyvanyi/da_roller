@@ -1220,6 +1220,30 @@ abstract class AppLocalizations {
   /// **'Current health'**
   String get currentHealth;
 
+  /// No description provided for @dyingRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds until death'**
+  String get dyingRounds;
+
+  /// No description provided for @dyingRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {round}'**
+  String dyingRound(int round);
+
+  /// No description provided for @dyingRoundsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Health is 0: the character can only speak. Heal them before the rounds run out'**
+  String get dyingRoundsHint;
+
+  /// No description provided for @dyingRoundsOver.
+  ///
+  /// In en, this message translates to:
+  /// **'No rounds left without healing'**
+  String get dyingRoundsOver;
+
   /// No description provided for @maxMana.
   ///
   /// In en, this message translates to:

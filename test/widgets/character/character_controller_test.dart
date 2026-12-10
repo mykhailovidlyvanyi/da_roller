@@ -64,6 +64,7 @@ void main() {
     CharacterEquipment equipment = const CharacterEquipment(),
     List<CharacterTalent> talents = const [],
     bool isMounted = false,
+    int currentHealth = 30,
   }) {
     return Character(
       level: 1,
@@ -76,7 +77,10 @@ void main() {
       ),
       equipment: equipment,
       talents: talents,
-      combat: CharacterCombat(isMounted: isMounted),
+      combat: CharacterCombat(
+        isMounted: isMounted,
+        currentHealth: currentHealth,
+      ),
     );
   }
 
@@ -331,6 +335,51 @@ void main() {
 
       expect(rolls.single.bonusModifier, 1);
       expect(rolls.single.bonusModifierLabel, 'Talent');
+    });
+  });
+
+  group('dying', () {
+    testWidgets('a character at 0 Health cannot attack from the sheet', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(
+        tester,
+        character(currentHealth: 0),
+        onRoll: rolls.add,
+      );
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(MeleeWeaponsSection),
+              matching: find.byTooltip('Roll attack'),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(rolls, isEmpty);
+      expect(find.byKey(const ValueKey('dying_rounds_card')), findsOneWidget);
+    });
+
+    testWidgets('the same character with Health attacks as usual', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(tester, character(), onRoll: rolls.add);
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(MeleeWeaponsSection),
+              matching: find.byTooltip('Roll attack'),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(rolls, hasLength(1));
     });
   });
 }

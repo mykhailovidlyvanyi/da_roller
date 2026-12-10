@@ -9,8 +9,13 @@ import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 
 void main() {
-  Widget createTestWidget({int dexterity = 0, String race = 'Human'}) {
-    final combat = CharacterCombat();
+  Widget createTestWidget({
+    int dexterity = 0,
+    int constitution = 0,
+    String race = 'Human',
+    CharacterCombat? initialCombat,
+  }) {
+    final combat = initialCombat ?? CharacterCombat();
 
     return MaterialApp(
       home: Scaffold(
@@ -20,6 +25,7 @@ void main() {
               child: CombatSection(
                 combat: combat,
                 dexterity: dexterity,
+                constitution: constitution,
                 race: race,
                 onChanged: (_) {
                   setState(() {});
@@ -428,6 +434,72 @@ void main() {
         find.descendant(of: speedCard, matching: find.text('15')),
         findsOneWidget,
       );
+    });
+
+    group('dying rounds', () {
+      Future<void> applyDamage(WidgetTester tester, String damage) async {
+        await tester.enterText(find.byType(TextField), damage);
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      }
+
+      bool isChecked(WidgetTester tester, int round) => tester
+          .widget<Checkbox>(find.byKey(ValueKey('dying_round_$round')))
+          .value!;
+
+      testWidgets('shows Constitution + 2 rounds once Health drops to 0', (
+        tester,
+      ) async {
+        await tester.pumpWidget(createTestWidget(constitution: 3));
+
+        expect(find.byKey(const ValueKey('dying_rounds_card')), findsNothing);
+
+        await applyDamage(tester, '50');
+
+        expect(find.byKey(const ValueKey('dying_rounds_card')), findsOneWidget);
+        expect(find.text('Rounds until death'), findsOneWidget);
+        expect(find.byType(Checkbox), findsNWidgets(5));
+      });
+
+      testWidgets('checking a round marks every round before it', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(currentHealth: 0);
+        await tester.pumpWidget(
+          createTestWidget(constitution: 1, initialCombat: combat),
+        );
+
+        await tester.tap(find.byKey(const ValueKey('dying_round_1')));
+        await tester.pumpAndSettle();
+
+        expect(combat.dyingRoundsPassed, 2);
+        expect(isChecked(tester, 0), isTrue);
+        expect(isChecked(tester, 1), isTrue);
+        expect(isChecked(tester, 2), isFalse);
+
+        await tester.tap(find.byKey(const ValueKey('dying_round_0')));
+        await tester.pumpAndSettle();
+
+        expect(combat.dyingRoundsPassed, 0);
+        expect(isChecked(tester, 1), isFalse);
+      });
+
+      testWidgets('says no rounds are left once every round is checked', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(currentHealth: 0);
+        await tester.pumpWidget(
+          createTestWidget(constitution: 0, initialCombat: combat),
+        );
+
+        expect(find.text('No rounds left without healing'), findsNothing);
+
+        await tester.tap(find.byKey(const ValueKey('dying_round_1')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No rounds left without healing'), findsOneWidget);
+      });
     });
   });
 }

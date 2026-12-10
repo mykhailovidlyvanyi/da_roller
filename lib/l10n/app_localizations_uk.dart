@@ -698,6 +698,21 @@ class AppLocalizationsUk extends AppLocalizations {
   String get currentHealth => 'Поточне здоров\'я';
 
   @override
+  String get dyingRounds => 'Раунди до смерті';
+
+  @override
+  String dyingRound(int round) {
+    return 'Раунд $round';
+  }
+
+  @override
+  String get dyingRoundsHint =>
+      'Здоров\'я 0: персонаж може лише говорити. Потрібне лікування до кінця раундів';
+
+  @override
+  String get dyingRoundsOver => 'Раунди без лікування скінчилися';
+
+  @override
   String get maxMana => 'Макс. мана';
 
   @override

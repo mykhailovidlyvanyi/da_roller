@@ -50,6 +50,10 @@ class RangedWeaponsSection extends StatelessWidget {
   /// Whether the character is mounted.
   final bool isMounted;
 
+  /// Whether the character can act: a dying character cannot roll attacks
+  /// or damage.
+  final bool canAct;
+
   /// Damage talents add to every attack (see
   /// MountedCombatService.damageBonus).
   final int talentDamageBonus;
@@ -72,6 +76,7 @@ class RangedWeaponsSection extends StatelessWidget {
     required this.equippedAmmunition,
     this.hasArcaneLance = false,
     this.isMounted = false,
+    this.canAct = true,
     this.talentDamageBonus = 0,
   });
 
@@ -102,7 +107,9 @@ class RangedWeaponsSection extends StatelessWidget {
 
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
     final canRoll =
-        weapon.id == _equippedId && weapon.canShoot(equippedAmmunition);
+        canAct &&
+        weapon.id == _equippedId &&
+        weapon.canShoot(equippedAmmunition);
     final isArcaneLance = weapon.id == EquipmentCatalog.arcaneLanceId;
     final l10n = context.l10n;
     final VoidCallback? edit = isArcaneLance
