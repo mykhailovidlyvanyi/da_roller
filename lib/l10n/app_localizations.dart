@@ -1682,6 +1682,66 @@ abstract class AppLocalizations {
   /// **'No items in inventory'**
   String get noItemsInInventory;
 
+  /// No description provided for @searchCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchCatalog;
+
+  /// No description provided for @nothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get nothingFound;
+
+  /// No description provided for @createCustomItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Create custom item'**
+  String get createCustomItem;
+
+  /// No description provided for @payFromPurse.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay from purse'**
+  String get payFromPurse;
+
+  /// No description provided for @paymentAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid'**
+  String get paymentAmount;
+
+  /// No description provided for @purseBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'In purse: {amount}'**
+  String purseBalance(String amount);
+
+  /// No description provided for @balanceAfterPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Left after payment: {amount}'**
+  String balanceAfterPayment(String amount);
+
+  /// No description provided for @editBeforeAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit first'**
+  String get editBeforeAdding;
+
+  /// No description provided for @add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get add;
+
+  /// No description provided for @noFittingWeaponTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'No weapon in the inventory uses this ammunition'**
+  String get noFittingWeaponTooltip;
+
   /// No description provided for @noFocusesYet.
   ///
   /// In en, this message translates to:

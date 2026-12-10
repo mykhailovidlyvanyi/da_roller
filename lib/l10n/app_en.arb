@@ -387,6 +387,22 @@
     "placeholders": { "type": { "type": "String" } }
   },
   "noItemsInInventory": "No items in inventory",
+  "searchCatalog": "Search",
+  "nothingFound": "Nothing found",
+  "createCustomItem": "Create custom item",
+  "payFromPurse": "Pay from purse",
+  "paymentAmount": "Amount paid",
+  "purseBalance": "In purse: {amount}",
+  "@purseBalance": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "balanceAfterPayment": "Left after payment: {amount}",
+  "@balanceAfterPayment": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "editBeforeAdding": "Edit first",
+  "add": "Add",
+  "noFittingWeaponTooltip": "No weapon in the inventory uses this ammunition",
   "noFocusesYet": "No focuses yet",
   "manageFocuses": "Manage Focuses",
   "focusSourceBackground": "Background",

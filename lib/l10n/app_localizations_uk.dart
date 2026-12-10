@@ -933,6 +933,40 @@ class AppLocalizationsUk extends AppLocalizations {
   String get noItemsInInventory => 'В інвентарі немає предметів';
 
   @override
+  String get searchCatalog => 'Пошук';
+
+  @override
+  String get nothingFound => 'Нічого не знайдено';
+
+  @override
+  String get createCustomItem => 'Створити власний предмет';
+
+  @override
+  String get payFromPurse => 'Сплатити з гаманця';
+
+  @override
+  String get paymentAmount => 'Сума оплати';
+
+  @override
+  String purseBalance(String amount) {
+    return 'У гаманці: $amount';
+  }
+
+  @override
+  String balanceAfterPayment(String amount) {
+    return 'Залишок після оплати: $amount';
+  }
+
+  @override
+  String get editBeforeAdding => 'Спершу змінити';
+
+  @override
+  String get add => 'Додати';
+
+  @override
+  String get noFittingWeaponTooltip => 'В інвентарі немає зброї для цих набоїв';
+
+  @override
   String get noFocusesYet => 'Фокусів ще немає';
 
   @override
