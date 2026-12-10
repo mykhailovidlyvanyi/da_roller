@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -10,10 +11,13 @@ import 'package:da_roller/models/character/character.dart';
 
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
+import 'package:da_roller/widgets/common/measure_size.dart';
 
 import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 
 import 'package:da_roller/widgets/character/character_controller.dart';
+import 'package:da_roller/widgets/character/character_sheet.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -40,6 +44,11 @@ class _GameScreenState extends State<GameScreen> {
 
   bool _showConfetti = false;
 
+  bool _showStunts = false;
+
+  // Height of the dice panel, so the stunts table stays above it.
+  double _dicePanelHeight = 0;
+
   // Text under the confetti. Built at show time, so it follows the
   // language of the app.
   String Function(AppLocalizations l10n) _confettiText = (_) => '';
@@ -48,6 +57,16 @@ class _GameScreenState extends State<GameScreen> {
   void initState() {
     super.initState();
     _character = widget.character ?? Character();
+    _dice.addListener(_closeStuntsOnRoll);
+  }
+
+  // A new roll replaces the stunt points the table was opened for.
+  void _closeStuntsOnRoll() {
+    if (_showStunts && _dice.isRolling) {
+      setState(() {
+        _showStunts = false;
+      });
+    }
   }
 
   @override
@@ -62,6 +81,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    _dice.removeListener(_closeStuntsOnRoll);
     _dice.dispose();
     super.dispose();
   }
@@ -122,6 +142,73 @@ class _GameScreenState extends State<GameScreen> {
     if (skin != null) _dice.changeSkin(skin);
   }
 
+  void _openStunts() {
+    setState(() {
+      _showStunts = true;
+    });
+  }
+
+  void _closeStunts() {
+    setState(() {
+      _showStunts = false;
+    });
+  }
+
+  void _onDicePanelSizeChanged(Size size) {
+    if (!mounted || size.height == _dicePanelHeight) return;
+
+    setState(() {
+      _dicePanelHeight = size.height;
+    });
+  }
+
+  // Stunts table over the character sheet. It leaves the attributes column
+  // and the dice panel uncovered.
+  Widget _buildStuntsOverlay(double sheetTop) {
+    final stuntPoints = _dice.currentResult?.stuntCount;
+
+    if (stuntPoints == null) return const SizedBox.shrink();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final left = CharacterSheet.attributesColumnWidth(constraints.maxWidth);
+
+        return Stack(
+          children: [
+            Positioned(
+              left: left,
+              right: 0,
+              top: sheetTop,
+              bottom: _dicePanelHeight,
+              child: GestureDetector(
+                onTap: _closeStunts,
+                child: Container(color: Colors.black.withValues(alpha: 0.5)),
+              ),
+            ),
+            Positioned(
+              left: left,
+              right: 8,
+              top: sheetTop + 8,
+              bottom: _dicePanelHeight + 8,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: StuntsTable(
+                    title: context.l10n.combatStunts,
+                    stunts: combatStunts,
+                    stuntPoints: stuntPoints,
+                    onClose: _closeStunts,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _onConfettiComplete() {
     if (!mounted) return;
 
@@ -133,6 +220,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     const backgroundColor = Color(0xFF181818);
+    const sheetTop = 56.0;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -141,7 +229,7 @@ class _GameScreenState extends State<GameScreen> {
           children: [
             // Character sheet
             Positioned.fill(
-              top: 56,
+              top: sheetTop,
               child: CharacterController(
                 character: _character,
                 onCharacterChanged: _onCharacterChanged,
@@ -160,6 +248,10 @@ class _GameScreenState extends State<GameScreen> {
                 tooltip: context.l10n.backToCharacters,
               ),
             ),
+
+            // Stunts table
+            if (_showStunts)
+              Positioned.fill(child: _buildStuntsOverlay(sheetTop)),
 
             // Dark overlay
             if (_showConfetti)
@@ -183,9 +275,13 @@ class _GameScreenState extends State<GameScreen> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: DicePanel(
-                controller: _dice,
-                onOpenSkinSelection: _openSkinSelection,
+              child: MeasureSize(
+                onChange: _onDicePanelSizeChanged,
+                child: DicePanel(
+                  controller: _dice,
+                  onOpenSkinSelection: _openSkinSelection,
+                  onOpenStunts: _openStunts,
+                ),
               ),
             ),
           ],

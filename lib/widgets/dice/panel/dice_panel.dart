@@ -16,10 +16,15 @@ class DicePanel extends StatelessWidget {
   final DiceRollController controller;
   final VoidCallback onOpenSkinSelection;
 
+  // Opens the stunts table. Called from the stunts button, which is shown
+  // after an attack roll with stunts.
+  final VoidCallback? onOpenStunts;
+
   const DicePanel({
     super.key,
     required this.controller,
     required this.onOpenSkinSelection,
+    this.onOpenStunts,
   });
 
   Future<void> _roll(BuildContext context, DiceRoll roll) async {
@@ -93,6 +98,7 @@ class DicePanel extends StatelessWidget {
             stuntCount: rollResult?.stuntCount,
             isAttackRoll: controller.isAttackRoll,
             isRolling: isRolling,
+            onPressed: onOpenStunts,
           ),
         );
 
@@ -122,7 +128,7 @@ class DicePanel extends StatelessWidget {
                     SizedBox(height: spacing),
                     SizedBox(height: 40, child: diceResults),
                     SizedBox(height: spacing),
-                    SizedBox(height: 28, child: stunts),
+                    SizedBox(height: 32, child: stunts),
                     SizedBox(height: spacing),
                     actions,
                   ],

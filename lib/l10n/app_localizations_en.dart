@@ -1092,6 +1092,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get combatStunts => 'Combat Stunts';
+
+  @override
+  String stuntPoints(int count) {
+    return 'Stunt points: $count';
+  }
+
+  @override
+  String get showStunts => 'Show stunts';
+
+  @override
+  String get closeStunts => 'Close stunts';
+
+  @override
   String get levelUp => 'Level up';
 
   @override

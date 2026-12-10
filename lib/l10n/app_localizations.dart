@@ -1958,6 +1958,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 Stunt} other{{count} Stunts}}'**
   String stuntCount(int count);
 
+  /// No description provided for @combatStunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Combat Stunts'**
+  String get combatStunts;
+
+  /// No description provided for @stuntPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Stunt points: {count}'**
+  String stuntPoints(int count);
+
+  /// No description provided for @showStunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show stunts'**
+  String get showStunts;
+
+  /// No description provided for @closeStunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Close stunts'**
+  String get closeStunts;
+
   /// No description provided for @levelUp.
   ///
   /// In en, this message translates to:

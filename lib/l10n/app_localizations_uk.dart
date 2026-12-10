@@ -1096,6 +1096,20 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get combatStunts => 'Бойові трюки';
+
+  @override
+  String stuntPoints(int count) {
+    return 'Очки трюків: $count';
+  }
+
+  @override
+  String get showStunts => 'Показати трюки';
+
+  @override
+  String get closeStunts => 'Закрити трюки';
+
+  @override
   String get levelUp => 'Підняти рівень';
 
   @override
