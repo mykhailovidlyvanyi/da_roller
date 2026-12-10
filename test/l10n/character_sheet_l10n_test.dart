@@ -36,6 +36,8 @@ void main() {
           combat: CharacterCombat(),
           dexterity: 0,
           constitution: 0,
+          level: 1,
+          magic: 0,
           race: 'Human',
           onChanged: (_) {},
         ),

@@ -20,8 +20,8 @@ class CharacterCombat {
   int _maxHealth;
   int _currentHealth;
 
-  int? maxMana;
-  int? currentMana;
+  int? _maxMana;
+  int? _currentMana;
 
   int? damageTaken;
   bool includeArmor;
@@ -38,8 +38,8 @@ class CharacterCombat {
     this.armorPenalty = 0,
     int maxHealth = 30,
     int currentHealth = 30,
-    this.maxMana,
-    this.currentMana,
+    int? maxMana,
+    int? currentMana,
     this.damageTaken,
     this.includeArmor = true,
     this.isMounted = false,
@@ -47,6 +47,8 @@ class CharacterCombat {
   }) : _maxHealth = maxHealth < 0 ? 0 : maxHealth,
        _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth),
        _dyingRoundsPassed = 0 {
+    this.maxMana = maxMana;
+    this.currentMana = currentMana;
     this.dyingRoundsPassed = dyingRoundsPassed;
   }
 
@@ -62,6 +64,50 @@ class CharacterCombat {
   set currentHealth(int value) {
     _currentHealth = value.clamp(0, _maxHealth);
     if (!isDying) _dyingRoundsPassed = 0;
+  }
+
+  /// Adds [amount] Health, up to max Health. Healing a dying character
+  /// ends the dying rounds.
+  void heal(int amount) {
+    if (amount <= 0) return;
+    currentHealth = _currentHealth + amount;
+  }
+
+  /// Null for characters without Mana.
+  int? get maxMana => _maxMana;
+
+  set maxMana(int? value) {
+    _maxMana = value == null || value >= 0 ? value : 0;
+    currentMana = _currentMana;
+  }
+
+  /// Kept between 0 and max Mana.
+  int? get currentMana => _currentMana;
+
+  set currentMana(int? value) {
+    if (value == null) {
+      _currentMana = null;
+      return;
+    }
+
+    final max = _maxMana;
+    _currentMana = value < 0
+        ? 0
+        : max != null && value > max
+        ? max
+        : value;
+  }
+
+  /// Adds [amount] Mana, up to max Mana. Does nothing without Mana.
+  void restoreMana(int amount) {
+    if (amount <= 0 || _maxMana == null) return;
+    currentMana = (_currentMana ?? 0) + amount;
+  }
+
+  /// Restores Mana to max Mana.
+  void restoreAllMana() {
+    if (_maxMana == null) return;
+    currentMana = _maxMana;
   }
 
   /// A character whose Health dropped to 0 is dying: unless healed, they die

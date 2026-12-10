@@ -2,7 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
@@ -17,16 +19,18 @@ import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
 class CharacterController extends StatefulWidget {
   final Character character;
   final ValueChanged<Character> onCharacterChanged;
-  final ValueChanged<DiceRoll> onRoll;
+  final RollDice onRoll;
 
   // Called when the player leaves the level up screen with Level up.
   final VoidCallback? onLeveledUp;
@@ -116,6 +120,36 @@ class _CharacterControllerState extends State<CharacterController> {
 
   void _updateCombat(CharacterCombat combat) {
     _updateCharacter(_character.copyWith(combat: combat));
+  }
+
+  // One hour of rest or meditation: 1d6 + Magic Mana, rolled on the dice
+  // panel.
+  Future<void> _restManaForHour() async {
+    if (_character.combat.maxMana == null) return;
+
+    final result = await widget.onRoll(
+      DiceRoll(
+        type: DiceRollType.simple1d6roll,
+        diceCount: CharacterMana.diceCount,
+        targetDieIndex: 0,
+        modifier: CharacterLevelService.attributeValue(
+          _character,
+          CharacterMana.attributeName,
+        ),
+        // The modifier is Magic, so the panel names it, not Mana.
+        modifierLabel: getAttributeName(
+          CharacterMana.attributeName,
+          Localizations.localeOf(context).languageCode,
+        ),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    // The character may have changed during the roll.
+    final combat = _character.combat;
+    combat.restoreMana(RecoveryService.restManaPerHour(result.total));
+    _updateCombat(combat);
   }
 
   void _updateAmmunitionStorage(AmmunitionStorage storage) {
@@ -455,6 +489,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onAttributesChanged: _updateAttributes,
       combat: _character.combat,
       onCombatChanged: _updateCombat,
+      onRestManaHour: _restManaForHour,
       weaponProficiencies: _character.weaponProficiencies,
       talents: _character.talents,
       languages: _character.languages,

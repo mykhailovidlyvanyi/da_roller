@@ -728,6 +728,91 @@ class AppLocalizationsUk extends AppLocalizations {
   String get includeArmor => 'Враховувати обладунок';
 
   @override
+  String get healingReceived => 'Отримане лікування';
+
+  @override
+  String breather(int minutes) {
+    return 'Перепочинок $minutes хв';
+  }
+
+  @override
+  String sleep(int hours) {
+    return 'Сон $hours год';
+  }
+
+  @override
+  String get restManaHour => 'Медитація 1 год';
+
+  @override
+  String breatherTooltip(
+    int base,
+    int constitution,
+    int level,
+    int total,
+    int gain,
+  ) {
+    return 'Лише після бою: $base + Статура ($constitution) + рівень ($level) = $total. Відновить $gain здоров\'я';
+  }
+
+  @override
+  String sleepTooltip(
+    int hours,
+    int base,
+    int constitution,
+    int level,
+    int total,
+    int gain,
+  ) {
+    return 'Щонайменше $hours год спокійного сну: $base + Статура ($constitution) + рівень ($level) = $total. Відновить $gain здоров\'я';
+  }
+
+  @override
+  String restManaHourTooltip(int magic, int max) {
+    return 'Кожна година відпочинку чи медитації: 1d6 + Магія ($magic), кидок у панелі кубиків. Не більше $max мани за кидок';
+  }
+
+  @override
+  String restManaFullTooltip(int hours, int missing) {
+    return '$hours год відпочинку чи медитації без перерв: відновить $missing мани';
+  }
+
+  @override
+  String get healthFullTooltip => 'Здоров\'я повне: нічого відновлювати';
+
+  @override
+  String get manaFullTooltip => 'Мана повна: нічого відновлювати';
+
+  @override
+  String damageTakenTooltip(int armor) {
+    return 'Віднімається від здоров\'я після обладунку ($armor)';
+  }
+
+  @override
+  String get damageTakenNoArmorTooltip =>
+      'Віднімається від здоров\'я повністю, обладунок не враховується';
+
+  @override
+  String get damageBlockedTooltip =>
+      'Здоров\'я 0: персонаж уже вмирає, втрачати більше нічого';
+
+  @override
+  String healingReceivedTooltip(int missing) {
+    return 'Зілля, заклинання чи допомога союзника. Додається до здоров\'я, не більше $missing';
+  }
+
+  @override
+  String get healingBlockedTooltip => 'Здоров\'я повне: нічого лікувати';
+
+  @override
+  String get dyingRestTooltip =>
+      'Здоров\'я 0: відпочинок не допоможе, потрібне лікування';
+
+  @override
+  String restManaFull(int hours) {
+    return 'Медитація $hours год';
+  }
+
+  @override
   String get rollAttack => 'Кинути атаку';
 
   @override

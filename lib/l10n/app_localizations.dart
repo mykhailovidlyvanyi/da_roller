@@ -1274,6 +1274,121 @@ abstract class AppLocalizations {
   /// **'Include armor'**
   String get includeArmor;
 
+  /// No description provided for @healingReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing received'**
+  String get healingReceived;
+
+  /// No description provided for @breather.
+  ///
+  /// In en, this message translates to:
+  /// **'Breather {minutes} min'**
+  String breather(int minutes);
+
+  /// No description provided for @sleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep {hours} h'**
+  String sleep(int hours);
+
+  /// No description provided for @restManaHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest 1 h'**
+  String get restManaHour;
+
+  /// No description provided for @breatherTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Only after an encounter: {base} + Constitution ({constitution}) + level ({level}) = {total}. Restores {gain} Health'**
+  String breatherTooltip(
+    int base,
+    int constitution,
+    int level,
+    int total,
+    int gain,
+  );
+
+  /// No description provided for @sleepTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {hours} h of quiet sleep: {base} + Constitution ({constitution}) + level ({level}) = {total}. Restores {gain} Health'**
+  String sleepTooltip(
+    int hours,
+    int base,
+    int constitution,
+    int level,
+    int total,
+    int gain,
+  );
+
+  /// No description provided for @restManaHourTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Each hour of rest or meditation: 1d6 + Magic ({magic}), rolled on the dice panel. Up to {max} Mana per roll'**
+  String restManaHourTooltip(int magic, int max);
+
+  /// No description provided for @restManaFullTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h of rest or meditation without a break: restores {missing} Mana'**
+  String restManaFullTooltip(int hours, int missing);
+
+  /// No description provided for @healthFullTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Health is full: nothing to restore'**
+  String get healthFullTooltip;
+
+  /// No description provided for @manaFullTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana is full: nothing to restore'**
+  String get manaFullTooltip;
+
+  /// No description provided for @damageTakenTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtracted from Health after armor ({armor})'**
+  String damageTakenTooltip(int armor);
+
+  /// No description provided for @damageTakenNoArmorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtracted from Health in full, armor is not counted'**
+  String get damageTakenNoArmorTooltip;
+
+  /// No description provided for @damageBlockedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Health is 0: the character is already dying, there is no Health left to lose'**
+  String get damageBlockedTooltip;
+
+  /// No description provided for @healingReceivedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Potions, spells or an ally\'s help. Added to Health, up to {missing}'**
+  String healingReceivedTooltip(int missing);
+
+  /// No description provided for @healingBlockedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Health is full: nothing to heal'**
+  String get healingBlockedTooltip;
+
+  /// No description provided for @dyingRestTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Health is 0: rest does not help, the character needs healing'**
+  String get dyingRestTooltip;
+
+  /// No description provided for @restManaFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest {hours} h'**
+  String restManaFull(int hours);
+
   /// No description provided for @rollAttack.
   ///
   /// In en, this message translates to:

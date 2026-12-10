@@ -94,8 +94,8 @@ class _GameScreenState extends State<GameScreen> {
     widget.onCharacterChanged?.call(character);
   }
 
-  Future<void> _executeRoll(DiceRoll roll) async {
-    if (_dice.isRolling) return;
+  Future<DiceRollResult?> _executeRoll(DiceRoll roll) async {
+    if (_dice.isRolling) return null;
 
     setState(() {
       _showConfetti = false;
@@ -106,21 +106,23 @@ class _GameScreenState extends State<GameScreen> {
     try {
       result = await _dice.roll(roll);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return null;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.l10n.unableToRollDice(error.toString())),
         ),
       );
-      return;
+      return null;
     }
 
-    if (!mounted || result == null || !result.hasStunts) return;
+    if (!mounted || result == null || !result.hasStunts) return result;
 
     final stuntCount = result.stuntCount ?? 0;
 
     _celebrate((l10n) => l10n.stuntCount(stuntCount));
+
+    return result;
   }
 
   void _celebrate(String Function(AppLocalizations l10n) text) {

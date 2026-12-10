@@ -2,6 +2,10 @@
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 
+// Rolls the dice on the dice panel and returns the result, or null when no
+// roll was made (another roll is in progress or the roll failed).
+typedef RollDice = Future<DiceRollResult?> Function(DiceRoll roll);
+
 class DiceRollResult {
   final DiceRoll roll;
   final List<int> diceResults;

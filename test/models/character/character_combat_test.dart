@@ -37,6 +37,83 @@ void main() {
       expect(combat.damageTaken, 6);
     });
 
+    group('healing', () {
+      test('adds Health up to max Health', () {
+        final combat = CharacterCombat(currentHealth: 20);
+
+        combat.heal(6);
+        expect(combat.currentHealth, 26);
+
+        combat.heal(10);
+        expect(combat.currentHealth, 30);
+      });
+
+      test('ignores negative healing', () {
+        final combat = CharacterCombat(currentHealth: 20);
+
+        combat.heal(-5);
+
+        expect(combat.currentHealth, 20);
+      });
+
+      test('ends the dying rounds', () {
+        final combat = CharacterCombat(currentHealth: 0, dyingRoundsPassed: 2);
+
+        combat.heal(3);
+
+        expect(combat.isDying, isFalse);
+        expect(combat.dyingRoundsPassed, 0);
+      });
+    });
+
+    group('mana limits', () {
+      test('keeps current Mana between 0 and max Mana', () {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 25);
+        expect(combat.currentMana, 20);
+
+        combat.currentMana = -3;
+        expect(combat.currentMana, 0);
+
+        combat.currentMana = 30;
+        expect(combat.currentMana, 20);
+      });
+
+      test('lowering max Mana lowers current Mana', () {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 18);
+
+        combat.maxMana = 12;
+
+        expect(combat.currentMana, 12);
+      });
+
+      test('restores Mana up to max Mana', () {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 10);
+
+        combat.restoreMana(4);
+        expect(combat.currentMana, 14);
+
+        combat.restoreMana(10);
+        expect(combat.currentMana, 20);
+      });
+
+      test('restores all Mana', () {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 3);
+
+        combat.restoreAllMana();
+
+        expect(combat.currentMana, 20);
+      });
+
+      test('restores nothing without Mana', () {
+        final combat = CharacterCombat();
+
+        combat.restoreMana(5);
+        combat.restoreAllMana();
+
+        expect(combat.currentMana, isNull);
+      });
+    });
+
     group('health limits', () {
       test('limits current health to max health during initialization', () {
         final combat = CharacterCombat(maxHealth: 30, currentHealth: 50);
