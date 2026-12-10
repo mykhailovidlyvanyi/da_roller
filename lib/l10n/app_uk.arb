@@ -325,6 +325,10 @@
   "modifier": "Модифікатор",
   "stunts": "Трюки",
   "stuntCount": "{count, plural, one{{count} трюк} few{{count} трюки} other{{count} трюків}}",
+  "combatStunts": "Бойові трюки",
+  "stuntPoints": "Очки трюків: {count}",
+  "showStunts": "Показати трюки",
+  "closeStunts": "Закрити трюки",
 
   "levelUp": "Підняти рівень",
   "levelUpMaxLevelTooltip": "Персонаж уже на найвищому рівні",

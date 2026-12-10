@@ -474,6 +474,13 @@
   "@stuntCount": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "combatStunts": "Combat Stunts",
+  "stuntPoints": "Stunt points: {count}",
+  "@stuntPoints": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "showStunts": "Show stunts",
+  "closeStunts": "Close stunts",
 
   "levelUp": "Level up",
   "levelUpMaxLevelTooltip": "The character is at the highest level",

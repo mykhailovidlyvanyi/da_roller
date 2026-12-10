@@ -151,6 +151,19 @@ class CharacterSheet extends StatelessWidget {
     required this.unarmedWeapon,
   });
 
+  static const int _attributesFlex = 1;
+  static const int _contentFlex = 4;
+  static const double _columnGap = 16;
+
+  // Width of the attributes column in a sheet of the given width, including
+  // the gap after it. Overlays use it to keep the attributes visible.
+  static double attributesColumnWidth(double sheetWidth) {
+    return (sheetWidth - _columnGap) *
+            _attributesFlex /
+            (_attributesFlex + _contentFlex) +
+        _columnGap;
+  }
+
   @override
   Widget build(BuildContext context) {
     final dexterity = attributes
@@ -165,7 +178,7 @@ class CharacterSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          flex: 1,
+          flex: _attributesFlex,
           child: AttributesSection(
             attributes: attributes,
             onChanged: onAttributesChanged,
@@ -173,9 +186,9 @@ class CharacterSheet extends StatelessWidget {
             info: info,
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: _columnGap),
         Expanded(
-          flex: 4,
+          flex: _contentFlex,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(8, 24, 20, 180),
             child: Column(
