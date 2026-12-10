@@ -94,6 +94,9 @@ class CharacterSheet extends StatelessWidget {
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
 
+  // Rolls one hour of rest for Mana on the dice panel.
+  final VoidCallback? onRestManaHour;
+
   final List<WeaponGroup> weaponProficiencies;
 
   final List<CharacterTalent> talents;
@@ -144,6 +147,7 @@ class CharacterSheet extends StatelessWidget {
     required this.onAttributesChanged,
     required this.combat,
     required this.onCombatChanged,
+    this.onRestManaHour,
     required this.weaponProficiencies,
     required this.talents,
     required this.languages,
@@ -215,6 +219,11 @@ class CharacterSheet extends StatelessWidget {
                   dexterity: dexterity,
                   constitution: constitution,
                   onChanged: onCombatChanged,
+                  level: level ?? 0,
+                  magic: attributes
+                      .firstWhere((attribute) => attribute.name == 'MAGIC')
+                      .value,
+                  onRestManaHour: canAct ? onRestManaHour : null,
                   race: info.race,
                   talents: talents,
                 ),

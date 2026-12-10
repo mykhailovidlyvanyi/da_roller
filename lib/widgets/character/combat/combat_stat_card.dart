@@ -6,8 +6,16 @@ class CombatStatCard extends StatefulWidget {
   final String title;
   final int? value;
   final ValueChanged<int?>? onValueChanged;
+
+  // For an always editing card, false disables its field and dims it.
   final bool isEditable;
   final bool isAlwaysEditing;
+
+  // Whether an always editing field takes the focus when it appears.
+  final bool autofocus;
+
+  // Explains the card on hover or long press, and to screen readers.
+  final String? tooltip;
 
   final bool isToggle;
   final bool toggleValue;
@@ -20,6 +28,8 @@ class CombatStatCard extends StatefulWidget {
     this.onValueChanged,
     this.isEditable = true,
     this.isAlwaysEditing = false,
+    this.autofocus = true,
+    this.tooltip,
     this.isToggle = false,
     this.toggleValue = false,
     this.onToggleChanged,
@@ -124,6 +134,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isFieldEnabled = !widget.isAlwaysEditing || widget.isEditable;
+
     final card = Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
       decoration: BoxDecoration(
@@ -138,8 +150,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
               widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white38,
+              style: TextStyle(
+                color: isFieldEnabled ? Colors.white38 : Colors.white24,
                 fontSize: 9,
                 letterSpacing: 0.6,
               ),
@@ -158,16 +170,20 @@ class _CombatStatCardState extends State<CombatStatCard> {
                           height: 24,
                           child: TextField(
                             controller: _valueController,
+                            enabled: isFieldEnabled,
                             focusNode: widget.isAlwaysEditing
                                 ? _valueFocusNode
                                 : null,
-                            autofocus: widget.isAlwaysEditing,
+                            autofocus:
+                                widget.isAlwaysEditing && widget.autofocus,
                             keyboardType: const TextInputType.numberWithOptions(
                               signed: true,
                             ),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: isFieldEnabled
+                                  ? Colors.white
+                                  : Colors.white38,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -230,13 +246,33 @@ class _CombatStatCardState extends State<CombatStatCard> {
     );
 
     if (widget.isToggle || widget.isAlwaysEditing) {
-      return card;
+      return _withTooltip(card, isEnabled: isFieldEnabled);
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: _startEditing,
-      child: card,
+    return _withTooltip(
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _startEditing,
+        child: card,
+      ),
+      isEnabled: widget.isEditable,
+    );
+  }
+
+  Widget _withTooltip(Widget card, {required bool isEnabled}) {
+    final tooltip = widget.tooltip;
+    if (tooltip == null) return card;
+
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Semantics(
+        container: true,
+        enabled: isEnabled,
+        label: widget.title,
+        hint: tooltip,
+        child: card,
+      ),
     );
   }
 }

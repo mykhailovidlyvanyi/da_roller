@@ -9,11 +9,28 @@ import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 
 void main() {
+  Finder fieldIn(String key) => find.descendant(
+    of: find.byKey(ValueKey(key)),
+    matching: find.byType(TextField),
+  );
+
+  // find.byTooltip looks for the Tooltip of flutter/material, not the one
+  // of material_ui.
+  Finder withTooltip(String message) => find.byWidgetPredicate(
+    (widget) => widget is Tooltip && widget.message == message,
+  );
+
+  Finder damageTakenField() => fieldIn('combat_damage_taken');
+  Finder healingField() => fieldIn('combat_healing_received');
+
   Widget createTestWidget({
     int dexterity = 0,
     int constitution = 0,
+    int level = 1,
+    int magic = 0,
     String race = 'Human',
     CharacterCombat? initialCombat,
+    VoidCallback? onRestManaHour,
   }) {
     final combat = initialCombat ?? CharacterCombat();
 
@@ -26,7 +43,10 @@ void main() {
                 combat: combat,
                 dexterity: dexterity,
                 constitution: constitution,
+                level: level,
+                magic: magic,
                 race: race,
+                onRestManaHour: onRestManaHour,
                 onChanged: (_) {
                   setState(() {});
                 },
@@ -219,7 +239,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Apply 8 damage. Only Armor (5) should mitigate it.
-      final damageField = find.byType(TextField);
+      final damageField = damageTakenField();
 
       await tester.enterText(damageField, '8');
       await tester.pump();
@@ -241,7 +261,7 @@ void main() {
     testWidgets('keeps Damage taken permanently editable', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
-      expect(find.byType(TextField), findsOneWidget);
+      expect(damageTakenField(), findsOneWidget);
     });
 
     testWidgets('displays default combat values', (tester) async {
@@ -307,7 +327,7 @@ void main() {
     testWidgets('negative damage does not restore health', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
-      final damageField = find.byType(TextField);
+      final damageField = damageTakenField();
 
       await tester.enterText(damageField, '-5');
       await tester.pump();
@@ -350,7 +370,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Apply 5 damage.
-      final damageField = find.byType(TextField);
+      final damageField = damageTakenField();
 
       await tester.enterText(damageField, '5');
       await tester.pump();
@@ -372,7 +392,7 @@ void main() {
     testWidgets('damage cannot reduce health below zero', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
-      final damageField = find.byType(TextField);
+      final damageField = damageTakenField();
 
       await tester.enterText(damageField, '100');
       await tester.pump();
@@ -394,7 +414,7 @@ void main() {
     testWidgets('clears Damage taken after applying damage', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
-      final damageField = find.byType(TextField);
+      final damageField = damageTakenField();
 
       await tester.enterText(damageField, '5');
       await tester.pump();
@@ -438,7 +458,7 @@ void main() {
 
     group('dying rounds', () {
       Future<void> applyDamage(WidgetTester tester, String damage) async {
-        await tester.enterText(find.byType(TextField), damage);
+        await tester.enterText(damageTakenField(), damage);
         await tester.pump();
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
@@ -499,6 +519,326 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('No rounds left without healing'), findsOneWidget);
+      });
+    });
+
+    group('damage and healing fields', () {
+      bool isEnabled(WidgetTester tester, Finder field) =>
+          tester.widget<TextField>(field).enabled ?? true;
+
+      testWidgets('damage is off at 0 Health and healing at full Health', (
+        tester,
+      ) async {
+        await tester.pumpWidget(createTestWidget());
+
+        expect(isEnabled(tester, damageTakenField()), isTrue);
+        expect(isEnabled(tester, healingField()), isFalse);
+        expect(withTooltip('Health is full: nothing to heal'), findsOneWidget);
+
+        await tester.enterText(damageTakenField(), '50');
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+
+        expect(isEnabled(tester, damageTakenField()), isFalse);
+        expect(isEnabled(tester, healingField()), isTrue);
+        expect(
+          withTooltip(
+            'Health is 0: the character is already dying, there is no '
+            'Health left to lose',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('tooltips explain damage and healing', (tester) async {
+        final combat = CharacterCombat(currentHealth: 26, armor: 3);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        expect(
+          withTooltip('Subtracted from Health after armor (3)'),
+          findsOneWidget,
+        );
+        expect(
+          withTooltip(
+            "Potions, spells or an ally's help. Added to Health, up to 4",
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.descendant(
+            of: find.ancestor(
+              of: find.text('Include armor'),
+              matching: find.byType(CombatStatCard),
+            ),
+            matching: find.byType(Switch),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          withTooltip('Subtracted from Health in full, armor is not counted'),
+          findsOneWidget,
+        );
+      });
+    });
+
+    group('recovery', () {
+      Finder currentHealthValue(String value) => find.descendant(
+        of: find.ancestor(
+          of: find.text('Current health'),
+          matching: find.byType(CombatStatCard),
+        ),
+        matching: find.text(value),
+      );
+
+      Future<void> tapRecovery(WidgetTester tester, String key) async {
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('Healing received adds Health up to max Health', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(currentHealth: 20);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await tester.enterText(healingField(), '6');
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+
+        expect(combat.currentHealth, 26);
+        expect(currentHealthValue('26'), findsOneWidget);
+        expect(tester.widget<TextField>(healingField()).controller!.text, '');
+
+        await tester.enterText(healingField(), '50');
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+
+        expect(combat.currentHealth, 30);
+      });
+
+      testWidgets('Healing received brings a dying character back', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(currentHealth: 0);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await tester.enterText(healingField(), '4');
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+
+        expect(combat.currentHealth, 4);
+        expect(find.byKey(const ValueKey('dying_rounds_card')), findsNothing);
+      });
+
+      testWidgets('a breather restores 5 + Constitution + level', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(currentHealth: 10);
+        await tester.pumpWidget(
+          createTestWidget(constitution: 2, level: 3, initialCombat: combat),
+        );
+
+        expect(find.text('+10'), findsOneWidget);
+
+        await tapRecovery(tester, 'recovery_breather');
+
+        expect(combat.currentHealth, 20);
+      });
+
+      testWidgets('rests show no more Health than is missing', (tester) async {
+        final combat = CharacterCombat(currentHealth: 26);
+        await tester.pumpWidget(
+          createTestWidget(constitution: 2, level: 3, initialCombat: combat),
+        );
+
+        String shown(String key) => tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(ValueKey(key)),
+                matching: find.textContaining('+'),
+              ),
+            )
+            .data!;
+
+        expect(shown('recovery_breather'), '+4');
+        expect(shown('recovery_sleep'), '+4');
+
+        await tapRecovery(tester, 'recovery_breather');
+
+        expect(combat.currentHealth, 30);
+        expect(shown('recovery_breather'), '+0');
+        expect(shown('recovery_sleep'), '+0');
+      });
+
+      testWidgets('sleep restores 10 + Constitution + level', (tester) async {
+        final combat = CharacterCombat(currentHealth: 10);
+        await tester.pumpWidget(
+          createTestWidget(constitution: 2, level: 3, initialCombat: combat),
+        );
+
+        await tapRecovery(tester, 'recovery_sleep');
+
+        expect(combat.currentHealth, 25);
+      });
+
+      testWidgets('a dying character cannot take a breather or sleep', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(currentHealth: 0);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await tapRecovery(tester, 'recovery_breather');
+        await tapRecovery(tester, 'recovery_sleep');
+
+        expect(combat.currentHealth, 0);
+      });
+
+      testWidgets('a full rest restores all Mana', (tester) async {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 5);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        expect(find.text('+15'), findsOneWidget);
+
+        await tapRecovery(tester, 'recovery_mana_full');
+
+        expect(combat.currentMana, 20);
+      });
+
+      testWidgets('an hour of rest asks for the Mana roll', (tester) async {
+        var rolls = 0;
+        await tester.pumpWidget(
+          createTestWidget(
+            initialCombat: CharacterCombat(maxMana: 20, currentMana: 5),
+            onRestManaHour: () => rolls++,
+          ),
+        );
+
+        await tapRecovery(tester, 'recovery_mana_hour');
+
+        expect(rolls, 1);
+      });
+
+      testWidgets('rests are off when nothing is missing', (tester) async {
+        var rolls = 0;
+        final combat = CharacterCombat(maxMana: 20, currentMana: 20);
+        await tester.pumpWidget(
+          createTestWidget(
+            initialCombat: combat,
+            onRestManaHour: () => rolls++,
+          ),
+        );
+
+        expect(
+          withTooltip('Health is full: nothing to restore'),
+          findsNWidgets(2),
+        );
+        expect(
+          withTooltip('Mana is full: nothing to restore'),
+          findsNWidgets(2),
+        );
+
+        await tapRecovery(tester, 'recovery_mana_hour');
+
+        expect(rolls, 0);
+      });
+
+      testWidgets('a dying character is told rest does not help', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            initialCombat: CharacterCombat(
+              currentHealth: 0,
+              maxMana: 20,
+              currentMana: 5,
+            ),
+          ),
+        );
+
+        expect(
+          withTooltip(
+            'Health is 0: rest does not help, the character needs healing',
+          ),
+          findsNWidgets(4),
+        );
+      });
+
+      testWidgets('tooltips explain what a rest restores', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            constitution: 2,
+            level: 3,
+            magic: 3,
+            initialCombat: CharacterCombat(
+              currentHealth: 26,
+              maxMana: 20,
+              currentMana: 5,
+            ),
+          ),
+        );
+
+        expect(
+          withTooltip(
+            'Only after an encounter: 5 + Constitution (2) + level (3) = 10. '
+            'Restores 4 Health',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          withTooltip(
+            'At least 6 h of quiet sleep: 10 + Constitution (2) + level (3) '
+            '= 15. Restores 4 Health',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          withTooltip(
+            'Each hour of rest or meditation: 1d6 + Magic (3), rolled on the '
+            'dice panel. Up to 9 Mana per roll',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          withTooltip(
+            '8 h of rest or meditation without a break: restores 15 Mana',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('the Mana roll tooltip shows no more than is missing', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            magic: 3,
+            initialCombat: CharacterCombat(maxMana: 20, currentMana: 18),
+          ),
+        );
+
+        expect(
+          withTooltip(
+            'Each hour of rest or meditation: 1d6 + Magic (3), rolled on the '
+            'dice panel. Up to 2 Mana per roll',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('Mana rests are offered only to characters with Mana', (
+        tester,
+      ) async {
+        await tester.pumpWidget(createTestWidget());
+
+        expect(find.byKey(const ValueKey('recovery_mana_hour')), findsNothing);
+        expect(find.byKey(const ValueKey('recovery_mana_full')), findsNothing);
       });
     });
   });

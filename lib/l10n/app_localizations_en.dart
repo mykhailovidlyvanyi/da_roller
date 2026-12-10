@@ -724,6 +724,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get includeArmor => 'Include armor';
 
   @override
+  String get healingReceived => 'Healing received';
+
+  @override
+  String breather(int minutes) {
+    return 'Breather $minutes min';
+  }
+
+  @override
+  String sleep(int hours) {
+    return 'Sleep $hours h';
+  }
+
+  @override
+  String get restManaHour => 'Rest 1 h';
+
+  @override
+  String breatherTooltip(
+    int base,
+    int constitution,
+    int level,
+    int total,
+    int gain,
+  ) {
+    return 'Only after an encounter: $base + Constitution ($constitution) + level ($level) = $total. Restores $gain Health';
+  }
+
+  @override
+  String sleepTooltip(
+    int hours,
+    int base,
+    int constitution,
+    int level,
+    int total,
+    int gain,
+  ) {
+    return 'At least $hours h of quiet sleep: $base + Constitution ($constitution) + level ($level) = $total. Restores $gain Health';
+  }
+
+  @override
+  String restManaHourTooltip(int magic, int max) {
+    return 'Each hour of rest or meditation: 1d6 + Magic ($magic), rolled on the dice panel. Up to $max Mana per roll';
+  }
+
+  @override
+  String restManaFullTooltip(int hours, int missing) {
+    return '$hours h of rest or meditation without a break: restores $missing Mana';
+  }
+
+  @override
+  String get healthFullTooltip => 'Health is full: nothing to restore';
+
+  @override
+  String get manaFullTooltip => 'Mana is full: nothing to restore';
+
+  @override
+  String damageTakenTooltip(int armor) {
+    return 'Subtracted from Health after armor ($armor)';
+  }
+
+  @override
+  String get damageTakenNoArmorTooltip =>
+      'Subtracted from Health in full, armor is not counted';
+
+  @override
+  String get damageBlockedTooltip =>
+      'Health is 0: the character is already dying, there is no Health left to lose';
+
+  @override
+  String healingReceivedTooltip(int missing) {
+    return 'Potions, spells or an ally\'s help. Added to Health, up to $missing';
+  }
+
+  @override
+  String get healingBlockedTooltip => 'Health is full: nothing to heal';
+
+  @override
+  String get dyingRestTooltip =>
+      'Health is 0: rest does not help, the character needs healing';
+
+  @override
+  String restManaFull(int hours) {
+    return 'Rest $hours h';
+  }
+
+  @override
   String get rollAttack => 'Roll attack';
 
   @override

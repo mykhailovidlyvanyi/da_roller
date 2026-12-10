@@ -9,6 +9,7 @@ import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_info.dart';
@@ -16,6 +17,7 @@ import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -89,6 +91,7 @@ void main() {
     WidgetTester tester,
     Character initial, {
     ValueChanged<DiceRoll>? onRoll,
+    RollDice? rollDice,
   }) async {
     tester.view.physicalSize = const Size(1600, 3000);
     tester.view.devicePixelRatio = 1;
@@ -105,7 +108,12 @@ void main() {
           body: CharacterController(
             character: initial,
             onCharacterChanged: (character) => latest = character,
-            onRoll: onRoll ?? (_) {},
+            onRoll:
+                rollDice ??
+                (roll) async {
+                  onRoll?.call(roll);
+                  return null;
+                },
           ),
         ),
       ),
@@ -380,6 +388,61 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(rolls, hasLength(1));
+    });
+  });
+
+  group('rest', () {
+    testWidgets('an hour of rest rolls 1d6 + Magic and adds the Mana', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      final current = await pumpController(
+        tester,
+        character().copyWith(
+          attributes: [
+            for (final attribute in character().attributes)
+              attribute.name == 'MAGIC'
+                  ? CharacterAttribute(name: 'MAGIC', baseValue: 3)
+                  : attribute,
+          ],
+          combat: CharacterCombat(maxMana: 20, currentMana: 10),
+        ),
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(roll: roll, diceResults: [4]);
+        },
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('recovery_mana_hour')),
+      );
+      await tester.tap(find.byKey(const ValueKey('recovery_mana_hour')));
+      await tester.pumpAndSettle();
+
+      expect(rolls.single.type, DiceRollType.simple1d6roll);
+      expect(rolls.single.diceCount, 1);
+      expect(rolls.single.modifierLabel, 'Magic');
+      expect(rolls.single.modifier, 3);
+      // 4 on the die + 3 Magic.
+      expect(current().combat.currentMana, 17);
+    });
+
+    testWidgets('Mana from rest never goes above max Mana', (tester) async {
+      final current = await pumpController(
+        tester,
+        character().copyWith(
+          combat: CharacterCombat(maxMana: 20, currentMana: 18),
+        ),
+        rollDice: (roll) async => DiceRollResult(roll: roll, diceResults: [6]),
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('recovery_mana_hour')),
+      );
+      await tester.tap(find.byKey(const ValueKey('recovery_mana_hour')));
+      await tester.pumpAndSettle();
+
+      expect(current().combat.currentMana, 20);
     });
   });
 }
