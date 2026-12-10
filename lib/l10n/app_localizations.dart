@@ -1220,6 +1220,18 @@ abstract class AppLocalizations {
   /// **'Current health'**
   String get currentHealth;
 
+  /// No description provided for @bonusHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus health'**
+  String get bonusHealth;
+
+  /// No description provided for @bonusHealthTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost before current Health. Never below 0 and not restored by rest or healing'**
+  String get bonusHealthTooltip;
+
   /// No description provided for @dyingRounds.
   ///
   /// In en, this message translates to:
@@ -1255,6 +1267,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current mana'**
   String get currentMana;
+
+  /// No description provided for @clearBonusHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear bonus health'**
+  String get clearBonusHealth;
+
+  /// No description provided for @clearBonusMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear bonus mana'**
+  String get clearBonusMana;
+
+  /// No description provided for @bonusBlockedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Health is 0: the character is dying and needs healing before getting a bonus'**
+  String get bonusBlockedTooltip;
+
+  /// No description provided for @bonusMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus mana'**
+  String get bonusMana;
+
+  /// No description provided for @bonusManaTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent before current Mana. Never below 0 and not restored by rest or meditation'**
+  String get bonusManaTooltip;
 
   /// No description provided for @damage.
   ///
@@ -1350,13 +1392,13 @@ abstract class AppLocalizations {
   /// No description provided for @damageTakenTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Subtracted from Health after armor ({armor})'**
+  /// **'Subtracted after armor ({armor}): from bonus Health first, then from current Health'**
   String damageTakenTooltip(int armor);
 
   /// No description provided for @damageTakenNoArmorTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Subtracted from Health in full, armor is not counted'**
+  /// **'Subtracted in full, armor is not counted: from bonus Health first, then from current Health'**
   String get damageTakenNoArmorTooltip;
 
   /// No description provided for @damageBlockedTooltip.

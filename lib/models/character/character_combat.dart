@@ -23,6 +23,9 @@ class CharacterCombat {
   int? _maxMana;
   int? _currentMana;
 
+  int _bonusHealth;
+  int _bonusMana;
+
   int? damageTaken;
   bool includeArmor;
 
@@ -40,15 +43,20 @@ class CharacterCombat {
     int currentHealth = 30,
     int? maxMana,
     int? currentMana,
+    int bonusHealth = 0,
+    int bonusMana = 0,
     this.damageTaken,
     this.includeArmor = true,
     this.isMounted = false,
     int dyingRoundsPassed = 0,
   }) : _maxHealth = maxHealth < 0 ? 0 : maxHealth,
        _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth),
+       _bonusHealth = bonusHealth < 0 ? 0 : bonusHealth,
+       _bonusMana = bonusMana < 0 ? 0 : bonusMana,
        _dyingRoundsPassed = 0 {
     this.maxMana = maxMana;
     this.currentMana = currentMana;
+    if (isDying) _bonusHealth = 0;
     this.dyingRoundsPassed = dyingRoundsPassed;
   }
 
@@ -63,7 +71,31 @@ class CharacterCombat {
 
   set currentHealth(int value) {
     _currentHealth = value.clamp(0, _maxHealth);
-    if (!isDying) _dyingRoundsPassed = 0;
+    if (isDying) {
+      // A dying character has no bonus Health left.
+      _bonusHealth = 0;
+    } else {
+      _dyingRoundsPassed = 0;
+    }
+  }
+
+  /// Extra Health on top of current Health, never below 0 and with no
+  /// maximum. It is lost first and never restored by rest or healing.
+  /// A dying character cannot get more.
+  int get bonusHealth => _bonusHealth;
+
+  set bonusHealth(int value) {
+    _bonusHealth = _bonusValue(_bonusHealth, value);
+  }
+
+  /// Takes [amount] Health: bonus Health first, then current Health, never
+  /// below 0.
+  void takeDamage(int amount) {
+    if (amount <= 0) return;
+
+    final fromBonus = amount < _bonusHealth ? amount : _bonusHealth;
+    _bonusHealth -= fromBonus;
+    currentHealth = _currentHealth - (amount - fromBonus);
   }
 
   /// Adds [amount] Health, up to max Health. Healing a dying character
@@ -96,6 +128,37 @@ class CharacterCombat {
         : max != null && value > max
         ? max
         : value;
+  }
+
+  /// Extra Mana on top of current Mana, never below 0 and with no maximum.
+  /// It is spent first and never restored by rest or meditation. A dying
+  /// character keeps what they have but cannot get more.
+  int get bonusMana => _bonusMana;
+
+  set bonusMana(int value) {
+    _bonusMana = _bonusValue(_bonusMana, value);
+  }
+
+  // A bonus never goes below 0 and never grows while dying.
+  int _bonusValue(int current, int value) {
+    if (value < 0) return 0;
+    if (isDying && value > current) return current;
+    return value;
+  }
+
+  /// Bonus Mana plus current Mana: all the Mana the character can spend.
+  int get availableMana => _bonusMana + (_currentMana ?? 0);
+
+  /// Spends [amount] Mana: bonus Mana first, then current Mana, never
+  /// below 0.
+  void spendMana(int amount) {
+    if (amount <= 0) return;
+
+    final fromBonus = amount < _bonusMana ? amount : _bonusMana;
+    _bonusMana -= fromBonus;
+
+    final current = _currentMana;
+    if (current != null) currentMana = current - (amount - fromBonus);
   }
 
   /// Adds [amount] Mana, up to max Mana. Does nothing without Mana.

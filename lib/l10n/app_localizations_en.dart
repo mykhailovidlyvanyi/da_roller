@@ -694,6 +694,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currentHealth => 'Current health';
 
   @override
+  String get bonusHealth => 'Bonus health';
+
+  @override
+  String get bonusHealthTooltip =>
+      'Lost before current Health. Never below 0 and not restored by rest or healing';
+
+  @override
   String get dyingRounds => 'Rounds until death';
 
   @override
@@ -713,6 +720,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currentMana => 'Current mana';
+
+  @override
+  String get clearBonusHealth => 'Clear bonus health';
+
+  @override
+  String get clearBonusMana => 'Clear bonus mana';
+
+  @override
+  String get bonusBlockedTooltip =>
+      'Health is 0: the character is dying and needs healing before getting a bonus';
+
+  @override
+  String get bonusMana => 'Bonus mana';
+
+  @override
+  String get bonusManaTooltip =>
+      'Spent before current Mana. Never below 0 and not restored by rest or meditation';
 
   @override
   String get damage => 'Damage';
@@ -780,12 +804,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String damageTakenTooltip(int armor) {
-    return 'Subtracted from Health after armor ($armor)';
+    return 'Subtracted after armor ($armor): from bonus Health first, then from current Health';
   }
 
   @override
   String get damageTakenNoArmorTooltip =>
-      'Subtracted from Health in full, armor is not counted';
+      'Subtracted in full, armor is not counted: from bonus Health first, then from current Health';
 
   @override
   String get damageBlockedTooltip =>

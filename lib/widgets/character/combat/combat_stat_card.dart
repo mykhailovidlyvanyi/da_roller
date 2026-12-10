@@ -21,6 +21,12 @@ class CombatStatCard extends StatefulWidget {
   final bool toggleValue;
   final ValueChanged<bool>? onToggleChanged;
 
+  // Shows a clear button after the value, named by [clearTooltip]. The
+  // button is off while [onClear] is null.
+  final bool hasClearButton;
+  final VoidCallback? onClear;
+  final String? clearTooltip;
+
   const CombatStatCard({
     super.key,
     required this.title,
@@ -33,6 +39,9 @@ class CombatStatCard extends StatefulWidget {
     this.isToggle = false,
     this.toggleValue = false,
     this.onToggleChanged,
+    this.hasClearButton = false,
+    this.onClear,
+    this.clearTooltip,
   });
 
   @override
@@ -161,7 +170,12 @@ class _CombatStatCardState extends State<CombatStatCard> {
             Switch(value: widget.toggleValue, onChanged: widget.onToggleChanged)
           else
             SizedBox(
-              width: _showTextField && !widget.isAlwaysEditing ? 100 : 52,
+              // The clear button takes room from the value, not the title.
+              width: _showTextField && !widget.isAlwaysEditing
+                  ? 100
+                  : widget.hasClearButton
+                  ? 36
+                  : 52,
               child: _showTextField
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
@@ -240,6 +254,17 @@ class _CombatStatCardState extends State<CombatStatCard> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+            ),
+          if (widget.hasClearButton && !_isEditing)
+            IconButton(
+              key: const ValueKey('combat_stat_clear'),
+              onPressed: widget.onClear,
+              tooltip: widget.clearTooltip,
+              icon: const Icon(Icons.close, size: 14),
+              color: Colors.white54,
+              disabledColor: Colors.white12,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 20, height: 24),
             ),
         ],
       ),

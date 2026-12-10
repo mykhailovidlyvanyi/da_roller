@@ -556,7 +556,10 @@ void main() {
         await tester.pumpWidget(createTestWidget(initialCombat: combat));
 
         expect(
-          withTooltip('Subtracted from Health after armor (3)'),
+          withTooltip(
+            'Subtracted after armor (3): from bonus Health first, then from '
+            'current Health',
+          ),
           findsOneWidget,
         );
         expect(
@@ -578,9 +581,202 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          withTooltip('Subtracted from Health in full, armor is not counted'),
+          withTooltip(
+            'Subtracted in full, armor is not counted: from bonus Health '
+            'first, then from current Health',
+          ),
           findsOneWidget,
         );
+      });
+    });
+
+    group('bonus Health and Mana', () {
+      Finder valueIn(String key, String value) => find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.text(value),
+      );
+
+      Future<void> submit(
+        WidgetTester tester,
+        Finder field,
+        String text,
+      ) async {
+        await tester.ensureVisible(field);
+        await tester.enterText(field, text);
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('damage takes bonus Health first, then current Health', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(
+          currentHealth: 30,
+          bonusHealth: 1,
+          includeArmor: false,
+        );
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await submit(tester, damageTakenField(), '5');
+
+        expect(combat.bonusHealth, 0);
+        expect(combat.currentHealth, 26);
+        expect(valueIn('combat_bonus_health', '0'), findsOneWidget);
+      });
+
+      testWidgets('armor reduces damage before bonus Health takes it', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(bonusHealth: 4, armor: 3);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await submit(tester, damageTakenField(), '5');
+
+        expect(combat.bonusHealth, 2);
+        expect(combat.currentHealth, 30);
+      });
+
+      testWidgets('a dying character gets no bonus and takes no damage', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(
+          currentHealth: 0,
+          maxMana: 20,
+          currentMana: 5,
+          bonusMana: 3,
+        );
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        for (final key in ['combat_bonus_health', 'combat_bonus_mana']) {
+          await tester.ensureVisible(find.byKey(ValueKey(key)));
+          await tester.tap(find.byKey(ValueKey(key)));
+          await tester.pumpAndSettle();
+          expect(fieldIn(key), findsNothing);
+        }
+
+        expect(
+          withTooltip(
+            'Health is 0: the character is dying and needs healing before '
+            'getting a bonus',
+          ),
+          findsNWidgets(2),
+        );
+        expect(tester.widget<TextField>(damageTakenField()).enabled, isFalse);
+
+        // Bonus Mana the character had stays and can still be cleared.
+        expect(combat.bonusMana, 3);
+        final clearMana = find.descendant(
+          of: find.byKey(const ValueKey('combat_bonus_mana')),
+          matching: find.byKey(const ValueKey('combat_stat_clear')),
+        );
+        await tester.ensureVisible(clearMana);
+        await tester.tap(clearMana);
+        await tester.pumpAndSettle();
+        expect(combat.bonusMana, 0);
+      });
+
+      testWidgets('setting current Health to 0 clears bonus Health', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(bonusHealth: 5);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await tester.tap(find.text('Current health'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, '0');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(combat.currentHealth, 0);
+        expect(combat.bonusHealth, 0);
+      });
+
+      testWidgets('rest does not restore bonus Health', (tester) async {
+        final combat = CharacterCombat(currentHealth: 25, bonusHealth: 2);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('recovery_sleep')),
+        );
+        await tester.tap(find.byKey(const ValueKey('recovery_sleep')));
+        await tester.pumpAndSettle();
+
+        expect(combat.currentHealth, 30);
+        expect(combat.bonusHealth, 2);
+      });
+
+      testWidgets('bonus Health and Mana are edited and kept at 0 or more', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(maxMana: 10, currentMana: 10);
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        for (final key in ['combat_bonus_health', 'combat_bonus_mana']) {
+          await tester.ensureVisible(find.byKey(ValueKey(key)));
+          await tester.tap(find.byKey(ValueKey(key)));
+          await tester.pumpAndSettle();
+          await tester.enterText(fieldIn(key), '-4');
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+          await tester.pumpAndSettle();
+        }
+
+        expect(combat.bonusHealth, 0);
+        expect(combat.bonusMana, 0);
+
+        await tester.tap(find.byKey(const ValueKey('combat_bonus_health')));
+        await tester.pumpAndSettle();
+        await tester.enterText(fieldIn('combat_bonus_health'), '45');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(combat.bonusHealth, 45);
+        expect(combat.currentHealth, 30);
+        expect(valueIn('combat_bonus_health', '45'), findsOneWidget);
+      });
+    });
+
+    group('clear bonus buttons', () {
+      Finder clearIn(String key) => find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byKey(const ValueKey('combat_stat_clear')),
+      );
+
+      bool isClearEnabled(WidgetTester tester, String key) =>
+          tester.widget<IconButton>(clearIn(key)).onPressed != null;
+
+      testWidgets('clear bonus Health and Mana without editing them', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(
+          currentHealth: 25,
+          maxMana: 20,
+          currentMana: 12,
+          bonusHealth: 7,
+          bonusMana: 4,
+        );
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        for (final key in ['combat_bonus_health', 'combat_bonus_mana']) {
+          expect(isClearEnabled(tester, key), isTrue);
+          await tester.ensureVisible(clearIn(key));
+          await tester.tap(clearIn(key));
+          await tester.pumpAndSettle();
+          expect(isClearEnabled(tester, key), isFalse);
+          expect(fieldIn(key), findsNothing);
+        }
+
+        expect(combat.bonusHealth, 0);
+        expect(combat.bonusMana, 0);
+        expect(combat.currentHealth, 25);
+        expect(combat.currentMana, 12);
+      });
+
+      testWidgets('clear buttons are off at 0 bonus', (tester) async {
+        await tester.pumpWidget(createTestWidget());
+
+        expect(isClearEnabled(tester, 'combat_bonus_health'), isFalse);
+        expect(isClearEnabled(tester, 'combat_bonus_mana'), isFalse);
       });
     });
 
