@@ -230,6 +230,7 @@ class CharacterClassService {
         damageTaken: combat.damageTaken,
         includeArmor: combat.includeArmor,
         isMounted: combat.isMounted,
+        dyingRoundsPassed: combat.dyingRoundsPassed,
       ),
     );
   }
@@ -250,6 +251,7 @@ class CharacterClassService {
         damageTaken: combat.damageTaken,
         includeArmor: combat.includeArmor,
         isMounted: combat.isMounted,
+        dyingRoundsPassed: combat.dyingRoundsPassed,
       ),
     );
   }

@@ -487,6 +487,7 @@ class CharacterLevelService {
       damageTaken: combat.damageTaken,
       includeArmor: combat.includeArmor,
       isMounted: combat.isMounted,
+      dyingRoundsPassed: combat.dyingRoundsPassed,
     );
 
     final chosen = _applyChoices(

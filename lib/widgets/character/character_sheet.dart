@@ -169,6 +169,12 @@ class CharacterSheet extends StatelessWidget {
     final dexterity = attributes
         .firstWhere((attribute) => attribute.name == 'DEXTERITY')
         .value;
+    final constitution = attributes
+        .firstWhere((attribute) => attribute.name == 'CONSTITUTION')
+        .value;
+    // A dying character can only speak: no rolls from the sheet. The dice
+    // panel stays available.
+    final canAct = !combat.isDying;
     final l10n = context.l10n;
     final talentDamageBonus = MountedCombatService.damageBonus(
       isMounted: combat.isMounted,
@@ -183,6 +189,7 @@ class CharacterSheet extends StatelessWidget {
             attributes: attributes,
             onChanged: onAttributesChanged,
             onRoll: onRoll,
+            canRoll: canAct,
             info: info,
           ),
         ),
@@ -206,6 +213,7 @@ class CharacterSheet extends StatelessWidget {
                 CombatSection(
                   combat: combat,
                   dexterity: dexterity,
+                  constitution: constitution,
                   onChanged: onCombatChanged,
                   race: info.race,
                   talents: talents,
@@ -223,6 +231,7 @@ class CharacterSheet extends StatelessWidget {
                   unarmedWeapon: unarmedWeapon,
                   showMageWeapon: info.isMage,
                   isMounted: combat.isMounted,
+                  canAct: canAct,
                   talentDamageBonus: talentDamageBonus,
                   equippedRangedWeapon: inventory.rangedWeapons
                       .where(
@@ -248,6 +257,7 @@ class CharacterSheet extends StatelessWidget {
                   onEquipAmmunition: onEquipAmmunition,
                   hasArcaneLance: hasArcaneLance,
                   isMounted: combat.isMounted,
+                  canAct: canAct,
                   talentDamageBonus: talentDamageBonus,
                 ),
                 const SizedBox(height: 24),

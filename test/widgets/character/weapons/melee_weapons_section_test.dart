@@ -21,6 +21,7 @@ void main() {
     MeleeWeapon? unarmedWeapon,
     bool isMounted = false,
     RangedWeapon? equippedRangedWeapon,
+    bool canAct = true,
   }) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
@@ -58,6 +59,7 @@ void main() {
                 unarmedWeapon: unarmedWeapon ?? EquipmentCatalog.fist,
                 isMounted: isMounted,
                 equippedRangedWeapon: equippedRangedWeapon,
+                canAct: canAct,
               );
             },
           ),
@@ -327,4 +329,22 @@ void main() {
       );
     });
   });
+
+  testWidgets(
+    'disables attack and damage rolls when the character cannot act',
+    (tester) async {
+      await pumpSection(tester, equippedWeaponId: 'dagger', canAct: false);
+
+      final rollButtons = tester
+          .widgetList<IconButton>(find.byType(IconButton))
+          .where(
+            (button) =>
+                button.tooltip == 'Roll attack' ||
+                button.tooltip == 'Roll damage',
+          );
+
+      expect(rollButtons, isNotEmpty);
+      expect(rollButtons.every((button) => button.onPressed == null), isTrue);
+    },
+  );
 }

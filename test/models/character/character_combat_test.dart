@@ -143,5 +143,44 @@ void main() {
         expect(combat.calculateRun(13), 26);
       });
     });
+
+    group('dying', () {
+      test('is dying only at 0 Health', () {
+        final combat = CharacterCombat();
+
+        expect(combat.isDying, isFalse);
+
+        combat.currentHealth = -5;
+
+        expect(combat.isDying, isTrue);
+      });
+
+      test('lives Constitution + 2 rounds, never fewer than 0', () {
+        expect(CharacterCombat.dyingRounds(3), 5);
+        expect(CharacterCombat.dyingRounds(-1), 1);
+        expect(CharacterCombat.dyingRounds(-4), 0);
+      });
+
+      test('keeps passed rounds only while dying', () {
+        final combat = CharacterCombat();
+
+        combat.dyingRoundsPassed = 2;
+        expect(combat.dyingRoundsPassed, 0);
+
+        combat.currentHealth = 0;
+        combat.dyingRoundsPassed = 2;
+        expect(combat.dyingRoundsPassed, 2);
+      });
+
+      test('resets passed rounds once healed', () {
+        final combat = CharacterCombat(currentHealth: 0, dyingRoundsPassed: 3);
+
+        expect(combat.dyingRoundsPassed, 3);
+
+        combat.currentHealth = 4;
+
+        expect(combat.dyingRoundsPassed, 0);
+      });
+    });
   });
 }

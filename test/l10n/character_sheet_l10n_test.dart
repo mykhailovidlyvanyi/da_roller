@@ -35,6 +35,7 @@ void main() {
         CombatSection(
           combat: CharacterCombat(),
           dexterity: 0,
+          constitution: 0,
           race: 'Human',
           onChanged: (_) {},
         ),

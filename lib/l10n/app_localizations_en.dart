@@ -694,6 +694,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currentHealth => 'Current health';
 
   @override
+  String get dyingRounds => 'Rounds until death';
+
+  @override
+  String dyingRound(int round) {
+    return 'Round $round';
+  }
+
+  @override
+  String get dyingRoundsHint =>
+      'Health is 0: the character can only speak. Heal them before the rounds run out';
+
+  @override
+  String get dyingRoundsOver => 'No rounds left without healing';
+
+  @override
   String get maxMana => 'Max mana';
 
   @override

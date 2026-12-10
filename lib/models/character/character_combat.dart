@@ -26,6 +26,8 @@ class CharacterCombat {
   int? damageTaken;
   bool includeArmor;
 
+  int _dyingRoundsPassed;
+
   /// Whether the character rides a horse or another mount.
   bool isMounted;
 
@@ -41,20 +43,42 @@ class CharacterCombat {
     this.damageTaken,
     this.includeArmor = true,
     this.isMounted = false,
+    int dyingRoundsPassed = 0,
   }) : _maxHealth = maxHealth < 0 ? 0 : maxHealth,
-       _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth);
+       _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth),
+       _dyingRoundsPassed = 0 {
+    this.dyingRoundsPassed = dyingRoundsPassed;
+  }
 
   int get maxHealth => _maxHealth;
 
   set maxHealth(int value) {
     _maxHealth = value < 0 ? 0 : value;
-    _currentHealth = _currentHealth.clamp(0, _maxHealth);
+    currentHealth = _currentHealth;
   }
 
   int get currentHealth => _currentHealth;
 
   set currentHealth(int value) {
     _currentHealth = value.clamp(0, _maxHealth);
+    if (!isDying) _dyingRoundsPassed = 0;
+  }
+
+  /// A character whose Health dropped to 0 is dying: unless healed, they die
+  /// after [dyingRounds] rounds.
+  bool get isDying => _maxHealth > 0 && _currentHealth == 0;
+
+  /// Rounds a dying character lives before death: Constitution + 2.
+  static int dyingRounds(int constitution) {
+    final rounds = constitution + 2;
+    return rounds < 0 ? 0 : rounds;
+  }
+
+  /// Rounds already passed while dying. Resets once the character is healed.
+  int get dyingRoundsPassed => _dyingRoundsPassed;
+
+  set dyingRoundsPassed(int value) {
+    _dyingRoundsPassed = isDying && value > 0 ? value : 0;
   }
 
   /// [mountedBonus] is the Defence talents add while mounted (see

@@ -22,6 +22,7 @@ void main() {
     AttributeAnimationController? animationController,
     CharacterInfo? info,
     bool readOnly = false,
+    bool canRoll = true,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -35,6 +36,7 @@ void main() {
             animationController: animationController,
             info: info,
             readOnly: readOnly,
+            canRoll: canRoll,
           ),
         ),
       ),
@@ -961,5 +963,26 @@ void main() {
         expect(find.text('No focuses yet'), findsOneWidget);
       });
     });
+  });
+
+  testWidgets('a character who cannot roll gets no attribute or focus rolls', (
+    tester,
+  ) async {
+    final rolls = <DiceRoll>[];
+    final attribute = CharacterAttribute(
+      name: 'DEXTERITY',
+      baseValue: 1,
+      focuses: [CharacterFocusAssignment.manual('dexterity_bows')],
+    );
+
+    await tester.pumpWidget(
+      createTestWidget(attribute: attribute, onRoll: rolls.add, canRoll: false),
+    );
+
+    await tester.tap(find.text('1'));
+    await tester.tap(find.text('Bows'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(rolls, isEmpty);
   });
 }
