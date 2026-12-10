@@ -698,6 +698,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get currentHealth => 'Поточне здоров\'я';
 
   @override
+  String get bonusHealth => 'Бонусне здоров\'я';
+
+  @override
+  String get bonusHealthTooltip =>
+      'Втрачається раніше за поточне здоров\'я. Не менше 0, не відновлюється відпочинком чи лікуванням';
+
+  @override
   String get dyingRounds => 'Раунди до смерті';
 
   @override
@@ -717,6 +724,23 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get currentMana => 'Поточна мана';
+
+  @override
+  String get clearBonusHealth => 'Обнулити бонусне здоров\'я';
+
+  @override
+  String get clearBonusMana => 'Обнулити бонусну ману';
+
+  @override
+  String get bonusBlockedTooltip =>
+      'Здоров\'я 0: персонаж вмирає, перед бонусом потрібне лікування';
+
+  @override
+  String get bonusMana => 'Бонусна мана';
+
+  @override
+  String get bonusManaTooltip =>
+      'Витрачається раніше за поточну ману. Не менше 0, не відновлюється відпочинком чи медитацією';
 
   @override
   String get damage => 'Шкода';
@@ -784,12 +808,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String damageTakenTooltip(int armor) {
-    return 'Віднімається від здоров\'я після обладунку ($armor)';
+    return 'Віднімається після обладунку ($armor): спершу з бонусного здоров\'я, потім з поточного';
   }
 
   @override
   String get damageTakenNoArmorTooltip =>
-      'Віднімається від здоров\'я повністю, обладунок не враховується';
+      'Віднімається повністю, обладунок не враховується: спершу з бонусного здоров\'я, потім з поточного';
 
   @override
   String get damageBlockedTooltip =>

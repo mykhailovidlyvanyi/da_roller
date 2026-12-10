@@ -66,6 +66,172 @@ void main() {
       });
     });
 
+    group('bonus Health', () {
+      test('is 0 by default and never below 0', () {
+        final combat = CharacterCombat(bonusHealth: -2);
+        expect(combat.bonusHealth, 0);
+
+        combat.bonusHealth = 100;
+        expect(combat.bonusHealth, 100);
+
+        combat.bonusHealth = -1;
+        expect(combat.bonusHealth, 0);
+      });
+
+      test('takes damage first and passes the rest to current Health', () {
+        final combat = CharacterCombat(currentHealth: 30, bonusHealth: 1);
+
+        combat.takeDamage(5);
+
+        expect(combat.bonusHealth, 0);
+        expect(combat.currentHealth, 26);
+      });
+
+      test('takes all the damage while it is enough', () {
+        final combat = CharacterCombat(currentHealth: 30, bonusHealth: 10);
+
+        combat.takeDamage(4);
+
+        expect(combat.bonusHealth, 6);
+        expect(combat.currentHealth, 30);
+      });
+
+      test('damage never takes Health below 0', () {
+        final combat = CharacterCombat(currentHealth: 3, bonusHealth: 2);
+
+        combat.takeDamage(20);
+
+        expect(combat.bonusHealth, 0);
+        expect(combat.currentHealth, 0);
+      });
+
+      test('ignores negative damage', () {
+        final combat = CharacterCombat(currentHealth: 20, bonusHealth: 2);
+
+        combat.takeDamage(-5);
+
+        expect(combat.bonusHealth, 2);
+        expect(combat.currentHealth, 20);
+      });
+
+      test('does not touch current Health when added', () {
+        final combat = CharacterCombat(currentHealth: 25);
+
+        combat.bonusHealth = 5;
+
+        expect(combat.currentHealth, 25);
+        expect(combat.maxHealth, 30);
+      });
+
+      test('is not restored by healing', () {
+        final combat = CharacterCombat(currentHealth: 20, bonusHealth: 3);
+
+        combat.takeDamage(5);
+        combat.heal(10);
+
+        expect(combat.bonusHealth, 0);
+        expect(combat.currentHealth, 28);
+      });
+    });
+
+    group('bonuses while dying', () {
+      test('bonus Health cannot grow, and is cleared at 0 Health', () {
+        final combat = CharacterCombat(currentHealth: 10, bonusHealth: 4);
+
+        combat.currentHealth = 0;
+        expect(combat.bonusHealth, 0);
+
+        combat.bonusHealth = 5;
+        expect(combat.bonusHealth, 0);
+
+        combat.heal(3);
+        combat.bonusHealth = 5;
+        expect(combat.bonusHealth, 5);
+      });
+
+      test('a dying character is created without bonus Health', () {
+        final combat = CharacterCombat(currentHealth: 0, bonusHealth: 4);
+
+        expect(combat.bonusHealth, 0);
+      });
+
+      test('bonus Mana is kept but cannot grow', () {
+        final combat = CharacterCombat(
+          maxMana: 20,
+          currentMana: 10,
+          bonusMana: 4,
+        );
+
+        combat.currentHealth = 0;
+        expect(combat.bonusMana, 4);
+
+        combat.bonusMana = 9;
+        expect(combat.bonusMana, 4);
+
+        combat.bonusMana = 1;
+        expect(combat.bonusMana, 1);
+
+        combat.bonusMana = 0;
+        expect(combat.bonusMana, 0);
+      });
+    });
+
+    group('bonus Mana', () {
+      test('is 0 by default and never below 0', () {
+        final combat = CharacterCombat(bonusMana: -2);
+        expect(combat.bonusMana, 0);
+
+        combat.bonusMana = 50;
+        expect(combat.bonusMana, 50);
+
+        combat.bonusMana = -1;
+        expect(combat.bonusMana, 0);
+      });
+
+      test('is spent first and the rest comes from current Mana', () {
+        final combat = CharacterCombat(
+          maxMana: 20,
+          currentMana: 20,
+          bonusMana: 1,
+        );
+
+        expect(combat.availableMana, 21);
+
+        combat.spendMana(5);
+
+        expect(combat.bonusMana, 0);
+        expect(combat.currentMana, 16);
+      });
+
+      test('spending never takes Mana below 0', () {
+        final combat = CharacterCombat(
+          maxMana: 20,
+          currentMana: 2,
+          bonusMana: 1,
+        );
+
+        combat.spendMana(10);
+
+        expect(combat.bonusMana, 0);
+        expect(combat.currentMana, 0);
+      });
+
+      test('is not restored by rest', () {
+        final combat = CharacterCombat(
+          maxMana: 20,
+          currentMana: 20,
+          bonusMana: 4,
+        );
+
+        combat.spendMana(6);
+        combat.restoreMana(3);
+        combat.restoreAllMana();
+
+        expect(combat.bonusMana, 0);
+        expect(combat.currentMana, 20);
+      });
+    });
+
     group('mana limits', () {
       test('keeps current Mana between 0 and max Mana', () {
         final combat = CharacterCombat(maxMana: 20, currentMana: 25);

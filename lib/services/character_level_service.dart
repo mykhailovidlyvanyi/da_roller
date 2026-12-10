@@ -484,6 +484,8 @@ class CharacterLevelService {
       currentHealth: combat.currentHealth + healthGain,
       maxMana: maxMana == null ? null : maxMana + manaGain,
       currentMana: currentMana == null ? null : currentMana + manaGain,
+      bonusHealth: combat.bonusHealth,
+      bonusMana: combat.bonusMana,
       damageTaken: combat.damageTaken,
       includeArmor: combat.includeArmor,
       isMounted: combat.isMounted,

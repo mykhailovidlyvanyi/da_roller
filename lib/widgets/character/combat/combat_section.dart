@@ -57,7 +57,7 @@ class CombatSection extends StatelessWidget {
           ? damageTaken - combat.armor
           : damageTaken;
 
-      combat.currentHealth -= damage.clamp(0, combat.currentHealth);
+      combat.takeDamage(damage);
     }
 
     combat.damageTaken = null;
@@ -85,12 +85,20 @@ class CombatSection extends StatelessWidget {
     required int? value,
     required ValueChanged<int?> onChanged,
     bool editable = true,
+    String? tooltip,
+    VoidCallback? onClear,
+    bool hasClearButton = false,
+    String? clearTooltip,
   }) {
     return CombatStatCard(
       key: key,
       title: title,
       value: value,
       isEditable: editable,
+      tooltip: tooltip,
+      hasClearButton: hasClearButton,
+      onClear: onClear,
+      clearTooltip: clearTooltip,
       onValueChanged: onChanged,
     );
   }
@@ -143,6 +151,9 @@ class CombatSection extends StatelessWidget {
     }
 
     final healthBlock = healthRestBlock();
+    // A dying character has no Health left to lose and gets no bonuses.
+    final canTakeDamage = combat.currentHealth > 0;
+    final canGetBonus = !combat.isDying;
     final manaBlock = manaRestBlock();
 
     return Column(
@@ -269,6 +280,29 @@ class CombatSection extends StatelessWidget {
                     }
                   },
                 ),
+                _stat(
+                  key: const ValueKey('combat_bonus_health'),
+                  title: l10n.bonusHealth,
+                  value: combat.bonusHealth,
+                  editable: canGetBonus,
+                  tooltip: canGetBonus
+                      ? l10n.bonusHealthTooltip
+                      : l10n.bonusBlockedTooltip,
+                  hasClearButton: true,
+                  clearTooltip: l10n.clearBonusHealth,
+                  onClear: combat.bonusHealth > 0
+                      ? () {
+                          combat.bonusHealth = 0;
+                          onChanged(combat);
+                        }
+                      : null,
+                  onChanged: (v) {
+                    if (v != null) {
+                      combat.bonusHealth = v;
+                      onChanged(combat);
+                    }
+                  },
+                ),
                 if (combat.isDying)
                   DyingRoundsCard(
                     rounds: CharacterCombat.dyingRounds(constitution),
@@ -334,6 +368,29 @@ class CombatSection extends StatelessWidget {
                     onChanged(combat);
                   },
                 ),
+                _stat(
+                  key: const ValueKey('combat_bonus_mana'),
+                  title: l10n.bonusMana,
+                  value: combat.bonusMana,
+                  editable: canGetBonus,
+                  tooltip: canGetBonus
+                      ? l10n.bonusManaTooltip
+                      : l10n.bonusBlockedTooltip,
+                  hasClearButton: true,
+                  clearTooltip: l10n.clearBonusMana,
+                  onClear: combat.bonusMana > 0
+                      ? () {
+                          combat.bonusMana = 0;
+                          onChanged(combat);
+                        }
+                      : null,
+                  onChanged: (v) {
+                    if (v != null) {
+                      combat.bonusMana = v;
+                      onChanged(combat);
+                    }
+                  },
+                ),
                 if (maxMana != null) ...[
                   RecoveryActionCard(
                     key: const ValueKey('recovery_mana_hour'),
@@ -376,9 +433,8 @@ class CombatSection extends StatelessWidget {
                   title: l10n.damageTaken,
                   value: combat.damageTaken,
                   isAlwaysEditing: true,
-                  // A dying character has no Health left to lose.
-                  isEditable: combat.currentHealth > 0,
-                  tooltip: combat.currentHealth <= 0
+                  isEditable: canTakeDamage,
+                  tooltip: !canTakeDamage
                       ? l10n.damageBlockedTooltip
                       : combat.includeArmor
                       ? l10n.damageTakenTooltip(combat.armor)
