@@ -254,6 +254,11 @@ class CharacterSheet extends StatelessWidget {
                 const SizedBox(height: 12),
                 InventorySection(
                   showMageWeapon: info.isMage,
+                  money: money,
+                  onMoneyChanged: onMoneyChanged,
+                  strength: attributes
+                      .firstWhere((attribute) => attribute.name == 'STRENGTH')
+                      .value,
                   inventory: inventory,
                   equipment: equipment,
                   onAddMeleeWeapon: onAddMeleeWeapon,

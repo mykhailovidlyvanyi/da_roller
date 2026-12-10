@@ -1021,25 +1021,28 @@ class CharacterEquipmentService {
   // ---------------------------------------------------------------------------
   // Create independent model instances
   // ---------------------------------------------------------------------------
+  //
+  // Each copy gets a new id. Pass [cost] to store another price than the
+  // original's, such as the amount the player paid.
 
-  static Armor createArmor(Armor armor) {
+  static Armor createArmor(Armor armor, {int? cost}) {
     return Armor(
       catalogId: armor.catalogId,
       name: armor.name,
       armorRating: armor.armorRating,
       armorPenalty: armor.armorPenalty,
-      cost: armor.cost,
+      cost: cost ?? armor.cost,
       details: armor.details,
       isPlate: armor.isPlate,
     );
   }
 
-  static Shield createShield(Shield shield) {
+  static Shield createShield(Shield shield, {int? cost}) {
     return Shield(
       catalogId: shield.catalogId,
       name: shield.name,
       defenseBonus: shield.defenseBonus,
-      cost: shield.cost,
+      cost: cost ?? shield.cost,
       details: shield.details,
     );
   }
@@ -1099,7 +1102,7 @@ class CharacterEquipmentService {
         .firstOrNull;
   }
 
-  static MeleeWeapon createMeleeWeapon(MeleeWeapon weapon) {
+  static MeleeWeapon createMeleeWeapon(MeleeWeapon weapon, {int? cost}) {
     return MeleeWeapon(
       catalogId: weapon.catalogId,
       name: weapon.name,
@@ -1111,12 +1114,12 @@ class CharacterEquipmentService {
       weaponGroup: weapon.weaponGroup,
       mainAttribute: weapon.mainAttribute,
       minStrength: weapon.minStrength,
-      cost: weapon.cost,
+      cost: cost ?? weapon.cost,
       isMageWeapon: weapon.isMageWeapon,
     );
   }
 
-  static RangedWeapon createRangedWeapon(RangedWeapon weapon) {
+  static RangedWeapon createRangedWeapon(RangedWeapon weapon, {int? cost}) {
     return RangedWeapon(
       catalogId: weapon.catalogId,
       name: weapon.name,
@@ -1132,7 +1135,7 @@ class CharacterEquipmentService {
       weaponGroup: weapon.weaponGroup,
       mainAttribute: weapon.mainAttribute,
       minStrength: weapon.minStrength,
-      cost: weapon.cost,
+      cost: cost ?? weapon.cost,
     );
   }
 }

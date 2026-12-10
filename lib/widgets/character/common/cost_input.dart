@@ -59,7 +59,10 @@ class CostControllers {
 class CostInput extends StatelessWidget {
   final CostControllers controllers;
 
-  const CostInput({super.key, required this.controllers});
+  /// The caption above the fields, "Cost" by default.
+  final String? label;
+
+  const CostInput({super.key, required this.controllers, this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +79,7 @@ class CostInput extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 6),
           child: Text(
-            l10n.cost,
+            label ?? l10n.cost,
             style: const TextStyle(color: Colors.white54, fontSize: 13),
           ),
         ),

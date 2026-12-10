@@ -8,6 +8,7 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
@@ -101,6 +102,9 @@ void main() {
         InventorySection(
           inventory: CharacterInventory(),
           equipment: CharacterEquipment(),
+          money: CharacterMoney(),
+          onMoneyChanged: (_) {},
+          strength: 0,
           onAddMeleeWeapon: (_) {},
           onAddRangedWeapon: (_) {},
           onRemoveMeleeWeapon: (_) {},

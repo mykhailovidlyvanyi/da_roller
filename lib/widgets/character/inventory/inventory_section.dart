@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
+import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -13,6 +16,9 @@ import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
+import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/services/inventory_catalog_service.dart';
 
 import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
@@ -20,7 +26,11 @@ import 'package:da_roller/widgets/character/common/ammunition_editor.dart';
 import 'package:da_roller/widgets/character/common/miscellaneous_item_editor.dart';
 import 'package:da_roller/widgets/character/common/armor_editor.dart';
 import 'package:da_roller/widgets/character/common/shield_editor.dart';
+import 'package:da_roller/widgets/character/common/ammunition_type_label.dart';
 import 'package:da_roller/widgets/character/common/cost_format.dart';
+import 'package:da_roller/widgets/character/inventory/catalog_add_dialog.dart';
+import 'package:da_roller/widgets/character/inventory/catalog_item_picker.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 /// Item types the inventory list can be filtered by.
 enum InventoryItemType {
@@ -75,6 +85,13 @@ class InventorySection extends StatelessWidget {
   /// for Mages.
   final bool showMageWeapon;
 
+  /// The purse, paid from when an item is added from the catalog.
+  final CharacterMoney money;
+  final ValueChanged<CharacterMoney> onMoneyChanged;
+
+  /// The character's Strength, to warn about weapons that need more.
+  final int strength;
+
   const InventorySection({
     super.key,
     required this.inventory,
@@ -100,6 +117,9 @@ class InventorySection extends StatelessWidget {
     required this.onUpdateShield,
     required this.onRemoveArmor,
     required this.onRemoveShield,
+    required this.money,
+    required this.onMoneyChanged,
+    required this.strength,
     this.showMageWeapon = false,
   });
 
@@ -154,6 +174,309 @@ class InventorySection extends StatelessWidget {
     if (item == null || !context.mounted) return;
 
     onAddMiscellaneousItem(item);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Adding from the catalog
+  // ---------------------------------------------------------------------------
+
+  String _name(BuildContext context, String? catalogId, String name) {
+    return getEquipmentName(
+      catalogId: catalogId,
+      name: name,
+      languageCode: Localizations.localeOf(context).languageCode,
+    );
+  }
+
+  /// [weapons] grouped by weapon group, in catalog order.
+  List<CatalogGroup<T>> _groupWeapons<T extends Weapon>(
+    BuildContext context,
+    List<T> weapons,
+  ) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final groups = <WeaponGroup?, List<T>>{};
+
+    for (final weapon in weapons) {
+      groups.putIfAbsent(weapon.weaponGroup, () => []).add(weapon);
+    }
+
+    return [
+      for (final group in groups.entries)
+        CatalogGroup(
+          title: group.key == null
+              ? null
+              : getWeaponGroupName(group.key!, languageCode),
+          items: group.value,
+        ),
+    ];
+  }
+
+  String? _strengthWarning(AppLocalizations l10n, Weapon weapon) {
+    return CharacterEquipmentService.hasStrengthRequirementWarning(
+          weapon,
+          strength,
+        )
+        ? l10n.notEnoughStrengthTooltip
+        : null;
+  }
+
+  /// Picks an item of the catalog and confirms it. Calls [createCustom]
+  /// when the player chose to create their own item instead. Returns the
+  /// picked item and the player's choices, or null when cancelled.
+  Future<(T, CatalogAddResult)?> _pickFromCatalog<T>(
+    BuildContext context, {
+    required String title,
+    required List<CatalogGroup<T>> groups,
+    required String Function(T item) nameOf,
+    required String Function(T item) statsOf,
+    String? Function(T item)? warningOf,
+    int? quantityStep,
+    required Future<void> Function() createCustom,
+  }) async {
+    final pick = await CatalogItemPicker.show<T>(
+      context,
+      title: title,
+      groups: groups,
+      nameOf: nameOf,
+      statsOf: statsOf,
+      warningOf: warningOf,
+    );
+
+    if (pick == null || !context.mounted) return null;
+
+    if (pick.isCustom) {
+      await createCustom();
+      return null;
+    }
+
+    final item = pick.item as T;
+    final result = await CatalogAddDialog.show(
+      context,
+      itemName: nameOf(item),
+      money: money,
+      quantityStep: quantityStep,
+    );
+
+    if (result == null || !context.mounted) return null;
+
+    return (item, result);
+  }
+
+  /// Takes [paid] copper coins from the purse. Returns false when the
+  /// purse no longer holds enough.
+  bool _pay(int paid) {
+    if (paid == 0) return true;
+
+    final updated = InventoryCatalogService.pay(money, paid);
+    if (updated == null) return false;
+
+    onMoneyChanged(updated);
+    return true;
+  }
+
+  Future<void> _addMeleeWeaponFromCatalog(BuildContext context) async {
+    final l10n = context.l10n;
+    final picked = await _pickFromCatalog<MeleeWeapon>(
+      context,
+      title: l10n.meleeWeapon,
+      groups: _groupWeapons(context, InventoryCatalogService.meleeWeapons),
+      nameOf: (weapon) => _name(context, weapon.catalogId, weapon.name),
+      statsOf: (weapon) =>
+          formatDamage(weapon.damageDice, weapon.damageModifier),
+      warningOf: (weapon) => _strengthWarning(l10n, weapon),
+      createCustom: () => _addMeleeWeapon(context),
+    );
+
+    if (picked == null || !context.mounted) return;
+    final (catalogWeapon, result) = picked;
+
+    var weapon = InventoryCatalogService.createMeleeWeapon(
+      catalogWeapon,
+      result.paid,
+    );
+
+    if (result.editFirst) {
+      final edited = await MeleeWeaponEditor.show(
+        context,
+        existingWeapon: weapon,
+        showMageWeapon: showMageWeapon,
+      );
+      if (edited == null || !context.mounted) return;
+      weapon = edited;
+    }
+
+    if (_pay(result.paid)) onAddMeleeWeapon(weapon);
+  }
+
+  Future<void> _addRangedWeaponFromCatalog(BuildContext context) async {
+    final l10n = context.l10n;
+    final picked = await _pickFromCatalog<RangedWeapon>(
+      context,
+      title: l10n.rangedWeapon,
+      groups: _groupWeapons(context, InventoryCatalogService.rangedWeapons),
+      nameOf: (weapon) => _name(context, weapon.catalogId, weapon.name),
+      statsOf: (weapon) =>
+          '${formatDamage(weapon.damageDice, weapon.damageModifier)}'
+          ' • ${l10n.rangeLabel} ${weapon.shortRange}/${weapon.longRange}',
+      warningOf: (weapon) => _strengthWarning(l10n, weapon),
+      createCustom: () => _addRangedWeapon(context),
+    );
+
+    if (picked == null || !context.mounted) return;
+    final (catalogWeapon, result) = picked;
+
+    var weapon = InventoryCatalogService.createRangedWeapon(
+      catalogWeapon,
+      result.paid,
+    );
+
+    if (result.editFirst) {
+      final edited = await RangedWeaponEditor.show(
+        context,
+        existingWeapon: weapon,
+      );
+      if (edited == null || !context.mounted) return;
+      weapon = edited;
+    }
+
+    if (_pay(result.paid)) onAddRangedWeapon(weapon);
+  }
+
+  Future<void> _addAmmunitionFromCatalog(BuildContext context) async {
+    final l10n = context.l10n;
+    final picked = await _pickFromCatalog(
+      context,
+      title: l10n.ammunition,
+      groups: [CatalogGroup(items: InventoryCatalogService.ammunition)],
+      nameOf: (ammunition) =>
+          _name(context, ammunition.catalogId, ammunition.name),
+      statsOf: (ammunition) => ammunition.type == null
+          ? ''
+          : ammunitionTypeLabel(ammunition.type!, l10n),
+      warningOf: (ammunition) =>
+          inventory.rangedWeapons.any(
+            (weapon) => weapon.ammunitionType == ammunition.type,
+          )
+          ? null
+          : l10n.noFittingWeaponTooltip,
+      quantityStep: CharacterEquipmentService.ammunitionPackSize,
+      createCustom: () => _addAmmunition(context),
+    );
+
+    if (picked == null || !context.mounted) return;
+    final (ammunition, result) = picked;
+
+    var stack = AmmunitionStack(
+      ammunition: ammunition,
+      quantity: result.quantity,
+    );
+
+    if (result.editFirst) {
+      final edited = await AmmunitionEditor.show(context, existingStack: stack);
+      if (edited == null || !context.mounted) return;
+      stack = edited;
+    }
+
+    if (!_pay(result.paid)) return;
+
+    onAmmunitionStorageChanged(
+      InventoryCatalogService.addAmmunition(inventory.ammunitionStorage, stack),
+    );
+  }
+
+  Future<void> _addArmorFromCatalog(BuildContext context) async {
+    final l10n = context.l10n;
+    final picked = await _pickFromCatalog<Armor>(
+      context,
+      title: l10n.armor,
+      groups: [CatalogGroup(items: InventoryCatalogService.armors)],
+      nameOf: (armor) => _name(context, armor.catalogId, armor.name),
+      statsOf: (armor) =>
+          l10n.armorStats(armor.armorRating, armor.armorPenalty),
+      createCustom: () => _addArmor(context),
+    );
+
+    if (picked == null || !context.mounted) return;
+    final (catalogArmor, result) = picked;
+
+    var armor = InventoryCatalogService.createArmor(catalogArmor, result.paid);
+
+    if (result.editFirst) {
+      final edited = await ArmorEditor.show(context, existingArmor: armor);
+      if (edited == null || !context.mounted) return;
+      armor = edited;
+    }
+
+    if (_pay(result.paid)) onAddArmor(armor);
+  }
+
+  Future<void> _addShieldFromCatalog(BuildContext context) async {
+    final l10n = context.l10n;
+    final picked = await _pickFromCatalog<Shield>(
+      context,
+      title: l10n.shield,
+      groups: [CatalogGroup(items: InventoryCatalogService.shields)],
+      nameOf: (shield) => _name(context, shield.catalogId, shield.name),
+      statsOf: (shield) => l10n.defenseBonus(shield.defenseBonus),
+      createCustom: () => _addShield(context),
+    );
+
+    if (picked == null || !context.mounted) return;
+    final (catalogShield, result) = picked;
+
+    var shield = InventoryCatalogService.createShield(
+      catalogShield,
+      result.paid,
+    );
+
+    if (result.editFirst) {
+      final edited = await ShieldEditor.show(context, existingShield: shield);
+      if (edited == null || !context.mounted) return;
+      shield = edited;
+    }
+
+    if (_pay(result.paid)) onAddShield(shield);
+  }
+
+  Future<void> _addMiscellaneousItemFromCatalog(BuildContext context) async {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final picked = await _pickFromCatalog<MiscellaneousItem>(
+      context,
+      title: l10n.miscellaneous,
+      groups: [
+        for (final category
+            in InventoryCatalogService.miscellaneousItems.entries)
+          CatalogGroup(
+            title: getEquipmentCategoryName(category.key, languageCode),
+            items: category.value,
+          ),
+      ],
+      nameOf: (item) => _name(context, item.catalogId, item.name),
+      statsOf: (item) => item.details,
+      quantityStep: 1,
+      createCustom: () => _addMiscellaneousItem(context),
+    );
+
+    if (picked == null || !context.mounted) return;
+    final (catalogItem, result) = picked;
+
+    var item = InventoryCatalogService.createMiscellaneousItem(
+      catalogItem,
+      quantity: result.quantity,
+      paid: result.paid,
+    );
+
+    if (result.editFirst) {
+      final edited = await MiscellaneousItemEditor.show(
+        context,
+        existingItem: item,
+      );
+      if (edited == null || !context.mounted) return;
+      item = edited;
+    }
+
+    if (_pay(result.paid)) onAddMiscellaneousItem(item);
   }
 
   Future<void> _editMeleeWeapon(
@@ -269,17 +592,17 @@ class InventorySection extends StatelessWidget {
 
     switch (selectedType) {
       case 'melee':
-        await _addMeleeWeapon(context);
+        await _addMeleeWeaponFromCatalog(context);
       case 'ranged':
-        await _addRangedWeapon(context);
+        await _addRangedWeaponFromCatalog(context);
       case 'ammunition':
-        await _addAmmunition(context);
+        await _addAmmunitionFromCatalog(context);
       case 'armor':
-        await _addArmor(context);
+        await _addArmorFromCatalog(context);
       case 'shield':
-        await _addShield(context);
+        await _addShieldFromCatalog(context);
       case 'miscellaneous':
-        await _addMiscellaneousItem(context);
+        await _addMiscellaneousItemFromCatalog(context);
     }
   }
 

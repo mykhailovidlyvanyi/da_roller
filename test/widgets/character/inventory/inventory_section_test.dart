@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -40,6 +41,7 @@ void main() {
 
   late CharacterInventory inventory;
   late CharacterEquipment equipment;
+  late CharacterMoney money;
 
   setUp(() {
     inventory = CharacterInventory(
@@ -51,11 +53,13 @@ void main() {
       equippedArmorId: 'mail',
       equippedShieldId: 'buckler',
     );
+    money = CharacterMoney(totalCopperCoins: 1000);
   });
 
   Future<void> pumpSection(
     WidgetTester tester, {
     bool showMageWeapon = false,
+    int strength = 1,
   }) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
@@ -72,7 +76,14 @@ void main() {
                   showMageWeapon: showMageWeapon,
                   inventory: inventory,
                   equipment: equipment,
-                  onAddMeleeWeapon: (_) {},
+                  money: money,
+                  onMoneyChanged: (updated) => setState(() => money = updated),
+                  strength: strength,
+                  onAddMeleeWeapon: (weapon) => setState(() {
+                    inventory = inventory.copyWith(
+                      meleeWeapons: [...inventory.meleeWeapons, weapon],
+                    );
+                  }),
                   onAddRangedWeapon: (_) {},
                   onUpdateMeleeWeapon: (updated) => setState(() {
                     inventory = inventory.copyWith(
@@ -87,8 +98,17 @@ void main() {
                   onUpdateRangedWeapon: (_) {},
                   onRemoveMeleeWeapon: (_) {},
                   onRemoveRangedWeapon: (_) {},
-                  onAmmunitionStorageChanged: (_) {},
-                  onAddMiscellaneousItem: (_) {},
+                  onAmmunitionStorageChanged: (storage) => setState(() {
+                    inventory = inventory.copyWith(ammunitionStorage: storage);
+                  }),
+                  onAddMiscellaneousItem: (item) => setState(() {
+                    inventory = inventory.copyWith(
+                      miscellaneousItems: [
+                        ...inventory.miscellaneousItems,
+                        item,
+                      ],
+                    );
+                  }),
                   onUpdateMiscellaneousItem: (_) {},
                   onRemoveMiscellaneousItem: (_) {},
                   onEquipMeleeWeapon: (_) {},
@@ -454,7 +474,7 @@ void main() {
     expect(inventory.armors.first.armorRating, 3);
   });
 
-  Future<void> chooseItemType(WidgetTester tester, String type) async {
+  Future<void> openCatalog(WidgetTester tester, String type) async {
     await tester.tap(find.text('Add Item'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -462,6 +482,177 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  /// Opens the editor of a new custom item of [type].
+  Future<void> chooseItemType(WidgetTester tester, String type) async {
+    await openCatalog(tester, type);
+    await tester.tap(find.byKey(const ValueKey('catalog-create-custom')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pickFromCatalog(WidgetTester tester, String name) async {
+    final item = find
+        .descendant(of: find.byType(ListView), matching: find.text(name))
+        .first;
+    await tester.scrollUntilVisible(
+      item,
+      100,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enterPayment(
+    WidgetTester tester, {
+    String? sc,
+    String? cc,
+  }) async {
+    await tester.tap(find.byKey(const ValueKey('catalog-pay')));
+    await tester.pumpAndSettle();
+    if (sc != null) await tester.enterText(fieldLabelled('SC'), sc);
+    if (cc != null) await tester.enterText(fieldLabelled('CC'), cc);
+    await tester.pump();
+  }
+
+  final addButton = find.byKey(const ValueKey('catalog-add'));
+
+  testWidgets('adds catalog armour for free without touching the purse', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+
+    await openCatalog(tester, 'Armor');
+    await pickFromCatalog(tester, 'Light Leather Armour');
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+
+    final added = inventory.armors.last;
+    expect(inventory.armors, hasLength(3));
+    expect(added.catalogId, 'light_leather_armour');
+    expect(added.armorRating, 3);
+    expect(added.cost, 0);
+    expect(money.totalCopperCoins, 1000);
+  });
+
+  testWidgets('pays the amount the player entered for a catalog item', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+
+    await openCatalog(tester, 'Shield');
+    await pickFromCatalog(tester, 'Medium Shield');
+    await enterPayment(tester, sc: '2', cc: '50');
+
+    expect(find.text('Left after payment: 7 SC 50 CC'), findsOneWidget);
+
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+
+    expect(inventory.shields.last.catalogId, 'medium_shield');
+    expect(inventory.shields.last.cost, 250);
+    expect(money.totalCopperCoins, 750);
+  });
+
+  testWidgets('does not add a catalog item the purse cannot pay for', (
+    tester,
+  ) async {
+    await pumpSection(tester);
+
+    await openCatalog(tester, 'Shield');
+    await pickFromCatalog(tester, 'Heavy Shield');
+    await enterPayment(tester, sc: '11');
+
+    expect(find.text('Insufficient funds.'), findsOneWidget);
+    expect(tester.widget<TextButton>(addButton).onPressed, isNull);
+  });
+
+  testWidgets('finds catalog items by name', (tester) async {
+    await pumpSection(tester);
+
+    await openCatalog(tester, 'Shield');
+    await tester.enterText(
+      find.byKey(const ValueKey('catalog-search')),
+      'heavy',
+    );
+    await tester.pump();
+
+    expect(find.text('Heavy Shield'), findsOneWidget);
+    expect(find.text('Light Shield'), findsNothing);
+
+    await tester.enterText(find.byKey(const ValueKey('catalog-search')), 'zzz');
+    await tester.pump();
+
+    expect(find.text('Nothing found'), findsOneWidget);
+  });
+
+  testWidgets('warns about catalog weapons that need more Strength', (
+    tester,
+  ) async {
+    await pumpSection(tester, strength: 0);
+
+    await openCatalog(tester, 'Melee Weapon');
+    await tester.enterText(
+      find.byKey(const ValueKey('catalog-search')),
+      'maul',
+    );
+    await tester.pump();
+
+    expect(
+      find.byTooltip('Not enough Strength for this weapon'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('adds catalog arrows to the arrows already carried', (
+    tester,
+  ) async {
+    inventory = inventory.copyWith(
+      ammunitionStorage: AmmunitionStorage(
+        stacks: [
+          AmmunitionStack(
+            id: 'quiver',
+            ammunition: const Ammunition(catalogId: 'arrows', name: 'Arrows'),
+            quantity: 5,
+          ),
+        ],
+      ),
+    );
+    await pumpSection(tester);
+
+    await openCatalog(tester, 'Ammunition');
+    await pickFromCatalog(tester, 'Arrows');
+
+    expect(find.byKey(const ValueKey('catalog-quantity')), findsOneWidget);
+    expect(find.text('20'), findsOneWidget);
+
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+
+    final stacks = inventory.ammunitionStorage.stacks;
+    expect(stacks, hasLength(1));
+    expect(stacks.single.id, 'quiver');
+    expect(stacks.single.quantity, 25);
+  });
+
+  testWidgets('edits a catalog item before adding it', (tester) async {
+    await pumpSection(tester);
+
+    await openCatalog(tester, 'Armor');
+    await pickFromCatalog(tester, 'Light Leather Armour');
+    await tester.tap(find.byKey(const ValueKey('catalog-edit-first')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(fieldLabelled('Armor rating'), '4');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(inventory.armors, hasLength(3));
+    expect(inventory.armors.last.armorRating, 4);
+  });
 
   testWidgets('adds armour through Add Item', (tester) async {
     await pumpSection(tester);

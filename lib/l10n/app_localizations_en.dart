@@ -929,6 +929,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noItemsInInventory => 'No items in inventory';
 
   @override
+  String get searchCatalog => 'Search';
+
+  @override
+  String get nothingFound => 'Nothing found';
+
+  @override
+  String get createCustomItem => 'Create custom item';
+
+  @override
+  String get payFromPurse => 'Pay from purse';
+
+  @override
+  String get paymentAmount => 'Amount paid';
+
+  @override
+  String purseBalance(String amount) {
+    return 'In purse: $amount';
+  }
+
+  @override
+  String balanceAfterPayment(String amount) {
+    return 'Left after payment: $amount';
+  }
+
+  @override
+  String get editBeforeAdding => 'Edit first';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get noFittingWeaponTooltip =>
+      'No weapon in the inventory uses this ammunition';
+
+  @override
   String get noFocusesYet => 'No focuses yet';
 
   @override
