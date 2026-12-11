@@ -59,6 +59,7 @@ void main() {
   Future<void> pumpSection(
     WidgetTester tester, {
     bool showMageWeapon = false,
+    bool showArmorStrain = false,
     int strength = 1,
   }) async {
     tester.view.physicalSize = const Size(1200, 1000);
@@ -74,6 +75,7 @@ void main() {
               return SingleChildScrollView(
                 child: InventorySection(
                   showMageWeapon: showMageWeapon,
+                  showArmorStrain: showArmorStrain,
                   inventory: inventory,
                   equipment: equipment,
                   money: money,
@@ -538,6 +540,21 @@ void main() {
     expect(money.totalCopperCoins, 1000);
   });
 
+  testWidgets('the armour catalog shows strain only to Mages', (tester) async {
+    await pumpSection(tester);
+    await openCatalog(tester, 'Armor');
+
+    expect(find.text('AR 3 • Penalty 0'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await pumpSection(tester, showArmorStrain: true);
+    await openCatalog(tester, 'Armor');
+
+    expect(find.text('AR 3 • Penalty 0 • Strain 1'), findsOneWidget);
+    expect(find.text('AR 10 • Penalty -5 • Strain 6'), findsOneWidget);
+  });
+
   testWidgets('pays the amount the player entered for a catalog item', (
     tester,
   ) async {
@@ -655,7 +672,7 @@ void main() {
   });
 
   testWidgets('adds armour through Add Item', (tester) async {
-    await pumpSection(tester);
+    await pumpSection(tester, showArmorStrain: true);
 
     await chooseItemType(tester, 'Armor');
 
@@ -664,6 +681,7 @@ void main() {
     await tester.enterText(fieldLabelled('Name'), 'Test Plate');
     await tester.enterText(fieldLabelled('Armor rating'), '7');
     await tester.enterText(fieldLabelled('Armor penalty'), '4');
+    await tester.enterText(fieldLabelled('Armor strain'), '5');
     await tester.enterText(fieldLabelled('GC'), '2');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -673,12 +691,22 @@ void main() {
     expect(added.name, 'Test Plate');
     expect(added.armorRating, 7);
     expect(added.armorPenalty, 4);
+    expect(added.strain, 5);
     expect(added.cost, 20000);
     expect(
       find.descendant(of: rowOf('Test Plate'), matching: find.text('Armor')),
       findsOneWidget,
     );
     expect(equipment.equippedArmorId, 'mail');
+  });
+
+  testWidgets('armour strain is asked only of Mages', (tester) async {
+    await pumpSection(tester);
+
+    await chooseItemType(tester, 'Armor');
+
+    expect(find.text('Add Armor'), findsOneWidget);
+    expect(find.text('Armor strain'), findsNothing);
   });
 
   testWidgets('adds plate armour through Add Item', (tester) async {

@@ -1031,6 +1031,7 @@ class CharacterEquipmentService {
       name: armor.name,
       armorRating: armor.armorRating,
       armorPenalty: armor.armorPenalty,
+      strain: armor.strain,
       cost: cost ?? armor.cost,
       details: armor.details,
       isPlate: armor.isPlate,

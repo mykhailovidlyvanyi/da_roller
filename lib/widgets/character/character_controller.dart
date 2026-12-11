@@ -495,6 +495,7 @@ class _CharacterControllerState extends State<CharacterController> {
       languages: _character.languages,
       hasArcaneLance: _character.hasArcaneLance,
       unarmedWeapon: _character.unarmedWeapon,
+      armorStrain: _character.armorStrain,
     );
   }
 }

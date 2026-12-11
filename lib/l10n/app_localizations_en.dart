@@ -824,6 +824,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healingBlockedTooltip => 'Health is full: nothing to heal';
 
   @override
+  String get armorStrain => 'Armor strain';
+
+  @override
+  String armorStrainStat(int strain) {
+    return 'Strain $strain';
+  }
+
+  @override
+  String armorStrainTooltip(int strain) {
+    return 'Extra Mana for each spell cast in the equipped armor: +$strain';
+  }
+
+  @override
+  String get spellCost => 'Spell cost';
+
+  @override
+  String spellCostTooltip(int strain) {
+    return 'Mana cost of the cast spell. Armor strain (+$strain) is added, then it is spent from bonus Mana first, then from current Mana';
+  }
+
+  @override
+  String get spellBlockedTooltip => 'No Mana left to cast a spell';
+
+  @override
+  String notEnoughManaForSpell(int total, int available) {
+    return 'Not enough Mana: the spell needs $total with armor strain, only $available left';
+  }
+
+  @override
   String get dyingRestTooltip =>
       'Health is 0: rest does not help, the character needs healing';
 

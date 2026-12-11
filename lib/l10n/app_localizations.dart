@@ -1419,6 +1419,48 @@ abstract class AppLocalizations {
   /// **'Health is full: nothing to heal'**
   String get healingBlockedTooltip;
 
+  /// No description provided for @armorStrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor strain'**
+  String get armorStrain;
+
+  /// No description provided for @armorStrainStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Strain {strain}'**
+  String armorStrainStat(int strain);
+
+  /// No description provided for @armorStrainTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Mana for each spell cast in the equipped armor: +{strain}'**
+  String armorStrainTooltip(int strain);
+
+  /// No description provided for @spellCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Spell cost'**
+  String get spellCost;
+
+  /// No description provided for @spellCostTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana cost of the cast spell. Armor strain (+{strain}) is added, then it is spent from bonus Mana first, then from current Mana'**
+  String spellCostTooltip(int strain);
+
+  /// No description provided for @spellBlockedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'No Mana left to cast a spell'**
+  String get spellBlockedTooltip;
+
+  /// No description provided for @notEnoughManaForSpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Mana: the spell needs {total} with armor strain, only {available} left'**
+  String notEnoughManaForSpell(int total, int available);
+
   /// No description provided for @dyingRestTooltip.
   ///
   /// In en, this message translates to:

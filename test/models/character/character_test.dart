@@ -344,5 +344,33 @@ void main() {
         );
       });
     });
+
+    group('armorStrain', () {
+      final armour = Armor(
+        id: 'armour',
+        name: 'Armour',
+        armorRating: 5,
+        armorPenalty: -2,
+        strain: 3,
+        cost: 0,
+      );
+
+      test('is the strain of the equipped armour', () {
+        final character = Character(
+          inventory: CharacterInventory(armors: [armour]),
+          equipment: const CharacterEquipment(equippedArmorId: 'armour'),
+        );
+
+        expect(character.armorStrain, 3);
+      });
+
+      test('is 0 when the armour is not worn', () {
+        final character = Character(
+          inventory: CharacterInventory(armors: [armour]),
+        );
+
+        expect(character.armorStrain, 0);
+      });
+    });
   });
 }

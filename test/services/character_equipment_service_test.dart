@@ -36,6 +36,7 @@ void main() {
         expect(armor!.name, 'Heavy Leather Armour');
         expect(armor.armorRating, 4);
         expect(armor.armorPenalty, -1);
+        expect(armor.strain, 2);
       });
 
       test('returns Light Leather Armour for Rogue', () {

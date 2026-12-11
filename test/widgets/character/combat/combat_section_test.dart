@@ -31,6 +31,8 @@ void main() {
     String race = 'Human',
     CharacterCombat? initialCombat,
     VoidCallback? onRestManaHour,
+    int armorStrain = 0,
+    bool showArmorStrain = false,
   }) {
     final combat = initialCombat ?? CharacterCombat();
 
@@ -47,6 +49,8 @@ void main() {
                 magic: magic,
                 race: race,
                 onRestManaHour: onRestManaHour,
+                armorStrain: armorStrain,
+                showArmorStrain: showArmorStrain,
                 onChanged: (_) {
                   setState(() {});
                 },
@@ -1035,6 +1039,87 @@ void main() {
 
         expect(find.byKey(const ValueKey('recovery_mana_hour')), findsNothing);
         expect(find.byKey(const ValueKey('recovery_mana_full')), findsNothing);
+      });
+    });
+
+    group('spells', () {
+      Finder spellCostField() => fieldIn('combat_spell_cost');
+
+      Future<void> castSpell(WidgetTester tester, String cost) async {
+        await tester.enterText(spellCostField(), cost);
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('a spell spends its cost plus the armour strain', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 20);
+        await tester.pumpWidget(
+          createTestWidget(
+            initialCombat: combat,
+            armorStrain: 4,
+            showArmorStrain: true,
+          ),
+        );
+
+        expect(
+          withTooltip(
+            'Extra Mana for each spell cast in the equipped armor: +4',
+          ),
+          findsOneWidget,
+        );
+
+        await castSpell(tester, '3');
+
+        expect(combat.currentMana, 13);
+        expect(tester.widget<TextField>(spellCostField()).controller!.text, '');
+      });
+
+      testWidgets('a spell without enough Mana spends nothing', (tester) async {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 5);
+        await tester.pumpWidget(
+          createTestWidget(initialCombat: combat, armorStrain: 6),
+        );
+
+        await castSpell(tester, '1');
+
+        expect(combat.currentMana, 5);
+        expect(
+          find.text(
+            'Not enough Mana: the spell needs 7 with armor strain, only 5 left',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('spells are offered only to characters with Mana', (
+        tester,
+      ) async {
+        await tester.pumpWidget(createTestWidget());
+
+        expect(find.byKey(const ValueKey('combat_spell_cost')), findsNothing);
+      });
+
+      testWidgets('armour strain is shown only to Mages', (tester) async {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 20);
+        await tester.pumpWidget(
+          createTestWidget(initialCombat: combat, armorStrain: 2),
+        );
+        expect(find.byKey(const ValueKey('combat_armor_strain')), findsNothing);
+
+        await tester.pumpWidget(
+          createTestWidget(
+            initialCombat: combat,
+            armorStrain: 2,
+            showArmorStrain: true,
+          ),
+        );
+        expect(
+          find.byKey(const ValueKey('combat_armor_strain')),
+          findsOneWidget,
+        );
       });
     });
   });

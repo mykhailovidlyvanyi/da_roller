@@ -13,6 +13,10 @@ class Armor {
   final String name;
   final int armorRating;
   final int armorPenalty;
+
+  /// Armour strain: extra Mana a character pays for each spell cast while
+  /// wearing this armour. Never below 0.
+  final int strain;
   final int cost;
   final String details;
 
@@ -26,8 +30,10 @@ class Armor {
     required this.name,
     required this.armorRating,
     required this.armorPenalty,
+    int strain = 0,
     required this.cost,
     this.details = '',
     this.isPlate = false,
-  }) : id = id ?? _uuid.v4();
+  }) : id = id ?? _uuid.v4(),
+       strain = strain < 0 ? 0 : strain;
 }

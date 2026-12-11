@@ -85,6 +85,9 @@ class InventorySection extends StatelessWidget {
   /// for Mages.
   final bool showMageWeapon;
 
+  /// Whether the armour editor shows armour strain: only for Mages.
+  final bool showArmorStrain;
+
   /// The purse, paid from when an item is added from the catalog.
   final CharacterMoney money;
   final ValueChanged<CharacterMoney> onMoneyChanged;
@@ -121,6 +124,7 @@ class InventorySection extends StatelessWidget {
     required this.onMoneyChanged,
     required this.strength,
     this.showMageWeapon = false,
+    this.showArmorStrain = false,
   });
 
   Future<void> _addMeleeWeapon(BuildContext context) async {
@@ -153,7 +157,7 @@ class InventorySection extends StatelessWidget {
   }
 
   Future<void> _addArmor(BuildContext context) async {
-    final armor = await ArmorEditor.show(context);
+    final armor = await ArmorEditor.show(context, showStrain: showArmorStrain);
 
     if (armor == null || !context.mounted) return;
 
@@ -391,8 +395,13 @@ class InventorySection extends StatelessWidget {
       title: l10n.armor,
       groups: [CatalogGroup(items: InventoryCatalogService.armors)],
       nameOf: (armor) => _name(context, armor.catalogId, armor.name),
-      statsOf: (armor) =>
-          l10n.armorStats(armor.armorRating, armor.armorPenalty),
+      statsOf: (armor) {
+        final stats = l10n.armorStats(armor.armorRating, armor.armorPenalty);
+        // Strain only costs Mages Mana, so others do not see it.
+        return showArmorStrain
+            ? '$stats • ${l10n.armorStrainStat(armor.strain)}'
+            : stats;
+      },
       createCustom: () => _addArmor(context),
     );
 
@@ -402,7 +411,11 @@ class InventorySection extends StatelessWidget {
     var armor = InventoryCatalogService.createArmor(catalogArmor, result.paid);
 
     if (result.editFirst) {
-      final edited = await ArmorEditor.show(context, existingArmor: armor);
+      final edited = await ArmorEditor.show(
+        context,
+        existingArmor: armor,
+        showStrain: showArmorStrain,
+      );
       if (edited == null || !context.mounted) return;
       armor = edited;
     }
@@ -541,7 +554,11 @@ class InventorySection extends StatelessWidget {
   }
 
   Future<void> _editArmor(BuildContext context, Armor armor) async {
-    final updatedArmor = await ArmorEditor.show(context, existingArmor: armor);
+    final updatedArmor = await ArmorEditor.show(
+      context,
+      existingArmor: armor,
+      showStrain: showArmorStrain,
+    );
 
     if (updatedArmor == null || !context.mounted) return;
 

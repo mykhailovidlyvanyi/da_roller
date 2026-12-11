@@ -38,6 +38,12 @@ class CombatSection extends StatelessWidget {
   /// while the character cannot roll.
   final VoidCallback? onRestManaHour;
 
+  /// Strain of the equipped armour: extra Mana for each spell.
+  final int armorStrain;
+
+  /// Whether the armour column shows [armorStrain]: only for Mages.
+  final bool showArmorStrain;
+
   const CombatSection({
     super.key,
     required this.combat,
@@ -49,6 +55,8 @@ class CombatSection extends StatelessWidget {
     required this.onChanged,
     this.talents = const [],
     this.onRestManaHour,
+    this.armorStrain = 0,
+    this.showArmorStrain = false,
   });
 
   void _applyDamage(int? damageTaken) {
@@ -66,6 +74,27 @@ class CombatSection extends StatelessWidget {
 
   void _applyHealing(int? healing) {
     if (healing != null) combat.heal(healing);
+    onChanged(combat);
+  }
+
+  // Spends nothing and says why when Mana is not enough.
+  void _castSpell(BuildContext context, int? cost) {
+    if (cost == null) return;
+
+    if (!combat.spendMana(cost, armorStrain: armorStrain)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.notEnoughManaForSpell(
+              cost + armorStrain,
+              combat.availableMana,
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
     onChanged(combat);
   }
 
@@ -221,6 +250,15 @@ class CombatSection extends StatelessWidget {
                     }
                   },
                 ),
+                if (showArmorStrain)
+                  _stat(
+                    key: const ValueKey('combat_armor_strain'),
+                    title: l10n.armorStrain,
+                    value: armorStrain,
+                    tooltip: l10n.armorStrainTooltip(armorStrain),
+                    onChanged: (_) {},
+                    editable: false,
+                  ),
               ],
             ),
             CombatColumn(
@@ -392,6 +430,17 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 if (maxMana != null) ...[
+                  CombatStatCard(
+                    key: const ValueKey('combat_spell_cost'),
+                    title: l10n.spellCost,
+                    isAlwaysEditing: true,
+                    isEditable: combat.availableMana > 0,
+                    tooltip: combat.availableMana > 0
+                        ? l10n.spellCostTooltip(armorStrain)
+                        : l10n.spellBlockedTooltip,
+                    autofocus: false,
+                    onValueChanged: (cost) => _castSpell(context, cost),
+                  ),
                   RecoveryActionCard(
                     key: const ValueKey('recovery_mana_hour'),
                     title: l10n.restManaHour,
