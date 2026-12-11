@@ -14,6 +14,7 @@ class ArmorEditor {
   static Future<Armor?> show(
     BuildContext context, {
     Armor? existingArmor,
+    bool showStrain = false,
   }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
     final l10n = context.l10n;
@@ -31,6 +32,9 @@ class ArmorEditor {
     );
     final penaltyController = TextEditingController(
       text: existingArmor?.armorPenalty.toString() ?? '',
+    );
+    final strainController = TextEditingController(
+      text: existingArmor?.strain.toString() ?? '',
     );
     final costControllers = CostControllers(existingArmor?.cost);
     final detailsController = TextEditingController(
@@ -60,6 +64,15 @@ class ArmorEditor {
         isRequired: true,
         isInteger: true,
       ),
+      // Strain only costs Mages Mana, so others do not see it.
+      if (showStrain)
+        FormInput(
+          controller: strainController,
+          label: l10n.armorStrain,
+          keyboardType: TextInputType.number,
+          isInteger: true,
+          minValue: 0,
+        ),
     ];
 
     try {
@@ -165,6 +178,8 @@ class ArmorEditor {
         name: resolvedName.name,
         armorRating: int.parse(ratingController.text.trim()),
         armorPenalty: int.parse(penaltyController.text.trim()),
+        // A hidden field still holds the strain the armour had.
+        strain: int.tryParse(strainController.text.trim()) ?? 0,
         cost: costControllers.totalCopperCoins ?? 0,
         details: detailsController.text.trim(),
         isPlate: isPlate,
@@ -174,6 +189,7 @@ class ArmorEditor {
         nameController.dispose();
         ratingController.dispose();
         penaltyController.dispose();
+        strainController.dispose();
         costControllers.dispose();
         detailsController.dispose();
       });

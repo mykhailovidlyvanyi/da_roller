@@ -149,16 +149,21 @@ class CharacterCombat {
   /// Bonus Mana plus current Mana: all the Mana the character can spend.
   int get availableMana => _bonusMana + (_currentMana ?? 0);
 
-  /// Spends [amount] Mana: bonus Mana first, then current Mana, never
-  /// below 0.
-  void spendMana(int amount) {
-    if (amount <= 0) return;
+  /// Spends [amount] Mana plus [armorStrain], the strain of the worn
+  /// armour paid again for every spell: bonus Mana first, then current
+  /// Mana. Spends nothing and returns false when [availableMana] is not
+  /// enough.
+  bool spendMana(int amount, {int armorStrain = 0}) {
+    final total =
+        (amount < 0 ? 0 : amount) + (armorStrain < 0 ? 0 : armorStrain);
+    if (total > availableMana) return false;
 
-    final fromBonus = amount < _bonusMana ? amount : _bonusMana;
+    final fromBonus = total < _bonusMana ? total : _bonusMana;
     _bonusMana -= fromBonus;
 
     final current = _currentMana;
-    if (current != null) currentMana = current - (amount - fromBonus);
+    if (current != null) currentMana = current - (total - fromBonus);
+    return true;
   }
 
   /// Adds [amount] Mana, up to max Mana. Does nothing without Mana.

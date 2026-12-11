@@ -146,6 +146,17 @@ class Character {
     return inventory.armors.any((armor) => armor.id == id && armor.isPlate);
   }
 
+  /// Strain of the equipped armour: extra Mana for each spell. 0 without
+  /// armour.
+  int get armorStrain {
+    final id = equipment.equippedArmorId;
+
+    for (final armor in inventory.armors) {
+      if (armor.id == id) return armor.strain;
+    }
+    return 0;
+  }
+
   /// The weapon the character hits with when no melee weapon is equipped:
   /// the Gauntlet while wearing plate armour, otherwise the Fist.
   MeleeWeapon get unarmedWeapon {

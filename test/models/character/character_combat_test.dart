@@ -203,17 +203,17 @@ void main() {
         expect(combat.currentMana, 16);
       });
 
-      test('spending never takes Mana below 0', () {
+      test('spends nothing when Mana is not enough', () {
         final combat = CharacterCombat(
           maxMana: 20,
           currentMana: 2,
           bonusMana: 1,
         );
 
-        combat.spendMana(10);
+        expect(combat.spendMana(10), isFalse);
 
-        expect(combat.bonusMana, 0);
-        expect(combat.currentMana, 0);
+        expect(combat.bonusMana, 1);
+        expect(combat.currentMana, 2);
       });
 
       test('is not restored by rest', () {
@@ -229,6 +229,37 @@ void main() {
 
         expect(combat.bonusMana, 0);
         expect(combat.currentMana, 20);
+      });
+    });
+
+    group('spells in armour', () {
+      test('strain is paid again for every spell', () {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 20);
+
+        expect(combat.spendMana(2, armorStrain: 3), isTrue);
+        expect(combat.spendMana(2, armorStrain: 3), isTrue);
+
+        expect(combat.currentMana, 10);
+      });
+
+      test('strain is spent from bonus Mana first', () {
+        final combat = CharacterCombat(
+          maxMana: 20,
+          currentMana: 20,
+          bonusMana: 2,
+        );
+
+        combat.spendMana(3, armorStrain: 1);
+
+        expect(combat.bonusMana, 0);
+        expect(combat.currentMana, 18);
+      });
+
+      test('strain counts when Mana is not enough', () {
+        final combat = CharacterCombat(maxMana: 20, currentMana: 5);
+
+        expect(combat.spendMana(3, armorStrain: 3), isFalse);
+        expect(combat.currentMana, 5);
       });
     });
 

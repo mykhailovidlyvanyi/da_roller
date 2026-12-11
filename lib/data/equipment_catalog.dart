@@ -55,6 +55,7 @@ class EquipmentCatalog {
       name: 'Light Leather Armour',
       armorRating: 3,
       armorPenalty: 0,
+      strain: 1,
       cost: 1500,
     ),
     Armor(
@@ -62,6 +63,7 @@ class EquipmentCatalog {
       name: 'Heavy Leather Armour',
       armorRating: 4,
       armorPenalty: -1,
+      strain: 2,
       cost: 3000,
     ),
     Armor(
@@ -69,6 +71,7 @@ class EquipmentCatalog {
       name: 'Light Mail Armour',
       armorRating: 5,
       armorPenalty: -2,
+      strain: 3,
       cost: 5000,
     ),
     Armor(
@@ -76,6 +79,7 @@ class EquipmentCatalog {
       name: 'Heavy Mail Armour',
       armorRating: 7,
       armorPenalty: -3,
+      strain: 4,
       cost: 7500,
     ),
     Armor(
@@ -83,6 +87,7 @@ class EquipmentCatalog {
       name: 'Light Plate Armour',
       armorRating: 8,
       armorPenalty: -4,
+      strain: 5,
       cost: 10000,
       isPlate: true,
     ),
@@ -91,6 +96,7 @@ class EquipmentCatalog {
       name: 'Heavy Plate Armour',
       armorRating: 10,
       armorPenalty: -5,
+      strain: 6,
       cost: 15000,
       isPlate: true,
     ),

@@ -828,6 +828,35 @@ class AppLocalizationsUk extends AppLocalizations {
   String get healingBlockedTooltip => 'Здоров\'я повне: нічого лікувати';
 
   @override
+  String get armorStrain => 'Тягар обладунку';
+
+  @override
+  String armorStrainStat(int strain) {
+    return 'Тягар $strain';
+  }
+
+  @override
+  String armorStrainTooltip(int strain) {
+    return 'Додаткова мана за кожне заклинання в спорядженому обладунку: +$strain';
+  }
+
+  @override
+  String get spellCost => 'Вартість заклинання';
+
+  @override
+  String spellCostTooltip(int strain) {
+    return 'Вартість заклинання в мані. До неї додається тягар обладунку (+$strain), потім вона витрачається спершу з бонусної мани, потім з поточної';
+  }
+
+  @override
+  String get spellBlockedTooltip => 'Мани не лишилось: заклинання не створити';
+
+  @override
+  String notEnoughManaForSpell(int total, int available) {
+    return 'Мани замало: з тягарем обладунку заклинання потребує $total, лишилось лише $available';
+  }
+
+  @override
   String get dyingRestTooltip =>
       'Здоров\'я 0: відпочинок не допоможе, потрібне лікування';
 

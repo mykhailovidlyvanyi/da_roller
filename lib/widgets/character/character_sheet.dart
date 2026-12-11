@@ -110,6 +110,9 @@ class CharacterSheet extends StatelessWidget {
   /// The Fist, or the Gauntlet while plate armour is worn.
   final MeleeWeapon unarmedWeapon;
 
+  /// Strain of the equipped armour: extra Mana for each spell.
+  final int armorStrain;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -153,6 +156,7 @@ class CharacterSheet extends StatelessWidget {
     required this.languages,
     required this.hasArcaneLance,
     required this.unarmedWeapon,
+    this.armorStrain = 0,
   });
 
   static const int _attributesFlex = 1;
@@ -226,6 +230,8 @@ class CharacterSheet extends StatelessWidget {
                   onRestManaHour: canAct ? onRestManaHour : null,
                   race: info.race,
                   talents: talents,
+                  armorStrain: armorStrain,
+                  showArmorStrain: info.isMage,
                 ),
                 const SizedBox(height: 20),
                 MeleeWeaponsSection(
@@ -286,6 +292,7 @@ class CharacterSheet extends StatelessWidget {
                 const SizedBox(height: 12),
                 InventorySection(
                   showMageWeapon: info.isMage,
+                  showArmorStrain: info.isMage,
                   money: money,
                   onMoneyChanged: onMoneyChanged,
                   strength: attributes
