@@ -140,6 +140,7 @@ class DiceGroupState extends State<DiceGroup> {
     switch (roll.type) {
       case DiceRollType.attribute:
       case DiceRollType.attack:
+      case DiceRollType.spellcasting:
       case DiceRollType.simple3d6roll:
       case DiceRollType.attributeGeneration:
         return [0, 1, 2];

@@ -36,4 +36,12 @@ class DiceRollResult {
   int get diceSum => diceResults.fold(0, (sum, value) => sum + value);
 
   int get total => diceSum + roll.totalModifier;
+
+  // True when the total equals or beats the target number of the roll,
+  // false when it falls short, null for a roll without a target number.
+  bool? get isSuccess {
+    final targetNumber = roll.targetNumber;
+
+    return targetNumber == null ? null : total >= targetNumber;
+  }
 }

@@ -11,12 +11,13 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/talents/talent_prerequisite_evaluator.dart';
 
 // Class powers gained at level up: what each one lets the player choose
 // and how the choice changes the character.
 //
-// A power with a choice (talent, focus, weapon group, stunt type) takes
+// A power with a choice (talent, focus, weapon group, stunt type, spell) takes
 // one option. When no option is left, the power gives nothing and needs
 // no choice. Other powers are only shown.
 //
@@ -42,7 +43,8 @@ class ClassLevelPowerService {
     return switch (power.type) {
       ClassPowerType.focus ||
       ClassPowerType.weaponGroup ||
-      ClassPowerType.stuntType => true,
+      ClassPowerType.stuntType ||
+      ClassPowerType.spell => true,
       ClassPowerType.talent =>
         power.talentId == null && power.selectionCount > 0,
       _ => false,
@@ -55,6 +57,9 @@ class ClassLevelPowerService {
       ClassPowerType.focus => _focusOptions(character, power),
       ClassPowerType.weaponGroup => _weaponGroupOptions(character),
       ClassPowerType.stuntType => power.selectionOptions,
+      ClassPowerType.spell => CharacterSpellService.learnableSpellIds(
+        character,
+      ),
       ClassPowerType.talent when hasChoice(power) => _talentOptions(
         character,
         power,
@@ -100,6 +105,9 @@ class ClassLevelPowerService {
         WeaponGroup.values.byName(choice),
       ),
       ClassPowerType.talent => _addTalent(character, power, choice),
+      ClassPowerType.spell => character.copyWith(
+        spellIds: [...character.spellIds, choice],
+      ),
       ClassPowerType.stuntType => character.copyWith(
         classSelection: character.classSelection.copyWith(
           powerSelections: {

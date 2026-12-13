@@ -276,6 +276,7 @@ void main() {
         mage(),
         attributeName: 'MAGIC',
         focusId: 'magic_creation',
+        powerChoices: const {'mage_level_2_spell': 'heal'},
         healthRoll: 4,
         manaRoll: 6,
       );

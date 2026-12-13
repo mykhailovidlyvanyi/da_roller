@@ -22,6 +22,7 @@ void main() {
         'gender',
         'background',
         'class',
+        'grimoire',
         'name-and-appearances',
         'equipment',
         'goals-and-relationships',

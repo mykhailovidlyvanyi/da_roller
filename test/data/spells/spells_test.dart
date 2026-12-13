@@ -206,5 +206,67 @@ void main() {
       expect(findSpellById('shock')!.hasTest, isTrue);
       expect(findSpellById('heal')!.hasTest, isFalse);
     });
+
+    test('a roll never needs more than the three dice of the panel', () {
+      for (final spell in spells) {
+        final maxStep = spell.maxStep;
+        final hasMoreDice = (spell.scaling?.dicePerStep ?? 0) > 0;
+
+        // Dice that grow without a limit could outgrow the panel.
+        if (hasMoreDice) expect(maxStep, isNotNull, reason: spell.id);
+
+        final roll = spell.rollAt(maxStep ?? 0);
+
+        if (roll != null) {
+          expect(roll.diceCount, inInclusiveRange(1, 3), reason: spell.id);
+        }
+      }
+    });
+
+    test('the rulebook cost range matches the power steps', () {
+      for (final spell in spells) {
+        final maxManaCost = spell.maxManaCost;
+
+        if (maxManaCost != null) {
+          expect(
+            spell.manaCostAt(spell.maxStep!),
+            maxManaCost,
+            reason: spell.id,
+          );
+        }
+
+        // A cost such as 6+ always has power steps.
+        if (spell.isScalable) {
+          expect(spell.scaling, isNotNull, reason: spell.id);
+        }
+      }
+    });
+
+    test('rock armor lasts one more hour for each mana point', () {
+      final rockArmor = findSpellById('rock_armor')!;
+
+      expect(rockArmor.manaCostAt(0), 3);
+      expect(rockArmor.amountAt(0), 1);
+      expect(rockArmor.manaCostAt(5), 8);
+      expect(rockArmor.amountAt(5), 6);
+      expect(rockArmor.maxStep, 5);
+    });
+
+    test('heal rolls one more die for each mana point', () {
+      final heal = findSpellById('heal')!;
+
+      expect(heal.rollAt(0)!.diceCount, 1);
+      expect(heal.rollAt(2)!.diceCount, 3);
+      expect(heal.rollAt(2)!.kind, SpellRollKind.healing);
+    });
+
+    test('a spell cast one way only has the single step 0', () {
+      final lightning = findSpellById('lightning')!;
+
+      expect(lightning.maxStep, 0);
+      expect(lightning.manaCostAt(0), 6);
+      expect(lightning.rollAt(0)!.isPenetrating, isTrue);
+      expect(lightning.amountAt(0), isNull);
+    });
   });
 }

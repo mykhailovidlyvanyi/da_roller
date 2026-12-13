@@ -20,7 +20,11 @@ class DiceRollService {
 
     switch (roll.type) {
       case DiceRollType.attack:
-        hasStunts = _hasStunts(validatedResult.diceResults);
+      case DiceRollType.spellcasting:
+        // A roll that misses its target number generates no stunt points.
+        hasStunts =
+            _hasStunts(validatedResult.diceResults) &&
+            validatedResult.isSuccess != false;
 
         if (hasStunts) {
           stuntCount = validatedResult.diceResults[2];

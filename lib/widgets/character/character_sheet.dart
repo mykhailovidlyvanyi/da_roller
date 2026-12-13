@@ -16,6 +16,8 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/widgets/character/spells/spells_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/character_info/character_header.dart';
 import 'package:da_roller/widgets/character/character_info/character_info_section.dart';
@@ -113,6 +115,10 @@ class CharacterSheet extends StatelessWidget {
   /// Strain of the equipped armour: extra Mana for each spell.
   final int armorStrain;
 
+  /// Spells in the character's grimoire. The spells block is hidden
+  /// without them.
+  final List<Spell> spells;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -157,6 +163,7 @@ class CharacterSheet extends StatelessWidget {
     required this.hasArcaneLance,
     required this.unarmedWeapon,
     this.armorStrain = 0,
+    this.spells = const [],
   });
 
   static const int _attributesFlex = 1;
@@ -275,6 +282,18 @@ class CharacterSheet extends StatelessWidget {
                   canAct: canAct,
                   talentDamageBonus: talentDamageBonus,
                 ),
+                if (spells.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  SpellsSection(
+                    spells: spells,
+                    attributes: attributes,
+                    combat: combat,
+                    onCombatChanged: onCombatChanged,
+                    armorStrain: armorStrain,
+                    onRoll: onRoll,
+                    canAct: canAct,
+                  ),
+                ],
                 const SizedBox(height: 24),
                 SectionTitle(title: l10n.weaponProficiencies.toUpperCase()),
                 const SizedBox(height: 12),

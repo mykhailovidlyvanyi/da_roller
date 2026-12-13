@@ -7,6 +7,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
+import 'package:da_roller/widgets/dice/outcome/dice_outcome.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/results/dice_results.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel_actions.dart';
@@ -104,6 +105,17 @@ class DicePanel extends StatelessWidget {
           ),
         );
 
+        final targetNumber = controller.targetNumber;
+
+        // Success or failure against the target number, such as that of a
+        // spell. Takes no room for a roll without one.
+        final outcome = targetNumber == null
+            ? null
+            : DiceOutcome(
+                targetNumber: targetNumber,
+                isSuccess: isRolling ? null : rollResult?.isSuccess,
+              );
+
         final actions = DicePanelActions(
           isRolling: isRolling,
           onOpenSkinSelection: onOpenSkinSelection,
@@ -130,7 +142,19 @@ class DicePanel extends StatelessWidget {
                     SizedBox(height: spacing),
                     SizedBox(height: 40, child: diceResults),
                     SizedBox(height: spacing),
-                    SizedBox(height: 32, child: stunts),
+                    SizedBox(
+                      height: 32,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (outcome != null) ...[
+                            outcome,
+                            SizedBox(width: spacing),
+                          ],
+                          stunts,
+                        ],
+                      ),
+                    ),
                     SizedBox(height: spacing),
                     actions,
                   ],
@@ -143,6 +167,15 @@ class DicePanel extends StatelessWidget {
                       SizedBox(width: spacing),
                       Expanded(flex: 5, child: diceResults),
                       SizedBox(width: spacing),
+                      if (outcome != null) ...[
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 44),
+                            child: outcome,
+                          ),
+                        ),
+                        SizedBox(width: spacing),
+                      ],
                       stunts,
                       SizedBox(width: spacing),
                       SizedBox(width: 88, child: actions),

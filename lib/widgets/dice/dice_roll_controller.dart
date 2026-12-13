@@ -70,6 +70,9 @@ class DiceRollController extends ChangeNotifier {
   DiceSetSkin get skin => _skin;
   bool get isAttackRoll => _currentRoll?.type == DiceRollType.attack;
 
+  // The target number of the current roll, or null without one.
+  int? get targetNumber => _currentRoll?.targetNumber;
+
   // Rolls the dice and returns the result.
   // Returns null when a roll is already in progress or the controller was
   // disposed during the roll. Rethrows errors after resetting the panel.

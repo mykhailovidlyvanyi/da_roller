@@ -3,6 +3,9 @@
 enum DiceRollType {
   attribute,
   attack,
+  // A spellcasting roll: 3d6 that generate stunt points on doubles, as an
+  // attack, but for spell stunts rather than combat ones.
+  spellcasting,
   damage,
   simple3d6roll,
   simple2d6roll,
@@ -28,6 +31,10 @@ class DiceRoll {
 
   final int? targetDieIndex;
 
+  // The total the roll must equal or beat, such as the target number of a
+  // spell. Null for a roll without one.
+  final int? targetNumber;
+
   const DiceRoll({
     required this.type,
     required this.diceCount,
@@ -38,6 +45,7 @@ class DiceRoll {
     this.bonusModifier,
     this.bonusModifierLabel,
     this.targetDieIndex,
+    this.targetNumber,
   }) : assert(diceCount > 0),
        assert(
          type != DiceRollType.simple1d6roll ||

@@ -1,0 +1,161 @@
+// test/widgets/character/spells/spells_section_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/widgets/character/spells/spells_section.dart';
+
+void main() {
+  late List<DiceRoll> rolls;
+  late CharacterCombat combat;
+
+  setUp(() {
+    rolls = [];
+    combat = CharacterCombat(maxMana: 20, currentMana: 20);
+  });
+
+  Future<void> pumpSection(
+    WidgetTester tester, {
+    required List<String> spellIds,
+    int armorStrain = 0,
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SpellsSection(
+            spells: [for (final id in spellIds) findSpellById(id)!],
+            attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
+            combat: combat,
+            onCombatChanged: (_) {},
+            armorStrain: armorStrain,
+            onRoll: rolls.add,
+          ),
+        ),
+      ),
+    );
+  }
+
+  String textOf(WidgetTester tester, String key) {
+    return tester.widget<Text>(find.byKey(ValueKey(key))).data!;
+  }
+
+  IconButton button(WidgetTester tester, String key) {
+    return tester.widget<IconButton>(find.byKey(ValueKey(key)));
+  }
+
+  testWidgets('shows the short stats of every spell', (tester) async {
+    await pumpSection(tester, spellIds: ['lightning', 'heal']);
+
+    expect(find.text('Lightning'), findsOne);
+    expect(textOf(tester, 'spell-cost-lightning'), '6');
+    expect(textOf(tester, 'spell-effect-lightning'), '2d6 + 3');
+    expect(find.text('Con (Stamina) vs 13'), findsOne);
+    expect(textOf(tester, 'spell-effect-heal'), '1d6');
+  });
+
+  testWidgets('starts at the weakest version with - disabled', (tester) async {
+    await pumpSection(tester, spellIds: ['rock_armor']);
+
+    expect(textOf(tester, 'spell-step-rock_armor'), '1 hour');
+    expect(button(tester, 'spell-weaken-rock_armor').onPressed, isNull);
+    expect(button(tester, 'spell-strengthen-rock_armor').onPressed, isNotNull);
+  });
+
+  testWidgets('+ makes the spell stronger and costlier', (tester) async {
+    await pumpSection(tester, spellIds: ['rock_armor']);
+
+    await tester.tap(find.byKey(const ValueKey('spell-strengthen-rock_armor')));
+    await tester.pump();
+
+    expect(textOf(tester, 'spell-step-rock_armor'), '2 hours');
+    expect(textOf(tester, 'spell-cost-rock_armor'), '4');
+    expect(button(tester, 'spell-weaken-rock_armor').onPressed, isNotNull);
+  });
+
+  testWidgets('+ stops at the strongest version', (tester) async {
+    await pumpSection(tester, spellIds: ['heal']);
+
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const ValueKey('spell-strengthen-heal')));
+      await tester.pump();
+    }
+
+    expect(textOf(tester, 'spell-effect-heal'), '3d6');
+    expect(button(tester, 'spell-strengthen-heal').onPressed, isNull);
+  });
+
+  testWidgets('+ stops where the Mana runs out', (tester) async {
+    combat = CharacterCombat(maxMana: 20, currentMana: 9);
+    await pumpSection(tester, spellIds: ['frost_weapons']);
+
+    // 6 MP, then 3 MP more per minute: 9 Mana pays for one step.
+    await tester.tap(
+      find.byKey(const ValueKey('spell-strengthen-frost_weapons')),
+    );
+    await tester.pump();
+
+    expect(button(tester, 'spell-strengthen-frost_weapons').onPressed, isNull);
+  });
+
+  testWidgets('casting spends the Mana with the strain and rolls', (
+    tester,
+  ) async {
+    await pumpSection(tester, spellIds: ['lightning'], armorStrain: 2);
+
+    await tester.tap(find.byKey(const ValueKey('spell-cast-lightning')));
+    await tester.pump();
+
+    expect(combat.currentMana, 12);
+    expect(rolls.single.type, DiceRollType.spellcasting);
+    expect(rolls.single.modifier, 3);
+  });
+
+  testWidgets('casting without enough Mana rolls nothing', (tester) async {
+    combat = CharacterCombat(maxMana: 20, currentMana: 5);
+    await pumpSection(tester, spellIds: ['lightning']);
+
+    await tester.tap(find.byKey(const ValueKey('spell-cast-lightning')));
+    await tester.pump();
+
+    expect(combat.currentMana, 5);
+    expect(rolls, isEmpty);
+    expect(find.byType(SnackBar), findsOne);
+  });
+
+  testWidgets('rolls the damage of the step', (tester) async {
+    await pumpSection(tester, spellIds: ['heal']);
+
+    await tester.tap(find.byKey(const ValueKey('spell-strengthen-heal')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('spell-effect-roll-heal')));
+    await tester.pump();
+
+    expect(rolls.single.type, DiceRollType.damage);
+    expect(rolls.single.diceCount, 2);
+    expect(combat.currentMana, 20);
+  });
+
+  testWidgets('the grimoire opens on the tapped spell', (tester) async {
+    await pumpSection(tester, spellIds: ['lightning', 'heal']);
+
+    await tester.tap(find.text('Heal'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('grimoire-dialog')), findsOne);
+    // In the list and as the title of the details.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('grimoire-dialog')),
+        matching: find.text('Heal'),
+      ),
+      findsNWidgets(2),
+    );
+  });
+}

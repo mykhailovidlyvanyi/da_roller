@@ -135,6 +135,80 @@
   "@powerOptionsSelected": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "grimoire": "Grimoire",
+  "chooseSpellsToContinue": "Add {count, plural, =1{1 spell} other{{count} spells}} to the grimoire to continue ({selected}/{count} added).",
+  "@chooseSpellsToContinue": {
+    "placeholders": { "count": { "type": "int" }, "selected": { "type": "int" } }
+  },
+  "grimoireComplete": "The grimoire is complete.",
+  "grimoireEmpty": "No spells yet. Choose a spell from the list and add it to the grimoire.",
+  "noSpellsAvailable": "No spells available.",
+  "chooseSpell": "Choose a spell",
+  "chooseSpellMessage": "Select a spell from the list to see its description and add it to the grimoire.",
+  "addToGrimoire": "Add to Grimoire",
+  "removeFromGrimoire": "Remove from Grimoire",
+  "grimoireFullHint": "The grimoire is full. Remove a spell to add another one.",
+  "spellManaCost": "Mana cost",
+  "spellCastingTime": "Casting time",
+  "spellTargetNumber": "Target number",
+  "spellTest": "Test",
+  "spellPrerequisites": "Requirements",
+  "spellInGrimoire": "Already in the grimoire",
+  "levelUpChooseSpell": "Choose a spell",
+  "spells": "Spells",
+  "spellTargetNumberShort": "TN",
+  "spellResist": "Resist",
+  "spellPower": "Power",
+  "spellEffect": "Effect",
+  "spellResistAgainst": "{test} vs {power}",
+  "@spellResistAgainst": {
+    "placeholders": { "test": { "type": "String" }, "power": { "type": "int" } }
+  },
+  "spellNoResist": "No test. Spellpower {power}",
+  "@spellNoResist": {
+    "placeholders": { "power": { "type": "int" } }
+  },
+  "spellCastTooltip": "Cast: spend {cost} Mana and roll 3d6 + Magic + focus",
+  "@spellCastTooltip": {
+    "placeholders": { "cost": { "type": "int" } }
+  },
+  "spellRollHealing": "Roll healing",
+  "spellStrengthen": "Strengthen: +{cost} Mana",
+  "@spellStrengthen": {
+    "placeholders": { "cost": { "type": "int" } }
+  },
+  "spellWeaken": "Weaken: -{cost} Mana",
+  "@spellWeaken": {
+    "placeholders": { "cost": { "type": "int" } }
+  },
+  "spellStrongest": "This is the strongest version",
+  "spellWeakest": "This is the weakest version",
+  "spellNotEnoughManaToStrengthen": "Not enough Mana to strengthen the spell",
+  "spellPowerStep": "Power {step}",
+  "@spellPowerStep": {
+    "placeholders": { "step": { "type": "int" } }
+  },
+  "spellPenetratingShort": "pen.",
+  "spellPenetratingTooltip": "Penetrating damage ignores armor",
+  "spellBonus": "Bonus",
+  "spellRounds": "{count, plural, =1{1 round} other{{count} rounds}}",
+  "@spellRounds": { "placeholders": { "count": { "type": "int" } } },
+  "spellMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@spellMinutes": { "placeholders": { "count": { "type": "int" } } },
+  "spellHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@spellHours": { "placeholders": { "count": { "type": "int" } } },
+  "spellTargets": "{count, plural, =1{1 target} other{{count} targets}}",
+  "@spellTargets": { "placeholders": { "count": { "type": "int" } } },
+  "openGrimoireTooltip": "Open the grimoire with the full descriptions",
+  "close": "Close",
+  "diceTargetNumber": "TN {target}",
+  "@diceTargetNumber": { "placeholders": { "target": { "type": "int" } } },
+  "diceSuccess": "Success",
+  "diceFailure": "Failure",
+  "diceSuccessTooltip": "The total reached the target number {target}",
+  "@diceSuccessTooltip": { "placeholders": { "target": { "type": "int" } } },
+  "diceFailureTooltip": "The total fell short of the target number {target}",
+  "@diceFailureTooltip": { "placeholders": { "target": { "type": "int" } } },
   "startingHealthSubject": "starting health",
   "rollStartingHealthToContinue": "Roll {dice} to determine your starting Health and continue.",
   "@rollStartingHealthToContinue": {

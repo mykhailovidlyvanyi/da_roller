@@ -21,6 +21,9 @@ enum ClassPowerType {
   specialization,
   // A stunt type out of selectionOptions, see stuntTypes.
   stuntType,
+  // A new spell for the grimoire: any spell whose prerequisites the
+  // character meets and that they do not know yet.
+  spell,
 }
 
 // Stunt types a stuntType power may choose.

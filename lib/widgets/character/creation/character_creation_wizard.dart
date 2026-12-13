@@ -24,6 +24,7 @@ import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/character_class_service.dart';
 import 'package:da_roller/services/character_creation_navigation.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/services/character_spell_service.dart';
 
 import 'package:da_roller/services/talents/character_talent_service.dart';
 import 'package:da_roller/services/character_language_service.dart';
@@ -36,6 +37,7 @@ import 'package:da_roller/widgets/character/creation/steps/background_step.dart'
 import 'package:da_roller/widgets/character/creation/steps/class_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/equipment_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/gender_step.dart';
+import 'package:da_roller/widgets/character/creation/steps/grimoire_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/goals_and_relationships_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/name_and_appearance_step.dart';
 import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
@@ -77,12 +79,15 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   final Set<CharacterCreationStep> _completedSteps = {};
   final Map<String, CharacterClassSelection> _classSelections = {};
 
-  final _navigation = const CharacterCreationNavigation();
   final _dice = DiceRollController();
 
   final _attributeAnimationController = AttributeAnimationController();
 
   late Character _character;
+
+  // The Grimoire step is shown only once a mage is selected.
+  CharacterCreationNavigation get _navigation =>
+      CharacterCreationNavigation.forCharacter(_character);
 
   int? _rollingAttributeIndex;
 
@@ -139,6 +144,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
       case CharacterCreationStep.characterClass:
         return CharacterClassService.isStepComplete(_character);
+
+      case CharacterCreationStep.grimoire:
+        return CharacterSpellService.isStepComplete(_character);
 
       case CharacterCreationStep.nameAndAppearances:
         return _character.info.name.trim().isNotEmpty;
@@ -291,6 +299,14 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   // Handles class weapon group and power selections.
+  void _addSpell(String spellId) {
+    _applyUpdate(CharacterSpellService.addSpell(_character, spellId));
+  }
+
+  void _removeSpell(String spellId) {
+    _updateCharacter(CharacterSpellService.removeSpell(_character, spellId));
+  }
+
   void _updateClassSelection(CharacterClassSelection selection) {
     final currentClassId = _character.info.characterClassId;
 
@@ -330,6 +346,9 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
             ),
           ),
         );
+
+      case CharacterCreationStep.grimoire:
+        return character.copyWith(spellIds: const []);
 
       case CharacterCreationStep.nameAndAppearances:
         return character.copyWith(
@@ -718,6 +737,13 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           onRollStartingHealth: _rollStartingHealth,
           mana: _character.mana,
           onRollStartingMana: _rollStartingMana,
+        );
+
+      case CharacterCreationStep.grimoire:
+        return GrimoireStep(
+          character: _character,
+          onAddSpell: _addSpell,
+          onRemoveSpell: _removeSpell,
         );
 
       case CharacterCreationStep.nameAndAppearances:

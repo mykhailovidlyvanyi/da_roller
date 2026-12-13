@@ -7,6 +7,8 @@ enum CharacterCreationStep {
   gender('gender'),
   background('background'),
   characterClass('class'),
+  // Shown only to mages.
+  grimoire('grimoire'),
   nameAndAppearances('name-and-appearances'),
   equipment('equipment'),
   goalsAndRelationships('goals-and-relationships');

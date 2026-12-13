@@ -223,21 +223,47 @@ void main() {
     }
 
     test('follow the level table', () {
-      expect(mageTypesAt(2), [ClassPowerType.magic]);
+      expect(mageTypesAt(2), [ClassPowerType.spell]);
       expect(mageTypesAt(3), [ClassPowerType.talent]);
-      expect(mageTypesAt(4), [ClassPowerType.stunt, ClassPowerType.magic]);
+      expect(mageTypesAt(4), [ClassPowerType.stunt, ClassPowerType.spell]);
       expect(mageTypesAt(6), [ClassPowerType.specialization]);
       expect(mageTypesAt(7), [ClassPowerType.combat, ClassPowerType.talent]);
       expect(mageTypesAt(9), [ClassPowerType.combat, ClassPowerType.talent]);
-      expect(mageTypesAt(11), [ClassPowerType.magic, ClassPowerType.talent]);
+      expect(mageTypesAt(11), [ClassPowerType.spell, ClassPowerType.talent]);
       expect(mageTypesAt(12), [ClassPowerType.stunt]);
       expect(mageTypesAt(20), [ClassPowerType.stuntType]);
+    });
+
+    test('a new spell offers the spells the mage can learn', () {
+      final power = ClassLevelPowerService.powersAt(mage, 2).single;
+      final knowsHeal = mage.copyWith(spellIds: ['heal']);
+
+      expect(ClassLevelPowerService.hasChoice(power), isTrue);
+      expect(
+        ClassLevelPowerService.options(knowsHeal, power),
+        allOf(
+          contains('rejuvenate'),
+          contains('shock'),
+          isNot(contains('heal')),
+        ),
+      );
+    });
+
+    test('a new spell adds the spell to the grimoire', () {
+      final power = ClassLevelPowerService.powersAt(mage, 2).single;
+      final result = ClassLevelPowerService.apply(
+        mage.copyWith(spellIds: ['heal']),
+        power,
+        'rejuvenate',
+      );
+
+      expect(result.spellIds, ['heal', 'rejuvenate']);
     });
 
     test('give a new spell at the levels of the table', () {
       final spellLevels = [
         for (var level = 2; level <= 20; level++)
-          if (mageTypesAt(level).contains(ClassPowerType.magic)) level,
+          if (mageTypesAt(level).contains(ClassPowerType.spell)) level,
       ];
 
       expect(spellLevels, [2, 4, 8, 10, 11, 13, 15, 17, 19]);
@@ -267,13 +293,6 @@ void main() {
         16: TalentLevel.expert,
         18: TalentLevel.master,
       });
-    });
-
-    test('a new spell has nothing to choose and changes nothing', () {
-      final newSpell = power('mage_level_2_spell', classId: 'mage');
-
-      expect(ClassLevelPowerService.hasChoice(newSpell), isFalse);
-      expect(ClassLevelPowerService.apply(mage, newSpell, null), mage);
     });
 
     test('a new talent offers the talents of the mage', () {

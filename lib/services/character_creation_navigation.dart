@@ -1,5 +1,6 @@
 //lib/services/character_creation_navigation.dart
 
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 
 class CharacterCreationNavigation {
@@ -8,6 +9,18 @@ class CharacterCreationNavigation {
   const CharacterCreationNavigation({
     this.steps = CharacterCreationStep.values,
   });
+
+  // The steps the character goes through: the Grimoire step only for mages.
+  factory CharacterCreationNavigation.forCharacter(Character character) {
+    return CharacterCreationNavigation(
+      steps: CharacterCreationStep.values
+          .where(
+            (step) =>
+                step != CharacterCreationStep.grimoire || character.info.isMage,
+          )
+          .toList(),
+    );
+  }
 
   // A missing or unknown step starts from the first step.
   int _getCurrentIndex(CharacterCreationStep? step) {

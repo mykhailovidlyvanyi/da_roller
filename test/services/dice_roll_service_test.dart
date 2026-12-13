@@ -63,5 +63,49 @@ void main() {
         expect(result.stuntCount, isNull);
       });
     });
+
+    group('target number', () {
+      DiceRoll spellcasting({int modifier = 3}) {
+        return DiceRoll(
+          type: DiceRollType.spellcasting,
+          diceCount: 3,
+          modifier: modifier,
+          targetNumber: 16,
+        );
+      }
+
+      test('a total that reaches the target number succeeds', () {
+        final result = service.createResult(
+          roll: spellcasting(),
+          diceResults: [5, 4, 4],
+        );
+
+        expect(result.total, 16);
+        expect(result.isSuccess, isTrue);
+        expect(result.hasStunts, isTrue);
+        expect(result.stuntCount, 4);
+      });
+
+      test('a total below it fails and generates no stunt points', () {
+        final result = service.createResult(
+          roll: spellcasting(),
+          diceResults: [2, 2, 1],
+        );
+
+        expect(result.isSuccess, isFalse);
+        expect(result.hasStunts, isFalse);
+        expect(result.stuntCount, isNull);
+      });
+
+      test('a roll without a target number has no outcome', () {
+        final result = service.createResult(
+          roll: const DiceRoll(type: DiceRollType.attack, diceCount: 3),
+          diceResults: [1, 1, 1],
+        );
+
+        expect(result.isSuccess, isNull);
+        expect(result.hasStunts, isTrue);
+      });
+    });
   });
 }

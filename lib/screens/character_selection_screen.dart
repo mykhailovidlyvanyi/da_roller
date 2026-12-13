@@ -68,9 +68,10 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
         ],
       ),
       // A male Elf Apostate Mage with the highest attributes, starting
-      // Health and Mana, that opens on the step after the Class step.
+      // Health and Mana, that opens on the step after the Class step: the
+      // Grimoire, with no spells chosen yet.
       Character(
-        creationStep: CharacterCreationStep.nameAndAppearances,
+        creationStep: CharacterCreationStep.grimoire,
         info: const CharacterInfo(
           name: 'all4-elf-male-ferelden-apostate-self_discipline-elven-bows-mage-30hp-20mp-knowledge',
           race: 'elf',

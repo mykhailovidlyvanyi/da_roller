@@ -52,6 +52,10 @@ class Character {
   // Each entry represents one acquired talent level.
   final List<CharacterTalent> talents;
 
+  // Ids of the spells in the mage's grimoire, in the order they were added.
+  // Empty for characters who know no spells.
+  final List<String> spellIds;
+
   // The 3d6 total rolled for starting money, or null before the roll.
   // Kept apart from money: the balance can drop to 0 after purchases,
   // but the roll stays done.
@@ -88,6 +92,7 @@ class Character {
     List<CharacterLanguage>? languages,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
+    List<String>? spellIds,
     this.startingMoneyRoll,
     List<String>? startingWeaponIds,
     this.health,
@@ -103,6 +108,7 @@ class Character {
        weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []),
        languages = List.unmodifiable(languages ?? const []),
        talents = List.unmodifiable(talents ?? const []),
+       spellIds = List.unmodifiable(spellIds ?? const []),
        startingWeaponIds = List.unmodifiable(startingWeaponIds ?? const []),
        rollBackgroundBonuses = List.unmodifiable(
          rollBackgroundBonuses ?? const [],
@@ -231,6 +237,7 @@ class Character {
     List<WeaponGroup>? weaponProficiencies,
     List<CharacterLanguage>? languages,
     List<CharacterTalent>? talents,
+    List<String>? spellIds,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     int? startingMoneyRoll,
     bool clearStartingMoneyRoll = false,
@@ -258,6 +265,7 @@ class Character {
       weaponProficiencies: weaponProficiencies ?? this.weaponProficiencies,
       languages: languages ?? this.languages,
       talents: talents ?? this.talents,
+      spellIds: spellIds ?? this.spellIds,
       rollBackgroundBonuses:
           rollBackgroundBonuses ?? this.rollBackgroundBonuses,
       startingMoneyRoll: clearStartingMoneyRoll

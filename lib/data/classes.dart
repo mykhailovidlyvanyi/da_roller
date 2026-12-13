@@ -434,13 +434,13 @@ const List<CharacterClass> characterClassData = [
         selectionCount: 1,
       ),
       ClassPower(id: 'magic_training', level: 1, type: ClassPowerType.magic),
-      // Level up powers. Spells and specializations are placeholders for
-      // now: they are shown, but give nothing.
+      // Level up powers. Specializations are placeholders for now: they
+      // are shown, but give nothing.
       ClassPower(
         id: 'mage_level_2_spell',
         translationId: 'mage_new_spell',
         level: 2,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_3_talent',
@@ -454,7 +454,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_4_spell',
         translationId: 'mage_new_spell',
         level: 4,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_5_talent',
@@ -482,7 +482,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_8_spell',
         translationId: 'mage_new_spell',
         level: 8,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_8_specialization',
@@ -507,7 +507,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_10_spell',
         translationId: 'mage_new_spell',
         level: 10,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_10_specialization',
@@ -520,7 +520,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_11_spell',
         translationId: 'mage_new_spell',
         level: 11,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_11_talent',
@@ -538,7 +538,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_13_spell',
         translationId: 'mage_new_spell',
         level: 13,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_13_talent',
@@ -558,7 +558,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_15_spell',
         translationId: 'mage_new_spell',
         level: 15,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_15_talent',
@@ -578,7 +578,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_17_spell',
         translationId: 'mage_new_spell',
         level: 17,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_17_talent',
@@ -598,7 +598,7 @@ const List<CharacterClass> characterClassData = [
         id: 'mage_level_19_spell',
         translationId: 'mage_new_spell',
         level: 19,
-        type: ClassPowerType.magic,
+        type: ClassPowerType.spell,
       ),
       ClassPower(
         id: 'mage_level_19_talent',
