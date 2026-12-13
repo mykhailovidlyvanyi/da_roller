@@ -1,0 +1,50 @@
+//lib/repositories/game_table_repository.dart
+
+import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/table/pubnub_keys.dart';
+import 'package:da_roller/models/table/table_player.dart';
+
+// Joins tables of players. Today a table lives in PubNub; tests use a fake,
+// and the rest of the app does not know which one it talks to.
+abstract class GameTableRepository {
+  // Joins the table with the given PIN in the space of the keys, under the
+  // name of the character. Throws a GameTableException when the keys do not
+  // work or the table cannot be reached.
+  Future<GameTableSession> join({
+    required PubNubKeys keys,
+    required String pin,
+    required String playerId,
+    required String name,
+  });
+}
+
+// One stay at a table, from joining to leaving.
+abstract class GameTableSession {
+  // Everyone at the table, this player included.
+  List<TablePlayer> get players;
+
+  // A new list of players whenever someone joins, leaves or is renamed.
+  Stream<List<TablePlayer>> get playersChanges;
+
+  // Rolls of the other players. Rolls of this player are not repeated here.
+  Stream<RollRecord> get rolls;
+
+  Future<void> publishRoll(RollRecord record);
+
+  // Shows this player under another name, for example after a switch to
+  // another character.
+  Future<void> rename(String name);
+
+  Future<void> leave();
+}
+
+class GameTableException implements Exception {
+  // What went wrong, as the service told it. Shown under the message of the
+  // app, to help find the cause.
+  final String details;
+
+  const GameTableException(this.details);
+
+  @override
+  String toString() => 'GameTableException: $details';
+}
