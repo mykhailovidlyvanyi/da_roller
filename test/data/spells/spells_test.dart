@@ -1,0 +1,210 @@
+//test/data/spells/spells_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:da_roller/data/focuses.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/data/talents/talents.dart';
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_prerequisite.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
+
+void main() {
+  const languages = ['en', 'uk'];
+
+  group('Spells', () {
+    test('ids are unique', () {
+      final ids = spells.map((spell) => spell.id).toSet();
+
+      expect(ids.length, spells.length);
+    });
+
+    test('tests use known focus ids', () {
+      final focusIds = focuses.map((focus) => focus.id).toSet();
+
+      for (final spell in spells) {
+        for (final focusId in spell.testFocusIds) {
+          expect(focusIds, contains(focusId), reason: spell.id);
+        }
+      }
+    });
+
+    test('talent prerequisites use known talent ids', () {
+      final talentIds = talentData.map((talent) => talent.id).toSet();
+
+      for (final spell in spells) {
+        for (final prerequisite in spell.prerequisites) {
+          if (prerequisite is SpellPrerequisiteTalent) {
+            expect(
+              talentIds,
+              contains(prerequisite.talentId),
+              reason: spell.id,
+            );
+          }
+        }
+      }
+    });
+
+    test('spell prerequisites are spells in the catalog', () {
+      final spellIds = spells.map((spell) => spell.id).toSet();
+
+      for (final spell in spells) {
+        for (final prerequisite
+            in spell.prerequisites.whereType<SpellPrerequisiteSpell>()) {
+          expect(spellIds, contains(prerequisite.spellId), reason: spell.id);
+        }
+      }
+    });
+
+    test('a spell never requires itself', () {
+      for (final spell in spells) {
+        final spellIds = spell.prerequisites
+            .whereType<SpellPrerequisiteSpell>()
+            .map((prerequisite) => prerequisite.spellId);
+
+        expect(spellIds, isNot(contains(spell.id)), reason: spell.id);
+      }
+    });
+
+    test('lasting mark needs a specialization, a talent and a spell', () {
+      final prerequisites = findSpellById('lasting_mark')!.prerequisites;
+
+      expect(prerequisites, hasLength(3));
+      expect(prerequisites[0], isA<SpellPrerequisiteSpecialization>());
+      expect(prerequisites[1], isA<SpellPrerequisiteTalent>());
+      expect(prerequisites[2], isA<SpellPrerequisiteSpell>());
+    });
+
+    test('shapeshifter forms need a growing specialization level', () {
+      final levels =
+          ['small_animal_form', 'large_animal_form', 'vicious_beast_form'].map((
+            id,
+          ) {
+            final prerequisite = findSpellById(id)!.prerequisites.single;
+            return (prerequisite as SpellPrerequisiteSpecialization).level;
+          });
+
+      expect(levels, [
+        TalentLevel.novice,
+        TalentLevel.expert,
+        TalentLevel.master,
+      ]);
+    });
+
+    test('a specialization with no level in the rulebook needs novice', () {
+      final prerequisite =
+          findSpellById('aura_of_might')!.prerequisites.single
+              as SpellPrerequisiteSpecialization;
+
+      expect(prerequisite.specializationId, 'arcane_warrior');
+      expect(prerequisite.level, TalentLevel.novice);
+    });
+
+    test('a mana cost range goes up from the lowest cost', () {
+      for (final spell in spells) {
+        final maxManaCost = spell.maxManaCost;
+        if (maxManaCost != null) {
+          expect(maxManaCost, greaterThan(spell.manaCost), reason: spell.id);
+          expect(spell.isScalable, isFalse, reason: spell.id);
+        }
+      }
+    });
+
+    test('finds a spell by id', () {
+      expect(findSpellById('fireball')?.school, SpellSchool.primal);
+      expect(findSpellById('unknown'), isNull);
+    });
+
+    for (final language in languages) {
+      test('every spell has a $language name and description', () {
+        final translations = spellTranslations[language]!;
+
+        for (final spell in spells) {
+          expect(
+            translations[spell.nameId],
+            isNotNull,
+            reason: '${spell.id} has no $language name',
+          );
+          expect(
+            translations[spell.descriptionId],
+            isNotNull,
+            reason: '${spell.id} has no $language description',
+          );
+        }
+      });
+
+      test('every prerequisite has a $language name', () {
+        final translations = spellTranslations[language]!;
+
+        for (final spell in spells) {
+          for (final prerequisite in spell.prerequisites) {
+            final nameId = switch (prerequisite) {
+              SpellPrerequisiteSpell(:final spellId) => 'spell.$spellId.name',
+              SpellPrerequisiteSpecialization() => prerequisite.nameId,
+              SpellPrerequisiteTalent() => null,
+            };
+            if (nameId == null) continue;
+
+            expect(translations[nameId], isNotNull, reason: spell.id);
+          }
+        }
+      });
+
+      test('every school, type and casting time has a $language name', () {
+        final translations = spellTranslations[language]!;
+        final nameIds = [
+          ...SpellSchool.values.map((school) => school.nameId),
+          ...SpellType.values.map((type) => type.nameId),
+          ...SpellCastingTime.values.map((time) => time.nameId),
+        ];
+
+        for (final nameId in nameIds) {
+          expect(translations[nameId], isNotNull, reason: nameId);
+        }
+      });
+
+      test('$language spell texts use a plain dash', () {
+        for (final text in spellTranslations[language]!.values) {
+          expect(text, isNot(contains('–')));
+          expect(text, isNot(contains('—')));
+        }
+      });
+    }
+
+    test('falls back to English and then to the id', () {
+      expect(getSpellText('spell.fireball.name', 'de'), 'Fireball');
+      expect(getSpellText('spell.unknown.name', 'uk'), 'spell.unknown.name');
+    });
+  });
+
+  group('Spell', () {
+    test('builds translation ids from its id', () {
+      final spell = findSpellById('heal')!;
+
+      expect(spell.nameId, 'spell.heal.name');
+      expect(spell.descriptionId, 'spell.heal.description');
+      expect(spell.castingTime.nameId, 'spell_casting_time.major_action');
+    });
+
+    test('shows the mana cost as the rulebook does', () {
+      expect(findSpellById('fireball')!.manaCostLabel, '11');
+      expect(findSpellById('rock_armor')!.manaCostLabel, '3-8');
+      expect(findSpellById('frost_weapons')!.manaCostLabel, '6+');
+    });
+
+    test('dispelling spells have no target test', () {
+      expect(findSpellById('dispel_magic')!.hasTest, isFalse);
+      expect(findSpellById('anti_magic_burst')!.hasTest, isFalse);
+    });
+
+    test('summon beast has no target test', () {
+      expect(findSpellById('summon_beast')!.hasTest, isFalse);
+    });
+
+    test('has a test only when it lists a focus', () {
+      expect(findSpellById('shock')!.hasTest, isTrue);
+      expect(findSpellById('heal')!.hasTest, isFalse);
+    });
+  });
+}
