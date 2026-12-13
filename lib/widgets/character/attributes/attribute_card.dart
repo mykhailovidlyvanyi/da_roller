@@ -13,6 +13,7 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
@@ -211,6 +212,7 @@ class _AttributeCardState extends State<AttributeCard> {
         diceCount: 3,
         modifier: widget.attribute.value,
         modifierLabel: context.l10n.attribute,
+        subject: AttributeRollSubject(widget.attribute.name),
       ),
     );
   }
@@ -225,6 +227,10 @@ class _AttributeCardState extends State<AttributeCard> {
         modifierLabel: context.l10n.attribute,
         extraModifier: focus.bonus,
         extraModifierLabel: context.l10n.focus,
+        subject: FocusRollSubject(
+          attributeName: widget.attribute.name,
+          focusId: focus.focusId,
+        ),
       ),
     );
   }

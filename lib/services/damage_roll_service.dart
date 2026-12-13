@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
@@ -33,6 +34,10 @@ class DamageRollService {
       extraModifierLabel: weaponBonusLabel,
       bonusModifier: talentBonus == 0 ? null : talentBonus,
       bonusModifierLabel: talentBonusLabel,
+      subject: DamageRollSubject(
+        weaponCatalogId: weapon.catalogId,
+        weaponName: weapon.name,
+      ),
     );
   }
 

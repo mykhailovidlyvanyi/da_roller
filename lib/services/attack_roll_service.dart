@@ -7,6 +7,7 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
@@ -47,6 +48,10 @@ class AttackRollService {
       extraModifierLabel: focusLabel,
       bonusModifier: weapon.attackBonus,
       bonusModifierLabel: weaponBonusLabel,
+      subject: AttackRollSubject(
+        weaponCatalogId: weapon.catalogId,
+        weaponName: weapon.name,
+      ),
     );
   }
 

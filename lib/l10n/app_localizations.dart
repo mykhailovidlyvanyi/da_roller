@@ -2475,6 +2475,60 @@ abstract class AppLocalizations {
   /// **'Close stunts'**
   String get closeStunts;
 
+  /// No description provided for @rollHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll history'**
+  String get rollHistory;
+
+  /// No description provided for @closeRollHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Close roll history'**
+  String get closeRollHistory;
+
+  /// No description provided for @rollHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rolls yet'**
+  String get rollHistoryEmpty;
+
+  /// No description provided for @rollHistoryAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack ({weapon})'**
+  String rollHistoryAttack(String weapon);
+
+  /// No description provided for @rollHistoryDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage ({weapon})'**
+  String rollHistoryDamage(String weapon);
+
+  /// No description provided for @rollHistoryRestMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest for Mana'**
+  String get rollHistoryRestMana;
+
+  /// No description provided for @rollHistorySpellcasting.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast ({spell})'**
+  String rollHistorySpellcasting(String spell);
+
+  /// No description provided for @rollHistoryHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing ({spell})'**
+  String rollHistoryHealing(String spell);
+
+  /// No description provided for @rollHistoryDice.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {count}d6'**
+  String rollHistoryDice(int count);
+
   /// No description provided for @levelUp.
   ///
   /// In en, this message translates to:

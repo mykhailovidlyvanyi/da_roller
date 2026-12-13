@@ -4,14 +4,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
 
 import 'package:da_roller/models/character/character.dart';
 
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
+import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
@@ -29,11 +32,17 @@ class GameScreen extends StatefulWidget {
   final ValueChanged<Character>? onCharacterChanged;
   final VoidCallback onBackToCharacters;
 
+  // Where the rolls of the table are kept, so they outlive the screen. Rolls
+  // of other players are added to it as they come. The screen keeps its own
+  // history when none is given. Without a character nothing is recorded.
+  final RollHistoryController? rollHistory;
+
   const GameScreen({
     super.key,
     this.character,
     this.onCharacterChanged,
     required this.onBackToCharacters,
+    this.rollHistory,
   });
 
   @override
@@ -41,13 +50,18 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  final _dice = DiceRollController();
+  late final _dice = DiceRollController(onRolled: _recordRoll);
+
+  late final RollHistoryController _rollHistory;
+  late final bool _ownsRollHistory;
 
   late Character _character;
 
   bool _showConfetti = false;
 
   bool _showStunts = false;
+
+  bool _showRollHistory = false;
 
   // Height of the dice panel, so the stunts table stays above it.
   double _dicePanelHeight = 0;
@@ -60,7 +74,25 @@ class _GameScreenState extends State<GameScreen> {
   void initState() {
     super.initState();
     _character = widget.character ?? Character();
+    _ownsRollHistory = widget.rollHistory == null;
+    _rollHistory = widget.rollHistory ?? RollHistoryController();
     _dice.addListener(_closeStuntsOnRoll);
+  }
+
+  bool get _hasCharacter => widget.character != null;
+
+  // Every finished roll goes to the history of the character, the rolls of
+  // the dice panel itself included.
+  void _recordRoll(DiceRollResult result) {
+    if (!_hasCharacter) return;
+
+    _rollHistory.add(
+      RollRecord.local(
+        characterId: _character.id,
+        characterName: _character.info.name,
+        result: result,
+      ),
+    );
   }
 
   // A new roll replaces the stunt points the table was opened for.
@@ -86,6 +118,7 @@ class _GameScreenState extends State<GameScreen> {
   void dispose() {
     _dice.removeListener(_closeStuntsOnRoll);
     _dice.dispose();
+    if (_ownsRollHistory) _rollHistory.dispose();
     super.dispose();
   }
 
@@ -150,6 +183,20 @@ class _GameScreenState extends State<GameScreen> {
   void _openStunts() {
     setState(() {
       _showStunts = true;
+      _showRollHistory = false;
+    });
+  }
+
+  void _openRollHistory() {
+    setState(() {
+      _showRollHistory = true;
+      _showStunts = false;
+    });
+  }
+
+  void _closeRollHistory() {
+    setState(() {
+      _showRollHistory = false;
     });
   }
 
@@ -167,13 +214,44 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  // Stunts table over the character sheet. It leaves the attributes column
-  // and the dice panel uncovered.
   Widget _buildStuntsOverlay(double sheetTop) {
     final stuntPoints = _dice.currentResult?.stuntCount;
 
     if (stuntPoints == null) return const SizedBox.shrink();
 
+    return _buildSheetOverlay(
+      sheetTop: sheetTop,
+      onClose: _closeStunts,
+      child: StuntsTable(
+        title: context.l10n.combatStunts,
+        stunts: combatStunts,
+        stuntPoints: stuntPoints,
+        onClose: _closeStunts,
+      ),
+    );
+  }
+
+  Widget _buildRollHistoryOverlay(double sheetTop) {
+    return _buildSheetOverlay(
+      sheetTop: sheetTop,
+      onClose: _closeRollHistory,
+      child: ListenableBuilder(
+        listenable: _rollHistory,
+        builder: (context, _) => RollHistoryPanel(
+          records: _rollHistory.recordsFor(_character.id),
+          onClose: _closeRollHistory,
+        ),
+      ),
+    );
+  }
+
+  // A panel over the character sheet. It leaves the attributes column and
+  // the dice panel uncovered; a tap beside it closes it.
+  Widget _buildSheetOverlay({
+    required double sheetTop,
+    required VoidCallback onClose,
+    required Widget child,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final left = CharacterSheet.attributesColumnWidth(constraints.maxWidth);
@@ -186,7 +264,7 @@ class _GameScreenState extends State<GameScreen> {
               top: sheetTop,
               bottom: _dicePanelHeight,
               child: GestureDetector(
-                onTap: _closeStunts,
+                onTap: onClose,
                 child: Container(color: AppColors.scrim.withValues(alpha: 0.5)),
               ),
             ),
@@ -199,12 +277,7 @@ class _GameScreenState extends State<GameScreen> {
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 760),
-                  child: StuntsTable(
-                    title: context.l10n.combatStunts,
-                    stunts: combatStunts,
-                    stuntPoints: stuntPoints,
-                    onClose: _closeStunts,
-                  ),
+                  child: child,
                 ),
               ),
             ),
@@ -267,6 +340,10 @@ class _GameScreenState extends State<GameScreen> {
             if (_showStunts)
               Positioned.fill(child: _buildStuntsOverlay(sheetTop)),
 
+            // Roll history
+            if (_showRollHistory)
+              Positioned.fill(child: _buildRollHistoryOverlay(sheetTop)),
+
             // Dark overlay
             if (_showConfetti)
               Positioned.fill(
@@ -297,6 +374,7 @@ class _GameScreenState extends State<GameScreen> {
                   controller: _dice,
                   onOpenSkinSelection: _openSkinSelection,
                   onOpenStunts: _openStunts,
+                  onOpenHistory: _hasCharacter ? _openRollHistory : null,
                 ),
               ),
             ),

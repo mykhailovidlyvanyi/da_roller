@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/spells/spell.dart';
 
 // The rolls of a spell:
@@ -65,6 +66,7 @@ class SpellRollService {
       modifierLabel: attributeLabel,
       extraModifier: focusBonus(spell, attributes),
       extraModifierLabel: focusLabel,
+      subject: SpellcastingRollSubject(spell.id),
     );
   }
 
@@ -102,6 +104,10 @@ class SpellRollService {
       modifierLabel: attribute == null ? null : attributeLabel,
       extraModifier: roll.bonus == 0 ? null : roll.bonus,
       extraModifierLabel: bonusLabel,
+      subject: SpellEffectRollSubject(
+        spellId: spell.id,
+        isHealing: roll.kind == SpellRollKind.healing,
+      ),
     );
   }
 

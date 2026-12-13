@@ -37,6 +37,21 @@ void main() {
       expect(controller.isRolling, isFalse);
     });
 
+    test('passes every finished roll to onRolled', () async {
+      final rolled = <int>[];
+      final controller = DiceRollController(
+        roller: (_) async => [2, 3, 4],
+        waitForPanel: () async {},
+        onRolled: (result) => rolled.add(result.total),
+      );
+
+      await controller.roll(
+        const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
+      );
+
+      expect(rolled, [9]);
+    });
+
     test('prepares the panel for the roll before rolling', () async {
       final rollStarted = Completer<List<int>>();
       final controller = _controller((_) => rollStarted.future);

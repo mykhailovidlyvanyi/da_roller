@@ -23,11 +23,15 @@ class DicePanel extends StatelessWidget {
   // after an attack roll with stunts.
   final VoidCallback? onOpenStunts;
 
+  // Opens the roll history. Null hides its button.
+  final VoidCallback? onOpenHistory;
+
   const DicePanel({
     super.key,
     required this.controller,
     required this.onOpenSkinSelection,
     this.onOpenStunts,
+    this.onOpenHistory,
   });
 
   Future<void> _roll(BuildContext context, DiceRoll roll) async {
@@ -119,6 +123,7 @@ class DicePanel extends StatelessWidget {
         final actions = DicePanelActions(
           isRolling: isRolling,
           onOpenSkinSelection: onOpenSkinSelection,
+          onOpenHistory: onOpenHistory,
           onRollAll: () => _roll(
             context,
             const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
@@ -178,7 +183,10 @@ class DicePanel extends StatelessWidget {
                       ],
                       stunts,
                       SizedBox(width: spacing),
-                      SizedBox(width: 88, child: actions),
+                      SizedBox(
+                        width: onOpenHistory == null ? 88 : 128,
+                        child: actions,
+                      ),
                     ],
                   ),
                 ),

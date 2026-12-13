@@ -11,11 +11,16 @@ class DicePanelActions extends StatelessWidget {
   final VoidCallback onOpenSkinSelection;
   final VoidCallback onRollAll;
 
+  // Opens the roll history of the character. Without it the button is not
+  // shown, as when the dice are rolled without a character.
+  final VoidCallback? onOpenHistory;
+
   const DicePanelActions({
     super.key,
     required this.isRolling,
     required this.onOpenSkinSelection,
     required this.onRollAll,
+    this.onOpenHistory,
   });
 
   @override
@@ -46,6 +51,18 @@ class DicePanelActions extends StatelessWidget {
           ),
           tooltip: context.l10n.rollAll,
         ),
+        if (onOpenHistory != null)
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            onPressed: onOpenHistory,
+            icon: const Icon(
+              Icons.history,
+              color: AppColors.secondary,
+              size: 20,
+            ),
+            tooltip: context.l10n.rollHistory,
+          ),
       ],
     );
   }

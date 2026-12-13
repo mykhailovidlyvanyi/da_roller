@@ -6,6 +6,7 @@ import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 
 List<CharacterAttribute> _attributes({
@@ -49,6 +50,34 @@ void main() {
 
       expect(SpellRollService.focusBonus(lightning, attributes), 0);
       expect(SpellRollService.spellpower(lightning, attributes), 13);
+    });
+
+    test('names the spell as the subject of its rolls', () {
+      final casting = SpellRollService.createCastingRoll(
+        spell: lightning,
+        attributes: _attributes(),
+        attributeLabel: 'Attribute',
+        focusLabel: 'Focus',
+      );
+      final damage = SpellRollService.createEffectRoll(
+        spell: lightning,
+        step: 0,
+        attributes: _attributes(),
+        attributeLabel: 'Attribute',
+        bonusLabel: 'Bonus',
+      )!;
+      final healing = SpellRollService.createEffectRoll(
+        spell: findSpellById('heal')!,
+        step: 0,
+        attributes: _attributes(),
+        attributeLabel: 'Attribute',
+        bonusLabel: 'Bonus',
+      )!;
+
+      expect((casting.subject as SpellcastingRollSubject).spellId, 'lightning');
+      expect(damage.subject, isA<SpellEffectRollSubject>());
+      expect((damage.subject as SpellEffectRollSubject).isHealing, isFalse);
+      expect((healing.subject as SpellEffectRollSubject).isHealing, isTrue);
     });
 
     test('spellpower is 10 + Magic + the focus of the school', () {
