@@ -43,6 +43,35 @@
 
   <title>DA Roller</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    Background shown while Flutter loads, before the app draws its first
+    frame. It follows the system theme, and each value must match the app's
+    background for that theme (AppColors.background in
+    lib/theme/app_colors.dart). The app has only a dark theme today, so the
+    light value is dark too - change it when a light theme is added.
+  -->
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181818">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#181818">
+  <style>
+    :root {
+      color-scheme: dark;
+      --loading-background: #181818;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --loading-background: #181818;
+      }
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      background-color: var(--loading-background);
+    }
+  </style>
 </head>
 <body>
   <!--
