@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/widgets/character/common/cost_format.dart';
@@ -131,7 +133,7 @@ class _CatalogAddDialogState extends State<CatalogAddDialog> {
         Expanded(
           child: Text(
             l10n.quantityLabel,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            style: const TextStyle(color: AppColors.foreground, fontSize: 14),
           ),
         ),
         IconButton(
@@ -140,18 +142,18 @@ class _CatalogAddDialogState extends State<CatalogAddDialog> {
               ? () => setState(() => _quantity -= step)
               : null,
           icon: const Icon(Icons.remove),
-          color: Colors.white,
+          color: AppColors.foreground,
         ),
         Text(
           '$_quantity',
           key: const ValueKey('catalog-quantity'),
-          style: const TextStyle(color: Colors.white, fontSize: 16),
+          style: const TextStyle(color: AppColors.foreground, fontSize: 16),
         ),
         IconButton(
           key: const ValueKey('catalog-quantity-increase'),
           onPressed: () => setState(() => _quantity += step),
           icon: const Icon(Icons.add),
-          color: Colors.white,
+          color: AppColors.foreground,
         ),
       ],
     );
@@ -172,7 +174,7 @@ class _CatalogAddDialogState extends State<CatalogAddDialog> {
         ),
         Text(
           l10n.purseBalance(formatCost(balance, l10n)),
-          style: const TextStyle(color: Colors.white54, fontSize: 12),
+          style: const TextStyle(color: AppColors.muted, fontSize: 12),
         ),
         if (_pay) ...[
           const SizedBox(height: 12),
@@ -184,7 +186,7 @@ class _CatalogAddDialogState extends State<CatalogAddDialog> {
                 : l10n.insufficientFunds,
             key: const ValueKey('catalog-balance-after'),
             style: TextStyle(
-              color: _canAfford ? Colors.white54 : Colors.redAccent,
+              color: _canAfford ? AppColors.muted : AppColors.error,
               fontSize: 12,
             ),
           ),
@@ -200,10 +202,10 @@ class _CatalogAddDialogState extends State<CatalogAddDialog> {
     final width = (MediaQuery.of(context).size.width - 128).clamp(160.0, 400.0);
 
     return AlertDialog(
-      backgroundColor: const Color(0xFF2A2A2A),
+      backgroundColor: AppColors.surfaceRaised,
       title: Text(
         widget.itemName,
-        style: const TextStyle(color: Colors.white, fontSize: 18),
+        style: const TextStyle(color: AppColors.foreground, fontSize: 18),
       ),
       content: SingleChildScrollView(
         child: SizedBox(
@@ -236,7 +238,7 @@ class _CatalogAddDialogState extends State<CatalogAddDialog> {
         TextButton(
           key: const ValueKey('catalog-add'),
           onPressed: _canAfford ? () => _submit(editFirst: false) : null,
-          style: TextButton.styleFrom(foregroundColor: Colors.greenAccent),
+          style: TextButton.styleFrom(foregroundColor: AppColors.action),
           child: Text(l10n.add),
         ),
       ],

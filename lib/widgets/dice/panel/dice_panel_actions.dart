@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 
 class DicePanelActions extends StatelessWidget {
@@ -28,7 +30,7 @@ class DicePanelActions extends StatelessWidget {
           onPressed: isRolling ? null : onOpenSkinSelection,
           icon: const Icon(
             Icons.palette_outlined,
-            color: Colors.white70,
+            color: AppColors.secondary,
             size: 20,
           ),
           tooltip: context.l10n.diceSkins,
@@ -39,7 +41,7 @@ class DicePanelActions extends StatelessWidget {
           onPressed: isRolling ? null : onRollAll,
           icon: const Icon(
             Icons.casino_outlined,
-            color: Colors.white,
+            color: AppColors.foreground,
             size: 20,
           ),
           tooltip: context.l10n.rollAll,

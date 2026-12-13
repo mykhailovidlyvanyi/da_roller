@@ -3,6 +3,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
@@ -78,7 +80,7 @@ void main() {
       expect(find.text('Stunt points: 2'), findsOneWidget);
       expect(find.text('1+'), findsOneWidget);
       expect(nameColor(tester, 'MIGHTY BLOW'), Colors.white);
-      expect(nameColor(tester, 'LETHAL BLOW'), Colors.white30);
+      expect(nameColor(tester, 'LETHAL BLOW'), AppColors.faint);
     });
 
     testWidgets('shows stunts in Ukrainian', (tester) async {

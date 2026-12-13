@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/data/weapon_groups.dart';
@@ -83,12 +85,12 @@ class RangedWeaponEditor {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            backgroundColor: const Color(0xFF2A2A2A),
+            backgroundColor: AppColors.surfaceRaised,
             title: Text(
               existingWeapon == null
                   ? l10n.addRangedWeapon
                   : l10n.editRangedWeapon,
-              style: const TextStyle(color: Colors.white, fontSize: 18),
+              style: const TextStyle(color: AppColors.foreground, fontSize: 18),
             ),
             content: SingleChildScrollView(
               child: SizedBox(
@@ -358,7 +360,7 @@ class RangedWeaponEditor {
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: Text(
                   l10n.cancel,
-                  style: const TextStyle(color: Colors.white54),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ),
               TextButton(
@@ -368,7 +370,7 @@ class RangedWeaponEditor {
                 },
                 child: Text(
                   l10n.save,
-                  style: const TextStyle(color: Colors.greenAccent),
+                  style: const TextStyle(color: AppColors.action),
                 ),
               ),
             ],
@@ -445,7 +447,7 @@ class RangedWeaponEditor {
           child: Text(
             'd6',
             style: TextStyle(
-              color: Colors.white70,
+              color: AppColors.secondary,
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),

@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus.dart';
@@ -443,12 +445,12 @@ class _AttributeCardState extends State<AttributeCard> {
     final isFlashing = isRemoved || _unimprovedFocusKeys.contains(focusKey);
 
     final color = isFlashing
-        ? (_isFocusRemovalFlashOn ? Colors.redAccent : Colors.white)
+        ? (_isFocusRemovalFlashOn ? AppColors.removed : AppColors.foreground)
         : isHovered
-        ? Colors.amberAccent
+        ? AppColors.hover
         : isAdded
-        ? Colors.greenAccent
-        : Colors.white;
+        ? AppColors.added
+        : AppColors.foreground;
 
     final name = AnimatedDefaultTextStyle(
       duration: const Duration(milliseconds: 100),
@@ -470,12 +472,12 @@ class _AttributeCardState extends State<AttributeCard> {
           duration: const Duration(milliseconds: 100),
           style: TextStyle(
             color: isHovered
-                ? Colors.amberAccent
+                ? AppColors.hover
                 : isFlashing
                 ? color
                 : isAdded
-                ? Colors.greenAccent
-                : Colors.white38,
+                ? AppColors.added
+                : AppColors.faint,
             fontSize: 10,
           ),
           child: Text('+${focus.bonus}'),
@@ -514,10 +516,12 @@ class _AttributeCardState extends State<AttributeCard> {
           duration: const Duration(milliseconds: 100),
           style: TextStyle(
             color: _isValueRemoving
-                ? (_isValueRemovalFlashOn ? Colors.redAccent : Colors.white)
+                ? (_isValueRemovalFlashOn
+                      ? AppColors.removed
+                      : AppColors.foreground)
                 : _isValueAdded
-                ? Colors.greenAccent
-                : Colors.white,
+                ? AppColors.added
+                : AppColors.foreground,
             fontSize: 22,
             fontWeight: FontWeight.bold,
           ),
@@ -549,7 +553,7 @@ class _AttributeCardState extends State<AttributeCard> {
               maxLines: 1,
               softWrap: false,
               style: const TextStyle(
-                color: Colors.white54,
+                color: AppColors.muted,
                 fontSize: 9,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5,
@@ -560,7 +564,7 @@ class _AttributeCardState extends State<AttributeCard> {
                 context.l10n.noFocusesYet,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white24, fontSize: 10),
+                style: const TextStyle(color: AppColors.disabled, fontSize: 10),
               )
             else ...[
               ...attributeFocuses.map((focus) => _buildFocusText(focus)),
@@ -585,10 +589,10 @@ class _AttributeCardState extends State<AttributeCard> {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: _isRolling ? const Color(0xFF493D24) : const Color(0xFF242424),
+        color: _isRolling ? AppColors.rollingSurface : AppColors.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: _isRolling ? Colors.amberAccent : Colors.white10,
+          color: _isRolling ? AppColors.rolling : AppColors.hairline,
           width: _isRolling ? 1.5 : 1,
         ),
       ),
@@ -603,7 +607,7 @@ class _AttributeCardState extends State<AttributeCard> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Colors.white54,
+                color: AppColors.muted,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5,
@@ -627,7 +631,7 @@ class _AttributeCardState extends State<AttributeCard> {
                     const Divider(
                       height: 8,
                       thickness: 1,
-                      color: Colors.white10,
+                      color: AppColors.hairline,
                     ),
                     SizedBox(width: double.infinity, child: _buildFocus()),
                   ],
@@ -644,7 +648,7 @@ class _AttributeCardState extends State<AttributeCard> {
                       width: 1,
                       height: 42,
                       margin: const EdgeInsets.symmetric(horizontal: 8),
-                      color: Colors.white10,
+                      color: AppColors.hairline,
                     ),
                     Expanded(child: _buildFocus()),
                   ],
@@ -768,10 +772,10 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF2A2A2A),
+          backgroundColor: AppColors.surfaceRaised,
           title: Text(
             l10n.removeGainedFocusesTitle,
-            style: const TextStyle(color: Colors.white, fontSize: 18),
+            style: const TextStyle(color: AppColors.foreground, fontSize: 18),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -781,7 +785,10 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
                 l10n.removeGainedFocusesMessage(
                   getAttributeName(widget.attributeName, languageCode),
                 ),
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 8),
               ...removed.map(
@@ -792,7 +799,10 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
                       getCharacterFocusName(focus.focusId, languageCode),
                       _getSourceLabel(focus.source.type),
                     ),
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(
+                      color: AppColors.foreground,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
@@ -803,14 +813,14 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
               onPressed: () => Navigator.pop(context, false),
               child: Text(
                 l10n.cancel,
-                style: const TextStyle(color: Colors.white54),
+                style: const TextStyle(color: AppColors.muted),
               ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
               child: Text(
                 l10n.save,
-                style: const TextStyle(color: Colors.redAccent),
+                style: const TextStyle(color: AppColors.error),
               ),
             ),
           ],
@@ -841,19 +851,19 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
       dense: true,
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
-      activeColor: Colors.greenAccent,
-      checkColor: Colors.black,
+      activeColor: AppColors.action,
+      checkColor: AppColors.onAction,
       value: value,
       onChanged: onChanged,
       title: Text(
         title,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: const TextStyle(color: AppColors.foreground, fontSize: 14),
       ),
       subtitle: source == null
           ? null
           : Text(
               _getSourceLabel(source),
-              style: const TextStyle(color: Colors.white38, fontSize: 11),
+              style: const TextStyle(color: AppColors.faint, fontSize: 11),
             ),
     );
   }
@@ -871,10 +881,10 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
       );
 
     return AlertDialog(
-      backgroundColor: const Color(0xFF2A2A2A),
+      backgroundColor: AppColors.surfaceRaised,
       title: Text(
         context.l10n.manageFocuses,
-        style: const TextStyle(color: Colors.white, fontSize: 18),
+        style: const TextStyle(color: AppColors.foreground, fontSize: 18),
       ),
       content: SizedBox(
         width: 320,
@@ -906,14 +916,14 @@ class _FocusPickerDialogState extends State<FocusPickerDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(
             context.l10n.cancel,
-            style: const TextStyle(color: Colors.white54),
+            style: const TextStyle(color: AppColors.muted),
           ),
         ),
         TextButton(
           onPressed: _save,
           child: Text(
             context.l10n.save,
-            style: const TextStyle(color: Colors.greenAccent),
+            style: const TextStyle(color: AppColors.action),
           ),
         ),
       ],

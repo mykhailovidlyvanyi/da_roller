@@ -1,6 +1,8 @@
 //lib/widgets/character/creation/steps/name_and_appearance_step.dart
 
 import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
@@ -183,7 +185,7 @@ class _NameAndAppearanceStepState extends State<NameAndAppearanceStep> {
                   onPressed: _removeImage,
                   icon: const Icon(Icons.delete_outline),
                   label: Text(context.l10n.removeImage),
-                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 ),
               ],
             ],

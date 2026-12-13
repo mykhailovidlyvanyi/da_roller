@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class HeaderCell extends StatelessWidget {
   final String text;
   final int flex;
@@ -16,7 +18,7 @@ class HeaderCell extends StatelessWidget {
         text,
         textAlign: TextAlign.center,
         style: const TextStyle(
-          color: Colors.white54,
+          color: AppColors.muted,
           fontSize: 10,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,

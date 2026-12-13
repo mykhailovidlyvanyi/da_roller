@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
@@ -27,11 +29,11 @@ class StuntsTable extends StatelessWidget {
     final l10n = context.l10n;
 
     return Material(
-      color: const Color(0xFF242424),
+      color: AppColors.surface,
       elevation: 12,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFF383838)),
+        side: const BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -45,7 +47,7 @@ class StuntsTable extends StatelessWidget {
                   child: Text(
                     title.toUpperCase(),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.foreground,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1,
@@ -55,26 +57,26 @@ class StuntsTable extends StatelessWidget {
                 Text(
                   l10n.stuntPoints(stuntPoints),
                   style: const TextStyle(
-                    color: Colors.amberAccent,
+                    color: AppColors.stunt,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 IconButton(
                   onPressed: onClose,
-                  icon: const Icon(Icons.close, color: Colors.white70),
+                  icon: const Icon(Icons.close, color: AppColors.secondary),
                   tooltip: l10n.closeStunts,
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFF383838)),
+          const Divider(height: 1, color: AppColors.border),
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 4),
               itemCount: stunts.length,
               separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: Color(0xFF303030)),
+                  const Divider(height: 1, color: AppColors.divider),
               itemBuilder: (context, index) => _StuntRow(
                 stunt: stunts[index],
                 isAffordable: stunts[index].isAffordable(stuntPoints),
@@ -97,9 +99,11 @@ class _StuntRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
-    final costColor = isAffordable ? Colors.amberAccent : Colors.white24;
-    final nameColor = isAffordable ? Colors.white : Colors.white30;
-    final descriptionColor = isAffordable ? Colors.white70 : Colors.white24;
+    final costColor = isAffordable ? AppColors.stunt : AppColors.disabled;
+    final nameColor = isAffordable ? AppColors.foreground : AppColors.faint;
+    final descriptionColor = isAffordable
+        ? AppColors.secondary
+        : AppColors.disabled;
 
     final cost = stunt.isScalable ? '${stunt.cost}+' : '${stunt.cost}';
 

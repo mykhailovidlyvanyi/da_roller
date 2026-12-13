@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 
@@ -35,7 +37,7 @@ class TableHeader extends StatelessWidget {
                         padding: EdgeInsets.zero,
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        foregroundColor: Colors.white54,
+                        foregroundColor: AppColors.muted,
                         textStyle: const TextStyle(fontSize: 12),
                       ),
                       child: Text(l10n.unequip),
@@ -50,7 +52,7 @@ class TableHeader extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Colors.white54,
+                  color: AppColors.muted,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),

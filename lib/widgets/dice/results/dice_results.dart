@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 
 class DiceResults extends StatelessWidget {
@@ -78,12 +80,12 @@ class DiceResults extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white54, fontSize: 7),
+              style: const TextStyle(color: AppColors.muted, fontSize: 7),
             ),
             Text(
               value?.toString() ?? '-',
               style: TextStyle(
-                color: color ?? Colors.white,
+                color: color ?? AppColors.foreground,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
@@ -105,7 +107,7 @@ class DiceResults extends StatelessWidget {
       return resultItem(
         label.isEmpty ? l10n.modifier : label,
         value,
-        color: Colors.greenAccent,
+        color: AppColors.diceModifier,
       );
     }
 
@@ -119,7 +121,7 @@ class DiceResults extends StatelessWidget {
           children: [
             Text(
               l10n.total,
-              style: const TextStyle(color: Colors.white54, fontSize: 7),
+              style: const TextStyle(color: AppColors.muted, fontSize: 7),
             ),
             Container(
               width: 18,
@@ -127,12 +129,12 @@ class DiceResults extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.amberAccent, width: 1.5),
+                border: Border.all(color: AppColors.diceTotal, width: 1.5),
               ),
               child: Text(
                 total?.toString() ?? '-',
                 style: const TextStyle(
-                  color: Colors.amberAccent,
+                  color: AppColors.diceTotal,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
@@ -152,13 +154,13 @@ class DiceResults extends StatelessWidget {
             resultItem(
               i == 2 ? l10n.dragonDie : l10n.dieNumber(i + 1),
               i < diceCount && i < results.length ? results[i] : null,
-              color: i == 2 ? Colors.orangeAccent : null,
+              color: i == 2 ? AppColors.diceDragon : null,
             ),
-          resultItem(l10n.diceSumLabel, diceSum, color: Colors.cyanAccent),
+          resultItem(l10n.diceSumLabel, diceSum, color: AppColors.diceSum),
           resultItem(
             modifierLabel.isEmpty ? l10n.modifier : modifierLabel,
             modifier,
-            color: Colors.greenAccent,
+            color: AppColors.diceModifier,
           ),
           modifierSlot(extraModifierLabel, extraModifier, 'extraModifierSlot'),
           modifierSlot(bonusModifierLabel, bonusModifier, 'bonusModifierSlot'),

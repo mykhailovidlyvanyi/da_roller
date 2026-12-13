@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class CombatStatCard extends StatefulWidget {
   final String title;
   final int? value;
@@ -148,9 +150,9 @@ class _CombatStatCardState extends State<CombatStatCard> {
     final card = Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF383838)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -160,7 +162,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: isFieldEnabled ? Colors.white38 : Colors.white24,
+                color: isFieldEnabled ? AppColors.faint : AppColors.disabled,
                 fontSize: 9,
                 letterSpacing: 0.6,
               ),
@@ -196,8 +198,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: isFieldEnabled
-                                  ? Colors.white
-                                  : Colors.white38,
+                                  ? AppColors.foreground
+                                  : AppColors.faint,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -219,7 +221,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
                                 onPressed: _saveValue,
                                 icon: const Icon(
                                   Icons.check,
-                                  color: Colors.greenAccent,
+                                  color: AppColors.action,
                                   size: 14,
                                 ),
                                 padding: EdgeInsets.zero,
@@ -232,7 +234,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
                                 onPressed: _cancelEditing,
                                 icon: const Icon(
                                   Icons.close,
-                                  color: Colors.white54,
+                                  color: AppColors.muted,
                                   size: 14,
                                 ),
                                 padding: EdgeInsets.zero,
@@ -249,7 +251,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
                       widget.value?.toString() ?? '-',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.foreground,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -261,8 +263,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
               onPressed: widget.onClear,
               tooltip: widget.clearTooltip,
               icon: const Icon(Icons.close, size: 14),
-              color: Colors.white54,
-              disabledColor: Colors.white12,
+              color: AppColors.muted,
+              disabledColor: AppColors.hairline,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 20, height: 24),
             ),

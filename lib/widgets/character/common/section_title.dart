@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class SectionTitle extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -16,7 +18,7 @@ class SectionTitle extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppColors.foreground,
             fontSize: 14,
             letterSpacing: 2,
             fontWeight: FontWeight.w600,
@@ -26,7 +28,7 @@ class SectionTitle extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle!,
-            style: const TextStyle(color: Colors.white38, fontSize: 12),
+            style: const TextStyle(color: AppColors.faint, fontSize: 12),
           ),
         ],
       ],

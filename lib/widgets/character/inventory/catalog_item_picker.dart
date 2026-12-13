@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/services/inventory_catalog_service.dart';
 
@@ -96,7 +98,7 @@ class _CatalogItemPickerState<T> extends State<CatalogItemPicker<T>> {
       child: Text(
         title,
         style: const TextStyle(
-          color: Colors.white54,
+          color: AppColors.muted,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
@@ -113,21 +115,21 @@ class _CatalogItemPickerState<T> extends State<CatalogItemPicker<T>> {
       contentPadding: EdgeInsets.zero,
       title: Text(
         widget.nameOf(item),
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: const TextStyle(color: AppColors.foreground, fontSize: 14),
       ),
       subtitle: stats.isEmpty
           ? null
           : Text(
               stats,
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
       trailing: warning == null
-          ? const Icon(Icons.chevron_right, color: Colors.white54)
+          ? const Icon(Icons.chevron_right, color: AppColors.muted)
           : Tooltip(
               message: warning,
               child: const Icon(
                 Icons.warning_amber_rounded,
-                color: Colors.orangeAccent,
+                color: AppColors.warning,
                 size: 20,
               ),
             ),
@@ -142,10 +144,10 @@ class _CatalogItemPickerState<T> extends State<CatalogItemPicker<T>> {
     final groups = _visibleGroups;
 
     return AlertDialog(
-      backgroundColor: const Color(0xFF2A2A2A),
+      backgroundColor: AppColors.surfaceRaised,
       title: Text(
         widget.title,
-        style: const TextStyle(color: Colors.white, fontSize: 18),
+        style: const TextStyle(color: AppColors.foreground, fontSize: 18),
       ),
       content: SizedBox(
         width: (size.width - 128).clamp(160.0, 512.0),
@@ -156,11 +158,11 @@ class _CatalogItemPickerState<T> extends State<CatalogItemPicker<T>> {
             TextField(
               key: const ValueKey('catalog-search'),
               autofocus: false,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: const TextStyle(color: AppColors.foreground, fontSize: 14),
               decoration: InputDecoration(
                 hintText: l10n.searchCatalog,
-                hintStyle: const TextStyle(color: Colors.white38),
-                prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                hintStyle: const TextStyle(color: AppColors.faint),
+                prefixIcon: const Icon(Icons.search, color: AppColors.muted),
               ),
               onChanged: (value) => setState(() => _query = value),
             ),
@@ -170,7 +172,7 @@ class _CatalogItemPickerState<T> extends State<CatalogItemPicker<T>> {
                   ? Center(
                       child: Text(
                         l10n.nothingFound,
-                        style: const TextStyle(color: Colors.white38),
+                        style: const TextStyle(color: AppColors.faint),
                       ),
                     )
                   : ListView(
@@ -196,7 +198,7 @@ class _CatalogItemPickerState<T> extends State<CatalogItemPicker<T>> {
           onPressed: () => Navigator.pop(context, CatalogPick<T>.custom()),
           icon: const Icon(Icons.edit_outlined, size: 18),
           label: Text(l10n.createCustomItem),
-          style: TextButton.styleFrom(foregroundColor: Colors.greenAccent),
+          style: TextButton.styleFrom(foregroundColor: AppColors.action),
         ),
       ],
     );

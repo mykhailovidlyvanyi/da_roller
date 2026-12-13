@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
@@ -181,7 +183,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                     : null,
                 icon: Icon(
                   Icons.sports_martial_arts,
-                  color: canRoll ? Colors.orangeAccent : Colors.white24,
+                  color: canRoll ? AppColors.attackRoll : AppColors.disabled,
                   size: 19,
                 ),
               ),
@@ -209,7 +211,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                     : null,
                 icon: Icon(
                   Icons.heart_broken,
-                  color: canRoll ? Colors.redAccent : Colors.white24,
+                  color: canRoll ? AppColors.damageRoll : AppColors.disabled,
                   size: 18,
                 ),
               ),
@@ -227,7 +229,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                   onPressed: () => onRemoveWeapon(weapon.id),
                   icon: const Icon(
                     Icons.delete_outline,
-                    color: Colors.white38,
+                    color: AppColors.faint,
                     size: 17,
                   ),
                 ),
@@ -278,9 +280,9 @@ class MeleeWeaponsSection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF383838)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,14 +319,14 @@ class MeleeWeaponsSection extends StatelessWidget {
           ),
           Container(
             decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Color(0xFF383838))),
+              border: Border(top: BorderSide(color: AppColors.border)),
             ),
             child: TextButton.icon(
               onPressed: () => _editWeapon(context),
               icon: const Icon(Icons.add, size: 18),
               label: Text(l10n.addWeapon),
               style: TextButton.styleFrom(
-                foregroundColor: Colors.greenAccent,
+                foregroundColor: AppColors.action,
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),

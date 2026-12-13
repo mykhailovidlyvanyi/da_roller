@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 
 class FormDropdown<T extends Enum> extends StatelessWidget {
@@ -29,25 +31,25 @@ class FormDropdown<T extends Enum> extends StatelessWidget {
     return DropdownButtonFormField<T>(
       initialValue: value,
       isExpanded: true,
-      dropdownColor: const Color(0xFF2A2A2A),
-      style: const TextStyle(color: Colors.white, fontSize: 14),
+      dropdownColor: AppColors.surfaceRaised,
+      style: const TextStyle(color: AppColors.foreground, fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white54, fontSize: 13),
+        labelStyle: const TextStyle(color: AppColors.muted, fontSize: 13),
         enabledBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: Colors.white24),
+          borderSide: const BorderSide(color: AppColors.disabled),
           borderRadius: BorderRadius.circular(8),
         ),
         focusedBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: Colors.white54),
+          borderSide: const BorderSide(color: AppColors.muted),
           borderRadius: BorderRadius.circular(8),
         ),
       ),
       hint: Text(
         context.l10n.select,
-        style: const TextStyle(color: Colors.white30),
+        style: const TextStyle(color: AppColors.faint),
       ),
-      iconEnabledColor: Colors.white54,
+      iconEnabledColor: AppColors.muted,
       items: [
         if (noneLabel != null)
           DropdownMenuItem<T>(value: null, child: Text(noneLabel!)),

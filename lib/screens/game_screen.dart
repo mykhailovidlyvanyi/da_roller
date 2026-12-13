@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -184,7 +186,7 @@ class _GameScreenState extends State<GameScreen> {
               bottom: _dicePanelHeight,
               child: GestureDetector(
                 onTap: _closeStunts,
-                child: Container(color: Colors.black.withValues(alpha: 0.5)),
+                child: Container(color: AppColors.scrim.withValues(alpha: 0.5)),
               ),
             ),
             Positioned(
@@ -221,7 +223,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const backgroundColor = Color(0xFF181818);
+    const backgroundColor = AppColors.background;
     const sheetTop = 56.0;
 
     return Scaffold(
@@ -259,7 +261,9 @@ class _GameScreenState extends State<GameScreen> {
             if (_showConfetti)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: Container(color: Colors.black.withValues(alpha: 0.6)),
+                  child: Container(
+                    color: AppColors.scrim.withValues(alpha: 0.6),
+                  ),
                 ),
               ),
 

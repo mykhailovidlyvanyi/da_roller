@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class PlaceholderSection extends StatelessWidget {
   final String text;
 
@@ -13,13 +15,13 @@ class PlaceholderSection extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF383838)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Text(
         text,
-        style: const TextStyle(color: Colors.white30, fontSize: 13),
+        style: const TextStyle(color: AppColors.faint, fontSize: 13),
       ),
     );
   }

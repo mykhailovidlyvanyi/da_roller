@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class EditableItemRow extends StatelessWidget {
   final List<Widget> cells;
   final String details;
@@ -27,7 +29,7 @@ class EditableItemRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF383838))),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Column(
         children: [
@@ -40,13 +42,13 @@ class EditableItemRow extends StatelessWidget {
               height: detailsHeight,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0xFF303030))),
+                border: Border(top: BorderSide(color: AppColors.divider)),
               ),
               child: SingleChildScrollView(
                 child: Text(
                   hasDetails ? details : emptyDetailsText,
                   style: TextStyle(
-                    color: hasDetails ? Colors.white60 : Colors.white30,
+                    color: hasDetails ? AppColors.muted : AppColors.faint,
                     fontSize: 11,
                   ),
                 ),

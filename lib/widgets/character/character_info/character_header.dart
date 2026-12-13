@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 
 class CharacterHeader extends StatelessWidget {
@@ -12,7 +14,7 @@ class CharacterHeader extends StatelessWidget {
     return Text(
       context.l10n.characterSheet.toUpperCase(),
       style: const TextStyle(
-        color: Colors.white54,
+        color: AppColors.muted,
         fontSize: 12,
         letterSpacing: 3,
         fontWeight: FontWeight.w600,
