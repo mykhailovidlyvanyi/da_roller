@@ -13,12 +13,6 @@ const Map<String, Map<String, String>> characterRaceTranslations = {
     'race.qunari.name': 'Кунарі',
     'race.elf.name': 'Ельф',
   },
-  'pt': {
-    'race.dwarf.name': 'Anão',
-    'race.human.name': 'Humano',
-    'race.qunari.name': 'Qunari',
-    'race.elf.name': 'Elfo',
-  },
 };
 
 String getCharacterRaceName(String nameId, String languageCode) {

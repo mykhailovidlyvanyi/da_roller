@@ -27,19 +27,6 @@ const Map<String, Map<String, String>> languageNameTranslations = {
     'trade_tongue': 'Торгова',
     'tevinter': 'Тевінтерська',
   },
-  'pt': {
-    'ancient_tevene': 'Tevene Antiga',
-    'ander': 'Ander',
-    'antivan': 'Antivana',
-    'arcanum': 'Arcanum',
-    'dwarven': 'Anã',
-    'elven': 'Élfica',
-    'orlesian': 'Orlesiana',
-    'qunlat': 'Qunlat',
-    'rivaini': 'Rivaini',
-    'trade_tongue': 'Língua Comercial',
-    'tevinter': 'Tevinter',
-  },
 };
 
 String getLanguageName(String languageId, String languageCode) {

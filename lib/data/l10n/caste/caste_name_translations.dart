@@ -17,14 +17,6 @@ const Map<String, Map<String, String>> casteNameTranslations = {
     'miner': 'Шахтарі',
     'servant': 'Слуги',
   },
-  'pt': {
-    'artisan': 'Artesão',
-    'craftsman': 'Artífice',
-    'warrior': 'Guerreiro',
-    'merchant': 'Mercador',
-    'miner': 'Minerador',
-    'servant': 'Servo',
-  },
 };
 
 String getCasteName(String casteId, String languageCode) {
