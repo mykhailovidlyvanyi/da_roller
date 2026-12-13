@@ -37,9 +37,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createNewCharacter => 'CREATE NEW CHARACTER';
 
   @override
-  String get openDiceRoller => 'OPEN DICE ROLLER';
-
-  @override
   String get createCharacter => 'Create Character';
 
   @override
@@ -1712,4 +1709,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String attributeSourceLevel(int level) {
     return 'Level $level';
   }
+
+  @override
+  String get exportCharacter => 'Export character';
+
+  @override
+  String get importCharacterButton => 'IMPORT CHARACTER';
+
+  @override
+  String get importCharacter => 'Import character';
+
+  @override
+  String get characterExported => 'Character saved to a file';
+
+  @override
+  String characterExportFailed(String error) {
+    return 'Could not save the file: $error';
+  }
+
+  @override
+  String get characterImportFailed =>
+      'This is not a character file or it is damaged';
 }

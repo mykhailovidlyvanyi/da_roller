@@ -20,6 +20,7 @@ import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 
 import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
+import 'package:da_roller/widgets/character/export_character_button.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -252,6 +253,15 @@ class _GameScreenState extends State<GameScreen> {
                 tooltip: context.l10n.backToCharacters,
               ),
             ),
+
+            // Export of the character to a file. The dice roller has no
+            // character to export.
+            if (widget.character != null)
+              Positioned(
+                top: 4,
+                right: 8,
+                child: ExportCharacterButton(character: _character),
+              ),
 
             // Stunts table
             if (_showStunts)

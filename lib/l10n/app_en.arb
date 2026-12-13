@@ -11,7 +11,6 @@
   "openCharacterSheet": "Open character sheet",
   "continueCharacterCreation": "Continue character creation",
   "createNewCharacter": "CREATE NEW CHARACTER",
-  "openDiceRoller": "OPEN DICE ROLLER",
 
   "createCharacter": "Create Character",
   "back": "BACK",
@@ -745,5 +744,14 @@
   "attributeSourceLevel": "Level {level}",
   "@attributeSourceLevel": {
     "placeholders": { "level": { "type": "int" } }
-  }
+  },
+  "exportCharacter": "Export character",
+  "importCharacterButton": "IMPORT CHARACTER",
+  "importCharacter": "Import character",
+  "characterExported": "Character saved to a file",
+  "characterExportFailed": "Could not save the file: {error}",
+  "@characterExportFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "characterImportFailed": "This is not a character file or it is damaged"
 }
