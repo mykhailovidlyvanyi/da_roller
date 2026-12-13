@@ -767,5 +767,25 @@
   "@characterExportFailed": {
     "placeholders": { "error": { "type": "String" } }
   },
-  "characterImportFailed": "This is not a character file or it is damaged"
+  "characterImportFailed": "This is not a character file or it is damaged",
+  "gameTable": "Table",
+  "joinTable": "Join a table",
+  "tableKeysLabel": "PubNub keys",
+  "tableKeysHint": "Paste the publish and subscribe keys of your group. Presence must be on for the keyset.",
+  "tablePinLabel": "PIN",
+  "tableJoin": "Join",
+  "tableLeave": "Leave the table",
+  "tableKeysNotFound": "No keys found. Paste both keys: they start with pub-c- and sub-c-.",
+  "tableSecretKeyRejected": "This text has a secret key (sec-c-). Never enter it in the app.",
+  "tablePinInvalid": "The PIN is 4 to 12 letters or digits.",
+  "tableJoinFailed": "Could not join the table. Check the keys, the connection and that Presence is on. {details}",
+  "@tableJoinFailed": {
+    "placeholders": { "details": { "type": "String" } }
+  },
+  "tableJoined": "You are at table {pin}",
+  "@tableJoined": {
+    "placeholders": { "pin": { "type": "String" } }
+  },
+  "tablePlayers": "Players",
+  "tableYou": "you"
 }

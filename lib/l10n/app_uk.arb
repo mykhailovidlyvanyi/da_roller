@@ -489,5 +489,19 @@
   "importCharacter": "Імпортувати персонажа",
   "characterExported": "Персонажа збережено у файл",
   "characterExportFailed": "Не вдалося зберегти файл: {error}",
-  "characterImportFailed": "Це не файл персонажа або він пошкоджений"
+  "characterImportFailed": "Це не файл персонажа або він пошкоджений",
+  "gameTable": "Стіл",
+  "joinTable": "Приєднатися до столу",
+  "tableKeysLabel": "Ключі PubNub",
+  "tableKeysHint": "Вставте publish- і subscribe-ключ вашої групи. Для keyset має бути ввімкнено Presence.",
+  "tablePinLabel": "Пін",
+  "tableJoin": "Приєднатися",
+  "tableLeave": "Вийти зі столу",
+  "tableKeysNotFound": "Ключі не знайдено. Вставте обидва ключі: вони починаються з pub-c- і sub-c-.",
+  "tableSecretKeyRejected": "У тексті є secret key (sec-c-). Ніколи не вводьте його в застосунок.",
+  "tablePinInvalid": "Пін - від 4 до 12 літер або цифр.",
+  "tableJoinFailed": "Не вдалося приєднатися до столу. Перевірте ключі, з'єднання і чи ввімкнено Presence. {details}",
+  "tableJoined": "Ви за столом {pin}",
+  "tablePlayers": "Гравці",
+  "tableYou": "ви"
 }

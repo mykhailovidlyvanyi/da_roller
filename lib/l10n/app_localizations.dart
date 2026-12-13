@@ -2960,6 +2960,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is not a character file or it is damaged'**
   String get characterImportFailed;
+
+  /// No description provided for @gameTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get gameTable;
+
+  /// No description provided for @joinTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a table'**
+  String get joinTable;
+
+  /// No description provided for @tableKeysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PubNub keys'**
+  String get tableKeysLabel;
+
+  /// No description provided for @tableKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the publish and subscribe keys of your group. Presence must be on for the keyset.'**
+  String get tableKeysHint;
+
+  /// No description provided for @tablePinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get tablePinLabel;
+
+  /// No description provided for @tableJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get tableJoin;
+
+  /// No description provided for @tableLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the table'**
+  String get tableLeave;
+
+  /// No description provided for @tableKeysNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No keys found. Paste both keys: they start with pub-c- and sub-c-.'**
+  String get tableKeysNotFound;
+
+  /// No description provided for @tableSecretKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This text has a secret key (sec-c-). Never enter it in the app.'**
+  String get tableSecretKeyRejected;
+
+  /// No description provided for @tablePinInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN is 4 to 12 letters or digits.'**
+  String get tablePinInvalid;
+
+  /// No description provided for @tableJoinFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not join the table. Check the keys, the connection and that Presence is on. {details}'**
+  String tableJoinFailed(String details);
+
+  /// No description provided for @tableJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You are at table {pin}'**
+  String tableJoined(String pin);
+
+  /// No description provided for @tablePlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get tablePlayers;
+
+  /// No description provided for @tableYou.
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get tableYou;
 }
 
 class _AppLocalizationsDelegate

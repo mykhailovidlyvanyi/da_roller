@@ -1778,4 +1778,53 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get characterImportFailed =>
       'Це не файл персонажа або він пошкоджений';
+
+  @override
+  String get gameTable => 'Стіл';
+
+  @override
+  String get joinTable => 'Приєднатися до столу';
+
+  @override
+  String get tableKeysLabel => 'Ключі PubNub';
+
+  @override
+  String get tableKeysHint =>
+      'Вставте publish- і subscribe-ключ вашої групи. Для keyset має бути ввімкнено Presence.';
+
+  @override
+  String get tablePinLabel => 'Пін';
+
+  @override
+  String get tableJoin => 'Приєднатися';
+
+  @override
+  String get tableLeave => 'Вийти зі столу';
+
+  @override
+  String get tableKeysNotFound =>
+      'Ключі не знайдено. Вставте обидва ключі: вони починаються з pub-c- і sub-c-.';
+
+  @override
+  String get tableSecretKeyRejected =>
+      'У тексті є secret key (sec-c-). Ніколи не вводьте його в застосунок.';
+
+  @override
+  String get tablePinInvalid => 'Пін - від 4 до 12 літер або цифр.';
+
+  @override
+  String tableJoinFailed(String details) {
+    return 'Не вдалося приєднатися до столу. Перевірте ключі, з\'єднання і чи ввімкнено Presence. $details';
+  }
+
+  @override
+  String tableJoined(String pin) {
+    return 'Ви за столом $pin';
+  }
+
+  @override
+  String get tablePlayers => 'Гравці';
+
+  @override
+  String get tableYou => 'ви';
 }

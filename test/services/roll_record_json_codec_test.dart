@@ -1,0 +1,140 @@
+//test/services/roll_record_json_codec_test.dart
+
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/services/roll_record_json_codec.dart';
+
+RollRecord _record({DiceRollSubject? subject, int? targetNumber}) {
+  return RollRecord(
+    characterId: 'aria-id',
+    characterName: 'Aria',
+    origin: RollOrigin.local,
+    subject: subject,
+    diceResults: const [4, 5, 2],
+    totalModifier: 3,
+    targetNumber: targetNumber,
+  );
+}
+
+// Sends the record the way PubNub carries it: as JSON text.
+RollRecord? _sendAndRead(RollRecord record) {
+  const codec = RollRecordJsonCodec();
+  final text = jsonEncode(codec.encode(record));
+
+  return codec.decode(jsonDecode(text));
+}
+
+void main() {
+  group('RollRecordJsonCodec', () {
+    test('reads back a roll as a roll of another player', () {
+      final read = _sendAndRead(_record(targetNumber: 13))!;
+
+      expect(read.origin, RollOrigin.remote);
+      expect(read.characterId, 'aria-id');
+      expect(read.characterName, 'Aria');
+      expect(read.subject, isNull);
+      expect(read.diceResults, [4, 5, 2]);
+      expect(read.totalModifier, 3);
+      expect(read.targetNumber, 13);
+      expect(read.total, 14);
+      expect(read.isSuccess, isTrue);
+    });
+
+    test('keeps the ids of every kind of subject', () {
+      final attribute =
+          _sendAndRead(
+                _record(subject: const AttributeRollSubject('STRENGTH')),
+              )!.subject
+              as AttributeRollSubject;
+      expect(attribute.attributeName, 'STRENGTH');
+
+      final focus =
+          _sendAndRead(
+                _record(
+                  subject: const FocusRollSubject(
+                    attributeName: 'DEXTERITY',
+                    focusId: 'stealth',
+                  ),
+                ),
+              )!.subject
+              as FocusRollSubject;
+      expect(focus.attributeName, 'DEXTERITY');
+      expect(focus.focusId, 'stealth');
+
+      final attack =
+          _sendAndRead(
+                _record(
+                  subject: const AttackRollSubject(
+                    weaponCatalogId: 'longsword',
+                    weaponName: 'Longsword',
+                  ),
+                ),
+              )!.subject
+              as AttackRollSubject;
+      expect(attack.weaponCatalogId, 'longsword');
+      expect(attack.weaponName, 'Longsword');
+
+      final damage =
+          _sendAndRead(
+                _record(
+                  subject: const DamageRollSubject(weaponName: 'Grandpa axe'),
+                ),
+              )!.subject
+              as DamageRollSubject;
+      expect(damage.weaponCatalogId, isNull);
+      expect(damage.weaponName, 'Grandpa axe');
+
+      final spellcasting =
+          _sendAndRead(
+                _record(subject: const SpellcastingRollSubject('arcane_lance')),
+              )!.subject
+              as SpellcastingRollSubject;
+      expect(spellcasting.spellId, 'arcane_lance');
+
+      final effect =
+          _sendAndRead(
+                _record(
+                  subject: const SpellEffectRollSubject(
+                    spellId: 'heal',
+                    isHealing: true,
+                  ),
+                ),
+              )!.subject
+              as SpellEffectRollSubject;
+      expect(effect.spellId, 'heal');
+      expect(effect.isHealing, isTrue);
+
+      expect(
+        _sendAndRead(_record(subject: const RestManaRollSubject()))!.subject,
+        isA<RestManaRollSubject>(),
+      );
+    });
+
+    test('keeps a roll whose subject this app does not know', () {
+      final json = const RollRecordJsonCodec().encode(_record())
+        ..['subject'] = {'kind': 'somethingNew'};
+
+      final read = const RollRecordJsonCodec().decode(json)!;
+
+      expect(read.subject, isNull);
+      expect(read.diceResults, [4, 5, 2]);
+    });
+
+    test('drops what is not a roll it can read', () {
+      const codec = RollRecordJsonCodec();
+      Map<String, dynamic> valid() => codec.encode(_record());
+
+      expect(codec.decode('text'), isNull);
+      expect(codec.decode(valid()..['v'] = 2), isNull);
+      expect(codec.decode(valid()..remove('characterName')), isNull);
+      expect(codec.decode(valid()..['dice'] = [4, 7, 2]), isNull);
+      expect(codec.decode(valid()..['dice'] = []), isNull);
+      expect(codec.decode(valid()..['dice'] = ['4']), isNull);
+      expect(codec.decode(valid()..['targetNumber'] = '13'), isNull);
+    });
+  });
+}

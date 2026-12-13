@@ -1767,4 +1767,53 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get characterImportFailed =>
       'This is not a character file or it is damaged';
+
+  @override
+  String get gameTable => 'Table';
+
+  @override
+  String get joinTable => 'Join a table';
+
+  @override
+  String get tableKeysLabel => 'PubNub keys';
+
+  @override
+  String get tableKeysHint =>
+      'Paste the publish and subscribe keys of your group. Presence must be on for the keyset.';
+
+  @override
+  String get tablePinLabel => 'PIN';
+
+  @override
+  String get tableJoin => 'Join';
+
+  @override
+  String get tableLeave => 'Leave the table';
+
+  @override
+  String get tableKeysNotFound =>
+      'No keys found. Paste both keys: they start with pub-c- and sub-c-.';
+
+  @override
+  String get tableSecretKeyRejected =>
+      'This text has a secret key (sec-c-). Never enter it in the app.';
+
+  @override
+  String get tablePinInvalid => 'The PIN is 4 to 12 letters or digits.';
+
+  @override
+  String tableJoinFailed(String details) {
+    return 'Could not join the table. Check the keys, the connection and that Presence is on. $details';
+  }
+
+  @override
+  String tableJoined(String pin) {
+    return 'You are at table $pin';
+  }
+
+  @override
+  String get tablePlayers => 'Players';
+
+  @override
+  String get tableYou => 'you';
 }

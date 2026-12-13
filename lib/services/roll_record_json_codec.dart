@@ -1,0 +1,137 @@
+//lib/services/roll_record_json_codec.dart
+
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
+
+/// Turns a roll of the roll history into JSON that other players at the
+/// table read, and back.
+///
+/// The subject keeps its ids, so each player sees the roll in the language
+/// of their own app.
+class RollRecordJsonCodec {
+  // Raise it when the layout changes in a way older versions of the app
+  // cannot read.
+  static const int version = 1;
+
+  const RollRecordJsonCodec();
+
+  Map<String, dynamic> encode(RollRecord record) {
+    return {
+      'v': version,
+      'characterId': record.characterId,
+      'characterName': record.characterName,
+      'subject': ?_subjectOrNull(record.subject),
+      'dice': record.diceResults,
+      'totalModifier': record.totalModifier,
+      'targetNumber': ?record.targetNumber,
+    };
+  }
+
+  /// Reads a roll another player sent. Returns null for anything that is not
+  /// a roll of a version this app can read, so a broken message never
+  /// reaches the history. A subject this app does not know is left out and
+  /// the roll is kept.
+  RollRecord? decode(Object? json, {RollOrigin origin = RollOrigin.remote}) {
+    if (json is! Map) return null;
+
+    final version = json['v'];
+    final characterId = json['characterId'];
+    final characterName = json['characterName'];
+    final dice = json['dice'];
+    final totalModifier = json['totalModifier'];
+    final targetNumber = json['targetNumber'];
+
+    if (version is! int || version > RollRecordJsonCodec.version) return null;
+    if (characterId is! String || characterName is! String) return null;
+    if (dice is! List || dice.any((value) => value is! int)) return null;
+    if (totalModifier is! int) return null;
+    if (targetNumber != null && targetNumber is! int) return null;
+
+    try {
+      return RollRecord(
+        characterId: characterId,
+        characterName: characterName,
+        origin: origin,
+        subject: _readSubject(json['subject']),
+        diceResults: dice.cast<int>(),
+        totalModifier: totalModifier,
+        targetNumber: targetNumber as int?,
+      );
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  Map<String, dynamic>? _subjectOrNull(DiceRollSubject? subject) {
+    return switch (subject) {
+      AttributeRollSubject(:final attributeName) => {
+        'kind': 'attribute',
+        'attributeName': attributeName,
+      },
+      FocusRollSubject(:final attributeName, :final focusId) => {
+        'kind': 'focus',
+        'attributeName': attributeName,
+        'focusId': focusId,
+      },
+      AttackRollSubject(:final weaponCatalogId, :final weaponName) => {
+        'kind': 'attack',
+        'weaponCatalogId': ?weaponCatalogId,
+        'weaponName': weaponName,
+      },
+      DamageRollSubject(:final weaponCatalogId, :final weaponName) => {
+        'kind': 'damage',
+        'weaponCatalogId': ?weaponCatalogId,
+        'weaponName': weaponName,
+      },
+      SpellcastingRollSubject(:final spellId) => {
+        'kind': 'spellcasting',
+        'spellId': spellId,
+      },
+      SpellEffectRollSubject(:final spellId, :final isHealing) => {
+        'kind': 'spellEffect',
+        'spellId': spellId,
+        'isHealing': isHealing,
+      },
+      RestManaRollSubject() => {'kind': 'restMana'},
+      null => null,
+    };
+  }
+
+  DiceRollSubject? _readSubject(Object? json) {
+    if (json is! Map) return null;
+
+    String? text(String key) {
+      final value = json[key];
+      return value is String ? value : null;
+    }
+
+    final attributeName = text('attributeName');
+    final focusId = text('focusId');
+    final weaponName = text('weaponName');
+    final spellId = text('spellId');
+    final isHealing = json['isHealing'];
+
+    return switch (json['kind']) {
+      'attribute' when attributeName != null => AttributeRollSubject(
+        attributeName,
+      ),
+      'focus' when attributeName != null && focusId != null => FocusRollSubject(
+        attributeName: attributeName,
+        focusId: focusId,
+      ),
+      'attack' when weaponName != null => AttackRollSubject(
+        weaponCatalogId: text('weaponCatalogId'),
+        weaponName: weaponName,
+      ),
+      'damage' when weaponName != null => DamageRollSubject(
+        weaponCatalogId: text('weaponCatalogId'),
+        weaponName: weaponName,
+      ),
+      'spellcasting' when spellId != null => SpellcastingRollSubject(spellId),
+      'spellEffect' when spellId != null && isHealing is bool =>
+        SpellEffectRollSubject(spellId: spellId, isHealing: isHealing),
+      'restMana' => const RestManaRollSubject(),
+      _ => null,
+    };
+  }
+}

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/weapon_groups.dart';
@@ -59,8 +60,12 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   // Rolls of every character, kept while the app runs.
   final _rollHistory = RollHistoryController();
 
+  // The table of players this device sits at, kept while the app runs.
+  late final _gameTable = GameTableController(rollHistory: _rollHistory);
+
   @override
   void dispose() {
+    _gameTable.dispose();
     _rollHistory.dispose();
     super.dispose();
   }
@@ -206,6 +211,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           onCharacterChanged: _updateCharacter,
           onBackToCharacters: _returnToCharacterSelection,
           rollHistory: _rollHistory,
+          gameTable: _gameTable,
         ),
       ),
     );

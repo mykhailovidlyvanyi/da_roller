@@ -1,9 +1,12 @@
 //lib/screens/game_screen.dart
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -24,6 +27,7 @@ import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/export_character_button.dart';
+import 'package:da_roller/widgets/table/game_table_button.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -37,12 +41,17 @@ class GameScreen extends StatefulWidget {
   // history when none is given. Without a character nothing is recorded.
   final RollHistoryController? rollHistory;
 
+  // The table of players this device sits at. Rolls of the character go to
+  // the other players there. Without a character there is no table.
+  final GameTableController? gameTable;
+
   const GameScreen({
     super.key,
     this.character,
     this.onCharacterChanged,
     required this.onBackToCharacters,
     this.rollHistory,
+    this.gameTable,
   });
 
   @override
@@ -77,6 +86,7 @@ class _GameScreenState extends State<GameScreen> {
     _ownsRollHistory = widget.rollHistory == null;
     _rollHistory = widget.rollHistory ?? RollHistoryController();
     _dice.addListener(_closeStuntsOnRoll);
+    _renameAtTable();
   }
 
   bool get _hasCharacter => widget.character != null;
@@ -86,13 +96,21 @@ class _GameScreenState extends State<GameScreen> {
   void _recordRoll(DiceRollResult result) {
     if (!_hasCharacter) return;
 
-    _rollHistory.add(
-      RollRecord.local(
-        characterId: _character.id,
-        characterName: _character.info.name,
-        result: result,
-      ),
+    final record = RollRecord.local(
+      characterId: _character.id,
+      characterName: _character.info.name,
+      result: result,
     );
+
+    _rollHistory.add(record);
+    unawaited(widget.gameTable?.shareRoll(record));
+  }
+
+  // At the table the player goes by the name of the character they play.
+  void _renameAtTable() {
+    if (!_hasCharacter) return;
+
+    unawaited(widget.gameTable?.rename(_character.info.name));
   }
 
   // A new roll replaces the stunt points the table was opened for.
@@ -123,9 +141,13 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _onCharacterChanged(Character character) {
+    final isRenamed = character.info.name != _character.info.name;
+
     setState(() {
       _character = character;
     });
+
+    if (isRenamed) _renameAtTable();
 
     widget.onCharacterChanged?.call(character);
   }
@@ -327,13 +349,23 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
 
-            // Export of the character to a file. The dice roller has no
-            // character to export.
+            // The table of players and export of the character to a file.
+            // The dice roller has no character for either.
             if (widget.character != null)
               Positioned(
                 top: 4,
                 right: 8,
-                child: ExportCharacterButton(character: _character),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.gameTable case final gameTable?)
+                      GameTableButton(
+                        controller: gameTable,
+                        characterName: _character.info.name,
+                      ),
+                    ExportCharacterButton(character: _character),
+                  ],
+                ),
               ),
 
             // Stunts table
