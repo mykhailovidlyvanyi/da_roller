@@ -11,7 +11,6 @@
   "openCharacterSheet": "Відкрити аркуш персонажа",
   "continueCharacterCreation": "Продовжити створення персонажа",
   "createNewCharacter": "СТВОРИТИ ПЕРСОНАЖА",
-  "openDiceRoller": "ВІДКРИТИ КУБИКИ",
 
   "createCharacter": "Створення персонажа",
   "back": "НАЗАД",
@@ -475,5 +474,11 @@
   "levelUpConfirm": "Підняти",
   "levelUpOnceMore": "Підняти ще на 1",
   "levelUpCongratulations": "Вітаємо!",
-  "attributeSourceLevel": "Рівень {level}"
+  "attributeSourceLevel": "Рівень {level}",
+  "exportCharacter": "Експортувати персонажа",
+  "importCharacterButton": "ІМПОРТУВАТИ ПЕРСОНАЖА",
+  "importCharacter": "Імпортувати персонажа",
+  "characterExported": "Персонажа збережено у файл",
+  "characterExportFailed": "Не вдалося зберегти файл: {error}",
+  "characterImportFailed": "Це не файл персонажа або він пошкоджений"
 }

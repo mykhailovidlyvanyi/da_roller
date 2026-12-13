@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/services/character_file_service.dart';
+import 'package:da_roller/widgets/character/export_character_button.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 
 class CharacterCreationScreen extends StatefulWidget {
@@ -14,7 +16,15 @@ class CharacterCreationScreen extends StatefulWidget {
   // caller can keep it. Without it the screen has no draft saving.
   final ValueChanged<Character>? onSaveDraft;
 
-  const CharacterCreationScreen({super.key, this.character, this.onSaveDraft});
+  // Exports the character to a file and imports one from a file.
+  final CharacterFileService fileService;
+
+  const CharacterCreationScreen({
+    super.key,
+    this.character,
+    this.onSaveDraft,
+    this.fileService = const CharacterFileService(),
+  });
 
   @override
   State<CharacterCreationScreen> createState() =>
@@ -50,7 +60,9 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
     });
   }
 
-  Future<void> _confirmLeave() async {
+  // Offers to save the unsaved changes as a draft. Returns false when the
+  // player closes the dialog without a choice, to stay on this screen.
+  Future<bool> _offerToSaveDraft() async {
     final l10n = context.l10n;
 
     final choice = await showDialog<_LeaveChoice>(
@@ -72,12 +84,46 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
       ),
     );
 
-    // Closing the dialog without a choice keeps the player on this screen.
-    if (!mounted || choice == null) return;
+    if (!mounted || choice == null) return false;
 
     if (choice == _LeaveChoice.save) _saveDraft();
 
+    return true;
+  }
+
+  Future<void> _confirmLeave() async {
+    if (!await _offerToSaveDraft() || !mounted) return;
+
     Navigator.of(context).pop();
+  }
+
+  // Loads a character from a file and leaves the screen with it, as with
+  // a completed creation: the caller keeps it and opens it, a draft on its
+  // creation step.
+  Future<void> _importCharacter() async {
+    final Character? character;
+
+    try {
+      character = await widget.fileService.import();
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.characterImportFailed)),
+      );
+      return;
+    }
+
+    if (!mounted || character == null) return;
+
+    // The imported character replaces the one on this screen.
+    if (_canSaveDraft && _hasUnsavedChanges && !await _offerToSaveDraft()) {
+      return;
+    }
+
+    if (!mounted) return;
+
+    Navigator.of(context).pop(character);
   }
 
   @override
@@ -90,7 +136,20 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
         _confirmLeave();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(context.l10n.createCharacter)),
+        appBar: AppBar(
+          title: Text(context.l10n.createCharacter),
+          actions: [
+            IconButton(
+              onPressed: _importCharacter,
+              icon: const Icon(Icons.upload_file),
+              tooltip: context.l10n.importCharacter,
+            ),
+            ExportCharacterButton(
+              character: _character,
+              fileService: widget.fileService,
+            ),
+          ],
+        ),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),

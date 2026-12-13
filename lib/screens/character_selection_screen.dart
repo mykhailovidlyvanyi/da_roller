@@ -23,10 +23,18 @@ import 'package:da_roller/screens/character_creation_screen.dart';
 
 import 'package:da_roller/screens/game_screen.dart';
 
+import 'package:da_roller/services/character_file_service.dart';
+
 import 'package:da_roller/widgets/settings/language_menu_button.dart';
 
 class CharacterSelectionScreen extends StatefulWidget {
-  const CharacterSelectionScreen({super.key});
+  // Imports a character from a file.
+  final CharacterFileService fileService;
+
+  const CharacterSelectionScreen({
+    super.key,
+    this.fileService = const CharacterFileService(),
+  });
 
   @override
   State<CharacterSelectionScreen> createState() =>
@@ -152,6 +160,28 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     _openCharacter(character);
   }
 
+  // Loads a character from a file, adds it to the list and opens it, a
+  // draft on its creation step.
+  Future<void> _importCharacter() async {
+    final Character? character;
+
+    try {
+      character = await widget.fileService.import();
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.characterImportFailed)),
+      );
+      return;
+    }
+
+    if (!mounted || character == null) return;
+
+    _saveCharacter(character);
+    _openCharacter(character);
+  }
+
   Future<void> _openCharacter(Character character) async {
     if (character.status == CharacterStatus.draft) {
       await _continueCharacterCreation(character);
@@ -211,18 +241,67 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     });
   }
 
-  void _openDiceRoller() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            GameScreen(onBackToCharacters: _returnToCharacterSelection),
+  void _returnToCharacterSelection() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  Widget _buildCharacterCard(Character character) {
+    final l10n = context.l10n;
+    final avatar = character.info.avatarBytes;
+
+    return Card(
+      color: AppColors.surface,
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(16),
+        leading: CircleAvatar(
+          radius: 26,
+          backgroundImage: avatar != null ? MemoryImage(avatar) : null,
+          child: avatar == null ? const Icon(Icons.person) : null,
+        ),
+        title: Text(
+          character.info.name.isEmpty
+              ? l10n.unnamedCharacter
+              : character.info.name,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(
+          character.status == CharacterStatus.draft
+              ? l10n.continueCharacterCreation
+              : l10n.openCharacterSheet,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _openCharacter(character),
       ),
     );
   }
 
-  void _returnToCharacterSelection() {
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  // The last row of the list: a new character on the left, an imported one
+  // on the right.
+  Widget _buildAddCharacterRow() {
+    final l10n = context.l10n;
+    const padding = EdgeInsets.symmetric(vertical: 18);
+
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: _createCharacter,
+            icon: const Icon(Icons.person_add),
+            label: Text(l10n.createNewCharacter),
+            style: FilledButton.styleFrom(padding: padding),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _importCharacter,
+            icon: const Icon(Icons.upload_file),
+            label: Text(l10n.importCharacterButton),
+            style: OutlinedButton.styleFrom(padding: padding),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -258,71 +337,23 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                   ),
                   const SizedBox(height: 24),
                   Expanded(
-                    child: _characters.isEmpty
-                        ? Center(
+                    child: ListView(
+                      children: [
+                        if (_characters.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
                             child: Text(
                               l10n.noCharactersYet,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(color: AppColors.muted),
                             ),
-                          )
-                        : ListView.separated(
-                            itemCount: _characters.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, index) {
-                              final character = _characters[index];
-
-                              return Card(
-                                color: AppColors.surface,
-                                child: ListTile(
-                                  contentPadding: const EdgeInsets.all(16),
-                                  leading: CircleAvatar(
-                                    radius: 26,
-                                    backgroundImage:
-                                        character.info.avatarBytes != null
-                                        ? MemoryImage(
-                                            character.info.avatarBytes!,
-                                          )
-                                        : null,
-                                    child: character.info.avatarBytes == null
-                                        ? const Icon(Icons.person)
-                                        : null,
-                                  ),
-                                  title: Text(
-                                    character.info.name.isEmpty
-                                        ? l10n.unnamedCharacter
-                                        : character.info.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    character.status == CharacterStatus.draft
-                                        ? l10n.continueCharacterCreation
-                                        : l10n.openCharacterSheet,
-                                  ),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => _openCharacter(character),
-                                ),
-                              );
-                            },
                           ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: _createCharacter,
-                    icon: const Icon(Icons.person_add),
-                    label: Text(l10n.createNewCharacter),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _openDiceRoller,
-                    icon: const Icon(Icons.casino),
-                    label: Text(l10n.openDiceRoller),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 18),
+                        for (final character in _characters) ...[
+                          _buildCharacterCard(character),
+                          const SizedBox(height: 8),
+                        ],
+                        _buildAddCharacterRow(),
+                      ],
                     ),
                   ),
                 ],

@@ -12,15 +12,23 @@ import 'package:da_roller/widgets/character/creation/steps/race_step.dart';
 
 void main() {
   testWidgets('Character Selection screen is displayed', (tester) async {
+    // Room for the whole character list, up to its create and import row.
+    await tester.binding.setSurfaceSize(const Size(1400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
     await tester.pumpWidget(const DiceRollerApp());
 
     expect(find.text('MY CHARACTERS'), findsOneWidget);
     expect(find.text('CREATE NEW CHARACTER'), findsOneWidget);
-    expect(find.text('OPEN DICE ROLLER'), findsOneWidget);
+    expect(find.text('IMPORT CHARACTER'), findsOneWidget);
     expect(find.byTooltip('Language'), findsOneWidget);
   });
 
   testWidgets('uses the chosen language for the app', (tester) async {
+    // Room for the whole character list, up to its create and import row.
+    await tester.binding.setSurfaceSize(const Size(1400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
     final preferences = UserPreferencesController(
       repository: InMemoryUserPreferencesRepository(
         const UserPreferences(languageCode: 'uk'),

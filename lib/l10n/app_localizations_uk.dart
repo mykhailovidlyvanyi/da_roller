@@ -37,9 +37,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get createNewCharacter => 'СТВОРИТИ ПЕРСОНАЖА';
 
   @override
-  String get openDiceRoller => 'ВІДКРИТИ КУБИКИ';
-
-  @override
   String get createCharacter => 'Створення персонажа';
 
   @override
@@ -1723,4 +1720,25 @@ class AppLocalizationsUk extends AppLocalizations {
   String attributeSourceLevel(int level) {
     return 'Рівень $level';
   }
+
+  @override
+  String get exportCharacter => 'Експортувати персонажа';
+
+  @override
+  String get importCharacterButton => 'ІМПОРТУВАТИ ПЕРСОНАЖА';
+
+  @override
+  String get importCharacter => 'Імпортувати персонажа';
+
+  @override
+  String get characterExported => 'Персонажа збережено у файл';
+
+  @override
+  String characterExportFailed(String error) {
+    return 'Не вдалося зберегти файл: $error';
+  }
+
+  @override
+  String get characterImportFailed =>
+      'Це не файл персонажа або він пошкоджений';
 }

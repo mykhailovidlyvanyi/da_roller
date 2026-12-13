@@ -152,12 +152,6 @@ abstract class AppLocalizations {
   /// **'CREATE NEW CHARACTER'**
   String get createNewCharacter;
 
-  /// No description provided for @openDiceRoller.
-  ///
-  /// In en, this message translates to:
-  /// **'OPEN DICE ROLLER'**
-  String get openDiceRoller;
-
   /// No description provided for @createCharacter.
   ///
   /// In en, this message translates to:
@@ -2876,6 +2870,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Level {level}'**
   String attributeSourceLevel(int level);
+
+  /// No description provided for @exportCharacter.
+  ///
+  /// In en, this message translates to:
+  /// **'Export character'**
+  String get exportCharacter;
+
+  /// No description provided for @importCharacterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'IMPORT CHARACTER'**
+  String get importCharacterButton;
+
+  /// No description provided for @importCharacter.
+  ///
+  /// In en, this message translates to:
+  /// **'Import character'**
+  String get importCharacter;
+
+  /// No description provided for @characterExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Character saved to a file'**
+  String get characterExported;
+
+  /// No description provided for @characterExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the file: {error}'**
+  String characterExportFailed(String error);
+
+  /// No description provided for @characterImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a character file or it is damaged'**
+  String get characterImportFailed;
 }
 
 class _AppLocalizationsDelegate
