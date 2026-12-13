@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 // Confetti burst from the center with a text under it, such as the stunt
 // count of a roll. Calls onComplete when the animation ends.
 class ConfettiOverlay extends StatefulWidget {
@@ -83,7 +85,7 @@ class _ConfettiOverlayState extends State<ConfettiOverlay>
                     child: Text(
                       widget.text,
                       style: const TextStyle(
-                        color: Colors.amberAccent,
+                        color: AppColors.celebration,
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         shadows: [Shadow(color: Colors.black87, blurRadius: 8)],

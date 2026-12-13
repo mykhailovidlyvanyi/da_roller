@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
@@ -50,7 +52,7 @@ class DicePanel extends StatelessWidget {
   }
 
   Widget _buildPanel(BuildContext context) {
-    const cardColor = Color(0xFF242424);
+    const cardColor = AppColors.surface;
 
     final isRolling = controller.isRolling;
     final rollResult = controller.currentResult;
@@ -114,7 +116,7 @@ class DicePanel extends StatelessWidget {
         return Container(
           decoration: const BoxDecoration(
             color: cardColor,
-            border: Border(top: BorderSide(color: Color(0xFF383838))),
+            border: Border(top: BorderSide(color: AppColors.border)),
           ),
           padding: EdgeInsets.symmetric(
             horizontal: 8,

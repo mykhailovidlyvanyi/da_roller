@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -227,7 +229,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     final l10n = context.l10n;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF181818),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -259,7 +261,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                         ? Center(
                             child: Text(
                               l10n.noCharactersYet,
-                              style: const TextStyle(color: Colors.white54),
+                              style: const TextStyle(color: AppColors.muted),
                             ),
                           )
                         : ListView.separated(
@@ -270,7 +272,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                               final character = _characters[index];
 
                               return Card(
-                                color: const Color(0xFF252525),
+                                color: AppColors.surface,
                                 child: ListTile(
                                   contentPadding: const EdgeInsets.all(16),
                                   leading: CircleAvatar(

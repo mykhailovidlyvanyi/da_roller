@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_set_skin.dart';
 
@@ -56,10 +58,10 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF181818),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF181818),
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.foreground,
         title: Text(context.l10n.diceSkins.toUpperCase()),
         centerTitle: true,
       ),
@@ -85,11 +87,11 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF292929),
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected
-                                ? const Color(0xFFF5F2EA)
+                                ? AppColors.skinAccent
                                 : Colors.transparent,
                             width: 2,
                           ),
@@ -103,7 +105,7 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
                                 Text(
                                   _skinSetName(context.l10n, skinSet),
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.foreground,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -111,7 +113,7 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
                                 if (isSelected)
                                   const Icon(
                                     Icons.check_circle,
-                                    color: Color(0xFFF5F2EA),
+                                    color: AppColors.skinAccent,
                                   ),
                               ],
                             ),
@@ -172,8 +174,8 @@ class _SkinSelectionScreenState extends State<SkinSelectionScreen> {
                     Navigator.pop(context, _selectedSkinSet);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF5F2EA),
-                    foregroundColor: const Color(0xFF181818),
+                    backgroundColor: AppColors.skinAccent,
+                    foregroundColor: AppColors.background,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -77,9 +79,9 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
         height: 116,
         width: 116,
         decoration: BoxDecoration(
-          color: const Color(0xFF242424),
+          color: AppColors.surface,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white24),
+          border: Border.all(color: AppColors.disabled),
         ),
         clipBehavior: Clip.antiAlias,
         child: avatarBytes == null || avatarBytes.isEmpty
@@ -88,7 +90,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                 children: [
                   const Icon(
                     Icons.add_a_photo_outlined,
-                    color: Colors.white54,
+                    color: AppColors.muted,
                     size: 28,
                   ),
                   const SizedBox(height: 8),
@@ -97,7 +99,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                         ? context.l10n.loadingUpper
                         : context.l10n.addPhoto,
                     style: const TextStyle(
-                      color: Colors.white54,
+                      color: AppColors.muted,
                       fontSize: 10,
                       letterSpacing: 1,
                       fontWeight: FontWeight.w600,
@@ -114,7 +116,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                     errorBuilder: (context, error, stackTrace) {
                       return const Icon(
                         Icons.broken_image_outlined,
-                        color: Colors.white54,
+                        color: AppColors.muted,
                       );
                     },
                   ),
@@ -126,12 +128,12 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: const BoxDecoration(
-                          color: Colors.black54,
+                          color: AppColors.overlay,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.delete_outline,
-                          color: Colors.white,
+                          color: AppColors.foreground,
                           size: 18,
                         ),
                       ),

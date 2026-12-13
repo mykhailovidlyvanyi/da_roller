@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/widgets/character/character_info/character_field.dart';
 
 class ExpandableCharacterField extends StatefulWidget {
@@ -46,7 +48,7 @@ class _ExpandableCharacterFieldState extends State<ExpandableCharacterField> {
             Text(
               widget.label,
               style: const TextStyle(
-                color: Colors.white54,
+                color: AppColors.muted,
                 fontSize: 10,
                 letterSpacing: 1.5,
                 fontWeight: FontWeight.w600,
@@ -63,7 +65,7 @@ class _ExpandableCharacterFieldState extends State<ExpandableCharacterField> {
                 _isExpanded
                     ? Icons.keyboard_arrow_up
                     : Icons.keyboard_arrow_down,
-                color: Colors.white54,
+                color: AppColors.muted,
               ),
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,

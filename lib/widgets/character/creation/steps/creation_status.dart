@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 // Status lines of the creation steps: an orange line tells what has to
 // be done next, a green check tells that it is done.
 
@@ -48,8 +50,8 @@ class CreationPendingStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     return _CreationStatusLine(
       icon: Icons.error_outline,
-      iconColor: Colors.orange,
-      textColor: Colors.orange,
+      iconColor: AppColors.warning,
+      textColor: AppColors.warning,
       message: message,
     );
   }
@@ -65,7 +67,7 @@ class CreationDoneStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     return _CreationStatusLine(
       icon: Icons.check_circle,
-      iconColor: Colors.green,
+      iconColor: AppColors.success,
       message: message,
     );
   }

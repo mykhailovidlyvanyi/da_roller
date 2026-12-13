@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 
 void main() {
@@ -41,8 +43,8 @@ void main() {
     final text = tester.widget<Text>(find.text('Do it'));
 
     expect(icon.icon, Icons.error_outline);
-    expect(icon.color, Colors.orange);
-    expect(text.style?.color, Colors.orange);
+    expect(icon.color, AppColors.warning);
+    expect(text.style?.color, AppColors.warning);
   });
 
   testWidgets('done status has a green check', (tester) async {
@@ -51,7 +53,7 @@ void main() {
     final icon = iconOf(tester, CreationDoneStatus);
 
     expect(icon.icon, Icons.check_circle);
-    expect(icon.color, Colors.green);
+    expect(icon.color, AppColors.success);
   });
 
   group('CreationChoiceStatus', () {

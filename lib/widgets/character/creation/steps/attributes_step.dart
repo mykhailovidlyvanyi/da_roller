@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -96,7 +98,7 @@ class AttributesStep extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             l10n.attributesRolledCount(rolledCount, totalCount),
-            style: const TextStyle(color: Colors.grey),
+            style: const TextStyle(color: AppColors.muted),
           ),
         ],
       ),

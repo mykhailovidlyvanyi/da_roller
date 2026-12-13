@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
@@ -121,7 +123,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
           onPressed: () => _removeAmmunition(originalIndex),
           icon: const Icon(
             Icons.delete_outline,
-            color: Colors.white38,
+            color: AppColors.faint,
             size: 17,
           ),
         ),
@@ -135,7 +137,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
   Widget _addAmmunitionButton(bool hasAmmunition) {
     return Container(
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF383838))),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: hasAmmunition
           ? TextButton.icon(
@@ -143,7 +145,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
               icon: const Icon(Icons.add, size: 18),
               label: Text(context.l10n.addAmmunition),
               style: TextButton.styleFrom(
-                foregroundColor: Colors.greenAccent,
+                foregroundColor: AppColors.action,
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             )
@@ -152,9 +154,7 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
                 onPressed: () => _editAmmunition(),
                 icon: const Icon(Icons.add, size: 20),
                 label: Text(context.l10n.addAmmunition),
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.greenAccent,
-                ),
+                style: TextButton.styleFrom(foregroundColor: AppColors.action),
               ),
             ),
     );
@@ -171,9 +171,9 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF383838)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -191,8 +191,8 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
                             ? null
                             : () => widget.onEquipStack(null),
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.greenAccent,
-                          disabledForegroundColor: Colors.white24,
+                          foregroundColor: AppColors.action,
+                          disabledForegroundColor: AppColors.disabled,
                           padding: EdgeInsets.zero,
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,

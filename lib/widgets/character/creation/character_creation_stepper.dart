@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/data/l10n/character_creation_step/character_creation_step_name_translations.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 
@@ -9,7 +11,7 @@ class CharacterCreationStepper extends StatelessWidget {
   final List<CharacterCreationStep> steps;
   final CharacterCreationStep currentStep;
   final bool Function(CharacterCreationStep step) isStepCompleted;
-  static const Color _completedColor = Color(0xFF78A889);
+  static const Color _completedColor = AppColors.success;
 
   const CharacterCreationStepper({
     super.key,
@@ -48,7 +50,7 @@ class CharacterCreationStepper extends StatelessWidget {
                     child: Container(
                       height: lineHeight,
                       decoration: BoxDecoration(
-                        color: Colors.grey,
+                        color: AppColors.muted,
                         borderRadius: BorderRadius.circular(1),
                       ),
                     ),
@@ -137,7 +139,7 @@ class CharacterCreationStepper extends StatelessWidget {
       child: Text(
         '${index + 1}',
         style: TextStyle(
-          color: Colors.white,
+          color: AppColors.foreground,
           fontWeight: FontWeight.bold,
           fontSize: fontSize,
         ),
@@ -154,6 +156,6 @@ class CharacterCreationStepper extends StatelessWidget {
       return _completedColor;
     }
 
-    return Colors.grey;
+    return AppColors.muted;
   }
 }

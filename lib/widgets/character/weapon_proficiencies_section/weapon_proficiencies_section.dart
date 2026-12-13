@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
@@ -28,13 +30,13 @@ class WeaponProficienciesSection extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF242424),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFF383838)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Text(
             getWeaponGroupName(group, languageCode),
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+            style: const TextStyle(color: AppColors.secondary, fontSize: 13),
           ),
         );
       }).toList(),

@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class EditableValueCell extends StatelessWidget {
   final String value;
   final int flex;
@@ -32,7 +34,7 @@ class EditableValueCell extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppColors.foreground,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),

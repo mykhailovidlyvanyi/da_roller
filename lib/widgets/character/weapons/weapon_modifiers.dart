@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -169,7 +171,7 @@ class _ModifiersCell extends StatelessWidget {
                 TextSpan(
                   text: ' (${parts.join(' ')})',
                   style: const TextStyle(
-                    color: Colors.white54,
+                    color: AppColors.muted,
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
                   ),
@@ -180,7 +182,7 @@ class _ModifiersCell extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppColors.foreground,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),

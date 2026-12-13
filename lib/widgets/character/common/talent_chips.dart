@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/models/character/character_talent.dart';
@@ -16,9 +18,9 @@ import 'package:da_roller/models/talents/talent_level.dart';
 // ranks the character has, green the rank it gains and grey the ranks out
 // of reach.
 class TalentChips extends StatelessWidget {
-  static const gainedColor = Colors.white;
-  static const gainableColor = Colors.greenAccent;
-  static const unavailableColor = Colors.white38;
+  static const gainedColor = AppColors.foreground;
+  static const gainableColor = AppColors.gainable;
+  static const unavailableColor = AppColors.faint;
 
   // The talents the character has.
   final List<CharacterTalent> talents;

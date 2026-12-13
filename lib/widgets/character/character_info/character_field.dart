@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class CharacterField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
@@ -29,7 +31,7 @@ class CharacterField extends StatelessWidget {
         : Text(
             label,
             style: const TextStyle(
-              color: Colors.white54,
+              color: AppColors.muted,
               fontSize: 10,
               letterSpacing: 1.5,
               fontWeight: FontWeight.w600,
@@ -41,12 +43,12 @@ class CharacterField extends StatelessWidget {
       onChanged: onChanged,
       keyboardType: keyboardType,
       readOnly: readOnly,
-      style: const TextStyle(color: Colors.white, fontSize: 15),
+      style: const TextStyle(color: AppColors.foreground, fontSize: 15),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Colors.white24, fontSize: 14),
+        hintStyle: const TextStyle(color: AppColors.disabled, fontSize: 14),
         filled: true,
-        fillColor: const Color(0xFF242424),
+        fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,

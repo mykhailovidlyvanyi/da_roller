@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -53,7 +55,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
             theme: ThemeData(
               useMaterial3: true,
               brightness: Brightness.dark,
-              scaffoldBackgroundColor: const Color(0xFF181818),
+              scaffoldBackgroundColor: AppColors.background,
             ),
             // Null follows the device language.
             locale: _preferences.locale,

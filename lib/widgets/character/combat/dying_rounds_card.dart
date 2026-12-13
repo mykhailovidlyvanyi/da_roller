@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 
 /// Rounds a dying character has left: one checkbox per round. Checking a box
@@ -29,9 +31,9 @@ class DyingRoundsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A1F1F),
+        color: AppColors.dyingSurface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.6)),
+        border: Border.all(color: AppColors.dying.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,7 +41,7 @@ class DyingRoundsCard extends StatelessWidget {
           Text(
             l10n.dyingRounds,
             style: const TextStyle(
-              color: Colors.redAccent,
+              color: AppColors.dying,
               fontSize: 9,
               letterSpacing: 0.6,
               fontWeight: FontWeight.w600,
@@ -59,8 +61,8 @@ class DyingRoundsCard extends StatelessWidget {
                     horizontal: VisualDensity.minimumDensity,
                     vertical: VisualDensity.minimumDensity,
                   ),
-                  activeColor: Colors.redAccent,
-                  side: const BorderSide(color: Colors.white38),
+                  activeColor: AppColors.dying,
+                  side: const BorderSide(color: AppColors.faint),
                   semanticLabel: l10n.dyingRound(i + 1),
                 ),
             ],
@@ -69,7 +71,7 @@ class DyingRoundsCard extends StatelessWidget {
           Text(
             isOver ? l10n.dyingRoundsOver : l10n.dyingRoundsHint,
             style: TextStyle(
-              color: isOver ? Colors.redAccent : Colors.white54,
+              color: isOver ? AppColors.dying : AppColors.muted,
               fontSize: 9,
             ),
           ),

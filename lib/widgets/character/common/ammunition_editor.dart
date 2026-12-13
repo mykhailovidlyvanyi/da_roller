@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -49,10 +51,10 @@ class AmmunitionEditor {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            backgroundColor: const Color(0xFF2A2A2A),
+            backgroundColor: AppColors.surfaceRaised,
             title: Text(
               existingStack == null ? l10n.addAmmunition : l10n.editAmmunition,
-              style: const TextStyle(color: Colors.white, fontSize: 18),
+              style: const TextStyle(color: AppColors.foreground, fontSize: 18),
             ),
             content: SingleChildScrollView(
               child: SizedBox(
@@ -105,7 +107,7 @@ class AmmunitionEditor {
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: Text(
                   l10n.cancel,
-                  style: const TextStyle(color: Colors.white54),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ),
               TextButton(
@@ -115,7 +117,7 @@ class AmmunitionEditor {
                 },
                 child: Text(
                   l10n.save,
-                  style: const TextStyle(color: Colors.greenAccent),
+                  style: const TextStyle(color: AppColors.action),
                 ),
               ),
             ],

@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 class CombatColumn extends StatelessWidget {
   final String title;
   final List<Widget> children;
@@ -18,7 +20,7 @@ class CombatColumn extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              color: Colors.white38,
+              color: AppColors.faint,
               fontSize: 9,
               letterSpacing: 1,
               fontWeight: FontWeight.w600,

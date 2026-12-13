@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 
@@ -42,12 +44,12 @@ class MiscellaneousItemEditor {
       final result = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: const Color(0xFF2A2A2A),
+          backgroundColor: AppColors.surfaceRaised,
           title: Text(
             existingItem == null
                 ? l10n.addMiscellaneousItem
                 : l10n.editMiscellaneousItem,
-            style: const TextStyle(color: Colors.white, fontSize: 18),
+            style: const TextStyle(color: AppColors.foreground, fontSize: 18),
           ),
           content: SingleChildScrollView(
             child: SizedBox(
@@ -89,7 +91,7 @@ class MiscellaneousItemEditor {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(
                 l10n.cancel,
-                style: const TextStyle(color: Colors.white54),
+                style: const TextStyle(color: AppColors.muted),
               ),
             ),
             TextButton(
@@ -99,7 +101,7 @@ class MiscellaneousItemEditor {
               },
               child: Text(
                 l10n.save,
-                style: const TextStyle(color: Colors.greenAccent),
+                style: const TextStyle(color: AppColors.action),
               ),
             ),
           ],

@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
@@ -109,7 +111,7 @@ class _AdvancePointsBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = points > 0 ? Colors.amberAccent : Colors.white38;
+    final color = points > 0 ? AppColors.levelUpPoints : AppColors.faint;
 
     return Tooltip(
       message: tooltip,
@@ -661,7 +663,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
     return Column(
       children: [
-        const Icon(Icons.emoji_events, size: 48, color: Colors.amberAccent),
+        const Icon(Icons.emoji_events, size: 48, color: AppColors.celebration),
         const SizedBox(height: 12),
         Text(
           name.isEmpty
@@ -676,7 +678,9 @@ class _LevelUpScreenState extends State<LevelUpScreen>
         Text(
           l10n.levelUpSubtitle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: AppColors.secondary,
+          ),
         ),
       ],
     );
@@ -996,7 +1000,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
               const SizedBox(height: 8),
               Text(
                 l10n.levelUpSpecializationPlaceholder,
-                style: const TextStyle(color: Colors.white70),
+                style: const TextStyle(color: AppColors.secondary),
               ),
             ],
             if (hasChoice) ...[
@@ -1345,7 +1349,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
               key: const ValueKey('level-up-still-to-do'),
               textAlign: TextAlign.end,
               style: const TextStyle(
-                color: Colors.orange,
+                color: AppColors.warning,
                 fontWeight: FontWeight.w600,
               ),
             ),

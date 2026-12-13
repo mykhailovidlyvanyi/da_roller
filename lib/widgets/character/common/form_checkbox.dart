@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 /// Labelled checkbox for an item editor form.
 class FormCheckbox extends StatelessWidget {
   final String label;
@@ -21,13 +23,13 @@ class FormCheckbox extends StatelessWidget {
       dense: true,
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
-      activeColor: Colors.greenAccent,
-      checkColor: Colors.black,
+      activeColor: AppColors.action,
+      checkColor: AppColors.onAction,
       value: value,
       onChanged: (checked) => onChanged(checked ?? false),
       title: Text(
         label,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: const TextStyle(color: AppColors.foreground, fontSize: 14),
       ),
     );
   }

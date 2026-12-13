@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
@@ -51,10 +53,10 @@ class LevelUpFocusTable extends StatelessWidget {
 
     final table = Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.top,
-      border: TableBorder.all(color: Colors.white12),
+      border: TableBorder.all(color: AppColors.hairline),
       children: [
         TableRow(
-          decoration: const BoxDecoration(color: Colors.white10),
+          decoration: const BoxDecoration(color: AppColors.hairline),
           children: [
             for (final name in attributeNames)
               Padding(
@@ -129,12 +131,12 @@ class _FocusCell extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       child: Material(
         color: isSelected
-            ? Colors.amberAccent.withValues(alpha: 0.2)
+            ? AppColors.levelUpSelection.withValues(alpha: 0.2)
             : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
           side: BorderSide(
-            color: isSelected ? Colors.amberAccent : Colors.white24,
+            color: isSelected ? AppColors.levelUpSelection : AppColors.disabled,
           ),
         ),
         child: InkWell(
@@ -148,7 +150,11 @@ class _FocusCell extends StatelessWidget {
             child: Row(
               children: [
                 if (isSelected) ...[
-                  const Icon(Icons.check, size: 16, color: Colors.amberAccent),
+                  const Icon(
+                    Icons.check,
+                    size: 16,
+                    color: AppColors.levelUpSelection,
+                  ),
                   const SizedBox(width: 4),
                 ],
                 Expanded(
@@ -165,8 +171,8 @@ class _FocusCell extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     color: option.isImprovement
-                        ? Colors.amberAccent
-                        : Colors.white54,
+                        ? AppColors.levelUpSelection
+                        : AppColors.muted,
                   ),
                 ),
               ],

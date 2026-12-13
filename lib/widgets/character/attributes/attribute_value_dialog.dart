@@ -3,6 +3,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/character_background_service.dart';
@@ -238,10 +240,10 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF2A2A2A),
+          backgroundColor: AppColors.surfaceRaised,
           title: Text(
             l10n.changeGainedValuesTitle,
-            style: const TextStyle(color: Colors.white, fontSize: 18),
+            style: const TextStyle(color: AppColors.foreground, fontSize: 18),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -251,7 +253,10 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
                 l10n.changeGainedValuesMessage(
                   getAttributeName(widget.attribute.name, languageCode),
                 ),
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 8),
               ...changed.map(
@@ -263,7 +268,10 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
                       format(source.initialValue),
                       format(source.value),
                     ),
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(
+                      color: AppColors.foreground,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
@@ -274,14 +282,14 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
               onPressed: () => Navigator.pop(context, false),
               child: Text(
                 l10n.cancel,
-                style: const TextStyle(color: Colors.white54),
+                style: const TextStyle(color: AppColors.muted),
               ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
               child: Text(
                 l10n.save,
-                style: const TextStyle(color: Colors.redAccent),
+                style: const TextStyle(color: AppColors.error),
               ),
             ),
           ],
@@ -297,7 +305,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     bool isTotal = false,
   }) {
     final textStyle = TextStyle(
-      color: Colors.white,
+      color: AppColors.foreground,
       fontSize: 14,
       fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
     );
@@ -321,10 +329,10 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
                 isDense: true,
                 contentPadding: EdgeInsets.symmetric(vertical: 8),
                 enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.white24),
+                  borderSide: BorderSide(color: AppColors.disabled),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.greenAccent),
+                  borderSide: BorderSide(color: AppColors.action),
                 ),
               ),
               onChanged: onChanged,
@@ -342,10 +350,10 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     final l10n = context.l10n;
 
     return AlertDialog(
-      backgroundColor: const Color(0xFF2A2A2A),
+      backgroundColor: AppColors.surfaceRaised,
       title: Text(
         l10n.manageAttributeValue,
-        style: const TextStyle(color: Colors.white, fontSize: 18),
+        style: const TextStyle(color: AppColors.foreground, fontSize: 18),
       ),
       content: SizedBox(
         width: 320,
@@ -359,7 +367,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
                 onChanged: (_) => _handleSourceChanged(),
               ),
             ),
-            const Divider(color: Colors.white24),
+            const Divider(color: AppColors.disabled),
             _buildRow(
               label: l10n.total,
               controller: _totalController,
@@ -374,7 +382,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(
             l10n.cancel,
-            style: const TextStyle(color: Colors.white54),
+            style: const TextStyle(color: AppColors.muted),
           ),
         ),
         TextButton(
@@ -382,7 +390,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
           child: Text(
             l10n.save,
             style: TextStyle(
-              color: _isValid ? Colors.greenAccent : Colors.white24,
+              color: _isValid ? AppColors.action : AppColors.disabled,
             ),
           ),
         ),

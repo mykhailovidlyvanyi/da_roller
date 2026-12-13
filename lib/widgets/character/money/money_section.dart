@@ -1,6 +1,8 @@
 //lib/widgets/character/money/money_section.dart
 
 import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
@@ -161,7 +163,7 @@ class _MoneySectionState extends State<MoneySection> {
           children: [
             Text(
               label,
-              style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 12),
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -173,26 +175,26 @@ class _MoneySectionState extends State<MoneySection> {
                   ? null
                   : [FilteringTextInputFormatter.allow(RegExp(r'^[+-]?\d*$'))],
               onSubmitted: widget.readOnly ? null : (_) => _commitChanges(),
-              style: const TextStyle(color: Colors.white, fontSize: 16),
+              style: const TextStyle(color: AppColors.foreground, fontSize: 16),
               decoration: InputDecoration(
                 suffixText: abbreviation,
                 filled: true,
-                fillColor: const Color(0xFF1C1C1C),
+                fillColor: AppColors.surfaceRaised,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 12,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFF383838)),
+                  borderSide: const BorderSide(color: AppColors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFF383838)),
+                  borderSide: const BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFF888888)),
+                  borderSide: const BorderSide(color: AppColors.muted),
                 ),
               ),
             ),
@@ -215,8 +217,8 @@ class _MoneySectionState extends State<MoneySection> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
-        border: Border.all(color: const Color(0xFF383838)),
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -251,14 +253,14 @@ class _MoneySectionState extends State<MoneySection> {
                   child: Text(
                     context.l10n.insufficientFunds,
                     style: const TextStyle(
-                      color: Color(0xFFFF6B6B),
+                      color: AppColors.error,
                       fontSize: 12,
                     ),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, size: 16),
-                  color: const Color(0xFFFF6B6B),
+                  color: AppColors.error,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: () {

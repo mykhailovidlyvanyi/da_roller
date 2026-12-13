@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
@@ -341,7 +343,7 @@ class EquipmentStep extends StatelessWidget {
                 l10n.minimumStrength(weapon.minStrength!),
                 style: strongEnough
                     ? null
-                    : const TextStyle(color: Colors.orange),
+                    : const TextStyle(color: AppColors.warning),
               ),
           ],
         ),

@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 /// A tappable card for a rest that restores Health or Mana. Shows what the
 /// rest gives as [value] in a pill of [color]: green for Health, blue for Mana. An
 /// emoji value keeps its own colors. Dimmed and inactive while [onTap] is
@@ -10,8 +12,8 @@ import 'package:material_ui/material_ui.dart';
 /// [tooltip] explains the card: how much the rest restores and why, or why
 /// it is off. Screen readers read it with the title and the value.
 class RecoveryActionCard extends StatelessWidget {
-  static const Color healthColor = Colors.greenAccent;
-  static const Color manaColor = Colors.lightBlueAccent;
+  static const Color healthColor = AppColors.health;
+  static const Color manaColor = AppColors.mana;
 
   final String title;
   final String value;
@@ -31,13 +33,13 @@ class RecoveryActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnabled = onTap != null;
-    final color = isEnabled ? this.color : Colors.white24;
+    final color = isEnabled ? this.color : AppColors.disabled;
 
     final card = Material(
-      color: const Color(0xFF242424),
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Color(0xFF383838)),
+        side: const BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -52,7 +54,7 @@ class RecoveryActionCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: isEnabled ? Colors.white38 : Colors.white24,
+                    color: isEnabled ? AppColors.faint : AppColors.disabled,
                     fontSize: 9,
                     letterSpacing: 0.6,
                   ),

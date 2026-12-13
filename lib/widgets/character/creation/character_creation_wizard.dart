@@ -3,6 +3,8 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -826,7 +828,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 // Save as Draft button. After a save it turns into a Saved label with a
 // check mark until the next change.
 class SaveDraftButton extends StatelessWidget {
-  static const _savedColor = Color(0xFF66BB6A);
+  static const _savedColor = AppColors.success;
   static const _duration = Duration(milliseconds: 350);
 
   final bool isSaved;

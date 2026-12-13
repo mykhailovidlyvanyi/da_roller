@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
@@ -581,10 +583,10 @@ class InventorySection extends StatelessWidget {
     final selectedType = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF2A2A2A),
+        backgroundColor: AppColors.surfaceRaised,
         title: Text(
           l10n.addItem,
-          style: const TextStyle(color: Colors.white, fontSize: 18),
+          style: const TextStyle(color: AppColors.foreground, fontSize: 18),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -629,8 +631,8 @@ class InventorySection extends StatelessWidget {
     String value,
   ) {
     return ListTile(
-      title: Text(title, style: const TextStyle(color: Colors.white)),
-      trailing: const Icon(Icons.chevron_right, color: Colors.white54),
+      title: Text(title, style: const TextStyle(color: AppColors.foreground)),
+      trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
       contentPadding: EdgeInsets.zero,
       onTap: () => Navigator.pop(context, value),
     );
@@ -639,14 +641,14 @@ class InventorySection extends StatelessWidget {
   Widget _buildAddItemButton(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF383838))),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: TextButton.icon(
         onPressed: () => _showAddItemDialog(context),
         icon: const Icon(Icons.add, size: 18),
         label: Text(context.l10n.addItem),
         style: TextButton.styleFrom(
-          foregroundColor: Colors.greenAccent,
+          foregroundColor: AppColors.action,
           padding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ),
@@ -660,7 +662,7 @@ class InventorySection extends StatelessWidget {
         text,
         textAlign: TextAlign.center,
         style: const TextStyle(
-          color: Colors.white54,
+          color: AppColors.muted,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
@@ -678,7 +680,7 @@ class InventorySection extends StatelessWidget {
       text,
       textAlign: TextAlign.center,
       style: TextStyle(
-        color: onTap != null ? Colors.greenAccent : Colors.white,
+        color: onTap != null ? AppColors.action : AppColors.foreground,
         fontSize: 12,
       ),
       maxLines: maxLines,
@@ -711,9 +713,7 @@ class InventorySection extends StatelessWidget {
       child: TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          foregroundColor: isEquipped
-              ? Colors.orangeAccent
-              : Colors.greenAccent,
+          foregroundColor: isEquipped ? AppColors.actionUndo : AppColors.action,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           minimumSize: const Size(0, 36),
         ),
@@ -734,7 +734,11 @@ class InventorySection extends StatelessWidget {
         constraints: const BoxConstraints.tightFor(width: 36, height: 36),
         tooltip: l10n.deleteItem,
         onPressed: onPressed,
-        icon: const Icon(Icons.delete_outline, color: Colors.white38, size: 18),
+        icon: const Icon(
+          Icons.delete_outline,
+          color: AppColors.faint,
+          size: 18,
+        ),
       ),
     );
   }
@@ -754,7 +758,7 @@ class InventorySection extends StatelessWidget {
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF383838))),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
@@ -775,7 +779,7 @@ class InventorySection extends StatelessWidget {
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF383838))),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
@@ -1019,9 +1023,9 @@ class InventorySection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF383838)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1032,7 +1036,7 @@ class InventorySection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
                 l10n.noItemsInInventory,
-                style: const TextStyle(color: Colors.white30, fontSize: 12),
+                style: const TextStyle(color: AppColors.faint, fontSize: 12),
               ),
             )
           else ...[
@@ -1077,7 +1081,7 @@ class _InventoryTypeFilterState extends State<_InventoryTypeFilter> {
   InventoryItemType? _selectedType;
 
   static const _headerStyle = TextStyle(
-    color: Colors.white54,
+    color: AppColors.muted,
     fontSize: 11,
     fontWeight: FontWeight.w600,
   );
@@ -1092,13 +1096,13 @@ class _InventoryTypeFilterState extends State<_InventoryTypeFilter> {
       key: key,
       onPressed: onPressed,
       trailingIcon: selected
-          ? const Icon(Icons.check, size: 16, color: Colors.greenAccent)
+          ? const Icon(Icons.check, size: 16, color: AppColors.selected)
           : null,
       child: Text(
         label,
         style: TextStyle(
           fontSize: 13,
-          color: selected ? Colors.greenAccent : Colors.white,
+          color: selected ? AppColors.selected : AppColors.foreground,
         ),
       ),
     );
@@ -1117,7 +1121,7 @@ class _InventoryTypeFilterState extends State<_InventoryTypeFilter> {
 
     final typeHeaderCell = MenuAnchor(
       style: const MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(Color(0xFF2A2A2A)),
+        backgroundColor: WidgetStatePropertyAll(AppColors.surfaceRaised),
       ),
       menuChildren: [
         _buildMenuItem(
@@ -1153,15 +1157,15 @@ class _InventoryTypeFilterState extends State<_InventoryTypeFilter> {
                   overflow: TextOverflow.ellipsis,
                   style: _headerStyle.copyWith(
                     color: selectedType == null
-                        ? Colors.white54
-                        : Colors.greenAccent,
+                        ? AppColors.muted
+                        : AppColors.selected,
                   ),
                 ),
               ),
               Icon(
                 controller.isOpen ? Icons.arrow_drop_up : Icons.arrow_drop_down,
                 size: 18,
-                color: Colors.white54,
+                color: AppColors.muted,
               ),
             ],
           ),

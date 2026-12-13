@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
+
 import 'package:da_roller/l10n/l10n.dart';
 
 // Stunt points of the last attack roll. Tapping it opens the stunts table.
@@ -27,7 +29,7 @@ class DiceStunts extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    const color = Colors.amberAccent;
+    const color = AppColors.stunt;
 
     return Tooltip(
       message: context.l10n.showStunts,
