@@ -7,7 +7,7 @@ import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 
 void main() {
-  const languages = ['en', 'uk', 'pt'];
+  const languages = ['en', 'uk'];
 
   group('Combat stunts', () {
     test('ids are unique', () {

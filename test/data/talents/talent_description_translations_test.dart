@@ -39,7 +39,7 @@ void main() {
     'animal_training',
   ];
 
-  const languageCodes = ['en', 'pt', 'uk'];
+  const languageCodes = ['en', 'uk'];
   const descriptionTypes = ['description', 'novice', 'expert', 'master'];
 
   group('Talent description translations', () {

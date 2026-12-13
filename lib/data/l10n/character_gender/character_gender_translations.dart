@@ -13,11 +13,6 @@ const Map<String, Map<String, String>> characterGenderTranslations = {
     'gender.female.name': 'Жіноча',
     'gender.non_binary.name': 'Небінарна',
   },
-  'pt': {
-    'gender.male.name': 'Masculino',
-    'gender.female.name': 'Feminino',
-    'gender.non_binary.name': 'Não binário',
-  },
 };
 
 // Returns the translated name of a gender id, or the id itself when the
