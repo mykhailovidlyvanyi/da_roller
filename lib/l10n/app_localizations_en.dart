@@ -311,6 +311,207 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get grimoire => 'Grimoire';
+
+  @override
+  String chooseSpellsToContinue(int count, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spells',
+      one: '1 spell',
+    );
+    return 'Add $_temp0 to the grimoire to continue ($selected/$count added).';
+  }
+
+  @override
+  String get grimoireComplete => 'The grimoire is complete.';
+
+  @override
+  String get grimoireEmpty =>
+      'No spells yet. Choose a spell from the list and add it to the grimoire.';
+
+  @override
+  String get noSpellsAvailable => 'No spells available.';
+
+  @override
+  String get chooseSpell => 'Choose a spell';
+
+  @override
+  String get chooseSpellMessage =>
+      'Select a spell from the list to see its description and add it to the grimoire.';
+
+  @override
+  String get addToGrimoire => 'Add to Grimoire';
+
+  @override
+  String get removeFromGrimoire => 'Remove from Grimoire';
+
+  @override
+  String get grimoireFullHint =>
+      'The grimoire is full. Remove a spell to add another one.';
+
+  @override
+  String get spellManaCost => 'Mana cost';
+
+  @override
+  String get spellCastingTime => 'Casting time';
+
+  @override
+  String get spellTargetNumber => 'Target number';
+
+  @override
+  String get spellTest => 'Test';
+
+  @override
+  String get spellPrerequisites => 'Requirements';
+
+  @override
+  String get spellInGrimoire => 'Already in the grimoire';
+
+  @override
+  String get levelUpChooseSpell => 'Choose a spell';
+
+  @override
+  String get spells => 'Spells';
+
+  @override
+  String get spellTargetNumberShort => 'TN';
+
+  @override
+  String get spellResist => 'Resist';
+
+  @override
+  String get spellPower => 'Power';
+
+  @override
+  String get spellEffect => 'Effect';
+
+  @override
+  String spellResistAgainst(String test, int power) {
+    return '$test vs $power';
+  }
+
+  @override
+  String spellNoResist(int power) {
+    return 'No test. Spellpower $power';
+  }
+
+  @override
+  String spellCastTooltip(int cost) {
+    return 'Cast: spend $cost Mana and roll 3d6 + Magic + focus';
+  }
+
+  @override
+  String get spellRollHealing => 'Roll healing';
+
+  @override
+  String spellStrengthen(int cost) {
+    return 'Strengthen: +$cost Mana';
+  }
+
+  @override
+  String spellWeaken(int cost) {
+    return 'Weaken: -$cost Mana';
+  }
+
+  @override
+  String get spellStrongest => 'This is the strongest version';
+
+  @override
+  String get spellWeakest => 'This is the weakest version';
+
+  @override
+  String get spellNotEnoughManaToStrengthen =>
+      'Not enough Mana to strengthen the spell';
+
+  @override
+  String spellPowerStep(int step) {
+    return 'Power $step';
+  }
+
+  @override
+  String get spellPenetratingShort => 'pen.';
+
+  @override
+  String get spellPenetratingTooltip => 'Penetrating damage ignores armor';
+
+  @override
+  String get spellBonus => 'Bonus';
+
+  @override
+  String spellRounds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rounds',
+      one: '1 round',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellTargets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count targets',
+      one: '1 target',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openGrimoireTooltip =>
+      'Open the grimoire with the full descriptions';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String diceTargetNumber(int target) {
+    return 'TN $target';
+  }
+
+  @override
+  String get diceSuccess => 'Success';
+
+  @override
+  String get diceFailure => 'Failure';
+
+  @override
+  String diceSuccessTooltip(int target) {
+    return 'The total reached the target number $target';
+  }
+
+  @override
+  String diceFailureTooltip(int target) {
+    return 'The total fell short of the target number $target';
+  }
+
+  @override
   String get startingHealthSubject => 'starting health';
 
   @override

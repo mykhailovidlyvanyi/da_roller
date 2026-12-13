@@ -32,6 +32,7 @@ const List<Spell> spells = [
     school: SpellSchool.entropy,
     type: SpellType.attack,
     manaCost: 15,
+    isScalable: true,
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 15,
     testFocusIds: [
@@ -42,15 +43,18 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.expert),
     ],
+    scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.target),
   ),
   Spell(
     id: 'haste',
     school: SpellSchool.creation,
     type: SpellType.enhancement,
     manaCost: 10,
+    isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('heroic_defense')],
+    scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'rock_armor',
@@ -60,6 +64,11 @@ const List<Spell> spells = [
     maxManaCost: 8,
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 10,
+    scaling: SpellScaling(
+      stepCost: 1,
+      maxSteps: 5,
+      unit: SpellScalingUnit.hour,
+    ),
   ),
   Spell(
     id: 'frost_weapons',
@@ -70,6 +79,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('winters_grasp')],
+    scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
   ),
   Spell(
     id: 'flaming_weapons',
@@ -80,6 +90,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('flame_blast')],
+    scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
   ),
   Spell(
     id: 'telekinetic_weapons',
@@ -90,6 +101,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('force_field')],
+    scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
   ),
   Spell(
     id: 'daze',
@@ -129,6 +141,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('flaming_weapons')],
+    roll: SpellRoll.damage(3, attribute: 'MAGIC'),
   ),
   Spell(
     id: 'walking_bomb',
@@ -138,6 +151,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 13,
     testFocusIds: ['constitution_stamina'],
+    roll: SpellRoll.damage(1, bonus: 1, isPenetrating: true),
   ),
   Spell(
     id: 'virulent_walking_bomb',
@@ -148,6 +162,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('death_syphon')],
+    roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'force_field',
@@ -158,6 +173,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 18,
     prerequisites: [SpellPrerequisiteSpell('mind_blast')],
+    scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'repulsion_field',
@@ -177,6 +193,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 13,
     testFocusIds: ['constitution_stamina'],
+    roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'mana_clash',
@@ -188,6 +205,8 @@ const List<Spell> spells = [
     targetNumber: 19,
     testFocusIds: ['magic_spirit'],
     prerequisites: [SpellPrerequisiteSpell('spell_might')],
+    roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+    scaling: SpellScaling(stepCost: 2, bonusPerStep: 1),
   ),
   Spell(
     id: 'cone_of_cold',
@@ -198,6 +217,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('frost_weapons')],
+    roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'summon_beast',
@@ -220,6 +240,12 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('tempest')],
+    roll: SpellRoll.damage(3, attribute: 'MAGIC', isPenetrating: true),
+    scaling: SpellScaling(
+      stepCost: 3,
+      maxSteps: 5,
+      unit: SpellScalingUnit.target,
+    ),
   ),
   Spell(
     id: 'heal',
@@ -229,6 +255,8 @@ const List<Spell> spells = [
     maxManaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 10,
+    roll: SpellRoll.healing(1),
+    scaling: SpellScaling(stepCost: 1, maxSteps: 2, dicePerStep: 1),
   ),
   Spell(
     id: 'group_heal',
@@ -241,6 +269,8 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('spirit_healer', TalentLevel.novice),
     ],
+    roll: SpellRoll.healing(1),
+    scaling: SpellScaling(stepCost: 3, maxSteps: 2, dicePerStep: 1),
   ),
   Spell(
     id: 'decompose',
@@ -262,6 +292,11 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('heroic_aura')],
+    scaling: SpellScaling(
+      stepCost: 4,
+      unit: SpellScalingUnit.round,
+      baseAmount: null,
+    ),
   ),
   Spell(
     id: 'dispel_magic',
@@ -277,11 +312,13 @@ const List<Spell> spells = [
     school: SpellSchool.primal,
     type: SpellType.enhancement,
     manaCost: 5,
+    isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [
       SpellPrerequisiteTalent('primal_magic', TalentLevel.master),
     ],
+    scaling: SpellScaling(stepCost: 4, unit: SpellScalingUnit.minute),
   ),
   Spell(
     id: 'sleep',
@@ -310,6 +347,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
     testFocusIds: ['constitution_stamina'],
+    roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'dream_sending',
@@ -331,15 +369,18 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('spellbloom')],
+    roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'arcane_shield',
     school: SpellSchool.spirit,
     type: SpellType.defense,
     manaCost: 4,
+    isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 14,
     prerequisites: [SpellPrerequisiteSpell('arcane_bolt')],
+    scaling: SpellScaling(stepCost: 1, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'spell_shield',
@@ -358,6 +399,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('arcane_shield')],
+    scaling: SpellScaling(stepCost: 2, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'anti_magic_burst',
@@ -427,6 +469,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('shapeshifter', TalentLevel.expert),
     ],
+    scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'small_animal_form',
@@ -439,6 +482,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('shapeshifter', TalentLevel.novice),
     ],
+    scaling: SpellScaling(stepCost: 1, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'vicious_beast_form',
@@ -451,6 +495,11 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('shapeshifter', TalentLevel.master),
     ],
+    scaling: SpellScaling(
+      stepCost: 10,
+      unit: SpellScalingUnit.minute,
+      baseAmount: null,
+    ),
   ),
   Spell(
     id: 'pit',
@@ -493,6 +542,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
     testFocusIds: ['constitution_stamina'],
+    roll: SpellRoll.damage(1, isPenetrating: true),
   ),
   Spell(
     id: 'glyph_of_neutralization',
@@ -557,6 +607,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('spell_wisp')],
+    roll: SpellRoll.damage(1, isPenetrating: true),
   ),
   Spell(
     id: 'horror',
@@ -577,6 +628,12 @@ const List<Spell> spells = [
     targetNumber: 19,
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('fireball')],
+    roll: SpellRoll.damage(3, attribute: 'MAGIC'),
+    scaling: SpellScaling(
+      stepCost: 10,
+      maxSteps: 1,
+      unit: SpellScalingUnit.round,
+    ),
   ),
   Spell(
     id: 'levitate',
@@ -634,6 +691,7 @@ const List<Spell> spells = [
     targetNumber: 19,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('death_magic')],
+    roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'death_hex',
@@ -665,6 +723,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('necromancer', TalentLevel.novice),
     ],
+    roll: SpellRoll.damage(1, attribute: 'WILLPOWER', isPenetrating: true),
   ),
   Spell(
     id: 'lasting_mark',
@@ -679,6 +738,7 @@ const List<Spell> spells = [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.expert),
       SpellPrerequisiteSpell('spirit_mark'),
     ],
+    roll: SpellRoll.damage(2, attribute: 'WILLPOWER', isPenetrating: true),
   ),
   Spell(
     id: 'memory',
@@ -743,6 +803,8 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('cone_of_cold')],
+    roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'death_cloud',
@@ -754,6 +816,8 @@ const List<Spell> spells = [
     targetNumber: 21,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('curse_of_mortality')],
+    roll: SpellRoll.damage(3, attribute: 'MAGIC', isPenetrating: true),
+    scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'entropic_cloud',
@@ -845,6 +909,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['constitution_stamina', 'strength_might'],
     prerequisites: [SpellPrerequisiteSpell('telekinetic_weapons')],
+    roll: SpellRoll.damage(1, attribute: 'MAGIC'),
   ),
   Spell(
     id: 'anti_magic_ward',
@@ -865,6 +930,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('spirit_healer', TalentLevel.master),
     ],
+    roll: SpellRoll.healing(2),
   ),
   Spell(
     id: 'stonefist',
@@ -874,6 +940,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
     testFocusIds: ['constitution_stamina'],
+    roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'fist_of_the_maker',
@@ -886,6 +953,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('force_mage', TalentLevel.novice),
     ],
+    roll: SpellRoll.damage(1, isPenetrating: true),
   ),
   Spell(
     id: 'mana_cleanse',
@@ -917,6 +985,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 10,
     testFocusIds: ['dexterity_acrobatics'],
+    roll: SpellRoll.damage(2),
   ),
   Spell(
     id: 'flame_blast',
@@ -926,6 +995,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
     testFocusIds: ['dexterity_acrobatics'],
+    roll: SpellRoll.damage(2, bonus: 1),
   ),
   Spell(
     id: 'animate_dead',
@@ -946,6 +1016,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteTalent('creation_magic', TalentLevel.master),
     ],
+    roll: SpellRoll.healing(3, attribute: 'MAGIC'),
   ),
   Spell(
     id: 'rejuvenate',
@@ -955,6 +1026,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('heal')],
+    roll: SpellRoll.healing(1),
   ),
   Spell(
     id: 'mass_rejuvenation',
@@ -965,6 +1037,8 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('rejuvenate')],
+    roll: SpellRoll.healing(1),
+    scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.target),
   ),
   Spell(
     id: 'lightning',
@@ -975,6 +1049,7 @@ const List<Spell> spells = [
     targetNumber: 16,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('shock')],
+    roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
     id: 'invigorate',
@@ -1015,6 +1090,8 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('lightning')],
+    roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'earthquake',
@@ -1026,6 +1103,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('stonefist')],
+    scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.round),
   ),
   Spell(
     id: 'dowse',

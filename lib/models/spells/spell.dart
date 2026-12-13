@@ -36,6 +36,99 @@ enum SpellCastingTime {
   String get nameId => 'spell_casting_time.$id';
 }
 
+// What a spell roll does to its targets.
+enum SpellRollKind { damage, healing }
+
+// The damage or healing a spell rolls when it is cast, such as
+// 2d6 + Magic penetrating damage. Only the main effect of the spell, the one
+// the caster rolls on the cast, is kept here: the rest is in the description.
+class SpellRoll {
+  final SpellRollKind kind;
+  final int diceCount;
+
+  // A flat bonus, as the +1 of 1d6+1.
+  final int bonus;
+
+  // The attribute added to the roll, as CharacterAttribute.name, such as
+  // MAGIC. Null when no attribute is added.
+  final String? attribute;
+
+  // Penetrating damage ignores armor.
+  final bool isPenetrating;
+
+  const SpellRoll.damage(
+    this.diceCount, {
+    this.bonus = 0,
+    this.attribute,
+    this.isPenetrating = false,
+  }) : kind = SpellRollKind.damage;
+
+  const SpellRoll.healing(this.diceCount, {this.bonus = 0, this.attribute})
+    : kind = SpellRollKind.healing,
+      isPenetrating = false;
+
+  SpellRoll _withSteps(int steps, SpellScaling scaling) {
+    return SpellRoll._(
+      kind: kind,
+      diceCount: diceCount + steps * scaling.dicePerStep,
+      bonus: bonus + steps * scaling.bonusPerStep,
+      attribute: attribute,
+      isPenetrating: isPenetrating,
+    );
+  }
+
+  const SpellRoll._({
+    required this.kind,
+    required this.diceCount,
+    required this.bonus,
+    required this.attribute,
+    required this.isPenetrating,
+  });
+}
+
+// What each power step of a spell adds.
+enum SpellScalingUnit {
+  round,
+  minute,
+  hour,
+  target;
+
+  String get nameId => 'spell_scaling_unit.$name';
+}
+
+// How a spell grows stronger when more mana is spent on the cast: every
+// step costs stepCost more mana and adds one unit, more dice or a bonus.
+// Step 0 is the weakest version, the base cost of the spell.
+class SpellScaling {
+  final int stepCost;
+
+  // The highest step. Null when the rulebook sets no limit: then only the
+  // Mana of the caster does.
+  final int? maxSteps;
+
+  // What a step adds: a round, a minute, an hour or a target. Null when a
+  // step only makes the roll stronger.
+  final SpellScalingUnit? unit;
+
+  // The units the weakest version gives, such as 1 hour. Null when they
+  // depend on an attribute, such as half your Magic in rounds: then only
+  // the added units are shown.
+  final int? baseAmount;
+
+  // Dice and bonus the roll gains for every step.
+  final int dicePerStep;
+  final int bonusPerStep;
+
+  const SpellScaling({
+    required this.stepCost,
+    this.maxSteps,
+    this.unit,
+    this.baseAmount = 1,
+    this.dicePerStep = 0,
+    this.bonusPerStep = 0,
+  });
+}
+
 // A spell from the rulebook. Texts are looked up by nameId and descriptionId.
 class Spell {
   final String id;
@@ -65,6 +158,13 @@ class Spell {
   // prerequisite.
   final List<SpellPrerequisite> prerequisites;
 
+  // The damage or healing rolled on the cast, or null.
+  final SpellRoll? roll;
+
+  // How the spell grows stronger for more mana, or null for a spell cast
+  // one way only.
+  final SpellScaling? scaling;
+
   const Spell({
     required this.id,
     required this.school,
@@ -76,12 +176,41 @@ class Spell {
     required this.targetNumber,
     this.testFocusIds = const [],
     this.prerequisites = const [],
+    this.roll,
+    this.scaling,
   });
 
   String get nameId => 'spell.$id.name';
   String get descriptionId => 'spell.$id.description';
 
   bool get hasTest => testFocusIds.isNotEmpty;
+
+  // The highest power step: 0 for a spell cast one way only, null when
+  // only the Mana of the caster limits it.
+  int? get maxStep => scaling == null ? 0 : scaling!.maxSteps;
+
+  // The mana the spell costs at the power step, armor strain not included.
+  int manaCostAt(int step) => manaCost + step * (scaling?.stepCost ?? 0);
+
+  // The roll of the spell at the power step, or null without a roll.
+  SpellRoll? rollAt(int step) {
+    final roll = this.roll;
+    final scaling = this.scaling;
+
+    if (roll == null || scaling == null || step == 0) return roll;
+
+    return roll._withSteps(step, scaling);
+  }
+
+  // The units the spell gives at the power step, such as 3 for 3 hours,
+  // or null when the steps add no units.
+  int? amountAt(int step) {
+    final scaling = this.scaling;
+
+    if (scaling?.unit == null) return null;
+
+    return (scaling!.baseAmount ?? 0) + step;
+  }
 
   // The cost as the rulebook writes it: "15", "3-8" or "6+".
   String get manaCostLabel {

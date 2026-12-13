@@ -1,7 +1,9 @@
 //test/services/character_creation_navigation_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
+import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/services/character_creation_navigation.dart';
 
 void main() {
@@ -130,5 +132,39 @@ void main() {
       customNavigation.getProgress(CharacterCreationStep.characterClass),
       1,
     );
+  });
+
+  group('forCharacter', () {
+    Character character(String classId) {
+      return Character(info: CharacterInfo(characterClassId: classId));
+    }
+
+    test('puts the Grimoire step after the Class step for a mage', () {
+      final mageNavigation = CharacterCreationNavigation.forCharacter(
+        character('mage'),
+      );
+
+      expect(
+        mageNavigation.getNextStep(CharacterCreationStep.characterClass),
+        CharacterCreationStep.grimoire,
+      );
+      expect(
+        mageNavigation.getNextStep(CharacterCreationStep.grimoire),
+        CharacterCreationStep.nameAndAppearances,
+      );
+    });
+
+    test('skips the Grimoire step for other classes', () {
+      for (final classId in ['', 'warrior', 'rogue']) {
+        final classNavigation = CharacterCreationNavigation.forCharacter(
+          character(classId),
+        );
+
+        expect(
+          classNavigation.getNextStep(CharacterCreationStep.characterClass),
+          CharacterCreationStep.nameAndAppearances,
+        );
+      }
+    });
   });
 }

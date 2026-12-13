@@ -315,6 +315,211 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get grimoire => 'Ґримуар';
+
+  @override
+  String chooseSpellsToContinue(int count, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заклинань',
+      few: '$count заклинання',
+      one: '$count заклинання',
+    );
+    return 'Додайте до Ґримуара $_temp0, щоб продовжити (додано $selected/$count).';
+  }
+
+  @override
+  String get grimoireComplete => 'Ґримуар заповнено.';
+
+  @override
+  String get grimoireEmpty =>
+      'Тут поки порожньо. Оберіть заклинання зі списку й додайте його до Ґримуара.';
+
+  @override
+  String get noSpellsAvailable => 'Немає доступних заклинань.';
+
+  @override
+  String get chooseSpell => 'Оберіть заклинання';
+
+  @override
+  String get chooseSpellMessage =>
+      'Оберіть заклинання зі списку, щоб побачити його опис і додати до Ґримуара.';
+
+  @override
+  String get addToGrimoire => 'Додати до Ґримуара';
+
+  @override
+  String get removeFromGrimoire => 'Прибрати з Ґримуара';
+
+  @override
+  String get grimoireFullHint =>
+      'Ґримуар заповнено. Приберіть заклинання, щоб додати інше.';
+
+  @override
+  String get spellManaCost => 'Вартість мани';
+
+  @override
+  String get spellCastingTime => 'Час творення';
+
+  @override
+  String get spellTargetNumber => 'Цільове число';
+
+  @override
+  String get spellTest => 'Перевірка';
+
+  @override
+  String get spellPrerequisites => 'Вимоги';
+
+  @override
+  String get spellInGrimoire => 'Вже в Ґримуарі';
+
+  @override
+  String get levelUpChooseSpell => 'Обрати заклинання';
+
+  @override
+  String get spells => 'Заклинання';
+
+  @override
+  String get spellTargetNumberShort => 'ЦЧ';
+
+  @override
+  String get spellResist => 'Опір';
+
+  @override
+  String get spellPower => 'Сила';
+
+  @override
+  String get spellEffect => 'Ефект';
+
+  @override
+  String spellResistAgainst(String test, int power) {
+    return '$test проти $power';
+  }
+
+  @override
+  String spellNoResist(int power) {
+    return 'Без перевірки. Сила заклинань $power';
+  }
+
+  @override
+  String spellCastTooltip(int cost) {
+    return 'Сотворити: витратити $cost мани і кинути 3d6 + Магія + фокус';
+  }
+
+  @override
+  String get spellRollHealing => 'Кинути лікування';
+
+  @override
+  String spellStrengthen(int cost) {
+    return 'Посилити: +$cost мани';
+  }
+
+  @override
+  String spellWeaken(int cost) {
+    return 'Послабити: -$cost мани';
+  }
+
+  @override
+  String get spellStrongest => 'Це найсильніша версія';
+
+  @override
+  String get spellWeakest => 'Це найслабша версія';
+
+  @override
+  String get spellNotEnoughManaToStrengthen =>
+      'Не вистачає мани, щоб посилити заклинання';
+
+  @override
+  String spellPowerStep(int step) {
+    return 'Рівень $step';
+  }
+
+  @override
+  String get spellPenetratingShort => 'проб.';
+
+  @override
+  String get spellPenetratingTooltip => 'Пробивна шкода ігнорує обладунок';
+
+  @override
+  String get spellBonus => 'Бонус';
+
+  @override
+  String spellRounds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count раундів',
+      few: '$count раунди',
+      one: '$count раунд',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count хвилин',
+      few: '$count хвилини',
+      one: '$count хвилина',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count годин',
+      few: '$count години',
+      one: '$count година',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellTargets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count цілей',
+      few: '$count цілі',
+      one: '$count ціль',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openGrimoireTooltip => 'Відкрити Ґримуар з повними описами';
+
+  @override
+  String get close => 'Закрити';
+
+  @override
+  String diceTargetNumber(int target) {
+    return 'ЦЧ $target';
+  }
+
+  @override
+  String get diceSuccess => 'Успіх';
+
+  @override
+  String get diceFailure => 'Провал';
+
+  @override
+  String diceSuccessTooltip(int target) {
+    return 'Сума досягла цільового числа $target';
+  }
+
+  @override
+  String diceFailureTooltip(int target) {
+    return 'Сума не досягла цільового числа $target';
+  }
+
+  @override
   String get startingHealthSubject => 'стартове здоров\'я';
 
   @override

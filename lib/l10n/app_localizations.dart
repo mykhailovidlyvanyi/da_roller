@@ -542,6 +542,282 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Option selected.} other{Options selected.}}'**
   String powerOptionsSelected(int count);
 
+  /// No description provided for @grimoire.
+  ///
+  /// In en, this message translates to:
+  /// **'Grimoire'**
+  String get grimoire;
+
+  /// No description provided for @chooseSpellsToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {count, plural, =1{1 spell} other{{count} spells}} to the grimoire to continue ({selected}/{count} added).'**
+  String chooseSpellsToContinue(int count, int selected);
+
+  /// No description provided for @grimoireComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The grimoire is complete.'**
+  String get grimoireComplete;
+
+  /// No description provided for @grimoireEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spells yet. Choose a spell from the list and add it to the grimoire.'**
+  String get grimoireEmpty;
+
+  /// No description provided for @noSpellsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No spells available.'**
+  String get noSpellsAvailable;
+
+  /// No description provided for @chooseSpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a spell'**
+  String get chooseSpell;
+
+  /// No description provided for @chooseSpellMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a spell from the list to see its description and add it to the grimoire.'**
+  String get chooseSpellMessage;
+
+  /// No description provided for @addToGrimoire.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Grimoire'**
+  String get addToGrimoire;
+
+  /// No description provided for @removeFromGrimoire.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Grimoire'**
+  String get removeFromGrimoire;
+
+  /// No description provided for @grimoireFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The grimoire is full. Remove a spell to add another one.'**
+  String get grimoireFullHint;
+
+  /// No description provided for @spellManaCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana cost'**
+  String get spellManaCost;
+
+  /// No description provided for @spellCastingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting time'**
+  String get spellCastingTime;
+
+  /// No description provided for @spellTargetNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Target number'**
+  String get spellTargetNumber;
+
+  /// No description provided for @spellTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get spellTest;
+
+  /// No description provided for @spellPrerequisites.
+  ///
+  /// In en, this message translates to:
+  /// **'Requirements'**
+  String get spellPrerequisites;
+
+  /// No description provided for @spellInGrimoire.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the grimoire'**
+  String get spellInGrimoire;
+
+  /// No description provided for @levelUpChooseSpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a spell'**
+  String get levelUpChooseSpell;
+
+  /// No description provided for @spells.
+  ///
+  /// In en, this message translates to:
+  /// **'Spells'**
+  String get spells;
+
+  /// No description provided for @spellTargetNumberShort.
+  ///
+  /// In en, this message translates to:
+  /// **'TN'**
+  String get spellTargetNumberShort;
+
+  /// No description provided for @spellResist.
+  ///
+  /// In en, this message translates to:
+  /// **'Resist'**
+  String get spellResist;
+
+  /// No description provided for @spellPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get spellPower;
+
+  /// No description provided for @spellEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect'**
+  String get spellEffect;
+
+  /// No description provided for @spellResistAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'{test} vs {power}'**
+  String spellResistAgainst(String test, int power);
+
+  /// No description provided for @spellNoResist.
+  ///
+  /// In en, this message translates to:
+  /// **'No test. Spellpower {power}'**
+  String spellNoResist(int power);
+
+  /// No description provided for @spellCastTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast: spend {cost} Mana and roll 3d6 + Magic + focus'**
+  String spellCastTooltip(int cost);
+
+  /// No description provided for @spellRollHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll healing'**
+  String get spellRollHealing;
+
+  /// No description provided for @spellStrengthen.
+  ///
+  /// In en, this message translates to:
+  /// **'Strengthen: +{cost} Mana'**
+  String spellStrengthen(int cost);
+
+  /// No description provided for @spellWeaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Weaken: -{cost} Mana'**
+  String spellWeaken(int cost);
+
+  /// No description provided for @spellStrongest.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the strongest version'**
+  String get spellStrongest;
+
+  /// No description provided for @spellWeakest.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the weakest version'**
+  String get spellWeakest;
+
+  /// No description provided for @spellNotEnoughManaToStrengthen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Mana to strengthen the spell'**
+  String get spellNotEnoughManaToStrengthen;
+
+  /// No description provided for @spellPowerStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Power {step}'**
+  String spellPowerStep(int step);
+
+  /// No description provided for @spellPenetratingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'pen.'**
+  String get spellPenetratingShort;
+
+  /// No description provided for @spellPenetratingTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Penetrating damage ignores armor'**
+  String get spellPenetratingTooltip;
+
+  /// No description provided for @spellBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus'**
+  String get spellBonus;
+
+  /// No description provided for @spellRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 round} other{{count} rounds}}'**
+  String spellRounds(int count);
+
+  /// No description provided for @spellMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String spellMinutes(int count);
+
+  /// No description provided for @spellHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String spellHours(int count);
+
+  /// No description provided for @spellTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 target} other{{count} targets}}'**
+  String spellTargets(int count);
+
+  /// No description provided for @openGrimoireTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the grimoire with the full descriptions'**
+  String get openGrimoireTooltip;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @diceTargetNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'TN {target}'**
+  String diceTargetNumber(int target);
+
+  /// No description provided for @diceSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get diceSuccess;
+
+  /// No description provided for @diceFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Failure'**
+  String get diceFailure;
+
+  /// No description provided for @diceSuccessTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The total reached the target number {target}'**
+  String diceSuccessTooltip(int target);
+
+  /// No description provided for @diceFailureTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The total fell short of the target number {target}'**
+  String diceFailureTooltip(int target);
+
   /// No description provided for @startingHealthSubject.
   ///
   /// In en, this message translates to:

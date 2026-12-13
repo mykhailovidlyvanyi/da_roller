@@ -8,6 +8,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 import 'package:da_roller/data/weapon_groups.dart';
@@ -22,6 +23,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
@@ -30,6 +32,7 @@ import 'package:da_roller/widgets/character/creation/steps/creation_status.dart'
 import 'package:da_roller/widgets/character/common/weapon_group_chips.dart';
 import 'package:da_roller/widgets/character/common/talent_chips.dart';
 import 'package:da_roller/widgets/character/level_up/level_up_focus_table.dart';
+import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
@@ -321,20 +324,31 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
     final choice = await showDialog<String>(
       context: context,
-      builder: (_) => _OptionDialog(
-        title: getClassPowerName(power.textId, languageCode),
-        options: {
-          for (final option in options)
-            option: _optionLabel(base, power, option, languageCode),
-        },
-        // Talents show as chips with a tooltip of their ranks.
-        talents: power.type == ClassPowerType.talent ? base.talents : null,
-        gainableLevels: {
-          if (power.type == ClassPowerType.talent)
-            for (final option in options)
-              option: ?ClassLevelPowerService.nextTalentLevel(base, option),
-        },
-      ),
+      builder: (_) => power.type == ClassPowerType.spell
+          ? _SpellChoiceDialog(
+              title: getClassPowerName(power.textId, languageCode),
+              character: base,
+              learnableSpellIds: options.toSet(),
+            )
+          : _OptionDialog(
+              title: getClassPowerName(power.textId, languageCode),
+              options: {
+                for (final option in options)
+                  option: _optionLabel(base, power, option, languageCode),
+              },
+              // Talents show as chips with a tooltip of their ranks.
+              talents: power.type == ClassPowerType.talent
+                  ? base.talents
+                  : null,
+              gainableLevels: {
+                if (power.type == ClassPowerType.talent)
+                  for (final option in options)
+                    option: ?ClassLevelPowerService.nextTalentLevel(
+                      base,
+                      option,
+                    ),
+              },
+            ),
     );
 
     if (!mounted || choice == null) return;
@@ -384,6 +398,8 @@ class _LevelUpScreenState extends State<LevelUpScreen>
         );
       case ClassPowerType.stuntType:
         return getStuntTypeName(option, languageCode);
+      case ClassPowerType.spell:
+        return getSpellText('spell.$option.name', languageCode);
       default:
         return option;
     }
@@ -1028,7 +1044,11 @@ class _LevelUpScreenState extends State<LevelUpScreen>
                             onPressed: _dice.isRolling
                                 ? null
                                 : () => _pickPowerOption(power),
-                            child: Text(l10n.levelUpChoosePower),
+                            child: Text(
+                              power.type == ClassPowerType.spell
+                                  ? l10n.levelUpChooseSpell
+                                  : l10n.levelUpChoosePower,
+                            ),
                           )
                         : OutlinedButton(
                             key: ValueKey('level-up-return-${power.id}'),
@@ -1429,6 +1449,96 @@ class _OptionDialog extends StatelessWidget {
           child: Text(context.l10n.cancel),
         ),
       ],
+    );
+  }
+}
+
+// Spells a spell power can take: the list with the details of the viewed
+// spell. Spells in the grimoire are shown greyed out. Choose returns the
+// viewed spell.
+class _SpellChoiceDialog extends StatefulWidget {
+  final String title;
+
+  // The character the power chooses for.
+  final Character character;
+  final Set<String> learnableSpellIds;
+
+  const _SpellChoiceDialog({
+    required this.title,
+    required this.character,
+    required this.learnableSpellIds,
+  });
+
+  @override
+  State<_SpellChoiceDialog> createState() => _SpellChoiceDialogState();
+}
+
+class _SpellChoiceDialogState extends State<_SpellChoiceDialog> {
+  String? _viewedSpellId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final viewedSpellId = _viewedSpellId;
+    final canChoose =
+        viewedSpellId != null &&
+        widget.learnableSpellIds.contains(viewedSpellId);
+
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 960, maxHeight: 680),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.title,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: SpellListDetails(
+                  spells: CharacterSpellService.availableSpells(
+                    widget.character,
+                  ),
+                  knownSpellIds: widget.character.spellIds.toSet(),
+                  dimKnownSpells: true,
+                  viewedSpellId: viewedSpellId,
+                  onViewSpell: (spellId) {
+                    setState(() => _viewedSpellId = spellId);
+                  },
+                  actionBuilder: (spell) =>
+                      widget.learnableSpellIds.contains(spell.id)
+                      ? const SizedBox.shrink()
+                      : Text(
+                          l10n.spellInGrimoire,
+                          style: const TextStyle(color: AppColors.secondary),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    key: const ValueKey('level-up-spell-choose'),
+                    onPressed: canChoose
+                        ? () => Navigator.of(context).pop(viewedSpellId)
+                        : null,
+                    child: Text(l10n.levelUpChoosePower),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

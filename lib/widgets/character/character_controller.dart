@@ -22,6 +22,7 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
+import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
@@ -496,6 +497,7 @@ class _CharacterControllerState extends State<CharacterController> {
       hasArcaneLance: _character.hasArcaneLance,
       unarmedWeapon: _character.unarmedWeapon,
       armorStrain: _character.armorStrain,
+      spells: CharacterSpellService.knownSpells(_character),
     );
   }
 }

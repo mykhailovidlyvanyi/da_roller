@@ -162,6 +162,26 @@ void main() {
       await tester.ensureVisible(buttons.first);
       await tester.tap(buttons.first);
       await tester.pumpAndSettle();
+
+      // A spell is viewed in its own dialog, then chosen.
+      final chooseSpell = find.byKey(const ValueKey('level-up-spell-choose'));
+
+      if (chooseSpell.evaluate().isNotEmpty) {
+        await tester.tap(
+          find.byWidgetPredicate((widget) {
+            final key = widget.key;
+
+            return widget is ListTile &&
+                key is ValueKey<String> &&
+                key.value.startsWith('spell_option_');
+          }).first,
+        );
+        await tester.pump();
+        await tester.tap(chooseSpell);
+        await tester.pumpAndSettle();
+        continue;
+      }
+
       await tester.tap(
         find
             .descendant(
@@ -795,6 +815,101 @@ void main() {
 
     expect(find.text('New Spell'), findsOne);
     expect(find.text('You learn a new spell.'), findsOne);
+  });
+
+  group('new spell', () {
+    final chooseButton = find.byKey(
+      const ValueKey('level-up-choose-mage_level_2_spell'),
+    );
+    final dialogChoose = find.byKey(const ValueKey('level-up-spell-choose'));
+
+    Character mage() {
+      return warrior().copyWith(
+        info: const CharacterInfo(name: 'Merrill', characterClassId: 'mage'),
+        spellIds: const ['heal', 'shock', 'arcane_bolt'],
+        mana: CharacterMana.starting(baseMana: 10, magic: 2, roll: 3),
+        combat: CharacterCombat(
+          maxHealth: 36,
+          currentHealth: 36,
+          maxMana: 15,
+          currentMana: 15,
+        ),
+      );
+    }
+
+    Future<void> openSpellDialog(WidgetTester tester) async {
+      await openScreen(tester, mage());
+      await tester.ensureVisible(chooseButton);
+      await tester.pumpAndSettle();
+      await tester.tap(chooseButton);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> viewSpell(WidgetTester tester, String spellId) async {
+      final option = find.byKey(ValueKey('spell_option_$spellId'));
+
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pump();
+    }
+
+    testWidgets('offers spells whose prerequisite is in the grimoire', (
+      tester,
+    ) async {
+      await openSpellDialog(tester);
+
+      expect(find.byKey(const ValueKey('spell_option_rejuvenate')), findsOne);
+      expect(find.byKey(const ValueKey('spell_option_lightning')), findsOne);
+    });
+
+    testWidgets('shows the spells in the grimoire greyed out', (tester) async {
+      await openSpellDialog(tester);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('spell_option_heal')),
+          matching: find.text('Already in the grimoire'),
+        ),
+        findsOne,
+      );
+
+      await viewSpell(tester, 'heal');
+
+      expect(tester.widget<ButtonStyleButton>(dialogChoose).onPressed, isNull);
+    });
+
+    testWidgets('the chosen spell goes to the grimoire', (tester) async {
+      await openSpellDialog(tester);
+      await viewSpell(tester, 'lightning');
+      await tester.tap(dialogChoose);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chosen: Lightning.'), findsOne);
+
+      // The mage's even level takes a primary attribute: Cunning.
+      await chooseAndRoll(tester, 'CUNNING');
+      await tester.ensureVisible(find.byType(DiceRollButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DiceRollButton).last);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('Level up'));
+      await tester.pumpAndSettle();
+
+      expect(popResult!.spellIds, [
+        'heal',
+        'shock',
+        'arcane_bolt',
+        'lightning',
+      ]);
+    });
+
+    testWidgets('Level up waits for the spell', (tester) async {
+      await openScreen(tester, mage());
+
+      expect(find.byKey(const ValueKey('level-up-still-to-do')), findsOne);
+      expect(button(tester, 'Level up').onPressed, isNull);
+    });
   });
 
   testWidgets('a rogue new talent offers the rogue talents', (tester) async {
