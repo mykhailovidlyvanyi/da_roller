@@ -20,6 +20,7 @@ class DiceRollController extends ChangeNotifier {
 
   final DiceRollService _rollService;
   final Future<void> Function() _waitForPanel;
+  final ValueChanged<DiceRollResult>? _onRolled;
   late final DiceRoller _roller;
 
   final diceGroupKey = GlobalKey<DiceGroupState>();
@@ -44,11 +45,13 @@ class DiceRollController extends ChangeNotifier {
   bool _isDisposed = false;
 
   // roller and waitForPanel default to the mounted DiceGroup; tests replace
-  // them to roll without widgets.
+  // them to roll without widgets. onRolled gets every finished roll, the
+  // rolls of the panel itself included.
   DiceRollController({
     DiceRollService? rollService,
     DiceRoller? roller,
     Future<void> Function()? waitForPanel,
+    this._onRolled,
   }) : _rollService = rollService ?? DiceRollService(),
        _waitForPanel =
            waitForPanel ?? (() => WidgetsBinding.instance.endOfFrame) {
@@ -111,6 +114,7 @@ class DiceRollController extends ChangeNotifier {
       _currentResult = result;
       _isRolling = false;
       _notify();
+      _onRolled?.call(result);
 
       return result;
     } catch (_) {

@@ -1457,6 +1457,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeStunts => 'Close stunts';
 
   @override
+  String get rollHistory => 'Roll history';
+
+  @override
+  String get closeRollHistory => 'Close roll history';
+
+  @override
+  String get rollHistoryEmpty => 'No rolls yet';
+
+  @override
+  String rollHistoryAttack(String weapon) {
+    return 'Attack ($weapon)';
+  }
+
+  @override
+  String rollHistoryDamage(String weapon) {
+    return 'Damage ($weapon)';
+  }
+
+  @override
+  String get rollHistoryRestMana => 'Rest for Mana';
+
+  @override
+  String rollHistorySpellcasting(String spell) {
+    return 'Cast ($spell)';
+  }
+
+  @override
+  String rollHistoryHealing(String spell) {
+    return 'Healing ($spell)';
+  }
+
+  @override
+  String rollHistoryDice(int count) {
+    return 'Roll ${count}d6';
+  }
+
+  @override
   String get levelUp => 'Level up';
 
   @override

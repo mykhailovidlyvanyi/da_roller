@@ -1465,6 +1465,43 @@ class AppLocalizationsUk extends AppLocalizations {
   String get closeStunts => 'Закрити трюки';
 
   @override
+  String get rollHistory => 'Історія кидків';
+
+  @override
+  String get closeRollHistory => 'Закрити історію кидків';
+
+  @override
+  String get rollHistoryEmpty => 'Кидків ще не було';
+
+  @override
+  String rollHistoryAttack(String weapon) {
+    return 'Атака ($weapon)';
+  }
+
+  @override
+  String rollHistoryDamage(String weapon) {
+    return 'Шкода ($weapon)';
+  }
+
+  @override
+  String get rollHistoryRestMana => 'Відпочинок для мани';
+
+  @override
+  String rollHistorySpellcasting(String spell) {
+    return 'Заклинання ($spell)';
+  }
+
+  @override
+  String rollHistoryHealing(String spell) {
+    return 'Лікування ($spell)';
+  }
+
+  @override
+  String rollHistoryDice(int count) {
+    return 'Кидок ${count}d6';
+  }
+
+  @override
   String get levelUp => 'Підняти рівень';
 
   @override

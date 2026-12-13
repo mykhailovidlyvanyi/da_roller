@@ -6,6 +6,7 @@ import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -66,6 +67,14 @@ void main() {
 
       final result = DiceRollResult(roll: roll, diceResults: [4, 5]);
       expect(result.total, 9 + 3 + 1);
+    });
+
+    test('names the weapon as the subject of the roll', () {
+      final roll = damageRoll(rangedWeapon());
+
+      final subject = roll.subject as DamageRollSubject;
+      expect(subject.weaponName, 'Bow');
+      expect(subject.weaponCatalogId, isNull);
     });
 
     test('bows and crossbows add Perception instead of Strength', () {

@@ -113,6 +113,11 @@ abstract final class AppColors {
   /// Stunts and their stunt point costs.
   static const stunt = Colors.amberAccent;
 
+  // Roll history.
+
+  /// Name of another player's character in the roll history.
+  static const otherPlayer = Colors.lightBlueAccent;
+
   // Attributes.
 
   /// A value or focus the character has just gained.

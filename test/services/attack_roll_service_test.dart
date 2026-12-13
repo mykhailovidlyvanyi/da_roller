@@ -8,6 +8,7 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -78,6 +79,14 @@ void main() {
 
       final result = DiceRollResult(roll: roll, diceResults: [2, 3, 4]);
       expect(result.total, 9 + 3 + 3 + 1);
+    });
+
+    test('names the weapon as the subject of the roll', () {
+      final roll = attackRoll(bow());
+
+      final subject = roll.subject as AttackRollSubject;
+      expect(subject.weaponName, 'Bow');
+      expect(subject.weaponCatalogId, isNull);
     });
 
     test('focus is 0 when the character lacks the group focus', () {

@@ -1,5 +1,7 @@
 //lib/models/dice/dice_roll.dart
 
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+
 enum DiceRollType {
   attribute,
   attack,
@@ -35,6 +37,10 @@ class DiceRoll {
   // spell. Null for a roll without one.
   final int? targetNumber;
 
+  // What the roll is for, shown in the roll history. Null for rolls of the
+  // dice panel itself.
+  final DiceRollSubject? subject;
+
   const DiceRoll({
     required this.type,
     required this.diceCount,
@@ -46,6 +52,7 @@ class DiceRoll {
     this.bonusModifierLabel,
     this.targetDieIndex,
     this.targetNumber,
+    this.subject,
   }) : assert(diceCount > 0),
        assert(
          type != DiceRollType.simple1d6roll ||

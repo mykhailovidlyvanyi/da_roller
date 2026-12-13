@@ -1,0 +1,230 @@
+//test/widgets/dice/history/roll_history_panel_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
+
+RollRecord _record(
+  DiceRollSubject? subject, {
+  String name = 'Aria',
+  List<int> dice = const [3, 5, 6],
+  int modifier = 0,
+  int? targetNumber,
+  RollOrigin origin = RollOrigin.local,
+}) {
+  return RollRecord(
+    characterId: name,
+    characterName: name,
+    origin: origin,
+    subject: subject,
+    diceResults: dice,
+    totalModifier: modifier,
+    targetNumber: targetNumber,
+  );
+}
+
+void main() {
+  final en = lookupAppLocalizations(const Locale('en'));
+  final uk = lookupAppLocalizations(const Locale('uk'));
+
+  String label(DiceRollSubject? subject, {AppLocalizations? l10n}) {
+    final localizations = l10n ?? en;
+
+    return rollSubjectLabel(
+      _record(subject),
+      localizations,
+      localizations.localeName,
+    );
+  }
+
+  group('rollSubjectLabel', () {
+    test('names an attribute test by the attribute', () {
+      expect(label(const AttributeRollSubject('STRENGTH')), 'Strength');
+      expect(label(const AttributeRollSubject('STRENGTH'), l10n: uk), 'Сила');
+    });
+
+    test('names a focus test by the focus and its attribute', () {
+      const subject = FocusRollSubject(
+        attributeName: 'STRENGTH',
+        focusId: 'strength_axes',
+      );
+
+      expect(label(subject), 'Axes (Strength)');
+      expect(label(subject, l10n: uk), 'Сокири (Сила)');
+    });
+
+    test('names attack and damage rolls by the weapon', () {
+      expect(
+        label(const AttackRollSubject(weaponName: 'Old Axe')),
+        'Attack (Old Axe)',
+      );
+      expect(
+        label(const DamageRollSubject(weaponName: 'Old Axe'), l10n: uk),
+        'Шкода (Old Axe)',
+      );
+    });
+
+    test('names spell rolls by the spell', () {
+      expect(label(const SpellcastingRollSubject('heal')), 'Cast (Heal)');
+      expect(
+        label(const SpellcastingRollSubject('shelter'), l10n: uk),
+        'Заклинання (Укриття)',
+      );
+      expect(
+        label(const SpellEffectRollSubject(spellId: 'heal', isHealing: true)),
+        'Healing (Heal)',
+      );
+      expect(
+        label(
+          const SpellEffectRollSubject(spellId: 'shelter', isHealing: false),
+          l10n: uk,
+        ),
+        'Шкода (Укриття)',
+      );
+    });
+
+    test('names rest for Mana and rolls of the dice panel', () {
+      expect(label(const RestManaRollSubject()), 'Rest for Mana');
+      expect(label(null), 'Roll 3d6');
+      expect(label(null, l10n: uk), 'Кидок 3d6');
+    });
+  });
+
+  group('RollHistoryPanel', () {
+    Widget wrap(Widget child) {
+      return MaterialApp(home: Scaffold(body: child));
+    }
+
+    testWidgets('shows each roll with its dice, modifiers and total', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            records: [
+              _record(
+                const FocusRollSubject(
+                  attributeName: 'STRENGTH',
+                  focusId: 'strength_axes',
+                ),
+                modifier: 3,
+              ),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Aria - Axes (Strength) - 3, 5, 6, +3 = 17'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the oldest roll on top and the latest below', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            records: [
+              _record(null, dice: [1, 1, 1]),
+              _record(null, dice: [6, 6, 6], modifier: -2),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      final older = find.text('Aria - Roll 3d6 - 1, 1, 1, +0 = 3');
+      final latest = find.text('Aria - Roll 3d6 - 6, 6, 6, -2 = 16');
+
+      expect(
+        tester.getTopLeft(older).dy,
+        lessThan(tester.getTopLeft(latest).dy),
+      );
+    });
+
+    testWidgets('ends a roll with a target number with its outcome', (
+      tester,
+    ) async {
+      const casting = SpellcastingRollSubject('heal');
+
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            records: [
+              _record(casting, modifier: 2, targetNumber: 16),
+              _record(casting, modifier: 1, targetNumber: 16),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Aria - Cast (Heal) - 3, 5, 6, +2 = 16 - Success (TN 16)'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Aria - Cast (Heal) - 3, 5, 6, +1 = 15 - Failure (TN 16)'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('colors the names of other players\' characters', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            records: [
+              _record(null),
+              _record(null, name: 'Bran', origin: RollOrigin.remote),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      Color? nameColor(String name) {
+        final text = tester.widget<Text>(find.textContaining('$name - '));
+        final span = text.textSpan! as TextSpan;
+        final nameSpan = span.children!.whereType<TextSpan>().firstWhere(
+          (child) => child.text == name,
+        );
+
+        return nameSpan.style?.color;
+      }
+
+      expect(nameColor('Aria'), AppColors.foreground);
+      expect(nameColor('Bran'), AppColors.otherPlayer);
+    });
+
+    testWidgets('says when there are no rolls yet', (tester) async {
+      await tester.pumpWidget(
+        wrap(RollHistoryPanel(records: const [], onClose: () {})),
+      );
+
+      expect(find.text('No rolls yet'), findsOneWidget);
+    });
+
+    testWidgets('closes from its close button', (tester) async {
+      var closed = false;
+
+      await tester.pumpWidget(
+        wrap(RollHistoryPanel(records: const [], onClose: () => closed = true)),
+      );
+
+      await tester.tap(find.byTooltip('Close roll history'));
+
+      expect(closed, isTrue);
+    });
+  });
+}

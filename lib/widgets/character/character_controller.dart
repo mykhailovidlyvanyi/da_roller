@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
@@ -133,6 +134,7 @@ class _CharacterControllerState extends State<CharacterController> {
         type: DiceRollType.simple1d6roll,
         diceCount: CharacterMana.diceCount,
         targetDieIndex: 0,
+        subject: const RestManaRollSubject(),
         modifier: CharacterLevelService.attributeValue(
           _character,
           CharacterMana.attributeName,
