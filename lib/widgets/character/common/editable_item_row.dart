@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 class EditableItemRow extends StatelessWidget {
   final List<Widget> cells;
@@ -44,12 +45,14 @@ class EditableItemRow extends StatelessWidget {
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: AppColors.divider)),
               ),
-              child: SingleChildScrollView(
-                child: Text(
-                  hasDetails ? details : emptyDetailsText,
-                  style: TextStyle(
-                    color: hasDetails ? AppColors.muted : AppColors.faint,
-                    fontSize: 11,
+              child: ContainedScroll(
+                child: SingleChildScrollView(
+                  child: Text(
+                    hasDetails ? details : emptyDetailsText,
+                    style: TextStyle(
+                      color: hasDetails ? AppColors.muted : AppColors.faint,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ),

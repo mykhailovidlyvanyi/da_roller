@@ -22,6 +22,7 @@ import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
+import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 /// Ranged weapons from the inventory, and the Arcane Lance when
 /// [hasArcaneLance] is true. The Arcane Lance is equipped when no other
@@ -346,11 +347,13 @@ class RangedWeaponsSection extends StatelessWidget {
                 height:
                     _weaponRowHeight *
                     (displayedWeapons.length > 3 ? 3 : displayedWeapons.length),
-                child: ListView.builder(
-                  itemCount: displayedWeapons.length,
-                  itemExtent: _weaponRowHeight,
-                  itemBuilder: (context, index) =>
-                      _weaponRow(context, displayedWeapons[index]),
+                child: ContainedScroll(
+                  child: ListView.builder(
+                    itemCount: displayedWeapons.length,
+                    itemExtent: _weaponRowHeight,
+                    itemBuilder: (context, index) =>
+                        _weaponRow(context, displayedWeapons[index]),
+                  ),
                 ),
               ),
             ),

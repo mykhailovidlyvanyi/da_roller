@@ -8,6 +8,7 @@ import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 // The focuses a level may give as a table: a column for each attribute of
 // the level, with the attribute name in the header and its focuses below.
@@ -93,9 +94,11 @@ class LevelUpFocusTable extends StatelessWidget {
 
         if (constraints.maxWidth >= minWidth) return table;
 
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(width: minWidth, child: table),
+        return ContainedScroll(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: minWidth, child: table),
+          ),
         );
       },
     );
