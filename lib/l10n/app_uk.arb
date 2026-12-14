@@ -102,6 +102,7 @@
   "spellTest": "Перевірка",
   "spellPrerequisites": "Вимоги",
   "spellInGrimoire": "Вже в Ґримуарі",
+  "spellRequires": "Потрібно: {requirements}",
   "levelUpChooseSpell": "Обрати заклинання",
   "spells": "Заклинання",
   "spellTargetNumberShort": "ЦЧ",

@@ -7,7 +7,8 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
 
 // The grimoire of the character in a popup: the spells they know on the
-// left and the full description of the viewed one on the right.
+// left, each under the spell it needs and all unfolded, and the full
+// description of the viewed one on the right.
 class GrimoireDialog extends StatefulWidget {
   final List<Spell> spells;
 
@@ -56,7 +57,6 @@ class _GrimoireDialogState extends State<GrimoireDialog> {
               Expanded(
                 child: SpellListDetails(
                   spells: widget.spells,
-                  knownSpellIds: const {},
                   viewedSpellId: _viewedSpellId,
                   onViewSpell: (spellId) {
                     setState(() => _viewedSpellId = spellId);

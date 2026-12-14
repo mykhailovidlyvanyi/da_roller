@@ -23,7 +23,6 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 import 'package:da_roller/services/character_level_service.dart';
-import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
@@ -1453,8 +1452,10 @@ class _OptionDialog extends StatelessWidget {
   }
 }
 
-// Spells a spell power can take: the list with the details of the viewed
-// spell. Spells in the grimoire are shown greyed out. Choose returns the
+// Spells a spell power can take: the spell tree with the details of the
+// viewed spell. Spells in the grimoire and the ones the character cannot
+// learn yet are shown greyed out; the branches of the spells in the
+// grimoire open unfolded. Choose returns the
 // viewed spell.
 class _SpellChoiceDialog extends StatefulWidget {
   final String title;
@@ -1498,12 +1499,10 @@ class _SpellChoiceDialogState extends State<_SpellChoiceDialog> {
               ),
               const SizedBox(height: 16),
               Expanded(
-                child: SpellListDetails(
-                  spells: CharacterSpellService.availableSpells(
-                    widget.character,
-                  ),
-                  knownSpellIds: widget.character.spellIds.toSet(),
+                child: SpellListDetails.tree(
+                  character: widget.character,
                   dimKnownSpells: true,
+                  expandKnownSpells: true,
                   viewedSpellId: viewedSpellId,
                   onViewSpell: (spellId) {
                     setState(() => _viewedSpellId = spellId);

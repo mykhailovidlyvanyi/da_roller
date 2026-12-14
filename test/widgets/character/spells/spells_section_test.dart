@@ -190,4 +190,32 @@ void main() {
       findsNWidgets(2),
     );
   });
+
+  testWidgets('the grimoire shows the known spells unfolded as a tree', (
+    tester,
+  ) async {
+    await pumpSection(tester, spellIds: ['rejuvenate', 'shock', 'heal']);
+
+    await tester.tap(find.text('Heal'));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byKey(const ValueKey('grimoire-dialog'));
+    double top(String spellId) => tester
+        .getTopLeft(
+          find.descendant(
+            of: dialog,
+            matching: find.byKey(ValueKey('spell_option_$spellId')),
+          ),
+        )
+        .dy;
+
+    // Rejuvenate sits right under Heal, the spell it needs.
+    expect(top('heal'), lessThan(top('rejuvenate')));
+    expect(top('rejuvenate'), lessThan(top('shock')));
+    // Only the known spells, so not Mass Rejuvenation under Rejuvenate.
+    expect(
+      find.byKey(const ValueKey('spell_option_mass_rejuvenation')),
+      findsNothing,
+    );
+  });
 }

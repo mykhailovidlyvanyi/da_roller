@@ -384,6 +384,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellInGrimoire => 'Вже в Ґримуарі';
 
   @override
+  String spellRequires(String requirements) {
+    return 'Потрібно: $requirements';
+  }
+
+  @override
   String get levelUpChooseSpell => 'Обрати заклинання';
 
   @override
