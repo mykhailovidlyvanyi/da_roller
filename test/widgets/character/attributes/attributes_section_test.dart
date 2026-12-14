@@ -24,7 +24,7 @@ void main() {
     ].map((name) => CharacterAttribute(name: name)).toList();
   }
 
-  Widget createTestWidget() {
+  Widget createTestWidget({VoidCallback? onFold}) {
     updatedAttributes = null;
 
     var attributes = createDefaultAttributes();
@@ -42,6 +42,7 @@ void main() {
                 });
               },
               onRoll: (_) {},
+              onFold: onFold,
             );
           },
         ),
@@ -66,6 +67,23 @@ void main() {
   }
 
   group('AttributesSection', () {
+    testWidgets('the arrow folds the column', (tester) async {
+      await setLargeScreen(tester);
+      var folds = 0;
+      await tester.pumpWidget(createTestWidget(onFold: () => folds++));
+
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_left));
+
+      expect(folds, 1);
+    });
+
+    testWidgets('shows no arrow without a fold callback', (tester) async {
+      await setLargeScreen(tester);
+      await tester.pumpWidget(createTestWidget());
+
+      expect(find.byIcon(Icons.keyboard_arrow_left), findsNothing);
+    });
+
     testWidgets('displays all eight attributes', (tester) async {
       await setLargeScreen(tester);
       await tester.pumpWidget(createTestWidget());

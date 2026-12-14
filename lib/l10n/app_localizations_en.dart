@@ -824,6 +824,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterAbilities => 'Character abilities';
 
   @override
+  String get hero => 'Hero';
+
+  @override
+  String get heroDetails => 'Character details';
+
+  @override
+  String get collapse => 'Collapse';
+
+  @override
+  String get expand => 'Expand';
+
+  @override
+  String get focusLetter => 'f';
+
+  @override
+  String get rollFocusTooltip => 'Roll a focus test';
+
+  @override
   String get loadingUpper => 'LOADING...';
 
   @override

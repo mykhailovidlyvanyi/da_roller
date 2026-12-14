@@ -45,7 +45,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('БІЙ'), findsOneWidget);
+    expect(find.text('ЗАХИСТ'), findsOneWidget);
     expect(find.text('ПЕРЕСУВАННЯ'), findsOneWidget);
     expect(find.text('Швидкість'), findsOneWidget);
   });

@@ -1352,6 +1352,42 @@ abstract class AppLocalizations {
   /// **'Character abilities'**
   String get characterAbilities;
 
+  /// No description provided for @hero.
+  ///
+  /// In en, this message translates to:
+  /// **'Hero'**
+  String get hero;
+
+  /// No description provided for @heroDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Character details'**
+  String get heroDetails;
+
+  /// No description provided for @collapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get collapse;
+
+  /// No description provided for @expand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get expand;
+
+  /// No description provided for @focusLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'f'**
+  String get focusLetter;
+
+  /// No description provided for @rollFocusTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll a focus test'**
+  String get rollFocusTooltip;
+
   /// No description provided for @loadingUpper.
   ///
   /// In en, this message translates to:

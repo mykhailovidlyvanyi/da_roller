@@ -15,6 +15,7 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
+import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_dialog.dart';
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
@@ -40,6 +41,12 @@ class SpellsSection extends StatefulWidget {
   // False while the dice roll or the character cannot act.
   final bool canAct;
 
+  // Whether the rows are shown. Only used with onToggleExpanded.
+  final bool expanded;
+
+  // Folds or unfolds the rows. Null hides the arrow in the header.
+  final VoidCallback? onToggleExpanded;
+
   const SpellsSection({
     super.key,
     required this.spells,
@@ -49,6 +56,8 @@ class SpellsSection extends StatefulWidget {
     required this.armorStrain,
     required this.onRoll,
     this.canAct = true,
+    this.expanded = true,
+    this.onToggleExpanded,
   });
 
   @override
@@ -149,53 +158,80 @@ class _SpellsSectionState extends State<SpellsSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.spells.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+          if (!widget.expanded)
+            FoldedTableHeader(
+              title: l10n.spells.toUpperCase(),
+              onUnfold: widget.onToggleExpanded ?? () {},
+            )
+          else
+            // One header row, as in the weapon tables: the title over the
+            // spell names, the column labels, the fold arrow at the end.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: Center(
+                      child: Text(
+                        l10n.spells.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                Tooltip(
-                  message: l10n.openGrimoireTooltip,
-                  child: TextButton.icon(
-                    key: const ValueKey('open-grimoire'),
-                    onPressed: widget.spells.isEmpty
-                        ? null
-                        : () => _openGrimoire(),
-                    icon: const Icon(Icons.auto_stories_outlined, size: 18),
-                    label: Text(l10n.grimoire),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.action,
+                  for (final (label, flex) in [
+                    (l10n.mana.toUpperCase(), 2),
+                    (l10n.spellTargetNumberShort, 1),
+                    (l10n.spellResist.toUpperCase(), 3),
+                    (l10n.spellPower.toUpperCase(), 3),
+                    (l10n.spellEffect.toUpperCase(), 2),
+                  ])
+                    HeaderCell(text: label, flex: flex),
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: widget.onToggleExpanded == null
+                          ? null
+                          : FoldToggle(
+                              expanded: widget.expanded,
+                              onPressed: widget.onToggleExpanded!,
+                            ),
                     ),
                   ),
+                ],
+              ),
+            ),
+          if (widget.expanded) ...[
+            for (final spell in widget.spells)
+              SizedBox(height: _rowHeight, child: _buildRow(context, spell)),
+            // At the bottom, where the weapon tables have Add Weapon.
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: Tooltip(
+                message: l10n.openGrimoireTooltip,
+                child: TextButton.icon(
+                  key: const ValueKey('open-grimoire'),
+                  onPressed: widget.spells.isEmpty
+                      ? null
+                      : () => _openGrimoire(),
+                  icon: const Icon(Icons.auto_stories_outlined, size: 18),
+                  label: Text(l10n.grimoire),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.action,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              children: [
-                const Expanded(flex: 4, child: SizedBox()),
-                HeaderCell(text: l10n.mana.toUpperCase(), flex: 2),
-                HeaderCell(text: l10n.spellTargetNumberShort, flex: 1),
-                HeaderCell(text: l10n.spellResist.toUpperCase(), flex: 3),
-                HeaderCell(text: l10n.spellPower.toUpperCase(), flex: 3),
-                HeaderCell(text: l10n.spellEffect.toUpperCase(), flex: 2),
-                const Expanded(flex: 2, child: SizedBox()),
-              ],
-            ),
-          ),
-          for (final spell in widget.spells)
-            SizedBox(height: _rowHeight, child: _buildRow(context, spell)),
+          ],
         ],
       ),
     );
@@ -222,10 +258,10 @@ class _SpellsSectionState extends State<SpellsSection> {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       getSpellText(spell.nameId, languageCode),
+                      textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -237,6 +273,7 @@ class _SpellsSectionState extends State<SpellsSection> {
                     Text(
                       '${spellSchoolAndType(spell, languageCode)} - '
                       '${getSpellText(spell.castingTime.nameId, languageCode)}',
+                      textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

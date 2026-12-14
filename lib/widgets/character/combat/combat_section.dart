@@ -16,7 +16,6 @@ import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 import 'package:da_roller/widgets/character/combat/dying_rounds_card.dart';
 import 'package:da_roller/widgets/character/combat/recovery_action_card.dart';
-import 'package:da_roller/widgets/character/common/section_title.dart';
 
 class CombatSection extends StatelessWidget {
   final CharacterCombat combat;
@@ -221,11 +220,6 @@ class CombatSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle(
-          title: l10n.combat.toUpperCase(),
-          subtitle: l10n.combatStatistics,
-        ),
-        const SizedBox(height: 16),
         Wrap(
           spacing: 12,
           runSpacing: 16,

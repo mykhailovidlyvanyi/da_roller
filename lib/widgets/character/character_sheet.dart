@@ -19,12 +19,14 @@ import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
+import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_info/character_header.dart';
 import 'package:da_roller/widgets/character/character_info/character_info_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_and_ammunition_section.dart';
-import 'package:da_roller/widgets/character/common/section_title.dart';
+import 'package:da_roller/widgets/character/common/collapsible_section.dart';
+import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
 import 'package:da_roller/widgets/character/notes_section/notes_section.dart';
 
@@ -208,7 +210,15 @@ class CharacterSheet extends StatelessWidget {
     this.armorPenalty = 0,
     this.dexterityPenalty = 0,
     this.spells = const [],
+    this.attributesFolded = false,
+    this.onAttributesFoldedChanged,
   });
+
+  // Whether the attributes column is folded into the narrow panel.
+  final bool attributesFolded;
+
+  // Folds or unfolds the attributes column. Null hides the fold arrows.
+  final ValueChanged<bool>? onAttributesFoldedChanged;
 
   static const int _attributesFlex = 1;
   static const int _contentFlex = 4;
@@ -216,7 +226,12 @@ class CharacterSheet extends StatelessWidget {
 
   // Width of the attributes column in a sheet of the given width, including
   // the gap after it. Overlays use it to keep the attributes visible.
-  static double attributesColumnWidth(double sheetWidth) {
+  static double attributesColumnWidth(
+    double sheetWidth, {
+    bool attributesFolded = false,
+  }) {
+    if (attributesFolded) return CompactAttributesPanel.width + _columnGap;
+
     return (sheetWidth - _columnGap) *
             _attributesFlex /
             (_attributesFlex + _contentFlex) +
@@ -263,17 +278,32 @@ class CharacterSheet extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          flex: _attributesFlex,
-          child: AttributesSection(
-            attributes: attributes,
-            dexterityPenalty: dexterityPenalty,
-            onChanged: onAttributesChanged,
-            onRoll: onRoll,
-            canRoll: canAct,
-            info: info,
+        if (attributesFolded)
+          SizedBox(
+            width: CompactAttributesPanel.width,
+            child: CompactAttributesPanel(
+              attributes: attributes,
+              dexterityPenalty: dexterityPenalty,
+              onRoll: onRoll,
+              canRoll: canAct,
+              onUnfold: () => onAttributesFoldedChanged?.call(false),
+            ),
+          )
+        else
+          Expanded(
+            flex: _attributesFlex,
+            child: AttributesSection(
+              attributes: attributes,
+              dexterityPenalty: dexterityPenalty,
+              onChanged: onAttributesChanged,
+              onRoll: onRoll,
+              canRoll: canAct,
+              info: info,
+              onFold: onAttributesFoldedChanged == null
+                  ? null
+                  : () => onAttributesFoldedChanged!(true),
+            ),
           ),
-        ),
         const SizedBox(width: _columnGap),
         Expanded(
           flex: _contentFlex,
@@ -284,160 +314,221 @@ class CharacterSheet extends StatelessWidget {
               children: [
                 const CharacterHeader(),
                 const SizedBox(height: 24),
-                CharacterInfoSection(
-                  info: info,
-                  onChanged: onInfoChanged,
-                  level: level,
-                  onLevelUp: onLevelUp,
+                CollapsibleSection(
+                  key: const ValueKey('section_hero'),
+                  title: l10n.hero.toUpperCase(),
+                  subtitle: l10n.heroDetails,
+                  gap: 16,
+                  child: CharacterInfoSection(
+                    info: info,
+                    onChanged: onInfoChanged,
+                    level: level,
+                    onLevelUp: onLevelUp,
+                  ),
                 ),
                 const SizedBox(height: 32),
-                CombatSection(
-                  combat: combat,
-                  dexterity: dexterity,
-                  constitution: constitution,
-                  onChanged: onCombatChanged,
-                  level: level ?? 0,
-                  magic: attributes
-                      .firstWhere((attribute) => attribute.name == 'MAGIC')
-                      .value,
-                  onRestManaHour: canAct ? onRestManaHour : null,
-                  race: info.race,
-                  talents: talents,
-                  armorStrain: armorStrain,
-                  showArmorStrain: info.isMage,
-                  shieldBonus: shieldBonus,
-                  hasShield: hasShield,
-                  armorRating: armorRating,
-                  penetratingArmorRating: penetratingArmorRating,
-                  armorPenalty: armorPenalty,
-                  dexterityPenalty: dexterityPenalty,
-                ),
-                const SizedBox(height: 20),
-                MeleeWeaponsSection(
-                  attributes: rollAttributes,
-                  weapons: inventory.meleeWeapons,
-                  onAddWeapon: onAddMeleeWeapon,
-                  onUpdateWeapon: onUpdateMeleeWeapon,
-                  onRemoveWeapon: onRemoveMeleeWeapon,
-                  onRoll: onRoll,
-                  equippedWeaponId: equipment.equippedMeleeWeaponId,
-                  onEquipWeapon: onEquipMeleeWeapon,
-                  unarmedWeapon: unarmedWeapon,
-                  showMageWeapon: info.isMage,
-                  isMounted: combat.isMounted,
-                  canAct: canAct,
-                  talentDamageBonus: talentDamageBonus,
-                  equippedRangedWeapon: inventory.rangedWeapons
-                      .where(
-                        (weapon) =>
-                            weapon.id == equipment.equippedRangedWeaponId,
-                      )
-                      .firstOrNull,
-                ),
-                const SizedBox(height: 16),
-                RangedWeaponsAndAmmunitionSection(
-                  attributes: rollAttributes,
-                  onRoll: onRoll,
-                  onRangedAttack: onRangedAttack,
-                  weapons: inventory.rangedWeapons,
-                  onAddWeapon: onAddRangedWeapon,
-                  onUpdateWeapon: onUpdateRangedWeapon,
-                  onRemoveWeapon: onRemoveRangedWeapon,
-                  storage: inventory.ammunitionStorage,
-                  onStorageChanged: onAmmunitionStorageChanged,
-                  equippedWeaponId: equipment.equippedRangedWeaponId,
-                  onEquipWeapon: onEquipRangedWeapon,
-                  equippedAmmunitionId: equipment.equippedAmmunitionId,
-                  onEquipAmmunition: onEquipAmmunition,
-                  hasArcaneLance: hasArcaneLance,
-                  isMounted: combat.isMounted,
-                  canAct: canAct,
-                  talentDamageBonus: talentDamageBonus,
-                ),
-                if (spells.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  SpellsSection(
-                    spells: spells,
-                    attributes: rollAttributes,
-                    combat: combat,
-                    onCombatChanged: onCombatChanged,
-                    armorStrain: armorStrain,
-                    onRoll: onRoll,
-                    canAct: canAct,
+                CollapsibleSection(
+                  key: const ValueKey('section_combat'),
+                  title: l10n.combat.toUpperCase(),
+                  subtitle: l10n.combatStatistics,
+                  gap: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CombatSection(
+                        combat: combat,
+                        dexterity: dexterity,
+                        constitution: constitution,
+                        onChanged: onCombatChanged,
+                        level: level ?? 0,
+                        magic: attributes
+                            .firstWhere(
+                              (attribute) => attribute.name == 'MAGIC',
+                            )
+                            .value,
+                        onRestManaHour: canAct ? onRestManaHour : null,
+                        race: info.race,
+                        talents: talents,
+                        armorStrain: armorStrain,
+                        showArmorStrain: info.isMage,
+                        shieldBonus: shieldBonus,
+                        hasShield: hasShield,
+                        armorRating: armorRating,
+                        penetratingArmorRating: penetratingArmorRating,
+                        armorPenalty: armorPenalty,
+                        dexterityPenalty: dexterityPenalty,
+                      ),
+                      const SizedBox(height: 20),
+                      Foldable(
+                        key: const ValueKey('table_melee_weapons'),
+                        builder: (context, expanded, toggle) =>
+                            MeleeWeaponsSection(
+                              attributes: rollAttributes,
+                              weapons: inventory.meleeWeapons,
+                              onAddWeapon: onAddMeleeWeapon,
+                              onUpdateWeapon: onUpdateMeleeWeapon,
+                              onRemoveWeapon: onRemoveMeleeWeapon,
+                              onRoll: onRoll,
+                              equippedWeaponId: equipment.equippedMeleeWeaponId,
+                              onEquipWeapon: onEquipMeleeWeapon,
+                              unarmedWeapon: unarmedWeapon,
+                              showMageWeapon: info.isMage,
+                              isMounted: combat.isMounted,
+                              canAct: canAct,
+                              talentDamageBonus: talentDamageBonus,
+                              equippedRangedWeapon: inventory.rangedWeapons
+                                  .where(
+                                    (weapon) =>
+                                        weapon.id ==
+                                        equipment.equippedRangedWeaponId,
+                                  )
+                                  .firstOrNull,
+                              expanded: expanded,
+                              onToggleExpanded: toggle,
+                            ),
+                      ),
+                      const SizedBox(height: 16),
+                      Foldable(
+                        key: const ValueKey('table_ranged_weapons'),
+                        builder: (context, expanded, toggle) =>
+                            RangedWeaponsAndAmmunitionSection(
+                              attributes: rollAttributes,
+                              onRoll: onRoll,
+                              onRangedAttack: onRangedAttack,
+                              weapons: inventory.rangedWeapons,
+                              onAddWeapon: onAddRangedWeapon,
+                              onUpdateWeapon: onUpdateRangedWeapon,
+                              onRemoveWeapon: onRemoveRangedWeapon,
+                              storage: inventory.ammunitionStorage,
+                              onStorageChanged: onAmmunitionStorageChanged,
+                              equippedWeaponId:
+                                  equipment.equippedRangedWeaponId,
+                              onEquipWeapon: onEquipRangedWeapon,
+                              equippedAmmunitionId:
+                                  equipment.equippedAmmunitionId,
+                              onEquipAmmunition: onEquipAmmunition,
+                              hasArcaneLance: hasArcaneLance,
+                              isMounted: combat.isMounted,
+                              canAct: canAct,
+                              talentDamageBonus: talentDamageBonus,
+                              expanded: expanded,
+                              onToggleExpanded: toggle,
+                            ),
+                      ),
+                      if (spells.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Foldable(
+                          key: const ValueKey('table_spells'),
+                          builder: (context, expanded, toggle) => SpellsSection(
+                            spells: spells,
+                            attributes: rollAttributes,
+                            combat: combat,
+                            onCombatChanged: onCombatChanged,
+                            armorStrain: armorStrain,
+                            onRoll: onRoll,
+                            canAct: canAct,
+                            expanded: expanded,
+                            onToggleExpanded: toggle,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
                 const SizedBox(height: 24),
-                SectionTitle(title: l10n.weaponProficiencies.toUpperCase()),
-                const SizedBox(height: 12),
-                WeaponProficienciesSection(proficiencies: weaponProficiencies),
+                CollapsibleSection(
+                  key: const ValueKey('section_weapon_proficiencies'),
+                  title: l10n.weaponProficiencies.toUpperCase(),
+                  child: WeaponProficienciesSection(
+                    proficiencies: weaponProficiencies,
+                  ),
+                ),
                 const SizedBox(height: 24),
-                SectionTitle(title: l10n.languages.toUpperCase()),
-                const SizedBox(height: 12),
-                LanguagesSection(languages: languages),
+                CollapsibleSection(
+                  key: const ValueKey('section_languages'),
+                  title: l10n.languages.toUpperCase(),
+                  child: LanguagesSection(languages: languages),
+                ),
                 if (resistances.isNotEmpty) ...[
                   const SizedBox(height: 24),
-                  SectionTitle(title: l10n.resistances.toUpperCase()),
-                  const SizedBox(height: 12),
-                  ResistancesSection(resistances: resistances),
+                  CollapsibleSection(
+                    key: const ValueKey('section_resistances'),
+                    title: l10n.resistances.toUpperCase(),
+                    child: ResistancesSection(resistances: resistances),
+                  ),
                 ],
                 const SizedBox(height: 32),
-                SectionTitle(title: l10n.abilitiesAndTalents.toUpperCase()),
-                const SizedBox(height: 12),
-                if (classPowers.isNotEmpty) ...[
-                  ClassPowersSection(
-                    powers: classPowers,
-                    classSelection: classSelection ?? CharacterClassSelection(),
+                CollapsibleSection(
+                  key: const ValueKey('section_abilities_and_talents'),
+                  title: l10n.abilitiesAndTalents.toUpperCase(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (classPowers.isNotEmpty) ...[
+                        ClassPowersSection(
+                          powers: classPowers,
+                          classSelection:
+                              classSelection ?? CharacterClassSelection(),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (classPowers.isEmpty || talents.isNotEmpty)
+                        TalentsSection(talents: talents),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                ],
-                if (classPowers.isEmpty || talents.isNotEmpty)
-                  TalentsSection(talents: talents),
-                const SizedBox(height: 24),
-                SectionTitle(title: l10n.equipment.toUpperCase()),
-                const SizedBox(height: 12),
-                InventorySection(
-                  showMageWeapon: info.isMage,
-                  showArmorStrain: info.isMage,
-                  money: money,
-                  onMoneyChanged: onMoneyChanged,
-                  strength: attributes
-                      .firstWhere((attribute) => attribute.name == 'STRENGTH')
-                      .value,
-                  inventory: inventory,
-                  equipment: equipment,
-                  onAddMeleeWeapon: onAddMeleeWeapon,
-                  onAddRangedWeapon: onAddRangedWeapon,
-                  onRemoveMeleeWeapon: onRemoveMeleeWeapon,
-                  onRemoveRangedWeapon: onRemoveRangedWeapon,
-                  onAmmunitionStorageChanged: onAmmunitionStorageChanged,
-                  onEquipMeleeWeapon: onEquipMeleeWeapon,
-                  onEquipRangedWeapon: onEquipRangedWeapon,
-                  onEquipAmmunition: onEquipAmmunition,
-                  onEquipArmor: onEquipArmor,
-                  onEquipShield: onEquipShield,
-                  onAddArmor: onAddArmor,
-                  onAddShield: onAddShield,
-                  onUpdateArmor: onUpdateArmor,
-                  onUpdateShield: onUpdateShield,
-                  onRemoveArmor: onRemoveArmor,
-                  onRemoveShield: onRemoveShield,
-                  onUpdateMeleeWeapon: onUpdateMeleeWeapon,
-                  onUpdateRangedWeapon: onUpdateRangedWeapon,
-                  onAddMiscellaneousItem: onAddMiscellaneousItem,
-                  onUpdateMiscellaneousItem: onUpdateMiscellaneousItem,
-                  onRemoveMiscellaneousItem: onRemoveMiscellaneousItem,
                 ),
                 const SizedBox(height: 24),
-                SectionTitle(title: l10n.money.toUpperCase()),
-                const SizedBox(height: 12),
-                MoneySection(money: money, onChanged: onMoneyChanged),
+                CollapsibleSection(
+                  key: const ValueKey('section_equipment'),
+                  title: l10n.equipment.toUpperCase(),
+                  child: InventorySection(
+                    showMageWeapon: info.isMage,
+                    showArmorStrain: info.isMage,
+                    money: money,
+                    onMoneyChanged: onMoneyChanged,
+                    strength: attributes
+                        .firstWhere((attribute) => attribute.name == 'STRENGTH')
+                        .value,
+                    inventory: inventory,
+                    equipment: equipment,
+                    onAddMeleeWeapon: onAddMeleeWeapon,
+                    onAddRangedWeapon: onAddRangedWeapon,
+                    onRemoveMeleeWeapon: onRemoveMeleeWeapon,
+                    onRemoveRangedWeapon: onRemoveRangedWeapon,
+                    onAmmunitionStorageChanged: onAmmunitionStorageChanged,
+                    onEquipMeleeWeapon: onEquipMeleeWeapon,
+                    onEquipRangedWeapon: onEquipRangedWeapon,
+                    onEquipAmmunition: onEquipAmmunition,
+                    onEquipArmor: onEquipArmor,
+                    onEquipShield: onEquipShield,
+                    onAddArmor: onAddArmor,
+                    onAddShield: onAddShield,
+                    onUpdateArmor: onUpdateArmor,
+                    onUpdateShield: onUpdateShield,
+                    onRemoveArmor: onRemoveArmor,
+                    onRemoveShield: onRemoveShield,
+                    onUpdateMeleeWeapon: onUpdateMeleeWeapon,
+                    onUpdateRangedWeapon: onUpdateRangedWeapon,
+                    onAddMiscellaneousItem: onAddMiscellaneousItem,
+                    onUpdateMiscellaneousItem: onUpdateMiscellaneousItem,
+                    onRemoveMiscellaneousItem: onRemoveMiscellaneousItem,
+                  ),
+                ),
                 const SizedBox(height: 24),
-                SectionTitle(title: l10n.notes.toUpperCase()),
-                const SizedBox(height: 12),
-                NotesSection(
-                  notes: info.notes,
-                  onChanged: (notes) =>
-                      onInfoChanged(info.copyWith(notes: notes)),
+                CollapsibleSection(
+                  key: const ValueKey('section_money'),
+                  title: l10n.money.toUpperCase(),
+                  child: MoneySection(money: money, onChanged: onMoneyChanged),
+                ),
+                const SizedBox(height: 24),
+                CollapsibleSection(
+                  key: const ValueKey('section_notes'),
+                  title: l10n.notes.toUpperCase(),
+                  child: NotesSection(
+                    notes: info.notes,
+                    onChanged: (notes) =>
+                        onInfoChanged(info.copyWith(notes: notes)),
+                  ),
                 ),
               ],
             ),
