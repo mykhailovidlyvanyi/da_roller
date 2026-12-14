@@ -21,6 +21,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/models/character/character_language_source.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
@@ -36,6 +37,7 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
+import 'package:da_roller/services/character_class_service.dart';
 
 typedef _Json = Map<String, dynamic>;
 
@@ -50,7 +52,10 @@ class CharacterJsonCodec {
 
   // Raise it when the file layout changes in a way older versions of the
   // app cannot read, and teach decode to read the older versions.
-  static const int version = 1;
+  //
+  // Version 2 keeps the source of every weapon proficiency. Version 1 kept
+  // only the groups: their sources are worked out when it is read.
+  static const int version = 2;
 
   // Extension of export files, without the leading dot.
   static const String fileExtension = 'json';
@@ -97,7 +102,7 @@ class CharacterJsonCodec {
     }
 
     try {
-      return _readCharacter(_map(json['character']));
+      return _readCharacter(_map(json['character']), fileVersion);
     } on FormatException {
       rethrow;
     } catch (error) {
@@ -133,9 +138,16 @@ class CharacterJsonCodec {
     'equipment': _equipment(character.equipment),
     'money': character.money.totalCopperCoins,
     'classSelection': _classSelection(character.classSelection),
-    'weaponProficiencies': character.weaponProficiencies
-        .map((group) => group.name)
-        .toList(),
+    'weaponProficiencies': [
+      for (final proficiency in character.weaponProficiencies)
+        {
+          'group': proficiency.group.name,
+          'source': {
+            'type': proficiency.source.type.name,
+            'id': proficiency.source.id,
+          },
+        },
+    ],
     'languages': character.languages.map(_language).toList(),
     'rollBackgroundBonuses': character.rollBackgroundBonuses
         .map(_rollBackgroundBonus)
@@ -171,6 +183,7 @@ class CharacterJsonCodec {
       'race': info.race,
       'goals': info.goals,
       'relationships': info.relationships,
+      'notes': info.notes,
       'isGreyWarden': info.isGreyWarden,
       'isTranquil': info.isTranquil,
     };
@@ -359,7 +372,7 @@ class CharacterJsonCodec {
 
   // -- Reading --------------------------------------------------------------
 
-  Character _readCharacter(_Json json) {
+  Character _readCharacter(_Json json, int fileVersion) {
     final creationStepId = json['creationStep'] as String?;
     final creationStep = CharacterCreationStep.fromId(creationStepId);
 
@@ -367,7 +380,7 @@ class CharacterJsonCodec {
       throw FormatException('Unknown creation step: $creationStepId.');
     }
 
-    return Character(
+    final character = Character(
       id: json['id'] as String,
       status: _enum(CharacterStatus.values, json['status']),
       creationStep: creationStep,
@@ -380,10 +393,9 @@ class CharacterJsonCodec {
       equipment: _readEquipment(_map(json['equipment'])),
       money: CharacterMoney(totalCopperCoins: json['money'] as int? ?? 0),
       classSelection: _readClassSelection(_map(json['classSelection'])),
-      weaponProficiencies: _enumList(
-        WeaponGroup.values,
-        json['weaponProficiencies'],
-      ),
+      weaponProficiencies: fileVersion < 2
+          ? const []
+          : _list(json['weaponProficiencies'], _readWeaponProficiency),
       languages: _list(json['languages'], _readLanguage),
       rollBackgroundBonuses: _list(
         json['rollBackgroundBonuses'],
@@ -395,6 +407,30 @@ class CharacterJsonCodec {
       startingWeaponIds: _strings(json['startingWeaponIds']),
       health: _readHealth(json['health']),
       mana: _readMana(json['mana']),
+    );
+
+    if (fileVersion >= 2) return character;
+
+    return character.copyWith(
+      weaponProficiencies: CharacterClassService.withSources(
+        character,
+        _enumList(WeaponGroup.values, json['weaponProficiencies']),
+      ),
+    );
+  }
+
+  CharacterWeaponProficiency _readWeaponProficiency(_Json json) {
+    final source = _map(json['source']);
+
+    return CharacterWeaponProficiency(
+      group: _enum(WeaponGroup.values, json['group']),
+      source: CharacterWeaponProficiencySource(
+        type: _enum(
+          CharacterWeaponProficiencySourceType.values,
+          source['type'],
+        ),
+        id: source['id'] as String,
+      ),
     );
   }
 
@@ -429,6 +465,8 @@ class CharacterJsonCodec {
       race: json['race'] as String? ?? '',
       goals: json['goals'] as String? ?? '',
       relationships: json['relationships'] as String? ?? '',
+      // Files saved before notes were kept have none.
+      notes: json['notes'] as String? ?? '',
       isGreyWarden: json['isGreyWarden'] as bool? ?? false,
       isTranquil: json['isTranquil'] as bool? ?? false,
     );

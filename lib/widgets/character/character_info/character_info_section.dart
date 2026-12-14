@@ -6,9 +6,14 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/l10n/character_background/background_name_translations.dart';
 import 'package:da_roller/data/l10n/character_gender/character_gender_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
+import 'package:da_roller/data/l10n/character_race/character_race_translations.dart';
+import 'package:da_roller/data/l10n/caste/caste_name_translations.dart';
+import 'package:da_roller/data/l10n/home_county_translations/home_county_translations.dart';
+import 'package:da_roller/data/races.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 import 'package:da_roller/widgets/character/character_info/character_avatar.dart';
+import 'package:da_roller/widgets/character/character_info/character_toggle_field.dart';
 import 'package:da_roller/widgets/character/character_info/character_field.dart';
 import 'package:da_roller/widgets/character/character_info/expandable_character_field.dart';
 
@@ -46,6 +51,11 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
   final _appearanceController = TextEditingController();
   final _experienceController = TextEditingController();
   final _levelController = TextEditingController();
+  final _raceController = TextEditingController();
+  final _homeCountyController = TextEditingController();
+  final _casteController = TextEditingController();
+  final _goalsController = TextEditingController();
+  final _relationshipsController = TextEditingController();
 
   String? _languageCode;
 
@@ -99,6 +109,33 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
     _setControllerText(_appearanceController, info.appearance);
     _setControllerText(_experienceController, info.experience);
     _setControllerText(_levelController, widget.level?.toString() ?? '');
+    _setControllerText(_raceController, _raceName(info.race, languageCode));
+
+    final homeCounty = info.homeCounty;
+    _setControllerText(
+      _homeCountyController,
+      homeCounty == null ? '' : getHomeCountyName(homeCounty, languageCode),
+    );
+
+    _setControllerText(
+      _casteController,
+      info.backgroundCaste.isEmpty
+          ? ''
+          : getCasteName(info.backgroundCaste, languageCode),
+    );
+    _setControllerText(_goalsController, info.goals);
+    _setControllerText(_relationshipsController, info.relationships);
+  }
+
+  // The race is an id after character creation.
+  String _raceName(String race, String languageCode) {
+    for (final candidate in races) {
+      if (candidate.id == race) {
+        return getCharacterRaceName(candidate.nameId, languageCode);
+      }
+    }
+
+    return race;
   }
 
   void _setControllerText(TextEditingController controller, String value) {
@@ -126,6 +163,11 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
     _appearanceController.dispose();
     _experienceController.dispose();
     _levelController.dispose();
+    _raceController.dispose();
+    _homeCountyController.dispose();
+    _casteController.dispose();
+    _goalsController.dispose();
+    _relationshipsController.dispose();
 
     super.dispose();
   }
@@ -230,6 +272,69 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
 
         const SizedBox(height: 12),
 
+        // Race, Home County and caste are set at character creation and
+        // read-only here. Only some Backgrounds have a caste. Grey Warden
+        // and Tranquil happen in play, so the player switches them. A narrow
+        // field puts its label above the box, so the boxes line up at the
+        // bottom.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: CharacterField(
+                key: const ValueKey('character-race'),
+                label: l10n.race.toUpperCase(),
+                controller: _raceController,
+                hint: '-',
+                horizontal: true,
+                readOnly: true,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: CharacterField(
+                key: const ValueKey('character-home-county'),
+                label: l10n.homeCounty.toUpperCase(),
+                controller: _homeCountyController,
+                hint: '-',
+                horizontal: true,
+                readOnly: true,
+              ),
+            ),
+            if (info.backgroundCaste.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: CharacterField(
+                  key: const ValueKey('character-caste'),
+                  label: l10n.caste.toUpperCase(),
+                  controller: _casteController,
+                  hint: '-',
+                  horizontal: true,
+                  readOnly: true,
+                ),
+              ),
+            ],
+            const SizedBox(width: 8),
+            CharacterToggleField(
+              key: const ValueKey('character-grey-warden'),
+              label: l10n.greyWarden.toUpperCase(),
+              value: info.isGreyWarden,
+              onChanged: (value) =>
+                  _updateInfo(info.copyWith(isGreyWarden: value)),
+            ),
+            const SizedBox(width: 8),
+            CharacterToggleField(
+              key: const ValueKey('character-tranquil'),
+              label: l10n.tranquil.toUpperCase(),
+              value: info.isTranquil,
+              onChanged: (value) =>
+                  _updateInfo(info.copyWith(isTranquil: value)),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
         Row(
           children: [
             Expanded(
@@ -284,6 +389,27 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
           controller: _appearanceController,
           hint: l10n.characterAppearanceHint,
           onChanged: (value) => _updateInfo(info.copyWith(appearance: value)),
+        ),
+
+        const SizedBox(height: 16),
+
+        ExpandableCharacterField(
+          key: const ValueKey('character-goals'),
+          label: l10n.goalsLabel.toUpperCase(),
+          controller: _goalsController,
+          hint: l10n.goalsHint,
+          onChanged: (value) => _updateInfo(info.copyWith(goals: value)),
+        ),
+
+        const SizedBox(height: 16),
+
+        ExpandableCharacterField(
+          key: const ValueKey('character-relationships'),
+          label: l10n.relationshipsLabel.toUpperCase(),
+          controller: _relationshipsController,
+          hint: l10n.relationshipsHint,
+          onChanged: (value) =>
+              _updateInfo(info.copyWith(relationships: value)),
         ),
       ],
     );

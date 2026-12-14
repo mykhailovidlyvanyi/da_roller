@@ -85,12 +85,6 @@ class BackgroundStep extends StatelessWidget {
     return getBackgroundName(id, languageCode, gender: selectedGender);
   }
 
-  String _getHomeCountyName(HomeCounty homeCounty, String languageCode) {
-    return homeCountyTranslations[languageCode]?[homeCounty.translationKey] ??
-        homeCountyTranslations['en']?[homeCounty.translationKey] ??
-        homeCounty.id;
-  }
-
   CharacterFocus _getFocusById(String id) {
     return focuses.firstWhere(
       (focus) => focus.id == id,
@@ -237,9 +231,7 @@ class BackgroundStep extends StatelessWidget {
         ? _buildGrantedSection(
             l10n,
             title: l10n.homeCounty,
-            values: [
-              _getHomeCountyName(homeCountyOptions.single, languageCode),
-            ],
+            values: [getHomeCountyName(homeCountyOptions.single, languageCode)],
           )
         : homeCountyOptions.isNotEmpty
         ? _buildHomeCountySection(
@@ -513,7 +505,7 @@ class BackgroundStep extends StatelessWidget {
           items: options.map((homeCounty) {
             return DropdownMenuItem<HomeCounty>(
               value: homeCounty,
-              child: Text(_getHomeCountyName(homeCounty, languageCode)),
+              child: Text(getHomeCountyName(homeCounty, languageCode)),
             );
           }).toList(),
           onChanged: onSelectHomeCounty,

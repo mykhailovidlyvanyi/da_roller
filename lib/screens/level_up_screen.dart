@@ -1090,7 +1090,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     if (power.type == ClassPowerType.weaponGroup) {
       return WeaponGroupChips(
         groups: WeaponGroup.values,
-        knownGroups: base.weaponProficiencies.toSet(),
+        knownGroups: base.weaponGroups.toSet(),
         selectedGroups: {if (choice != null) WeaponGroup.values.byName(choice)},
         onToggle: onChanged == null ? null : (group) => onChanged(group.name),
         keyPrefix: 'level-up-option-',

@@ -28,6 +28,7 @@ import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/home_county.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
@@ -38,6 +39,8 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/services/character_json_codec.dart';
+
+import '../helpers/weapon_proficiencies.dart';
 
 // A level 2 Mage in play with a value other than the default in every
 // field, so a field the codec loses changes the file.
@@ -68,6 +71,7 @@ Character _fullCharacter() {
       race: 'elf',
       goals: 'Restore the mirror',
       relationships: 'Hawke - friend',
+      notes: 'Owes Varric 5 silver',
       isGreyWarden: true,
       isTranquil: true,
     ),
@@ -202,7 +206,10 @@ Character _fullCharacter() {
         'mage_initial_talent': ['knowledge'],
       },
     ),
-    weaponProficiencies: const [WeaponGroup.staves, WeaponGroup.bows],
+    weaponProficiencies: proficienciesOf([
+      WeaponGroup.staves,
+      WeaponGroup.bows,
+    ]),
     languages: const [
       CharacterLanguage(
         languageId: 'elven',
@@ -306,6 +313,114 @@ void main() {
       expect(decoded.spellIds, isEmpty);
     });
 
+    test('keeps the source of every weapon proficiency', () {
+      final character = Character(
+        weaponProficiencies: const [
+          CharacterWeaponProficiency(
+            group: WeaponGroup.axes,
+            source: CharacterWeaponProficiencySource(
+              type: CharacterWeaponProficiencySourceType.classPower,
+              id: 'warrior_level_4_weapon_group',
+            ),
+          ),
+        ],
+      );
+
+      expect(
+        codec.decode(codec.encode(character)).weaponProficiencies,
+        character.weaponProficiencies,
+      );
+    });
+
+    // Version 1 kept only the weapon groups. Their sources come from the
+    // class and the Background rolls of the file; focuses and languages
+    // kept their sources already.
+    test('gives sources to the weapon groups of a version 1 draft', () {
+      final json = jsonDecode(
+        codec.encode(Character(creationStep: CharacterCreationStep.grimoire)),
+      ) as Map<String, dynamic>;
+      json['version'] = 1;
+      final character = json['character'] as Map<String, dynamic>;
+
+      (character['info'] as Map<String, dynamic>)
+        ..['race'] = 'elf'
+        ..['backgroundId'] = 'apostate'
+        ..['characterClassId'] = 'mage';
+      character['weaponProficiencies'] = ['brawling', 'staves', 'bows', 'axes'];
+      character['rollBackgroundBonuses'] = [
+        {
+          'type': 'language',
+          'attribute': null,
+          'attributeBonus': null,
+          'focusId': null,
+          'language': 'elven',
+          'weaponGroup': null,
+          'fallbackFocusId': null,
+          'diceResults': [1, 2],
+        },
+        {
+          'type': 'weaponProficiency',
+          'attribute': null,
+          'attributeBonus': null,
+          'focusId': null,
+          'language': null,
+          'weaponGroup': 'bows',
+          'fallbackFocusId': null,
+          'diceResults': [6, 6],
+        },
+      ];
+
+      final decoded = codec.decode(jsonEncode(json));
+
+      CharacterWeaponProficiency proficiency(
+        WeaponGroup group,
+        CharacterWeaponProficiencySourceType type,
+        String id,
+      ) {
+        return CharacterWeaponProficiency(
+          group: group,
+          source: CharacterWeaponProficiencySource(type: type, id: id),
+        );
+      }
+
+      expect(decoded.weaponProficiencies, [
+        proficiency(
+          WeaponGroup.brawling,
+          CharacterWeaponProficiencySourceType.characterClass,
+          'mage',
+        ),
+        proficiency(
+          WeaponGroup.staves,
+          CharacterWeaponProficiencySourceType.characterClass,
+          'mage',
+        ),
+        proficiency(
+          WeaponGroup.bows,
+          CharacterWeaponProficiencySourceType.backgroundRoll,
+          'background_roll_2',
+        ),
+        // Neither the class nor a roll gives it.
+        proficiency(
+          WeaponGroup.axes,
+          CharacterWeaponProficiencySourceType.other,
+          '',
+        ),
+      ]);
+    });
+
+    test('reads back the notes', () {
+      final character = codec.decode(codec.encode(_fullCharacter()));
+
+      expect(character.info.notes, 'Owes Varric 5 silver');
+    });
+
+    test('reads a file saved without notes', () {
+      final json = jsonDecode(codec.encode(_fullCharacter())) as Map;
+      ((json['character'] as Map)['info'] as Map).remove('notes');
+
+      expect(codec.decode(jsonEncode(json)).info.notes, isEmpty);
+    });
+
     test('reads the bytes it writes', () {
       final character = _fullCharacter();
 
@@ -362,7 +477,12 @@ void main() {
 
     test('rejects an unknown weapon group', () {
       final json = jsonDecode(codec.encode(_fullCharacter())) as Map;
-      (json['character'] as Map)['weaponProficiencies'] = ['lightsabers'];
+      (json['character'] as Map)['weaponProficiencies'] = [
+        {
+          'group': 'lightsabers',
+          'source': {'type': 'other', 'id': ''},
+        },
+      ];
 
       expect(() => codec.decode(jsonEncode(json)), throwsFormatException);
     });

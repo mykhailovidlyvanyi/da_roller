@@ -10,6 +10,7 @@ import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_info.dart';
@@ -443,6 +444,61 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(current().combat.currentMana, 20);
+    });
+  });
+
+  group('class powers and resistances', () {
+    testWidgets('shows the class powers gained up to the level', (
+      tester,
+    ) async {
+      await pumpController(
+        tester,
+        Character(
+          level: 4,
+          info: const CharacterInfo(characterClassId: 'rogue'),
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('class-power-backstab')), findsOne);
+      expect(find.text('Backstab'), findsOneWidget);
+      expect(find.text('Feint'), findsOneWidget);
+      expect(find.text('Dirty Fighting'), findsNothing);
+    });
+
+    testWidgets('shows the chosen stunt type of the epic power', (
+      tester,
+    ) async {
+      await pumpController(
+        tester,
+        Character(
+          level: 20,
+          info: const CharacterInfo(characterClassId: 'warrior'),
+          classSelection: CharacterClassSelection(
+            powerSelections: const {
+              'warrior_epic_warrior': ['exploration'],
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('Epic Warrior: Exploration'), findsOneWidget);
+    });
+
+    testWidgets('shows the resistances of the Background', (tester) async {
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(
+            characterClassId: 'warrior',
+            race: 'dwarf',
+            backgroundId: 'duster',
+          ),
+        ),
+      );
+
+      expect(find.text('RESISTANCES'), findsOneWidget);
+      expect(find.text('Magic +2'), findsOneWidget);
     });
   });
 }

@@ -27,6 +27,8 @@ import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
+import 'package:da_roller/services/character_background_service.dart';
+import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
 class CharacterController extends StatefulWidget {
@@ -493,9 +495,12 @@ class _CharacterControllerState extends State<CharacterController> {
       combat: _character.combat,
       onCombatChanged: _updateCombat,
       onRestManaHour: _restManaForHour,
-      weaponProficiencies: _character.weaponProficiencies,
+      weaponProficiencies: _character.weaponGroups,
       talents: _character.talents,
       languages: _character.languages,
+      classPowers: ClassLevelPowerService.sheetPowers(_character),
+      classSelection: _character.classSelection,
+      resistances: CharacterBackgroundService.resistances(_character),
       hasArcaneLance: _character.hasArcaneLance,
       unarmedWeapon: _character.unarmedWeapon,
       armorStrain: _character.armorStrain,

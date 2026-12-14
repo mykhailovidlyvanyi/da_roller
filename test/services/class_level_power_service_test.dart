@@ -16,6 +16,8 @@ import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/talents/character_talent_service.dart';
 
+import '../helpers/weapon_proficiencies.dart';
+
 void main() {
   Character warrior({
     String classId = 'warrior',
@@ -50,7 +52,7 @@ void main() {
             );
           }).toList(),
       talents: talents,
-      weaponProficiencies: weaponProficiencies,
+      weaponProficiencies: proficienciesOf(weaponProficiencies),
     );
   }
 
@@ -477,5 +479,51 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  group('sheetPowers', () {
+    List<String> sheetPowerIds(Character character) {
+      return ClassLevelPowerService.sheetPowers(character)
+          .map((power) => power.id)
+          .toList();
+    }
+
+    test('lists the powers without a choice up to the level', () {
+      expect(sheetPowerIds(warrior().copyWith(level: 9)), [
+        'warrior_dual_strike_bonus',
+        'warrior_threaten_bonus',
+        'warrior_expert_strike',
+      ]);
+    });
+
+    test('leaves out powers that give a talent or a choice', () {
+      final ids = sheetPowerIds(rogue().copyWith(level: 2));
+
+      expect(ids, ['backstab', 'rogue_armor', 'rogue_pierce_armor_bonus']);
+    });
+
+    test('lists the stunt type power of level 20', () {
+      expect(
+        sheetPowerIds(warrior().copyWith(level: 20)).last,
+        'warrior_epic_warrior',
+      );
+    });
+
+    test('lists the level 1 powers of a mage', () {
+      expect(sheetPowerIds(warrior(classId: 'mage')), [
+        'arcane_lance',
+        'mana_points',
+        'magic_training',
+      ]);
+    });
+
+    test('is empty without a level', () {
+      expect(
+        sheetPowerIds(
+          Character(info: const CharacterInfo(characterClassId: 'rogue')),
+        ),
+        isEmpty,
+      );
+    });
   });
 }

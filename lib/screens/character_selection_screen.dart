@@ -11,6 +11,7 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
@@ -137,9 +138,28 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           ),
         ],
         weaponProficiencies: const [
-          WeaponGroup.brawling,
-          WeaponGroup.staves,
-          WeaponGroup.bows,
+          CharacterWeaponProficiency(
+            group: WeaponGroup.brawling,
+            source: CharacterWeaponProficiencySource(
+              type: CharacterWeaponProficiencySourceType.characterClass,
+              id: 'mage',
+            ),
+          ),
+          CharacterWeaponProficiency(
+            group: WeaponGroup.staves,
+            source: CharacterWeaponProficiencySource(
+              type: CharacterWeaponProficiencySourceType.characterClass,
+              id: 'mage',
+            ),
+          ),
+          // The second Background roll.
+          CharacterWeaponProficiency(
+            group: WeaponGroup.bows,
+            source: CharacterWeaponProficiencySource(
+              type: CharacterWeaponProficiencySourceType.backgroundRoll,
+              id: 'background_roll_2',
+            ),
+          ),
         ],
         classSelection: CharacterClassSelection(
           powerSelections: const {

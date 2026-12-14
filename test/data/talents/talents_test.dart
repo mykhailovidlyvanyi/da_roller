@@ -13,6 +13,8 @@ import 'package:da_roller/models/talents/talent.dart';
 import 'package:da_roller/models/talents/talent_prerequisite.dart';
 import 'package:da_roller/services/talents/talent_prerequisite_evaluator.dart';
 
+import '../../helpers/weapon_proficiencies.dart';
+
 void main() {
   const evaluator = TalentPrerequisiteEvaluator();
 
@@ -253,6 +255,6 @@ Character _character({
       isGreyWarden: isGreyWarden,
     ),
     attributes: attributes,
-    weaponProficiencies: weaponProficiencies,
+    weaponProficiencies: proficienciesOf(weaponProficiencies),
   );
 }

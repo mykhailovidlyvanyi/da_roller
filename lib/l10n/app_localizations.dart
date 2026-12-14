@@ -374,6 +374,30 @@ abstract class AppLocalizations {
   /// **'Caste'**
   String get caste;
 
+  /// No description provided for @race.
+  ///
+  /// In en, this message translates to:
+  /// **'Race'**
+  String get race;
+
+  /// No description provided for @resistances.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistances'**
+  String get resistances;
+
+  /// No description provided for @greyWarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Grey Warden'**
+  String get greyWarden;
+
+  /// No description provided for @tranquil.
+  ///
+  /// In en, this message translates to:
+  /// **'Tranquil'**
+  String get tranquil;
+
   /// No description provided for @chooseCasteOfCount.
   ///
   /// In en, this message translates to:
@@ -1316,11 +1340,11 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get notes;
 
-  /// No description provided for @characterNotesPlaceholder.
+  /// No description provided for @characterNotesHint.
   ///
   /// In en, this message translates to:
-  /// **'Character notes and background'**
-  String get characterNotesPlaceholder;
+  /// **'What to remember: events, names, debts, promises'**
+  String get characterNotesHint;
 
   /// No description provided for @characterAbilities.
   ///

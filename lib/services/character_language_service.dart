@@ -5,6 +5,7 @@ import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/models/character/character_language_source.dart';
 import 'package:da_roller/models/character/background_language_benefit.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
+import 'package:da_roller/services/character_background_service.dart';
 
 class CharacterLanguageService {
   CharacterLanguageService._();
@@ -114,7 +115,7 @@ class CharacterLanguageService {
         bonus.language!,
         CharacterLanguageSource(
           type: CharacterLanguageSourceType.randomBackgroundBonus,
-          id: 'background_roll_${i + 1}',
+          id: CharacterBackgroundService.rollBonusKey(i + 1),
         ),
       );
     }

@@ -22,6 +22,9 @@ import 'package:da_roller/models/character/character_roll_background_bonus.dart'
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
+
+import '../../../helpers/weapon_proficiencies.dart';
 
 void main() {
   Widget createTestWidget({
@@ -600,7 +603,17 @@ void main() {
               diceResults: [1, 3],
             ),
           ],
-          weaponProficiencies: [WeaponGroup.axes, WeaponGroup.bows],
+          weaponProficiencies: [
+            // The third Background roll.
+            const CharacterWeaponProficiency(
+              group: WeaponGroup.axes,
+              source: CharacterWeaponProficiencySource(
+                type: CharacterWeaponProficiencySourceType.backgroundRoll,
+                id: 'background_roll_3',
+              ),
+            ),
+            ...proficienciesOf([WeaponGroup.bows]),
+          ],
         );
 
         await tester.pumpWidget(
@@ -656,7 +669,7 @@ void main() {
 
         // The random Weapon Proficiency must be removed.
         expect(
-          characterAfterBack.weaponProficiencies.contains(WeaponGroup.axes),
+          characterAfterBack.weaponGroups.contains(WeaponGroup.axes),
           isFalse,
         );
       },
@@ -1084,7 +1097,7 @@ void main() {
           character: Character(
             creationStep: CharacterCreationStep.equipment,
             info: CharacterInfo(characterClassId: 'rogue'),
-            weaponProficiencies: const [WeaponGroup.lightBlades],
+            weaponProficiencies: proficienciesOf([WeaponGroup.lightBlades]),
             money: CharacterMoney(),
             startingMoneyRoll: 10,
           ),

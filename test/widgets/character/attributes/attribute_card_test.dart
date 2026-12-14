@@ -603,14 +603,14 @@ void main() {
         expect(labels, [
           'attribute-value-Roll',
           'attribute-value-Background',
-          'attribute-value-Background Roll 2',
+          'attribute-value-Background Roll 1',
           'attribute-value-Custom',
           'attribute-value-Total',
         ]);
 
         expect(fieldText(tester, 'Roll'), '2');
         expect(fieldText(tester, 'Background'), '1');
-        expect(fieldText(tester, 'Background Roll 2'), '1');
+        expect(fieldText(tester, 'Background Roll 1'), '1');
         expect(fieldText(tester, 'Custom'), '');
         expect(fieldText(tester, 'Total'), '4');
       });
@@ -676,7 +676,7 @@ void main() {
         await openDialog(tester);
 
         await tester.enterText(field('Background'), '3');
-        await tester.enterText(field('Background Roll 2'), '');
+        await tester.enterText(field('Background Roll 1'), '');
         await tester.pump();
 
         expect(fieldText(tester, 'Total'), '5');
@@ -686,7 +686,7 @@ void main() {
 
         expect(find.text('Change gained values?'), findsOneWidget);
         expect(find.text('Background: 1 → 3'), findsOneWidget);
-        expect(find.text('Background Roll 2: 1 → none'), findsOneWidget);
+        expect(find.text('Background Roll 1: 1 → none'), findsOneWidget);
 
         await tester.tap(find.text('Save').last);
         await tester.pumpAndSettle();

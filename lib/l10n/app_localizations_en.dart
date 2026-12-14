@@ -174,6 +174,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get caste => 'Caste';
 
   @override
+  String get race => 'Race';
+
+  @override
+  String get resistances => 'Resistances';
+
+  @override
+  String get greyWarden => 'Grey Warden';
+
+  @override
+  String get tranquil => 'Tranquil';
+
+  @override
   String chooseCasteOfCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -805,7 +817,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notes => 'Notes';
 
   @override
-  String get characterNotesPlaceholder => 'Character notes and background';
+  String get characterNotesHint =>
+      'What to remember: events, names, debts, promises';
 
   @override
   String get characterAbilities => 'Character abilities';

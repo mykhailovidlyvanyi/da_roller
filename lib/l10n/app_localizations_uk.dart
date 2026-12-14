@@ -176,6 +176,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get caste => 'Каста';
 
   @override
+  String get race => 'Раса';
+
+  @override
+  String get resistances => 'Опір';
+
+  @override
+  String get greyWarden => 'Сірий Страж';
+
+  @override
+  String get tranquil => 'Усмирений';
+
+  @override
   String chooseCasteOfCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -813,7 +825,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get notes => 'Нотатки';
 
   @override
-  String get characterNotesPlaceholder => 'Нотатки та передісторія персонажа';
+  String get characterNotesHint =>
+      'Що варто пам\'ятати: події, імена, борги, обіцянки';
 
   @override
   String get characterAbilities => 'Можливості персонажа';

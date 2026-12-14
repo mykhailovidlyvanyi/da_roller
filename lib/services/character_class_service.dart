@@ -4,6 +4,7 @@ import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_health.dart';
@@ -281,35 +282,99 @@ class CharacterClassService {
     return groups;
   }
 
-  // Collects weapon proficiencies granted by all character creation sources.
-  static List<WeaponGroup> weaponProficiencies(Character character) {
-    final proficiencies = classWeaponGroups(character);
+  // Weapon proficiencies granted at character creation: the groups of the
+  // class first, then the groups of Background rolls. A group the class
+  // already grants is not added twice: its roll may grant a Focus instead.
+  static List<CharacterWeaponProficiency> creationWeaponProficiencies(
+    Character character,
+  ) {
+    final classSource = CharacterWeaponProficiencySource(
+      type: CharacterWeaponProficiencySourceType.characterClass,
+      id: character.info.characterClassId,
+    );
+    final proficiencies = [
+      for (final group in classWeaponGroups(character))
+        CharacterWeaponProficiency(group: group, source: classSource),
+    ];
 
-    // Weapon proficiencies granted by Background rolls. A group the class
-    // already grants is not added twice: its roll may grant a Focus instead.
-    for (final bonus in character.rollBackgroundBonuses) {
-      if (bonus.type == CharacterRollBackgroundBonusType.weaponProficiency) {
-        proficiencies.add(bonus.weaponGroup!);
+    final bonuses = character.rollBackgroundBonuses;
+
+    for (var index = 0; index < bonuses.length; index++) {
+      final bonus = bonuses[index];
+      final group = bonus.weaponGroup;
+
+      if (bonus.type != CharacterRollBackgroundBonusType.weaponProficiency ||
+          group == null ||
+          proficiencies.any((proficiency) => proficiency.group == group)) {
+        continue;
       }
+
+      proficiencies.add(
+        CharacterWeaponProficiency(
+          group: group,
+          source: CharacterWeaponProficiencySource(
+            type: CharacterWeaponProficiencySourceType.backgroundRoll,
+            id: CharacterBackgroundService.rollBonusKey(index + 1),
+          ),
+        ),
+      );
     }
 
     // TODO: Add weapon proficiencies granted by other sources:
     // race, background, talents, abilities, etc.
 
-    return proficiencies.toList();
+    return proficiencies;
+  }
+
+  // Gives sources to weapon groups saved without them: the class, then a
+  // Background roll, else other. Files of version 1 kept only the groups.
+  static List<CharacterWeaponProficiency> withSources(
+    Character character,
+    List<WeaponGroup> groups,
+  ) {
+    final creation = creationWeaponProficiencies(character);
+
+    return [
+      for (final group in groups)
+        creation
+                .where((proficiency) => proficiency.group == group)
+                .firstOrNull ??
+            CharacterWeaponProficiency(
+              group: group,
+              source: const CharacterWeaponProficiencySource(
+                type: CharacterWeaponProficiencySourceType.other,
+                id: '',
+              ),
+            ),
+    ];
   }
 
   // Recalculates the final weapon proficiency list.
   // Also grants or removes roll bonus fallback Focuses, which depend on the
   // weapon groups the class grants.
   static Character withUpdatedWeaponProficiencies(Character character) {
+    final creation = creationWeaponProficiencies(character);
+
     return character.copyWith(
-      weaponProficiencies: weaponProficiencies(character),
+      weaponProficiencies: [
+        ...creation,
+        // Groups from level up and other sources stay.
+        ...character.weaponProficiencies.where(
+          (proficiency) =>
+              !_isCreationSource(proficiency.source) &&
+              !creation.any((gained) => gained.group == proficiency.group),
+        ),
+      ],
       attributes: CharacterBackgroundService.syncRollBonusFallbackFocuses(
         character.attributes,
         character.rollBackgroundBonuses,
         classWeaponGroups: classWeaponGroups(character),
       ),
     );
+  }
+
+  static bool _isCreationSource(CharacterWeaponProficiencySource source) {
+    return source.type == CharacterWeaponProficiencySourceType.characterClass ||
+        source.type == CharacterWeaponProficiencySourceType.backgroundRoll;
   }
 }

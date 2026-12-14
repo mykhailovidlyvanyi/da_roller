@@ -25,8 +25,8 @@ import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_and_ammunition_section.dart';
 import 'package:da_roller/widgets/character/common/section_title.dart';
-import 'package:da_roller/widgets/character/common/placeholder_section.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
+import 'package:da_roller/widgets/character/notes_section/notes_section.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
 
@@ -43,6 +43,12 @@ import 'package:da_roller/widgets/character/languages_section/languages_section.
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
+
+import 'package:da_roller/models/character/background_resistance.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
+import 'package:da_roller/models/character/class_power.dart';
+import 'package:da_roller/widgets/character/class_powers_section/class_powers_section.dart';
+import 'package:da_roller/widgets/character/resistances_section/resistances_section.dart';
 
 class CharacterSheet extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
@@ -105,6 +111,16 @@ class CharacterSheet extends StatelessWidget {
 
   final List<CharacterLanguage> languages;
 
+  // Class powers gained up to the level that no other block shows, see
+  // ClassLevelPowerService.sheetPowers.
+  final List<ClassPower> classPowers;
+
+  // Holds the stunt types chosen for stunt type powers.
+  final CharacterClassSelection? classSelection;
+
+  // Resistances from the Background. The block is hidden without them.
+  final List<BackgroundResistance> resistances;
+
   // Whether the character can attack with the Arcane Lance: a Mage holding
   // a mage weapon.
   final bool hasArcaneLance;
@@ -160,6 +176,9 @@ class CharacterSheet extends StatelessWidget {
     required this.weaponProficiencies,
     required this.talents,
     required this.languages,
+    this.classPowers = const [],
+    this.classSelection,
+    this.resistances = const [],
     required this.hasArcaneLance,
     required this.unarmedWeapon,
     this.armorStrain = 0,
@@ -302,10 +321,24 @@ class CharacterSheet extends StatelessWidget {
                 SectionTitle(title: l10n.languages.toUpperCase()),
                 const SizedBox(height: 12),
                 LanguagesSection(languages: languages),
+                if (resistances.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  SectionTitle(title: l10n.resistances.toUpperCase()),
+                  const SizedBox(height: 12),
+                  ResistancesSection(resistances: resistances),
+                ],
                 const SizedBox(height: 32),
                 SectionTitle(title: l10n.abilitiesAndTalents.toUpperCase()),
                 const SizedBox(height: 12),
-                TalentsSection(talents: talents),
+                if (classPowers.isNotEmpty) ...[
+                  ClassPowersSection(
+                    powers: classPowers,
+                    classSelection: classSelection ?? CharacterClassSelection(),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (classPowers.isEmpty || talents.isNotEmpty)
+                  TalentsSection(talents: talents),
                 const SizedBox(height: 24),
                 SectionTitle(title: l10n.equipment.toUpperCase()),
                 const SizedBox(height: 12),
@@ -345,9 +378,14 @@ class CharacterSheet extends StatelessWidget {
                 SectionTitle(title: l10n.money.toUpperCase()),
                 const SizedBox(height: 12),
                 MoneySection(money: money, onChanged: onMoneyChanged),
+                const SizedBox(height: 24),
                 SectionTitle(title: l10n.notes.toUpperCase()),
                 const SizedBox(height: 12),
-                PlaceholderSection(text: l10n.characterNotesPlaceholder),
+                NotesSection(
+                  notes: info.notes,
+                  onChanged: (notes) =>
+                      onInfoChanged(info.copyWith(notes: notes)),
+                ),
               ],
             ),
           ),

@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/character_spell_service.dart';
@@ -37,6 +38,32 @@ class ClassLevelPowerService {
     }
 
     return const [];
+  }
+
+  // Powers gained up to the character level that only the sheet shows:
+  // powers without a choice that give no talent, and stunt type powers
+  // with the type chosen. Talents, focuses, weapon groups and spells
+  // gained from powers show in their own blocks, and specializations give
+  // nothing yet. Empty without a level.
+  static List<ClassPower> sheetPowers(Character character) {
+    final level = character.level ?? 0;
+
+    return [
+      for (var powerLevel = 1; powerLevel <= level; powerLevel++)
+        ...powersAt(character, powerLevel).where(_isSheetPower),
+    ];
+  }
+
+  static bool _isSheetPower(ClassPower power) {
+    return switch (power.type) {
+      ClassPowerType.combat ||
+      ClassPowerType.magic ||
+      ClassPowerType.resource ||
+      ClassPowerType.stunt ||
+      ClassPowerType.stuntType => true,
+      ClassPowerType.armor => power.talentId == null,
+      _ => false,
+    };
   }
 
   static bool hasChoice(ClassPower power) {
@@ -103,6 +130,10 @@ class ClassLevelPowerService {
       ClassPowerType.focus => _addFocus(character, power, choice),
       ClassPowerType.weaponGroup => character.addWeaponProficiency(
         WeaponGroup.values.byName(choice),
+        CharacterWeaponProficiencySource(
+          type: CharacterWeaponProficiencySourceType.classPower,
+          id: power.id,
+        ),
       ),
       ClassPowerType.talent => _addTalent(character, power, choice),
       ClassPowerType.spell => character.copyWith(

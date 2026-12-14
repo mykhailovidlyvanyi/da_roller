@@ -108,6 +108,8 @@ final List<Talent> talentData = [
     prerequisites: _attribute('COMMUNICATION', 2),
   ),
 
+  // TODO: Master lets the player choose two knowledge focuses to reroll
+  // failed tests with. Keep the choice and show it on the sheet.
   // Knowledge
   _talent(
     id: 'knowledge',
@@ -218,6 +220,10 @@ final List<Talent> talentData = [
     prerequisites: _focus('dexterity_crafting'),
   ),
 
+  // TODO: Every rank lets the player choose recipes known by heart: two
+  // basic poisons (Novice), one intermediate poison or grenade (Expert),
+  // one advanced poison (Master). Keep the choices and show them on the
+  // sheet.
   // Poison-Making
   _talent(
     id: 'poison_making',
@@ -225,6 +231,8 @@ final List<Talent> talentData = [
     prerequisites: _focus('cunning_poison_lore'),
   ),
 
+  // TODO: Expert lets the player choose Gambling or Seduction to reroll
+  // failed tests with. Keep the choice and show it on the sheet.
   // Carousing
   _talent(
     id: 'carousing',
@@ -249,6 +257,8 @@ final List<Talent> talentData = [
     prerequisites: _focus('dexterity_riding'),
   ),
 
+  // TODO: Novice lets the player choose Etiquette, Deception or Seduction
+  // to reroll failed tests with. Keep the choice and show it on the sheet.
   // Intrigue
   _talent(
     id: 'intrigue',
@@ -256,9 +266,14 @@ final List<Talent> talentData = [
     prerequisites: _attribute('COMMUNICATION', 2),
   ),
 
+  // TODO: Novice and Expert give one new language, Master two. Let the
+  // player choose them from the talent list when gaining the rank and add
+  // them with a talent language source.
   // Linguistics
   _talent(id: 'linguistics', classIds: _allClasses),
 
+  // TODO: Expert and Master give a new Creation spell. Let the player
+  // choose it when gaining the rank and add it to the grimoire.
   // Creation Magic
   _talent(
     id: 'creation_magic',
@@ -266,6 +281,8 @@ final List<Talent> talentData = [
     prerequisites: _focus('magic_creation'),
   ),
 
+  // TODO: Expert and Master give a new Entropy spell. Let the player
+  // choose it when gaining the rank and add it to the grimoire.
   // Entropy Magic
   _talent(
     id: 'entropy_magic',
@@ -273,6 +290,8 @@ final List<Talent> talentData = [
     prerequisites: _focus('magic_entropy'),
   ),
 
+  // TODO: Expert and Master give a new Spirit spell. Let the player
+  // choose it when gaining the rank and add it to the grimoire.
   // Spirit Magic
   _talent(
     id: 'spirit_magic',
@@ -280,6 +299,8 @@ final List<Talent> talentData = [
     prerequisites: _focus('magic_spirit'),
   ),
 
+  // TODO: Expert and Master give a new Primal spell. Let the player
+  // choose it when gaining the rank and add it to the grimoire.
   // Primal Magic
   _talent(
     id: 'primal_magic',
@@ -297,6 +318,8 @@ final List<Talent> talentData = [
     ]),
   ),
 
+  // TODO: Novice lets the player choose Empathy or Seeing to reroll failed
+  // tests with. Keep the choice and show it on the sheet.
   // Observation
   _talent(
     id: 'observation',

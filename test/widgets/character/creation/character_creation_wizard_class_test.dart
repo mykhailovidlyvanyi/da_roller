@@ -97,22 +97,16 @@ void main() {
       await tester.pump();
 
       expect(updatedCharacter, isNotNull);
-      expect(
-        updatedCharacter!.weaponProficiencies,
-        equals([WeaponGroup.brawling]),
-      );
+      expect(updatedCharacter!.weaponGroups, equals([WeaponGroup.brawling]));
 
       await tester.tap(find.text('Mage'));
       await tester.pump();
 
       expect(
-        updatedCharacter!.weaponProficiencies,
+        updatedCharacter!.weaponGroups,
         containsAll([WeaponGroup.brawling, WeaponGroup.staves]),
       );
-      expect(
-        updatedCharacter!.weaponProficiencies,
-        isNot(contains(WeaponGroup.bows)),
-      );
+      expect(updatedCharacter!.weaponGroups, isNot(contains(WeaponGroup.bows)));
     });
 
     testWidgets('includes additional weapon groups selected for Warrior', (
@@ -140,7 +134,7 @@ void main() {
 
       expect(updatedCharacter, isNotNull);
       expect(
-        updatedCharacter!.weaponProficiencies,
+        updatedCharacter!.weaponGroups,
         containsAll([
           WeaponGroup.brawling,
           WeaponGroup.bows,
@@ -173,13 +167,13 @@ void main() {
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
 
-      final initialProficiencies = updatedCharacter!.weaponProficiencies;
+      final initialProficiencies = updatedCharacter!.weaponGroups;
 
       // Update the class selection without changing the selected groups.
       await selectClassOption(tester, 'Archery Style');
 
       expect(
-        updatedCharacter!.weaponProficiencies,
+        updatedCharacter!.weaponGroups,
         containsAll([
           WeaponGroup.brawling,
           WeaponGroup.bows,
@@ -189,12 +183,12 @@ void main() {
       );
 
       expect(
-        updatedCharacter!.weaponProficiencies,
+        updatedCharacter!.weaponGroups,
         isNot(contains(WeaponGroup.staves)),
       );
 
       expect(
-        updatedCharacter!.weaponProficiencies.toSet(),
+        updatedCharacter!.weaponGroups.toSet(),
         equals(initialProficiencies.toSet()),
       );
     });
@@ -220,7 +214,7 @@ void main() {
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
 
-      final proficiencies = updatedCharacter!.weaponProficiencies;
+      final proficiencies = updatedCharacter!.weaponGroups;
 
       expect(proficiencies.length, proficiencies.toSet().length);
     });

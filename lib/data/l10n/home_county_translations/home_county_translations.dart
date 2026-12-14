@@ -1,5 +1,7 @@
 //lib/data/l10n/home_county_translations/home_county_translations.dart
 
+import 'package:da_roller/models/character/home_county.dart';
+
 const Map<String, Map<String, String>> homeCountyTranslations = {
   'en': {
     'home_county.orzammar.name': 'Orzammar',
@@ -51,3 +53,9 @@ const Map<String, Map<String, String>> homeCountyTranslations = {
     'home_county.the_free_marches_kaiten.name': 'Вільні Марки (Кайтен)',
   },
 };
+
+String getHomeCountyName(HomeCounty homeCounty, String languageCode) {
+  return homeCountyTranslations[languageCode]?[homeCounty.translationKey] ??
+      homeCountyTranslations['en']?[homeCounty.translationKey] ??
+      homeCounty.id;
+}

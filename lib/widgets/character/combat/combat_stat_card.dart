@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/common/fitted_switch.dart';
 
 class CombatStatCard extends StatefulWidget {
   final String title;
@@ -169,7 +170,19 @@ class _CombatStatCardState extends State<CombatStatCard> {
             ),
           ),
           if (widget.isToggle)
-            Switch(value: widget.toggleValue, onChanged: widget.onToggleChanged)
+            // As tall as the value of the other cards, so every card in a
+            // column has the same height.
+            SizedBox(
+              width: 52,
+              child: FittedSwitch(
+                value: widget.toggleValue,
+                onChanged: widget.onToggleChanged,
+                heightOf: const Text(
+                  '-',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+              ),
+            )
           else
             SizedBox(
               // The clear button takes room from the value, not the title.
