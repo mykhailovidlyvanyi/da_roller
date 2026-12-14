@@ -21,11 +21,11 @@ const Map<String, Map<String, String>> talentDescriptionTranslations = {
     'talent.command.expert': 'Your allies follow your example. Any NPCs you lead receive a +1 bonus to initiative rolls.',
     'talent.command.master': 'When you stand firm, your allies stand with you. When you lead NPCs in an encounter, they do not have to make a WILLPOWER (MORALE) test until more than two-thirds of the combatants on your side are out of the fight (dead or incapacitated). If you leave the fight or fall in battle, this benefit is lost.',
 
-    // Knowledge
+    // Lore
     'talent.knowledge.description': 'You have an inquisitive mind that easily absorbs facts, and you have also studied extensively.',
-    'talent.knowledge.novice': 'When you succeed on a CUNNING test with a knowledge focus, the GM must provide one additional piece of information about the subject. A knowledge focus is any Cunning focus containing the word "Knowledge", such as Cultural Knowledge or Historical Knowledge. The GM determines the additional information, which may or may not be relevant to the original question.',
+    'talent.knowledge.novice': 'When you succeed on a CUNNING test with a lore focus, the GM must provide one additional piece of information about the subject. A lore focus is any Cunning focus containing the word "Lore", such as Cultural Lore or Historical Lore. The GM determines the additional information, which may or may not be relevant to the original question.',
     'talent.knowledge.expert': 'You are a skilled researcher. When you make CUNNING (RESEARCH) tests as part of an advanced test, you receive a +1 bonus to the result of each Dragon Die. Advanced tests are explained on page 203.',
-    'talent.knowledge.master': 'You have two areas of expertise. Choose any two of your knowledge focuses. When making tests using those focuses, you can reroll a failed test, but you must keep the result of the second roll.',
+    'talent.knowledge.master': 'You have two areas of expertise. Choose any two of your lore focuses. When making tests using those focuses, you can reroll a failed test, but you must keep the result of the second roll.',
 
     // Contacts
     'talent.contacts.description':
@@ -230,7 +230,7 @@ const Map<String, Map<String, String>> talentDescriptionTranslations = {
     'talent.command.expert': "Союзники беруть з вас приклад. Будь-які неігрові персонажі під вашим проводом отримують бонус +1 до кидків ініціативи.",
     'talent.command.master': "Коли ви стоїте твердо, союзники стоять разом з вами. Коли ви ведете неігрових персонажів у сутичці, їм не потрібно проходити перевірку СИЛИ ВОЛІ (МОРАЛЬНИЙ ДУХ), доки більше ніж дві третини бійців вашого боку не вийдуть з бою (загинуть або втратять боєздатність). Якщо ви покинете бій або впадете, ця перевага зникає.",
 
-    // Knowledge
+    // Lore
     'talent.knowledge.description':
         "У вас допитливий розум, що легко вбирає факти, і ви багато навчалися.",
     'talent.knowledge.novice': "Коли ви успішно проходите перевірку ХИТРОСТІ з фокусом знань, Майстер гри мусить повідомити вам ще одну річ про предмет розпитувань. Фокус знань - це будь-який фокус Хитрості зі словом «знання» в назві, наприклад Культурні знання чи Історичні знання. Додаткову інформацію визначає Майстер гри, і вона не обов'язково стосується початкового питання.",

@@ -7,7 +7,7 @@ const Map<String, Map<String, String>> talentNameTranslations = {
     'talent.scouting.name': 'Scouting',
     'talent.surgery.name': 'Surgery',
     'talent.command.name': 'Command',
-    'talent.knowledge.name': 'Knowledge',
+    'talent.knowledge.name': 'Lore',
     'talent.contacts.name': 'Contacts',
     'talent.rune_crafting.name': 'Rune Crafting',
     'talent.two_handed_style.name': 'Two-Handed Style',

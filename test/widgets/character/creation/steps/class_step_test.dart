@@ -285,7 +285,7 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Knowledge');
+        await tapOption(tester, 'Lore');
 
         expect(updatedSelection!.selectionsFor('mage_initial_talent'), [
           'knowledge',
@@ -319,8 +319,8 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Knowledge');
-        await tapOption(tester, 'Knowledge');
+        await tapOption(tester, 'Lore');
+        await tapOption(tester, 'Lore');
 
         expect(updatedSelection!.selectionsFor('mage_initial_talent'), isEmpty);
       });
