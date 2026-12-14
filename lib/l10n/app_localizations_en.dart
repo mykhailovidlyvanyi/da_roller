@@ -1514,6 +1514,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get combatStunts => 'Combat Stunts';
 
   @override
+  String get spellStunts => 'Spell Stunts';
+
+  @override
   String stuntPoints(int count) {
     return 'Stunt points: $count';
   }
@@ -1523,6 +1526,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get closeStunts => 'Close stunts';
+
+  @override
+  String get dismissStunts => 'Dismiss stunts';
 
   @override
   String get rollHistory => 'Roll history';

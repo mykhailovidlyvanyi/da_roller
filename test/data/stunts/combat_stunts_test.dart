@@ -68,6 +68,15 @@ void main() {
       expect(stunt.descriptionId, 'stunt.dual_strike.description');
     });
 
+    test('shows its cost, open-ended or capped when scalable', () {
+      expect(stunt.costLabel, '4');
+      expect(const Stunt(id: 'a', cost: 1, isScalable: true).costLabel, '1+');
+      expect(
+        const Stunt(id: 'b', cost: 1, isScalable: true, maxCost: 3).costLabel,
+        '1-3',
+      );
+    });
+
     test('is affordable when the stunt points cover its cost', () {
       expect(stunt.isAffordable(3), isFalse);
       expect(stunt.isAffordable(4), isTrue);

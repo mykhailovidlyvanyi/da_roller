@@ -8,9 +8,10 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
-import 'package:da_roller/data/stunts/combat_stunts.dart';
+import 'package:da_roller/data/stunts/stunt_tables.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 
@@ -19,6 +20,7 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
 
@@ -68,14 +70,20 @@ class _GameScreenState extends State<GameScreen> {
 
   bool _showConfetti = false;
 
-  bool _showStunts = false;
+  // The stunt points the stunts panel shows and the table they buy from.
+  // Null while the panel is closed. It follows the stunt points of the dice
+  // panel: rolls that cannot generate stunt points, such as damage, keep it
+  // open, as the rest of the points may still be spent. A new roll that can
+  // generate them replaces them, or closes the panel when it has none.
+  ({int stuntPoints, DiceRollType rollType, List<Stunt> stunts})? _stunts;
 
   bool _showRollHistory = false;
 
   // Whether the attributes column of the sheet is folded to the side.
   bool _attributesFolded = false;
 
-  // Height of the dice panel, so the stunts table stays above it.
+  // Height of the dice panel, so the stunts panel slides out of its top
+  // edge and the roll history stays above it.
   double _dicePanelHeight = 0;
 
   // Text under the confetti. Built at show time, so it follows the
@@ -88,7 +96,7 @@ class _GameScreenState extends State<GameScreen> {
     _character = widget.character ?? Character();
     _ownsRollHistory = widget.rollHistory == null;
     _rollHistory = widget.rollHistory ?? RollHistoryController();
-    _dice.addListener(_closeStuntsOnRoll);
+    _dice.addListener(_updateStuntsOnRoll);
     _renameAtTable();
   }
 
@@ -116,11 +124,28 @@ class _GameScreenState extends State<GameScreen> {
     unawaited(widget.gameTable?.rename(_character.info.name));
   }
 
-  // A new roll replaces the stunt points the table was opened for.
-  void _closeStuntsOnRoll() {
-    if (_showStunts && _dice.isRolling) {
+  // The stunt points of the dice panel and the table they buy from, or
+  // null when there are none.
+  ({int stuntPoints, DiceRollType rollType, List<Stunt> stunts})?
+  _rolledStunts() {
+    final stuntPoints = _dice.stuntPoints;
+    final rollType = _dice.stuntRollType;
+    final stunts = rollType == null ? null : stuntTableFor(rollType);
+
+    if (stuntPoints == null || rollType == null || stunts == null) return null;
+
+    return (stuntPoints: stuntPoints, rollType: rollType, stunts: stunts);
+  }
+
+  // An open stunts panel follows the stunt points of the dice panel.
+  void _updateStuntsOnRoll() {
+    if (_stunts == null) return;
+
+    final rolled = _rolledStunts();
+
+    if (rolled != _stunts) {
       setState(() {
-        _showStunts = false;
+        _stunts = rolled;
       });
     }
   }
@@ -137,7 +162,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
-    _dice.removeListener(_closeStuntsOnRoll);
+    _dice.removeListener(_updateStuntsOnRoll);
     _dice.dispose();
     if (_ownsRollHistory) _rollHistory.dispose();
     super.dispose();
@@ -205,9 +230,21 @@ class _GameScreenState extends State<GameScreen> {
     if (skin != null) _dice.changeSkin(skin);
   }
 
+  void _toggleStunts() {
+    if (_stunts != null) {
+      _closeStunts();
+    } else {
+      _openStunts();
+    }
+  }
+
   void _openStunts() {
+    final rolled = _rolledStunts();
+
+    if (rolled == null) return;
+
     setState(() {
-      _showStunts = true;
+      _stunts = rolled;
       _showRollHistory = false;
     });
   }
@@ -215,7 +252,7 @@ class _GameScreenState extends State<GameScreen> {
   void _openRollHistory() {
     setState(() {
       _showRollHistory = true;
-      _showStunts = false;
+      _stunts = null;
     });
   }
 
@@ -227,7 +264,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _closeStunts() {
     setState(() {
-      _showStunts = false;
+      _stunts = null;
     });
   }
 
@@ -239,19 +276,41 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  Widget _buildStuntsOverlay(double sheetTop) {
-    final stuntPoints = _dice.currentResult?.stuntCount;
+  // The stunts panel, sliding out of the top edge of the dice panel. It is
+  // as wide as the sections of the character sheet and covers their bottom
+  // without dimming the rest.
+  Widget _buildStuntsDrawer() {
+    final stunts = _stunts;
 
-    if (stuntPoints == null) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final insets = CharacterSheet.sectionInsets(
+            constraints.maxWidth,
+            attributesFolded: _attributesFolded,
+          );
 
-    return _buildSheetOverlay(
-      sheetTop: sheetTop,
-      onClose: _closeStunts,
-      child: StuntsTable(
-        title: context.l10n.combatStunts,
-        stunts: combatStunts,
-        stuntPoints: stuntPoints,
-        onClose: _closeStunts,
+          return StuntsDrawer(
+            left: insets.left,
+            right: insets.right,
+            child: stunts == null
+                ? null
+                : ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * 0.7,
+                    ),
+                    child: StuntsTable(
+                      title: stunts.rollType == DiceRollType.spellcasting
+                          ? context.l10n.spellStunts
+                          : context.l10n.combatStunts,
+                      stunts: stunts.stunts,
+                      stuntPoints: stunts.stuntPoints,
+                      onClose: _closeStunts,
+                    ),
+                  ),
+          );
+        },
       ),
     );
   }
@@ -377,9 +436,14 @@ class _GameScreenState extends State<GameScreen> {
                 ),
               ),
 
-            // Stunts table
-            if (_showStunts)
-              Positioned.fill(child: _buildStuntsOverlay(sheetTop)),
+            // Stunts panel
+            Positioned(
+              left: 0,
+              right: 0,
+              top: sheetTop,
+              bottom: _dicePanelHeight,
+              child: _buildStuntsDrawer(),
+            ),
 
             // Roll history
             if (_showRollHistory)
@@ -414,7 +478,8 @@ class _GameScreenState extends State<GameScreen> {
                 child: DicePanel(
                   controller: _dice,
                   onOpenSkinSelection: _openSkinSelection,
-                  onOpenStunts: _openStunts,
+                  onToggleStunts: _toggleStunts,
+                  isStuntsOpen: _stunts != null,
                   onOpenHistory: _hasCharacter ? _openRollHistory : null,
                 ),
               ),

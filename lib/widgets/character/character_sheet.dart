@@ -238,6 +238,27 @@ class CharacterSheet extends StatelessWidget {
         _columnGap;
   }
 
+  // Padding of the scrolling content column, sections excluded.
+  static const EdgeInsets _contentPadding = EdgeInsets.fromLTRB(8, 24, 20, 180);
+
+  // Left and right edges of the sections (spells, inventory and so on) in a
+  // sheet of the given width, as insets from the sides of the sheet.
+  // Panels over the sheet use them to line up with the sections.
+  static EdgeInsets sectionInsets(
+    double sheetWidth, {
+    bool attributesFolded = false,
+  }) {
+    final left = attributesColumnWidth(
+      sheetWidth,
+      attributesFolded: attributesFolded,
+    );
+
+    return EdgeInsets.only(
+      left: left + _contentPadding.left,
+      right: _contentPadding.right,
+    );
+  }
+
   static const String _armorPenaltyBonusKey = 'armor_penalty';
 
   // Attributes as rolls and attacks use them: Dexterity less the armour
@@ -308,7 +329,7 @@ class CharacterSheet extends StatelessWidget {
         Expanded(
           flex: _contentFlex,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(8, 24, 20, 180),
+            padding: _contentPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

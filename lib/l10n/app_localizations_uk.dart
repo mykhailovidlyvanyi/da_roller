@@ -1521,6 +1521,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get combatStunts => 'Бойові трюки';
 
   @override
+  String get spellStunts => 'Магічні трюки';
+
+  @override
   String stuntPoints(int count) {
     return 'Очки трюків: $count';
   }
@@ -1530,6 +1533,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get closeStunts => 'Закрити трюки';
+
+  @override
+  String get dismissStunts => 'Прибрати трюки';
 
   @override
   String get rollHistory => 'Історія кидків';

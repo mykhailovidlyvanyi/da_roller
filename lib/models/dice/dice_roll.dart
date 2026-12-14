@@ -15,6 +15,21 @@ enum DiceRollType {
   attributeGeneration,
 }
 
+extension DiceRollTypeStunts on DiceRollType {
+  // True for 3d6 rolls that generate stunt points on doubles: attacks and
+  // spellcasting. Other rolls, attribute tests included, leave the stunt
+  // points of the last such roll as they are.
+  bool get canGenerateStunts => switch (this) {
+    DiceRollType.attack || DiceRollType.spellcasting => true,
+    DiceRollType.attribute ||
+    DiceRollType.damage ||
+    DiceRollType.simple3d6roll ||
+    DiceRollType.simple2d6roll ||
+    DiceRollType.simple1d6roll ||
+    DiceRollType.attributeGeneration => false,
+  };
+}
+
 class DiceRoll {
   final DiceRollType type;
   final int diceCount;

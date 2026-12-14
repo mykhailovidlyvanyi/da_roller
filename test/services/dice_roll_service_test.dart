@@ -97,6 +97,18 @@ void main() {
         expect(result.stuntCount, isNull);
       });
 
+      for (final type in [DiceRollType.attribute, DiceRollType.damage]) {
+        test('a roll of type ${type.name} generates no stunt points', () {
+          final result = service.createResult(
+            roll: DiceRoll(type: type, diceCount: 3),
+            diceResults: [5, 5, 5],
+          );
+
+          expect(result.hasStunts, isFalse);
+          expect(result.stuntCount, isNull);
+        });
+      }
+
       test('a roll without a target number has no outcome', () {
         final result = service.createResult(
           roll: const DiceRoll(type: DiceRollType.attack, diceCount: 3),
