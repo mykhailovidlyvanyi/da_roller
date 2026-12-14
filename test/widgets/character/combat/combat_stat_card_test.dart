@@ -195,6 +195,27 @@ void main() {
       expect(updatedValues, isEmpty);
     });
 
+    testWidgets('an always editing field does not take the focus on open', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          CombatStatCard(
+            title: 'Damage taken',
+            value: null,
+            isAlwaysEditing: true,
+            onValueChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+        isFalse,
+      );
+    });
+
     testWidgets('saves the value when focus is lost', (tester) async {
       final updatedValues = <int?>[];
 
