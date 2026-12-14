@@ -22,6 +22,7 @@ import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/table_header.dart';
+import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 /// Melee weapons from the inventory, the [unarmedWeapon] (the Fist, or the
 /// Gauntlet while plate armour is worn) and the Improvised Weapon.
@@ -321,21 +322,23 @@ class MeleeWeaponsSection extends StatelessWidget {
                 onChanged: (value) {
                   onEquipWeapon(value == unarmedWeapon.id ? null : value);
                 },
-                child: ListView.builder(
-                  itemCount: displayedWeapons.length,
-                  itemExtent: _weaponRowHeight,
-                  itemBuilder: (context, index) {
-                    final weapon = displayedWeapons[index];
+                child: ContainedScroll(
+                  child: ListView.builder(
+                    itemCount: displayedWeapons.length,
+                    itemExtent: _weaponRowHeight,
+                    itemBuilder: (context, index) {
+                      final weapon = displayedWeapons[index];
 
-                    return _weaponRow(
-                      context,
-                      weapon,
-                      improvisedFrom:
-                          weapon.id == EquipmentCatalog.improvisedWeaponId
-                          ? improvisedFrom
-                          : null,
-                    );
-                  },
+                      return _weaponRow(
+                        context,
+                        weapon,
+                        improvisedFrom:
+                            weapon.id == EquipmentCatalog.improvisedWeaponId
+                            ? improvisedFrom
+                            : null,
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

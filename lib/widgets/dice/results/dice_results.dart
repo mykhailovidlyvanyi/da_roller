@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 class DiceResults extends StatelessWidget {
   final List<int?> results;
@@ -145,27 +146,37 @@ class DiceResults extends StatelessWidget {
       );
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          for (int i = 0; i < displayDiceCount; i++)
+    return ContainedScroll(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            for (int i = 0; i < displayDiceCount; i++)
+              resultItem(
+                i == 2 ? l10n.dragonDie : l10n.dieNumber(i + 1),
+                i < diceCount && i < results.length ? results[i] : null,
+                color: i == 2 ? AppColors.diceDragon : null,
+              ),
+            resultItem(l10n.diceSumLabel, diceSum, color: AppColors.diceSum),
             resultItem(
-              i == 2 ? l10n.dragonDie : l10n.dieNumber(i + 1),
-              i < diceCount && i < results.length ? results[i] : null,
-              color: i == 2 ? AppColors.diceDragon : null,
+              modifierLabel.isEmpty ? l10n.modifier : modifierLabel,
+              modifier,
+              color: AppColors.diceModifier,
             ),
-          resultItem(l10n.diceSumLabel, diceSum, color: AppColors.diceSum),
-          resultItem(
-            modifierLabel.isEmpty ? l10n.modifier : modifierLabel,
-            modifier,
-            color: AppColors.diceModifier,
-          ),
-          modifierSlot(extraModifierLabel, extraModifier, 'extraModifierSlot'),
-          modifierSlot(bonusModifierLabel, bonusModifier, 'bonusModifierSlot'),
-          totalItem(),
-        ],
+            modifierSlot(
+              extraModifierLabel,
+              extraModifier,
+              'extraModifierSlot',
+            ),
+            modifierSlot(
+              bonusModifierLabel,
+              bonusModifier,
+              'bonusModifierSlot',
+            ),
+            totalItem(),
+          ],
+        ),
       ),
     );
   }

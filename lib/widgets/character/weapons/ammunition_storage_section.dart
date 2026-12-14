@@ -15,6 +15,7 @@ import 'package:da_roller/widgets/character/common/ammunition_type_label.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
+import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 class AmmunitionStorageSection extends StatefulWidget {
   final AmmunitionStorage storage;
@@ -219,11 +220,13 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
               onChanged: widget.onEquipStack,
               child: SizedBox(
                 height: _ammunitionRowHeight * visibleRowCount,
-                child: ListView.builder(
-                  itemCount: displayedStacks.length,
-                  itemExtent: _ammunitionRowHeight,
-                  itemBuilder: (context, index) =>
-                      _ammunitionRow(displayedStacks[index]),
+                child: ContainedScroll(
+                  child: ListView.builder(
+                    itemCount: displayedStacks.length,
+                    itemExtent: _ammunitionRowHeight,
+                    itemBuilder: (context, index) =>
+                        _ammunitionRow(displayedStacks[index]),
+                  ),
                 ),
               ),
             ),
