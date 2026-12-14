@@ -71,7 +71,7 @@ void main() {
     test('grants the weapon group while no class is selected', () {
       final character = _exileWithLightBladesRoll();
 
-      expect(character.weaponProficiencies, contains(WeaponGroup.lightBlades));
+      expect(character.weaponGroups, contains(WeaponGroup.lightBlades));
       expect(_lightBladesFocuses(character), isEmpty);
     });
 
@@ -93,7 +93,7 @@ void main() {
         'dexterity',
       );
       expect(
-        character.weaponProficiencies.where(
+        character.weaponGroups.where(
           (group) => group == WeaponGroup.lightBlades,
         ),
         hasLength(1),
@@ -107,7 +107,7 @@ void main() {
         additionalWeaponGroups: [WeaponGroup.bows],
       );
 
-      expect(character.weaponProficiencies, contains(WeaponGroup.lightBlades));
+      expect(character.weaponGroups, contains(WeaponGroup.lightBlades));
       expect(_lightBladesFocuses(character), isEmpty);
     });
 
@@ -127,7 +127,7 @@ void main() {
       );
 
       expect(_lightBladesFocuses(deselected), isEmpty);
-      expect(deselected.weaponProficiencies, contains(WeaponGroup.lightBlades));
+      expect(deselected.weaponGroups, contains(WeaponGroup.lightBlades));
     });
 
     test('follows class changes and the class being cleared', () {
@@ -140,7 +140,7 @@ void main() {
       expect(_lightBladesFocuses(warrior), isEmpty);
       expect(_lightBladesFocuses(rogueAgain), hasLength(1));
       expect(_lightBladesFocuses(noClass), isEmpty);
-      expect(noClass.weaponProficiencies, [WeaponGroup.lightBlades]);
+      expect(noClass.weaponGroups, [WeaponGroup.lightBlades]);
     });
 
     test('keeps a Light Blades Focus granted by another source', () {

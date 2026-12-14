@@ -6,6 +6,7 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/background_resistance.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_background.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
@@ -32,6 +33,19 @@ class CharacterBackgroundService {
   static const String rollBonusKeyPrefix = 'background_roll_';
 
   static const int maxRollBonuses = 2;
+
+  // Key of the bonus a Background roll gives: its attribute bonus, its
+  // Focus source and its language source. Rolls count from 1.
+  static String rollBonusKey(int rollNumber) =>
+      '$rollBonusKeyPrefix$rollNumber';
+
+  // Number of the Background roll a key belongs to, or null for another
+  // key.
+  static int? rollNumber(String key) {
+    if (!key.startsWith(rollBonusKeyPrefix)) return null;
+
+    return int.tryParse(key.substring(rollBonusKeyPrefix.length));
+  }
 
   // ---------------------------------------------------------------------------
   // Lookup
@@ -72,6 +86,16 @@ class CharacterBackgroundService {
       race: character.info.race,
       gender: character.info.gender,
     );
+  }
+
+  // Resistances the character's Background gives for its race. Empty
+  // without a Background.
+  static List<BackgroundResistance> resistances(Character character) {
+    final background = findById(character.info.backgroundId);
+
+    if (background == null) return const [];
+
+    return background.getBackgroundBonusResistanceForRace(character.info.race);
   }
 
   static CharacterFocus findFocusById(String id) {
@@ -338,7 +362,7 @@ class CharacterBackgroundService {
 
       if (fallbackFocusId == null) continue;
 
-      final sourceId = '$rollBonusKeyPrefix${index + 1}';
+      final sourceId = rollBonusKey(index + 1);
 
       updatedAttributes = classWeaponGroups.contains(bonus.weaponGroup)
           ? _assignFocus(
@@ -398,7 +422,7 @@ class CharacterBackgroundService {
     CharacterRollBackgroundBonus bonus, {
     required int bonusIndex,
   }) {
-    final bonusKey = '$rollBonusKeyPrefix$bonusIndex';
+    final bonusKey = rollBonusKey(bonusIndex);
 
     switch (bonus.type) {
       case CharacterRollBackgroundBonusType.attribute:

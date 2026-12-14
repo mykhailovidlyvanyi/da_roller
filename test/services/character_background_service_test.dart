@@ -348,7 +348,7 @@ void main() {
           _attribute(character, 'STRENGTH').bonuses,
           containsPair('background_roll_1', 1),
         );
-        expect(character.weaponProficiencies, contains(WeaponGroup.bows));
+        expect(character.weaponGroups, contains(WeaponGroup.bows));
       });
 
       test('detects duplicates and the roll limit', () {
@@ -532,12 +532,45 @@ void main() {
         expect(character.info.backgroundId, isEmpty);
         expect(character.info.homeCounty, isNull);
         expect(character.rollBackgroundBonuses, isEmpty);
-        expect(
-          character.weaponProficiencies,
-          isNot(contains(WeaponGroup.bows)),
-        );
+        expect(character.weaponGroups, isNot(contains(WeaponGroup.bows)));
         expect(_attribute(character, 'CONSTITUTION').bonuses, isEmpty);
       });
+    });
+  });
+
+  group('resistances', () {
+    test('a dwarf Background resists magic', () {
+      final character = Character(
+        info: const CharacterInfo(race: 'dwarf', backgroundId: 'duster'),
+      );
+
+      final resistances = CharacterBackgroundService.resistances(character);
+
+      expect(resistances.map((resistance) => resistance.id), ['magic_attacks']);
+      expect(resistances.single.bonus, 2);
+    });
+
+    test('a Qunari Background is weaker against magic', () {
+      final character = Character(
+        info: const CharacterInfo(
+          race: 'qunari',
+          backgroundId: 'beresaad_qunari',
+        ),
+      );
+
+      final resistances = CharacterBackgroundService.resistances(character);
+
+      expect(resistances.single.id, 'magic_effects');
+      expect(resistances.single.bonus, -1);
+    });
+
+    test('is empty for a Background without resistances', () {
+      expect(
+        CharacterBackgroundService.resistances(
+          _human(backgroundId: 'fereldan_freeman'),
+        ),
+        isEmpty,
+      );
     });
   });
 }

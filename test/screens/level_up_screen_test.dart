@@ -19,6 +19,8 @@ import 'package:da_roller/widgets/character/common/talent_chips.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 
+import '../helpers/weapon_proficiencies.dart';
+
 void main() {
   Character warrior({int level = 1, String classId = 'warrior'}) {
     return Character(
@@ -1005,7 +1007,9 @@ void main() {
   testWidgets('a new weapon group is chosen with chips', (tester) async {
     await openScreen(
       tester,
-      warrior(level: 3).copyWith(weaponProficiencies: [WeaponGroup.brawling]),
+      warrior(
+        level: 3,
+      ).copyWith(weaponProficiencies: proficienciesOf([WeaponGroup.brawling])),
     );
 
     final brawling = find.byKey(const ValueKey('level-up-option-brawling'));
@@ -1037,10 +1041,7 @@ void main() {
     await tester.tap(find.text('Level up'));
     await tester.pumpAndSettle();
 
-    expect(popResult!.weaponProficiencies, [
-      WeaponGroup.brawling,
-      WeaponGroup.axes,
-    ]);
+    expect(popResult!.weaponGroups, [WeaponGroup.brawling, WeaponGroup.axes]);
   });
 
   // The color of a focus name on the attributes panel.

@@ -1,13 +1,13 @@
 //lib/models/character/background_resistance.dart
 
+// A bonus or penalty a Background gives to the ability tests that resist
+// something, such as spells.
 class BackgroundResistance {
-  final String type;
-  final int bonus;
-  final String description;
+  // Key of the name and description in resistance_translations.dart.
+  final String id;
 
-  const BackgroundResistance({
-    required this.type,
-    required this.bonus,
-    required this.description,
-  });
+  // Added to the tests the resistance covers. Negative for a penalty.
+  final int bonus;
+
+  const BackgroundResistance({required this.id, required this.bonus});
 }

@@ -12,6 +12,8 @@ import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/equipment_step.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
+import '../../../../helpers/weapon_proficiencies.dart';
+
 Widget createTestWidget({
   required Character character,
   required ValueChanged<Character> onChanged,
@@ -193,7 +195,10 @@ void main() {
       final character = CharacterEquipmentService.addMandatoryStartingEquipment(
         Character(
           info: const CharacterInfo(characterClassId: 'mage'),
-          weaponProficiencies: const [WeaponGroup.brawling, WeaponGroup.staves],
+          weaponProficiencies: proficienciesOf([
+            WeaponGroup.brawling,
+            WeaponGroup.staves,
+          ]),
         ),
       );
 
@@ -247,12 +252,12 @@ void main() {
 
       final character = Character(
         info: const CharacterInfo(characterClassId: 'rogue'),
-        weaponProficiencies: const [
+        weaponProficiencies: proficienciesOf([
           WeaponGroup.bows,
           WeaponGroup.brawling,
           WeaponGroup.lightBlades,
           WeaponGroup.staves,
-        ],
+        ]),
       );
 
       await tester.pumpWidget(
@@ -277,12 +282,12 @@ void main() {
 
       final character = Character(
         info: const CharacterInfo(characterClassId: 'rogue'),
-        weaponProficiencies: const [
+        weaponProficiencies: proficienciesOf([
           WeaponGroup.bows,
           WeaponGroup.brawling,
           WeaponGroup.lightBlades,
           WeaponGroup.staves,
-        ],
+        ]),
       );
 
       await tester.pumpWidget(
@@ -893,12 +898,12 @@ void main() {
     Character rogue({int chosenDaggers = 0}) {
       var character = Character(
         info: const CharacterInfo(characterClassId: 'rogue'),
-        weaponProficiencies: const [
+        weaponProficiencies: proficienciesOf([
           WeaponGroup.bows,
           WeaponGroup.brawling,
           WeaponGroup.lightBlades,
           WeaponGroup.staves,
-        ],
+        ]),
       );
 
       for (var i = 0; i < chosenDaggers; i++) {
@@ -944,7 +949,7 @@ void main() {
     testWidgets('a weapon that is too heavy says why', (tester) async {
       final character = Character(
         info: const CharacterInfo(characterClassId: 'warrior'),
-        weaponProficiencies: const [WeaponGroup.heavyBlades],
+        weaponProficiencies: proficienciesOf([WeaponGroup.heavyBlades]),
       );
 
       await tester.pumpWidget(
@@ -962,7 +967,10 @@ void main() {
       final character = CharacterEquipmentService.addMandatoryStartingEquipment(
         Character(
           info: const CharacterInfo(characterClassId: 'mage'),
-          weaponProficiencies: const [WeaponGroup.brawling, WeaponGroup.staves],
+          weaponProficiencies: proficienciesOf([
+            WeaponGroup.brawling,
+            WeaponGroup.staves,
+          ]),
         ),
       );
 

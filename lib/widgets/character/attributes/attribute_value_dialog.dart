@@ -142,15 +142,8 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     return a.compareTo(b);
   }
 
-  static int? _rollIndex(String key) {
-    if (!key.startsWith(CharacterBackgroundService.rollBonusKeyPrefix)) {
-      return null;
-    }
-
-    return int.tryParse(
-      key.substring(CharacterBackgroundService.rollBonusKeyPrefix.length),
-    );
-  }
+  static int? _rollIndex(String key) =>
+      CharacterBackgroundService.rollNumber(key);
 
   String _bonusLabel(String key) {
     final l10n = context.l10n;
@@ -162,7 +155,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     final rollIndex = _rollIndex(key);
 
     if (rollIndex != null) {
-      return l10n.attributeSourceBackgroundRoll(rollIndex + 1);
+      return l10n.attributeSourceBackgroundRoll(rollIndex);
     }
 
     final level = CharacterLevelService.advanceLevel(key);

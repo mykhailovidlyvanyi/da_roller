@@ -24,6 +24,9 @@ class CharacterInfo {
   final String race;
   final String goals;
   final String relationships;
+
+  // Free notes of the player: events, names, debts, promises.
+  final String notes;
   final bool isGreyWarden;
   final bool isTranquil;
 
@@ -47,6 +50,7 @@ class CharacterInfo {
     this.race = '',
     this.goals = '',
     this.relationships = '',
+    this.notes = '',
     this.isGreyWarden = false,
     this.isTranquil = false,
   });
@@ -75,6 +79,7 @@ class CharacterInfo {
     String? race,
     String? goals,
     String? relationships,
+    String? notes,
     bool? isGreyWarden,
     bool? isTranquil,
   }) {
@@ -100,6 +105,7 @@ class CharacterInfo {
       race: race ?? this.race,
       goals: goals ?? this.goals,
       relationships: relationships ?? this.relationships,
+      notes: notes ?? this.notes,
       isGreyWarden: isGreyWarden ?? this.isGreyWarden,
       isTranquil: isTranquil ?? this.isTranquil,
     );

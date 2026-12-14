@@ -76,6 +76,10 @@
   },
   "focusSelected": "Focus selected.",
   "caste": "Caste",
+  "race": "Race",
+  "resistances": "Resistances",
+  "greyWarden": "Grey Warden",
+  "tranquil": "Tranquil",
   "chooseCasteOfCount": "{count, plural, =1{Choose the caste to continue.} other{Choose 1 of {count} castes to continue.}}",
   "@chooseCasteOfCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -348,7 +352,7 @@
   "equipment": "Equipment",
   "money": "Money",
   "notes": "Notes",
-  "characterNotesPlaceholder": "Character notes and background",
+  "characterNotesHint": "What to remember: events, names, debts, promises",
   "characterAbilities": "Character abilities",
   "loadingUpper": "LOADING...",
   "addPhoto": "ADD PHOTO",

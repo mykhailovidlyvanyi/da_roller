@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_health.dart';
@@ -331,26 +332,36 @@ void main() {
       expect(withMana.combat.isMounted, isTrue);
     });
 
-    group('weaponProficiencies', () {
-      test('includes groups granted by the class', () {
+    group('creationWeaponProficiencies', () {
+      test('gives the groups of the class with the class as source', () {
+        final proficiencies = CharacterClassService.creationWeaponProficiencies(
+          _character(classId: 'warrior'),
+        );
+
         expect(
-          CharacterClassService.weaponProficiencies(
-            _character(classId: 'warrior'),
+          proficiencies,
+          contains(
+            const CharacterWeaponProficiency(
+              group: WeaponGroup.brawling,
+              source: CharacterWeaponProficiencySource(
+                type: CharacterWeaponProficiencySourceType.characterClass,
+                id: 'warrior',
+              ),
+            ),
           ),
-          contains(WeaponGroup.brawling),
         );
       });
 
       test('ignores a class not allowed by the background', () {
         expect(
-          CharacterClassService.weaponProficiencies(
+          CharacterClassService.creationWeaponProficiencies(
             _character(backgroundId: 'fereldan_freeman', classId: 'mage'),
           ),
           isEmpty,
         );
       });
 
-      test('includes groups granted by background rolls', () {
+      test('gives the groups of background rolls with the roll as source', () {
         final character = _character().copyWith(
           rollBackgroundBonuses: [
             CharacterRollBackgroundBonus.weaponProficiency(
@@ -360,10 +371,35 @@ void main() {
           ],
         );
 
-        expect(CharacterClassService.weaponProficiencies(character), [
-          WeaponGroup.bows,
+        expect(CharacterClassService.creationWeaponProficiencies(character), [
+          const CharacterWeaponProficiency(
+            group: WeaponGroup.bows,
+            source: CharacterWeaponProficiencySource(
+              type: CharacterWeaponProficiencySourceType.backgroundRoll,
+              id: 'background_roll_1',
+            ),
+          ),
         ]);
       });
+    });
+
+    test('updating the proficiencies keeps the groups of level up', () {
+      const levelUpAxes = CharacterWeaponProficiency(
+        group: WeaponGroup.axes,
+        source: CharacterWeaponProficiencySource(
+          type: CharacterWeaponProficiencySourceType.classPower,
+          id: 'warrior_level_4_weapon_group',
+        ),
+      );
+      final character = _character(classId: 'warrior')
+          .copyWith(weaponProficiencies: [levelUpAxes]);
+
+      final updated = CharacterClassService.withUpdatedWeaponProficiencies(
+        character,
+      );
+
+      expect(updated.weaponProficiencies, contains(levelUpAxes));
+      expect(updated.weaponGroups, contains(WeaponGroup.brawling));
     });
   });
 }

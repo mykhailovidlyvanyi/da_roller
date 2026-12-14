@@ -22,6 +22,8 @@ import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
 
+import '../helpers/weapon_proficiencies.dart';
+
 void main() {
   group('CharacterEquipmentService', () {
     group('starting equipment', () {
@@ -2133,7 +2135,7 @@ Character hero(
 }) {
   return Character(
     info: CharacterInfo(characterClassId: characterClassId),
-    weaponProficiencies: proficiencies,
+    weaponProficiencies: proficienciesOf(proficiencies),
     attributes: [
       ...Character().attributes.where(
         (attribute) => attribute.name != 'STRENGTH',

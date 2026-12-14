@@ -304,4 +304,40 @@ void main() {
       expect(updatedValue, isTrue);
     });
   });
+
+  testWidgets('a toggle card is as tall as a value card', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const SizedBox(
+                width: 150,
+                child: CombatStatCard(
+                  key: ValueKey('value'),
+                  title: 'Defence',
+                  value: 12,
+                ),
+              ),
+              SizedBox(
+                width: 150,
+                child: CombatStatCard(
+                  key: const ValueKey('toggle'),
+                  title: 'Mounted',
+                  isToggle: true,
+                  toggleValue: true,
+                  onToggleChanged: (_) {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSize(find.byKey(const ValueKey('toggle'))).height,
+      tester.getSize(find.byKey(const ValueKey('value'))).height,
+    );
+  });
 }

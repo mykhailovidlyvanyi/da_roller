@@ -119,12 +119,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: ['artisan', 'craftsman', 'warrior'],
     backgroundBonusResistance: [
-      BackgroundResistance(
-        type: 'Magic',
-        bonus: 2,
-        description:
-            'Ability tests to resist spells and other magical attacks.',
-      ),
+      BackgroundResistance(id: 'magic_attacks', bonus: 2),
     ],
   ),
 
@@ -141,12 +136,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: ['merchant', 'miner', 'servant'],
     backgroundBonusResistance: [
-      BackgroundResistance(
-        type: 'Magic',
-        bonus: 2,
-        description:
-            'Ability tests to resist spells and other magical attacks.',
-      ),
+      BackgroundResistance(id: 'magic_attacks', bonus: 2),
     ],
   ),
 
@@ -162,11 +152,7 @@ const List<CharacterBackground> backgrounds = [
     ],
     backgroundClassChooseOne: ['rogue'],
     backgroundBonusResistance: [
-      BackgroundResistance(
-        type: 'Magic',
-        bonus: 2,
-        description: 'Ability checks to resist the effects of spells and other magical attacks.',
-      ),
+      BackgroundResistance(id: 'magic_attacks', bonus: 2),
     ],
   ),
 
@@ -252,11 +238,7 @@ const List<CharacterBackground> backgrounds = [
     backgroundClassChooseOne: ['warrior', 'rogue'],
     backgroundBonusCasteChooseOne: [],
     backgroundBonusResistance: [
-      BackgroundResistance(
-        type: 'Magic',
-        bonus: -1,
-        description: 'Ability tests to resist spells and other magical effects, including powers of magic items.',
-      ),
+      BackgroundResistance(id: 'magic_effects', bonus: -1),
     ],
   ),
 
@@ -505,11 +487,7 @@ const List<CharacterBackground> backgrounds = [
     ],
     backgroundClassChooseOne: ['warrior', 'rogue', 'mage'],
     backgroundBonusResistance: [
-      BackgroundResistance(
-        type: 'Magic',
-        bonus: -1,
-        description: 'Ability tests to resist spells and other magical effects, including powers of magic items.',
-      ),
+      BackgroundResistance(id: 'magic_effects', bonus: -1),
     ],
   ),
 

@@ -17,6 +17,7 @@ import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_language.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -45,7 +46,8 @@ class Character {
   final CharacterEquipment equipment;
   final CharacterMoney money;
   final CharacterClassSelection classSelection;
-  final List<WeaponGroup> weaponProficiencies;
+  // Weapon groups the character is trained in, each with its source.
+  final List<CharacterWeaponProficiency> weaponProficiencies;
   final List<CharacterLanguage> languages;
   final List<CharacterRollBackgroundBonus> rollBackgroundBonuses;
 
@@ -88,7 +90,7 @@ class Character {
     CharacterEquipment? equipment,
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
-    List<WeaponGroup>? weaponProficiencies,
+    List<CharacterWeaponProficiency>? weaponProficiencies,
     List<CharacterLanguage>? languages,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
@@ -200,14 +202,26 @@ class Character {
         (hasArcaneLance ? EquipmentCatalog.arcaneLance : null);
   }
 
+  // The weapon groups the character is trained in, in order.
+  List<WeaponGroup> get weaponGroups =>
+      weaponProficiencies.map((proficiency) => proficiency.group).toList();
+
   bool isProficientWith(WeaponGroup group) {
-    return weaponProficiencies.contains(group);
+    return weaponProficiencies.any((proficiency) => proficiency.group == group);
   }
 
-  Character addWeaponProficiency(WeaponGroup group) {
+  Character addWeaponProficiency(
+    WeaponGroup group,
+    CharacterWeaponProficiencySource source,
+  ) {
     if (isProficientWith(group)) return this;
 
-    return copyWith(weaponProficiencies: [...weaponProficiencies, group]);
+    return copyWith(
+      weaponProficiencies: [
+        ...weaponProficiencies,
+        CharacterWeaponProficiency(group: group, source: source),
+      ],
+    );
   }
 
   Character removeWeaponProficiency(WeaponGroup group) {
@@ -215,7 +229,7 @@ class Character {
 
     return copyWith(
       weaponProficiencies: weaponProficiencies
-          .where((proficiency) => proficiency != group)
+          .where((proficiency) => proficiency.group != group)
           .toList(),
     );
   }
@@ -234,7 +248,7 @@ class Character {
     CharacterEquipment? equipment,
     CharacterMoney? money,
     CharacterClassSelection? classSelection,
-    List<WeaponGroup>? weaponProficiencies,
+    List<CharacterWeaponProficiency>? weaponProficiencies,
     List<CharacterLanguage>? languages,
     List<CharacterTalent>? talents,
     List<String>? spellIds,
