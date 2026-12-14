@@ -18,6 +18,7 @@ import 'package:da_roller/services/damage_roll_service.dart';
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/reload_action_label.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
+import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
@@ -64,9 +65,17 @@ class RangedWeaponsSection extends StatelessWidget {
   // and the attribute of damage rolls.
   final List<CharacterAttribute> attributes;
 
+  // Whether the rows are shown. Only used with onToggleExpanded.
+  final bool expanded;
+
+  // Folds or unfolds the rows. Null hides the arrow in the header.
+  final VoidCallback? onToggleExpanded;
+
   const RangedWeaponsSection({
     super.key,
     required this.attributes,
+    this.expanded = true,
+    this.onToggleExpanded,
     required this.weapons,
     required this.onAddWeapon,
     required this.onUpdateWeapon,
@@ -262,38 +271,60 @@ class RangedWeaponsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Center(
-                    child: equippedWeaponId != null
-                        ? TextButton(
-                            onPressed: () => onEquipWeapon(null),
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              foregroundColor: AppColors.muted,
-                              textStyle: const TextStyle(fontSize: 12),
-                            ),
-                            child: Text(l10n.unequip),
-                          )
-                        : const SizedBox.shrink(),
+          if (!expanded)
+            FoldedTableHeader(
+              title: l10n.rangedWeapons.toUpperCase(),
+              onUnfold: onToggleExpanded ?? () {},
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Center(
+                      child: equippedWeaponId != null
+                          ? TextButton(
+                              onPressed: () => onEquipWeapon(null),
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                foregroundColor: AppColors.muted,
+                                textStyle: const TextStyle(fontSize: 12),
+                              ),
+                              child: Text(l10n.unequip),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ),
-                ),
-                HeaderCell(text: l10n.rangedWeapons.toUpperCase(), flex: 3),
-                HeaderCell(text: l10n.attack.toUpperCase(), flex: 2),
-                HeaderCell(text: l10n.damage.toUpperCase(), flex: 2),
-                HeaderCell(text: l10n.rangeLabel.toUpperCase(), flex: 2),
-                HeaderCell(text: l10n.reload.toUpperCase(), flex: 2),
-                const SizedBox(width: 116),
-              ],
+                  HeaderCell(text: l10n.rangedWeapons.toUpperCase(), flex: 3),
+                  for (final label in [
+                    l10n.attack,
+                    l10n.damage,
+                    l10n.rangeLabel,
+                    l10n.reload,
+                  ])
+                    HeaderCell(text: label.toUpperCase(), flex: 2),
+                  SizedBox(
+                    width: 116,
+                    child: onToggleExpanded == null
+                        ? null
+                        : Align(
+                            alignment: Alignment.centerRight,
+                            child: FoldToggle(
+                              expanded: expanded,
+                              onPressed: onToggleExpanded!,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (displayedWeapons.isEmpty)
+          if (!expanded)
+            const SizedBox.shrink()
+          else if (displayedWeapons.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
@@ -323,20 +354,21 @@ class RangedWeaponsSection extends StatelessWidget {
                 ),
               ),
             ),
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: TextButton.icon(
-              onPressed: () => _editWeapon(context),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l10n.addWeapon),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.action,
-                padding: const EdgeInsets.symmetric(vertical: 12),
+          if (expanded)
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: TextButton.icon(
+                onPressed: () => _editWeapon(context),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(l10n.addWeapon),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.action,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

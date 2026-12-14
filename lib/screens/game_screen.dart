@@ -72,6 +72,9 @@ class _GameScreenState extends State<GameScreen> {
 
   bool _showRollHistory = false;
 
+  // Whether the attributes column of the sheet is folded to the side.
+  bool _attributesFolded = false;
+
   // Height of the dice panel, so the stunts table stays above it.
   double _dicePanelHeight = 0;
 
@@ -276,7 +279,10 @@ class _GameScreenState extends State<GameScreen> {
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final left = CharacterSheet.attributesColumnWidth(constraints.maxWidth);
+        final left = CharacterSheet.attributesColumnWidth(
+          constraints.maxWidth,
+          attributesFolded: _attributesFolded,
+        );
 
         return Stack(
           children: [
@@ -335,6 +341,9 @@ class _GameScreenState extends State<GameScreen> {
                 onCharacterChanged: _onCharacterChanged,
                 onRoll: _executeRoll,
                 onLeveledUp: _onLeveledUp,
+                attributesFolded: _attributesFolded,
+                onAttributesFoldedChanged: (folded) =>
+                    setState(() => _attributesFolded = folded),
               ),
             ),
 

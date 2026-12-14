@@ -25,6 +25,8 @@ import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
+import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
@@ -100,6 +102,7 @@ void main() {
     Character initial, {
     ValueChanged<DiceRoll>? onRoll,
     RollDice? rollDice,
+    bool foldable = false,
   }) async {
     tester.view.physicalSize = const Size(1600, 3000);
     tester.view.devicePixelRatio = 1;
@@ -107,21 +110,28 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     var latest = initial;
+    var attributesFolded = false;
 
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: CharacterController(
-            character: initial,
-            onCharacterChanged: (character) => latest = character,
-            onRoll:
-                rollDice ??
-                (roll) async {
-                  onRoll?.call(roll);
-                  return null;
-                },
+          body: StatefulBuilder(
+            builder: (context, setState) => CharacterController(
+              character: initial,
+              onCharacterChanged: (character) => latest = character,
+              onRoll:
+                  rollDice ??
+                  (roll) async {
+                    onRoll?.call(roll);
+                    return null;
+                  },
+              attributesFolded: attributesFolded,
+              onAttributesFoldedChanged: foldable
+                  ? (folded) => setState(() => attributesFolded = folded)
+                  : null,
+            ),
           ),
         ),
       ),
@@ -322,6 +332,22 @@ void main() {
       );
 
       expect(shownShieldBonus(tester), 1);
+    });
+  });
+
+  group('attributes column', () {
+    testWidgets('folds into the narrow panel and back', (tester) async {
+      await pumpController(tester, character(), foldable: true);
+
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_left));
+      await tester.pumpAndSettle();
+      expect(find.byType(CompactAttributesPanel), findsOneWidget);
+      expect(find.byType(AttributesSection), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_right));
+      await tester.pumpAndSettle();
+      expect(find.byType(CompactAttributesPanel), findsNothing);
+      expect(find.byType(AttributesSection), findsOneWidget);
     });
   });
 

@@ -41,12 +41,19 @@ class CharacterController extends StatefulWidget {
   // Called when the player leaves the level up screen with Level up.
   final VoidCallback? onLeveledUp;
 
+  // Whether the attributes column is folded into the narrow panel, and how
+  // to fold or unfold it. Kept above the sheet: overlays need the width.
+  final bool attributesFolded;
+  final ValueChanged<bool>? onAttributesFoldedChanged;
+
   const CharacterController({
     super.key,
     required this.character,
     required this.onCharacterChanged,
     required this.onRoll,
     this.onLeveledUp,
+    this.attributesFolded = false,
+    this.onAttributesFoldedChanged,
   });
 
   @override
@@ -459,6 +466,8 @@ class _CharacterControllerState extends State<CharacterController> {
   @override
   Widget build(BuildContext context) {
     return CharacterSheet(
+      attributesFolded: widget.attributesFolded,
+      onAttributesFoldedChanged: widget.onAttributesFoldedChanged,
       onRoll: widget.onRoll,
       info: _character.info,
       onInfoChanged: _updateCharacterInfo,

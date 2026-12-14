@@ -832,6 +832,24 @@ class AppLocalizationsUk extends AppLocalizations {
   String get characterAbilities => 'Можливості персонажа';
 
   @override
+  String get hero => 'Герой';
+
+  @override
+  String get heroDetails => 'Відомості про персонажа';
+
+  @override
+  String get collapse => 'Згорнути';
+
+  @override
+  String get expand => 'Розгорнути';
+
+  @override
+  String get focusLetter => 'ф';
+
+  @override
+  String get rollFocusTooltip => 'Кинути тест з фокусом';
+
+  @override
   String get loadingUpper => 'ЗАВАНТАЖЕННЯ...';
 
   @override

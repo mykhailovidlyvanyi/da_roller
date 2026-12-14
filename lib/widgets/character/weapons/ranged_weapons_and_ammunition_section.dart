@@ -38,9 +38,18 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   /// Damage talents add to every attack.
   final int talentDamageBonus;
 
+  // Whether the ranged weapons and the ammunition are shown. Only used with
+  // onToggleExpanded.
+  final bool expanded;
+
+  // Folds or unfolds both tables. Null hides the arrow in the header.
+  final VoidCallback? onToggleExpanded;
+
   const RangedWeaponsAndAmmunitionSection({
     super.key,
     required this.attributes,
+    this.expanded = true,
+    this.onToggleExpanded,
     required this.onRoll,
     required this.storage,
     required this.onStorageChanged,
@@ -81,6 +90,8 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           isMounted: isMounted,
           canAct: canAct,
           talentDamageBonus: talentDamageBonus,
+          expanded: expanded,
+          onToggleExpanded: onToggleExpanded,
           equippedAmmunition: storage.stacks
               .where((stack) => stack.id == equippedAmmunitionId)
               .firstOrNull,
@@ -93,6 +104,10 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           equippedStackId: equippedAmmunitionId,
           onEquipStack: onEquipAmmunition,
         );
+
+        // Folded, only the ranged weapons header is left: the ammunition
+        // folds with it.
+        if (!expanded) return rangedWeapons;
 
         if (isNarrow) {
           return Column(

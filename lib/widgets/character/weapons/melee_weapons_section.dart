@@ -20,6 +20,7 @@ import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
+import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/table_header.dart';
 
 /// Melee weapons from the inventory, the [unarmedWeapon] (the Fist, or the
@@ -70,9 +71,17 @@ class MeleeWeaponsSection extends StatelessWidget {
   // and the attribute of damage rolls.
   final List<CharacterAttribute> attributes;
 
+  // Whether the rows are shown. Only used with onToggleExpanded.
+  final bool expanded;
+
+  // Folds or unfolds the rows. Null hides the arrow in the header.
+  final VoidCallback? onToggleExpanded;
+
   const MeleeWeaponsSection({
     super.key,
     required this.attributes,
+    this.expanded = true,
+    this.onToggleExpanded,
     required this.weapons,
     required this.onAddWeapon,
     required this.onUpdateWeapon,
@@ -287,50 +296,64 @@ class MeleeWeaponsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TableHeader(
-            title: l10n.meleeWeapons.toUpperCase(),
-            showUnequip: equippedWeaponId != null,
-            onUnequip: () => onEquipWeapon(null),
-          ),
-          SizedBox(
-            height: _weaponRowHeight * visibleRows,
-            child: RadioGroup<String>(
-              groupValue: _equippedId,
-              onChanged: (value) {
-                onEquipWeapon(value == unarmedWeapon.id ? null : value);
-              },
-              child: ListView.builder(
-                itemCount: displayedWeapons.length,
-                itemExtent: _weaponRowHeight,
-                itemBuilder: (context, index) {
-                  final weapon = displayedWeapons[index];
-
-                  return _weaponRow(
-                    context,
-                    weapon,
-                    improvisedFrom:
-                        weapon.id == EquipmentCatalog.improvisedWeaponId
-                        ? improvisedFrom
-                        : null,
-                  );
+          if (!expanded)
+            FoldedTableHeader(
+              title: l10n.meleeWeapons.toUpperCase(),
+              onUnfold: onToggleExpanded ?? () {},
+            )
+          else
+            TableHeader(
+              title: l10n.meleeWeapons.toUpperCase(),
+              showUnequip: equippedWeaponId != null,
+              onUnequip: () => onEquipWeapon(null),
+              trailing: onToggleExpanded == null
+                  ? null
+                  : FoldToggle(
+                      expanded: expanded,
+                      onPressed: onToggleExpanded!,
+                    ),
+            ),
+          if (expanded) ...[
+            SizedBox(
+              height: _weaponRowHeight * visibleRows,
+              child: RadioGroup<String>(
+                groupValue: _equippedId,
+                onChanged: (value) {
+                  onEquipWeapon(value == unarmedWeapon.id ? null : value);
                 },
+                child: ListView.builder(
+                  itemCount: displayedWeapons.length,
+                  itemExtent: _weaponRowHeight,
+                  itemBuilder: (context, index) {
+                    final weapon = displayedWeapons[index];
+
+                    return _weaponRow(
+                      context,
+                      weapon,
+                      improvisedFrom:
+                          weapon.id == EquipmentCatalog.improvisedWeaponId
+                          ? improvisedFrom
+                          : null,
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: TextButton.icon(
-              onPressed: () => _editWeapon(context),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l10n.addWeapon),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.action,
-                padding: const EdgeInsets.symmetric(vertical: 12),
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: TextButton.icon(
+                onPressed: () => _editWeapon(context),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(l10n.addWeapon),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.action,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

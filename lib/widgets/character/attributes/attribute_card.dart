@@ -13,10 +13,10 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
-import 'package:da_roller/models/dice/dice_roll_subject.dart';
 
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
+import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_value_dialog.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
@@ -212,30 +212,21 @@ class _AttributeCardState extends State<AttributeCard> {
 
   void _rollAttribute() {
     _roll(
-      DiceRoll(
-        type: DiceRollType.attribute,
-        diceCount: 3,
-        modifier: widget.attribute.value - widget.rollPenalty,
-        modifierLabel: context.l10n.attribute,
-        subject: AttributeRollSubject(widget.attribute.name),
+      attributeRoll(
+        widget.attribute,
+        context.l10n,
+        penalty: widget.rollPenalty,
       ),
     );
   }
 
-  // A focus test adds the bonus of the focus to the attribute value.
   void _rollFocus(CharacterFocusAssignment focus) {
     _roll(
-      DiceRoll(
-        type: DiceRollType.attribute,
-        diceCount: 3,
-        modifier: widget.attribute.value - widget.rollPenalty,
-        modifierLabel: context.l10n.attribute,
-        extraModifier: focus.bonus,
-        extraModifierLabel: context.l10n.focus,
-        subject: FocusRollSubject(
-          attributeName: widget.attribute.name,
-          focusId: focus.focusId,
-        ),
+      focusRoll(
+        widget.attribute,
+        focus,
+        context.l10n,
+        penalty: widget.rollPenalty,
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
@@ -25,6 +26,10 @@ class AttributesSection extends StatelessWidget {
   /// Armour penalty taken off Dexterity tests (see ArmorPenaltyService).
   final int dexterityPenalty;
 
+  // Folds the column into the narrow attributes panel. Null hides the
+  // arrow.
+  final VoidCallback? onFold;
+
   const AttributesSection({
     super.key,
     required this.attributes,
@@ -35,6 +40,7 @@ class AttributesSection extends StatelessWidget {
     this.animationController,
     this.info,
     this.dexterityPenalty = 0,
+    this.onFold,
   });
 
   void _updateAttribute(int index, CharacterAttribute updatedAttribute) {
@@ -51,9 +57,26 @@ class AttributesSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle(
-            title: context.l10n.attributes.toUpperCase(),
-            subtitle: context.l10n.characterAbilities,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: SectionTitle(
+                  title: context.l10n.attributes.toUpperCase(),
+                  subtitle: context.l10n.characterAbilities,
+                ),
+              ),
+              if (onFold != null)
+                IconButton(
+                  onPressed: onFold,
+                  tooltip: context.l10n.collapse,
+                  icon: const Icon(
+                    Icons.keyboard_arrow_left,
+                    color: AppColors.muted,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
           ),
           const SizedBox(height: 16),
           Expanded(
