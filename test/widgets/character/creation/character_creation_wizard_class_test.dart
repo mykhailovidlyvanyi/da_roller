@@ -426,7 +426,7 @@ void main() {
 
         // Switch to Mage.
         await selectClassOption(tester, 'Mage');
-        await selectClassOption(tester, 'Knowledge');
+        await selectClassOption(tester, 'Lore');
 
         // Switch back to Rogue and verify its selection.
         await selectClassOption(tester, 'Rogue');
@@ -436,7 +436,7 @@ void main() {
         // Switch to Mage again and verify its selection.
         await selectClassOption(tester, 'Mage');
 
-        expect(getClassOptionChip(tester, 'Knowledge').selected, isTrue);
+        expect(getClassOptionChip(tester, 'Lore').selected, isTrue);
       },
     );
 
@@ -501,7 +501,7 @@ void main() {
         ),
       );
 
-      await selectClassOption(tester, 'Knowledge');
+      await selectClassOption(tester, 'Lore');
 
       final nextButton = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'NEXT'),

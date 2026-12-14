@@ -108,9 +108,9 @@ final List<Talent> talentData = [
     prerequisites: _attribute('COMMUNICATION', 2),
   ),
 
-  // TODO: Master lets the player choose two knowledge focuses to reroll
+  // TODO: Master lets the player choose two lore focuses to reroll
   // failed tests with. Keep the choice and show it on the sheet.
-  // Knowledge
+  // Lore (id stays 'knowledge' so saved characters keep loading)
   _talent(
     id: 'knowledge',
     classIds: _allClasses,
