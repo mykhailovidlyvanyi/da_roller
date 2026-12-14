@@ -2,10 +2,14 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_prerequisite.dart';
+import 'package:da_roller/models/spells/spell_tree_entry.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/character_spell_service.dart';
 
@@ -24,6 +28,17 @@ List<String> _availableIds(Character character) {
   return CharacterSpellService.availableSpells(character)
       .map((spell) => spell.id)
       .toList();
+}
+
+List<SpellTreeEntry> _tree(Character character) {
+  return CharacterSpellService.spellTree(
+    character,
+    compare: (a, b) => a.id.compareTo(b.id),
+  );
+}
+
+SpellTreeEntry _entry(List<SpellTreeEntry> tree, String spellId) {
+  return tree.singleWhere((entry) => entry.spell.id == spellId);
 }
 
 void main() {
@@ -70,6 +85,125 @@ void main() {
         );
 
         expect(CharacterSpellService.availableSpells(warrior), isEmpty);
+      });
+    });
+
+    group('spellTree', () {
+      test('puts every spell right under the spell it needs', () {
+        final ids = _tree(_mage()).map((entry) => entry.spell.id).toList();
+        final heal = ids.indexOf('heal');
+
+        expect(ids.sublist(heal, heal + 3), [
+          'heal',
+          'rejuvenate',
+          'mass_rejuvenation',
+        ]);
+      });
+
+      test('each spell sits one level deeper than the spell it needs', () {
+        final tree = _tree(_mage());
+
+        expect(_entry(tree, 'heal').depth, 0);
+        expect(_entry(tree, 'rejuvenate').depth, 1);
+        expect(_entry(tree, 'mass_rejuvenation').depth, 2);
+      });
+
+      test(
+        'shows the spells the mage cannot learn yet with what they need',
+        () {
+          final rejuvenate = _entry(_tree(_mage()), 'rejuvenate');
+
+          expect(rejuvenate.isAvailable, isFalse);
+          expect(rejuvenate.missingPrerequisites, [
+            isA<SpellPrerequisiteSpell>().having(
+              (prerequisite) => prerequisite.spellId,
+              'spellId',
+              'heal',
+            ),
+          ]);
+        },
+      );
+
+      test('keeps its order when a spell is added to the grimoire', () {
+        List<String> ids(Character character) =>
+            _tree(character).map((entry) => entry.spell.id).toList();
+
+        final tree = _tree(_mage(spellIds: ['heal']));
+
+        expect(ids(_mage(spellIds: ['heal'])), ids(_mage()));
+        expect(_entry(tree, 'rejuvenate').isAvailable, isTrue);
+      });
+
+      test('lists the spells the mage can learn before the locked ones', () {
+        final tree = _tree(_mage());
+        final roots = tree.where((entry) => entry.depth == 0).toList();
+        final firstLocked = roots.indexWhere((entry) => !entry.isAvailable);
+
+        expect(roots.first.isAvailable, isTrue);
+        expect(
+          roots.skip(firstLocked).every((entry) => !entry.isAvailable),
+          isTrue,
+        );
+        expect(_entry(tree, 'shelter').isAvailable, isFalse);
+      });
+
+      test('shows every spell but the ones that need a specialization', () {
+        // A spell needs a specialization itself or through a spell it needs.
+        bool needsSpecialization(Spell spell) =>
+            spell.prerequisites.any((prerequisite) {
+              return switch (prerequisite) {
+                SpellPrerequisiteSpecialization() => true,
+                SpellPrerequisiteSpell(:final spellId) => needsSpecialization(
+                  CharacterSpellService.findById(spellId)!,
+                ),
+                SpellPrerequisiteTalent() => false,
+              };
+            });
+
+        final ids = _tree(_mage()).map((entry) => entry.spell.id).toList();
+
+        expect(
+          ids,
+          unorderedEquals(
+            spells
+                .where((spell) => !needsSpecialization(spell))
+                .map((spell) => spell.id),
+          ),
+        );
+      });
+
+      test('is empty for other classes', () {
+        final warrior = Character(
+          info: const CharacterInfo(characterClassId: 'warrior'),
+        );
+
+        expect(_tree(warrior), isEmpty);
+      });
+    });
+
+    group('treeOf', () {
+      List<SpellTreeEntry> treeOf(List<String> spellIds) {
+        return CharacterSpellService.treeOf([
+          for (final id in spellIds) CharacterSpellService.findById(id)!,
+        ], compare: (a, b) => a.id.compareTo(b.id));
+      }
+
+      test('puts a spell under the spell it needs when that one is given', () {
+        final tree = treeOf(['rejuvenate', 'shock', 'heal']);
+
+        expect(tree.map((entry) => entry.spell.id), [
+          'heal',
+          'rejuvenate',
+          'shock',
+        ]);
+        expect(_entry(tree, 'rejuvenate').depth, 1);
+      });
+
+      test('puts a spell at the top when the spell it needs is not given', () {
+        final tree = treeOf(['rejuvenate', 'spirit_mark']);
+
+        expect(_entry(tree, 'rejuvenate').depth, 0);
+        expect(_entry(tree, 'spirit_mark').isAvailable, isTrue);
       });
     });
 

@@ -379,6 +379,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellInGrimoire => 'Already in the grimoire';
 
   @override
+  String spellRequires(String requirements) {
+    return 'Requires: $requirements';
+  }
+
+  @override
   String get levelUpChooseSpell => 'Choose a spell';
 
   @override

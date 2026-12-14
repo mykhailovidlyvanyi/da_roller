@@ -157,6 +157,10 @@
   "spellTest": "Test",
   "spellPrerequisites": "Requirements",
   "spellInGrimoire": "Already in the grimoire",
+  "spellRequires": "Requires: {requirements}",
+  "@spellRequires": {
+    "placeholders": { "requirements": { "type": "String" } }
+  },
   "levelUpChooseSpell": "Choose a spell",
   "spells": "Spells",
   "spellTargetNumberShort": "TN",

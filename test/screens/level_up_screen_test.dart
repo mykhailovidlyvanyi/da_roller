@@ -864,6 +864,19 @@ void main() {
       expect(find.byKey(const ValueKey('spell_option_lightning')), findsOne);
     });
 
+    testWidgets(
+      'unfolds only the next level under the spells in the grimoire',
+      (tester) async {
+        await openSpellDialog(tester);
+
+        expect(
+          find.byKey(const ValueKey('spell_option_mass_rejuvenation')),
+          findsNothing,
+        );
+        expect(find.byKey(const ValueKey('spell_option_horror')), findsNothing);
+      },
+    );
+
     testWidgets('shows the spells in the grimoire greyed out', (tester) async {
       await openSpellDialog(tester);
 

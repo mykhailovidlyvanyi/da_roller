@@ -14,7 +14,7 @@ import 'package:da_roller/widgets/character/creation/steps/creation_status.dart'
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
 
 // The mage's Grimoire step: the grimoire with the chosen spells on top,
-// below it the spells the mage can learn and the details of the viewed one.
+// below it the spell tree of the mage and the details of the viewed spell.
 class GrimoireStep extends StatefulWidget {
   final Character character;
   final ValueChanged<String> onAddSpell;
@@ -58,9 +58,8 @@ class _GrimoireStepState extends State<GrimoireStep> {
           ),
         ),
         Expanded(
-          child: SpellListDetails(
-            spells: CharacterSpellService.availableSpells(character),
-            knownSpellIds: character.spellIds.toSet(),
+          child: SpellListDetails.tree(
+            character: character,
             viewedSpellId: _viewedSpellId,
             onViewSpell: _viewSpell,
             actionBuilder: (spell) => _buildAction(context, spell),

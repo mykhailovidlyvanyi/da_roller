@@ -50,6 +50,14 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> expand(WidgetTester tester, String spellId) async {
+    final arrow = find.byKey(ValueKey('spell_expand_$spellId'));
+
+    await tester.ensureVisible(arrow);
+    await tester.tap(arrow);
+    await tester.pump();
+  }
+
   Future<void> tapAdd(WidgetTester tester) async {
     await tester.tap(find.text('Add to Grimoire'));
     await tester.pump();
@@ -72,15 +80,32 @@ void main() {
       expect(find.byKey(const ValueKey('grimoire_spell_heal')), findsOneWidget);
     });
 
-    testWidgets('shows a spell once its prerequisite is in the grimoire', (
+    testWidgets('shows the spells under a spell once it is unfolded', (
       tester,
     ) async {
       await pumpWizard(tester, mage());
 
+      final rejuvenate = find.byKey(const ValueKey('spell_option_rejuvenate'));
+
+      expect(rejuvenate, findsNothing);
+
+      await expand(tester, 'heal');
+
+      expect(rejuvenate, findsOneWidget);
       expect(
-        find.byKey(const ValueKey('spell_option_rejuvenate')),
+        find.byKey(const ValueKey('spell_option_mass_rejuvenation')),
         findsNothing,
       );
+
+      await expand(tester, 'heal');
+
+      expect(rejuvenate, findsNothing);
+    });
+
+    testWidgets('unfolds the branch of a spell added to the grimoire', (
+      tester,
+    ) async {
+      await pumpWizard(tester, mage());
 
       await viewSpell(tester, 'heal');
       await tapAdd(tester);
@@ -89,6 +114,68 @@ void main() {
         find.byKey(const ValueKey('spell_option_rejuvenate')),
         findsOneWidget,
       );
+      // Only the next level unfolds.
+      expect(
+        find.byKey(const ValueKey('spell_option_mass_rejuvenation')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('leaves the other branches as they were', (tester) async {
+      await pumpWizard(tester, mage(spellIds: ['heal']));
+
+      await viewSpell(tester, 'shock');
+      await tapAdd(tester);
+
+      expect(
+        find.byKey(const ValueKey('spell_option_lightning')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('spell_option_rejuvenate')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('unlocks a spell in place once its prerequisite is added', (
+      tester,
+    ) async {
+      await pumpWizard(tester, mage());
+      await expand(tester, 'heal');
+
+      final heal = find.byKey(const ValueKey('spell_option_heal'));
+      final rejuvenate = find.byKey(const ValueKey('spell_option_rejuvenate'));
+
+      // How far below Heal the spell it unlocks sits.
+      double offset() =>
+          tester.getTopLeft(rejuvenate).dy - tester.getTopLeft(heal).dy;
+
+      final offsetBefore = offset();
+
+      expect(
+        find.descendant(of: rejuvenate, matching: find.text('Requires: Heal')),
+        findsOneWidget,
+      );
+
+      await viewSpell(tester, 'heal');
+      await tapAdd(tester);
+
+      expect(
+        find.descendant(of: rejuvenate, matching: find.text('Requires: Heal')),
+        findsNothing,
+      );
+      expect(offset(), offsetBefore);
+    });
+
+    testWidgets('shows what a locked spell needs in place of Add', (
+      tester,
+    ) async {
+      await pumpWizard(tester, mage());
+      await expand(tester, 'heal');
+      await viewSpell(tester, 'rejuvenate');
+
+      expect(find.text('Add to Grimoire'), findsNothing);
+      expect(find.text('Requires: Heal'), findsNWidgets(2));
     });
 
     testWidgets('removes a spell from the grimoire', (tester) async {

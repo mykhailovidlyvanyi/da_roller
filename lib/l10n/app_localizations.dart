@@ -656,6 +656,12 @@ abstract class AppLocalizations {
   /// **'Already in the grimoire'**
   String get spellInGrimoire;
 
+  /// No description provided for @spellRequires.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires: {requirements}'**
+  String spellRequires(String requirements);
+
   /// No description provided for @levelUpChooseSpell.
   ///
   /// In en, this message translates to:
