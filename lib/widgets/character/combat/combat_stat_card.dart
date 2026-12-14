@@ -40,7 +40,7 @@ class CombatStatCard extends StatefulWidget {
     this.onValueChanged,
     this.isEditable = true,
     this.isAlwaysEditing = false,
-    this.autofocus = true,
+    this.autofocus = false,
     this.tooltip,
     this.isToggle = false,
     this.toggleValue = false,
