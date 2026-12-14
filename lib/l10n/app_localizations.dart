@@ -1797,24 +1797,6 @@ abstract class AppLocalizations {
   /// **'Armor penalty without the training for this armor: -{penalty} to Dexterity, its tests, attacks and Defence'**
   String armorDexterityPenaltyTooltip(int penalty);
 
-  /// No description provided for @spellCost.
-  ///
-  /// In en, this message translates to:
-  /// **'Spell cost'**
-  String get spellCost;
-
-  /// No description provided for @spellCostTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Mana cost of the cast spell. Armor strain (+{strain}) is added, then it is spent from bonus Mana first, then from current Mana'**
-  String spellCostTooltip(int strain);
-
-  /// No description provided for @spellBlockedTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'No Mana left to cast a spell'**
-  String get spellBlockedTooltip;
-
   /// No description provided for @notEnoughManaForSpell.
   ///
   /// In en, this message translates to:
