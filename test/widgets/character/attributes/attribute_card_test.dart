@@ -23,6 +23,7 @@ void main() {
     CharacterInfo? info,
     bool readOnly = false,
     bool canRoll = true,
+    int rollPenalty = 0,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -37,6 +38,7 @@ void main() {
             info: info,
             readOnly: readOnly,
             canRoll: canRoll,
+            rollPenalty: rollPenalty,
           ),
         ),
       ),
@@ -109,6 +111,38 @@ void main() {
       expect(receivedRoll!.diceCount, 3);
       expect(receivedRoll!.modifier, 4);
       expect(receivedRoll!.modifierLabel, 'Attribute');
+    });
+
+    testWidgets('takes the roll penalty off attribute and focus tests', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+
+      final attribute = CharacterAttribute(
+        name: 'DEXTERITY',
+        baseValue: 3,
+        focuses: [CharacterFocusAssignment.manual('dexterity_bows')],
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          attribute: attribute,
+          rollPenalty: 2,
+          onRoll: rolls.add,
+        ),
+      );
+
+      // The stored value stays, the penalty shows next to it.
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('-2'), findsOneWidget);
+
+      await tester.tap(find.text('3'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.text('Bows'));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(rolls.map((roll) => roll.modifier), [1, 1]);
+      expect(rolls.last.extraModifier, 2);
     });
 
     testWidgets('displays total value including bonuses', (tester) async {

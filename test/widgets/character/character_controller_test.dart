@@ -19,6 +19,7 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -59,7 +60,12 @@ void main() {
       ),
   ];
 
+  Armor armor(String catalogId) => CharacterEquipmentService.createArmor(
+    EquipmentCatalog.armors.firstWhere((armor) => armor.catalogId == catalogId),
+  );
+
   Character character({
+    List<Armor> armors = const [],
     List<MeleeWeapon> meleeWeapons = const [],
     List<RangedWeapon> rangedWeapons = const [],
     List<Shield> shields = const [],
@@ -76,6 +82,7 @@ void main() {
         meleeWeapons: meleeWeapons,
         rangedWeapons: rangedWeapons,
         shields: shields,
+        armors: armors,
         ammunitionStorage: AmmunitionStorage(stacks: ammunition),
       ),
       equipment: equipment,
@@ -130,6 +137,193 @@ void main() {
       (widget) => widget is Radio<String> && widget.value == weaponId,
     ),
   );
+
+  group('armour', () {
+    int shown(WidgetTester tester, String key) =>
+        tester.widget<CombatStatCard>(find.byKey(ValueKey(key))).value!;
+
+    testWidgets('equipped armour without training lowers Defence, Speed '
+        'and Dexterity tests', (tester) async {
+      final mail = armor('light_mail_armour');
+      await pumpController(
+        tester,
+        character(
+          armors: [mail],
+          equipment: CharacterEquipment(equippedArmorId: mail.id),
+        ),
+      );
+
+      expect(shown(tester, 'combat_armor_rating'), 5);
+      expect(shown(tester, 'combat_armor_penalty'), -2);
+      expect(shown(tester, 'combat_defence'), 8);
+      expect(shown(tester, 'combat_speed'), 8);
+      expect(find.byKey(const ValueKey('attribute_roll_penalty')), findsOne);
+    });
+
+    testWidgets('equipping and taking off armour updates the combat section', (
+      tester,
+    ) async {
+      final mail = armor('light_mail_armour');
+      final current = await pumpController(tester, character(armors: [mail]));
+
+      expect(shown(tester, 'combat_armor_rating'), 0);
+      expect(shown(tester, 'combat_defence'), 10);
+      expect(shown(tester, 'combat_speed'), 10);
+
+      final equip = find.text('Equip');
+      await tester.ensureVisible(equip);
+      await tester.tap(equip);
+      await tester.pumpAndSettle();
+
+      expect(current().equipment.equippedArmorId, mail.id);
+      expect(shown(tester, 'combat_armor_rating'), 5);
+      expect(shown(tester, 'combat_armor_penalty'), -2);
+      expect(shown(tester, 'combat_defence'), 8);
+      expect(shown(tester, 'combat_speed'), 8);
+      expect(find.byKey(const ValueKey('attribute_roll_penalty')), findsOne);
+
+      final unequip = find.text('Unequip');
+      await tester.ensureVisible(unequip);
+      await tester.tap(unequip);
+      await tester.pumpAndSettle();
+
+      expect(current().equipment.equippedArmorId, isNull);
+      expect(shown(tester, 'combat_armor_rating'), 0);
+      expect(shown(tester, 'combat_armor_penalty'), 0);
+      expect(shown(tester, 'combat_defence'), 10);
+      expect(shown(tester, 'combat_speed'), 10);
+      expect(
+        find.byKey(const ValueKey('attribute_roll_penalty')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('Armor Training Master keeps half the armour against '
+        'penetrating damage', (tester) async {
+      final mail = armor('light_mail_armour');
+      final current = await pumpController(
+        tester,
+        character(
+          armors: [mail],
+          equipment: CharacterEquipment(equippedArmorId: mail.id),
+          talents: talent('armor_training', TalentLevel.master),
+        ),
+      );
+
+      final toggle = find.descendant(
+        of: find.byKey(const ValueKey('combat_penetrating_damage')),
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+
+      final damage = find.descendant(
+        of: find.byKey(const ValueKey('combat_damage_taken')),
+        matching: find.byType(TextField),
+      );
+      await tester.ensureVisible(damage);
+      await tester.enterText(damage, '8');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      // Light mail has armour 5: half of it, rounded down, is 2.
+      expect(current().combat.currentHealth, 24);
+    });
+
+    testWidgets('the Dexterity penalty lowers a Dexterity attack', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      final mail = armor('light_mail_armour');
+      await pumpController(
+        tester,
+        character(
+          armors: [mail],
+          equipment: CharacterEquipment(equippedArmorId: mail.id),
+        ),
+        onRoll: rolls.add,
+      );
+
+      // The Fist attacks with Dexterity (Brawling).
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(MeleeWeaponsSection),
+              matching: find.byTooltip('Roll attack'),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(rolls.single.modifier, -2);
+    });
+
+    testWidgets('Armor Training keeps the penalty to Speed only', (
+      tester,
+    ) async {
+      final mail = armor('light_mail_armour');
+      await pumpController(
+        tester,
+        character(
+          armors: [mail],
+          equipment: CharacterEquipment(equippedArmorId: mail.id),
+          talents: talent('armor_training', TalentLevel.novice),
+        ),
+      );
+
+      expect(shown(tester, 'combat_defence'), 10);
+      expect(shown(tester, 'combat_speed'), 8);
+      expect(
+        find.byKey(const ValueKey('attribute_roll_penalty')),
+        findsNothing,
+      );
+    });
+  });
+
+  group('shield bonus', () {
+    int shownShieldBonus(WidgetTester tester) => tester
+        .widget<CombatStatCard>(
+          find.byKey(const ValueKey('combat_shield_bonus')),
+        )
+        .value!;
+
+    testWidgets('equipping a shield sets the shield bonus', (tester) async {
+      final heavyShield = shield();
+      await pumpController(
+        tester,
+        character(
+          shields: [heavyShield],
+          talents: talent('weapon_and_shield_style', TalentLevel.novice),
+        ),
+      );
+
+      expect(shownShieldBonus(tester), 0);
+
+      final equip = find.text('Equip');
+      await tester.ensureVisible(equip);
+      await tester.tap(equip);
+      await tester.pumpAndSettle();
+
+      expect(shownShieldBonus(tester), 3);
+    });
+
+    testWidgets('a heavy shield gives +1 without Weapon and Shield Style', (
+      tester,
+    ) async {
+      final heavyShield = shield();
+      await pumpController(
+        tester,
+        character(
+          shields: [heavyShield],
+          equipment: CharacterEquipment(equippedShieldId: heavyShield.id),
+        ),
+      );
+
+      expect(shownShieldBonus(tester), 1);
+    });
+  });
 
   group('shield and weapons', () {
     testWidgets('equipping a crossbow takes the shield off', (tester) async {

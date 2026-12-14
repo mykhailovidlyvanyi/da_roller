@@ -5,6 +5,7 @@ import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -52,6 +53,7 @@ class EquipmentCatalog {
   static final List<Armor> armors = [
     Armor(
       catalogId: 'light_leather_armour',
+      type: ArmorType.leather,
       name: 'Light Leather Armour',
       armorRating: 3,
       armorPenalty: 0,
@@ -60,6 +62,7 @@ class EquipmentCatalog {
     ),
     Armor(
       catalogId: 'heavy_leather_armour',
+      type: ArmorType.leather,
       name: 'Heavy Leather Armour',
       armorRating: 4,
       armorPenalty: -1,
@@ -68,6 +71,7 @@ class EquipmentCatalog {
     ),
     Armor(
       catalogId: 'light_mail_armour',
+      type: ArmorType.mail,
       name: 'Light Mail Armour',
       armorRating: 5,
       armorPenalty: -2,
@@ -76,6 +80,7 @@ class EquipmentCatalog {
     ),
     Armor(
       catalogId: 'heavy_mail_armour',
+      type: ArmorType.mail,
       name: 'Heavy Mail Armour',
       armorRating: 7,
       armorPenalty: -3,
@@ -84,21 +89,21 @@ class EquipmentCatalog {
     ),
     Armor(
       catalogId: 'light_plate_armour',
+      type: ArmorType.plate,
       name: 'Light Plate Armour',
       armorRating: 8,
       armorPenalty: -4,
       strain: 5,
       cost: 10000,
-      isPlate: true,
     ),
     Armor(
       catalogId: 'heavy_plate_armour',
+      type: ArmorType.plate,
       name: 'Heavy Plate Armour',
       armorRating: 10,
       armorPenalty: -5,
       strain: 6,
       cost: 15000,
-      isPlate: true,
     ),
   ];
 

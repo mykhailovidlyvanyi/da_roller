@@ -1466,6 +1466,30 @@ abstract class AppLocalizations {
   /// **'Armor penalty'**
   String get armorPenalty;
 
+  /// No description provided for @armorType.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor type'**
+  String get armorType;
+
+  /// No description provided for @armorOfType.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor ({type})'**
+  String armorOfType(String type);
+
+  /// No description provided for @leatherArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Leather'**
+  String get leatherArmor;
+
+  /// No description provided for @mailArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail'**
+  String get mailArmor;
+
   /// No description provided for @plateArmor.
   ///
   /// In en, this message translates to:
@@ -1610,6 +1634,12 @@ abstract class AppLocalizations {
   /// **'Include armor'**
   String get includeArmor;
 
+  /// No description provided for @penetratingDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Penetrating damage'**
+  String get penetratingDamage;
+
   /// No description provided for @healingReceived.
   ///
   /// In en, this message translates to:
@@ -1695,6 +1725,36 @@ abstract class AppLocalizations {
   /// **'Subtracted in full, armor is not counted: from bonus Health first, then from current Health'**
   String get damageTakenNoArmorTooltip;
 
+  /// No description provided for @damageTakenPenetratingTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Penetrating damage, subtracted after half the armor ({armor}, Armor Training Master): from bonus Health first, then from current Health'**
+  String damageTakenPenetratingTooltip(int armor);
+
+  /// No description provided for @damageTakenPenetratingNoArmorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Penetrating damage ignores armor, subtracted in full: from bonus Health first, then from current Health'**
+  String get damageTakenPenetratingNoArmorTooltip;
+
+  /// No description provided for @shieldBonusUntrainedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Without Weapon and Shield Style a shield gives at most +1'**
+  String get shieldBonusUntrainedTooltip;
+
+  /// No description provided for @shieldBonusFullTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon and Shield Style: the full bonus of the shield'**
+  String get shieldBonusFullTooltip;
+
+  /// No description provided for @shieldBonusMasterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon and Shield Style (Master): the bonus of the shield +1'**
+  String get shieldBonusMasterTooltip;
+
   /// No description provided for @damageBlockedTooltip.
   ///
   /// In en, this message translates to:
@@ -1730,6 +1790,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Extra Mana for each spell cast in the equipped armor: +{strain}'**
   String armorStrainTooltip(int strain);
+
+  /// No description provided for @armorDexterityPenaltyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor penalty without the training for this armor: -{penalty} to Dexterity, its tests, attacks and Defence'**
+  String armorDexterityPenaltyTooltip(int penalty);
 
   /// No description provided for @spellCost.
   ///

@@ -220,10 +220,7 @@ class CharacterClassService {
 
     return character.copyWith(
       combat: CharacterCombat(
-        shieldBonus: combat.shieldBonus,
         shieldActive: combat.shieldActive,
-        armor: combat.armor,
-        armorPenalty: combat.armorPenalty,
         maxHealth: combat.maxHealth,
         currentHealth: combat.currentHealth,
         maxMana: mana,
@@ -232,6 +229,7 @@ class CharacterClassService {
         bonusMana: combat.bonusMana,
         damageTaken: combat.damageTaken,
         includeArmor: combat.includeArmor,
+        penetratingDamage: combat.penetratingDamage,
         isMounted: combat.isMounted,
         dyingRoundsPassed: combat.dyingRoundsPassed,
       ),
@@ -243,10 +241,7 @@ class CharacterClassService {
 
     return character.copyWith(
       combat: CharacterCombat(
-        shieldBonus: combat.shieldBonus,
         shieldActive: combat.shieldActive,
-        armor: combat.armor,
-        armorPenalty: combat.armorPenalty,
         maxHealth: health,
         currentHealth: health,
         maxMana: combat.maxMana,
@@ -255,6 +250,7 @@ class CharacterClassService {
         bonusMana: combat.bonusMana,
         damageTaken: combat.damageTaken,
         includeArmor: combat.includeArmor,
+        penetratingDamage: combat.penetratingDamage,
         isMounted: combat.isMounted,
         dyingRoundsPassed: combat.dyingRoundsPassed,
       ),

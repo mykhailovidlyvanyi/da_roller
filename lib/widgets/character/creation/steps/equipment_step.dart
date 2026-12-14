@@ -11,6 +11,7 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/widgets/character/common/armor_type_name.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/common/cost_format.dart';
 import 'package:da_roller/widgets/character/money/money_section.dart';
@@ -407,6 +408,7 @@ class EquipmentStep extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(name),
             subtitle: Text(
+              '${armorTypeName(l10n, armor.type)} • '
               '${l10n.armorStats(armor.armorRating, armor.armorPenalty)} • '
               '${formatCost(armor.cost, l10n)}',
             ),

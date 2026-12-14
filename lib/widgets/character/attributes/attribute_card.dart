@@ -35,6 +35,10 @@ class AttributeCard extends StatefulWidget {
   // Used to hide focuses the character cannot take.
   final CharacterInfo? info;
 
+  /// Taken off the attribute in its tests and focus tests: the armour
+  /// penalty to Dexterity. Shown next to the value.
+  final int rollPenalty;
+
   const AttributeCard({
     super.key,
     required this.attribute,
@@ -44,6 +48,7 @@ class AttributeCard extends StatefulWidget {
     this.canRoll = true,
     this.animationController,
     this.info,
+    this.rollPenalty = 0,
   });
 
   @override
@@ -210,7 +215,7 @@ class _AttributeCardState extends State<AttributeCard> {
       DiceRoll(
         type: DiceRollType.attribute,
         diceCount: 3,
-        modifier: widget.attribute.value,
+        modifier: widget.attribute.value - widget.rollPenalty,
         modifierLabel: context.l10n.attribute,
         subject: AttributeRollSubject(widget.attribute.name),
       ),
@@ -223,7 +228,7 @@ class _AttributeCardState extends State<AttributeCard> {
       DiceRoll(
         type: DiceRollType.attribute,
         diceCount: 3,
-        modifier: widget.attribute.value,
+        modifier: widget.attribute.value - widget.rollPenalty,
         modifierLabel: context.l10n.attribute,
         extraModifier: focus.bonus,
         extraModifierLabel: context.l10n.focus,
@@ -531,8 +536,34 @@ class _AttributeCardState extends State<AttributeCard> {
             fontSize: 22,
             fontWeight: FontWeight.bold,
           ),
-          child: Text(
-            (_displayedValueOverride ?? widget.attribute.value).toString(),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                (_displayedValueOverride ?? widget.attribute.value).toString(),
+              ),
+              if (widget.rollPenalty > 0) _buildRollPenalty(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRollPenalty() {
+    return Tooltip(
+      message: context.l10n.armorDexterityPenaltyTooltip(widget.rollPenalty),
+      child: Padding(
+        key: const ValueKey('attribute_roll_penalty'),
+        padding: const EdgeInsets.only(left: 4),
+        child: Text(
+          '-${widget.rollPenalty}',
+          style: const TextStyle(
+            color: AppColors.removed,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

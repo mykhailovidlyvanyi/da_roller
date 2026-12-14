@@ -29,6 +29,8 @@ import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
+import 'package:da_roller/services/shield_defence_service.dart';
+import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
 class CharacterController extends StatefulWidget {
@@ -504,6 +506,17 @@ class _CharacterControllerState extends State<CharacterController> {
       hasArcaneLance: _character.hasArcaneLance,
       unarmedWeapon: _character.unarmedWeapon,
       armorStrain: _character.armorStrain,
+      shieldBonus: ShieldDefenceService.bonus(
+        shield: _character.equippedShield,
+        talents: _character.talents,
+      ),
+      hasShield: _character.equippedShield != null,
+      armorRating: ArmorPenaltyService.armorRating(_character),
+      penetratingArmorRating: ArmorPenaltyService.penetratingArmorRating(
+        _character,
+      ),
+      armorPenalty: ArmorPenaltyService.speedPenalty(_character),
+      dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
       spells: CharacterSpellService.knownSpells(_character),
     );
   }

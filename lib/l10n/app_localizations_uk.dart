@@ -889,6 +889,20 @@ class AppLocalizationsUk extends AppLocalizations {
   String get armorPenalty => 'Штраф обладунку';
 
   @override
+  String get armorType => 'Тип обладунку';
+
+  @override
+  String armorOfType(String type) {
+    return 'Обладунок ($type)';
+  }
+
+  @override
+  String get leatherArmor => 'Шкіра';
+
+  @override
+  String get mailArmor => 'Кольчуга';
+
+  @override
   String get plateArmor => 'Лати';
 
   @override
@@ -967,6 +981,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get includeArmor => 'Враховувати обладунок';
 
   @override
+  String get penetratingDamage => 'Проникна шкода';
+
+  @override
   String get healingReceived => 'Отримане лікування';
 
   @override
@@ -1031,6 +1048,26 @@ class AppLocalizationsUk extends AppLocalizations {
       'Віднімається повністю, обладунок не враховується: спершу з бонусного здоров\'я, потім з поточного';
 
   @override
+  String damageTakenPenetratingTooltip(int armor) {
+    return 'Проникна шкода, віднімається після половини обладунку ($armor, Володіння обладунками: Майстер): спершу з бонусного здоров\'я, потім з поточного';
+  }
+
+  @override
+  String get damageTakenPenetratingNoArmorTooltip =>
+      'Проникна шкода оминає обладунок і віднімається повністю: спершу з бонусного здоров\'я, потім з поточного';
+
+  @override
+  String get shieldBonusUntrainedTooltip =>
+      'Без Стилю зброї та щита щит дає не більше +1';
+
+  @override
+  String get shieldBonusFullTooltip => 'Стиль зброї та щита: повний бонус щита';
+
+  @override
+  String get shieldBonusMasterTooltip =>
+      'Стиль зброї та щита (Майстер): бонус щита +1';
+
+  @override
   String get damageBlockedTooltip =>
       'Здоров\'я 0: персонаж уже вмирає, втрачати більше нічого';
 
@@ -1053,6 +1090,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String armorStrainTooltip(int strain) {
     return 'Додаткова мана за кожне заклинання в спорядженому обладунку: +$strain';
+  }
+
+  @override
+  String armorDexterityPenaltyTooltip(int penalty) {
+    return 'Штраф обладунку без навички носити такий обладунок: -$penalty до Спритності, її перевірок, атак і Захисту';
   }
 
   @override

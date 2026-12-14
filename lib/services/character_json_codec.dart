@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -30,6 +31,7 @@ import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/home_county.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -205,10 +207,7 @@ class CharacterJsonCodec {
   };
 
   _Json _combat(CharacterCombat combat) => {
-    'shieldBonus': combat.shieldBonus,
-    'shieldActive': combat.shieldActive,
-    'armor': combat.armor,
-    'armorPenalty': combat.armorPenalty,
+    'shieldInUse': combat.shieldActive,
     'maxHealth': combat.maxHealth,
     'currentHealth': combat.currentHealth,
     'maxMana': combat.maxMana,
@@ -217,6 +216,7 @@ class CharacterJsonCodec {
     'bonusMana': combat.bonusMana,
     'damageTaken': combat.damageTaken,
     'includeArmor': combat.includeArmor,
+    'penetratingDamage': combat.penetratingDamage,
     'isMounted': combat.isMounted,
     'dyingRoundsPassed': combat.dyingRoundsPassed,
   };
@@ -290,7 +290,7 @@ class CharacterJsonCodec {
     'strain': armor.strain,
     'cost': armor.cost,
     'details': armor.details,
-    'isPlate': armor.isPlate,
+    'type': armor.type.name,
   };
 
   _Json _shield(Shield shield) => {
@@ -503,10 +503,9 @@ class CharacterJsonCodec {
 
   CharacterCombat _readCombat(_Json json) {
     return CharacterCombat(
-      shieldBonus: json['shieldBonus'] as int? ?? 0,
-      shieldActive: json['shieldActive'] as bool? ?? false,
-      armor: json['armor'] as int? ?? 0,
-      armorPenalty: json['armorPenalty'] as int? ?? 0,
+      // A new key: the old 'shieldActive' was off by default and meant that
+      // the character had a shield at all, which equipment now tells.
+      shieldActive: json['shieldInUse'] as bool? ?? true,
       maxHealth: json['maxHealth'] as int? ?? 30,
       currentHealth: json['currentHealth'] as int? ?? 30,
       maxMana: json['maxMana'] as int?,
@@ -515,6 +514,7 @@ class CharacterJsonCodec {
       bonusMana: json['bonusMana'] as int? ?? 0,
       damageTaken: json['damageTaken'] as int?,
       includeArmor: json['includeArmor'] as bool? ?? true,
+      penetratingDamage: json['penetratingDamage'] as bool? ?? false,
       isMounted: json['isMounted'] as bool? ?? false,
       dyingRoundsPassed: json['dyingRoundsPassed'] as int? ?? 0,
     );
@@ -613,8 +613,23 @@ class CharacterJsonCodec {
       strain: json['strain'] as int? ?? 0,
       cost: json['cost'] as int,
       details: json['details'] as String? ?? '',
-      isPlate: json['isPlate'] as bool? ?? false,
+      type: _readArmorType(json),
     );
+  }
+
+  // Files saved before armour types only tell plate armour apart. Other
+  // armour from the catalog takes the type of its catalog entry, and armour
+  // the player made counts as mail.
+  ArmorType _readArmorType(_Json json) {
+    final type = json['type'];
+    if (type != null) return _enum(ArmorType.values, type);
+    if (json['isPlate'] == true) return ArmorType.plate;
+
+    final catalogId = json['catalogId'];
+    for (final armor in EquipmentCatalog.armors) {
+      if (armor.catalogId == catalogId) return armor.type;
+    }
+    return ArmorType.mail;
   }
 
   Shield _readShield(_Json json) {

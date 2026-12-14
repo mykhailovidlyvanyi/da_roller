@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
@@ -223,7 +224,7 @@ void main() {
           armorRating: 8,
           armorPenalty: -4,
           cost: 0,
-          isPlate: isPlate,
+          type: isPlate ? ArmorType.plate : ArmorType.mail,
         );
 
         Character wearing(Armor armour, {String? equippedArmorId}) {

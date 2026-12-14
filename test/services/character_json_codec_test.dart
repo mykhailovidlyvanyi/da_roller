@@ -32,6 +32,7 @@ import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/home_county.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -96,10 +97,7 @@ Character _fullCharacter() {
       const CharacterAttribute(name: 'STRENGTH'),
     ],
     combat: CharacterCombat(
-      shieldBonus: 2,
-      shieldActive: true,
-      armor: 3,
-      armorPenalty: 1,
+      shieldActive: false,
       maxHealth: 40,
       currentHealth: 25,
       maxMana: 22,
@@ -108,6 +106,7 @@ Character _fullCharacter() {
       bonusMana: 2,
       damageTaken: 9,
       includeArmor: false,
+      penetratingDamage: true,
       isMounted: true,
     ),
     inventory: CharacterInventory(
@@ -178,7 +177,7 @@ Character _fullCharacter() {
           strain: 2,
           cost: 500,
           details: 'Light',
-          isPlate: true,
+          type: ArmorType.plate,
         ),
       ],
       shields: [
@@ -288,6 +287,8 @@ void main() {
       expect(character.attributes.first.value, 4);
       expect(character.combat.currentHealth, 25);
       expect(character.combat.bonusMana, 2);
+      expect(character.combat.shieldActive, isFalse);
+      expect(character.combat.penetratingDamage, isTrue);
       expect(character.equippedMeleeWeapon.name, 'Staff');
       expect(character.equippedRangedWeapon?.name, 'My bow');
       expect(character.armorStrain, 2);
@@ -419,6 +420,38 @@ void main() {
       ((json['character'] as Map)['info'] as Map).remove('notes');
 
       expect(codec.decode(jsonEncode(json)).info.notes, isEmpty);
+    });
+
+    test('counts the shield in a file saved before the shield toggle', () {
+      final json = jsonDecode(codec.encode(_fullCharacter())) as Map;
+      final combat = (json['character'] as Map)['combat'] as Map;
+      combat.remove('shieldInUse');
+      combat['shieldActive'] = false;
+
+      expect(codec.decode(jsonEncode(json)).combat.shieldActive, isTrue);
+    });
+
+    test('reads the armour type of a file saved before armour types', () {
+      final json = jsonDecode(codec.encode(_fullCharacter())) as Map;
+      final armors =
+          ((json['character'] as Map)['inventory'] as Map)['armors'] as List;
+      final robe = armors.single as Map;
+      robe.remove('type');
+
+      ArmorType readType() =>
+          codec.decode(jsonEncode(json)).inventory.armors.single.type;
+
+      robe['isPlate'] = true;
+      expect(readType(), ArmorType.plate);
+
+      // Armour from the catalog takes the type of its entry.
+      robe['isPlate'] = false;
+      robe['catalogId'] = 'heavy_leather_armour';
+      expect(readType(), ArmorType.leather);
+
+      // Armour the player made counts as mail.
+      robe['catalogId'] = null;
+      expect(readType(), ArmorType.mail);
     });
 
     test('reads the bytes it writes', () {

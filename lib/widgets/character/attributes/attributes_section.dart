@@ -22,6 +22,9 @@ class AttributesSection extends StatelessWidget {
   final AttributeAnimationController? animationController;
   final CharacterInfo? info;
 
+  /// Armour penalty taken off Dexterity tests (see ArmorPenaltyService).
+  final int dexterityPenalty;
+
   const AttributesSection({
     super.key,
     required this.attributes,
@@ -31,6 +34,7 @@ class AttributesSection extends StatelessWidget {
     this.canRoll = true,
     this.animationController,
     this.info,
+    this.dexterityPenalty = 0,
   });
 
   void _updateAttribute(int index, CharacterAttribute updatedAttribute) {
@@ -67,6 +71,9 @@ class AttributesSection extends StatelessWidget {
                   canRoll: canRoll,
                   animationController: animationController,
                   info: info,
+                  rollPenalty: attribute.name == 'DEXTERITY'
+                      ? dexterityPenalty
+                      : 0,
                   onChanged: readOnly
                       ? (_) {}
                       : (updatedAttribute) {
