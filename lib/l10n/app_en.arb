@@ -623,12 +623,14 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "combatStunts": "Combat Stunts",
+  "spellStunts": "Spell Stunts",
   "stuntPoints": "Stunt points: {count}",
   "@stuntPoints": {
     "placeholders": { "count": { "type": "int" } }
   },
   "showStunts": "Show stunts",
   "closeStunts": "Close stunts",
+  "dismissStunts": "Dismiss stunts",
   "rollHistory": "Roll history",
   "closeRollHistory": "Close roll history",
   "rollHistoryEmpty": "No rolls yet",

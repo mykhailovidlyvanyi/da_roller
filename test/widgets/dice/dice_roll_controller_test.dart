@@ -66,7 +66,6 @@ void main() {
       );
 
       expect(controller.isRolling, isTrue);
-      expect(controller.isAttackRoll, isTrue);
       expect(controller.modifier, 2);
       expect(controller.modifierLabel, 'STR');
       expect(controller.results, [null, null, null]);
@@ -74,6 +73,100 @@ void main() {
 
       rollStarted.complete([1, 2, 3]);
       await pending;
+    });
+
+    group('stunt points', () {
+      Future<void> roll(
+        DiceRollController controller,
+        DiceRollType type, {
+        int diceCount = 3,
+      }) => controller.roll(DiceRoll(type: type, diceCount: diceCount));
+
+      test('come from attacks and spellcasting', () async {
+        for (final type in [DiceRollType.attack, DiceRollType.spellcasting]) {
+          final controller = _controller((_) async => [2, 2, 5]);
+
+          await roll(controller, type);
+
+          expect(controller.stuntPoints, 5, reason: '$type');
+          expect(controller.stuntRollType, type);
+        }
+      });
+
+      test('stay through rolls that cannot generate them', () async {
+        var dice = [3, 3, 4];
+        final controller = _controller((_) async => dice);
+
+        await roll(controller, DiceRollType.attack);
+
+        dice = [1, 1, 1];
+        await roll(controller, DiceRollType.attribute);
+        await roll(controller, DiceRollType.damage, diceCount: 3);
+        await roll(controller, DiceRollType.simple3d6roll);
+
+        expect(controller.stuntPoints, 4);
+        expect(controller.stuntRollType, DiceRollType.attack);
+      });
+
+      test('are replaced by a new roll that can generate them', () async {
+        var dice = [3, 3, 4];
+        final controller = _controller((_) async => dice);
+
+        await roll(controller, DiceRollType.attack);
+
+        dice = [1, 2, 3];
+        await roll(controller, DiceRollType.spellcasting);
+
+        expect(controller.stuntPoints, isNull);
+        expect(controller.stuntRollType, isNull);
+
+        dice = [6, 6, 2];
+        await roll(controller, DiceRollType.attack);
+
+        expect(controller.stuntPoints, 2);
+        expect(controller.stuntRollType, DiceRollType.attack);
+      });
+
+      test('are dropped by clearStunts until a new roll', () async {
+        var dice = [3, 3, 4];
+        final controller = _controller((_) async => dice);
+
+        await roll(controller, DiceRollType.attack);
+        controller.clearStunts();
+
+        expect(controller.stuntPoints, isNull);
+        expect(controller.stuntRollType, isNull);
+
+        dice = [2, 2, 5];
+        await roll(controller, DiceRollType.spellcasting);
+
+        expect(controller.stuntPoints, 5);
+      });
+
+      test(
+        'are hidden while a new roll that can generate them rolls',
+        () async {
+          final pending = Completer<List<int>>();
+          var first = true;
+          final controller = _controller((_) async {
+            if (first) {
+              first = false;
+              return [3, 3, 4];
+            }
+            return pending.future;
+          });
+
+          await roll(controller, DiceRollType.attack);
+          final rolling = roll(controller, DiceRollType.attack);
+
+          expect(controller.stuntPoints, isNull);
+
+          pending.complete([5, 5, 6]);
+          await rolling;
+
+          expect(controller.stuntPoints, 6);
+        },
+      );
     });
 
     test('keeps the extra modifier of the roll for the panel', () async {

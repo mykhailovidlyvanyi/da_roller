@@ -31,6 +31,9 @@ class DiceRollController extends ChangeNotifier {
   DiceRoll? _currentRoll;
   DiceRollResult? _currentResult;
 
+  // The result of the last roll that could generate stunt points.
+  DiceRollResult? _stuntResult;
+
   int _diceCount = _minimumDisplayedDice;
   int? _modifier;
   String _modifierLabel = '';
@@ -71,7 +74,15 @@ class DiceRollController extends ChangeNotifier {
   String get bonusModifierLabel => _bonusModifierLabel;
   int? get selectedSingleDieIndex => _selectedSingleDieIndex;
   DiceSetSkin get skin => _skin;
-  bool get isAttackRoll => _currentRoll?.type == DiceRollType.attack;
+
+  // Stunt points of the last roll that could generate them, kept through
+  // later rolls that cannot, such as damage. Null when that roll had none,
+  // or while a new one is rolling.
+  int? get stuntPoints => _stuntResult?.stuntCount;
+
+  // Type of the roll the stunt points came from, null without them.
+  DiceRollType? get stuntRollType =>
+      stuntPoints == null ? null : _stuntResult?.roll.type;
 
   // The target number of the current roll, or null without one.
   int? get targetNumber => _currentRoll?.targetNumber;
@@ -84,6 +95,7 @@ class DiceRollController extends ChangeNotifier {
 
     _currentRoll = roll;
     _currentResult = null;
+    if (roll.type.canGenerateStunts) _stuntResult = null;
     _diceCount = roll.diceCount;
     _modifier = roll.modifierLabel == null ? null : roll.modifier;
     _modifierLabel = roll.modifierLabel ?? '';
@@ -112,6 +124,7 @@ class DiceRollController extends ChangeNotifier {
       );
 
       _currentResult = result;
+      if (roll.type.canGenerateStunts) _stuntResult = result;
       _isRolling = false;
       _notify();
       _onRolled?.call(result);
@@ -136,6 +149,15 @@ class DiceRollController extends ChangeNotifier {
     _notify();
   }
 
+  // Drops the stunt points, for when the player has spent them or gives
+  // them up. They come back only with a new roll that generates them.
+  void clearStunts() {
+    if (_stuntResult == null) return;
+
+    _stuntResult = null;
+    _notify();
+  }
+
   // Switches the dice skin and clears the shown roll.
   void changeSkin(DiceSetSkin skin) {
     if (skin.id == _skin.id) return;
@@ -143,6 +165,7 @@ class DiceRollController extends ChangeNotifier {
     _skin = skin;
     _results = _emptyResults();
     _currentResult = null;
+    _stuntResult = null;
     _notify();
   }
 

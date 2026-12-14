@@ -72,6 +72,36 @@ const Map<String, Map<String, String>> stuntTranslations = {
         'this stunt.',
     'stunt.lethal_blow.name': 'Lethal Blow',
     'stunt.lethal_blow.description': 'You inflict an extra 2d6 damage.',
+    'stunt.powerful_casting.name': 'Powerful Casting',
+    'stunt.powerful_casting.description':
+        'Increase the spellpower of the spell by 1 for each stunt point you '
+        'spend, up to a maximum of 3.',
+    'stunt.skillful_casting.name': 'Skillful Casting',
+    'stunt.skillful_casting.description':
+        'Reduce the mana cost of the spell by 1. This can reduce the cost '
+        'to 0.',
+    'stunt.mighty_spell.name': 'Mighty Spell',
+    'stunt.mighty_spell.description':
+        'If the spell does damage, one target of the spell of your choice '
+        'takes an extra 1d6 damage.',
+    'stunt.mana_shield.name': 'Mana Shield',
+    'stunt.mana_shield.description':
+        'You use the residual mana of the spell to raise a protective '
+        'shield. You get +2 to your Defense until the start of your next '
+        'turn.',
+    'stunt.fast_casting.name': 'Fast Casting',
+    'stunt.fast_casting.description':
+        'After you resolve this spell, you can immediately cast another '
+        'spell. The second spell must have a casting time of a major action '
+        'or less. If you roll doubles on the second casting roll, you do '
+        'not get any more stunt points.',
+    'stunt.imposing_spell.name': 'Imposing Spell',
+    'stunt.imposing_spell.description':
+        'The effects of the spell are more dramatic than usual. Until the '
+        'start of your next turn, anyone trying to make a melee attack '
+        'against you must succeed at a Willpower (Courage) test with a TN '
+        'of 10 + your Magic. Those who fail must take a move or defend '
+        'action instead.',
   },
   'uk': {
     'stunt.skirmish.name': 'Маневр',
@@ -145,6 +175,35 @@ const Map<String, Map<String, String>> stuntTranslations = {
         'трюк.',
     'stunt.lethal_blow.name': 'Смертельний удар',
     'stunt.lethal_blow.description': 'Ви завдаєте додатково 2d6 шкоди.',
+    'stunt.powerful_casting.name': 'Потужне чаклування',
+    'stunt.powerful_casting.description':
+        'За кожне витрачене очко трюку сила заклинання зростає на 1, але не '
+        'більше ніж на 3.',
+    'stunt.skillful_casting.name': 'Вправне чаклування',
+    'stunt.skillful_casting.description':
+        'Вартість заклинання в мані зменшується на 1. Так вартість може '
+        'знизитися до 0.',
+    'stunt.mighty_spell.name': 'Могутнє заклинання',
+    'stunt.mighty_spell.description':
+        'Якщо заклинання завдає шкоди, одна ціль заклинання на ваш вибір '
+        'отримує додатково 1d6 шкоди.',
+    'stunt.mana_shield.name': 'Щит мани',
+    'stunt.mana_shield.description':
+        'Залишками мани заклинання ви здіймаєте захисний щит. Ви отримуєте '
+        '+2 до Захисту до початку вашого наступного ходу.',
+    'stunt.fast_casting.name': 'Швидке чаклування',
+    'stunt.fast_casting.description':
+        'Після того як заклинання подіє, ви можете негайно сотворити ще '
+        'одне. Час сотворення другого заклинання - не більше за основну '
+        'дію. Якщо на кидку чаклування другого заклинання випадає дубль, '
+        'нових очок трюків ви не отримуєте.',
+    'stunt.imposing_spell.name': 'Грізне заклинання',
+    'stunt.imposing_spell.description':
+        'Заклинання діє ефектніше, ніж зазвичай. До початку вашого '
+        'наступного ходу кожен, хто хоче атакувати вас у ближньому бою, має '
+        'пройти перевірку Сили волі (Відвага) проти цільового числа '
+        '10 + ваша Магія. Хто її провалює, мусить відмовитися від атаки і '
+        'натомість виконати дію руху або захисту.',
   },
 };
 

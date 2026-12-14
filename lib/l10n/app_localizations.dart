@@ -2571,6 +2571,12 @@ abstract class AppLocalizations {
   /// **'Combat Stunts'**
   String get combatStunts;
 
+  /// No description provided for @spellStunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Spell Stunts'**
+  String get spellStunts;
+
   /// No description provided for @stuntPoints.
   ///
   /// In en, this message translates to:
@@ -2588,6 +2594,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close stunts'**
   String get closeStunts;
+
+  /// No description provided for @dismissStunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss stunts'**
+  String get dismissStunts;
 
   /// No description provided for @rollHistory.
   ///

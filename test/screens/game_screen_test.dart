@@ -10,6 +10,7 @@ import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/screens/game_screen.dart';
+import 'package:da_roller/widgets/character/character_sheet.dart';
 
 import '../repositories/fake_game_table_repository.dart';
 
@@ -51,6 +52,33 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('GameScreen layout', () {
+    testWidgets('section insets match the edges of the sheet sections', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            character: Character(info: const CharacterInfo(name: 'Aria')),
+            onBackToCharacters: () {},
+          ),
+        ),
+      );
+
+      final section = tester.getRect(
+        find.byKey(const ValueKey('section_hero')),
+      );
+      final insets = CharacterSheet.sectionInsets(1600);
+
+      expect(section.left, insets.left);
+      expect(section.right, 1600 - insets.right);
     });
   });
 

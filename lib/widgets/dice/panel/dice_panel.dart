@@ -19,9 +19,12 @@ class DicePanel extends StatelessWidget {
   final DiceRollController controller;
   final VoidCallback onOpenSkinSelection;
 
-  // Opens the stunts table. Called from the stunts button, which is shown
-  // after an attack roll with stunts.
-  final VoidCallback? onOpenStunts;
+  // Opens or closes the stunts panel. Called from the stunts button, which
+  // shows the stunt points of the last roll that could generate them.
+  final VoidCallback? onToggleStunts;
+
+  // Whether the stunts panel is open, so the stunts button shows it.
+  final bool isStuntsOpen;
 
   // Opens the roll history. Null hides its button.
   final VoidCallback? onOpenHistory;
@@ -30,7 +33,8 @@ class DicePanel extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onOpenSkinSelection,
-    this.onOpenStunts,
+    this.onToggleStunts,
+    this.isStuntsOpen = false,
     this.onOpenHistory,
   });
 
@@ -101,11 +105,10 @@ class DicePanel extends StatelessWidget {
         final stunts = SizedBox(
           width: 72,
           child: DiceStunts(
-            hasStunts: rollResult?.hasStunts ?? false,
-            stuntCount: rollResult?.stuntCount,
-            isAttackRoll: controller.isAttackRoll,
-            isRolling: isRolling,
-            onPressed: onOpenStunts,
+            stuntPoints: controller.stuntPoints,
+            isOpen: isStuntsOpen,
+            onPressed: onToggleStunts,
+            onDismiss: controller.clearStunts,
           ),
         );
 
@@ -148,7 +151,9 @@ class DicePanel extends StatelessWidget {
                     SizedBox(height: 40, child: diceResults),
                     SizedBox(height: spacing),
                     SizedBox(
-                      height: 32,
+                      // Room for the stunts button and the x over its
+                      // corner.
+                      height: 40,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

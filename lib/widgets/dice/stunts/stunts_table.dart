@@ -9,7 +9,8 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 
 // Table of stunts with their costs. Stunts that cost more than the rolled
-// stunt points are greyed out.
+// stunt points are greyed out. Takes only the height its rows need, up to
+// the height it is given, and scrolls beyond that.
 class StuntsTable extends StatelessWidget {
   final String title;
   final List<Stunt> stunts;
@@ -28,62 +29,77 @@ class StuntsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    return Material(
-      color: AppColors.surface,
-      elevation: 12,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.foreground,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                ),
-                Text(
-                  l10n.stuntPoints(stuntPoints),
-                  style: const TextStyle(
-                    color: AppColors.stunt,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                IconButton(
-                  onPressed: onClose,
-                  icon: const Icon(Icons.close, color: AppColors.secondary),
-                  tooltip: l10n.closeStunts,
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              itemCount: stunts.length,
-              separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: AppColors.divider),
-              itemBuilder: (context, index) => _StuntRow(
-                stunt: stunts[index],
-                isAffordable: stunts[index].isAffordable(stuntPoints),
-              ),
-            ),
+    const borderRadius = BorderRadius.vertical(top: Radius.circular(12));
+
+    // A raised surface with an outline in the stunt color and a deep
+    // shadow, so the table stands out from the dark sheet behind it.
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceRaised,
+        borderRadius: borderRadius,
+        border: Border.all(color: AppColors.stunt.withValues(alpha: 0.6)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.scrim.withValues(alpha: 0.7),
+            blurRadius: 16,
+            spreadRadius: 2,
           ),
         ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title.toUpperCase(),
+                      style: const TextStyle(
+                        color: AppColors.foreground,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l10n.stuntPoints(stuntPoints),
+                    style: const TextStyle(
+                      color: AppColors.stunt,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onClose,
+                    icon: const Icon(Icons.close, color: AppColors.secondary),
+                    tooltip: l10n.closeStunts,
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.border),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                itemCount: stunts.length,
+                separatorBuilder: (_, _) =>
+                    const Divider(height: 1, color: AppColors.divider),
+                itemBuilder: (context, index) => _StuntRow(
+                  stunt: stunts[index],
+                  isAffordable: stunts[index].isAffordable(stuntPoints),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -105,8 +121,6 @@ class _StuntRow extends StatelessWidget {
         ? AppColors.secondary
         : AppColors.disabled;
 
-    final cost = stunt.isScalable ? '${stunt.cost}+' : '${stunt.cost}';
-
     return Padding(
       key: ValueKey('stunt_${stunt.id}'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -122,7 +136,7 @@ class _StuntRow extends StatelessWidget {
               border: Border.all(color: costColor),
             ),
             child: Text(
-              cost,
+              stunt.costLabel,
               style: TextStyle(
                 color: costColor,
                 fontSize: 12,

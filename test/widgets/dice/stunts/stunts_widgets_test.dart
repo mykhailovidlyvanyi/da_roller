@@ -32,13 +32,7 @@ void main() {
           Center(
             child: SizedBox(
               height: 32,
-              child: DiceStunts(
-                hasStunts: true,
-                stuntCount: 4,
-                isAttackRoll: true,
-                isRolling: false,
-                onPressed: () => opened = true,
-              ),
+              child: DiceStunts(stuntPoints: 4, onPressed: () => opened = true),
             ),
           ),
         ),
@@ -49,6 +43,24 @@ void main() {
       await tester.tap(find.byTooltip('Show stunts'));
 
       expect(opened, isTrue);
+    });
+
+    testWidgets('offers to close the stunts when they are open', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localized(
+          Center(
+            child: SizedBox(
+              height: 32,
+              child: DiceStunts(stuntPoints: 4, isOpen: true, onPressed: () {}),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('Close stunts'), findsOneWidget);
+      expect(find.byTooltip('Show stunts'), findsNothing);
     });
   });
 
@@ -98,6 +110,29 @@ void main() {
 
       expect(find.text('Очки трюків: 5'), findsOneWidget);
       expect(find.text('СМЕРТЕЛЬНИЙ УДАР'), findsOneWidget);
+    });
+
+    testWidgets('takes only the height its rows need', (tester) async {
+      await tester.pumpWidget(
+        localized(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: StuntsTable(
+              title: 'Combat Stunts',
+              stunts: stunts,
+              stuntPoints: 1,
+              onClose: () {},
+            ),
+          ),
+        ),
+      );
+
+      final screenHeight =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(
+        tester.getSize(find.byType(StuntsTable)).height,
+        lessThan(screenHeight / 2),
+      );
     });
 
     testWidgets('closes from the close button', (tester) async {
