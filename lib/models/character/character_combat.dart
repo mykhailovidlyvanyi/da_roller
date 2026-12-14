@@ -1,21 +1,13 @@
 //lib/models/character/character_combat.dart
 
-// TODO: Rework Defence and Speed calculations when implementing talents.
-//
-// - Apply Armor Training when calculating armor penalties.
-// - Calculate Speed from race, Dexterity, and the applicable armor penalty.
-// - Calculate Defence from Dexterity and the equipped shield bonus.
-// - Derive Armor Rating and Armor Penalty from equipped armor.
-// - Derive Shield Bonus from the equipped shield.
-// - Reconsider storing armor and shield stats as editable CharacterCombat fields.
-// - Add tests for trained and untrained armor usage.
+// Armour and shield stats come from the equipped items (see
+// ArmorPenaltyService and ShieldDefenceService), so they are not stored here.
 
 class CharacterCombat {
-  int shieldBonus;
+  /// Whether the equipped shield counts for Defence. On by default; the
+  /// player turns it off while the shield does not protect, such as when it
+  /// hangs on the back.
   bool shieldActive;
-
-  int armor;
-  int armorPenalty;
 
   int _maxHealth;
   int _currentHealth;
@@ -29,16 +21,17 @@ class CharacterCombat {
   int? damageTaken;
   bool includeArmor;
 
+  /// Whether the damage taken is penetrating: armour does not protect
+  /// against it, except half of it with Armor Training Master.
+  bool penetratingDamage;
+
   int _dyingRoundsPassed;
 
   /// Whether the character rides a horse or another mount.
   bool isMounted;
 
   CharacterCombat({
-    this.shieldBonus = 0,
-    this.shieldActive = false,
-    this.armor = 0,
-    this.armorPenalty = 0,
+    this.shieldActive = true,
     int maxHealth = 30,
     int currentHealth = 30,
     int? maxMana,
@@ -47,6 +40,7 @@ class CharacterCombat {
     int bonusMana = 0,
     this.damageTaken,
     this.includeArmor = true,
+    this.penetratingDamage = false,
     this.isMounted = false,
     int dyingRoundsPassed = 0,
   }) : _maxHealth = maxHealth < 0 ? 0 : maxHealth,
@@ -195,9 +189,30 @@ class CharacterCombat {
     _dyingRoundsPassed = isDying && value > 0 ? value : 0;
   }
 
-  /// [mountedBonus] is the Defence talents add while mounted (see
-  /// MountedCombatService.defenceBonus).
-  int calculateDefence(int dexterity, {int mountedBonus = 0}) {
+  // TODO: Add the Defence bonuses of fighting styles without a shield. Each
+  // needs an "activated" toggle and a check of the equipment:
+  // - Single Weapon Style: +1 (Novice) or +2 (Expert) after the Activate
+  //   action, with one weapon and no shield.
+  // - Rogue Evasive (rogue, level 12): +3 instead while Single Weapon Style
+  //   is at Master.
+  // - Dual Weapon Style Novice: +1 Defence against melee attacks after the
+  //   Activate action (or +1 to attack instead), with two weapons and no
+  //   shield.
+  // TODO: Add +1 Defence from Creation Magic Master.
+  // TODO: Add the temporary armour and Defence bonuses of spells, such as
+  // Heroic Defense (+5 Defence, +2 Armor), Rock Armor and Arcane Shield.
+
+  /// Defence: 10 + Dexterity + [shieldBonus] while [shieldActive] +
+  /// [mountedBonus].
+  ///
+  /// [shieldBonus] is the bonus of the equipped shield (see
+  /// ShieldDefenceService.bonus). [mountedBonus] is the Defence talents add
+  /// while mounted (see MountedCombatService.defenceBonus).
+  int calculateDefence(
+    int dexterity, {
+    int shieldBonus = 0,
+    int mountedBonus = 0,
+  }) {
     return 10 + dexterity + (shieldActive ? shieldBonus : 0) + mountedBonus;
   }
 
@@ -215,7 +230,13 @@ class CharacterCombat {
     }
   }
 
-  int calculateSpeed({required String race, required int dexterity}) {
+  /// Speed: the base Speed of [race] + Dexterity - [armorPenalty] (see
+  /// ArmorPenaltyService.speedPenalty).
+  int calculateSpeed({
+    required String race,
+    required int dexterity,
+    int armorPenalty = 0,
+  }) {
     return calculateBaseSpeed(race) + dexterity - armorPenalty;
   }
 

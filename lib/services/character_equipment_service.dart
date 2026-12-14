@@ -1034,7 +1034,7 @@ class CharacterEquipmentService {
       strain: armor.strain,
       cost: cost ?? armor.cost,
       details: armor.details,
-      isPlate: armor.isPlate,
+      type: armor.type,
     );
   }
 

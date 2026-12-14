@@ -22,6 +22,7 @@ import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/inventory_catalog_service.dart';
 
+import 'package:da_roller/widgets/character/common/armor_type_name.dart';
 import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/ammunition_editor.dart';
@@ -398,7 +399,9 @@ class InventorySection extends StatelessWidget {
       groups: [CatalogGroup(items: InventoryCatalogService.armors)],
       nameOf: (armor) => _name(context, armor.catalogId, armor.name),
       statsOf: (armor) {
-        final stats = l10n.armorStats(armor.armorRating, armor.armorPenalty);
+        final stats =
+            '${armorTypeName(l10n, armor.type)} • '
+            '${l10n.armorStats(armor.armorRating, armor.armorPenalty)}';
         // Strain only costs Mages Mana, so others do not see it.
         return showArmorStrain
             ? '$stats • ${l10n.armorStrainStat(armor.strain)}'
@@ -877,7 +880,7 @@ class InventorySection extends StatelessWidget {
         name: armor.name,
         languageCode: languageCode,
       ),
-      type: l10n.armor,
+      type: l10n.armorOfType(armorTypeName(l10n, armor.type)),
       quantity: 1,
       cost: _formatCost(l10n, armor.cost),
       isEquipped: isEquipped,

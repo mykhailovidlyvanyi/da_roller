@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/character/character_talent.dart';
 
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
@@ -33,6 +36,13 @@ void main() {
     VoidCallback? onRestManaHour,
     int armorStrain = 0,
     bool showArmorStrain = false,
+    int shieldBonus = 0,
+    bool hasShield = false,
+    List<CharacterTalent> talents = const [],
+    int armorRating = 0,
+    int penetratingArmorRating = 0,
+    int armorPenalty = 0,
+    int dexterityPenalty = 0,
   }) {
     final combat = initialCombat ?? CharacterCombat();
 
@@ -51,6 +61,13 @@ void main() {
                 onRestManaHour: onRestManaHour,
                 armorStrain: armorStrain,
                 showArmorStrain: showArmorStrain,
+                shieldBonus: shieldBonus,
+                hasShield: hasShield,
+                talents: talents,
+                armorRating: armorRating,
+                penetratingArmorRating: penetratingArmorRating,
+                armorPenalty: armorPenalty,
+                dexterityPenalty: dexterityPenalty,
                 onChanged: (_) {
                   setState(() {});
                 },
@@ -63,6 +80,103 @@ void main() {
   }
 
   group('CombatSection', () {
+    testWidgets('adds the shield bonus to Defence', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(dexterity: 2, shieldBonus: 3, hasShield: true),
+      );
+
+      final shield = tester.widget<CombatStatCard>(
+        find.byKey(const ValueKey('combat_shield_bonus')),
+      );
+      final defence = tester.widget<CombatStatCard>(
+        find.widgetWithText(CombatStatCard, 'Defence'),
+      );
+
+      expect(shield.value, 3);
+      expect(shield.isEditable, isFalse);
+      expect(defence.value, 15);
+    });
+
+    testWidgets('the shield bonus tells what Weapon and Shield Style gives', (
+      tester,
+    ) async {
+      List<CharacterTalent> style(TalentLevel level) => [
+        CharacterTalent(
+          talentId: 'weapon_and_shield_style',
+          level: level,
+          source: const CharacterTalentSource(
+            type: CharacterTalentSourceType.other,
+            id: 'test',
+          ),
+        ),
+      ];
+
+      await tester.pumpWidget(createTestWidget(hasShield: true));
+      expect(
+        withTooltip(
+          'Without Weapon and Shield Style a shield gives at most +1',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(hasShield: true, talents: style(TalentLevel.novice)),
+      );
+      expect(
+        withTooltip('Weapon and Shield Style: the full bonus of the shield'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(hasShield: true, talents: style(TalentLevel.master)),
+      );
+      expect(
+        withTooltip(
+          'Weapon and Shield Style (Master): the bonus of the shield +1',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('turning the shield off leaves its bonus out of Defence', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(dexterity: 2, shieldBonus: 3, hasShield: true),
+      );
+
+      final shieldSwitch = find.descendant(
+        of: find.byKey(const ValueKey('combat_shield_active')),
+        matching: find.byType(Switch),
+      );
+      expect(tester.widget<Switch>(shieldSwitch).value, isTrue);
+
+      await tester.ensureVisible(shieldSwitch);
+      await tester.tap(shieldSwitch);
+      await tester.pumpAndSettle();
+
+      final defence = tester.widget<CombatStatCard>(
+        find.widgetWithText(CombatStatCard, 'Defence'),
+      );
+      expect(tester.widget<Switch>(shieldSwitch).value, isFalse);
+      expect(defence.value, 12);
+    });
+
+    testWidgets('shows the shield toggle only with a shield equipped', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget());
+
+      expect(find.byKey(const ValueKey('combat_shield_active')), findsNothing);
+
+      await tester.pumpWidget(createTestWidget(hasShield: true));
+
+      expect(
+        find.byKey(const ValueKey('combat_shield_active')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('displays all six columns', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
@@ -79,7 +193,6 @@ void main() {
 
       expect(find.text('Defence'), findsOneWidget);
       expect(find.text('Shield bonus'), findsOneWidget);
-      expect(find.text('Shield active'), findsOneWidget);
 
       expect(find.text('Armor'), findsOneWidget);
       expect(find.text('Armor penalty'), findsOneWidget);
@@ -167,87 +280,48 @@ void main() {
       expect(find.text('20'), findsOneWidget);
     });
 
-    testWidgets('updates Speed when Armor penalty changes', (tester) async {
-      await tester.pumpWidget(createTestWidget());
+    testWidgets('takes the armor penalty off Speed', (tester) async {
+      await tester.pumpWidget(createTestWidget(armorPenalty: 2));
 
-      final penaltyCard = find.ancestor(
-        of: find.text('Armor penalty'),
-        matching: find.byType(CombatStatCard),
+      final speed = tester.widget<CombatStatCard>(
+        find.byKey(const ValueKey('combat_speed')),
+      );
+      final penalty = tester.widget<CombatStatCard>(
+        find.byKey(const ValueKey('combat_armor_penalty')),
       );
 
-      await tester.tap(penaltyCard);
-      await tester.pumpAndSettle();
+      expect(speed.value, 8);
+      expect(penalty.value, -2);
+      expect(penalty.isEditable, isFalse);
+    });
 
-      final field = find.descendant(
-        of: penaltyCard,
-        matching: find.byType(TextField),
+    testWidgets('takes the Dexterity penalty off Defence, not twice off '
+        'Speed', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(dexterity: 3, armorPenalty: 2, dexterityPenalty: 2),
       );
 
-      await tester.enterText(field, '2');
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.pumpAndSettle();
-
-      final speedCard = find.ancestor(
-        of: find.text('Speed'),
-        matching: find.byType(CombatStatCard),
+      final defence = tester.widget<CombatStatCard>(
+        find.byKey(const ValueKey('combat_defence')),
+      );
+      final speed = tester.widget<CombatStatCard>(
+        find.byKey(const ValueKey('combat_speed')),
       );
 
-      expect(
-        find.descendant(of: speedCard, matching: find.text('8')),
-        findsOneWidget,
-      );
-
-      expect(find.text('4'), findsOneWidget);
-      expect(find.text('16'), findsOneWidget);
+      expect(defence.value, 11);
+      expect(speed.value, 11);
     });
 
     testWidgets('Armor penalty does not reduce incoming damage', (
       tester,
     ) async {
-      await tester.pumpWidget(createTestWidget());
-
-      // Set Armor to 5.
-      final armorCard = find.ancestor(
-        of: find.text('Armor'),
-        matching: find.byType(CombatStatCard),
+      await tester.pumpWidget(
+        createTestWidget(armorRating: 5, armorPenalty: 2),
       );
-
-      await tester.tap(armorCard);
-      await tester.pumpAndSettle();
-
-      var field = find.descendant(
-        of: armorCard,
-        matching: find.byType(TextField),
-      );
-
-      await tester.enterText(field, '5');
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.pumpAndSettle();
-
-      // Set Armor penalty to 2.
-      final penaltyCard = find.ancestor(
-        of: find.text('Armor penalty'),
-        matching: find.byType(CombatStatCard),
-      );
-
-      await tester.tap(penaltyCard);
-      await tester.pumpAndSettle();
-
-      field = find.descendant(
-        of: penaltyCard,
-        matching: find.byType(TextField),
-      );
-
-      await tester.enterText(field, '2');
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.pumpAndSettle();
 
       // Apply 8 damage. Only Armor (5) should mitigate it.
-      final damageField = damageTakenField();
-
-      await tester.enterText(damageField, '8');
+      await tester.enterText(damageTakenField(), '8');
       await tester.pump();
-
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
 
@@ -307,6 +381,7 @@ void main() {
 
       final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
 
+      // Mounted, Penetrating damage, then Include armor.
       expect(switches, hasLength(3));
       expect(switches[0].value, false);
       expect(switches[1].value, false);
@@ -350,35 +425,144 @@ void main() {
       );
     });
 
+    group('penetrating damage', () {
+      // Health left after 8 damage with armour 5; Armor Training Master
+      // keeps 2 of it against penetrating damage.
+      Future<int> healthAfter8(
+        WidgetTester tester, {
+        required bool penetrating,
+        required bool includeArmor,
+        required bool hasMaster,
+      }) async {
+        final combat = CharacterCombat(
+          penetratingDamage: penetrating,
+          includeArmor: includeArmor,
+        );
+        await tester.pumpWidget(
+          createTestWidget(
+            initialCombat: combat,
+            armorRating: 5,
+            penetratingArmorRating: hasMaster ? 2 : 0,
+          ),
+        );
+
+        await tester.enterText(damageTakenField(), '8');
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+
+        return combat.currentHealth;
+      }
+
+      testWidgets('ignores armour without Armor Training Master', (
+        tester,
+      ) async {
+        expect(
+          await healthAfter8(
+            tester,
+            penetrating: true,
+            includeArmor: true,
+            hasMaster: false,
+          ),
+          22,
+        );
+        expect(
+          withTooltip(
+            'Penetrating damage ignores armor, subtracted in full: from '
+            'bonus Health first, then from current Health',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('takes half the armour off with Armor Training Master', (
+        tester,
+      ) async {
+        expect(
+          await healthAfter8(
+            tester,
+            penetrating: true,
+            includeArmor: true,
+            hasMaster: true,
+          ),
+          24,
+        );
+        expect(
+          withTooltip(
+            'Penetrating damage, subtracted after half the armor (2, Armor '
+            'Training Master): from bonus Health first, then from current '
+            'Health',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('is taken in full without Include armor, even with '
+          'Armor Training Master', (tester) async {
+        expect(
+          await healthAfter8(
+            tester,
+            penetrating: true,
+            includeArmor: false,
+            hasMaster: true,
+          ),
+          22,
+        );
+      });
+
+      testWidgets('switched off, the full armour counts again', (tester) async {
+        expect(
+          await healthAfter8(
+            tester,
+            penetrating: false,
+            includeArmor: true,
+            hasMaster: true,
+          ),
+          27,
+        );
+      });
+
+      testWidgets('the toggle sits between Damage taken and Include armor', (
+        tester,
+      ) async {
+        await tester.pumpWidget(createTestWidget());
+
+        double top(String key) =>
+            tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+
+        expect(
+          top('combat_damage_taken'),
+          lessThan(top('combat_penetrating_damage')),
+        );
+        expect(
+          top('combat_penetrating_damage'),
+          lessThan(top('combat_include_armor')),
+        );
+      });
+
+      testWidgets('toggles penetrating damage', (tester) async {
+        final combat = CharacterCombat();
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        final toggle = find.descendant(
+          of: find.byKey(const ValueKey('combat_penetrating_damage')),
+          matching: find.byType(Switch),
+        );
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+
+        expect(combat.penetratingDamage, isTrue);
+      });
+    });
+
     testWidgets('armor exceeding damage does not restore health', (
       tester,
     ) async {
-      await tester.pumpWidget(createTestWidget());
+      await tester.pumpWidget(createTestWidget(armorRating: 10));
 
-      // Set Armor to 10.
-      final armorCard = find.ancestor(
-        of: find.text('Armor'),
-        matching: find.byType(CombatStatCard),
-      );
-
-      await tester.tap(armorCard);
-      await tester.pumpAndSettle();
-
-      final armorField = find.descendant(
-        of: armorCard,
-        matching: find.byType(TextField),
-      );
-
-      await tester.enterText(armorField, '10');
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.pumpAndSettle();
-
-      // Apply 5 damage.
-      final damageField = damageTakenField();
-
-      await tester.enterText(damageField, '5');
+      await tester.enterText(damageTakenField(), '5');
       await tester.pump();
-
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
 
@@ -556,8 +740,10 @@ void main() {
       });
 
       testWidgets('tooltips explain damage and healing', (tester) async {
-        final combat = CharacterCombat(currentHealth: 26, armor: 3);
-        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+        final combat = CharacterCombat(currentHealth: 26);
+        await tester.pumpWidget(
+          createTestWidget(initialCombat: combat, armorRating: 3),
+        );
 
         expect(
           withTooltip(
@@ -632,8 +818,10 @@ void main() {
       testWidgets('armor reduces damage before bonus Health takes it', (
         tester,
       ) async {
-        final combat = CharacterCombat(bonusHealth: 4, armor: 3);
-        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+        final combat = CharacterCombat(bonusHealth: 4);
+        await tester.pumpWidget(
+          createTestWidget(initialCombat: combat, armorRating: 3),
+        );
 
         await submit(tester, damageTakenField(), '5');
 

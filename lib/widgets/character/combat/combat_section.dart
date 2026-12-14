@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
+import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
@@ -44,6 +46,27 @@ class CombatSection extends StatelessWidget {
   /// Whether the armour column shows [armorStrain]: only for Mages.
   final bool showArmorStrain;
 
+  /// Defence bonus of the equipped shield, with Weapon and Shield Style
+  /// applied. 0 without a shield.
+  final int shieldBonus;
+
+  /// Whether a shield is equipped: only then the Shield active toggle shows.
+  final bool hasShield;
+
+  /// Armor Rating of the equipped armour: taken off the damage.
+  final int armorRating;
+
+  /// Armor Rating against penetrating damage: half the rating with Armor
+  /// Training Master, otherwise 0.
+  final int penetratingArmorRating;
+
+  /// Armour penalty to Speed.
+  final int armorPenalty;
+
+  /// Armour penalty to Dexterity, for a character not trained for the
+  /// armour. Lowers Defence; Speed already has [armorPenalty].
+  final int dexterityPenalty;
+
   const CombatSection({
     super.key,
     required this.combat,
@@ -57,13 +80,36 @@ class CombatSection extends StatelessWidget {
     this.onRestManaHour,
     this.armorStrain = 0,
     this.showArmorStrain = false,
+    this.shieldBonus = 0,
+    this.hasShield = false,
+    this.armorRating = 0,
+    this.penetratingArmorRating = 0,
+    this.armorPenalty = 0,
+    this.dexterityPenalty = 0,
   });
+
+  // TODO: Add a way to take the Pierce Armor stunt of an attacker: it halves
+  // the Armor Rating of this character against that hit.
+
+  // Armour taken off the damage taken: none without Include armor, and
+  // against penetrating damage only what Armor Training Master leaves.
+  int get _armorAgainstDamage {
+    if (!combat.includeArmor) return 0;
+    return combat.penetratingDamage ? penetratingArmorRating : armorRating;
+  }
+
+  // Why the shield gives the bonus it does.
+  String _shieldBonusTooltip(AppLocalizations l10n) {
+    return switch (ShieldDefenceService.styleLevel(talents)) {
+      null => l10n.shieldBonusUntrainedTooltip,
+      TalentLevel.master => l10n.shieldBonusMasterTooltip,
+      _ => l10n.shieldBonusFullTooltip,
+    };
+  }
 
   void _applyDamage(int? damageTaken) {
     if (damageTaken != null) {
-      final damage = combat.includeArmor
-          ? damageTaken - combat.armor
-          : damageTaken;
+      final damage = damageTaken - _armorAgainstDamage;
 
       combat.takeDamage(damage);
     }
@@ -135,14 +181,19 @@ class CombatSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final defence = combat.calculateDefence(
-      dexterity,
+      dexterity - dexterityPenalty,
+      shieldBonus: shieldBonus,
       mountedBonus: MountedCombatService.defenceBonus(
         isMounted: combat.isMounted,
         talents: talents,
       ),
     );
 
-    final speed = combat.calculateSpeed(race: race, dexterity: dexterity);
+    final speed = combat.calculateSpeed(
+      race: race,
+      dexterity: dexterity,
+      armorPenalty: armorPenalty,
+    );
 
     final charge = combat.calculateCharge(speed);
     final run = combat.calculateRun(speed);
@@ -201,54 +252,57 @@ class CombatSection extends StatelessWidget {
               title: l10n.defense.toUpperCase(),
               children: [
                 _stat(
+                  key: const ValueKey('combat_defence'),
                   title: l10n.defence,
                   value: defence,
+                  tooltip: dexterityPenalty > 0
+                      ? l10n.armorDexterityPenaltyTooltip(dexterityPenalty)
+                      : null,
                   onChanged: (_) {},
                   editable: false,
                 ),
                 _stat(
+                  key: const ValueKey('combat_shield_bonus'),
                   title: l10n.shieldBonus,
-                  value: combat.shieldBonus,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.shieldBonus = v;
+                  value: shieldBonus,
+                  tooltip: hasShield ? _shieldBonusTooltip(l10n) : null,
+                  onChanged: (_) {},
+                  editable: false,
+                ),
+                if (hasShield)
+                  CombatStatCard(
+                    key: const ValueKey('combat_shield_active'),
+                    title: l10n.shieldActive,
+                    isToggle: true,
+                    toggleValue: combat.shieldActive,
+                    onToggleChanged: (v) {
+                      combat.shieldActive = v;
                       onChanged(combat);
-                    }
-                  },
-                ),
-                CombatStatCard(
-                  title: l10n.shieldActive,
-                  isToggle: true,
-                  toggleValue: combat.shieldActive,
-                  onToggleChanged: (v) {
-                    combat.shieldActive = v;
-                    onChanged(combat);
-                  },
-                ),
+                    },
+                  ),
               ],
             ),
             CombatColumn(
               title: l10n.armor.toUpperCase(),
               children: [
                 _stat(
+                  key: const ValueKey('combat_armor_rating'),
                   title: l10n.armor,
-                  value: combat.armor,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.armor = v;
-                      onChanged(combat);
-                    }
-                  },
+                  value: armorRating,
+                  onChanged: (_) {},
+                  editable: false,
                 ),
                 _stat(
+                  key: const ValueKey('combat_armor_penalty'),
                   title: l10n.armorPenalty,
-                  value: combat.armorPenalty,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.armorPenalty = v;
-                      onChanged(combat);
-                    }
-                  },
+                  // In a web build -0 is the JavaScript number -0, which
+                  // prints as "-0.0".
+                  value: armorPenalty == 0 ? 0 : -armorPenalty,
+                  tooltip: dexterityPenalty > 0
+                      ? l10n.armorDexterityPenaltyTooltip(dexterityPenalty)
+                      : null,
+                  onChanged: (_) {},
+                  editable: false,
                 ),
                 if (showArmorStrain)
                   _stat(
@@ -485,12 +539,29 @@ class CombatSection extends StatelessWidget {
                   isEditable: canTakeDamage,
                   tooltip: !canTakeDamage
                       ? l10n.damageBlockedTooltip
-                      : combat.includeArmor
-                      ? l10n.damageTakenTooltip(combat.armor)
-                      : l10n.damageTakenNoArmorTooltip,
+                      : !combat.includeArmor
+                      ? l10n.damageTakenNoArmorTooltip
+                      : !combat.penetratingDamage
+                      ? l10n.damageTakenTooltip(armorRating)
+                      : penetratingArmorRating > 0
+                      ? l10n.damageTakenPenetratingTooltip(
+                          penetratingArmorRating,
+                        )
+                      : l10n.damageTakenPenetratingNoArmorTooltip,
                   onValueChanged: _applyDamage,
                 ),
                 CombatStatCard(
+                  key: const ValueKey('combat_penetrating_damage'),
+                  title: l10n.penetratingDamage,
+                  isToggle: true,
+                  toggleValue: combat.penetratingDamage,
+                  onToggleChanged: (v) {
+                    combat.penetratingDamage = v;
+                    onChanged(combat);
+                  },
+                ),
+                CombatStatCard(
+                  key: const ValueKey('combat_include_armor'),
                   title: l10n.includeArmor,
                   isToggle: true,
                   toggleValue: combat.includeArmor,

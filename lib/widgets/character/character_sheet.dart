@@ -131,6 +131,25 @@ class CharacterSheet extends StatelessWidget {
   /// Strain of the equipped armour: extra Mana for each spell.
   final int armorStrain;
 
+  /// Defence bonus of the equipped shield, with talents applied.
+  final int shieldBonus;
+
+  /// Whether a shield is equipped.
+  final bool hasShield;
+
+  /// Armor Rating of the equipped armour.
+  final int armorRating;
+
+  /// Armor Rating against penetrating damage.
+  final int penetratingArmorRating;
+
+  /// Armour penalty to Speed.
+  final int armorPenalty;
+
+  /// Armour penalty to Dexterity for a character not trained for the
+  /// armour: lowers Dexterity tests, attacks and Defence.
+  final int dexterityPenalty;
+
   /// Spells in the character's grimoire. The spells block is hidden
   /// without them.
   final List<Spell> spells;
@@ -182,6 +201,12 @@ class CharacterSheet extends StatelessWidget {
     required this.hasArcaneLance,
     required this.unarmedWeapon,
     this.armorStrain = 0,
+    this.shieldBonus = 0,
+    this.hasShield = false,
+    this.armorRating = 0,
+    this.penetratingArmorRating = 0,
+    this.armorPenalty = 0,
+    this.dexterityPenalty = 0,
     this.spells = const [],
   });
 
@@ -198,8 +223,29 @@ class CharacterSheet extends StatelessWidget {
         _columnGap;
   }
 
+  static const String _armorPenaltyBonusKey = 'armor_penalty';
+
+  // Attributes as rolls and attacks use them: Dexterity less the armour
+  // penalty. The attributes column shows and edits the stored values.
+  List<CharacterAttribute> get _rollAttributes {
+    if (dexterityPenalty == 0) return attributes;
+
+    return [
+      for (final attribute in attributes)
+        attribute.name == 'DEXTERITY'
+            ? attribute.copyWith(
+                bonuses: {
+                  ...attribute.bonuses,
+                  _armorPenaltyBonusKey: -dexterityPenalty,
+                },
+              )
+            : attribute,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final rollAttributes = _rollAttributes;
     final dexterity = attributes
         .firstWhere((attribute) => attribute.name == 'DEXTERITY')
         .value;
@@ -221,6 +267,7 @@ class CharacterSheet extends StatelessWidget {
           flex: _attributesFlex,
           child: AttributesSection(
             attributes: attributes,
+            dexterityPenalty: dexterityPenalty,
             onChanged: onAttributesChanged,
             onRoll: onRoll,
             canRoll: canAct,
@@ -258,10 +305,16 @@ class CharacterSheet extends StatelessWidget {
                   talents: talents,
                   armorStrain: armorStrain,
                   showArmorStrain: info.isMage,
+                  shieldBonus: shieldBonus,
+                  hasShield: hasShield,
+                  armorRating: armorRating,
+                  penetratingArmorRating: penetratingArmorRating,
+                  armorPenalty: armorPenalty,
+                  dexterityPenalty: dexterityPenalty,
                 ),
                 const SizedBox(height: 20),
                 MeleeWeaponsSection(
-                  attributes: attributes,
+                  attributes: rollAttributes,
                   weapons: inventory.meleeWeapons,
                   onAddWeapon: onAddMeleeWeapon,
                   onUpdateWeapon: onUpdateMeleeWeapon,
@@ -283,7 +336,7 @@ class CharacterSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 RangedWeaponsAndAmmunitionSection(
-                  attributes: attributes,
+                  attributes: rollAttributes,
                   onRoll: onRoll,
                   onRangedAttack: onRangedAttack,
                   weapons: inventory.rangedWeapons,
@@ -305,7 +358,7 @@ class CharacterSheet extends StatelessWidget {
                   const SizedBox(height: 16),
                   SpellsSection(
                     spells: spells,
-                    attributes: attributes,
+                    attributes: rollAttributes,
                     combat: combat,
                     onCombatChanged: onCombatChanged,
                     armorStrain: armorStrain,

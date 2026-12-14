@@ -6,8 +6,10 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/armor_type.dart';
 
-import 'package:da_roller/widgets/character/common/form_checkbox.dart';
+import 'package:da_roller/widgets/character/common/armor_type_name.dart';
+import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
 import 'package:da_roller/widgets/character/common/cost_input.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
@@ -42,7 +44,7 @@ class ArmorEditor {
     final detailsController = TextEditingController(
       text: existingArmor?.details ?? '',
     );
-    var isPlate = existingArmor?.isPlate ?? false;
+    var type = existingArmor?.type ?? ArmorType.mail;
 
     final formKey = GlobalKey<FormState>();
 
@@ -120,16 +122,21 @@ class ArmorEditor {
                             ],
                           ],
                         ),
-                      FormCheckbox(
-                        label: l10n.plateArmor,
-                        value: isPlate,
+                      const SizedBox(height: 8),
+                      FormDropdown<ArmorType>(
+                        key: const ValueKey('armor_type'),
+                        label: l10n.armorType,
+                        value: type,
+                        items: ArmorType.values,
+                        itemLabel: (item) => armorTypeName(l10n, item),
                         onChanged: (value) {
+                          if (value == null) return;
                           setDialogState(() {
-                            isPlate = value;
+                            type = value;
                           });
                         },
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 8),
                       CostInput(controllers: costControllers),
                       const SizedBox(height: 8),
                       FormInput(
@@ -184,7 +191,7 @@ class ArmorEditor {
         strain: int.tryParse(strainController.text.trim()) ?? 0,
         cost: costControllers.totalCopperCoins ?? 0,
         details: detailsController.text.trim(),
-        isPlate: isPlate,
+        type: type,
       );
     } finally {
       Future<void>.delayed(const Duration(milliseconds: 300), () {

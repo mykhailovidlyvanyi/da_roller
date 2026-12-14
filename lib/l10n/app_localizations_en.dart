@@ -881,6 +881,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get armorPenalty => 'Armor penalty';
 
   @override
+  String get armorType => 'Armor type';
+
+  @override
+  String armorOfType(String type) {
+    return 'Armor ($type)';
+  }
+
+  @override
+  String get leatherArmor => 'Leather';
+
+  @override
+  String get mailArmor => 'Mail';
+
+  @override
   String get plateArmor => 'Plate';
 
   @override
@@ -959,6 +973,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get includeArmor => 'Include armor';
 
   @override
+  String get penetratingDamage => 'Penetrating damage';
+
+  @override
   String get healingReceived => 'Healing received';
 
   @override
@@ -1023,6 +1040,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Subtracted in full, armor is not counted: from bonus Health first, then from current Health';
 
   @override
+  String damageTakenPenetratingTooltip(int armor) {
+    return 'Penetrating damage, subtracted after half the armor ($armor, Armor Training Master): from bonus Health first, then from current Health';
+  }
+
+  @override
+  String get damageTakenPenetratingNoArmorTooltip =>
+      'Penetrating damage ignores armor, subtracted in full: from bonus Health first, then from current Health';
+
+  @override
+  String get shieldBonusUntrainedTooltip =>
+      'Without Weapon and Shield Style a shield gives at most +1';
+
+  @override
+  String get shieldBonusFullTooltip =>
+      'Weapon and Shield Style: the full bonus of the shield';
+
+  @override
+  String get shieldBonusMasterTooltip =>
+      'Weapon and Shield Style (Master): the bonus of the shield +1';
+
+  @override
   String get damageBlockedTooltip =>
       'Health is 0: the character is already dying, there is no Health left to lose';
 
@@ -1045,6 +1083,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String armorStrainTooltip(int strain) {
     return 'Extra Mana for each spell cast in the equipped armor: +$strain';
+  }
+
+  @override
+  String armorDexterityPenaltyTooltip(int penalty) {
+    return 'Armor penalty without the training for this armor: -$penalty to Dexterity, its tests, attacks and Defence';
   }
 
   @override

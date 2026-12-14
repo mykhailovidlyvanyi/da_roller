@@ -476,10 +476,7 @@ class CharacterLevelService {
 
     // CharacterCombat is mutable, so the copy gets a new instance.
     final updatedCombat = CharacterCombat(
-      shieldBonus: combat.shieldBonus,
       shieldActive: combat.shieldActive,
-      armor: combat.armor,
-      armorPenalty: combat.armorPenalty,
       maxHealth: combat.maxHealth + healthGain,
       currentHealth: combat.currentHealth + healthGain,
       maxMana: maxMana == null ? null : maxMana + manaGain,
@@ -488,6 +485,7 @@ class CharacterLevelService {
       bonusMana: combat.bonusMana,
       damageTaken: combat.damageTaken,
       includeArmor: combat.includeArmor,
+      penetratingDamage: combat.penetratingDamage,
       isMounted: combat.isMounted,
       dyingRoundsPassed: combat.dyingRoundsPassed,
     );

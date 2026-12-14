@@ -2,6 +2,8 @@
 
 import 'package:uuid/uuid.dart';
 
+import 'package:da_roller/models/equipment/armor_type.dart';
+
 const _uuid = Uuid();
 
 class Armor {
@@ -20,9 +22,8 @@ class Armor {
   final int cost;
   final String details;
 
-  /// Whether this is plate armour: a character wearing it hits with a
-  /// Gauntlet instead of a Fist.
-  final bool isPlate;
+  /// Leather, mail or plate.
+  final ArmorType type;
 
   Armor({
     String? id,
@@ -33,7 +34,15 @@ class Armor {
     int strain = 0,
     required this.cost,
     this.details = '',
-    this.isPlate = false,
+    this.type = ArmorType.mail,
   }) : id = id ?? _uuid.v4(),
        strain = strain < 0 ? 0 : strain;
+
+  /// Whether this is plate armour: a character wearing it hits with a
+  /// Gauntlet instead of a Fist.
+  bool get isPlate => type == ArmorType.plate;
+
+  /// Size of the armour penalty, never below 0. Players may enter the
+  /// penalty as a negative number, as the rulebook prints it.
+  int get penalty => armorPenalty.abs();
 }

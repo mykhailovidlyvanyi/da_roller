@@ -21,6 +21,8 @@ import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
 
 const _uuid = Uuid();
 
@@ -147,22 +149,31 @@ class Character {
     ].map((name) => CharacterAttribute(name: name)).toList();
   }
 
-  /// Whether the equipped armour is plate.
-  bool get isWearingPlateArmor {
-    final id = equipment.equippedArmorId;
-
-    return inventory.armors.any((armor) => armor.id == id && armor.isPlate);
-  }
-
-  /// Strain of the equipped armour: extra Mana for each spell. 0 without
-  /// armour.
-  int get armorStrain {
+  /// The equipped armour, or null without one.
+  Armor? get equippedArmor {
     final id = equipment.equippedArmorId;
 
     for (final armor in inventory.armors) {
-      if (armor.id == id) return armor.strain;
+      if (armor.id == id) return armor;
     }
-    return 0;
+    return null;
+  }
+
+  /// Whether the equipped armour is plate.
+  bool get isWearingPlateArmor => equippedArmor?.isPlate ?? false;
+
+  /// Strain of the equipped armour: extra Mana for each spell. 0 without
+  /// armour.
+  int get armorStrain => equippedArmor?.strain ?? 0;
+
+  /// The equipped shield, or null without one.
+  Shield? get equippedShield {
+    final id = equipment.equippedShieldId;
+
+    for (final shield in inventory.shields) {
+      if (shield.id == id) return shield;
+    }
+    return null;
   }
 
   /// The weapon the character hits with when no melee weapon is equipped:

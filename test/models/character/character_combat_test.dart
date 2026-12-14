@@ -8,11 +8,7 @@ void main() {
     test('has correct default values', () {
       final combat = CharacterCombat();
 
-      expect(combat.shieldBonus, 0);
-      expect(combat.shieldActive, false);
-
-      expect(combat.armor, 0);
-      expect(combat.armorPenalty, 0);
+      expect(combat.shieldActive, isTrue);
 
       expect(combat.maxHealth, 30);
       expect(combat.currentHealth, 30);
@@ -373,16 +369,22 @@ void main() {
     });
 
     group('Defence calculation', () {
-      test('calculates Defence without active shield', () {
-        final combat = CharacterCombat(shieldBonus: 2);
+      test('is 10 + Dexterity without bonuses', () {
+        final combat = CharacterCombat();
 
         expect(combat.calculateDefence(4), 14);
       });
 
-      test('includes shield bonus when shield is active', () {
-        final combat = CharacterCombat(shieldBonus: 2, shieldActive: true);
+      test('adds the shield bonus', () {
+        final combat = CharacterCombat();
 
-        expect(combat.calculateDefence(4), 16);
+        expect(combat.calculateDefence(4, shieldBonus: 2), 16);
+      });
+
+      test('leaves out the shield bonus while the shield is not active', () {
+        final combat = CharacterCombat(shieldActive: false);
+
+        expect(combat.calculateDefence(4, shieldBonus: 2), 14);
       });
 
       test('adds the mounted bonus', () {
@@ -407,9 +409,12 @@ void main() {
       });
 
       test('subtracts armor penalty from Speed', () {
-        final combat = CharacterCombat(armorPenalty: 2);
+        final combat = CharacterCombat();
 
-        expect(combat.calculateSpeed(race: 'Human', dexterity: 3), 11);
+        expect(
+          combat.calculateSpeed(race: 'Human', dexterity: 3, armorPenalty: 2),
+          11,
+        );
       });
 
       test('calculates Charge and Run from Speed', () {

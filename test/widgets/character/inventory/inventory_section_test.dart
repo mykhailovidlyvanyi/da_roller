@@ -11,6 +11,7 @@ import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -24,6 +25,7 @@ void main() {
     armorRating: 3,
     armorPenalty: 0,
     cost: 25,
+    type: ArmorType.leather,
   );
   final mail = Armor(
     id: 'mail',
@@ -201,11 +203,17 @@ void main() {
     expect(find.text('Test Mail'), findsOneWidget);
     expect(find.text('Test Buckler'), findsOneWidget);
     expect(
-      find.descendant(of: rowOf('Test Leather'), matching: find.text('Armor')),
+      find.descendant(
+        of: rowOf('Test Leather'),
+        matching: find.text('Armor (Leather)'),
+      ),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: rowOf('Test Mail'), matching: find.text('Armor')),
+      find.descendant(
+        of: rowOf('Test Mail'),
+        matching: find.text('Armor (Mail)'),
+      ),
       findsOneWidget,
     );
     expect(
@@ -386,18 +394,26 @@ void main() {
     expect(equipment.equippedArmorId, 'mail');
   });
 
-  testWidgets('marks armour as plate in the editor', (tester) async {
+  Future<void> chooseArmorType(WidgetTester tester, String type) async {
+    final dropdown = find.byKey(const ValueKey('armor_type'));
+    await tester.ensureVisible(dropdown);
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(type).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('sets the armour type in the editor', (tester) async {
     await pumpSection(tester);
 
     await tester.tap(find.text('Test Mail'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(CheckboxListTile, 'Plate'));
-    await tester.pump();
+    await chooseArmorType(tester, 'Plate');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     final edited = inventory.armors.firstWhere((armor) => armor.id == 'mail');
-    expect(edited.isPlate, isTrue);
+    expect(edited.type, ArmorType.plate);
   });
 
   testWidgets('marks a melee weapon as a Mage Weapon in the editor', (
@@ -544,15 +560,15 @@ void main() {
     await pumpSection(tester);
     await openCatalog(tester, 'Armor');
 
-    expect(find.text('AR 3 • Penalty 0'), findsOneWidget);
+    expect(find.text('Leather • AR 3 • Penalty 0'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     await pumpSection(tester, showArmorStrain: true);
     await openCatalog(tester, 'Armor');
 
-    expect(find.text('AR 3 • Penalty 0 • Strain 1'), findsOneWidget);
-    expect(find.text('AR 10 • Penalty -5 • Strain 6'), findsOneWidget);
+    expect(find.text('Leather • AR 3 • Penalty 0 • Strain 1'), findsOneWidget);
+    expect(find.text('Plate • AR 10 • Penalty -5 • Strain 6'), findsOneWidget);
   });
 
   testWidgets('pays the amount the player entered for a catalog item', (
@@ -694,7 +710,10 @@ void main() {
     expect(added.strain, 5);
     expect(added.cost, 20000);
     expect(
-      find.descendant(of: rowOf('Test Plate'), matching: find.text('Armor')),
+      find.descendant(
+        of: rowOf('Test Plate'),
+        matching: find.text('Armor (Mail)'),
+      ),
       findsOneWidget,
     );
     expect(equipment.equippedArmorId, 'mail');
@@ -714,19 +733,15 @@ void main() {
 
     await chooseItemType(tester, 'Armor');
 
-    final plate = find.widgetWithText(CheckboxListTile, 'Plate');
-    expect(tester.widget<CheckboxListTile>(plate).value, isFalse);
-
     await tester.enterText(fieldLabelled('Name'), 'Test Plate');
     await tester.enterText(fieldLabelled('Armor rating'), '8');
     await tester.enterText(fieldLabelled('Armor penalty'), '-4');
-    await tester.tap(plate);
-    await tester.pump();
+    await chooseArmorType(tester, 'Plate');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(inventory.armors.last.name, 'Test Plate');
-    expect(inventory.armors.last.isPlate, isTrue);
+    expect(inventory.armors.last.type, ArmorType.plate);
   });
 
   testWidgets('adds a shield through Add Item', (tester) async {
