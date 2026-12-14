@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 
 void main() {
@@ -339,5 +340,54 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('toggle'))).height,
       tester.getSize(find.byKey(const ValueKey('value'))).height,
     );
+  });
+
+  group('CombatStatCard - value color', () {
+    Color? fieldColor(WidgetTester tester) =>
+        tester.widget<TextField>(find.byType(TextField)).style?.color;
+
+    testWidgets('shows the value in its color', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          const CombatStatCard(
+            title: 'Max health',
+            value: 30,
+            valueColor: AppColors.health,
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<Text>(find.text('30')).style?.color,
+        AppColors.health,
+      );
+    });
+
+    testWidgets('a disabled field keeps its dimmed color', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          const CombatStatCard(
+            title: 'Damage taken',
+            isAlwaysEditing: true,
+            autofocus: false,
+            valueColor: AppColors.mana,
+          ),
+        ),
+      );
+      expect(fieldColor(tester), AppColors.mana);
+
+      await tester.pumpWidget(
+        createTestWidget(
+          const CombatStatCard(
+            title: 'Damage taken',
+            isAlwaysEditing: true,
+            isEditable: false,
+            autofocus: false,
+            valueColor: AppColors.mana,
+          ),
+        ),
+      );
+      expect(fieldColor(tester), AppColors.faint);
+    });
   });
 }

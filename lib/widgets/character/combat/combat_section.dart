@@ -11,6 +11,7 @@ import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 import 'package:da_roller/widgets/character/combat/dying_rounds_card.dart';
@@ -123,27 +124,6 @@ class CombatSection extends StatelessWidget {
     onChanged(combat);
   }
 
-  // Spends nothing and says why when Mana is not enough.
-  void _castSpell(BuildContext context, int? cost) {
-    if (cost == null) return;
-
-    if (!combat.spendMana(cost, armorStrain: armorStrain)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.l10n.notEnoughManaForSpell(
-              cost + armorStrain,
-              combat.availableMana,
-            ),
-          ),
-        ),
-      );
-      return;
-    }
-
-    onChanged(combat);
-  }
-
   void _heal(int amount) {
     combat.heal(amount);
     onChanged(combat);
@@ -164,6 +144,7 @@ class CombatSection extends StatelessWidget {
     VoidCallback? onClear,
     bool hasClearButton = false,
     String? clearTooltip,
+    Color valueColor = AppColors.foreground,
   }) {
     return CombatStatCard(
       key: key,
@@ -174,6 +155,7 @@ class CombatSection extends StatelessWidget {
       hasClearButton: hasClearButton,
       onClear: onClear,
       clearTooltip: clearTooltip,
+      valueColor: valueColor,
       onValueChanged: onChanged,
     );
   }
@@ -353,6 +335,7 @@ class CombatSection extends StatelessWidget {
               title: l10n.health.toUpperCase(),
               children: [
                 _stat(
+                  valueColor: AppColors.health,
                   title: l10n.maxHealth,
                   value: combat.maxHealth,
                   onChanged: (v) {
@@ -363,6 +346,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 _stat(
+                  valueColor: AppColors.health,
                   title: l10n.currentHealth,
                   value: combat.currentHealth,
                   onChanged: (v) {
@@ -373,6 +357,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 _stat(
+                  valueColor: AppColors.health,
                   key: const ValueKey('combat_bonus_health'),
                   title: l10n.bonusHealth,
                   value: combat.bonusHealth,
@@ -445,6 +430,7 @@ class CombatSection extends StatelessWidget {
               title: l10n.mana.toUpperCase(),
               children: [
                 _stat(
+                  valueColor: AppColors.mana,
                   title: l10n.maxMana,
                   value: combat.maxMana,
                   onChanged: (v) {
@@ -453,6 +439,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 _stat(
+                  valueColor: AppColors.mana,
                   title: l10n.currentMana,
                   value: combat.currentMana,
                   onChanged: (v) {
@@ -461,6 +448,7 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 _stat(
+                  valueColor: AppColors.mana,
                   key: const ValueKey('combat_bonus_mana'),
                   title: l10n.bonusMana,
                   value: combat.bonusMana,
@@ -484,17 +472,6 @@ class CombatSection extends StatelessWidget {
                   },
                 ),
                 if (maxMana != null) ...[
-                  CombatStatCard(
-                    key: const ValueKey('combat_spell_cost'),
-                    title: l10n.spellCost,
-                    isAlwaysEditing: true,
-                    isEditable: combat.availableMana > 0,
-                    tooltip: combat.availableMana > 0
-                        ? l10n.spellCostTooltip(armorStrain)
-                        : l10n.spellBlockedTooltip,
-                    autofocus: false,
-                    onValueChanged: (cost) => _castSpell(context, cost),
-                  ),
                   RecoveryActionCard(
                     key: const ValueKey('recovery_mana_hour'),
                     title: l10n.restManaHour,

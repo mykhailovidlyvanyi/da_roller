@@ -1098,17 +1098,6 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get spellCost => 'Вартість заклинання';
-
-  @override
-  String spellCostTooltip(int strain) {
-    return 'Вартість заклинання в мані. До неї додається тягар обладунку (+$strain), потім вона витрачається спершу з бонусної мани, потім з поточної';
-  }
-
-  @override
-  String get spellBlockedTooltip => 'Мани не лишилось: заклинання не створити';
-
-  @override
   String notEnoughManaForSpell(int total, int available) {
     return 'Мани замало: з тягарем обладунку заклинання потребує $total, лишилось лише $available';
   }

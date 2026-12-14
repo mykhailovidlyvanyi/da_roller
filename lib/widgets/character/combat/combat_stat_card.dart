@@ -30,6 +30,9 @@ class CombatStatCard extends StatefulWidget {
   final VoidCallback? onClear;
   final String? clearTooltip;
 
+  // Color of the value. A disabled field keeps its dimmed color.
+  final Color valueColor;
+
   const CombatStatCard({
     super.key,
     required this.title,
@@ -45,6 +48,7 @@ class CombatStatCard extends StatefulWidget {
     this.hasClearButton = false,
     this.onClear,
     this.clearTooltip,
+    this.valueColor = AppColors.foreground,
   });
 
   @override
@@ -211,7 +215,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: isFieldEnabled
-                                  ? AppColors.foreground
+                                  ? widget.valueColor
                                   : AppColors.faint,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
@@ -263,8 +267,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
                   : Text(
                       widget.value?.toString() ?? '-',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.foreground,
+                      style: TextStyle(
+                        color: widget.valueColor,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),

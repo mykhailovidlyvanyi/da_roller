@@ -7,6 +7,7 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
@@ -1230,66 +1231,7 @@ void main() {
       });
     });
 
-    group('spells', () {
-      Finder spellCostField() => fieldIn('combat_spell_cost');
-
-      Future<void> castSpell(WidgetTester tester, String cost) async {
-        await tester.enterText(spellCostField(), cost);
-        await tester.pump();
-        FocusManager.instance.primaryFocus?.unfocus();
-        await tester.pumpAndSettle();
-      }
-
-      testWidgets('a spell spends its cost plus the armour strain', (
-        tester,
-      ) async {
-        final combat = CharacterCombat(maxMana: 20, currentMana: 20);
-        await tester.pumpWidget(
-          createTestWidget(
-            initialCombat: combat,
-            armorStrain: 4,
-            showArmorStrain: true,
-          ),
-        );
-
-        expect(
-          withTooltip(
-            'Extra Mana for each spell cast in the equipped armor: +4',
-          ),
-          findsOneWidget,
-        );
-
-        await castSpell(tester, '3');
-
-        expect(combat.currentMana, 13);
-        expect(tester.widget<TextField>(spellCostField()).controller!.text, '');
-      });
-
-      testWidgets('a spell without enough Mana spends nothing', (tester) async {
-        final combat = CharacterCombat(maxMana: 20, currentMana: 5);
-        await tester.pumpWidget(
-          createTestWidget(initialCombat: combat, armorStrain: 6),
-        );
-
-        await castSpell(tester, '1');
-
-        expect(combat.currentMana, 5);
-        expect(
-          find.text(
-            'Not enough Mana: the spell needs 7 with armor strain, only 5 left',
-          ),
-          findsOneWidget,
-        );
-      });
-
-      testWidgets('spells are offered only to characters with Mana', (
-        tester,
-      ) async {
-        await tester.pumpWidget(createTestWidget());
-
-        expect(find.byKey(const ValueKey('combat_spell_cost')), findsNothing);
-      });
-
+    group('armour strain', () {
       testWidgets('armour strain is shown only to Mages', (tester) async {
         final combat = CharacterCombat(maxMana: 20, currentMana: 20);
         await tester.pumpWidget(
@@ -1309,6 +1251,42 @@ void main() {
           findsOneWidget,
         );
       });
+    });
+
+    testWidgets('Health and Mana values take the color of their rests', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          initialCombat: CharacterCombat(maxMana: 20, currentMana: 20),
+        ),
+      );
+
+      Color? valueColorOf(String title) {
+        final card = find.ancestor(
+          of: find.text(title),
+          matching: find.byType(CombatStatCard),
+        );
+        final value = find.descendant(
+          of: card,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                (widget is Text && widget.data != title) || widget is TextField,
+          ),
+        );
+        final widget = tester.widget(value.first);
+        return widget is TextField
+            ? widget.style?.color
+            : (widget as Text).style?.color;
+      }
+
+      for (final title in ['Max health', 'Current health', 'Bonus health']) {
+        expect(valueColorOf(title), AppColors.health, reason: title);
+      }
+      for (final title in ['Max mana', 'Current mana', 'Bonus mana']) {
+        expect(valueColorOf(title), AppColors.mana, reason: title);
+      }
+      expect(valueColorOf('Defence'), AppColors.foreground);
     });
   });
 }
