@@ -57,6 +57,7 @@ class SpellRollService {
     required List<CharacterAttribute> attributes,
     required String attributeLabel,
     required String focusLabel,
+    int step = 0,
   }) {
     return DiceRoll(
       type: DiceRollType.spellcasting,
@@ -66,7 +67,7 @@ class SpellRollService {
       modifierLabel: attributeLabel,
       extraModifier: focusBonus(spell, attributes),
       extraModifierLabel: focusLabel,
-      subject: SpellcastingRollSubject(spell.id),
+      subject: SpellcastingRollSubject(spell.id, step: step),
     );
   }
 
@@ -83,13 +84,15 @@ class SpellRollService {
   }
 
   // The damage or healing roll at the power step, or null for a spell
-  // without one.
+  // without one. [subject] replaces the usual one, such as for the effect
+  // of a magic mishap.
   static DiceRoll? createEffectRoll({
     required Spell spell,
     required int step,
     required List<CharacterAttribute> attributes,
     required String attributeLabel,
     required String bonusLabel,
+    DiceRollSubject? subject,
   }) {
     final roll = spell.rollAt(step);
 
@@ -104,10 +107,12 @@ class SpellRollService {
       modifierLabel: attribute == null ? null : attributeLabel,
       extraModifier: roll.bonus == 0 ? null : roll.bonus,
       extraModifierLabel: bonusLabel,
-      subject: SpellEffectRollSubject(
-        spellId: spell.id,
-        isHealing: roll.kind == SpellRollKind.healing,
-      ),
+      subject:
+          subject ??
+          SpellEffectRollSubject(
+            spellId: spell.id,
+            isHealing: roll.kind == SpellRollKind.healing,
+          ),
     );
   }
 

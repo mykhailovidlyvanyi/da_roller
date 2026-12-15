@@ -113,6 +113,13 @@ abstract final class AppColors {
   /// Stunts and their stunt point costs.
   static const stunt = Colors.amberAccent;
 
+  /// A magic mishap: its block on the dice panel and the outline of its
+  /// panel.
+  static const mishap = Colors.redAccent;
+
+  /// Panel of a magic mishap: a raised surface with a slight red tint.
+  static const mishapSurface = Color(0xFF302626);
+
   // Roll history.
 
   /// Name of another player's character in the roll history.

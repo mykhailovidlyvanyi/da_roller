@@ -103,7 +103,8 @@ class _SpellsSectionState extends State<SpellsSection> {
   // and says why when Mana is not enough.
   void _cast(Spell spell) {
     final l10n = context.l10n;
-    final cost = spell.manaCostAt(_stepOf(spell));
+    final step = _stepOf(spell);
+    final cost = spell.manaCostAt(step);
     final combat = widget.combat;
 
     if (!combat.spendMana(cost, armorStrain: widget.armorStrain)) {
@@ -127,6 +128,7 @@ class _SpellsSectionState extends State<SpellsSection> {
         attributes: widget.attributes,
         attributeLabel: l10n.attribute,
         focusLabel: l10n.focus,
+        step: step,
       ),
     );
   }

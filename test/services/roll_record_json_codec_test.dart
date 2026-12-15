@@ -112,6 +112,20 @@ void main() {
         _sendAndRead(_record(subject: const RestManaRollSubject()))!.subject,
         isA<RestManaRollSubject>(),
       );
+      for (final kind in MagicMishapRollKind.values) {
+        final mishap =
+            _sendAndRead(
+                  _record(
+                    subject: MagicMishapRollSubject(
+                      spellId: 'grease',
+                      kind: kind,
+                    ),
+                  ),
+                )!.subject
+                as MagicMishapRollSubject;
+        expect(mishap.spellId, 'grease');
+        expect(mishap.kind, kind);
+      }
     });
 
     test('keeps a roll whose subject this app does not know', () {

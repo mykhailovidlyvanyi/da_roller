@@ -8,6 +8,7 @@ import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
@@ -15,6 +16,123 @@ import 'package:da_roller/widgets/character/character_sheet.dart';
 import '../repositories/fake_game_table_repository.dart';
 
 void main() {
+  group('GameScreen magic mishap', () {
+    final overlay = find.byKey(const ValueKey('magic-mishap-overlay'));
+    final panel = find.byKey(const ValueKey('magic-mishap-panel'));
+    final badge = find.byKey(const ValueKey('magic-mishap-badge'));
+
+    // A mage who knows Grease (7 Mana, TN 15, a spell with a prerequisite).
+    // Rolls land on [dice] in order.
+    Future<Character Function()> castGrease(
+      WidgetTester tester,
+      List<List<int>> dice, {
+      VoidCallback? onBack,
+    }) async {
+      tester.view.physicalSize = const Size(1600, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      var latest = Character(
+        info: const CharacterInfo(name: 'Lorrahn', characterClassId: 'mage'),
+        spellIds: const ['grease'],
+        combat: CharacterCombat(maxMana: 30, currentMana: 30),
+      );
+      final history = RollHistoryController();
+      addTearDown(history.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            character: latest,
+            onCharacterChanged: (character) => latest = character,
+            onBackToCharacters: onBack ?? () {},
+            rollHistory: history,
+            diceRoller: (roll) async => dice.removeAt(0),
+          ),
+        ),
+      );
+
+      final cast = find.byKey(const ValueKey('spell-cast-grease'));
+      await tester.ensureVisible(cast);
+      await tester.pumpAndSettle();
+      await tester.tap(cast);
+      await tester.pumpAndSettle();
+
+      return () => latest;
+    }
+
+    testWidgets('a failed cast with 1 on the dragon die opens the mishap '
+        'panel over a screen that cannot be tapped', (tester) async {
+      var wentBack = false;
+      await castGrease(tester, [
+        [2, 3, 1],
+      ], onBack: () => wentBack = true);
+
+      expect(panel, findsOne);
+      expect(overlay, findsOne);
+      expect(badge, findsOne);
+      expect(find.text('Failure'), findsNothing);
+
+      await tester.tap(
+        find.byTooltip('Back to characters'),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(wentBack, isFalse);
+    });
+
+    testWidgets('paying the cost again takes the Mana and closes the mishap '
+        'panel', (tester) async {
+      final latest = await castGrease(tester, [
+        [2, 3, 1],
+        [6, 6, 6],
+      ]);
+
+      await tester.tap(
+        find.byKey(const ValueKey('magic-mishap-self-discipline')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('magic-mishap-avoid-fall')));
+      await tester.pumpAndSettle();
+
+      expect(panel, findsNothing);
+      expect(overlay, findsNothing);
+      expect(badge, findsNothing);
+      // 30 - 7 for the cast - 7 to stay standing.
+      expect(latest().combat.availableMana, 16);
+    });
+
+    testWidgets('the roll history opens over the mishap and closes back to '
+        'it', (tester) async {
+      await castGrease(tester, [
+        [2, 3, 1],
+      ]);
+
+      await tester.tap(find.byTooltip('Roll history'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Lorrahn - Cast (Grease)'), findsOne);
+
+      await tester.tap(find.byTooltip('Close roll history'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Lorrahn - Cast (Grease)'), findsNothing);
+      expect(panel, findsOne);
+      expect(overlay, findsOne);
+    });
+
+    testWidgets('a cast without a mishap opens no panel', (tester) async {
+      await castGrease(tester, [
+        [2, 3, 2],
+      ]);
+
+      expect(panel, findsNothing);
+      expect(overlay, findsNothing);
+      expect(find.text('Failure'), findsOne);
+    });
+  });
+
   group('GameScreen roll history', () {
     testWidgets('records a roll while the history is closed', (tester) async {
       tester.view.physicalSize = const Size(1600, 1200);

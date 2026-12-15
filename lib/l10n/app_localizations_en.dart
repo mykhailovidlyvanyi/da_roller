@@ -1890,4 +1890,172 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tableYou => 'you';
+
+  @override
+  String rollHistoryMagicMishap(String spell, String roll) {
+    return 'Magic mishap ($spell): $roll';
+  }
+
+  @override
+  String get magicMishapBacklashRounds => 'Backlash rounds';
+
+  @override
+  String get magicMishapTranceMinutes => 'Trance minutes';
+
+  @override
+  String get magicMishapWrongTargetDamage => 'Damage to the wrong target';
+
+  @override
+  String get magicMishapWrongTargetHealing => 'Healing of the wrong target';
+
+  @override
+  String get magicMishap => 'Magic mishap';
+
+  @override
+  String get magicMishapBadge => 'MAGIC\nMISHAP';
+
+  @override
+  String get magicMishapBadgeTooltip =>
+      'Magic mishap: the spell failed with 1 on the dragon die';
+
+  @override
+  String magicMishapIntro(String spell, int target) {
+    return '$spell failed with 1 on the dragon die. Test Willpower (Self-Discipline) against TN $target: on a success the mage only falls prone.';
+  }
+
+  @override
+  String magicMishapTestSelfDiscipline(int target) {
+    return 'Willpower (Self-Discipline), TN $target';
+  }
+
+  @override
+  String magicMishapTestPassed(int total, int target) {
+    return 'Willpower test passed: $total against TN $target.';
+  }
+
+  @override
+  String get magicMishapFall =>
+      'The mage falls prone: standing up takes a move action, and opponents get +1 to attack rolls against them. Paying the cost of the spell again keeps the mage standing.';
+
+  @override
+  String get magicMishapFallButton => 'Fall';
+
+  @override
+  String magicMishapAvoidFall(int mana) {
+    return 'Pay $mana Mana to stay standing';
+  }
+
+  @override
+  String magicMishapNotEnoughMana(int mana, int available) {
+    return 'Not enough Mana: $available of $mana';
+  }
+
+  @override
+  String magicMishapTestFailed(int total, int target, int dragon) {
+    return 'Willpower test failed: $total against TN $target, dragon die $dragon.';
+  }
+
+  @override
+  String get magicMishapDone => 'Done';
+
+  @override
+  String get magicMishapManaDrain => 'Mana Drain';
+
+  @override
+  String get magicMishapManaDrainDescription =>
+      'The mage loses twice the cost of the spell in Mana on top of the cost already paid - three times the cost in all.';
+
+  @override
+  String get magicMishapManaBurn => 'Mana Burn';
+
+  @override
+  String get magicMishapManaBurnDescription =>
+      'The mage loses Health equal to twice the cost of the spell.';
+
+  @override
+  String get magicMishapBacklash => 'Backlash';
+
+  @override
+  String get magicMishapBacklashDescription =>
+      'The shock of the mishap leaves the mage unable to cast spells for 1d6 rounds.';
+
+  @override
+  String get magicMishapWrongTarget => 'Wrong Target';
+
+  @override
+  String get magicMishapWrongTargetDescription =>
+      'The spell takes effect, but on an ally instead of an enemy or the other way round, or it does the opposite of what was meant, such as healing instead of harming. The GM decides.';
+
+  @override
+  String get magicMishapLostInFade => 'Lost in the Fade';
+
+  @override
+  String get magicMishapLostInFadeDescription =>
+      'The mage falls into a trance, their spirit lost deep in the Fade for 2d6 minutes. All that time the mage is helpless, and an enemy can kill them with a single blow.';
+
+  @override
+  String get magicMishapTorment => 'Torment';
+
+  @override
+  String get magicMishapTormentDescription =>
+      'As Lost in the Fade, but every two minutes the mage tests Willpower (Faith or Self-Discipline) against TN 13. On a failure a demon possesses them: the mage becomes an abomination under the GM\'s control, and the player makes a new character.';
+
+  @override
+  String magicMishapLoseMana(int mana) {
+    return 'Lose $mana Mana';
+  }
+
+  @override
+  String magicMishapLoseHealth(int health) {
+    return 'Lose $health Health';
+  }
+
+  @override
+  String magicMishapPenaltyCapped(int penalty, int amount) {
+    return 'Twice the cost is $penalty, but the mage has only $amount.';
+  }
+
+  @override
+  String magicMishapRounds(int count) {
+    return 'Rounds without spells: $count';
+  }
+
+  @override
+  String magicMishapMinutes(int count) {
+    return 'Minutes in the trance: $count';
+  }
+
+  @override
+  String magicMishapTormentFaith(int target) {
+    return 'Willpower (Faith), TN $target';
+  }
+
+  @override
+  String magicMishapTormentSelfDiscipline(int target) {
+    return 'Willpower (Self-Discipline), TN $target';
+  }
+
+  @override
+  String magicMishapLastTest(int total, int target, String outcome) {
+    return 'Last test: $total against TN $target - $outcome';
+  }
+
+  @override
+  String magicMishapTormentTests(int made, int count) {
+    return 'Willpower tests: $made/$count';
+  }
+
+  @override
+  String get magicMishapPossessed =>
+      'A demon possesses the mage: they become an abomination under the GM\'s control.';
+
+  @override
+  String magicMishapDamageRolled(int total) {
+    return 'Damage: $total';
+  }
+
+  @override
+  String magicMishapHealingRolled(int total) {
+    return 'Healing: $total';
+  }
 }

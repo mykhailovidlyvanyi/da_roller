@@ -1,5 +1,7 @@
 //lib/services/roll_record_json_codec.dart
 
+import 'package:collection/collection.dart';
+
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 
@@ -93,6 +95,11 @@ class RollRecordJsonCodec {
         'isHealing': isHealing,
       },
       RestManaRollSubject() => {'kind': 'restMana'},
+      MagicMishapRollSubject(:final spellId, :final kind) => {
+        'kind': 'magicMishap',
+        'spellId': spellId,
+        'roll': kind.name,
+      },
       null => null,
     };
   }
@@ -110,6 +117,9 @@ class RollRecordJsonCodec {
     final weaponName = text('weaponName');
     final spellId = text('spellId');
     final isHealing = json['isHealing'];
+    final mishapRoll = MagicMishapRollKind.values.firstWhereOrNull(
+      (kind) => kind.name == json['roll'],
+    );
 
     return switch (json['kind']) {
       'attribute' when attributeName != null => AttributeRollSubject(
@@ -131,6 +141,8 @@ class RollRecordJsonCodec {
       'spellEffect' when spellId != null && isHealing is bool =>
         SpellEffectRollSubject(spellId: spellId, isHealing: isHealing),
       'restMana' => const RestManaRollSubject(),
+      'magicMishap' when spellId != null && mishapRoll != null =>
+        MagicMishapRollSubject(spellId: spellId, kind: mishapRoll),
       _ => null,
     };
   }
