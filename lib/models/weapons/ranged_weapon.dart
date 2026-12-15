@@ -1,5 +1,6 @@
 //lib/models/weapons/ranged_weapon.dart
 
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
@@ -32,6 +33,12 @@ class RangedWeapon extends Weapon {
     super.minStrength,
     super.cost,
   });
+
+  /// Whether the weapon is thrown: it is held in the main hand, as a melee
+  /// weapon is. Bows, crossbows and anything else that shoots ammunition have
+  /// a slot of their own.
+  bool get isThrown =>
+      ammunitionType == null && weaponGroup != WeaponGroup.bows;
 
   /// Whether [stack] is ammunition this weapon shoots.
   bool fits(AmmunitionStack stack) =>

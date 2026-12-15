@@ -169,20 +169,22 @@ class CombatEffectService {
   static bool fitsSingleWeapon(Character character) {
     final weapon = character.equippedMeleeWeapon;
 
-    return weapon.id != character.unarmedWeapon.id &&
+    return !character.isBowInHands &&
+        weapon.id != character.unarmedWeapon.id &&
         !weapon.isTwoHanded &&
         character.equippedOffHandWeapon == null &&
         character.equippedShield == null;
   }
 
   static bool fitsDualWeapon(Character character) =>
-      character.equippedOffHandWeapon != null;
+      !character.isBowInHands && character.equippedOffHandWeapon != null;
 
   // A weapon of the polearms group or a pike.
   static bool fitsPolearm(Character character) {
     final weapon = character.equippedMeleeWeapon;
 
-    return weapon.weaponGroup == WeaponGroup.polearms ||
-        (weapon.weaponGroup == WeaponGroup.spears && weapon.isTwoHanded);
+    return !character.isBowInHands &&
+        (weapon.weaponGroup == WeaponGroup.polearms ||
+            (weapon.weaponGroup == WeaponGroup.spears && weapon.isTwoHanded));
   }
 }

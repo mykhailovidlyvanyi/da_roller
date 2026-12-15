@@ -50,12 +50,14 @@ class CharacterActionsService {
 
   static List<GameAction> _attacks(Character character) {
     final melee = _meleeWeapon(character);
-    final ranged = character.equippedRangedWeapon;
+    final meleeBlock = _meleeBlock(character);
+    final ranged = character.rangedWeaponInHands;
 
     return [
       GameAction(
         id: 'melee_attack',
         cost: ActionCost.major,
+        block: meleeBlock,
         attack: ActionAttack(weapon: melee),
       ),
       if (ranged != null)
@@ -65,15 +67,24 @@ class CharacterActionsService {
           block: _rangedBlock(character, ranged),
           attack: ActionAttack(weapon: ranged),
         ),
+      if (character.equippedBow case final bow? when !character.isBowInHands)
+        GameAction(
+          id: 'put_away_ranged_attack',
+          cost: ActionCost.major,
+          block: ActionBlock.weaponNotDrawn,
+          attack: ActionAttack(weapon: bow),
+        ),
       GameAction(
         id: 'all_out_attack',
         cost: ActionCost.major,
+        block: meleeBlock,
         attack: ActionAttack(weapon: melee, damageBonus: 1),
         effects: const [CombatEffect(CombatEffectKind.allOutAttack)],
       ),
       GameAction(
         id: 'charge',
         cost: ActionCost.major,
+        block: meleeBlock,
         attack: ActionAttack(weapon: melee, attackBonus: 1),
         distance: character.combat.calculateCharge(_speed(character)),
       ),
@@ -81,6 +92,7 @@ class CharacterActionsService {
         GameAction(
           id: 'backstab',
           cost: ActionCost.major,
+          block: meleeBlock,
           isClassPower: true,
           attack: ActionAttack(
             weapon: melee,
@@ -94,6 +106,7 @@ class CharacterActionsService {
         GameAction(
           id: 'rogue_dirty_fighting',
           cost: ActionCost.major,
+          block: meleeBlock,
           isClassPower: true,
           attack: ActionAttack(weapon: melee, rollsDamage: false),
         ),
@@ -143,7 +156,8 @@ class CharacterActionsService {
 
   static List<GameAction> _minorActions(Character character) {
     final melee = _meleeWeapon(character);
-    final ranged = character.equippedRangedWeapon;
+    final meleeBlock = _meleeBlock(character);
+    final ranged = character.rangedWeaponInHands;
 
     return [
       GameAction(
@@ -165,6 +179,7 @@ class CharacterActionsService {
         GameAction(
           id: 'warrior_quick_strike',
           cost: ActionCost.minor,
+          block: meleeBlock,
           isClassPower: true,
           attack: ActionAttack(
             weapon: melee,
@@ -217,6 +232,19 @@ class CharacterActionsService {
       ),
       _prepare(character),
       const GameAction(id: 'draw', cost: ActionCost.minor),
+      // One action for everything in both hands, to keep the turn simple.
+      if (character.equippedBow != null)
+        character.isBowInHands
+            ? const GameAction(
+                id: 'put_bow_away',
+                cost: ActionCost.minor,
+                drawsBow: false,
+              )
+            : const GameAction(
+                id: 'draw_bow',
+                cost: ActionCost.minor,
+                drawsBow: true,
+              ),
       if (_hasTalent(character, 'spirit_magic', TalentLevel.novice))
         GameAction(
           id: 'sense_emotions',
@@ -300,6 +328,8 @@ class CharacterActionsService {
         cost: ActionCost.minor,
         block: weapon == null
             ? ActionBlock.wrongWeapons
+            : character.isBowInHands
+            ? ActionBlock.weaponNotDrawn
             : _isUsable(character, weapon)
             ? null
             : ActionBlock.weaponNotUsable,
@@ -425,6 +455,7 @@ class CharacterActionsService {
       test: action.test,
       spell: action.spell,
       effects: action.effects,
+      drawsBow: action.drawsBow,
       distance: action.distance,
       isBeforeMajorAction: action.isBeforeMajorAction,
       isClassPower: action.isClassPower,
@@ -432,15 +463,26 @@ class CharacterActionsService {
     );
   }
 
-  // The weapon in the main hand. One that cannot be used now counts as an
-  // improvised weapon, as in the melee weapons table.
+  // The melee weapon of the main hand, put away or not. One that cannot be
+  // used now counts as an improvised weapon, as in the melee weapons table, and
+  // so does a ranged weapon the character hits with.
   static MeleeWeapon _meleeWeapon(Character character) {
     final weapon = character.equippedMeleeWeapon;
+    final hitsWithRanged =
+        character.equippedThrownWeapon != null ||
+        (character.isBowInHands && weapon.id == character.unarmedWeapon.id);
 
-    return _isUsable(character, weapon)
+    return _isUsable(character, weapon) && !hitsWithRanged
         ? weapon
         : EquipmentCatalog.improvisedWeapon;
   }
+
+  // An improvised weapon is always at hand.
+  static ActionBlock? _meleeBlock(Character character) =>
+      character.isBowInHands &&
+          _meleeWeapon(character).id != EquipmentCatalog.improvisedWeaponId
+      ? ActionBlock.weaponNotDrawn
+      : null;
 
   static bool _isUsable(Character character, Weapon weapon) =>
       weapon.isUsable(isMounted: character.combat.isMounted);

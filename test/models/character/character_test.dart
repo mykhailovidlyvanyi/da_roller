@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -312,22 +313,34 @@ void main() {
         shortRange: 10,
         longRange: 20,
         reload: ReloadAction.minorAction,
+        weaponGroup: WeaponGroup.bows,
+      );
+      final knife = RangedWeapon(
+        id: 'knife',
+        name: 'Knife',
+        shortRange: 6,
+        longRange: 12,
+        reload: ReloadAction.minorAction,
       );
 
       Character character({
         String classId = 'mage',
         String? equippedMeleeWeaponId = 'staff',
+        String? equippedThrownWeaponId,
         String? equippedRangedWeaponId,
+        bool isBowInHands = false,
       }) {
         return Character(
           info: CharacterInfo(characterClassId: classId),
           inventory: CharacterInventory(
             meleeWeapons: [staff, sword],
-            rangedWeapons: [bow],
+            rangedWeapons: [bow, knife],
           ),
           equipment: CharacterEquipment(
             equippedMeleeWeaponId: equippedMeleeWeaponId,
+            equippedThrownWeaponId: equippedThrownWeaponId,
             equippedRangedWeaponId: equippedRangedWeaponId,
+            isBowInHands: isBowInHands,
           ),
         );
       }
@@ -352,20 +365,41 @@ void main() {
         expect(character(classId: 'warrior').hasArcaneLance, isFalse);
       });
 
-      test('is the ranged weapon when none is equipped', () {
-        expect(character().equippedRangedWeapon, EquipmentCatalog.arcaneLance);
+      test('is the ranged weapon while the bow is put away', () {
+        for (final hero in [
+          character(),
+          character(equippedRangedWeaponId: 'bow'),
+        ]) {
+          expect(hero.rangedWeaponInHands, EquipmentCatalog.arcaneLance);
+        }
       });
 
-      test('an equipped ranged weapon is used instead', () {
-        expect(
-          character(equippedRangedWeaponId: 'bow').equippedRangedWeapon,
-          bow,
+      test('a drawn bow takes its place', () {
+        final hero = character(
+          equippedRangedWeaponId: 'bow',
+          isBowInHands: true,
         );
+
+        expect(hero.hasArcaneLance, isFalse);
+        expect(hero.rangedWeaponInHands, bow);
       });
 
-      test('without it no ranged weapon is equipped by default', () {
+      test('a thrown weapon in the main hand is the ranged weapon until the '
+          'bow is drawn', () {
+        Character hero({required bool isBowInHands}) => character(
+          equippedMeleeWeaponId: null,
+          equippedThrownWeaponId: 'knife',
+          equippedRangedWeaponId: 'bow',
+          isBowInHands: isBowInHands,
+        );
+
+        expect(hero(isBowInHands: false).rangedWeaponInHands, knife);
+        expect(hero(isBowInHands: true).rangedWeaponInHands, bow);
+      });
+
+      test('without it no ranged weapon is in the hands by default', () {
         expect(
-          character(equippedMeleeWeaponId: null).equippedRangedWeapon,
+          character(equippedMeleeWeaponId: null).rangedWeaponInHands,
           isNull,
         );
       });

@@ -902,6 +902,7 @@ class _ActionsSectionState extends State<ActionsSection> {
         widget.combat.isMounted
             ? l10n.actionBlockWeaponMounted
             : l10n.actionBlockWeaponOnFoot,
+      ActionBlock.weaponNotDrawn => l10n.actionBlockWeaponNotDrawn,
       ActionBlock.wrongWeapons => l10n.actionBlockWrongWeapons,
     };
   }

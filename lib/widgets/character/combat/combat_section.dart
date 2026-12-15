@@ -55,6 +55,9 @@ class CombatSection extends StatelessWidget {
   /// Whether a shield is equipped: only then the Shield active toggle shows.
   final bool hasShield;
 
+  /// Whether the shield is put away for a bow, so it gives no bonus.
+  final bool isShieldPutAway;
+
   /// Armor Rating of the equipped armour: taken off the damage.
   final int armorRating;
 
@@ -91,6 +94,7 @@ class CombatSection extends StatelessWidget {
     this.showArmorStrain = false,
     this.shieldBonus = 0,
     this.hasShield = false,
+    this.isShieldPutAway = false,
     this.armorRating = 0,
     this.penetratingArmorRating = 0,
     this.armorPenalty = 0,
@@ -122,6 +126,8 @@ class CombatSection extends StatelessWidget {
 
   // Why the shield gives the bonus it does.
   String _shieldBonusTooltip(AppLocalizations l10n) {
+    if (isShieldPutAway) return l10n.shieldPutAwayTooltip;
+
     return switch (ShieldDefenceService.styleLevel(talents)) {
       null => l10n.shieldBonusUntrainedTooltip,
       TalentLevel.master => l10n.shieldBonusMasterTooltip,

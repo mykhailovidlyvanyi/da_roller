@@ -355,7 +355,34 @@ void main() {
   });
 
   group('shield and weapons', () {
-    testWidgets('equipping a crossbow takes the shield off', (tester) async {
+    Character fighter(MeleeWeapon sword, RangedWeapon bow, Shield shield) =>
+        character(
+          meleeWeapons: [sword],
+          rangedWeapons: [bow],
+          shields: [shield],
+          equipment: CharacterEquipment(
+            equippedMeleeWeaponId: sword.id,
+            equippedRangedWeaponId: bow.id,
+            equippedShieldId: shield.id,
+          ),
+        );
+
+    int defence(WidgetTester tester) => int.parse(
+      tester
+          .widget<Text>(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('combat_shield_bonus')),
+                  matching: find.textContaining(RegExp(r'^\d+$')),
+                )
+                .first,
+          )
+          .data!,
+    );
+
+    testWidgets('equipping a crossbow leaves the hands as they are', (
+      tester,
+    ) async {
       final crossbow = ranged('Crossbow');
       final heavyShield = shield();
       final current = await pumpController(
@@ -371,28 +398,44 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(current().equipment.equippedRangedWeaponId, crossbow.id);
-      expect(current().equipment.equippedShieldId, isNull);
+      expect(current().equipment.equippedShieldId, heavyShield.id);
+      expect(current().isBowInHands, isFalse);
     });
 
-    testWidgets('equipping a shield takes the crossbow off', (tester) async {
-      final crossbow = ranged('Crossbow');
-      final heavyShield = shield();
+    testWidgets('the shield does not protect while the bow is in the hands', (
+      tester,
+    ) async {
       final current = await pumpController(
         tester,
-        character(
-          rangedWeapons: [crossbow],
-          shields: [heavyShield],
-          equipment: CharacterEquipment(equippedRangedWeaponId: crossbow.id),
-        ),
+        fighter(melee('Longsword'), ranged('Crossbow'), shield()),
+      );
+      expect(defence(tester), 1);
+
+      await tester.tap(find.byKey(const ValueKey('weapon-set-bow')));
+      await tester.pumpAndSettle();
+      expect(defence(tester), 0);
+      expect(current().isBowInHands, isTrue);
+      expect(current().combat.minorActionsUsed, 0);
+
+      await tester.tap(find.byKey(const ValueKey('weapon-set-hands')));
+      await tester.pumpAndSettle();
+      expect(defence(tester), 1);
+      expect(current().combat.shieldActive, isTrue);
+    });
+
+    testWidgets('drawing the bow takes one minor action', (tester) async {
+      final current = await pumpController(
+        tester,
+        fighter(melee('Longsword'), ranged('Crossbow'), shield()),
       );
 
-      final equip = find.text('Equip');
-      await tester.ensureVisible(equip);
-      await tester.tap(equip);
+      final draw = find.byKey(const ValueKey('action-perform-draw_bow'));
+      await tester.ensureVisible(draw);
+      await tester.tap(draw);
       await tester.pumpAndSettle();
 
-      expect(current().equipment.equippedShieldId, heavyShield.id);
-      expect(current().equipment.equippedRangedWeaponId, isNull);
+      expect(current().isBowInHands, isTrue);
+      expect(current().combat.minorActionsUsed, 1);
     });
 
     testWidgets('editing the equipped weapon to two-handed takes the shield '
@@ -469,6 +512,7 @@ void main() {
           equipment: CharacterEquipment(
             equippedRangedWeaponId: bow.id,
             equippedAmmunitionId: arrows.id,
+            isBowInHands: true,
           ),
         ),
         onRoll: (value) => roll = value,
@@ -492,6 +536,7 @@ void main() {
           equipment: CharacterEquipment(
             equippedRangedWeaponId: bow.id,
             equippedAmmunitionId: bolts.id,
+            isBowInHands: true,
           ),
         ),
       );
@@ -788,6 +833,7 @@ void main() {
           equipment: CharacterEquipment(
             equippedRangedWeaponId: bow.id,
             equippedAmmunitionId: 'arrows',
+            isBowInHands: true,
           ),
         ),
         onRoll: rolls.add,

@@ -1091,6 +1091,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Стиль зброї та щита (Майстер): бонус щита +1';
 
   @override
+  String get shieldPutAwayTooltip =>
+      'Щит не захищає, поки в руках лук чи арбалет';
+
+  @override
   String get damageBlockedTooltip =>
       'Здоров\'я 0: персонаж уже вмирає, втрачати більше нічого';
 
@@ -2320,7 +2324,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get freeOffHand => 'Звільнити додаткову руку';
 
   @override
-  String get offHandNoMainWeapon => 'Спершу візьміть зброю в основну руку';
+  String get offHandNoMainWeapon =>
+      'Спершу візьміть зброю ближнього бою в основну руку';
 
   @override
   String get offHandInMainHand => 'Ця зброя в основній руці';
@@ -2381,6 +2386,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get actionBlockWrongWeapons => 'Потрібна інша зброя в руках';
+
+  @override
+  String get actionBlockWeaponNotDrawn => 'Спершу дістаньте цю зброю';
+
+  @override
+  String get inHands => 'У руках:';
 
   @override
   String actionDistance(int meters) {

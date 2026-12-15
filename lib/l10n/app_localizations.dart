@@ -1797,6 +1797,12 @@ abstract class AppLocalizations {
   /// **'Weapon and Shield Style (Master): the bonus of the shield +1'**
   String get shieldBonusMasterTooltip;
 
+  /// No description provided for @shieldPutAwayTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The shield does not protect while the bow or crossbow is drawn'**
+  String get shieldPutAwayTooltip;
+
   /// No description provided for @damageBlockedTooltip.
   ///
   /// In en, this message translates to:
@@ -3900,7 +3906,7 @@ abstract class AppLocalizations {
   /// No description provided for @offHandNoMainWeapon.
   ///
   /// In en, this message translates to:
-  /// **'Take a weapon in the main hand first'**
+  /// **'Take a melee weapon in the main hand first'**
   String get offHandNoMainWeapon;
 
   /// No description provided for @offHandInMainHand.
@@ -4010,6 +4016,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs other weapons in hand'**
   String get actionBlockWrongWeapons;
+
+  /// No description provided for @actionBlockWeaponNotDrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw this weapon first'**
+  String get actionBlockWeaponNotDrawn;
+
+  /// No description provided for @inHands.
+  ///
+  /// In en, this message translates to:
+  /// **'In hands:'**
+  String get inHands;
 
   /// No description provided for @actionDistance.
   ///

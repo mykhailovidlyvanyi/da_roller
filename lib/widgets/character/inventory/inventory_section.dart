@@ -76,7 +76,8 @@ class InventorySection extends StatelessWidget {
   /// Called with null to take the off-hand weapon off. It is taken in the off
   /// hand only in the melee weapons table.
   final ValueChanged<String?>? onEquipOffHandWeapon;
-  final ValueChanged<String?> onEquipRangedWeapon;
+  final ValueChanged<String?> onEquipBow;
+  final ValueChanged<String?> onEquipThrownWeapon;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<String?> onEquipArmor;
   final ValueChanged<String?> onEquipShield;
@@ -118,7 +119,8 @@ class InventorySection extends StatelessWidget {
     required this.onRemoveMiscellaneousItem,
     required this.onEquipMeleeWeapon,
     this.onEquipOffHandWeapon,
-    required this.onEquipRangedWeapon,
+    required this.onEquipBow,
+    required this.onEquipThrownWeapon,
     required this.onEquipAmmunition,
     required this.onEquipArmor,
     required this.onEquipShield,
@@ -841,9 +843,14 @@ class InventorySection extends StatelessWidget {
     );
   }
 
+  bool _isRangedEquipped(RangedWeapon weapon) =>
+      weapon.id == equipment.equippedRangedWeaponId ||
+      weapon.id == equipment.equippedThrownWeaponId;
+
   Widget _buildRangedWeaponRow(BuildContext context, RangedWeapon weapon) {
     final l10n = context.l10n;
-    final isEquipped = weapon.id == equipment.equippedRangedWeaponId;
+    final isEquipped = _isRangedEquipped(weapon);
+    final onEquip = weapon.isThrown ? onEquipThrownWeapon : onEquipBow;
 
     return _buildRow(
       l10n,
@@ -856,7 +863,7 @@ class InventorySection extends StatelessWidget {
       quantity: 1,
       cost: _formatCost(l10n, weapon.cost),
       isEquipped: isEquipped,
-      onEquip: () => onEquipRangedWeapon(isEquipped ? null : weapon.id),
+      onEquip: () => onEquip(isEquipped ? null : weapon.id),
       onDelete: () => onRemoveRangedWeapon(weapon.id),
       onNameTap: () => _editRangedWeapon(context, weapon),
     );
@@ -983,8 +990,6 @@ class InventorySection extends StatelessWidget {
     bool isMeleeEquipped(MeleeWeapon weapon) =>
         weapon.id == equipment.equippedMeleeWeaponId ||
         weapon.id == equipment.equippedOffHandWeaponId;
-    bool isRangedEquipped(RangedWeapon weapon) =>
-        weapon.id == equipment.equippedRangedWeaponId;
     bool isAmmunitionEquipped(AmmunitionStack stack) =>
         stack.id == equipment.equippedAmmunitionId;
     bool isArmorEquipped(Armor armor) => armor.id == equipment.equippedArmorId;
@@ -1015,7 +1020,7 @@ class InventorySection extends StatelessWidget {
           .where((weapon) => isMeleeEquipped(weapon) == equipped)
           .map((weapon) => _buildMeleeWeaponRow(context, weapon)),
       ...rangedWeapons
-          .where((weapon) => isRangedEquipped(weapon) == equipped)
+          .where((weapon) => _isRangedEquipped(weapon) == equipped)
           .map((weapon) => _buildRangedWeaponRow(context, weapon)),
       ...ammunitionStacks
           .where((stack) => isAmmunitionEquipped(stack) == equipped)

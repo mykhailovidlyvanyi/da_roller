@@ -9,7 +9,7 @@ import 'package:da_roller/services/talents/character_talent_service.dart';
 
 // Why a weapon cannot be taken in the off hand.
 enum OffHandBlock {
-  // The off hand comes second: the main hand has no weapon yet.
+  // The off hand comes second: the main hand has no melee weapon yet.
   noMainWeapon,
 
   // The weapon is already in the main hand.
@@ -104,7 +104,7 @@ class DualWeaponService {
   }
 
   /// [character] with the weapon [weaponId] in the main hand, or with none
-  /// for null. When it was in the off hand, the weapons change hands.
+  /// for null. A thrown weapon held there is taken off. When it was in the off hand, the weapons change hands.
   static Character equipMainWeapon(Character character, String? weaponId) {
     final equipment = character.equipment;
     final changesHands =
@@ -115,6 +115,7 @@ class DualWeaponService {
         equipment: equipment.copyWith(
           equippedMeleeWeaponId: weaponId,
           clearEquippedMeleeWeaponId: weaponId == null,
+          clearEquippedThrownWeaponId: true,
           equippedOffHandWeaponId: changesHands
               ? equipment.equippedMeleeWeaponId
               : null,

@@ -1084,6 +1084,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Weapon and Shield Style (Master): the bonus of the shield +1';
 
   @override
+  String get shieldPutAwayTooltip =>
+      'The shield does not protect while the bow or crossbow is drawn';
+
+  @override
   String get damageBlockedTooltip =>
       'Health is 0: the character is already dying, there is no Health left to lose';
 
@@ -2309,7 +2313,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freeOffHand => 'Free the off hand';
 
   @override
-  String get offHandNoMainWeapon => 'Take a weapon in the main hand first';
+  String get offHandNoMainWeapon =>
+      'Take a melee weapon in the main hand first';
 
   @override
   String get offHandInMainHand => 'This weapon is in the main hand';
@@ -2370,6 +2375,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionBlockWrongWeapons => 'Needs other weapons in hand';
+
+  @override
+  String get actionBlockWeaponNotDrawn => 'Draw this weapon first';
+
+  @override
+  String get inHands => 'In hands:';
 
   @override
   String actionDistance(int meters) {

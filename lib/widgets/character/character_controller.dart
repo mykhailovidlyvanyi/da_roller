@@ -140,13 +140,15 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
-  // An edited weapon may now exclude the shield or the off-hand weapon, so
-  // both are checked.
+  // An edited weapon may now exclude the shield or the off-hand weapon, or
+  // belong in another slot, so all are checked.
   void _updateInventory(CharacterInventory inventory) {
     _updateCharacter(
       DualWeaponService.freeBlockedOffHand(
         CharacterEquipmentService.takeOffShieldBlockedByWeapon(
-          _character.copyWith(inventory: inventory),
+          CharacterEquipmentService.takeOffMisplacedWeapons(
+            _character.copyWith(inventory: inventory),
+          ),
         ),
       ),
     );
@@ -278,7 +280,12 @@ class _CharacterControllerState extends State<CharacterController> {
     final combat = _character.combat..useAction(action.cost);
     if (effect != null) combat.addEffect(effect);
     if (effect?.kind == CombatEffectKind.prepare) combat.endTurn();
-    _updateCombat(combat);
+    _updateCharacter(
+      _character.copyWith(
+        combat: combat,
+        equipment: _character.equipment.copyWith(isBowInHands: action.drawsBow),
+      ),
+    );
 
     return result;
   }
@@ -287,7 +294,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final inventory = _character.inventory;
     final equipment = _character.equipment;
 
-    final equippedWeapon = _character.equippedRangedWeapon;
+    final equippedWeapon = _character.rangedWeaponInHands;
 
     if (equippedWeapon == null) return null;
 
@@ -339,20 +346,13 @@ class _CharacterControllerState extends State<CharacterController> {
 
   void _removeRangedWeapon(String weaponId) {
     final inventory = _character.inventory;
-    final equipment = _character.equipment;
 
-    final updatedEquipment = equipment.equippedRangedWeaponId == weaponId
-        ? equipment.copyWith(clearEquippedRangedWeaponId: true)
-        : equipment;
-
-    _updateCharacter(
-      _character.copyWith(
-        inventory: inventory.copyWith(
-          rangedWeapons: inventory.rangedWeapons
-              .where((weapon) => weapon.id != weaponId)
-              .toList(),
-        ),
-        equipment: updatedEquipment,
+    // An equipped weapon is taken off with it.
+    _updateInventory(
+      inventory.copyWith(
+        rangedWeapons: inventory.rangedWeapons
+            .where((weapon) => weapon.id != weaponId)
+            .toList(),
       ),
     );
   }
@@ -447,13 +447,19 @@ class _CharacterControllerState extends State<CharacterController> {
   }
 
   // Equipping a bow or a crossbow also equips ammunition it shoots.
-  void _setEquippedRangedWeapon(String? weaponId) {
-    _updateWeaponEquipment(
-      CharacterEquipmentService.equipRangedWeapon(
-        _character,
-        weaponId,
-      ).equipment,
+  void _setEquippedBow(String? weaponId) {
+    _updateCharacter(CharacterEquipmentService.equipBow(_character, weaponId));
+  }
+
+  void _setEquippedThrownWeapon(String? weaponId) {
+    _updateCharacter(
+      CharacterEquipmentService.equipThrownWeapon(_character, weaponId),
     );
+  }
+
+  // Outside the actions block this takes no action of the turn.
+  void _setBowInHands(bool isBowInHands) {
+    _updateEquipment(_character.equipment.copyWith(isBowInHands: isBowInHands));
   }
 
   void _setEquippedAmmunition(String? stackId) {
@@ -594,7 +600,11 @@ class _CharacterControllerState extends State<CharacterController> {
       offHandBlockOf: DualWeaponService.canUseOffHand(_character)
           ? (weapon) => DualWeaponService.offHandBlock(_character, weapon)
           : null,
-      onEquipRangedWeapon: _setEquippedRangedWeapon,
+      onEquipBow: _setEquippedBow,
+      onEquipThrownWeapon: _setEquippedThrownWeapon,
+      rangedWeaponInHands: _character.rangedWeaponInHands,
+      isBowInHands: _character.isBowInHands,
+      onBowInHandsChanged: _setBowInHands,
       onEquipAmmunition: _setEquippedAmmunition,
       onEquipArmor: _setEquippedArmor,
       onEquipShield: _setEquippedShield,
@@ -620,7 +630,7 @@ class _CharacterControllerState extends State<CharacterController> {
       unarmedWeapon: _character.unarmedWeapon,
       armorStrain: _character.armorStrain,
       shieldBonus: ShieldDefenceService.bonus(
-        shield: _character.equippedShield,
+        shield: _character.shieldInHands,
         talents: _character.talents,
       ),
       hasShield: _character.equippedShield != null,

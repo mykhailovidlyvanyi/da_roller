@@ -11,6 +11,9 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.ranged_attack.name': 'Ranged Attack',
     'action.ranged_attack.description':
         'You shoot or throw a weapon at a visible enemy within range.',
+    'action.put_away_ranged_attack.name': 'Ranged Attack',
+    'action.put_away_ranged_attack.description':
+        'You shoot or throw a weapon at a visible enemy within range.',
     'action.all_out_attack.name': 'All-Out Attack',
     'action.all_out_attack.description': 'You attack an adjacent enemy in melee with all your might: +1 damage on a hit. Hit or miss, you take -1 Defence until your next turn.',
     'action.charge.name': 'Charge',
@@ -46,6 +49,10 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.prepare.description': 'You choose a major action and end your turn. Until your next turn you can interrupt another character to take it, otherwise it is lost. You cannot prepare after a major action.',
     'action.draw.name': 'Draw',
     'action.draw.description': 'You draw a weapon, take out a potion or ready another stowed item. You can put away what you were holding.',
+    'action.draw_bow.name': 'Draw the Bow or Crossbow',
+    'action.draw_bow.description': 'You take the bow or crossbow in both hands and put away your other weapons and the shield. The shield and the styles of the weapons put away do not work until you draw them again.',
+    'action.put_bow_away.name': 'Put the Bow or Crossbow Away',
+    'action.put_bow_away.description': 'You put the bow or crossbow on your back and take up everything you have for your hands: the weapon, the shield or the second weapon.',
     'action.sense_emotions.name': 'Sense Emotions',
     'action.drop_or_stand.name': 'Drop Prone or Stand Up',
     'action.mount.name': 'Mount',
@@ -58,6 +65,9 @@ const Map<String, Map<String, String>> actionTranslations = {
         'Ви атакуєте суміжного ворога - не далі ніж за 2 метри.',
     'action.ranged_attack.name': 'Атака на відстані',
     'action.ranged_attack.description':
+        'Ви стріляєте або кидаєте зброю у видимого ворога в межах дальності.',
+    'action.put_away_ranged_attack.name': 'Атака на відстані',
+    'action.put_away_ranged_attack.description':
         'Ви стріляєте або кидаєте зброю у видимого ворога в межах дальності.',
     'action.all_out_attack.name': 'Тотальна атака',
     'action.all_out_attack.description': 'Ви щосили атакуєте суміжного ворога в ближньому бою: +1 до шкоди при влучанні. Навіть якщо схибите, отримуєте -1 до Захисту до свого наступного ходу.',
@@ -95,6 +105,10 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.prepare.description': 'Ви обираєте основну дію і завершуєте хід. До свого наступного ходу ви можете перервати іншого персонажа й виконати її, інакше її втрачено. Підготуватися після основної дії не можна.',
     'action.draw.name': 'Дістати',
     'action.draw.description': 'Ви дістаєте зброю, зілля чи інший схований предмет. Водночас можна сховати те, що було в руці.',
+    'action.draw_bow.name': 'Дістати лук чи арбалет',
+    'action.draw_bow.description': 'Ви берете лук чи арбалет в обидві руки й ховаєте іншу зброю та щит. Щит і стилі схованої зброї не діють, доки ви не дістанете їх знову.',
+    'action.put_bow_away.name': 'Сховати лук чи арбалет',
+    'action.put_bow_away.description': 'Ви вішаєте лук чи арбалет за спину й берете все, що маєте для рук: зброю, щит або другу зброю.',
     'action.sense_emotions.name': 'Відчути емоції',
     'action.drop_or_stand.name': 'Лягти або встати',
     'action.mount.name': 'Сісти верхи',

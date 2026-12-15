@@ -21,6 +21,9 @@ enum ActionBlock {
   // The weapon cannot be used while mounted, or on foot.
   weaponNotUsable,
 
+  // The weapon is put away while the other set is in the hands.
+  weaponNotDrawn,
+
   // The fighting style needs other weapons in the hands.
   wrongWeapons,
 }
@@ -90,6 +93,10 @@ class GameAction {
   // What the action leaves in effect. With several the player picks one.
   final List<CombatEffect> effects;
 
+  // Whether the bow is in the hands after the action. Null for an action that
+  // leaves the hands as they are.
+  final bool? drawsBow;
+
   // How far the character moves, in meters.
   final int? distance;
 
@@ -111,6 +118,7 @@ class GameAction {
     this.test,
     this.spell,
     this.effects = const [],
+    this.drawsBow,
     this.distance,
     this.isBeforeMajorAction = false,
     this.isClassPower = false,
@@ -125,6 +133,7 @@ class GameAction {
     null || ActionBlock.noAmmunition || ActionBlock.notEnoughMana => true,
     ActionBlock.dying ||
     ActionBlock.weaponNotUsable ||
+    ActionBlock.weaponNotDrawn ||
     ActionBlock.wrongWeapons => false,
   };
 }
