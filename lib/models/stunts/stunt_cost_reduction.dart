@@ -1,17 +1,11 @@
 //lib/models/stunts/stunt_cost_reduction.dart
 
-import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/models/stunts/stunt_source.dart';
 
-// A lower cost of a stunt and the talent that gives it, with the rank the
-// character has in it.
+// The lowest cost of a stunt and everything that lowers it.
 class StuntCostReduction {
   final int cost;
-  final String talentId;
-  final TalentLevel talentLevel;
+  final List<StuntSource> sources;
 
-  const StuntCostReduction({
-    required this.cost,
-    required this.talentId,
-    required this.talentLevel,
-  });
+  const StuntCostReduction({required this.cost, required this.sources});
 }

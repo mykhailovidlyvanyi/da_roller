@@ -7,9 +7,11 @@ import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/stunts/stunt_source.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -179,8 +181,64 @@ void main() {
       roll: attack(melee('maul')),
     )['mighty_blow']!;
 
-    expect(reduction.talentId, 'two_handed_style');
-    expect(reduction.talentLevel, master);
+    final source = reduction.sources.single as TalentStuntSource;
+    expect(source.talentId, 'two_handed_style');
+    expect(source.level, master);
+  });
+
+  group('class powers', () {
+    Map<String, int> classCosts(String classId, int? level, Weapon weapon) =>
+        StuntCostService.reductions(
+          character: Character(
+            level: level,
+            info: CharacterInfo(characterClassId: classId),
+          ),
+          roll: attack(weapon),
+        ).map((id, reduction) => MapEntry(id, reduction.cost));
+
+    test('Warrior: Dual Strike from level 4 and Threaten from level 7', () {
+      final sword = melee('longsword');
+
+      expect(classCosts('warrior', null, sword), isEmpty);
+      expect(classCosts('warrior', 3, sword), isEmpty);
+      expect(classCosts('warrior', 4, sword), {'dual_strike': 3});
+      expect(classCosts('warrior', 7, ranged('longbow')), {
+        'dual_strike': 3,
+        'threaten': 1,
+      });
+    });
+
+    test('Rogue: Pierce Armor from level 2', () {
+      expect(classCosts('rogue', 1, melee('dagger')), isEmpty);
+      expect(classCosts('rogue', 2, melee('dagger')), {'pierce_armor': 1});
+    });
+
+    test('Mage: Lightning Attack from level 12 with an Arcane Lance', () {
+      final lance = EquipmentCatalog.arcaneLance;
+
+      expect(classCosts('mage', 11, lance), isEmpty);
+      expect(classCosts('mage', 12, lance), {'lightning_attack': 2});
+      expect(classCosts('mage', 12, melee('staff')), isEmpty);
+    });
+
+    test('a talent and a class power for one stunt do not add up', () {
+      final reduction = StuntCostService.reductions(
+        character: Character(
+          level: 2,
+          info: const CharacterInfo(characterClassId: 'rogue'),
+          talents: talentUpTo('polearm_style', master),
+        ),
+        roll: attack(melee('pike')),
+      )['pierce_armor']!;
+
+      expect(reduction.cost, 1);
+      expect(reduction.sources, [
+        isA<TalentStuntSource>(),
+        isA<ClassPowerStuntSource>()
+            .having((source) => source.classId, 'classId', 'rogue')
+            .having((source) => source.level, 'level', 2),
+      ]);
+    });
   });
 
   test('lowers no cost of a spellcasting roll', () {

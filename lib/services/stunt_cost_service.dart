@@ -1,66 +1,113 @@
 //lib/services/stunt_cost_service.dart
 
+import 'dart:math';
+
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/stunts/stunt_cost_reduction.dart';
+import 'package:da_roller/models/stunts/stunt_source.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
+import 'package:da_roller/services/class_stunt_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/talents/character_talent_service.dart';
 
-// A talent that makes a stunt cheaper.
-class _CostRule {
-  final String talentId;
-
-  // The lowest rank that gives the cost.
-  final TalentLevel level;
+// Something that makes a stunt cheaper.
+sealed class _CostRule {
   final String stuntId;
   final int cost;
 
-  // Whether the attack was made the way the talent asks for. The weapon is
+  // Whether the attack was made the way the rule asks for. The weapon is
   // null for a roll made without one.
   final bool Function(Character character, Weapon? weapon) applies;
 
   const _CostRule({
-    required this.talentId,
-    required this.level,
     required this.stuntId,
     required this.cost,
     required this.applies,
   });
+
+  // What gives the cost, or null when the character does not have it.
+  StuntSource? sourceOf(Character character);
 }
 
-// Stunt costs lowered by the talents of a character.
+class _TalentCostRule extends _CostRule {
+  final String talentId;
+
+  // The lowest rank that gives the cost.
+  final TalentLevel level;
+
+  const _TalentCostRule({
+    required this.talentId,
+    required this.level,
+    required super.stuntId,
+    required super.cost,
+    required super.applies,
+  });
+
+  @override
+  StuntSource? sourceOf(Character character) {
+    final current = CharacterTalentService.highestLevel(
+      character.talents,
+      talentId,
+    );
+
+    if (current == null || current.index < level.index) return null;
+
+    return TalentStuntSource(talentId: talentId, level: current);
+  }
+}
+
+class _ClassPowerCostRule extends _CostRule {
+  final String powerId;
+
+  const _ClassPowerCostRule({
+    required this.powerId,
+    required super.stuntId,
+    required super.cost,
+    required super.applies,
+  });
+
+  @override
+  StuntSource? sourceOf(Character character) =>
+      ClassStuntService.powerSource(character, powerId);
+}
+
+// Stunt costs lowered by the talents and the class powers of a character.
 //
-// TODO: Lower stunt costs from class powers too: warrior_dual_strike_bonus,
-// warrior_threaten_bonus, rogue_pierce_armor_bonus and
-// mage_lightning_attack_bonus (only with an Arcane Lance).
+// TODO: Lower stunt costs from spells too, once the app keeps track of the
+// spells in effect:
+// - Haste: Lightning Attack for 2 SP, and it can be bought several times in a
+//   round.
+// - Telekinetic Weapons: Pierce Armor for 1 SP less. Unlike the others it is
+//   not a fixed cost: take it off after the lowest cost is found. With the
+//   level 2 rogue power the stunt costs 0 SP.
 class StuntCostService {
   StuntCostService._();
 
   static final List<_CostRule> _combatRules = [
-    _CostRule(
+    _TalentCostRule(
       talentId: 'scouting',
       level: TalentLevel.expert,
       stuntId: 'seize_the_initiative',
       cost: 2,
       applies: (_, _) => true,
     ),
-    _CostRule(
+    _TalentCostRule(
       talentId: 'two_handed_style',
       level: TalentLevel.expert,
       stuntId: 'mighty_blow',
       cost: 1,
       applies: (_, weapon) => weapon is MeleeWeapon && weapon.isTwoHanded,
     ),
-    _CostRule(
+    _TalentCostRule(
       talentId: DualWeaponService.dualWeaponStyleId,
       level: TalentLevel.expert,
       stuntId: 'lightning_attack',
@@ -75,21 +122,21 @@ class StuntCostService {
               ) ??
               false),
     ),
-    _CostRule(
+    _TalentCostRule(
       talentId: 'polearm_style',
       level: TalentLevel.master,
       stuntId: 'pierce_armor',
       cost: 1,
       applies: (_, weapon) => _isPolearm(weapon, StrikeType.piercing),
     ),
-    _CostRule(
+    _TalentCostRule(
       talentId: 'polearm_style',
       level: TalentLevel.master,
       stuntId: 'knock_prone',
       cost: 1,
       applies: (_, weapon) => _isPolearm(weapon, StrikeType.slashing),
     ),
-    _CostRule(
+    _TalentCostRule(
       talentId: ShieldDefenceService.weaponAndShieldStyleId,
       level: TalentLevel.expert,
       stuntId: 'defensive_stance',
@@ -100,7 +147,7 @@ class StuntCostService {
           character.equippedShield != null &&
           character.combat.shieldActive,
     ),
-    _CostRule(
+    _TalentCostRule(
       talentId: 'archery_style',
       level: TalentLevel.master,
       stuntId: 'lightning_attack',
@@ -108,7 +155,7 @@ class StuntCostService {
       applies: (_, weapon) =>
           weapon is RangedWeapon && weapon.weaponGroup == WeaponGroup.bows,
     ),
-    _CostRule(
+    _TalentCostRule(
       talentId: 'unarmed_style',
       level: TalentLevel.expert,
       stuntId: 'knock_prone',
@@ -116,6 +163,30 @@ class StuntCostService {
       applies: (_, weapon) =>
           weapon?.weaponGroup == WeaponGroup.brawling &&
           weapon?.id != EquipmentCatalog.improvisedWeaponId,
+    ),
+    _ClassPowerCostRule(
+      powerId: 'warrior_dual_strike_bonus',
+      stuntId: 'dual_strike',
+      cost: 3,
+      applies: (_, _) => true,
+    ),
+    _ClassPowerCostRule(
+      powerId: 'warrior_threaten_bonus',
+      stuntId: 'threaten',
+      cost: 1,
+      applies: (_, _) => true,
+    ),
+    _ClassPowerCostRule(
+      powerId: 'rogue_pierce_armor_bonus',
+      stuntId: 'pierce_armor',
+      cost: 1,
+      applies: (_, _) => true,
+    ),
+    _ClassPowerCostRule(
+      powerId: 'mage_lightning_attack_bonus',
+      stuntId: 'lightning_attack',
+      cost: 2,
+      applies: (_, weapon) => ClassStuntService.isArcaneLance(weapon),
     ),
   ];
 
@@ -128,7 +199,7 @@ class StuntCostService {
       );
 
   /// The stunts [character] buys cheaper with the stunt points of [roll], by
-  /// stunt id.
+  /// stunt id, each with everything that lowers its cost.
   static Map<String, StuntCostReduction> reductions({
     required Character character,
     required DiceRoll? roll,
@@ -140,21 +211,16 @@ class StuntCostService {
     final reductions = <String, StuntCostReduction>{};
 
     for (final rule in _combatRules) {
-      final level = CharacterTalentService.highestLevel(
-        character.talents,
-        rule.talentId,
-      );
-
-      if (level == null || level.index < rule.level.index) continue;
       if (!rule.applies(character, weapon)) continue;
 
-      final current = reductions[rule.stuntId];
-      if (current != null && current.cost <= rule.cost) continue;
+      final source = rule.sourceOf(character);
+      if (source == null) continue;
 
+      // Each source gives a fixed cost, so they do not add up.
+      final current = reductions[rule.stuntId];
       reductions[rule.stuntId] = StuntCostReduction(
-        cost: rule.cost,
-        talentId: rule.talentId,
-        talentLevel: level,
+        cost: current == null ? rule.cost : min(current.cost, rule.cost),
+        sources: [...?current?.sources, source],
       );
     }
 

@@ -42,7 +42,7 @@ class Stunt {
     return maxCost == null ? '$cost+' : '$cost-$maxCost';
   }
 
-  // [reducedCost] is the lower cost a talent gives, null without one.
+  // [reducedCost] is the lower cost the character pays, null without one.
   bool isAffordable(int stuntPoints, {int? reducedCost}) =>
       stuntPoints >= (reducedCost ?? cost);
 }

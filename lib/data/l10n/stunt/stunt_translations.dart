@@ -104,6 +104,16 @@ const Map<String, Map<String, String>> stuntTranslations = {
         'against you must succeed at a Willpower (Courage) test with a TN '
         'of 10 + your Magic. Those who fail must take a move or defend '
         'action instead.',
+    'stunt.puncture.name': 'Puncture',
+    'stunt.puncture.description':
+        'Only if you have just backstabbed an opponent. You make a second '
+        'Backstab attack against the same opponent. This attack does not '
+        'generate stunt points.',
+    'stunt.spell_lance.name': 'Spell Lance',
+    'stunt.spell_lance.description':
+        'After you hit an enemy with an Arcane Lance, you can cast a spell '
+        'that costs no more than 3 mana points. You make the spell roll as '
+        'normal.',
   },
   'uk': {
     'stunt.skirmish.name': 'Маневр',
@@ -206,6 +216,16 @@ const Map<String, Map<String, String>> stuntTranslations = {
         'пройти перевірку Сили волі (Відвага) проти цільового числа '
         '10 + ваша Магія. Хто її провалює, мусить відмовитися від атаки і '
         'натомість виконати дію руху або захисту.',
+    'stunt.puncture.name': 'Пронизування',
+    'stunt.puncture.description':
+        'Лише якщо ви щойно вдарили супротивника в спину. Ви здійснюєте '
+        'другу атаку Ударом у спину по тому самому супротивнику. Ця атака '
+        'не дає очок трюків.',
+    'stunt.spell_lance.name': 'Магічний спис',
+    'stunt.spell_lance.description':
+        'Влучивши у ворога Містичним списом, ви можете сотворити '
+        'заклинання, що коштує не більше ніж 3 очки мани. Кидок чаклування '
+        'ви робите як звичайно.',
   },
 };
 

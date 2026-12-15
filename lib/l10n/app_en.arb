@@ -973,5 +973,12 @@
       "strength": {"type": "int"}
     }
   },
-  "talentLevelNotImplemented": "the app does not apply this rank yet, or only in part"
+  "talentLevelNotImplemented": "the app does not apply this rank yet, or only in part",
+  "stuntSourceClassPower": "{className}, level {level}",
+  "@stuntSourceClassPower": {
+    "placeholders": {
+      "className": {"type": "String"},
+      "level": {"type": "int"}
+    }
+  }
 }

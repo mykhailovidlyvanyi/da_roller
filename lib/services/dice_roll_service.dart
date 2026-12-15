@@ -27,6 +27,14 @@ class DiceRollService {
             _hasStunts(validatedResult.diceResults) &&
             validatedResult.isSuccess != false;
 
+        // TODO: Change the number of stunt points from:
+        // - the level 20 powers (warrior_epic_warrior, rogue_epic_rogue,
+        //   mage_epic_mage): +1 for the chosen stunt type.
+        // - Spell Might: +2 for the mage under the spell.
+        // - Death Hex: +2 for every attack that hits the target, even without
+        //   doubles.
+        // - Entropic Cloud: +1 for the allies in the cloud, -1 for the enemies.
+        // - Invigorate: +1 for the allies near the mage.
         if (hasStunts) {
           stuntCount = validatedResult.diceResults[2];
         }
