@@ -294,6 +294,15 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
+  void _toggleFavoriteStunt(String stuntId) {
+    _onCharacterChanged(
+      _character.withFavoriteStunt(
+        stuntId,
+        isFavorite: !_character.favoriteStuntIds.contains(stuntId),
+      ),
+    );
+  }
+
   void _closeStunts() {
     setState(() {
       _stunts = null;
@@ -361,6 +370,10 @@ class _GameScreenState extends State<GameScreen> {
                       stunts: stunts.stunts,
                       stuntPoints: stunts.stuntPoints,
                       onClose: _closeStunts,
+                      favoriteStuntIds: _character.favoriteStuntIds,
+                      onToggleFavorite: _hasCharacter
+                          ? _toggleFavoriteStunt
+                          : null,
                     ),
                   ),
           );

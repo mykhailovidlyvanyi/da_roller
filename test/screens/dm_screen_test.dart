@@ -159,6 +159,36 @@ void main() {
       expect(spell.isCustom, isTrue);
     });
 
+    testWidgets('adds a custom stunt, favoured from the start', (tester) async {
+      roster.add();
+      await pumpScreen(tester);
+
+      await tester.ensureVisible(find.text('Add custom stunt'));
+      await tester.tap(find.text('Add custom stunt'));
+      await tester.pump();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Stunt'),
+        'Fade Burst',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Cost (SP)'),
+        '3',
+      );
+      await tester.pump();
+
+      final stunt = roster.selected!.customStunts.single;
+      expect(stunt.name, 'Fade Burst');
+      expect(stunt.cost, 3);
+      expect(roster.selected!.favoriteStuntIds, [stunt.id]);
+
+      await tester.ensureVisible(find.byTooltip('Remove stunt'));
+      await tester.tap(find.byTooltip('Remove stunt'));
+      await tester.pump();
+
+      expect(roster.selected!.customStunts, isEmpty);
+      expect(roster.selected!.favoriteStuntIds, isEmpty);
+    });
+
     testWidgets('deletes the NPC after confirming', (tester) async {
       roster
         ..add()

@@ -16,6 +16,46 @@ import 'package:da_roller/widgets/character/character_sheet.dart';
 import '../repositories/fake_game_table_repository.dart';
 
 void main() {
+  testWidgets('a star in the stunts table is saved with the character', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var latest = Character(info: const CharacterInfo(name: 'Aria'));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: latest,
+          onCharacterChanged: (character) => latest = character,
+          onBackToCharacters: () {},
+          diceRoller: (roll) async => [3, 3, 5],
+        ),
+      ),
+    );
+
+    final attack = find.byTooltip('Roll attack').first;
+    await tester.ensureVisible(attack);
+    await tester.tap(attack);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show stunts'));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('stunt_skirmish'));
+
+    await tester.tap(
+      find.descendant(of: row, matching: find.byTooltip('Add to favorites')),
+    );
+    await tester.pumpAndSettle();
+    expect(latest.favoriteStuntIds, ['skirmish']);
+
+    await tester.tap(find.byTooltip('Remove from favorites'));
+    await tester.pumpAndSettle();
+    expect(latest.favoriteStuntIds, isEmpty);
+  });
+
   group('GameScreen magic mishap', () {
     final overlay = find.byKey(const ValueKey('magic-mishap-overlay'));
     final panel = find.byKey(const ValueKey('magic-mishap-panel'));

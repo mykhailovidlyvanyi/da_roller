@@ -12,3 +12,18 @@ List<Stunt>? stuntTableFor(DiceRollType type) => switch (type) {
   DiceRollType.spellcasting => spellStunts,
   _ => null,
 };
+
+// A stunt table with the custom stunts of an NPC in it, cheapest first. Of
+// the stunts with the same cost the custom ones come first.
+List<Stunt> withCustomStunts(List<Stunt> table, List<Stunt> custom) {
+  final costs = {
+    for (final stunt in [...custom, ...table]) stunt.cost,
+  }.toList()..sort();
+
+  return [
+    for (final cost in costs) ...[
+      ...custom.where((stunt) => stunt.cost == cost),
+      ...table.where((stunt) => stunt.cost == cost),
+    ],
+  ];
+}

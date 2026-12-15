@@ -12,14 +12,16 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/character_weapon_proficiency.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 
 // A character of the game master. Its sheet is a hero's: attributes with
 // focuses, Health and Mana, weapons, armour and items from the catalog or
 // made for it alone, talents and spells. On top of that it has what a stat
 // block of the rule books gives and a hero does not: a short description,
-// powers, favoured stunts, custom spells and combat ratings set by hand.
+// powers, custom stunts and spells and combat ratings set by hand.
 class Npc {
   // Lowercase ids of the attributes, in the order of a stat block.
   static const List<String> attributeIds = [
@@ -53,8 +55,15 @@ class Npc {
   // A short line under the name, like what the NPC is.
   final String description;
 
+  // What an older file says about favoured stunts beyond the stunts the app
+  // knows. The favourite stunts themselves are on the hero sheet, as those
+  // of a hero are.
   final String favoredStunts;
+
   final List<NpcPower> powers;
+
+  // Stunts only this NPC has.
+  final List<NpcStunt> customStunts;
 
   // Spells only this NPC knows, with their own texts.
   final List<Spell> customSpells;
@@ -79,6 +88,7 @@ class Npc {
     this.description = '',
     this.favoredStunts = '',
     this.powers = const [],
+    this.customStunts = const [],
     this.customSpells = const [],
     this.defenseOverride,
     this.speedOverride,
@@ -221,6 +231,25 @@ class Npc {
     return copyWith(character: character.copyWith(spellIds: ids));
   }
 
+  List<String> get favoriteStuntIds => character.favoriteStuntIds;
+
+  Npc withFavoriteStunt(String stuntId, {required bool isFavorite}) => copyWith(
+    character: character.withFavoriteStunt(stuntId, isFavorite: isFavorite),
+  );
+
+  // Custom stunts the stunt points of a roll can buy. One without a name
+  // yet is left out.
+  List<Stunt> customStuntsFor(DiceRollType rollType) => [
+    for (final stunt in customStunts)
+      if (stunt.kind.rollType == rollType && stunt.name.trim().isNotEmpty)
+        stunt.toStunt(),
+  ];
+
+  // Removes the stunt with its star.
+  Npc withoutCustomStunt(String stuntId) => copyWith(
+    customStunts: customStunts.where((s) => s.id != stuntId).toList(),
+  ).withFavoriteStunt(stuntId, isFavorite: false);
+
   // Sets the most Health, and Mana with null for an NPC without it. An NPC
   // that was unhurt stays unhurt; a hurt one keeps its wounds.
   Npc withHealthAndMana({required int maxHealth, required int? maxMana}) {
@@ -256,6 +285,7 @@ class Npc {
     String? description,
     String? favoredStunts,
     List<NpcPower>? powers,
+    List<NpcStunt>? customStunts,
     List<Spell>? customSpells,
     int? Function()? defenseOverride,
     int? Function()? speedOverride,
@@ -269,6 +299,7 @@ class Npc {
       description: description ?? this.description,
       favoredStunts: favoredStunts ?? this.favoredStunts,
       powers: powers ?? this.powers,
+      customStunts: customStunts ?? this.customStunts,
       customSpells: customSpells ?? this.customSpells,
       defenseOverride: defenseOverride == null
           ? this.defenseOverride
@@ -300,6 +331,68 @@ class NpcPower {
       id: id,
       name: name ?? this.name,
       description: description ?? this.description,
+    );
+  }
+}
+
+// The table a custom stunt is in: bought after an attack or after casting a
+// spell.
+enum NpcStuntKind {
+  combat(DiceRollType.attack),
+  spell(DiceRollType.spellcasting);
+
+  final DiceRollType rollType;
+
+  const NpcStuntKind(this.rollType);
+}
+
+// A stunt only one NPC has, like "Fade Burst (3 SP): ...".
+class NpcStunt {
+  // Starts with "custom_", so it never meets the id of a rulebook stunt.
+  final String id;
+  final String name;
+  final String description;
+
+  // The lowest number of stunt points the stunt costs, at least 1.
+  final int cost;
+
+  // True when more points can be spent on it for a bigger effect.
+  final bool isScalable;
+
+  final NpcStuntKind kind;
+
+  NpcStunt({
+    String? id,
+    this.name = '',
+    this.description = '',
+    this.cost = 1,
+    this.isScalable = false,
+    this.kind = NpcStuntKind.combat,
+  }) : assert(cost > 0),
+       id = id ?? 'custom_${const Uuid().v4()}';
+
+  Stunt toStunt() => Stunt(
+    id: id,
+    cost: cost,
+    isScalable: isScalable,
+    customName: name.trim(),
+    customDescription: description.trim(),
+  );
+
+  NpcStunt copyWith({
+    String? name,
+    String? description,
+    int? cost,
+    bool? isScalable,
+    NpcStuntKind? kind,
+  }) {
+    return NpcStunt(
+      id: id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      cost: cost ?? this.cost,
+      isScalable: isScalable ?? this.isScalable,
+      kind: kind ?? this.kind,
     );
   }
 }

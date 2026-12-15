@@ -156,6 +156,7 @@ class CharacterJsonCodec {
         .toList(),
     'talents': character.talents.map(_talent).toList(),
     'spellIds': character.spellIds,
+    'favoriteStuntIds': character.favoriteStuntIds,
     'startingMoneyRoll': character.startingMoneyRoll,
     'startingWeaponIds': character.startingWeaponIds,
     'health': _health(character.health),
@@ -403,6 +404,8 @@ class CharacterJsonCodec {
       ),
       talents: _list(json['talents'], _readTalent),
       spellIds: _strings(json['spellIds']),
+      // Missing in files exported before favourite stunts.
+      favoriteStuntIds: _strings(json['favoriteStuntIds']),
       startingMoneyRoll: json['startingMoneyRoll'] as int?,
       startingWeaponIds: _strings(json['startingWeaponIds']),
       health: _readHealth(json['health']),

@@ -60,6 +60,10 @@ class Character {
   // Empty for characters who know no spells.
   final List<String> spellIds;
 
+  // Ids of the stunts marked with a star in the stunts table. Empty in files
+  // exported before the stars.
+  final List<String> favoriteStuntIds;
+
   // The 3d6 total rolled for starting money, or null before the roll.
   // Kept apart from money: the balance can drop to 0 after purchases,
   // but the roll stays done.
@@ -97,6 +101,7 @@ class Character {
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
     List<String>? spellIds,
+    List<String>? favoriteStuntIds,
     this.startingMoneyRoll,
     List<String>? startingWeaponIds,
     this.health,
@@ -113,6 +118,7 @@ class Character {
        languages = List.unmodifiable(languages ?? const []),
        talents = List.unmodifiable(talents ?? const []),
        spellIds = List.unmodifiable(spellIds ?? const []),
+       favoriteStuntIds = List.unmodifiable(favoriteStuntIds ?? const []),
        startingWeaponIds = List.unmodifiable(startingWeaponIds ?? const []),
        rollBackgroundBonuses = List.unmodifiable(
          rollBackgroundBonuses ?? const [],
@@ -248,6 +254,17 @@ class Character {
     );
   }
 
+  // Puts the star on a stunt, or takes it off.
+  Character withFavoriteStunt(String stuntId, {required bool isFavorite}) {
+    return copyWith(
+      favoriteStuntIds: [
+        for (final id in favoriteStuntIds)
+          if (id != stuntId) id,
+        if (isFavorite) stuntId,
+      ],
+    );
+  }
+
   Character copyWith({
     String? id,
     CharacterStatus? status,
@@ -266,6 +283,7 @@ class Character {
     List<CharacterLanguage>? languages,
     List<CharacterTalent>? talents,
     List<String>? spellIds,
+    List<String>? favoriteStuntIds,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     int? startingMoneyRoll,
     bool clearStartingMoneyRoll = false,
@@ -294,6 +312,7 @@ class Character {
       languages: languages ?? this.languages,
       talents: talents ?? this.talents,
       spellIds: spellIds ?? this.spellIds,
+      favoriteStuntIds: favoriteStuntIds ?? this.favoriteStuntIds,
       rollBackgroundBonuses:
           rollBackgroundBonuses ?? this.rollBackgroundBonuses,
       startingMoneyRoll: clearStartingMoneyRoll

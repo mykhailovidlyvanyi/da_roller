@@ -1524,6 +1524,20 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellStunts => 'Магічні трюки';
 
   @override
+  String get favoriteStunt => 'Улюблений трюк';
+
+  @override
+  String get addFavoriteStunt => 'Додати до улюблених';
+
+  @override
+  String get removeFavoriteStunt => 'Прибрати з улюблених';
+
+  @override
+  String customStuntOf(String name) {
+    return 'Цей трюк має лише $name';
+  }
+
+  @override
   String stuntPoints(int count) {
     return 'Очки трюків: $count';
   }
@@ -2102,6 +2116,41 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get npcFavoredStunts => 'Улюблені трюки';
+
+  @override
+  String get npcFavoredStuntsNote => 'Улюблені трюки, примітка';
+
+  @override
+  String get npcAddFavoredStunt => 'Додати улюблений трюк';
+
+  @override
+  String get npcRemoveFavoredStunt => 'Прибрати улюблений трюк';
+
+  @override
+  String get npcStuntName => 'Трюк';
+
+  @override
+  String get npcStuntCost => 'Ціна (ОТ)';
+
+  @override
+  String npcStuntPoints(String cost) {
+    return '$cost ОТ';
+  }
+
+  @override
+  String get npcStuntTable => 'Таблиця';
+
+  @override
+  String get npcStuntScalable => 'Можна витратити більше очок';
+
+  @override
+  String get npcStuntFavored => 'Улюблений';
+
+  @override
+  String get npcAddCustomStunt => 'Додати власний трюк';
+
+  @override
+  String get npcRemoveStunt => 'Прибрати трюк';
 
   @override
   String get npcPowerName => 'Здібність';
