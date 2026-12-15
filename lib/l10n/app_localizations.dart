@@ -2577,6 +2577,30 @@ abstract class AppLocalizations {
   /// **'Spell Stunts'**
   String get spellStunts;
 
+  /// No description provided for @favoriteStunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite stunt'**
+  String get favoriteStunt;
+
+  /// No description provided for @addFavoriteStunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get addFavoriteStunt;
+
+  /// No description provided for @removeFavoriteStunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get removeFavoriteStunt;
+
+  /// No description provided for @customStuntOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {name} has this stunt'**
+  String customStuntOf(String name);
+
   /// No description provided for @stuntPoints.
   ///
   /// In en, this message translates to:
@@ -3482,6 +3506,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favored stunts'**
   String get npcFavoredStunts;
+
+  /// No description provided for @npcFavoredStuntsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Favored stunts, note'**
+  String get npcFavoredStuntsNote;
+
+  /// No description provided for @npcAddFavoredStunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add favored stunt'**
+  String get npcAddFavoredStunt;
+
+  /// No description provided for @npcRemoveFavoredStunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove favored stunt'**
+  String get npcRemoveFavoredStunt;
+
+  /// No description provided for @npcStuntName.
+  ///
+  /// In en, this message translates to:
+  /// **'Stunt'**
+  String get npcStuntName;
+
+  /// No description provided for @npcStuntCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost (SP)'**
+  String get npcStuntCost;
+
+  /// No description provided for @npcStuntPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{cost} SP'**
+  String npcStuntPoints(String cost);
+
+  /// No description provided for @npcStuntTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get npcStuntTable;
+
+  /// No description provided for @npcStuntScalable.
+  ///
+  /// In en, this message translates to:
+  /// **'More points can be spent'**
+  String get npcStuntScalable;
+
+  /// No description provided for @npcStuntFavored.
+  ///
+  /// In en, this message translates to:
+  /// **'Favored'**
+  String get npcStuntFavored;
+
+  /// No description provided for @npcAddCustomStunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom stunt'**
+  String get npcAddCustomStunt;
+
+  /// No description provided for @npcRemoveStunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove stunt'**
+  String get npcRemoveStunt;
 
   /// No description provided for @npcPowerName.
   ///

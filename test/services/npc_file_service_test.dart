@@ -66,6 +66,92 @@ void main() {
       expect(spell.roll!.isPenetrating, isTrue);
     });
 
+    test('keeps custom stunts and the stars of an NPC', () {
+      final stunt = NpcStunt(
+        name: 'Fade Burst',
+        description: 'A wave of force.',
+        cost: 3,
+        isScalable: true,
+        kind: NpcStuntKind.spell,
+      );
+      final npc = codec
+          .decode(
+            codec.encode([
+              Npc(customStunts: [stunt])
+                  .withFavoriteStunt(stunt.id, isFavorite: true)
+                  .withFavoriteStunt('skirmish', isFavorite: true),
+            ]),
+          )
+          .single;
+
+      final read = npc.customStunts.single;
+      expect(read.name, 'Fade Burst');
+      expect(read.description, 'A wave of force.');
+      expect(read.cost, 3);
+      expect(read.isScalable, isTrue);
+      expect(read.kind, NpcStuntKind.spell);
+      expect(npc.favoriteStuntIds, [read.id, 'skirmish']);
+    });
+
+    // A file exported before custom stunts and stars, as Duty's is.
+    Npc readOldFile(String favoredStunts, {Object? customStunts}) {
+      final json = jsonDecode(codec.encode([sampleNpc()])) as Map;
+      final npc = (json['npcs'] as List).single as Map;
+      npc
+        ..remove('customStunts')
+        ..['favoredStunts'] = favoredStunts;
+      if (customStunts != null) npc['customStunts'] = customStunts;
+      ((npc['character'] as Map)['character'] as Map).remove(
+        'favoriteStuntIds',
+      );
+
+      return codec.decode(jsonEncode(json)).single;
+    }
+
+    test('gives stars to the favoured stunts an old file names', () {
+      final npc = readOldFile('Fade Burst (3 SP), Lightning Attack.');
+
+      expect(npc.name, 'Warden');
+      expect(npc.powers.single.name, 'Stone Skin');
+      expect(npc.customStunts, isEmpty);
+      expect(npc.favoriteStuntIds, ['lightning_attack']);
+      expect(npc.favoredStunts, 'Fade Burst (3 SP)');
+    });
+
+    test('reads favoured stunts in Ukrainian and joined with "and"', () {
+      expect(readOldFile('Маневр та Могутній удар').favoriteStuntIds, [
+        'skirmish',
+        'mighty_blow',
+      ]);
+
+      final npc = readOldFile('Skirmish, Mana Shield, and Mighty Blow.');
+      expect(npc.favoriteStuntIds, ['skirmish', 'mana_shield', 'mighty_blow']);
+      expect(npc.favoredStunts, isEmpty);
+    });
+
+    test('opens a hand-edited file with flawed custom stunts', () {
+      final npc = readOldFile(
+        'Fade Burst (3 SP)',
+        customStunts: [
+          {'id': 'custom_a', 'name': 'Fade Burst', 'cost': 3},
+          {'id': 'custom_a', 'name': 'Echo', 'cost': 0},
+          {'id': 'skirmish', 'name': 'Veil', 'kind': 'unknown'},
+          'not a stunt',
+        ],
+      );
+
+      expect(npc.customStunts.map((s) => s.name), [
+        'Fade Burst',
+        'Echo',
+        'Veil',
+      ]);
+      expect(npc.customStunts.map((s) => s.id).toSet(), hasLength(3));
+      expect(npc.customStunts.map((s) => s.id), isNot(contains('skirmish')));
+      expect(npc.customStunts.map((s) => s.cost), [3, 1, 1]);
+      expect(npc.favoriteStuntIds, ['custom_a']);
+      expect(npc.favoredStunts, isEmpty);
+    });
+
     test('keeps an NPC still in the form and one with hidden rolls', () {
       final npc = codec
           .decode(codec.encode([Npc(isSaved: false, sharesRolls: false)]))

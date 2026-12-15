@@ -11,9 +11,12 @@ import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/data/stunts/combat_stunts.dart';
+import 'package:da_roller/data/stunts/spell_stunts.dart';
 import 'package:da_roller/data/talents/talents.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -129,6 +132,10 @@ class NpcEditForm extends StatelessWidget {
                   child: _CombatRatings(npc: npc, onChanged: onChanged),
                 ),
                 _Section(
+                  title: l10n.stunts,
+                  child: _Stunts(npc: npc, onChanged: onChanged),
+                ),
+                _Section(
                   title: l10n.npcPowers,
                   child: _Powers(npc: npc, onChanged: onChanged),
                 ),
@@ -211,7 +218,12 @@ class _Section extends StatelessWidget {
               ),
             ),
           ),
-          Padding(padding: const EdgeInsets.all(12), child: child),
+          // Its own Material, or the color of the section hides the ink of the
+          // tiles in it.
+          Material(
+            type: MaterialType.transparency,
+            child: Padding(padding: const EdgeInsets.all(12), child: child),
+          ),
         ],
       ),
     );
@@ -410,6 +422,245 @@ class _CombatRatings extends StatelessWidget {
   }
 }
 
+// The favourite stunts of the stat block, which get a star in the stunts
+// table, and the stunts only this NPC has.
+class _Stunts extends StatefulWidget {
+  final Npc npc;
+  final ValueChanged<Npc> onChanged;
+
+  const _Stunts({required this.npc, required this.onChanged});
+
+  @override
+  State<_Stunts> createState() => _StuntsState();
+}
+
+class _StuntsState extends State<_Stunts> {
+  // The note comes only from older files. It stays while the form is open,
+  // so the field does not go away once it is cleared.
+  late final bool _hasNote = widget.npc.favoredStunts.trim().isNotEmpty;
+
+  void _replace(NpcStunt stunt) => widget.onChanged(
+    widget.npc.copyWith(
+      customStunts: [
+        for (final s in widget.npc.customStunts) s.id == stunt.id ? stunt : s,
+      ],
+    ),
+  );
+
+  // Most often a stunt of its own is one the NPC favours.
+  void _add() {
+    final npc = widget.npc;
+    final stunt = NpcStunt();
+
+    widget.onChanged(
+      npc
+          .copyWith(customStunts: [...npc.customStunts, stunt])
+          .withFavoriteStunt(stunt.id, isFavorite: true),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final npc = widget.npc;
+    final onChanged = widget.onChanged;
+    final favorites = npc.favoriteStuntIds;
+    const catalog = [...combatStunts, ...spellStunts];
+    final chosen = catalog.where((s) => favorites.contains(s.id)).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (chosen.isNotEmpty) ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final stunt in chosen)
+                InputChip(
+                  key: ValueKey('npc-favored-${stunt.id}'),
+                  avatar: const Icon(Icons.star, color: AppColors.stunt),
+                  label: Text(getStuntName(stunt, languageCode)),
+                  visualDensity: VisualDensity.compact,
+                  deleteButtonTooltipMessage: l10n.npcRemoveFavoredStunt,
+                  onDeleted: () => onChanged(
+                    npc.withFavoriteStunt(stunt.id, isFavorite: false),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (chosen.length < catalog.length)
+          DropdownMenu<String>(
+            key: ValueKey('npc-favored-stunt-${chosen.length}'),
+            expandedInsets: EdgeInsets.zero,
+            enableFilter: true,
+            requestFocusOnTap: true,
+            label: Text(l10n.npcAddFavoredStunt),
+            leadingIcon: const Icon(Icons.star_border, color: AppColors.stunt),
+            menuHeight: 320,
+            dropdownMenuEntries: [
+              for (final stunt in catalog)
+                if (!favorites.contains(stunt.id))
+                  DropdownMenuEntry(
+                    value: stunt.id,
+                    label: getStuntName(stunt, languageCode),
+                  ),
+            ],
+            onSelected: (stuntId) {
+              if (stuntId != null) {
+                onChanged(npc.withFavoriteStunt(stuntId, isFavorite: true));
+              }
+            },
+          ),
+        if (_hasNote) ...[
+          const SizedBox(height: 12),
+          _TextField(
+            key: const ValueKey('npc-favored-stunts'),
+            label: l10n.npcFavoredStuntsNote,
+            value: npc.favoredStunts,
+            onChanged: (v) => onChanged(npc.copyWith(favoredStunts: v)),
+          ),
+        ],
+        for (final stunt in npc.customStunts)
+          _CustomStuntEditor(
+            key: ValueKey(stunt.id),
+            stunt: stunt,
+            isFavorite: favorites.contains(stunt.id),
+            onChanged: _replace,
+            onFavoriteChanged: (isFavorite) => onChanged(
+              npc.withFavoriteStunt(stunt.id, isFavorite: isFavorite),
+            ),
+            onRemove: () => onChanged(npc.withoutCustomStunt(stunt.id)),
+          ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: AppColors.action),
+            onPressed: _add,
+            icon: const Icon(Icons.add),
+            label: Text(l10n.npcAddCustomStunt),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// The fields of a custom stunt: its texts, cost and table, and whether the
+// NPC favours it.
+class _CustomStuntEditor extends StatelessWidget {
+  final NpcStunt stunt;
+  final bool isFavorite;
+  final ValueChanged<NpcStunt> onChanged;
+  final ValueChanged<bool> onFavoriteChanged;
+  final VoidCallback onRemove;
+
+  const _CustomStuntEditor({
+    super.key,
+    required this.stunt,
+    required this.isFavorite,
+    required this.onChanged,
+    required this.onFavoriteChanged,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _TextField(
+                  label: l10n.npcStuntName,
+                  value: stunt.name,
+                  onChanged: (v) => onChanged(stunt.copyWith(name: v)),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.npcStuntFavored,
+                isSelected: isFavorite,
+                icon: const Icon(Icons.star_border, color: AppColors.muted),
+                selectedIcon: const Icon(Icons.star, color: AppColors.stunt),
+                onPressed: () => onFavoriteChanged(!isFavorite),
+              ),
+              IconButton(
+                tooltip: l10n.npcRemoveStunt,
+                icon: const Icon(Icons.close, color: AppColors.muted),
+                onPressed: onRemove,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              SizedBox(
+                width: 96,
+                child: _NumberField(
+                  label: l10n.npcStuntCost,
+                  value: stunt.cost,
+                  hint: '1',
+                  onChanged: (v) => onChanged(
+                    stunt.copyWith(cost: v == null || v < 1 ? 1 : v),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonFormField<NpcStuntKind>(
+                  initialValue: stunt.kind,
+                  isExpanded: true,
+                  decoration: _decoration(label: l10n.npcStuntTable),
+                  dropdownColor: AppColors.surfaceRaised,
+                  items: [
+                    for (final kind in NpcStuntKind.values)
+                      DropdownMenuItem(
+                        value: kind,
+                        child: Text(switch (kind) {
+                          NpcStuntKind.combat => l10n.combatStunts,
+                          NpcStuntKind.spell => l10n.spellStunts,
+                        }),
+                      ),
+                  ],
+                  onChanged: (v) => onChanged(stunt.copyWith(kind: v)),
+                ),
+              ),
+            ],
+          ),
+          CheckboxListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l10n.npcStuntScalable),
+            value: stunt.isScalable,
+            onChanged: (v) => onChanged(stunt.copyWith(isScalable: v)),
+          ),
+          _TextField(
+            label: l10n.npcDescription,
+            value: stunt.description,
+            multiline: true,
+            onChanged: (v) => onChanged(stunt.copyWith(description: v)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Powers extends StatelessWidget {
   final Npc npc;
   final ValueChanged<Npc> onChanged;
@@ -429,12 +680,6 @@ class _Powers extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TextField(
-          key: const ValueKey('npc-favored-stunts'),
-          label: l10n.npcFavoredStunts,
-          value: npc.favoredStunts,
-          onChanged: (v) => onChanged(npc.copyWith(favoredStunts: v)),
-        ),
         for (final power in npc.powers)
           Padding(
             key: ValueKey(power.id),

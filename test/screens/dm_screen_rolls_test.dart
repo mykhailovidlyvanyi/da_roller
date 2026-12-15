@@ -10,6 +10,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/widgets/effects/confetti_overlay.dart';
@@ -135,6 +136,102 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('SPELL STUNTS'), findsOneWidget);
+    });
+
+    testWidgets('a custom stunt stays with the NPC that rolled', (
+      tester,
+    ) async {
+      final burst = NpcStunt(name: 'Fade Burst', cost: 3);
+      roster.addAll([
+        sampleNpc()
+            .copyWith(customStunts: [burst])
+            .withFavoriteStunt(burst.id, isFavorite: true),
+        sampleNpc().withName('Bandit'),
+      ]);
+      dice = [3, 3, 5];
+      await pumpScreen(tester);
+
+      Future<void> attack() async {
+        final button = find.byTooltip('Roll attack').first;
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      final row = find.byKey(ValueKey('stunt_${burst.id}'));
+      Finder inRow(Finder finder) => find.descendant(of: row, matching: finder);
+
+      await attack();
+      await tester.tap(find.byTooltip('Show stunts'));
+      await tester.pumpAndSettle();
+
+      expect(inRow(find.text('FADE BURST')), findsOneWidget);
+      expect(inRow(find.text('Warden')), findsOneWidget);
+      expect(inRow(find.byTooltip('Favorite stunt')), findsOneWidget);
+      expect(find.byTooltip('Add to favorites'), findsNothing);
+
+      await tester.tap(find.widgetWithText(InputChip, 'Bandit'));
+      await tester.pumpAndSettle();
+      await attack();
+      await tester.tap(find.byTooltip('Show stunts'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('COMBAT STUNTS'), findsOneWidget);
+      expect(row, findsNothing);
+    });
+
+    testWidgets('the stunts button shows only with the NPC that rolled', (
+      tester,
+    ) async {
+      roster.addAll([sampleNpc(), sampleNpc().withName('Bandit')]);
+      dice = [3, 3, 5];
+      await pumpScreen(tester);
+
+      final button = find.byTooltip('Show stunts');
+
+      Future<void> open(String name) async {
+        await tester.tap(find.widgetWithText(InputChip, name));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> roll(Finder finder) async {
+        await tester.ensureVisible(finder.first);
+        await tester.tap(finder.first);
+        await tester.pumpAndSettle();
+      }
+
+      await roll(find.byTooltip('Roll attack'));
+      expect(button, findsOneWidget);
+
+      // A roll that generates no stunt points leaves them to Warden.
+      await open('Bandit');
+      expect(button, findsNothing);
+      await roll(find.text('Morale'));
+      expect(button, findsNothing);
+      await open('Warden');
+      expect(button, findsOneWidget);
+
+      // The open panel goes with the button.
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await open('Bandit');
+      expect(find.text('COMBAT STUNTS'), findsNothing);
+
+      // An attack of another NPC drops them.
+      dice = [1, 2, 4];
+      await roll(find.byTooltip('Roll attack'));
+      await open('Warden');
+      expect(button, findsNothing);
+      expect(find.text('COMBAT STUNTS'), findsNothing);
+
+      // So does the x.
+      dice = [3, 3, 5];
+      await roll(find.byTooltip('Roll attack'));
+      await tester.tap(find.byTooltip('Dismiss stunts'));
+      await tester.pumpAndSettle();
+      await open('Bandit');
+      await open('Warden');
+      expect(button, findsNothing);
     });
 
     testWidgets('a focus test adds the focus bonus', (tester) async {

@@ -28,6 +28,10 @@ class DicePanel extends StatelessWidget {
   // Whether the stunts panel is open, so the stunts button shows it.
   final bool isStuntsOpen;
 
+  // False hides the stunts button without dropping the stunt points, such as
+  // while another NPC than the one that rolled them is open.
+  final bool showsStunts;
+
   // Opens the roll history. Null hides its button.
   final VoidCallback? onOpenHistory;
 
@@ -42,6 +46,7 @@ class DicePanel extends StatelessWidget {
     required this.onOpenSkinSelection,
     this.onToggleStunts,
     this.isStuntsOpen = false,
+    this.showsStunts = true,
     this.onOpenHistory,
     this.magicMishapRoll,
   });
@@ -113,7 +118,7 @@ class DicePanel extends StatelessWidget {
         final stunts = SizedBox(
           width: 72,
           child: DiceStunts(
-            stuntPoints: controller.stuntPoints,
+            stuntPoints: showsStunts ? controller.stuntPoints : null,
             isOpen: isStuntsOpen,
             onPressed: onToggleStunts,
             onDismiss: controller.clearStunts,

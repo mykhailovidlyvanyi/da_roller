@@ -624,6 +624,13 @@
   },
   "combatStunts": "Combat Stunts",
   "spellStunts": "Spell Stunts",
+  "favoriteStunt": "Favorite stunt",
+  "addFavoriteStunt": "Add to favorites",
+  "removeFavoriteStunt": "Remove from favorites",
+  "customStuntOf": "Only {name} has this stunt",
+  "@customStuntOf": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "stuntPoints": "Stunt points: {count}",
   "@stuntPoints": {
     "placeholders": { "count": { "type": "int" } }
@@ -885,6 +892,20 @@
   "npcCombatRatings": "Combat Ratings",
   "npcPowers": "Powers",
   "npcFavoredStunts": "Favored stunts",
+  "npcFavoredStuntsNote": "Favored stunts, note",
+  "npcAddFavoredStunt": "Add favored stunt",
+  "npcRemoveFavoredStunt": "Remove favored stunt",
+  "npcStuntName": "Stunt",
+  "npcStuntCost": "Cost (SP)",
+  "npcStuntPoints": "{cost} SP",
+  "@npcStuntPoints": {
+    "placeholders": { "cost": { "type": "String" } }
+  },
+  "npcStuntTable": "Table",
+  "npcStuntScalable": "More points can be spent",
+  "npcStuntFavored": "Favored",
+  "npcAddCustomStunt": "Add custom stunt",
+  "npcRemoveStunt": "Remove stunt",
   "npcPowerName": "Power",
   "npcPowerDescription": "What it does",
   "npcAddPower": "Add power",

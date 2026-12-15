@@ -4,9 +4,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
+import 'package:da_roller/data/stunts/stunt_tables.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 
 void main() {
+  test('custom stunts go before the others of the same cost', () {
+    const custom = [
+      Stunt(id: 'custom_b', cost: 3, customName: 'B'),
+      Stunt(id: 'custom_a', cost: 6, customName: 'A'),
+    ];
+    final ids = [
+      for (final stunt in withCustomStunts(combatStunts, custom)) stunt.id,
+    ];
+
+    expect(ids.indexOf('custom_b'), ids.indexOf('lightning_attack') - 1);
+    expect(ids.indexOf('custom_b'), ids.indexOf('threaten') + 1);
+    expect(ids.last, 'custom_a');
+    expect(
+      ids.where((id) => !id.startsWith('custom_')),
+      combatStunts.map((stunt) => stunt.id),
+    );
+  });
+
   const languages = ['en', 'uk'];
 
   group('Combat stunts', () {

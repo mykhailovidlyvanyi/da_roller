@@ -1517,6 +1517,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellStunts => 'Spell Stunts';
 
   @override
+  String get favoriteStunt => 'Favorite stunt';
+
+  @override
+  String get addFavoriteStunt => 'Add to favorites';
+
+  @override
+  String get removeFavoriteStunt => 'Remove from favorites';
+
+  @override
+  String customStuntOf(String name) {
+    return 'Only $name has this stunt';
+  }
+
+  @override
   String stuntPoints(int count) {
     return 'Stunt points: $count';
   }
@@ -2091,6 +2105,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get npcFavoredStunts => 'Favored stunts';
+
+  @override
+  String get npcFavoredStuntsNote => 'Favored stunts, note';
+
+  @override
+  String get npcAddFavoredStunt => 'Add favored stunt';
+
+  @override
+  String get npcRemoveFavoredStunt => 'Remove favored stunt';
+
+  @override
+  String get npcStuntName => 'Stunt';
+
+  @override
+  String get npcStuntCost => 'Cost (SP)';
+
+  @override
+  String npcStuntPoints(String cost) {
+    return '$cost SP';
+  }
+
+  @override
+  String get npcStuntTable => 'Table';
+
+  @override
+  String get npcStuntScalable => 'More points can be spent';
+
+  @override
+  String get npcStuntFavored => 'Favored';
+
+  @override
+  String get npcAddCustomStunt => 'Add custom stunt';
+
+  @override
+  String get npcRemoveStunt => 'Remove stunt';
 
   @override
   String get npcPowerName => 'Power';

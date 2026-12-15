@@ -1,6 +1,7 @@
 //lib/services/npc_json_codec.dart
 
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
@@ -8,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/character_json_codec.dart';
+import 'package:da_roller/services/favored_stunts_reader.dart';
 
 typedef _Json = Map<String, dynamic>;
 
@@ -104,6 +106,7 @@ class NpcJsonCodec {
       for (final power in npc.powers)
         {'name': power.name, 'description': power.description},
     ],
+    'customStunts': [for (final stunt in npc.customStunts) _stunt(stunt)],
     'customSpells': [for (final spell in npc.customSpells) _spell(spell)],
     'defenseOverride': ?npc.defenseOverride,
     'speedOverride': ?npc.speedOverride,
@@ -111,6 +114,15 @@ class NpcJsonCodec {
     'sharesRolls': npc.sharesRolls,
     'isSaved': npc.isSaved,
     'character': jsonDecode(_characterCodec.encode(npc.character)),
+  };
+
+  _Json _stunt(NpcStunt stunt) => {
+    'id': stunt.id,
+    'name': stunt.name,
+    'description': stunt.description,
+    'cost': stunt.cost,
+    'isScalable': stunt.isScalable,
+    'kind': stunt.kind.name,
   };
 
   _Json _spell(Spell spell) {
@@ -145,7 +157,7 @@ class NpcJsonCodec {
         .decode(jsonEncode(json['character']))
         .copyWith(id: const Uuid().v4());
 
-    return Npc(
+    final npc = Npc(
       character: character,
       description: _string(json['description']),
       favoredStunts: _string(json['favoredStunts']),
@@ -157,6 +169,7 @@ class NpcJsonCodec {
               description: _string(power['description']),
             ),
       ],
+      customStunts: _readStunts(json['customStunts']),
       customSpells: [
         for (final spell in _list(json['customSpells']))
           if (spell is _Json) readSpell(spell),
@@ -169,6 +182,56 @@ class NpcJsonCodec {
           : true,
       isSaved: json['isSaved'] is bool ? json['isSaved'] as bool : true,
     );
+
+    return _hasFavoriteStunts(json) ? npc : _withFavoredStuntsRead(npc);
+  }
+
+  // False for a file exported before favourite stunts were kept on the hero
+  // sheet: they are only named in the text of 'favoredStunts'.
+  static bool _hasFavoriteStunts(_Json json) {
+    final file = json['character'];
+    final character = file is _Json ? file['character'] : null;
+
+    return character is _Json && character.containsKey('favoriteStuntIds');
+  }
+
+  static Npc _withFavoredStuntsRead(Npc npc) {
+    final favored = FavoredStuntsReader.read(
+      npc.favoredStunts,
+      customStunts: npc.customStunts,
+    );
+
+    return npc.copyWith(
+      favoredStunts: favored.rest,
+      character: npc.character.copyWith(favoriteStuntIds: favored.stuntIds),
+    );
+  }
+
+  // Custom stunts keep their ids, as the favourite stunts point to them. A
+  // missing, foreign or repeated id gives way to a new one.
+  static List<NpcStunt> _readStunts(Object? json) {
+    final ids = <String>{};
+
+    return [
+      for (final stunt in _list(json))
+        if (stunt is _Json)
+          NpcStunt(
+            id: switch (stunt['id']) {
+              final String id when id.startsWith('custom_') && ids.add(id) =>
+                id,
+              _ => null,
+            },
+            name: _string(stunt['name']),
+            description: _string(stunt['description']),
+            cost: max(1, _int(stunt['cost'])),
+            isScalable: stunt['isScalable'] == true,
+            kind: _byName(
+              NpcStuntKind.values,
+              stunt['kind'],
+              NpcStuntKind.combat,
+            ),
+          ),
+    ];
   }
 
   // A custom spell, with a fresh id.

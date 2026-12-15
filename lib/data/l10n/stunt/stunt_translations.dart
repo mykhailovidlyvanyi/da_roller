@@ -1,5 +1,7 @@
 //lib/data/l10n/stunt/stunt_translations.dart
 
+import 'package:da_roller/models/stunts/stunt.dart';
+
 // Names and descriptions of stunts, keyed by Stunt.nameId and
 // Stunt.descriptionId.
 const Map<String, Map<String, String>> stuntTranslations = {
@@ -212,3 +214,12 @@ String getStuntText(String textId, String languageCode) {
       stuntTranslations['en']?[textId] ??
       textId;
 }
+
+// The name of a stunt in the language of the app: its own name for a custom
+// stunt.
+String getStuntName(Stunt stunt, String languageCode) =>
+    stunt.customName ?? getStuntText(stunt.nameId, languageCode);
+
+// The description of a stunt; a custom stunt has its own.
+String getStuntDescription(Stunt stunt, String languageCode) =>
+    stunt.customDescription ?? getStuntText(stunt.descriptionId, languageCode);

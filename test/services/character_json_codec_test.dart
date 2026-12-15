@@ -251,6 +251,7 @@ Character _fullCharacter() {
       ),
     ],
     spellIds: const ['stones_embrace', 'shelter'],
+    favoriteStuntIds: const ['mighty_blow', 'fast_casting'],
     startingMoneyRoll: 11,
     startingWeaponIds: const ['bow'],
     health: CharacterHealth.starting(
@@ -408,6 +409,32 @@ void main() {
         ),
       ]);
     });
+
+    // Heroes exported before the stars of the stunts table must still open,
+    // with everything else they have. Version 1 files are covered too.
+    for (final version in [1, 2]) {
+      test('reads a version $version hero saved without favourite stunts', () {
+        final json = jsonDecode(codec.encode(_fullCharacter())) as Map;
+        final hero = json['character'] as Map;
+        json['version'] = version;
+        hero.remove('favoriteStuntIds');
+        if (version == 1) hero['weaponProficiencies'] = ['staves', 'bows'];
+
+        final character = codec.decode(jsonEncode(json));
+
+        expect(character.favoriteStuntIds, isEmpty);
+        expect(character.info.name, 'Merrill');
+        expect(character.weaponGroups, [WeaponGroup.staves, WeaponGroup.bows]);
+
+        // Everything the old file held comes out the same.
+        final again = jsonDecode(codec.encode(character)) as Map;
+        final read = again['character'] as Map;
+        expect(read.remove('favoriteStuntIds'), isEmpty);
+        read.remove('weaponProficiencies');
+        hero.remove('weaponProficiencies');
+        expect(read, hero);
+      });
+    }
 
     test('reads back the notes', () {
       final character = codec.decode(codec.encode(_fullCharacter()));

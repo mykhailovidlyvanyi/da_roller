@@ -17,7 +17,6 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dm/npc.dart';
-import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/services/npc_file_service.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
@@ -80,11 +79,7 @@ class DmScreen extends StatefulWidget {
   State<DmScreen> createState() => _DmScreenState();
 }
 
-typedef _RolledStunts = ({
-  int stuntPoints,
-  DiceRollType rollType,
-  List<Stunt> stunts,
-});
+typedef _RolledStunts = ({int stuntPoints, DiceRollType rollType});
 
 class _DmScreenState extends State<DmScreen> {
   // Widest the form gets, as in NpcEditForm, so the stunts panel lines up
@@ -108,6 +103,10 @@ class _DmScreenState extends State<DmScreen> {
   // The NPC the running roll is for. Rolls of the dice panel itself are for
   // the open NPC.
   String? _rollingNpcId;
+
+  // The NPC whose roll the stunt points came from. The stunts button and
+  // panel show only while it is open, and come back with it.
+  String? _stuntsNpcId;
 
   // The stunt points the stunts panel shows; null while it is closed. It
   // follows the stunt points of the dice panel, as on the game screen.
@@ -157,6 +156,7 @@ class _DmScreenState extends State<DmScreen> {
     if (_dice.isRolling) return null;
 
     _rollingNpcId = npc.id;
+    if (roll.type.canGenerateStunts) _stuntsNpcId = npc.id;
     setState(() => _confettiStunts = null);
 
     try {
@@ -214,11 +214,10 @@ class _DmScreenState extends State<DmScreen> {
   _RolledStunts? _rolledStunts() {
     final stuntPoints = _dice.stuntPoints;
     final rollType = _dice.stuntRollType;
-    final stunts = rollType == null ? null : stuntTableFor(rollType);
 
-    if (stuntPoints == null || rollType == null || stunts == null) return null;
+    if (stuntPoints == null || rollType == null) return null;
 
-    return (stuntPoints: stuntPoints, rollType: rollType, stunts: stunts);
+    return (stuntPoints: stuntPoints, rollType: rollType);
   }
 
   void _updateStuntsOnRoll() {
@@ -455,6 +454,7 @@ class _DmScreenState extends State<DmScreen> {
                     onOpenSkinSelection: _openSkinSelection,
                     onToggleStunts: _toggleStunts,
                     isStuntsOpen: _stunts != null,
+                    showsStunts: selected?.id == _stuntsNpcId,
                     onOpenHistory: _openRollHistory,
                   ),
                 ),
@@ -467,8 +467,9 @@ class _DmScreenState extends State<DmScreen> {
   }
 
   Widget _buildStuntsDrawer() {
-    final stunts = _stunts;
-    final isSheet = _roster.selected?.isSaved ?? false;
+    final npc = _roster.selected;
+    final stunts = npc?.id == _stuntsNpcId ? _stunts : null;
+    final isSheet = npc?.isSaved ?? false;
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -500,7 +501,13 @@ class _DmScreenState extends State<DmScreen> {
                       title: stunts.rollType == DiceRollType.spellcasting
                           ? context.l10n.spellStunts
                           : context.l10n.combatStunts,
-                      stunts: stunts.stunts,
+                      stunts: withCustomStunts(
+                        stuntTableFor(stunts.rollType) ?? const [],
+                        npc?.customStuntsFor(stunts.rollType) ?? const [],
+                      ),
+                      // Stars of an NPC are set in its form.
+                      favoriteStuntIds: npc?.favoriteStuntIds ?? const [],
+                      customStuntOwner: npc == null ? null : _displayName(npc),
                       stuntPoints: stunts.stuntPoints,
                       onClose: () => setState(() => _stunts = null),
                     ),

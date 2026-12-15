@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
+import 'package:da_roller/data/stunts/combat_stunts.dart';
+import 'package:da_roller/data/stunts/spell_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
@@ -145,7 +148,7 @@ class _NpcHeader extends StatelessWidget {
   }
 }
 
-// Favoured stunts and the powers of the stat block, each name in bold
+// Favoured stunts, custom stunts and the powers of the stat block, each name in bold
 // before what it does.
 class _NpcPowers extends StatelessWidget {
   final Npc npc;
@@ -158,9 +161,22 @@ class _NpcPowers extends StatelessWidget {
     final powers = npc.powers
         .where((p) => p.name.trim().isNotEmpty || p.description.isNotEmpty)
         .toList();
-    final stunts = npc.favoredStunts.trim();
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final customStunts = [
+      for (final stunt in npc.customStunts)
+        if (stunt.name.trim().isNotEmpty) stunt.toStunt(),
+    ];
+    final note = npc.favoredStunts.trim();
+    final favored = [
+      for (final stunt in [...customStunts, ...combatStunts, ...spellStunts])
+        if (npc.favoriteStuntIds.contains(stunt.id))
+          getStuntName(stunt, languageCode),
+      if (note.isNotEmpty) note,
+    ].join(', ');
 
-    if (powers.isEmpty && stunts.isEmpty) return const SizedBox.shrink();
+    if (powers.isEmpty && customStunts.isEmpty && favored.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     const nameStyle = TextStyle(
       color: AppColors.foreground,
@@ -192,7 +208,12 @@ class _NpcPowers extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (stunts.isNotEmpty) line(l10n.npcFavoredStunts, stunts),
+          if (favored.isNotEmpty) line(l10n.npcFavoredStunts, favored),
+          for (final stunt in customStunts)
+            line(
+              '${stunt.customName} (${l10n.npcStuntPoints(stunt.costLabel)})',
+              stunt.customDescription ?? '',
+            ),
           for (final power in powers)
             line(power.name.trim(), power.description.trim()),
         ],

@@ -11,11 +11,23 @@ import 'package:da_roller/models/stunts/stunt.dart';
 // Table of stunts with their costs. Stunts that cost more than the rolled
 // stunt points are greyed out. Takes only the height its rows need, up to
 // the height it is given, and scrolls beyond that.
+//
+// Favourite stunts have a star before the cost. The order does not depend on
+// the stars, so a row stays where it is when its star is tapped.
 class StuntsTable extends StatelessWidget {
   final String title;
   final List<Stunt> stunts;
   final int stuntPoints;
   final VoidCallback onClose;
+
+  final List<String> favoriteStuntIds;
+
+  // Puts the star on a stunt or takes it off. Null when the stars cannot be
+  // changed here: then only favourite stunts show one.
+  final ValueChanged<String>? onToggleFavorite;
+
+  // Whose the custom stunts are, shown next to their names.
+  final String? customStuntOwner;
 
   const StuntsTable({
     super.key,
@@ -23,11 +35,20 @@ class StuntsTable extends StatelessWidget {
     required this.stunts,
     required this.stuntPoints,
     required this.onClose,
+    this.favoriteStuntIds = const [],
+    this.onToggleFavorite,
+    this.customStuntOwner,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final onToggleFavorite = this.onToggleFavorite;
+
+    // Without any star to show the rows need no room for them.
+    final hasStars =
+        onToggleFavorite != null ||
+        stunts.any((stunt) => favoriteStuntIds.contains(stunt.id));
 
     const borderRadius = BorderRadius.vertical(top: Radius.circular(12));
 
@@ -86,15 +107,29 @@ class StuntsTable extends StatelessWidget {
             ),
             const Divider(height: 1, color: AppColors.border),
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
+              // Not a shrink-wrapped ListView: each scroll of it lays out the
+              // whole panel again, and a second wheel event before the next
+              // frame would fail in the SlideTransition of the StuntsDrawer.
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                itemCount: stunts.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 1, color: AppColors.divider),
-                itemBuilder: (context, index) => _StuntRow(
-                  stunt: stunts[index],
-                  isAffordable: stunts[index].isAffordable(stuntPoints),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, stunt) in stunts.indexed) ...[
+                      if (index > 0)
+                        const Divider(height: 1, color: AppColors.divider),
+                      _StuntRow(
+                        stunt: stunt,
+                        isAffordable: stunt.isAffordable(stuntPoints),
+                        hasStarColumn: hasStars,
+                        isFavorite: favoriteStuntIds.contains(stunt.id),
+                        onToggleFavorite: onToggleFavorite == null
+                            ? null
+                            : () => onToggleFavorite(stunt.id),
+                        owner: stunt.isCustom ? customStuntOwner : null,
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -108,8 +143,21 @@ class StuntsTable extends StatelessWidget {
 class _StuntRow extends StatelessWidget {
   final Stunt stunt;
   final bool isAffordable;
+  final bool hasStarColumn;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
-  const _StuntRow({required this.stunt, required this.isAffordable});
+  // Whose custom stunt it is, null for a stunt of the rulebook.
+  final String? owner;
+
+  const _StuntRow({
+    required this.stunt,
+    required this.isAffordable,
+    required this.hasStarColumn,
+    required this.isFavorite,
+    required this.onToggleFavorite,
+    required this.owner,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -121,15 +169,20 @@ class _StuntRow extends StatelessWidget {
         ? AppColors.secondary
         : AppColors.disabled;
 
+    final owner = this.owner;
+
     return Padding(
       key: ValueKey('stunt_${stunt.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.only(left: hasStarColumn ? 4 : 16, right: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (hasStarColumn)
+            _FavoriteStar(isFavorite: isFavorite, onPressed: onToggleFavorite),
           Container(
             width: 32,
             height: 24,
+            margin: const EdgeInsets.symmetric(vertical: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(6),
@@ -146,26 +199,106 @@ class _StuntRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  getStuntText(stunt.nameId, languageCode).toUpperCase(),
-                  style: TextStyle(
-                    color: nameColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        getStuntName(stunt, languageCode).toUpperCase(),
+                        style: TextStyle(
+                          color: nameColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (owner != null)
+                        _OwnerBadge(owner: owner, isAffordable: isAffordable),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  getStuntText(stunt.descriptionId, languageCode),
-                  style: TextStyle(color: descriptionColor, fontSize: 12),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    getStuntDescription(stunt, languageCode),
+                    style: TextStyle(color: descriptionColor, fontSize: 12),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// The star of a stunt. One that cannot be tapped is shown only when it is
+// on, as an empty one would look like a button that does nothing.
+class _FavoriteStar extends StatelessWidget {
+  // As high as the cost with the space around it, so it is easy to tap.
+  static const double _size = 40;
+
+  final bool isFavorite;
+  final VoidCallback? onPressed;
+
+  const _FavoriteStar({required this.isFavorite, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final onPressed = this.onPressed;
+
+    if (onPressed == null && !isFavorite) return const SizedBox(width: _size);
+
+    final star = SizedBox.square(
+      dimension: _size,
+      child: Icon(
+        isFavorite ? Icons.star : Icons.star_border,
+        size: 20,
+        color: isFavorite ? AppColors.stunt : AppColors.muted,
+      ),
+    );
+
+    if (onPressed == null) {
+      return Tooltip(message: l10n.favoriteStunt, child: star);
+    }
+
+    return Tooltip(
+      message: isFavorite ? l10n.removeFavoriteStunt : l10n.addFavoriteStunt,
+      child: InkResponse(onTap: onPressed, radius: 20, child: star),
+    );
+  }
+}
+
+// The name of the NPC a custom stunt belongs to.
+class _OwnerBadge extends StatelessWidget {
+  final String owner;
+  final bool isAffordable;
+
+  const _OwnerBadge({required this.owner, required this.isAffordable});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isAffordable ? AppColors.stunt : AppColors.faint;
+
+    return Tooltip(
+      message: context.l10n.customStuntOf(owner),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(4),
+          color: color.withValues(alpha: 0.15),
+        ),
+        child: Text(
+          owner,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: color, fontSize: 11),
+        ),
       ),
     );
   }

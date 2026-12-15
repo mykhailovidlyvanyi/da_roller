@@ -1,13 +1,17 @@
 //test/widgets/dice/stunts/stunts_widgets_test.dart
 
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 
 void main() {
@@ -133,6 +137,70 @@ void main() {
         tester.getSize(find.byType(StuntsTable)).height,
         lessThan(screenHeight / 2),
       );
+    });
+
+    // On the web wheel events come faster than frames: the next one must
+    // find the panel laid out.
+    testWidgets('takes two wheel events within one frame in the drawer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localized(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: StuntsDrawer(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 200),
+                child: StuntsTable(
+                  title: 'Combat Stunts',
+                  stunts: combatStunts,
+                  stuntPoints: 3,
+                  onClose: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final top = tester.getTopLeft(find.text('SKIRMISH')).dy;
+      final mouse = TestPointer(1, PointerDeviceKind.mouse)
+        ..hover(tester.getCenter(find.byType(StuntsTable)));
+
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 20)));
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 20)));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getTopLeft(find.text('SKIRMISH')).dy, top - 40);
+    });
+
+    testWidgets('a star can be tapped, for a stunt out of reach too', (
+      tester,
+    ) async {
+      final toggled = <String>[];
+
+      await tester.pumpWidget(
+        localized(
+          StuntsTable(
+            title: 'Combat Stunts',
+            stunts: stunts,
+            stuntPoints: 1,
+            onClose: () {},
+            favoriteStuntIds: const ['skirmish'],
+            onToggleFavorite: toggled.add,
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.star), findsOneWidget);
+      expect(find.byIcon(Icons.star_border), findsNWidgets(2));
+
+      await tester.tap(find.byTooltip('Remove from favorites'));
+      await tester.tap(find.byTooltip('Add to favorites').last);
+
+      expect(toggled, ['skirmish', 'lethal_blow']);
     });
 
     testWidgets('closes from the close button', (tester) async {
