@@ -2,6 +2,7 @@
 
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/talents/talent.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/talents/talent_prerequisite.dart';
 
 const _warrior = 'warrior';
@@ -77,20 +78,30 @@ Talent _talent({
   required String id,
   required List<String> classIds,
   TalentPrerequisite? prerequisites,
+  Set<TalentLevel> implementedLevels = const {},
 }) {
   return Talent(
     id: id,
     nameId: 'talent.$id.name',
     classIds: classIds,
     prerequisites: prerequisites,
+    implementedLevels: implementedLevels,
   );
 }
 
+// implementedLevels lists the ranks the code applies in full. The chips mark
+// the others with "!", also the ones applied only in part:
+// - Dual Weapon Style Novice: no +1 to attacks or Defence.
+// - Polearm Style Master: mounted attackers keep their +1.
+// - Archery Style Master: a crossbow does not ask for Rapid Reload.
+// - Mounted Combat Style Expert: no full Speed with an attack.
+// - Riding Master: no reroll of Riding tests.
 final List<Talent> talentData = [
   // Scouting
   _talent(
     id: 'scouting',
     classIds: [_rogue],
+    implementedLevels: {TalentLevel.expert},
     prerequisites: _attribute('DEXTERITY', 2),
   ),
 
@@ -139,6 +150,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'two_handed_style',
     classIds: [_warrior],
+    implementedLevels: {TalentLevel.expert},
     prerequisites: _and([
       _attribute('STRENGTH', 3),
       _trainedInAnyWeaponGroup([
@@ -154,6 +166,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'dual_weapon_style',
     classIds: [_warrior, _rogue],
+    implementedLevels: {TalentLevel.expert},
     prerequisites: _attribute('DEXTERITY', 2),
   ),
 
@@ -171,6 +184,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'weapon_and_shield_style',
     classIds: [_warrior],
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _attribute('STRENGTH', 2),
   ),
 
@@ -210,6 +224,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'unarmed_style',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.novice, TalentLevel.expert},
     prerequisites: _weaponGroup(WeaponGroup.brawling),
   ),
 
@@ -342,7 +357,11 @@ final List<Talent> talentData = [
   ),
 
   // Armor Training
-  _talent(id: 'armor_training', classIds: [_warrior]),
+  _talent(
+    id: 'armor_training',
+    classIds: [_warrior],
+    implementedLevels: {...TalentLevel.values},
+  ),
 
   // Animal Training
   _talent(id: 'animal_training', classIds: _allClasses),

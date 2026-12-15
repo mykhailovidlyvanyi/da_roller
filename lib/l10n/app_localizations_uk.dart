@@ -2336,4 +2336,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String offHandNotEnoughStrength(int strength) {
     return 'Для додаткової руки потрібна Сила $strength';
   }
+
+  @override
+  String get talentLevelNotImplemented =>
+      'застосунок ще не враховує цей рівень або враховує лише частково';
 }

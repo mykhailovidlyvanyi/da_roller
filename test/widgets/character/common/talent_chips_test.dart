@@ -1,6 +1,7 @@
 //test/widgets/character/common/talent_chips_test.dart
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,8 +70,8 @@ void main() {
 
       final first = span.children?.firstOrNull;
 
-      if (first is TextSpan && first.text?.startsWith('\n\n') == true) {
-        final rank = first.text!.trim().replaceAll(':', '');
+      if (first is TextSpan && first.text == '\n\n') {
+        final rank = first.toPlainText().replaceAll(RegExp('[!: \\n]'), '');
         colors[rank] = span.style?.color;
       }
 
@@ -181,6 +182,166 @@ void main() {
     await tester.tap(find.widgetWithText(ActionChip, 'Surgery: Novice'));
 
     expect(tapped, 'surgery');
+  });
+
+  testWidgets('a chosen talent is checked and a tap toggles it', (
+    tester,
+  ) async {
+    String? tapped;
+
+    await pump(
+      tester,
+      TalentChips(
+        talents: const [],
+        talentIds: const ['scouting', 'surgery'],
+        gainableLevels: const {
+          'scouting': TalentLevel.novice,
+          'surgery': TalentLevel.novice,
+        },
+        selectedIds: const {'surgery'},
+        onSelected: (talentId) => tapped = talentId,
+      ),
+    );
+
+    FilterChip chip(String label) =>
+        tester.widget(find.widgetWithText(FilterChip, label));
+
+    expect(chip('Scouting: Novice').selected, isFalse);
+    expect(chip('Surgery: Novice').selected, isTrue);
+
+    await tester.tap(find.text('Surgery: Novice'));
+
+    expect(tapped, 'surgery');
+  });
+
+  testWidgets('the delete button removes the talent', (tester) async {
+    String? deleted;
+
+    await pump(
+      tester,
+      TalentChips(
+        talents: [talent('scouting', TalentLevel.expert)],
+        deleteTooltip: 'Remove talent',
+        onDeleted: (talentId) => deleted = talentId,
+      ),
+    );
+
+    expect(find.text('Scouting: Expert'), findsOne);
+
+    await tester.tap(find.byTooltip('Remove talent'));
+
+    expect(deleted, 'scouting');
+  });
+
+  Finder mark(String id) => find.descendant(
+    of: find.byKey(ValueKey('talent-$id')),
+    matching: find.byIcon(Icons.priority_high),
+  );
+
+  testWidgets('the chip has an "!" when its rank or one below is not applied', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TalentChips(
+        talents: [
+          // Expert is applied, Novice is not.
+          talent('scouting', TalentLevel.expert),
+          // Novice and Expert are applied, Master is not.
+          talent('unarmed_style', TalentLevel.expert),
+          talent('armor_training', TalentLevel.master),
+          // Novice is applied only in part.
+          talent('dual_weapon_style', TalentLevel.novice),
+        ],
+      ),
+    );
+
+    expect(mark('scouting'), findsOne);
+    expect(mark('unarmed_style'), findsNothing);
+    expect(mark('armor_training'), findsNothing);
+    expect(mark('dual_weapon_style'), findsOne);
+    expect(
+      tester.getCenter(mark('scouting')).dx,
+      lessThan(tester.getTopLeft(find.text('Scouting: Expert')).dx),
+    );
+  });
+
+  testWidgets('the chip has an "!" for the rank it can gain', (tester) async {
+    await pump(
+      tester,
+      TalentChips(
+        talents: [talent('unarmed_style', TalentLevel.expert)],
+        gainableLevels: const {'unarmed_style': TalentLevel.master},
+      ),
+    );
+
+    expect(mark('unarmed_style'), findsOne);
+  });
+
+  testWidgets('the tooltip marks the ranks that are not applied', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TalentChips(
+        talents: [
+          talent('unarmed_style', TalentLevel.novice),
+          talent('armor_training', TalentLevel.novice),
+        ],
+      ),
+    );
+
+    String tooltip(String id) => tester
+        .widget<Tooltip>(find.byKey(ValueKey('talent-$id')))
+        .richMessage!
+        .toPlainText();
+
+    expect(tooltip('unarmed_style'), contains('\n\nNovice: '));
+    expect(tooltip('unarmed_style'), contains('\n\nExpert: '));
+    expect(tooltip('unarmed_style'), contains('\n\n! Master: '));
+    expect(
+      tooltip('unarmed_style'),
+      endsWith('! - the app does not apply this rank yet, or only in part'),
+    );
+    expect(tooltip('armor_training'), isNot(contains('! ')));
+  });
+
+  testWidgets('a chip grows for a long label, so the rank stays visible', (
+    tester,
+  ) async {
+    const names = ['weapon_and_shield_style', 'mounted_combat_style'];
+    final talents = [for (final id in names) talent(id, TalentLevel.novice)];
+    final gainable = {for (final id in names) id: TalentLevel.novice};
+
+    for (final chips in [
+      TalentChips(talents: talents),
+      TalentChips(talents: talents, onDeleted: (_) {}),
+      TalentChips(talents: talents, onSelected: (_) {}),
+      TalentChips(
+        talents: const [],
+        talentIds: names,
+        gainableLevels: gainable,
+        selectedIds: names.toSet(),
+        onSelected: (_) {},
+      ),
+    ]) {
+      await pump(tester, SizedBox(width: 360, child: chips));
+      await tester.pumpAndSettle();
+
+      for (final (id, label) in [
+        (names[0], 'Weapon and Shield Style: Novice'),
+        (names[1], 'Mounted Combat Style: Novice'),
+      ]) {
+        final text = tester.renderObject<RenderParagraph>(find.text(label));
+        final chip = tester.getRect(find.byKey(ValueKey('talent-$id')));
+        final rect = tester.getRect(find.text(label));
+
+        expect(text.didExceedMaxLines, isFalse);
+        expect(rect.top, greaterThanOrEqualTo(chip.top));
+        expect(rect.bottom, lessThanOrEqualTo(chip.bottom));
+        expect(rect.right, lessThanOrEqualTo(chip.right));
+      }
+    }
   });
 
   testWidgets('the tooltip follows the language', (tester) async {

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/services/npc_file_service.dart';
 import 'package:da_roller/services/npc_json_codec.dart';
@@ -104,6 +105,50 @@ void main() {
 
       expect(find.byKey(const ValueKey('npc-edit')), findsNothing);
       expect(find.widgetWithText(TextFormField, 'Bandit'), findsOneWidget);
+    });
+
+    testWidgets('talents are added rank by rank from their chips', (
+      tester,
+    ) async {
+      roster.add();
+      await pumpScreen(tester);
+
+      TalentLevel? level() =>
+          roster.selected!.character.talents.singleOrNull?.level;
+
+      await tester.ensureVisible(find.byKey(const ValueKey('npc-add-talent')));
+      await tester.tap(find.byKey(const ValueKey('npc-add-talent')));
+      await tester.pumpAndSettle();
+
+      // Every rank is offered as soon as the one before it is chosen.
+      for (final (label, rank) in [
+        ('Scouting: Novice', TalentLevel.novice),
+        ('Scouting: Expert', TalentLevel.expert),
+        ('Scouting: Master', TalentLevel.master),
+      ]) {
+        final chip = find.widgetWithText(ActionChip, label);
+
+        await tester.ensureVisible(chip);
+        await tester.tap(chip);
+        await tester.pump();
+
+        expect(level(), rank);
+      }
+
+      expect(
+        find.byKey(const ValueKey('npc-talent-option-scouting')),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(InputChip, 'Scouting: Master'), findsOne);
+
+      await tester.tap(find.byTooltip('Remove talent'));
+      await tester.pump();
+
+      expect(level(), isNull);
     });
 
     testWidgets('typed values go into the NPC', (tester) async {

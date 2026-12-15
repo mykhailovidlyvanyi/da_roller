@@ -21,6 +21,11 @@ class Talent {
   /// Description translation keys for each talent level.
   final Map<TalentLevel, String> levelDescriptionIds;
 
+  /// The ranks the app applies in full.
+  /// A rank applied only in part is left out, and so is one that only serves
+  /// as a spell prerequisite.
+  final Set<TalentLevel> implementedLevels;
+
   const Talent({
     required this.id,
     required this.nameId,
@@ -29,5 +34,11 @@ class Talent {
     this.prerequisites,
     this.classPrerequisites = const {},
     this.levelDescriptionIds = const {},
+    this.implementedLevels = const {},
   });
+
+  /// Whether the app applies [level] and every rank below it in full.
+  bool isImplementedUpTo(TalentLevel level) => TalentLevel.values
+      .take(level.index + 1)
+      .every(implementedLevels.contains);
 }

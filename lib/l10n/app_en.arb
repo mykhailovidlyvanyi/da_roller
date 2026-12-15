@@ -972,5 +972,6 @@
     "placeholders": {
       "strength": {"type": "int"}
     }
-  }
+  },
+  "talentLevelNotImplemented": "the app does not apply this rank yet, or only in part"
 }

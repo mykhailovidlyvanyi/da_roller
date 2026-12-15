@@ -2325,4 +2325,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String offHandNotEnoughStrength(int strength) {
     return 'Needs Strength $strength in the off hand';
   }
+
+  @override
+  String get talentLevelNotImplemented =>
+      'the app does not apply this rank yet, or only in part';
 }

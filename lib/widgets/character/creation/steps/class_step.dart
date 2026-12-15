@@ -21,6 +21,7 @@ import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart'
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
+import 'package:da_roller/widgets/character/common/talent_chips.dart';
 import 'package:da_roller/widgets/character/common/weapon_group_chips.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
@@ -66,10 +67,6 @@ class ClassStep extends StatelessWidget {
     }
 
     return null;
-  }
-
-  String _getTalentName(String talentId, String languageCode) {
-    return getTalentName('talent.$talentId.name', languageCode);
   }
 
   void _toggleWeaponGroup(CharacterClass characterClass, WeaponGroup group) {
@@ -445,7 +442,8 @@ class ClassStep extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (power.rank != null)
+                // The chips of the options show the rank themselves.
+                if (power.rank != null && power.selectionOptions.isEmpty)
                   Chip(
                     label: Text(getTalentLevelName(power.rank!, languageCode)),
                   ),
@@ -466,18 +464,15 @@ class ClassStep extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: power.selectionOptions.map((option) {
-                  final isSelected = selectedOptions.contains(option);
-
-                  return FilterChip(
-                    label: Text(_getTalentName(option, languageCode)),
-                    selected: isSelected,
-                    onSelected: (_) => _togglePowerOption(power, option),
-                  );
-                }).toList(),
+              TalentChips(
+                talents: const [],
+                talentIds: power.selectionOptions,
+                gainableLevels: {
+                  for (final option in power.selectionOptions)
+                    option: ?power.rank,
+                },
+                selectedIds: selectedOptions.toSet(),
+                onSelected: (option) => _togglePowerOption(power, option),
               ),
             ],
           ],
