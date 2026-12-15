@@ -9,6 +9,9 @@ import 'package:da_roller/services/talents/character_talent_service.dart';
 
 // Why a weapon cannot be taken in the off hand.
 enum OffHandBlock {
+  // No Dual Weapon Style, see [DualWeaponService.canUseOffHand].
+  noTalent,
+
   // The off hand comes second: the main hand has no melee weapon yet.
   noMainWeapon,
 

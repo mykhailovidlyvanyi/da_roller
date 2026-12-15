@@ -2313,6 +2313,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freeOffHand => 'Free the off hand';
 
   @override
+  String get offHandNoTalent => 'Needs Dual Weapon Style';
+
+  @override
+  String get newInventory => 'New inventory';
+
+  @override
+  String get newInventorySubtitle =>
+      'Drag an item onto the hero to equip it, and back to take it off';
+
+  @override
+  String get rangedSlot => 'Bow or crossbow';
+
+  @override
+  String get emptySlot => 'Empty';
+
+  @override
+  String get bothHands => 'Both hands';
+
+  @override
+  String get takeInHands => 'Take in the hands';
+
+  @override
+  String get switchWeaponSet => 'Switch the weapon in hands';
+
+  @override
+  String get ammunitionMisfit => 'Does not fit the weapon';
+
+  @override
   String get offHandNoMainWeapon =>
       'Take a melee weapon in the main hand first';
 

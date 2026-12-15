@@ -3903,6 +3903,60 @@ abstract class AppLocalizations {
   /// **'Free the off hand'**
   String get freeOffHand;
 
+  /// No description provided for @offHandNoTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Dual Weapon Style'**
+  String get offHandNoTalent;
+
+  /// No description provided for @newInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'New inventory'**
+  String get newInventory;
+
+  /// No description provided for @newInventorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag an item onto the hero to equip it, and back to take it off'**
+  String get newInventorySubtitle;
+
+  /// No description provided for @rangedSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Bow or crossbow'**
+  String get rangedSlot;
+
+  /// No description provided for @emptySlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get emptySlot;
+
+  /// No description provided for @bothHands.
+  ///
+  /// In en, this message translates to:
+  /// **'Both hands'**
+  String get bothHands;
+
+  /// No description provided for @takeInHands.
+  ///
+  /// In en, this message translates to:
+  /// **'Take in the hands'**
+  String get takeInHands;
+
+  /// No description provided for @switchWeaponSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch the weapon in hands'**
+  String get switchWeaponSet;
+
+  /// No description provided for @ammunitionMisfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not fit the weapon'**
+  String get ammunitionMisfit;
+
   /// No description provided for @offHandNoMainWeapon.
   ///
   /// In en, this message translates to:

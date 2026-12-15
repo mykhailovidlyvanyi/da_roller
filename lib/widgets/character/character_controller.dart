@@ -22,6 +22,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -32,6 +33,7 @@ import 'package:da_roller/screens/level_up_screen.dart';
 import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
+import 'package:da_roller/services/equipment_slot_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
@@ -457,6 +459,14 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
+  void _setSlot(EquipmentSlot slot, Object? item) {
+    _updateCharacter(
+      item == null
+          ? EquipmentSlotService.unequip(_character, slot)
+          : EquipmentSlotService.equip(_character, slot, item),
+    );
+  }
+
   // Outside the actions block this takes no action of the turn.
   void _setBowInHands(bool isBowInHands) {
     _updateEquipment(_character.equipment.copyWith(isBowInHands: isBowInHands));
@@ -605,6 +615,8 @@ class _CharacterControllerState extends State<CharacterController> {
       rangedWeaponInHands: _character.rangedWeaponInHands,
       isBowInHands: _character.isBowInHands,
       onBowInHandsChanged: _setBowInHands,
+      character: _character,
+      onSlotChanged: _setSlot,
       onEquipAmmunition: _setEquippedAmmunition,
       onEquipArmor: _setEquippedArmor,
       onEquipShield: _setEquippedShield,

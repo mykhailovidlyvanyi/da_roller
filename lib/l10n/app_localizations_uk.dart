@@ -2324,6 +2324,34 @@ class AppLocalizationsUk extends AppLocalizations {
   String get freeOffHand => 'Звільнити додаткову руку';
 
   @override
+  String get offHandNoTalent => 'Потрібен Стиль парної зброї';
+
+  @override
+  String get newInventory => 'Новий інвентар';
+
+  @override
+  String get newInventorySubtitle =>
+      'Перетягніть річ на героя, щоб спорядити, або назад, щоб зняти';
+
+  @override
+  String get rangedSlot => 'Лук чи арбалет';
+
+  @override
+  String get emptySlot => 'Порожньо';
+
+  @override
+  String get bothHands => 'Обидві руки';
+
+  @override
+  String get takeInHands => 'Узяти в руки';
+
+  @override
+  String get switchWeaponSet => 'Змінити зброю в руках';
+
+  @override
+  String get ammunitionMisfit => 'Не підходять до зброї';
+
+  @override
   String get offHandNoMainWeapon =>
       'Спершу візьміть зброю ближнього бою в основну руку';
 

@@ -7,6 +7,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
+import 'package:da_roller/widgets/character/weapons/off_hand_block_text.dart';
 import 'package:da_roller/widgets/common/tap_tooltip.dart';
 
 /// Two hands to take a melee weapon in: the main hand and the off hand. The
@@ -35,17 +36,6 @@ class WeaponHandPicker extends StatelessWidget {
     required this.offHandBlock,
   });
 
-  String _blockText(AppLocalizations l10n, OffHandBlock block) =>
-      switch (block) {
-        OffHandBlock.noMainWeapon => l10n.offHandNoMainWeapon,
-        OffHandBlock.inMainHand => l10n.offHandInMainHand,
-        OffHandBlock.twoHanded => l10n.offHandTwoHanded,
-        OffHandBlock.mainTwoHanded => l10n.offHandMainTwoHanded,
-        OffHandBlock.notEnoughStrength => l10n.offHandNotEnoughStrength(
-          DualWeaponService.requiredStrength(weapon) ?? 0,
-        ),
-      };
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -71,7 +61,7 @@ class WeaponHandPicker extends StatelessWidget {
               key: ValueKey('off_hand_${weapon.id}'),
               label: l10n.offHandShort,
               tooltip: block != null
-                  ? _blockText(l10n, block)
+                  ? offHandBlockText(l10n, block, weapon)
                   : (isInOffHand ? l10n.freeOffHand : l10n.takeInOffHand),
               isSelected: isInOffHand,
               isMirrored: true,
