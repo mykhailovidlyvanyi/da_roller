@@ -9,6 +9,9 @@ import 'package:da_roller/models/dice/roll_record.dart';
 class RollHistoryController extends ChangeNotifier {
   final List<RollRecord> _records = [];
 
+  // Every roll, oldest first: what the game master's screen shows.
+  List<RollRecord> get records => List.unmodifiable(_records);
+
   // What the history of a character shows: its own rolls and the rolls of
   // other players. Rolls of the other characters on this device are left
   // out.

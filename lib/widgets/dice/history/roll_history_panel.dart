@@ -45,13 +45,22 @@ String rollSubjectLabel(
           languageCode: languageCode,
         ),
       ),
-    SpellcastingRollSubject(:final spellId) => l10n.rollHistorySpellcasting(
-      _spellName(spellId, languageCode),
-    ),
-    SpellEffectRollSubject(:final spellId, :final isHealing) =>
+    SpellcastingRollSubject(:final spellId, :final spellName) =>
+      l10n.rollHistorySpellcasting(
+        spellName ?? _spellName(spellId, languageCode),
+      ),
+    SpellEffectRollSubject(
+      :final spellId,
+      :final isHealing,
+      :final spellName,
+    ) =>
       isHealing
-          ? l10n.rollHistoryHealing(_spellName(spellId, languageCode))
-          : l10n.rollHistoryDamage(_spellName(spellId, languageCode)),
+          ? l10n.rollHistoryHealing(
+              spellName ?? _spellName(spellId, languageCode),
+            )
+          : l10n.rollHistoryDamage(
+              spellName ?? _spellName(spellId, languageCode),
+            ),
     RestManaRollSubject() => l10n.rollHistoryRestMana,
     MagicMishapRollSubject(:final spellId, :final kind) =>
       l10n.rollHistoryMagicMishap(
@@ -215,6 +224,24 @@ class RollHistoryRow extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            if (record.isGmOnly) ...[
+              const TextSpan(text: ' '),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Icon(
+                  Icons.visibility_off,
+                  size: 14,
+                  color: AppColors.muted,
+                ),
+              ),
+              TextSpan(
+                text: ' ${l10n.rollHistoryGmOnly}',
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
             TextSpan(text: ' - $subject - '),
             for (var i = 0; i < dice.length; i++) ...[
               TextSpan(

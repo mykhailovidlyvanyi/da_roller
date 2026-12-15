@@ -2068,4 +2068,172 @@ class AppLocalizationsUk extends AppLocalizations {
   String magicMishapHealingRolled(int total) {
     return 'Лікування: $total';
   }
+
+  @override
+  String get dmTitle => 'NPC';
+
+  @override
+  String get npcAdd => 'Додати NPC';
+
+  @override
+  String get npcUnnamed => 'Без імені';
+
+  @override
+  String get npcEmpty =>
+      'Поки немає NPC. Додайте одного, щоб заповнити його характеристики.';
+
+  @override
+  String get npcDescription => 'Опис';
+
+  @override
+  String get npcAbilities => 'Атрибути (фокуси)';
+
+  @override
+  String get npcAddFocus => 'Додати фокус';
+
+  @override
+  String get npcRemoveFocus => 'Прибрати фокус';
+
+  @override
+  String get npcCombatRatings => 'Бойові показники';
+
+  @override
+  String get npcPowers => 'Здібності';
+
+  @override
+  String get npcFavoredStunts => 'Улюблені трюки';
+
+  @override
+  String get npcPowerName => 'Здібність';
+
+  @override
+  String get npcPowerDescription => 'Що вона робить';
+
+  @override
+  String get npcAddPower => 'Додати здібність';
+
+  @override
+  String get npcRemovePower => 'Прибрати здібність';
+
+  @override
+  String get npcTalents => 'Таланти';
+
+  @override
+  String get npcDelete => 'Видалити NPC';
+
+  @override
+  String npcDeleteConfirm(String name) {
+    return 'Видалити $name? Повернути не вийде.';
+  }
+
+  @override
+  String get npcDeleteAction => 'Видалити';
+
+  @override
+  String get npcImport => 'Імпортувати NPC';
+
+  @override
+  String get npcExport => 'Експорт';
+
+  @override
+  String get npcExportOne => 'Експортувати цього NPC';
+
+  @override
+  String get npcExportAll => 'Експортувати всіх NPC';
+
+  @override
+  String get npcExported => 'NPC збережено у файл';
+
+  @override
+  String get npcImportFailed => 'Це не файл NPC або він пошкоджений';
+
+  @override
+  String get npcSharesRolls => 'Показувати кидки гравцям';
+
+  @override
+  String get npcSharesRollsOn =>
+      'За столом його кидки бачать усі як GM (ім\'я)';
+
+  @override
+  String get npcSharesRollsOff => 'Його кидки лишаються тільки на цьому екрані';
+
+  @override
+  String get npcRollsHidden => 'Кидки приховано від гравців';
+
+  @override
+  String get npcSave => 'Зберегти';
+
+  @override
+  String get npcEdit => 'Редагувати';
+
+  @override
+  String get npcSheet => 'Лист NPC';
+
+  @override
+  String get npcClassNone => 'Немає';
+
+  @override
+  String get npcAuto => 'авто';
+
+  @override
+  String get npcOverrideHint =>
+      'Залиште Захист, Швидкість і Рейтинг обладунку порожніми, щоб вони рахувались з атрибутів і спорядження, як у героя.';
+
+  @override
+  String get npcEquipmentHint =>
+      'Зброю, обладунки, щити й предмети додають на листі після збереження, у Спорядженні: з каталогу або як власні предмети лише цього NPC.';
+
+  @override
+  String get npcAddTalent => 'Додати талант';
+
+  @override
+  String get npcRemoveTalent => 'Прибрати талант';
+
+  @override
+  String get npcAddCatalogSpell => 'Додати заклинання з каталогу';
+
+  @override
+  String get npcRemoveSpell => 'Прибрати заклинання';
+
+  @override
+  String get npcCustomSpells => 'Власні заклинання';
+
+  @override
+  String get npcAddCustomSpell => 'Додати власне заклинання';
+
+  @override
+  String get npcSpellName => 'Заклинання';
+
+  @override
+  String get npcSpellSchool => 'Школа';
+
+  @override
+  String get npcSpellType => 'Тип';
+
+  @override
+  String get npcSpellEffect => 'Ефект';
+
+  @override
+  String get npcSpellEffectNone => 'Немає';
+
+  @override
+  String get npcSpellEffectDamage => 'Шкода';
+
+  @override
+  String get npcSpellEffectHealing => 'Лікування';
+
+  @override
+  String get npcSpellDice => 'Кубики (d6)';
+
+  @override
+  String get npcSpellBonus => 'Бонус';
+
+  @override
+  String get npcSpellAddsMagic => '+ Магія';
+
+  @override
+  String get npcSpellPenetrating => 'Пробивна';
+
+  @override
+  String get rollHistoryGmOnly => 'бачить лише GM';
 }

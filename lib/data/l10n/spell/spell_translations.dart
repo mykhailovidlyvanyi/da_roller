@@ -1,5 +1,7 @@
 //lib/data/l10n/spell/spell_translations.dart
 
+import 'package:da_roller/models/spells/spell.dart';
+
 // Texts for spells, keyed by Spell.nameId and Spell.descriptionId, plus the
 // names of schools, spell types, casting times and the specializations that
 // spells require.
@@ -1749,3 +1751,12 @@ String getSpellText(String textId, String languageCode) {
       spellTranslations['en']?[textId] ??
       textId;
 }
+
+// The name of a spell in the language of the app: its own name for a custom
+// spell.
+String getSpellName(Spell spell, String languageCode) =>
+    spell.customName ?? getSpellText(spell.nameId, languageCode);
+
+// The description of a spell; a custom spell has its own.
+String getSpellDescription(Spell spell, String languageCode) =>
+    spell.customDescription ?? getSpellText(spell.descriptionId, languageCode);

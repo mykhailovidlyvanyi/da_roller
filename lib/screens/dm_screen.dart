@@ -1,0 +1,739 @@
+//lib/screens/dm_screen.dart
+
+import 'dart:async';
+import 'dart:math';
+
+import 'package:collection/collection.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/theme/app_colors.dart';
+
+import 'package:da_roller/controllers/game_table_controller.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/data/stunts/stunt_tables.dart';
+import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/models/stunts/stunt.dart';
+import 'package:da_roller/services/npc_file_service.dart';
+
+import 'package:da_roller/screens/skin_selection_screen.dart';
+
+import 'package:da_roller/widgets/common/measure_size.dart';
+import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
+import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
+import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
+import 'package:da_roller/widgets/character/character_sheet.dart';
+import 'package:da_roller/widgets/dm/npc_edit_form.dart';
+import 'package:da_roller/widgets/dm/npc_hero_sheet.dart';
+import 'package:da_roller/widgets/effects/confetti_overlay.dart';
+import 'package:da_roller/widgets/table/game_table_button.dart';
+
+// The game master's screen: NPCs as tabs, each with its stat block, and a
+// dice panel that rolls for the open NPC. The app has no link to it yet; it
+// opens at the "/dm" route, "#/dm" on the web.
+//
+// At a table the game master sits as "GM". The rolls of every NPC that
+// shares its rolls go to the players as "GM (name of the NPC)", the NPCs
+// added after joining included.
+class DmScreen extends StatefulWidget {
+  static const routeName = '/dm';
+
+  // The name of the game master at the table.
+  static const gmName = 'GM';
+
+  // Tests pass their own controller; the screen creates one otherwise.
+  final NpcRosterController? roster;
+
+  // Exports NPCs to a file and imports them back.
+  final NpcFileService fileService;
+
+  // Rolls of the NPCs and of the players at the table. The screen keeps its
+  // own when none is given.
+  final RollHistoryController? rollHistory;
+
+  // The table the game master sits at. The screen keeps its own when none
+  // is given.
+  final GameTableController? gameTable;
+
+  // Tests roll set dice with it; the dice panel rolls otherwise.
+  final DiceRoller? diceRoller;
+
+  const DmScreen({
+    super.key,
+    this.roster,
+    this.fileService = const NpcFileService(),
+    this.rollHistory,
+    this.gameTable,
+    this.diceRoller,
+  });
+
+  // How a roll of [npcName] reads at the table and in the roll history.
+  static String rollerName(String npcName) => '$gmName ($npcName)';
+
+  @override
+  State<DmScreen> createState() => _DmScreenState();
+}
+
+typedef _RolledStunts = ({
+  int stuntPoints,
+  DiceRollType rollType,
+  List<Stunt> stunts,
+});
+
+class _DmScreenState extends State<DmScreen> {
+  // Widest the form gets, as in NpcEditForm, so the stunts panel lines up
+  // with it.
+  static const _sheetMaxWidth = 640.0;
+
+  late final NpcRosterController _roster;
+  late final bool _ownsRoster;
+
+  late final RollHistoryController _rollHistory;
+  late final bool _ownsRollHistory;
+
+  late final GameTableController _gameTable;
+  late final bool _ownsGameTable;
+
+  late final _dice = DiceRollController(
+    roller: widget.diceRoller,
+    onRolled: _recordRoll,
+  );
+
+  // The NPC the running roll is for. Rolls of the dice panel itself are for
+  // the open NPC.
+  String? _rollingNpcId;
+
+  // The stunt points the stunts panel shows; null while it is closed. It
+  // follows the stunt points of the dice panel, as on the game screen.
+  _RolledStunts? _stunts;
+
+  bool _showRollHistory = false;
+
+  // Stunt points the confetti celebrates; null while there is none.
+  int? _confettiStunts;
+
+  double _dicePanelHeight = 0;
+
+  // Whether the attributes column of a saved NPC's sheet is folded.
+  bool _attributesFolded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsRoster = widget.roster == null;
+    _roster = widget.roster ?? NpcRosterController();
+    _ownsRollHistory = widget.rollHistory == null;
+    _rollHistory = widget.rollHistory ?? RollHistoryController();
+    _ownsGameTable = widget.gameTable == null;
+    _gameTable =
+        widget.gameTable ?? GameTableController(rollHistory: _rollHistory);
+    _dice.addListener(_updateStuntsOnRoll);
+  }
+
+  @override
+  void dispose() {
+    _dice.removeListener(_updateStuntsOnRoll);
+    _dice.dispose();
+    if (_ownsGameTable) _gameTable.dispose();
+    if (_ownsRollHistory) _rollHistory.dispose();
+    if (_ownsRoster) _roster.dispose();
+    super.dispose();
+  }
+
+  String _displayName(Npc npc) {
+    final name = npc.name.trim();
+    return name.isEmpty ? context.l10n.npcUnnamed : name;
+  }
+
+  // -- Rolls ----------------------------------------------------------------
+
+  Future<DiceRollResult?> _roll(Npc npc, DiceRoll roll) async {
+    if (_dice.isRolling) return null;
+
+    _rollingNpcId = npc.id;
+    setState(() => _confettiStunts = null);
+
+    try {
+      final result = await _dice.roll(roll);
+
+      if (mounted && result != null && result.hasStunts) {
+        setState(() => _confettiStunts = result.stuntCount ?? 0);
+      }
+
+      return result;
+    } catch (error) {
+      if (mounted) {
+        _showMessage(context.l10n.unableToRollDice(error.toString()));
+      }
+      return null;
+    } finally {
+      _rollingNpcId = null;
+    }
+  }
+
+  // Every finished roll goes to the roll history, and to the table when
+  // its NPC shares its rolls. A roll of the dice panel with no NPC open
+  // stays on this screen.
+  void _recordRoll(DiceRollResult result) {
+    final npc =
+        _roster.npcs.firstWhereOrNull((n) => n.id == _rollingNpcId) ??
+        _roster.selected;
+
+    final record = RollRecord.local(
+      characterId: npc?.id ?? DmScreen.gmName,
+      characterName: npc == null
+          ? DmScreen.gmName
+          : DmScreen.rollerName(_displayName(npc)),
+      result: result,
+      isGmOnly: npc != null && !npc.sharesRolls,
+    );
+
+    _rollHistory.add(record);
+
+    if (npc != null && npc.sharesRolls) {
+      unawaited(_gameTable.shareRoll(record));
+    }
+  }
+
+  Future<void> _openSkinSelection() async {
+    if (_dice.isRolling) return;
+
+    final skin = await SkinSelectionScreen.pick(context, _dice.skin);
+
+    if (skin != null) _dice.changeSkin(skin);
+  }
+
+  // -- Stunts and roll history ----------------------------------------------
+
+  _RolledStunts? _rolledStunts() {
+    final stuntPoints = _dice.stuntPoints;
+    final rollType = _dice.stuntRollType;
+    final stunts = rollType == null ? null : stuntTableFor(rollType);
+
+    if (stuntPoints == null || rollType == null || stunts == null) return null;
+
+    return (stuntPoints: stuntPoints, rollType: rollType, stunts: stunts);
+  }
+
+  void _updateStuntsOnRoll() {
+    if (_stunts == null) return;
+
+    final rolled = _rolledStunts();
+
+    if (rolled != _stunts) setState(() => _stunts = rolled);
+  }
+
+  void _toggleStunts() {
+    if (_stunts != null) {
+      setState(() => _stunts = null);
+      return;
+    }
+
+    final rolled = _rolledStunts();
+    if (rolled == null) return;
+
+    setState(() {
+      _stunts = rolled;
+      _showRollHistory = false;
+    });
+  }
+
+  void _openRollHistory() {
+    setState(() {
+      _showRollHistory = true;
+      _stunts = null;
+    });
+  }
+
+  void _closeRollHistory() => setState(() => _showRollHistory = false);
+
+  void _onDicePanelSizeChanged(Size size) {
+    if (!mounted || size.height == _dicePanelHeight) return;
+
+    setState(() => _dicePanelHeight = size.height);
+  }
+
+  // -- NPCs -----------------------------------------------------------------
+
+  Future<void> _confirmDelete(Npc npc) async {
+    final l10n = context.l10n;
+    final name = _displayName(npc);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceRaised,
+        title: Text(l10n.npcDelete),
+        content: Text(l10n.npcDeleteConfirm(name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text(l10n.npcDeleteAction),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) _roster.remove(npc.id);
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _export(List<Npc> npcs) async {
+    final l10n = context.l10n;
+    String message;
+
+    try {
+      final isSaved = await widget.fileService.export(npcs);
+
+      // Cancelling the dialog needs no message.
+      if (!isSaved) return;
+
+      message = l10n.npcExported;
+    } catch (error) {
+      message = l10n.characterExportFailed(error.toString());
+    }
+
+    if (mounted) _showMessage(message);
+  }
+
+  // Adds the NPCs of a file as new tabs and opens the first of them.
+  Future<void> _import() async {
+    final List<Npc>? npcs;
+
+    try {
+      npcs = await widget.fileService.import();
+    } catch (_) {
+      if (mounted) _showMessage(context.l10n.npcImportFailed);
+      return;
+    }
+
+    if (!mounted || npcs == null) return;
+
+    _roster.addAll(npcs);
+  }
+
+  // -- Layout ---------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final confettiStunts = _confettiStunts;
+
+    return ListenableBuilder(
+      listenable: _roster,
+      builder: (context, _) {
+        final selected = _roster.selected;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            backgroundColor: AppColors.background,
+            // Or it jumps to the middle on Apple devices with no NPC open.
+            centerTitle: false,
+            title: Text(l10n.dmTitle),
+            actions: [
+              GameTableButton(
+                controller: _gameTable,
+                characterName: DmScreen.gmName,
+              ),
+              if (selected != null)
+                PopupMenuButton<bool>(
+                  tooltip: l10n.npcExport,
+                  icon: const Icon(Icons.download),
+                  color: AppColors.surfaceRaised,
+                  // True exports every NPC, false only the open one.
+                  onSelected: (all) => _export(all ? _roster.npcs : [selected]),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: false, child: Text(l10n.npcExportOne)),
+                    PopupMenuItem(value: true, child: Text(l10n.npcExportAll)),
+                  ],
+                ),
+              if (selected != null)
+                IconButton(
+                  tooltip: l10n.npcDelete,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _confirmDelete(selected),
+                ),
+            ],
+          ),
+          body: Stack(
+            children: [
+              Positioned.fill(
+                bottom: _dicePanelHeight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _NpcTabs(
+                      roster: _roster,
+                      onDelete: _confirmDelete,
+                      onImport: _import,
+                    ),
+                    const Divider(height: 1, color: AppColors.divider),
+                    Expanded(
+                      child: switch (selected) {
+                        null => _EmptyRoster(
+                          onAdd: _roster.add,
+                          onImport: _import,
+                        ),
+                        final npc when npc.isSaved => NpcHeroSheet(
+                          key: ValueKey('sheet-${npc.id}'),
+                          npc: npc,
+                          onChanged: _roster.update,
+                          onRoll: (roll) => _roll(npc, roll),
+                          attributesFolded: _attributesFolded,
+                          onAttributesFoldedChanged: (folded) =>
+                              setState(() => _attributesFolded = folded),
+                          onEdit: () => _roster.setSaved(npc.id, saved: false),
+                        ),
+                        final npc => NpcEditForm(
+                          key: ValueKey('form-${npc.id}'),
+                          npc: npc,
+                          onChanged: _roster.update,
+                          onSave: () => _roster.setSaved(npc.id, saved: true),
+                        ),
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              // Stunts panel, sliding out of the top edge of the dice panel.
+              Positioned.fill(
+                bottom: _dicePanelHeight,
+                child: _buildStuntsDrawer(),
+              ),
+
+              if (_showRollHistory)
+                Positioned.fill(
+                  bottom: _dicePanelHeight,
+                  child: _buildRollHistory(),
+                ),
+
+              // Confetti for the stunt points of a roll, as on the game
+              // screen.
+              if (confettiStunts != null) ...[
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      color: AppColors.scrim.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: ConfettiOverlay(
+                    text: l10n.stuntCount(confettiStunts),
+                    onComplete: () {
+                      if (mounted) setState(() => _confettiStunts = null);
+                    },
+                  ),
+                ),
+              ],
+
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: MeasureSize(
+                  onChange: _onDicePanelSizeChanged,
+                  child: DicePanel(
+                    controller: _dice,
+                    onOpenSkinSelection: _openSkinSelection,
+                    onToggleStunts: _toggleStunts,
+                    isStuntsOpen: _stunts != null,
+                    onOpenHistory: _openRollHistory,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStuntsDrawer() {
+    final stunts = _stunts;
+    final isSheet = _roster.selected?.isSaved ?? false;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Over a hero sheet it is as wide as its sections, over the form
+          // as wide as the form.
+          final side = max(
+            StuntsDrawer.shadowRoom,
+            (constraints.maxWidth - _sheetMaxWidth) / 2,
+          );
+          final insets = isSheet
+              ? CharacterSheet.sectionInsets(
+                  constraints.maxWidth,
+                  attributesFolded: _attributesFolded,
+                )
+              : EdgeInsets.only(left: side, right: side);
+
+          return StuntsDrawer(
+            left: max(insets.left, StuntsDrawer.shadowRoom),
+            right: max(insets.right, StuntsDrawer.shadowRoom),
+            child: stunts == null
+                ? null
+                : ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * 0.7,
+                    ),
+                    child: StuntsTable(
+                      title: stunts.rollType == DiceRollType.spellcasting
+                          ? context.l10n.spellStunts
+                          : context.l10n.combatStunts,
+                      stunts: stunts.stunts,
+                      stuntPoints: stunts.stuntPoints,
+                      onClose: () => setState(() => _stunts = null),
+                    ),
+                  ),
+          );
+        },
+      ),
+    );
+  }
+
+  // Rolls of every NPC and of the players at the table, over the stat
+  // block. A tap beside it closes it.
+  Widget _buildRollHistory() {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            onTap: _closeRollHistory,
+            child: Container(color: AppColors.scrim.withValues(alpha: 0.5)),
+          ),
+        ),
+        Positioned.fill(
+          left: 8,
+          right: 8,
+          top: 8,
+          bottom: 8,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListenableBuilder(
+                listenable: _rollHistory,
+                builder: (context, _) => RollHistoryPanel(
+                  records: _rollHistory.records,
+                  onClose: _closeRollHistory,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// A row of NPC tabs with buttons that add a new one or import some from a
+// file at the end. An NPC whose rolls are hidden from the players has a
+// crossed eye. The "x" of a tab deletes its NPC, the open one or not. Tabs
+// are dragged into another order: right away with a mouse, after a long
+// press on a phone, where a plain drag scrolls the row.
+class _NpcTabs extends StatelessWidget {
+  static const double _height = 56;
+
+  final NpcRosterController roster;
+  final ValueChanged<Npc> onDelete;
+  final VoidCallback onImport;
+
+  const _NpcTabs({
+    required this.roster,
+    required this.onDelete,
+    required this.onImport,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final npcs = roster.npcs;
+
+    final isTouch = switch (Theme.of(context).platform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.fuchsia => true,
+      _ => false,
+    };
+
+    return SizedBox(
+      height: _height,
+      child: ReorderableListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        buildDefaultDragHandles: false,
+        // Without the raised card the list puts under a dragged item.
+        proxyDecorator: (child, _, _) =>
+            Material(type: MaterialType.transparency, child: child),
+        onReorderItem: roster.move,
+        itemCount: npcs.length,
+        itemBuilder: (context, index) {
+          final npc = npcs[index];
+          final tab = Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _buildTab(context, index),
+            ),
+          );
+
+          return isTouch
+              ? ReorderableDelayedDragStartListener(
+                  key: ValueKey('npc-tab-${npc.id}'),
+                  index: index,
+                  child: tab,
+                )
+              : ReorderableDragStartListener(
+                  key: ValueKey('npc-tab-${npc.id}'),
+                  index: index,
+                  child: tab,
+                );
+        },
+        footer: Center(
+          child: _AddOrImport(onAdd: roster.add, onImport: onImport),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTab(BuildContext context, int index) {
+    final l10n = context.l10n;
+    final npc = roster.npcs[index];
+    final name = npc.name.trim();
+    final isOpen = index == roster.selectedIndex;
+
+    return InputChip(
+      avatar: npc.sharesRolls
+          ? null
+          : const Icon(Icons.visibility_off, size: 16, color: AppColors.muted),
+      tooltip: npc.sharesRolls ? null : l10n.npcRollsHidden,
+      label: Text(name.isEmpty ? l10n.npcUnnamed : name),
+      selected: isOpen,
+      showCheckmark: false,
+      selectedColor: AppColors.surfaceRaised,
+      backgroundColor: AppColors.background,
+      side: BorderSide(color: isOpen ? AppColors.selected : AppColors.border),
+      onSelected: (_) => roster.select(index),
+      deleteIcon: const Icon(Icons.close, size: 16),
+      deleteIconColor: AppColors.muted,
+      deleteButtonTooltipMessage: l10n.npcDelete,
+      onDeleted: () => onDelete(npc),
+    );
+  }
+}
+
+// The two ways to get a new tab, a blank NPC or NPCs of a file, as one
+// block in the shape of a tab.
+class _AddOrImport extends StatelessWidget {
+  static const double _height = 32;
+
+  final VoidCallback onAdd;
+  final VoidCallback onImport;
+
+  const _AddOrImport({required this.onAdd, required this.onImport});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    Widget button(String tooltip, IconData icon, VoidCallback onTap) => Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: _height,
+          child: Icon(
+            icon,
+            size: 20,
+            color: AppColors.action,
+            semanticLabel: tooltip,
+          ),
+        ),
+      ),
+    );
+
+    return Material(
+      color: AppColors.background,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(l10n.npcAdd, Icons.add, onAdd),
+          const SizedBox(
+            height: _height,
+            child: VerticalDivider(width: 1, color: AppColors.border),
+          ),
+          button(l10n.npcImport, Icons.upload_file, onImport),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyRoster extends StatelessWidget {
+  final VoidCallback onAdd;
+  final VoidCallback onImport;
+
+  const _EmptyRoster({required this.onAdd, required this.onImport});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.npcEmpty,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.action,
+                foregroundColor: AppColors.onAction,
+              ),
+              onPressed: onAdd,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.npcAdd),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: AppColors.action),
+              onPressed: onImport,
+              icon: const Icon(Icons.upload_file),
+              label: Text(l10n.npcImport),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

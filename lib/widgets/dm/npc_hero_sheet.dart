@@ -1,0 +1,202 @@
+//lib/widgets/dm/npc_hero_sheet.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/theme/app_colors.dart';
+
+import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/widgets/character/character_controller.dart';
+
+// A saved NPC on the hero sheet: the attributes column on the left in its
+// two states, combat, melee and ranged weapons, spells, talents, equipment
+// and notes, as a hero of a player has them. The NPC's own header and
+// powers take the place of the hero block, languages and money.
+class NpcHeroSheet extends StatelessWidget {
+  final Npc npc;
+  final ValueChanged<Npc> onChanged;
+  final RollDice onRoll;
+  final bool attributesFolded;
+  final ValueChanged<bool> onAttributesFoldedChanged;
+
+  // Goes back to the form.
+  final VoidCallback onEdit;
+
+  const NpcHeroSheet({
+    super.key,
+    required this.npc,
+    required this.onChanged,
+    required this.onRoll,
+    required this.attributesFolded,
+    required this.onAttributesFoldedChanged,
+    required this.onEdit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CharacterController(
+      key: ValueKey('npc-hero-sheet-${npc.id}'),
+      character: npc.character,
+      onCharacterChanged: (character) =>
+          onChanged(npc.copyWith(character: character)),
+      onRoll: onRoll,
+      attributesFolded: attributesFolded,
+      onAttributesFoldedChanged: onAttributesFoldedChanged,
+      header: _NpcHeader(npc: npc, onChanged: onChanged, onEdit: onEdit),
+      abilitiesExtra: _NpcPowers(npc: npc),
+      extraSpells: npc.customSpells,
+      defenceOverride: npc.defenseOverride,
+      speedOverride: npc.speedOverride,
+      armorRatingOverride: npc.armorRatingOverride,
+    );
+  }
+}
+
+// The name and description of the NPC, whether players see its rolls, and
+// the way back to the form.
+class _NpcHeader extends StatelessWidget {
+  final Npc npc;
+  final ValueChanged<Npc> onChanged;
+  final VoidCallback onEdit;
+
+  const _NpcHeader({
+    required this.npc,
+    required this.onChanged,
+    required this.onEdit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final name = npc.name.trim();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.npcSheet.toUpperCase(),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: 12,
+            letterSpacing: 3,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name.isEmpty ? l10n.npcUnnamed : name,
+                    style: const TextStyle(
+                      color: AppColors.foreground,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (npc.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      npc.description.trim(),
+                      style: const TextStyle(
+                        color: AppColors.secondary,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton.icon(
+              key: const ValueKey('npc-edit'),
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit, size: 18),
+              label: Text(l10n.npcEdit),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          key: const ValueKey('npc-shares-rolls'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          activeThumbColor: AppColors.action,
+          secondary: Icon(
+            npc.sharesRolls ? Icons.visibility : Icons.visibility_off,
+            color: npc.sharesRolls ? AppColors.action : AppColors.muted,
+          ),
+          title: Text(l10n.npcSharesRolls),
+          subtitle: Text(
+            npc.sharesRolls ? l10n.npcSharesRollsOn : l10n.npcSharesRollsOff,
+            style: const TextStyle(color: AppColors.muted),
+          ),
+          value: npc.sharesRolls,
+          onChanged: (v) => onChanged(npc.copyWith(sharesRolls: v)),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+// Favoured stunts and the powers of the stat block, each name in bold
+// before what it does.
+class _NpcPowers extends StatelessWidget {
+  final Npc npc;
+
+  const _NpcPowers({required this.npc});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final powers = npc.powers
+        .where((p) => p.name.trim().isNotEmpty || p.description.isNotEmpty)
+        .toList();
+    final stunts = npc.favoredStunts.trim();
+
+    if (powers.isEmpty && stunts.isEmpty) return const SizedBox.shrink();
+
+    const nameStyle = TextStyle(
+      color: AppColors.foreground,
+      fontWeight: FontWeight.bold,
+      fontStyle: FontStyle.italic,
+    );
+
+    Widget line(String name, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text.rich(
+        TextSpan(
+          style: const TextStyle(color: AppColors.secondary, height: 1.35),
+          children: [
+            TextSpan(text: '$name: ', style: nameStyle),
+            TextSpan(text: text),
+          ],
+        ),
+      ),
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (stunts.isNotEmpty) line(l10n.npcFavoredStunts, stunts),
+          for (final power in powers)
+            line(power.name.trim(), power.description.trim()),
+        ],
+      ),
+    );
+  }
+}

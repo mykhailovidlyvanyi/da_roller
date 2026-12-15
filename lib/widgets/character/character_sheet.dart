@@ -212,7 +212,26 @@ class CharacterSheet extends StatelessWidget {
     this.spells = const [],
     this.attributesFolded = false,
     this.onAttributesFoldedChanged,
+    this.header,
+    this.abilitiesExtra,
+    this.defenceOverride,
+    this.speedOverride,
   });
+
+  // Replaces the header and the hero block, and hides what only a hero of
+  // a player has: languages, resistances, class powers and money. A game
+  // master's NPC uses it for its own header.
+  final Widget? header;
+
+  // Shown at the top of the abilities and talents block, such as the
+  // powers of an NPC.
+  final Widget? abilitiesExtra;
+
+  // Defence and Speed set by hand, see CombatSection.
+  final int? defenceOverride;
+  final int? speedOverride;
+
+  bool get _isHero => header == null;
 
   // Whether the attributes column is folded into the narrow panel.
   final bool attributesFolded;
@@ -333,20 +352,24 @@ class CharacterSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const CharacterHeader(),
-                const SizedBox(height: 24),
-                CollapsibleSection(
-                  key: const ValueKey('section_hero'),
-                  title: l10n.hero.toUpperCase(),
-                  subtitle: l10n.heroDetails,
-                  gap: 16,
-                  child: CharacterInfoSection(
-                    info: info,
-                    onChanged: onInfoChanged,
-                    level: level,
-                    onLevelUp: onLevelUp,
+                if (header case final header?)
+                  header
+                else ...[
+                  const CharacterHeader(),
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_hero'),
+                    title: l10n.hero.toUpperCase(),
+                    subtitle: l10n.heroDetails,
+                    gap: 16,
+                    child: CharacterInfoSection(
+                      info: info,
+                      onChanged: onInfoChanged,
+                      level: level,
+                      onLevelUp: onLevelUp,
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 32),
                 CollapsibleSection(
                   key: const ValueKey('section_combat'),
@@ -378,6 +401,8 @@ class CharacterSheet extends StatelessWidget {
                         penetratingArmorRating: penetratingArmorRating,
                         armorPenalty: armorPenalty,
                         dexterityPenalty: dexterityPenalty,
+                        defenceOverride: defenceOverride,
+                        speedOverride: speedOverride,
                       ),
                       const SizedBox(height: 20),
                       Foldable(
@@ -464,13 +489,15 @@ class CharacterSheet extends StatelessWidget {
                     proficiencies: weaponProficiencies,
                   ),
                 ),
-                const SizedBox(height: 24),
-                CollapsibleSection(
-                  key: const ValueKey('section_languages'),
-                  title: l10n.languages.toUpperCase(),
-                  child: LanguagesSection(languages: languages),
-                ),
-                if (resistances.isNotEmpty) ...[
+                if (_isHero) ...[
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_languages'),
+                    title: l10n.languages.toUpperCase(),
+                    child: LanguagesSection(languages: languages),
+                  ),
+                ],
+                if (_isHero && resistances.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   CollapsibleSection(
                     key: const ValueKey('section_resistances'),
@@ -485,7 +512,11 @@ class CharacterSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (classPowers.isNotEmpty) ...[
+                      if (abilitiesExtra case final extra?) ...[
+                        extra,
+                        const SizedBox(height: 12),
+                      ],
+                      if (_isHero && classPowers.isNotEmpty) ...[
                         ClassPowersSection(
                           powers: classPowers,
                           classSelection:
@@ -493,7 +524,7 @@ class CharacterSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      if (classPowers.isEmpty || talents.isNotEmpty)
+                      if (!_isHero || classPowers.isEmpty || talents.isNotEmpty)
                         TalentsSection(talents: talents),
                     ],
                   ),
@@ -535,12 +566,17 @@ class CharacterSheet extends StatelessWidget {
                     onRemoveMiscellaneousItem: onRemoveMiscellaneousItem,
                   ),
                 ),
-                const SizedBox(height: 24),
-                CollapsibleSection(
-                  key: const ValueKey('section_money'),
-                  title: l10n.money.toUpperCase(),
-                  child: MoneySection(money: money, onChanged: onMoneyChanged),
-                ),
+                if (_isHero) ...[
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_money'),
+                    title: l10n.money.toUpperCase(),
+                    child: MoneySection(
+                      money: money,
+                      onChanged: onMoneyChanged,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 CollapsibleSection(
                   key: const ValueKey('section_notes'),

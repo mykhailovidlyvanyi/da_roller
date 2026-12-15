@@ -17,6 +17,7 @@ RollRecord _record(
   int modifier = 0,
   int? targetNumber,
   RollOrigin origin = RollOrigin.local,
+  bool isGmOnly = false,
 }) {
   return RollRecord(
     characterId: name,
@@ -26,6 +27,7 @@ RollRecord _record(
     diceResults: dice,
     totalModifier: modifier,
     targetNumber: targetNumber,
+    isGmOnly: isGmOnly,
   );
 }
 
@@ -236,6 +238,27 @@ void main() {
 
       expect(nameColor('Aria'), AppColors.foreground);
       expect(nameColor('Bran'), AppColors.otherPlayer);
+    });
+
+    testWidgets('marks a roll only the game master sees', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            records: [
+              _record(null, name: 'GM (Warden)', isGmOnly: true),
+              _record(null, name: 'GM (Bandit)'),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      expect(find.textContaining('only GM sees'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'GM \(Warden\).*only GM sees')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
     });
 
     testWidgets('says when there are no rolls yet', (tester) async {
