@@ -3938,6 +3938,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{className}, level {level}'**
   String stuntSourceClassPower(String className, int level);
+
+  /// No description provided for @actionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the hero can do on their turn'**
+  String get actionsSubtitle;
+
+  /// No description provided for @majorActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Major actions'**
+  String get majorActions;
+
+  /// No description provided for @minorActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor actions'**
+  String get minorActions;
+
+  /// No description provided for @freeActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Free actions'**
+  String get freeActions;
+
+  /// No description provided for @noFreeActions.
+  ///
+  /// In en, this message translates to:
+  /// **'No free actions'**
+  String get noFreeActions;
+
+  /// No description provided for @actionRollTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll test'**
+  String get actionRollTest;
+
+  /// No description provided for @actionBlockDying.
+  ///
+  /// In en, this message translates to:
+  /// **'Health is 0'**
+  String get actionBlockDying;
+
+  /// No description provided for @actionBlockNoAmmunition.
+  ///
+  /// In en, this message translates to:
+  /// **'No ammunition'**
+  String get actionBlockNoAmmunition;
+
+  /// No description provided for @actionBlockNotEnoughMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Mana'**
+  String get actionBlockNotEnoughMana;
+
+  /// No description provided for @actionBlockWeaponMounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be used while mounted'**
+  String get actionBlockWeaponMounted;
+
+  /// No description provided for @actionBlockWeaponOnFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Can be used only while mounted'**
+  String get actionBlockWeaponOnFoot;
+
+  /// No description provided for @actionBlockWrongWeapons.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs other weapons in hand'**
+  String get actionBlockWrongWeapons;
+
+  /// No description provided for @actionDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{meters} m'**
+  String actionDistance(int meters);
+
+  /// No description provided for @actionManaCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{cost} Mana'**
+  String actionManaCost(int cost);
+
+  /// No description provided for @actionUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'used this turn'**
+  String get actionUsed;
+
+  /// No description provided for @performAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the action'**
+  String get performAction;
+
+  /// No description provided for @newTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'New turn'**
+  String get newTurn;
+
+  /// No description provided for @newTurnTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn starts: actions are available again, effects until your next turn or the end of the round are over'**
+  String get newTurnTooltip;
+
+  /// No description provided for @endRound.
+  ///
+  /// In en, this message translates to:
+  /// **'End of round'**
+  String get endRound;
+
+  /// No description provided for @endEncounter.
+  ///
+  /// In en, this message translates to:
+  /// **'End of encounter'**
+  String get endEncounter;
+
+  /// No description provided for @endEncounterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'All effects are over, except spells of minutes and hours'**
+  String get endEncounterTooltip;
+
+  /// No description provided for @removeEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the effect'**
+  String get removeEffect;
+
+  /// No description provided for @effectNextAction.
+  ///
+  /// In en, this message translates to:
+  /// **'until the next action'**
+  String get effectNextAction;
+
+  /// No description provided for @effectRound.
+  ///
+  /// In en, this message translates to:
+  /// **'until the end of the round'**
+  String get effectRound;
+
+  /// No description provided for @effectNextTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'until your next turn'**
+  String get effectNextTurn;
+
+  /// No description provided for @effectEncounter.
+  ///
+  /// In en, this message translates to:
+  /// **'until the end of the encounter'**
+  String get effectEncounter;
+
+  /// No description provided for @chooseAttackBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'+1 to melee attacks'**
+  String get chooseAttackBonus;
+
+  /// No description provided for @chooseMeleeDefenceBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'+1 Defence against melee attacks'**
+  String get chooseMeleeDefenceBonus;
+
+  /// No description provided for @meleeDefence.
+  ///
+  /// In en, this message translates to:
+  /// **'Defence in melee'**
+  String get meleeDefence;
+
+  /// No description provided for @effectDefence.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} Defence'**
+  String effectDefence(String bonus);
+
+  /// No description provided for @effectMeleeDefence.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} Defence in melee'**
+  String effectMeleeDefence(String bonus);
+
+  /// No description provided for @effectAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to attacks'**
+  String effectAttack(String bonus);
+
+  /// No description provided for @effectTests.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to tests'**
+  String effectTests(String bonus);
+
+  /// No description provided for @expertStrikeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'no trade'**
+  String get expertStrikeOff;
+
+  /// No description provided for @expertStrikeMoreAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'More to the attack, less to damage'**
+  String get expertStrikeMoreAttack;
+
+  /// No description provided for @expertStrikeMoreDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'More to damage, less to the attack'**
+  String get expertStrikeMoreDamage;
+
+  /// No description provided for @expertStrikeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'ES'**
+  String get expertStrikeShort;
+
+  /// No description provided for @expertStrikeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'attack {attack}, damage {damage}'**
+  String expertStrikeValue(String attack, String damage);
+
+  /// No description provided for @effectArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} Armor'**
+  String effectArmor(String bonus);
+
+  /// No description provided for @effectSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} Speed'**
+  String effectSpeed(String bonus);
+
+  /// No description provided for @effectMeleeDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} melee damage'**
+  String effectMeleeDamage(String bonus);
+
+  /// No description provided for @effectPrimalDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} damage of primal spells'**
+  String effectPrimalDamage(String bonus);
+
+  /// No description provided for @effectSpellpower.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} spellpower'**
+  String effectSpellpower(String bonus);
+
+  /// No description provided for @effectCastingCost.
+  ///
+  /// In en, this message translates to:
+  /// **'spells cost {bonus} Mana'**
+  String effectCastingCost(String bonus);
+
+  /// No description provided for @effectShieldDefence.
+  ///
+  /// In en, this message translates to:
+  /// **'Defence {value}'**
+  String effectShieldDefence(int value);
+
+  /// No description provided for @effectUntilRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'until you end it'**
+  String get effectUntilRemoved;
+
+  /// No description provided for @spellNeedsUpkeep.
+  ///
+  /// In en, this message translates to:
+  /// **'time to pay'**
+  String get spellNeedsUpkeep;
+
+  /// No description provided for @spellRoundsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 round left} other{{count} rounds left}}'**
+  String spellRoundsLeft(int count);
+
+  /// No description provided for @spellExtend.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend: {mana} Mana'**
+  String spellExtend(int mana);
+
+  /// No description provided for @spellOnSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'on yourself'**
+  String get spellOnSelf;
+
+  /// No description provided for @spellOnOther.
+  ///
+  /// In en, this message translates to:
+  /// **'on someone else'**
+  String get spellOnOther;
+
+  /// No description provided for @spellTargetTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change who the spell is on'**
+  String get spellTargetTooltip;
+
+  /// No description provided for @extraManaTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor and spells in effect add {mana} Mana to every spell'**
+  String extraManaTooltip(int mana);
+
+  /// No description provided for @actionBeforeMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'only before the major action'**
+  String get actionBeforeMajor;
+
+  /// No description provided for @actionMoveDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{meters} m · {half} m if you drop prone, stand up or mount'**
+  String actionMoveDistance(int meters, int half);
+
+  /// No description provided for @healingAlly.
+  ///
+  /// In en, this message translates to:
+  /// **'The ally regains {health} Health'**
+  String healingAlly(int health);
+
+  /// No description provided for @healingDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'(dragon die {die} + Cunning {cunning})'**
+  String healingDetails(String die, int cunning);
+
+  /// No description provided for @majorActionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{used}/1 major'**
+  String majorActionCount(int used);
+
+  /// No description provided for @minorActionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{used}/1 minor'**
+  String minorActionCount(int used);
+
+  /// No description provided for @twoMinorActionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{used}/2 minor'**
+  String twoMinorActionCount(int used);
+
+  /// No description provided for @actionCountOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get actionCountOr;
 }
 
 class _AppLocalizationsDelegate

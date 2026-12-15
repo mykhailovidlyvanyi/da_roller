@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -22,22 +23,23 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/models/character/character_language_source.dart';
-import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/home_county.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
-import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/services/character_class_service.dart';
@@ -221,6 +223,24 @@ class CharacterJsonCodec {
     'penetratingDamage': combat.penetratingDamage,
     'isMounted': combat.isMounted,
     'dyingRoundsPassed': combat.dyingRoundsPassed,
+    'effects': [
+      for (final effect in combat.effects)
+        {'kind': effect.kind.name, 'amount': effect.amount},
+    ],
+    'spells': [
+      for (final spell in combat.spells)
+        {
+          'spellId': spell.spellId,
+          'step': spell.step,
+          'onSelf': spell.onSelf,
+          'roundsLeft': spell.roundsLeft,
+          'upkeep': spell.upkeep,
+          'extensionsLeft': spell.extensionsLeft,
+          'endsWithEncounter': spell.endsWithEncounter,
+        },
+    ],
+    'majorActionsUsed': combat.majorActionsUsed,
+    'minorActionsUsed': combat.minorActionsUsed,
   };
 
   _Json _inventory(CharacterInventory inventory) => {
@@ -523,6 +543,27 @@ class CharacterJsonCodec {
       penetratingDamage: json['penetratingDamage'] as bool? ?? false,
       isMounted: json['isMounted'] as bool? ?? false,
       dyingRoundsPassed: json['dyingRoundsPassed'] as int? ?? 0,
+      effects: _list(
+        json['effects'] ?? const [],
+        (_Json effect) => CombatEffect(
+          _enum(CombatEffectKind.values, effect['kind']),
+          amount: effect['amount'] as int? ?? 1,
+        ),
+      ),
+      spells: _list(
+        json['spells'] ?? const [],
+        (_Json spell) => ActiveSpell(
+          spellId: spell['spellId'] as String,
+          step: spell['step'] as int? ?? 0,
+          onSelf: spell['onSelf'] as bool? ?? true,
+          roundsLeft: spell['roundsLeft'] as int?,
+          upkeep: spell['upkeep'] as int?,
+          extensionsLeft: spell['extensionsLeft'] as int?,
+          endsWithEncounter: spell['endsWithEncounter'] as bool? ?? false,
+        ),
+      ),
+      majorActionsUsed: json['majorActionsUsed'] as int? ?? 0,
+      minorActionsUsed: json['minorActionsUsed'] as int? ?? 0,
     );
   }
 

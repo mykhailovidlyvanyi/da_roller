@@ -6,6 +6,7 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -16,10 +17,12 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
 import 'package:da_roller/services/damage_roll_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
+import 'package:da_roller/services/expert_strike_service.dart';
 
 import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
+import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_hand_picker.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
@@ -80,6 +83,11 @@ class MeleeWeaponsSection extends StatelessWidget {
   /// MountedCombatService.damageBonus).
   final int talentDamageBonus;
 
+  /// The trade of Expert Strike (see ExpertStrikeService). Null without the
+  /// power, when there is nothing to choose.
+  final int? expertStrike;
+  final ValueChanged<int>? onExpertStrikeChanged;
+
   /// The equipped ranged weapon, which becomes an improvised weapon when
   /// it cannot be used.
   final RangedWeapon? equippedRangedWeapon;
@@ -114,6 +122,8 @@ class MeleeWeaponsSection extends StatelessWidget {
     this.isMounted = false,
     this.canAct = true,
     this.talentDamageBonus = 0,
+    this.expertStrike,
+    this.onExpertStrikeChanged,
     this.equippedRangedWeapon,
   });
 
@@ -190,6 +200,11 @@ class MeleeWeaponsSection extends StatelessWidget {
       weapon: weapon,
       attributes: attributes,
       talentDamageBonus: talentDamageBonus,
+      expertStrike: expertStrike ?? 0,
+    );
+    final expertStrikeName = getClassPowerName(
+      ExpertStrikeService.powerId,
+      Localizations.localeOf(context).languageCode,
     );
 
     return EditableItemRow(
@@ -225,13 +240,17 @@ class MeleeWeaponsSection extends StatelessWidget {
                 onPressed: canRoll
                     ? () {
                         onRoll(
-                          AttackRollService.createAttackRoll(
-                            weapon: weapon,
-                            attributes: attributes,
-                            attributeLabel: l10n.attribute,
-                            focusLabel: l10n.focus,
-                            weaponBonusLabel: l10n.attackBonus,
-                            givesStuntPoints: !isInOffHand,
+                          ExpertStrikeService.attackRoll(
+                            AttackRollService.createAttackRoll(
+                              weapon: weapon,
+                              attributes: attributes,
+                              attributeLabel: l10n.attribute,
+                              focusLabel: l10n.focus,
+                              weaponBonusLabel: l10n.attackBonus,
+                              givesStuntPoints: !isInOffHand,
+                            ),
+                            expertStrike ?? 0,
+                            expertStrikeName,
                           ),
                         );
                       }
@@ -253,13 +272,17 @@ class MeleeWeaponsSection extends StatelessWidget {
                 onPressed: canRoll
                     ? () {
                         onRoll(
-                          DamageRollService.createDamageRoll(
-                            weapon: weapon,
-                            attributes: attributes,
-                            attributeLabel: l10n.attribute,
-                            weaponBonusLabel: l10n.damageModifier,
-                            talentBonus: talentDamageBonus,
-                            talentBonusLabel: l10n.talent,
+                          ExpertStrikeService.damageRoll(
+                            DamageRollService.createDamageRoll(
+                              weapon: weapon,
+                              attributes: attributes,
+                              attributeLabel: l10n.attribute,
+                              weaponBonusLabel: l10n.damageModifier,
+                              talentBonus: talentDamageBonus,
+                              talentBonusLabel: l10n.talent,
+                            ),
+                            expertStrike ?? 0,
+                            expertStrikeName,
                           ),
                         );
                       }
@@ -363,6 +386,20 @@ class MeleeWeaponsSection extends StatelessWidget {
                     ),
             ),
           if (expanded) ...[
+            if (expertStrike case final value?)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                child: ExpertStrikePicker(
+                  value: value,
+                  onChanged: onExpertStrikeChanged ?? (_) {},
+                ),
+              ),
             SizedBox(
               height: _weaponRowHeight * visibleRows,
               child: RadioGroup<String>(

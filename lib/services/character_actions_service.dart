@@ -1,0 +1,483 @@
+//lib/services/character_actions_service.dart
+
+import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
+import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/armor_penalty_service.dart';
+import 'package:da_roller/services/character_spell_service.dart';
+import 'package:da_roller/services/class_level_power_service.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
+import 'package:da_roller/services/talents/character_talent_service.dart';
+
+// Everything the character can do on its turn: the actions open to everyone
+// and those of its weapons, talents, class powers and spells.
+//
+// An action the character does not have is left out. One it has but cannot
+// take now is listed with the reason (see [ActionBlock]). What the app cannot
+// know, such as whether an enemy is adjacent, is left to the player: the
+// description tells the condition.
+//
+class CharacterActionsService {
+  CharacterActionsService._();
+
+  static const int healTargetNumber = 11;
+  static const int mightyLanceMana = 2;
+
+  static List<GameAction> actions(Character character) {
+    final actions = [
+      ..._attacks(character),
+      ..._majorActions(character),
+      ..._minorActions(character),
+      ..._freeActions(character),
+      for (final spell in CharacterSpellService.knownSpells(character))
+        if (spell.castingTime == SpellCastingTime.majorAction)
+          _spell(character, spell),
+    ];
+
+    if (!character.combat.isDying) return actions;
+
+    return [for (final action in actions) _blocked(action, ActionBlock.dying)];
+  }
+
+  static List<GameAction> _attacks(Character character) {
+    final melee = _meleeWeapon(character);
+    final ranged = character.equippedRangedWeapon;
+
+    return [
+      GameAction(
+        id: 'melee_attack',
+        cost: ActionCost.major,
+        attack: ActionAttack(weapon: melee),
+      ),
+      if (ranged != null)
+        GameAction(
+          id: 'ranged_attack',
+          cost: ActionCost.major,
+          block: _rangedBlock(character, ranged),
+          attack: ActionAttack(weapon: ranged),
+        ),
+      GameAction(
+        id: 'all_out_attack',
+        cost: ActionCost.major,
+        attack: ActionAttack(weapon: melee, damageBonus: 1),
+        effects: const [CombatEffect(CombatEffectKind.allOutAttack)],
+      ),
+      GameAction(
+        id: 'charge',
+        cost: ActionCost.major,
+        attack: ActionAttack(weapon: melee, attackBonus: 1),
+        distance: character.combat.calculateCharge(_speed(character)),
+      ),
+      if (_hasPower(character, 'backstab'))
+        GameAction(
+          id: 'backstab',
+          cost: ActionCost.major,
+          isClassPower: true,
+          attack: ActionAttack(
+            weapon: melee,
+            attackBonus: 2,
+            extraDamageDice: 1,
+            // The extra die is a d6, which cannot be rolled with a d3.
+            rollsDamage: melee.damageDieSides == 6,
+          ),
+        ),
+      if (_hasPower(character, 'rogue_dirty_fighting'))
+        GameAction(
+          id: 'rogue_dirty_fighting',
+          cost: ActionCost.major,
+          isClassPower: true,
+          attack: ActionAttack(weapon: melee, rollsDamage: false),
+        ),
+      if (ranged != null &&
+          ranged.id == EquipmentCatalog.arcaneLanceId &&
+          _hasPower(character, 'mage_mighty_lance'))
+        GameAction(
+          id: 'mage_mighty_lance',
+          cost: ActionCost.major,
+          isClassPower: true,
+          block:
+              _rangedBlock(character, ranged) ??
+              (character.combat.availableMana < mightyLanceMana
+                  ? ActionBlock.notEnoughMana
+                  : null),
+          attack: ActionAttack(
+            weapon: ranged,
+            extraDamageDice: 1,
+            manaCost: mightyLanceMana,
+          ),
+        ),
+    ];
+  }
+
+  static List<GameAction> _majorActions(Character character) {
+    return [
+      GameAction(
+        id: 'run',
+        cost: ActionCost.major,
+        distance: character.combat.calculateRun(_speed(character)),
+      ),
+      const GameAction(
+        id: 'defend',
+        cost: ActionCost.major,
+        effects: [CombatEffect(CombatEffectKind.defend)],
+      ),
+      _heal(character),
+      if (_hasTalent(character, 'command', TalentLevel.novice))
+        GameAction(
+          id: 'heroic_gesture',
+          cost: ActionCost.major,
+          effects: const [CombatEffect(CombatEffectKind.heroicGesture)],
+          talentDescriptionIds: [_rankId('command', TalentLevel.novice)],
+        ),
+    ];
+  }
+
+  static List<GameAction> _minorActions(Character character) {
+    final melee = _meleeWeapon(character);
+    final ranged = character.equippedRangedWeapon;
+
+    return [
+      GameAction(
+        id: 'aim',
+        cost: ActionCost.minor,
+        effects: const [CombatEffect(CombatEffectKind.aim)],
+        talentDescriptionIds: [
+          if (ranged?.weaponGroup == WeaponGroup.bows &&
+              _hasTalent(character, 'archery_style', TalentLevel.novice))
+            _rankId('archery_style', TalentLevel.novice),
+        ],
+      ),
+      GameAction(
+        id: 'move',
+        cost: ActionCost.minor,
+        distance: _speed(character),
+      ),
+      if (_hasPower(character, 'warrior_quick_strike'))
+        GameAction(
+          id: 'warrior_quick_strike',
+          cost: ActionCost.minor,
+          isClassPower: true,
+          attack: ActionAttack(
+            weapon: melee,
+            attackBonus: -2,
+            damageBonus: -2,
+            allowsExpertStrike: false,
+          ),
+        ),
+      if (ranged != null && _hasPower(character, 'rogue_quick_shot'))
+        GameAction(
+          id: 'rogue_quick_shot',
+          cost: ActionCost.minor,
+          isClassPower: true,
+          block: _rangedBlock(character, ranged),
+          attack: ActionAttack(
+            weapon: ranged,
+            attackBonus: -2,
+            damageBonus: -2,
+          ),
+        ),
+      ..._offHandAttack(character),
+      if (_hasPower(character, 'rogue_feint'))
+        const GameAction(
+          id: 'rogue_feint',
+          cost: ActionCost.minor,
+          isClassPower: true,
+          test: ActionTest('communication_deception'),
+        ),
+      if (ranged != null) ..._reload(character, ranged),
+      ..._fightingStyles(character),
+      const GameAction(id: 'activate', cost: ActionCost.minor),
+      const GameAction(
+        id: 'guard_up',
+        cost: ActionCost.minor,
+        isBeforeMajorAction: true,
+        effects: [
+          CombatEffect(CombatEffectKind.guardUp),
+          CombatEffect(CombatEffectKind.guardUp, amount: 2),
+        ],
+      ),
+      const GameAction(
+        id: 'stand_firm',
+        cost: ActionCost.minor,
+        effects: [CombatEffect(CombatEffectKind.standFirm)],
+      ),
+      const GameAction(
+        id: 'press_the_attack',
+        cost: ActionCost.minor,
+        effects: [CombatEffect(CombatEffectKind.pressTheAttack)],
+      ),
+      _prepare(character),
+      const GameAction(id: 'draw', cost: ActionCost.minor),
+      if (_hasTalent(character, 'spirit_magic', TalentLevel.novice))
+        GameAction(
+          id: 'sense_emotions',
+          cost: ActionCost.minor,
+          talentDescriptionIds: [_rankId('spirit_magic', TalentLevel.novice)],
+        ),
+    ];
+  }
+
+  static List<GameAction> _freeActions(Character character) {
+    GameAction talentAction(String id, String talentId, TalentLevel level) {
+      return GameAction(
+        id: id,
+        cost: ActionCost.free,
+        talentDescriptionIds: [_rankId(talentId, level)],
+      );
+    }
+
+    return [
+      if (_hasTalent(character, 'quick_reflexes', TalentLevel.expert))
+        talentAction('drop_or_stand', 'quick_reflexes', TalentLevel.expert),
+      if (!character.combat.isMounted &&
+          _hasTalent(character, 'riding', TalentLevel.novice))
+        talentAction('mount', 'riding', TalentLevel.novice),
+      if (_hasTalent(character, 'creation_magic', TalentLevel.novice))
+        talentAction('light_orb', 'creation_magic', TalentLevel.novice),
+      if (_hasTalent(character, 'primal_magic', TalentLevel.novice))
+        talentAction('small_flame', 'primal_magic', TalentLevel.novice),
+    ];
+  }
+
+  // Surgery makes it a minor action (Novice) that restores more (Expert and
+  // Master).
+  static GameAction _heal(Character character) {
+    final surgery = CharacterTalentService.highestLevel(
+      character.talents,
+      'surgery',
+    );
+
+    return GameAction(
+      id: 'heal',
+      cost: surgery == null ? ActionCost.major : ActionCost.minor,
+      test: ActionTest(
+        'cunning_healing',
+        targetNumber: healTargetNumber,
+        healingMultiplier: switch (surgery) {
+          TalentLevel.expert => 2,
+          TalentLevel.master => 3,
+          TalentLevel.novice || null => 1,
+        },
+      ),
+      talentDescriptionIds: [if (surgery != null) _rankId('surgery', surgery)],
+    );
+  }
+
+  // Free once per round with Quick Reflexes.
+  static GameAction _prepare(Character character) {
+    final isFree = _hasTalent(character, 'quick_reflexes', TalentLevel.novice);
+
+    return GameAction(
+      id: 'prepare',
+      cost: isFree ? ActionCost.free : ActionCost.minor,
+      isBeforeMajorAction: true,
+      effects: const [CombatEffect(CombatEffectKind.prepare)],
+      talentDescriptionIds: [
+        if (isFree) _rankId('quick_reflexes', TalentLevel.novice),
+      ],
+    );
+  }
+
+  static List<GameAction> _offHandAttack(Character character) {
+    if (!_hasTalent(character, 'dual_weapon_style', TalentLevel.master)) {
+      return const [];
+    }
+
+    final weapon = character.equippedOffHandWeapon;
+
+    return [
+      GameAction(
+        id: 'off_hand_attack',
+        cost: ActionCost.minor,
+        block: weapon == null
+            ? ActionBlock.wrongWeapons
+            : _isUsable(character, weapon)
+            ? null
+            : ActionBlock.weaponNotUsable,
+        attack: weapon == null
+            ? null
+            : ActionAttack(
+                weapon: weapon,
+                halvesDamageAttribute: true,
+                givesStuntPoints: false,
+              ),
+        talentDescriptionIds: [
+          _rankId('dual_weapon_style', TalentLevel.master),
+        ],
+      ),
+    ];
+  }
+
+  // Archery Style (Expert) reloads a bow freely and a crossbow as a minor
+  // action, Thrown Weapon Style (Expert) readies a thrown weapon freely.
+  static List<GameAction> _reload(Character character, RangedWeapon weapon) {
+    if (weapon.reload == ReloadAction.none) return const [];
+
+    final styleId = weapon.weaponGroup == WeaponGroup.bows
+        ? 'archery_style'
+        : 'thrown_weapon_style';
+    final isFaster = _hasTalent(character, styleId, TalentLevel.expert);
+
+    final cost = switch (weapon.reload) {
+      ReloadAction.majorAction =>
+        isFaster ? ActionCost.minor : ActionCost.major,
+      ReloadAction.minorAction ||
+      ReloadAction.none => isFaster ? ActionCost.free : ActionCost.minor,
+    };
+
+    return [
+      GameAction(
+        id: 'reload',
+        cost: cost,
+        talentDescriptionIds: [
+          if (isFaster) _rankId(styleId, TalentLevel.expert),
+        ],
+      ),
+    ];
+  }
+
+  // Styles turned on with the Activate action.
+  static List<GameAction> _fightingStyles(Character character) {
+    final singleWeapon = CharacterTalentService.highestLevel(
+      character.talents,
+      'single_weapon_style',
+    );
+
+    GameAction style(
+      String id,
+      List<String> descriptionIds, {
+      required List<CombatEffectKind> kinds,
+      required bool fits,
+    }) {
+      return GameAction(
+        id: id,
+        cost: ActionCost.minor,
+        block: fits ? null : ActionBlock.wrongWeapons,
+        effects: kinds.map(CombatEffect.new).toList(),
+        talentDescriptionIds: descriptionIds,
+      );
+    }
+
+    return [
+      if (singleWeapon != null)
+        style(
+          'single_weapon_stance',
+          [
+            _rankId('single_weapon_style', TalentLevel.novice),
+            if (singleWeapon != TalentLevel.novice)
+              _rankId('single_weapon_style', TalentLevel.expert),
+          ],
+          kinds: const [CombatEffectKind.singleWeapon],
+          fits: CombatEffectService.fitsSingleWeapon(character),
+        ),
+      if (_hasTalent(character, 'dual_weapon_style', TalentLevel.novice))
+        style(
+          'dual_weapon_stance',
+          [_rankId('dual_weapon_style', TalentLevel.novice)],
+          kinds: const [
+            CombatEffectKind.dualWeaponAttack,
+            CombatEffectKind.dualWeaponDefence,
+          ],
+          fits: CombatEffectService.fitsDualWeapon(character),
+        ),
+      if (_hasTalent(character, 'polearm_style', TalentLevel.expert))
+        style(
+          'polearm_stance',
+          [_rankId('polearm_style', TalentLevel.expert)],
+          kinds: const [CombatEffectKind.polearm],
+          fits: CombatEffectService.fitsPolearm(character),
+        ),
+    ];
+  }
+
+  static GameAction _spell(Character character, Spell spell) {
+    final combat = character.combat;
+    final castingCost = ActiveSpellService.spellsInEffect(character)
+        .total((m) => m.castingCost);
+
+    return GameAction(
+      id: 'spell.${spell.id}',
+      cost: ActionCost.major,
+      block:
+          spell.manaCost + character.armorStrain + castingCost >
+              combat.availableMana
+          ? ActionBlock.notEnoughMana
+          : null,
+      spell: spell,
+    );
+  }
+
+  static GameAction _blocked(GameAction action, ActionBlock block) {
+    return GameAction(
+      id: action.id,
+      cost: action.cost,
+      block: block,
+      attack: action.attack,
+      test: action.test,
+      spell: action.spell,
+      effects: action.effects,
+      distance: action.distance,
+      isBeforeMajorAction: action.isBeforeMajorAction,
+      isClassPower: action.isClassPower,
+      talentDescriptionIds: action.talentDescriptionIds,
+    );
+  }
+
+  // The weapon in the main hand. One that cannot be used now counts as an
+  // improvised weapon, as in the melee weapons table.
+  static MeleeWeapon _meleeWeapon(Character character) {
+    final weapon = character.equippedMeleeWeapon;
+
+    return _isUsable(character, weapon)
+        ? weapon
+        : EquipmentCatalog.improvisedWeapon;
+  }
+
+  static bool _isUsable(Character character, Weapon weapon) =>
+      weapon.isUsable(isMounted: character.combat.isMounted);
+
+  static ActionBlock? _rangedBlock(Character character, RangedWeapon weapon) {
+    if (!_isUsable(character, weapon)) return ActionBlock.weaponNotUsable;
+
+    final ammunitionId = character.equipment.equippedAmmunitionId;
+    final ammunition = character.inventory.ammunitionStorage.stacks
+        .where((stack) => stack.id == ammunitionId)
+        .firstOrNull;
+
+    return weapon.canShoot(ammunition) ? null : ActionBlock.noAmmunition;
+  }
+
+  // The same Speed as in the combat block.
+  static int _speed(Character character) {
+    return character.combat.calculateSpeed(
+          race: character.info.race,
+          dexterity: character.attributes
+              .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+              .value,
+          armorPenalty: ArmorPenaltyService.speedPenalty(character),
+        ) +
+        ActiveSpellService.spellsInEffect(character).total((m) => m.speed);
+  }
+
+  static bool _hasTalent(
+    Character character,
+    String talentId,
+    TalentLevel level,
+  ) => CharacterTalentService.hasLevel(character.talents, talentId, level);
+
+  static bool _hasPower(Character character, String powerId) =>
+      ClassLevelPowerService.sheetPowers(character)
+          .any((power) => power.id == powerId);
+
+  static String _rankId(String talentId, TalentLevel level) =>
+      'talent.$talentId.${level.name}';
+}

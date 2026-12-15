@@ -3,6 +3,7 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
@@ -19,6 +20,7 @@ import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_dialog.dart';
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
+import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 // The spells of the character on the sheet: one row per spell with its
@@ -35,6 +37,9 @@ class SpellsSection extends StatefulWidget {
 
   // Extra Mana every spell costs in the equipped armor.
   final int armorStrain;
+
+  // Spells that still last: some raise the spellpower or the cost.
+  final List<SpellInEffect> spellsInEffect;
 
   final ValueChanged<DiceRoll> onRoll;
 
@@ -54,6 +59,7 @@ class SpellsSection extends StatefulWidget {
     required this.combat,
     required this.onCombatChanged,
     required this.armorStrain,
+    this.spellsInEffect = const [],
     required this.onRoll,
     this.canAct = true,
     this.expanded = true,
@@ -71,6 +77,11 @@ class _SpellsSectionState extends State<SpellsSection> {
   // weakest version.
   final Map<String, int> _steps = {};
 
+  // Mana every spell costs on top of its own cost.
+  int get _extraCost => widget.armorStrain + _spellCost;
+
+  int get _spellCost => widget.spellsInEffect.total((m) => m.castingCost);
+
   int _stepOf(Spell spell) {
     final highest = _highestStep(spell);
     final step = _steps[spell.id] ?? 0;
@@ -83,7 +94,7 @@ class _SpellsSectionState extends State<SpellsSection> {
     return SpellRollService.highestStep(
       spell,
       availableMana: widget.combat.availableMana,
-      armorStrain: widget.armorStrain,
+      armorStrain: _extraCost,
     );
   }
 
@@ -107,14 +118,11 @@ class _SpellsSectionState extends State<SpellsSection> {
     final cost = spell.manaCostAt(step);
     final combat = widget.combat;
 
-    if (!combat.spendMana(cost, armorStrain: widget.armorStrain)) {
+    if (!combat.spendMana(cost, armorStrain: _extraCost)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            l10n.notEnoughManaForSpell(
-              cost + widget.armorStrain,
-              combat.availableMana,
-            ),
+            l10n.notEnoughManaForSpell(cost + _extraCost, combat.availableMana),
           ),
         ),
       );
@@ -298,7 +306,7 @@ class _SpellsSectionState extends State<SpellsSection> {
             ),
           ),
           Expanded(flex: 3, child: _buildResist(spell, languageCode, l10n)),
-          Expanded(flex: 3, child: _buildPower(spell, step, l10n)),
+          Expanded(flex: 3, child: _buildPower(spell, step)),
           Expanded(flex: 2, child: _buildEffect(spell, step, l10n)),
           Expanded(flex: 2, child: _buildActions(spell, step, l10n)),
         ],
@@ -314,7 +322,7 @@ class _SpellsSectionState extends State<SpellsSection> {
 
   // The cost of the step and, in armor, the strain paid on top.
   Widget _buildMana(Spell spell, int step, AppLocalizations l10n) {
-    final strain = widget.armorStrain;
+    final strain = _extraCost;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -327,7 +335,9 @@ class _SpellsSectionState extends State<SpellsSection> {
         if (strain > 0) ...[
           const SizedBox(width: 4),
           Tooltip(
-            message: l10n.armorStrainTooltip(strain),
+            message: _spellCost == 0
+                ? l10n.armorStrainTooltip(strain)
+                : l10n.extraManaTooltip(strain),
             child: Text(
               '+$strain',
               style: const TextStyle(color: AppColors.warning, fontSize: 11),
@@ -341,7 +351,9 @@ class _SpellsSectionState extends State<SpellsSection> {
   // "Constitution (Stamina) vs 17": the test of the targets against the
   // spellpower, or the spellpower alone for a spell without a test.
   Widget _buildResist(Spell spell, String languageCode, AppLocalizations l10n) {
-    final power = SpellRollService.spellpower(spell, widget.attributes);
+    final power =
+        SpellRollService.spellpower(spell, widget.attributes) +
+        widget.spellsInEffect.total((m) => m.spellpower);
 
     if (!spell.hasTest) {
       return Tooltip(
@@ -373,31 +385,8 @@ class _SpellsSectionState extends State<SpellsSection> {
     );
   }
 
-  // What the power step gives, such as 3 hours, as the rows of a scaled
-  // spell show it.
-  String _stepLabel(Spell spell, int step, AppLocalizations l10n) {
-    final amount = spell.amountAt(step);
-    final unit = spell.scaling?.unit;
-
-    if (amount == null || unit == null) return l10n.spellPowerStep(step + 1);
-
-    final text = switch (unit) {
-      SpellScalingUnit.round => l10n.spellRounds(amount),
-      SpellScalingUnit.minute => l10n.spellMinutes(amount),
-      SpellScalingUnit.hour => l10n.spellHours(amount),
-      SpellScalingUnit.target => l10n.spellTargets(amount),
-    };
-
-    // Without a base amount the units are added to what an attribute gives.
-    return spell.scaling!.baseAmount == null ? '+$text' : text;
-  }
-
-  // "-" and "+" around what the step gives. "-" is disabled at the weakest
-  // version, "+" at the strongest one or when Mana does not pay for more.
-  Widget _buildPower(Spell spell, int step, AppLocalizations l10n) {
-    final scaling = spell.scaling;
-
-    if (scaling == null) {
+  Widget _buildPower(Spell spell, int step) {
+    if (spell.scaling == null) {
       return const Text(
         '-',
         textAlign: TextAlign.center,
@@ -405,63 +394,11 @@ class _SpellsSectionState extends State<SpellsSection> {
       );
     }
 
-    final highest = _highestStep(spell);
-    final canWeaken = step > 0;
-    final canStrengthen = step < highest;
-    final isAtLimit = spell.maxStep != null && step >= spell.maxStep!;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _stepButton(
-          key: ValueKey('spell-weaken-${spell.id}'),
-          icon: Icons.remove,
-          tooltip: canWeaken
-              ? l10n.spellWeaken(scaling.stepCost)
-              : l10n.spellWeakest,
-          onPressed: canWeaken ? () => _setStep(spell, step - 1) : null,
-        ),
-        Flexible(
-          child: Text(
-            _stepLabel(spell, step, l10n),
-            key: ValueKey('spell-step-${spell.id}'),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: const TextStyle(color: AppColors.foreground, fontSize: 12),
-          ),
-        ),
-        _stepButton(
-          key: ValueKey('spell-strengthen-${spell.id}'),
-          icon: Icons.add,
-          tooltip: canStrengthen
-              ? l10n.spellStrengthen(scaling.stepCost)
-              : isAtLimit
-              ? l10n.spellStrongest
-              : l10n.spellNotEnoughManaToStrengthen,
-          onPressed: canStrengthen ? () => _setStep(spell, step + 1) : null,
-        ),
-      ],
-    );
-  }
-
-  Widget _stepButton({
-    required Key key,
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback? onPressed,
-  }) {
-    return IconButton(
-      key: key,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(
-        icon,
-        size: 16,
-        color: onPressed == null ? AppColors.disabled : AppColors.action,
-      ),
+    return SpellPowerStepper(
+      spell: spell,
+      step: step,
+      canStrengthen: step < _highestStep(spell),
+      onChanged: (step) => _setStep(spell, step),
     );
   }
 
@@ -521,9 +458,7 @@ class _SpellsSectionState extends State<SpellsSection> {
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-          tooltip: l10n.spellCastTooltip(
-            spell.manaCostAt(step) + widget.armorStrain,
-          ),
+          tooltip: l10n.spellCastTooltip(spell.manaCostAt(step) + _extraCost),
           onPressed: canAct ? () => _cast(spell) : null,
           icon: Icon(
             Icons.auto_fix_high,

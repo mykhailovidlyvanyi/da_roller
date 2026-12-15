@@ -46,7 +46,15 @@ class DamageRollSubject extends DiceRollSubject {
   final String? weaponCatalogId;
   final String weaponName;
 
-  const DamageRollSubject({this.weaponCatalogId, required this.weaponName});
+  // The weapon itself, as some spells add damage only to melee weapons. Not
+  // sent to the table, as in AttackRollSubject.
+  final Weapon? weapon;
+
+  const DamageRollSubject({
+    this.weaponCatalogId,
+    required this.weaponName,
+    this.weapon,
+  });
 }
 
 // The spellcasting roll of a spell, by its id in the spell catalog.

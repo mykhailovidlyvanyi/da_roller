@@ -1,0 +1,352 @@
+//test/services/character_actions_service_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
+import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/ammunition/ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/services/action_roll_service.dart';
+import 'package:da_roller/services/character_actions_service.dart';
+import 'package:da_roller/services/character_equipment_service.dart';
+
+void main() {
+  MeleeWeapon melee(String name) => CharacterEquipmentService.createMeleeWeapon(
+    EquipmentCatalog.meleeWeapons.firstWhere((weapon) => weapon.name == name),
+  );
+
+  RangedWeapon ranged(String name) =>
+      CharacterEquipmentService.createRangedWeapon(
+        EquipmentCatalog.rangedWeapons.firstWhere(
+          (weapon) => weapon.name == name,
+        ),
+      );
+
+  Character character({
+    String classId = 'warrior',
+    int level = 1,
+    MeleeWeapon? mainHand,
+    MeleeWeapon? offHand,
+    RangedWeapon? rangedWeapon,
+    AmmunitionStack? ammunition,
+    Map<String, TalentLevel> talents = const {},
+    List<String> spellIds = const [],
+    CharacterCombat? combat,
+  }) {
+    return Character(
+      level: level,
+      info: CharacterInfo(characterClassId: classId, race: 'human'),
+      inventory: CharacterInventory(
+        meleeWeapons: [?mainHand, ?offHand],
+        rangedWeapons: [?rangedWeapon],
+        ammunitionStorage: AmmunitionStorage(stacks: [?ammunition]),
+      ),
+      equipment: CharacterEquipment(
+        equippedMeleeWeaponId: mainHand?.id,
+        equippedOffHandWeaponId: offHand?.id,
+        equippedRangedWeaponId: rangedWeapon?.id,
+        equippedAmmunitionId: ammunition?.id,
+      ),
+      talents: [
+        for (final MapEntry(key: id, value: level) in talents.entries)
+          for (final rank in TalentLevel.values.take(level.index + 1))
+            CharacterTalent(
+              talentId: id,
+              level: rank,
+              source: const CharacterTalentSource(
+                type: CharacterTalentSourceType.other,
+                id: 'test',
+              ),
+            ),
+      ],
+      spellIds: spellIds,
+      combat: combat,
+    );
+  }
+
+  GameAction? find(Character character, String id) =>
+      CharacterActionsService.actions(character)
+          .where((action) => action.id == id)
+          .firstOrNull;
+
+  List<String> ids(Character character, ActionCost cost) => [
+    for (final action in CharacterActionsService.actions(character))
+      if (action.cost == cost) action.id,
+  ];
+
+  test('everyone has the basic actions', () {
+    final hero = character();
+
+    expect(ids(hero, ActionCost.major), [
+      'melee_attack',
+      'all_out_attack',
+      'charge',
+      'run',
+      'defend',
+      'heal',
+    ]);
+    expect(ids(hero, ActionCost.minor), [
+      'aim',
+      'move',
+      'activate',
+      'guard_up',
+      'stand_firm',
+      'press_the_attack',
+      'prepare',
+      'draw',
+    ]);
+    expect(ids(hero, ActionCost.free), isEmpty);
+    expect(find(hero, 'move')!.distance, 10);
+    expect(find(hero, 'charge')!.distance, 5);
+    expect(find(hero, 'run')!.distance, 20);
+  });
+
+  test('talents make actions cheaper', () {
+    final hero = character(
+      talents: {
+        'surgery': TalentLevel.novice,
+        'quick_reflexes': TalentLevel.novice,
+      },
+    );
+
+    expect(find(hero, 'heal')!.cost, ActionCost.minor);
+    expect(find(hero, 'prepare')!.cost, ActionCost.free);
+  });
+
+  test('the style of the weapon makes reloading faster', () {
+    ActionCost reload(String weapon, [String? styleId]) => find(
+      character(
+        rangedWeapon: ranged(weapon),
+        talents: {?styleId: TalentLevel.expert},
+      ),
+      'reload',
+    )!.cost;
+
+    expect(reload('Longbow'), ActionCost.minor);
+    expect(reload('Crossbow'), ActionCost.major);
+    expect(reload('Javelin'), ActionCost.minor);
+    expect(reload('Longbow', 'archery_style'), ActionCost.free);
+    expect(reload('Crossbow', 'archery_style'), ActionCost.minor);
+    expect(reload('Javelin', 'thrown_weapon_style'), ActionCost.free);
+    expect(reload('Javelin', 'archery_style'), ActionCost.minor);
+  });
+
+  test('class powers come with the level', () {
+    expect(find(character(classId: 'rogue'), 'backstab'), isNotNull);
+    expect(find(character(classId: 'rogue'), 'rogue_feint'), isNull);
+    expect(
+      find(character(classId: 'rogue', level: 4), 'rogue_feint')!.cost,
+      ActionCost.minor,
+    );
+    expect(find(character(level: 14), 'warrior_quick_strike'), isNull);
+    expect(find(character(level: 15), 'warrior_quick_strike'), isNotNull);
+  });
+
+  test('a bow without arrows is blocked, its damage roll is not', () {
+    final bow = ranged('Longbow');
+    final empty = find(character(rangedWeapon: bow), 'ranged_attack')!;
+
+    expect(empty.block, ActionBlock.noAmmunition);
+    expect(empty.canRollEffect, isTrue);
+
+    final loaded = character(
+      rangedWeapon: bow,
+      ammunition: AmmunitionStack(
+        id: 'arrows',
+        ammunition: Ammunition(name: 'Arrow', type: bow.ammunitionType!),
+        quantity: 1,
+      ),
+    );
+    expect(find(loaded, 'ranged_attack')!.block, isNull);
+  });
+
+  test('a weapon that cannot be used mounted becomes an improvised one', () {
+    final hero = character(
+      mainHand: melee('Greatsword'),
+      combat: CharacterCombat(isMounted: true),
+    );
+
+    expect(
+      find(hero, 'melee_attack')!.attack!.weapon.id,
+      EquipmentCatalog.improvisedWeaponId,
+    );
+  });
+
+  test('a fighting style needs its weapons', () {
+    const talents = {
+      'single_weapon_style': TalentLevel.novice,
+      'dual_weapon_style': TalentLevel.master,
+    };
+    final single = character(talents: talents, mainHand: melee('Dagger'));
+    final dual = character(
+      talents: talents,
+      mainHand: melee('Dagger'),
+      offHand: melee('Dagger'),
+    );
+
+    expect(find(single, 'single_weapon_stance')!.block, isNull);
+    expect(find(single, 'dual_weapon_stance')!.block, ActionBlock.wrongWeapons);
+    expect(find(single, 'off_hand_attack')!.block, ActionBlock.wrongWeapons);
+
+    expect(find(dual, 'single_weapon_stance')!.block, ActionBlock.wrongWeapons);
+    expect(find(dual, 'dual_weapon_stance')!.block, isNull);
+    expect(find(dual, 'off_hand_attack')!.block, isNull);
+  });
+
+  test('lists only spells that take a major action', () {
+    final hero = character(
+      classId: 'mage',
+      spellIds: ['lightning', 'heal', 'rock_armor'],
+      combat: CharacterCombat(maxMana: 10, currentMana: 3),
+    );
+
+    expect(find(hero, 'spell.lightning')!.block, ActionBlock.notEnoughMana);
+    expect(find(hero, 'spell.heal')!.block, isNull);
+    expect(find(hero, 'spell.rock_armor'), isNull);
+  });
+
+  test('a dying character can do nothing', () {
+    final actions = CharacterActionsService.actions(
+      character(combat: CharacterCombat(currentHealth: 0)),
+    );
+
+    expect(
+      actions.every(
+        (action) => action.block == ActionBlock.dying && !action.canRollEffect,
+      ),
+      isTrue,
+    );
+  });
+
+  test('every action has a name and a description in both languages', () {
+    final all = [
+      character(
+        rangedWeapon: ranged('Longbow'),
+        talents: {
+          for (final id in [
+            'surgery',
+            'command',
+            'dual_weapon_style',
+            'polearm_style',
+            'single_weapon_style',
+            'archery_style',
+            'riding',
+            'creation_magic',
+            'primal_magic',
+            'spirit_magic',
+            'quick_reflexes',
+          ])
+            id: TalentLevel.master,
+        },
+      ),
+    ].expand(CharacterActionsService.actions);
+
+    for (final action in all) {
+      for (final language in ['en', 'uk']) {
+        final texts = actionTranslations[language]!;
+        expect(texts, contains('action.${action.id}.name'));
+        expect(
+          texts.containsKey('action.${action.id}.description') ||
+              action.talentDescriptionIds.isNotEmpty,
+          isTrue,
+          reason: action.id,
+        );
+        for (final id in action.talentDescriptionIds) {
+          expect(talentDescriptionTranslations[language], contains(id));
+        }
+      }
+    }
+    expect(
+      actionTranslations['uk']!.keys,
+      unorderedEquals(actionTranslations['en']!.keys),
+    );
+  });
+
+  group('rolls', () {
+    final attributes = [
+      CharacterAttribute(name: 'STRENGTH', baseValue: 3),
+      CharacterAttribute(name: 'DEXTERITY', baseValue: 2),
+      CharacterAttribute(name: 'CUNNING', baseValue: 1),
+    ];
+
+    DiceRoll attack(ActionAttack attack) => ActionRollService.attackRoll(
+      attack: attack,
+      attributes: attributes,
+      actionName: 'Action',
+      attributeLabel: 'Attribute',
+      focusLabel: 'Focus',
+      weaponBonusLabel: 'Weapon',
+    );
+
+    DiceRoll? damage(ActionAttack attack, {int talentBonus = 0}) =>
+        ActionRollService.damageRoll(
+          attack: attack,
+          attributes: attributes,
+          actionName: 'Action',
+          attributeLabel: 'Attribute',
+          weaponBonusLabel: 'Weapon',
+          talentBonus: talentBonus,
+          talentBonusLabel: 'Talent',
+        );
+
+    test('an action adds its bonuses and dice to the weapon', () {
+      final weapon = melee('Dagger');
+      final plain = ActionAttack(weapon: weapon);
+      final backstab = ActionAttack(
+        weapon: weapon,
+        attackBonus: 2,
+        extraDamageDice: 1,
+      );
+
+      expect(attack(backstab).totalModifier, attack(plain).totalModifier + 2);
+      expect(damage(backstab)!.diceCount, damage(plain)!.diceCount + 1);
+      expect(damage(backstab)!.totalModifier, damage(plain)!.totalModifier);
+    });
+
+    test('the label names both the talent and the action', () {
+      final roll = damage(
+        ActionAttack(weapon: melee('Dagger'), damageBonus: 1),
+        talentBonus: 1,
+      )!;
+
+      expect(roll.bonusModifier, 2);
+      expect(roll.bonusModifierLabel, 'Talent + Action');
+    });
+
+    test('an off-hand attack adds half the Strength, rounded down', () {
+      final roll = damage(
+        ActionAttack(weapon: melee('Dagger'), halvesDamageAttribute: true),
+      )!;
+
+      expect(roll.modifier, 1);
+    });
+
+    test('Heal is a Cunning test against 11', () {
+      final action = find(character(), 'heal')!;
+      final roll = ActionRollService.testRoll(
+        test: action.test!,
+        attributes: attributes,
+        attributeLabel: 'Attribute',
+        focusLabel: 'Focus',
+      );
+
+      expect(roll.targetNumber, 11);
+      expect(roll.totalModifier, 1);
+    });
+  });
+}

@@ -488,6 +488,10 @@ class CharacterLevelService {
       penetratingDamage: combat.penetratingDamage,
       isMounted: combat.isMounted,
       dyingRoundsPassed: combat.dyingRoundsPassed,
+      effects: combat.effects,
+      spells: combat.spells,
+      majorActionsUsed: combat.majorActionsUsed,
+      minorActionsUsed: combat.minorActionsUsed,
     );
 
     final chosen = _applyChoices(

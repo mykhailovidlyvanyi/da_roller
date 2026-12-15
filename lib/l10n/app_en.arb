@@ -980,5 +980,184 @@
       "className": {"type": "String"},
       "level": {"type": "int"}
     }
-  }
+  },
+  "actionsSubtitle": "What the hero can do on their turn",
+  "majorActions": "Major actions",
+  "minorActions": "Minor actions",
+  "freeActions": "Free actions",
+  "noFreeActions": "No free actions",
+  "actionRollTest": "Roll test",
+  "actionBlockDying": "Health is 0",
+  "actionBlockNoAmmunition": "No ammunition",
+  "actionBlockNotEnoughMana": "Not enough Mana",
+  "actionBlockWeaponMounted": "Cannot be used while mounted",
+  "actionBlockWeaponOnFoot": "Can be used only while mounted",
+  "actionBlockWrongWeapons": "Needs other weapons in hand",
+  "actionDistance": "{meters} m",
+  "@actionDistance": {
+    "placeholders": {
+      "meters": {"type": "int"}
+    }
+  },
+  "actionManaCost": "{cost} Mana",
+  "@actionManaCost": {
+    "placeholders": {
+      "cost": {"type": "int"}
+    }
+  },
+  "actionUsed": "used this turn",
+  "performAction": "Take the action",
+  "newTurn": "New turn",
+  "newTurnTooltip": "Your turn starts: actions are available again, effects until your next turn or the end of the round are over",
+  "endRound": "End of round",
+  "endEncounter": "End of encounter",
+  "endEncounterTooltip": "All effects are over, except spells of minutes and hours",
+  "removeEffect": "Remove the effect",
+  "effectNextAction": "until the next action",
+  "effectRound": "until the end of the round",
+  "effectNextTurn": "until your next turn",
+  "effectEncounter": "until the end of the encounter",
+  "chooseAttackBonus": "+1 to melee attacks",
+  "chooseMeleeDefenceBonus": "+1 Defence against melee attacks",
+  "meleeDefence": "Defence in melee",
+  "effectDefence": "{bonus} Defence",
+  "@effectDefence": {
+    "placeholders": {
+      "bonus": {"type": "String"}
+    }
+  },
+  "effectMeleeDefence": "{bonus} Defence in melee",
+  "@effectMeleeDefence": {
+    "placeholders": {
+      "bonus": {"type": "String"}
+    }
+  },
+  "effectAttack": "{bonus} to attacks",
+  "@effectAttack": {
+    "placeholders": {
+      "bonus": {"type": "String"}
+    }
+  },
+  "effectTests": "{bonus} to tests",
+  "@effectTests": {
+    "placeholders": {
+      "bonus": {"type": "String"}
+    }
+  },
+  "expertStrikeOff": "no trade",
+  "expertStrikeMoreAttack": "More to the attack, less to damage",
+  "expertStrikeMoreDamage": "More to damage, less to the attack",
+  "expertStrikeShort": "ES",
+  "expertStrikeValue": "attack {attack}, damage {damage}",
+  "@expertStrikeValue": {
+    "placeholders": {
+      "attack": {"type": "String"},
+      "damage": {"type": "String"}
+    }
+  },
+  "effectArmor": "{bonus} Armor",
+  "@effectArmor": {
+    "placeholders": {
+      "bonus": { "type": "String" }
+    }
+  },
+  "effectSpeed": "{bonus} Speed",
+  "@effectSpeed": {
+    "placeholders": {
+      "bonus": { "type": "String" }
+    }
+  },
+  "effectMeleeDamage": "{bonus} melee damage",
+  "@effectMeleeDamage": {
+    "placeholders": {
+      "bonus": { "type": "String" }
+    }
+  },
+  "effectPrimalDamage": "{bonus} damage of primal spells",
+  "@effectPrimalDamage": {
+    "placeholders": {
+      "bonus": { "type": "String" }
+    }
+  },
+  "effectSpellpower": "{bonus} spellpower",
+  "@effectSpellpower": {
+    "placeholders": {
+      "bonus": { "type": "String" }
+    }
+  },
+  "effectCastingCost": "spells cost {bonus} Mana",
+  "@effectCastingCost": {
+    "placeholders": {
+      "bonus": { "type": "String" }
+    }
+  },
+  "effectShieldDefence": "Defence {value}",
+  "@effectShieldDefence": {
+    "placeholders": {
+      "value": { "type": "int" }
+    }
+  },
+  "effectUntilRemoved": "until you end it",
+  "spellNeedsUpkeep": "time to pay",
+  "spellRoundsLeft": "{count, plural, =1{1 round left} other{{count} rounds left}}",
+  "@spellRoundsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "spellExtend": "Extend: {mana} Mana",
+  "@spellExtend": {
+    "placeholders": {
+      "mana": { "type": "int" }
+    }
+  },
+  "spellOnSelf": "on yourself",
+  "spellOnOther": "on someone else",
+  "spellTargetTooltip": "Change who the spell is on",
+  "extraManaTooltip": "Armor and spells in effect add {mana} Mana to every spell",
+  "@extraManaTooltip": {
+    "placeholders": {
+      "mana": { "type": "int" }
+    }
+  },
+  "actionBeforeMajor": "only before the major action",
+  "actionMoveDistance": "{meters} m · {half} m if you drop prone, stand up or mount",
+  "@actionMoveDistance": {
+    "placeholders": {
+      "meters": { "type": "int" },
+      "half": { "type": "int" }
+    }
+  },
+  "healingAlly": "The ally regains {health} Health",
+  "@healingAlly": {
+    "placeholders": {
+      "health": { "type": "int" }
+    }
+  },
+  "healingDetails": "(dragon die {die} + Cunning {cunning})",
+  "@healingDetails": {
+    "placeholders": {
+      "die": { "type": "String" },
+      "cunning": { "type": "int" }
+    }
+  },
+  "majorActionCount": "{used}/1 major",
+  "@majorActionCount": {
+    "placeholders": {
+      "used": { "type": "int" }
+    }
+  },
+  "minorActionCount": "{used}/1 minor",
+  "@minorActionCount": {
+    "placeholders": {
+      "used": { "type": "int" }
+    }
+  },
+  "twoMinorActionCount": "{used}/2 minor",
+  "@twoMinorActionCount": {
+    "placeholders": {
+      "used": { "type": "int" }
+    }
+  },
+  "actionCountOr": "or"
 }

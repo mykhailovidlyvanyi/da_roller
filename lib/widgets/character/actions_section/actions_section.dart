@@ -1,0 +1,908 @@
+//lib/widgets/character/actions_section/actions_section.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
+import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
+import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/services/action_roll_service.dart';
+import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
+import 'package:da_roller/services/expert_strike_service.dart';
+import 'package:da_roller/services/spell_roll_service.dart';
+import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
+import 'package:da_roller/widgets/character/common/fold_toggle.dart';
+import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
+import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
+
+// Takes an action: with the roll it makes and the effect it leaves. Returns
+// the result of the roll, or null when nothing was rolled.
+typedef PerformAction = Future<DiceRollResult?> Function(
+  GameAction action, {
+  DiceRoll? roll,
+  CombatEffect? effect,
+});
+
+// An experiment next to the weapon and spell tables: everything the hero can
+// do on their turn, in three lists by what it costs. A tap on an action shows
+// its description, the buttons roll it or take it.
+//
+// The buttons above the lists follow the turn: they give the actions back and
+// end the effects whose time is over. A list whose action is used is marked,
+// but still works, as the GM may allow more.
+//
+// A spell keeps its own power step here, apart from the one in the spell table.
+class ActionsSection extends StatefulWidget {
+  final List<GameAction> actions;
+
+  // Attributes as rolls use them, the armour penalty included.
+  final List<CharacterAttribute> attributes;
+
+  // Mana is spent from it.
+  final CharacterCombat combat;
+  final ValueChanged<CharacterCombat> onCombatChanged;
+
+  // Extra Mana every spell costs in the equipped armour.
+  final int armorStrain;
+
+  // Damage talents add to every attack.
+  final int talentDamageBonus;
+
+  final List<ActiveEffect> activeEffects;
+  final List<SpellInEffect> spellsInEffect;
+
+  // The trade of Expert Strike. Null without the power.
+  final int? expertStrike;
+  final ValueChanged<int>? onExpertStrikeChanged;
+
+  // Rolls the damage or healing of an action already taken.
+  final ValueChanged<DiceRoll> onRoll;
+
+  final PerformAction onPerform;
+
+  const ActionsSection({
+    super.key,
+    required this.actions,
+    required this.attributes,
+    required this.combat,
+    required this.onCombatChanged,
+    required this.armorStrain,
+    required this.talentDamageBonus,
+    required this.activeEffects,
+    required this.spellsInEffect,
+    this.expertStrike,
+    this.onExpertStrikeChanged,
+    required this.onRoll,
+    required this.onPerform,
+  });
+
+  @override
+  State<ActionsSection> createState() => _ActionsSectionState();
+}
+
+class _ActionsSectionState extends State<ActionsSection> {
+  // Narrower than this, the lists go one under another.
+  static const double _columnsMinWidth = 840;
+  static const double _gap = 12;
+
+  // Ids of the actions whose description is shown.
+  final Set<String> _opened = {};
+
+  bool _showsSpells = false;
+
+  // What the last Heal of the turn gives an ally, or null when it failed.
+  ({int dragonDie, int multiplier, int cunning, int total})? _healing;
+
+  // The power step of each spell, by spell id. It stays after the Mana is
+  // spent: the damage of the cast is rolled next.
+  final Map<String, int> _steps = {};
+
+  int _stepOf(Spell spell) => _steps[spell.id] ?? 0;
+
+  // Mana every spell costs on top of its own cost.
+  int get _extraCost =>
+      widget.armorStrain + widget.spellsInEffect.total((m) => m.castingCost);
+
+  int _costOf(Spell spell, int step) => spell.manaCostAt(step) + _extraCost;
+
+  bool _canPay(Spell spell, int step) =>
+      _costOf(spell, step) <= widget.combat.availableMana;
+
+  bool _canStrengthen(Spell spell) {
+    final next = _stepOf(spell) + 1;
+    final maxStep = spell.maxStep;
+
+    return (maxStep == null || next <= maxStep) && _canPay(spell, next);
+  }
+
+  // A spell made stronger may cost more than the Mana left.
+  ActionBlock? _blockOf(GameAction action) {
+    final spell = action.spell;
+
+    if (action.block != null || spell == null) return action.block;
+
+    return _canPay(spell, _stepOf(spell)) ? null : ActionBlock.notEnoughMana;
+  }
+
+  String get _languageCode => Localizations.localeOf(context).languageCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final lists = [
+      _buildList(ActionCost.major, l10n.majorActions),
+      _buildList(ActionCost.minor, l10n.minorActions),
+      _buildList(ActionCost.free, l10n.freeActions),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: _gap,
+      children: [
+        _buildTurnButtons(),
+        if (widget.activeEffects.isNotEmpty || widget.spellsInEffect.isNotEmpty)
+          ActiveEffects(
+            effects: widget.activeEffects,
+            spells: widget.spellsInEffect,
+            combat: widget.combat,
+            onChanged: widget.onCombatChanged,
+            attributes: widget.attributes,
+            onRoll: widget.onRoll,
+          ),
+        if (widget.expertStrike case final value?)
+          ExpertStrikePicker(
+            value: value,
+            onChanged: widget.onExpertStrikeChanged ?? (_) {},
+          ),
+        _buildLists(lists),
+      ],
+    );
+  }
+
+  void _changeCombat(void Function(CharacterCombat combat) change) {
+    change(widget.combat);
+    widget.onCombatChanged(widget.combat);
+  }
+
+  Widget _buildTurnButtons() {
+    final l10n = context.l10n;
+    final hasRoundEffect = widget.activeEffects.any(
+      (active) => active.effect.kind.duration == EffectDuration.round,
+    );
+
+    Widget button({
+      required String key,
+      required String label,
+      required IconData icon,
+      required void Function(CharacterCombat combat) change,
+      String? tooltip,
+    }) {
+      final button = OutlinedButton.icon(
+        key: ValueKey(key),
+        onPressed: () => _changeCombat(change),
+        icon: Icon(icon, size: 16),
+        label: Text(label),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.action,
+          side: const BorderSide(color: AppColors.border),
+        ),
+      );
+
+      return tooltip == null
+          ? button
+          : Tooltip(message: tooltip, child: button);
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        button(
+          key: 'new-turn',
+          label: l10n.newTurn,
+          icon: Icons.replay,
+          tooltip: l10n.newTurnTooltip,
+          change: (combat) {
+            _healing = null;
+            combat.startTurn();
+          },
+        ),
+        // A round can end before the next turn of the hero starts.
+        if (hasRoundEffect)
+          button(
+            key: 'end-round',
+            label: l10n.endRound,
+            icon: Icons.hourglass_bottom,
+            change: (combat) => combat.endRound(),
+          ),
+        button(
+          key: 'end-encounter',
+          label: l10n.endEncounter,
+          icon: Icons.flag_outlined,
+          tooltip: l10n.endEncounterTooltip,
+          change: (combat) {
+            _healing = null;
+            combat.endEncounter();
+          },
+        ),
+        _buildActionCounter(),
+      ],
+    );
+  }
+
+  // Actions taken out of those of a turn: a major and a minor one, or two
+  // minor ones. Both ways show while both are open.
+  Widget _buildActionCounter() {
+    final l10n = context.l10n;
+    final major = widget.combat.majorActionsUsed;
+    final minor = widget.combat.minorActionsUsed;
+
+    final withMajor = [
+      (text: l10n.majorActionCount(major), isUsed: major >= 1),
+      (text: l10n.minorActionCount(minor), isUsed: minor >= 1),
+    ];
+    final twoMinor = (
+      text: l10n.twoMinorActionCount(minor),
+      isUsed: minor >= 2,
+    );
+
+    TextSpan count(({String text, bool isUsed}) count) => TextSpan(
+      text: count.text,
+      style: TextStyle(
+        color: count.isUsed ? AppColors.warning : AppColors.foreground,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text.rich(
+        key: const ValueKey('action-counter'),
+        TextSpan(
+          children: [
+            if (major > 0 || minor < 2) ...[
+              count(withMajor.first),
+              const TextSpan(text: ' · '),
+              count(withMajor.last),
+            ],
+            if (major == 0 && minor < 2)
+              TextSpan(text: ' ${l10n.actionCountOr} '),
+            if (major == 0) count(twoMinor),
+          ],
+        ),
+        style: const TextStyle(color: AppColors.muted, fontSize: 13),
+      ),
+    );
+  }
+
+  Widget _buildLists(List<Widget> lists) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _columnsMinWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: _gap,
+            children: lists,
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: _gap,
+          children: [for (final list in lists) Expanded(child: list)],
+        );
+      },
+    );
+  }
+
+  Widget _buildList(ActionCost cost, String title) {
+    final l10n = context.l10n;
+    final actions = widget.actions.where((action) => action.cost == cost);
+    final spells = actions.where((action) => action.spell != null);
+    final isUsed = _isUsed(cost);
+
+    return Container(
+      key: ValueKey('actions-${cost.name}'),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              spacing: 8,
+              children: [
+                Text(title.toUpperCase(), style: _headerStyle),
+                if (isUsed)
+                  Flexible(
+                    child: Text(
+                      l10n.actionUsed,
+                      key: ValueKey('actions-used-${cost.name}'),
+                      style: const TextStyle(
+                        color: AppColors.warning,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (actions.isEmpty)
+            _divided(
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  l10n.noFreeActions,
+                  style: const TextStyle(color: AppColors.faint, fontSize: 12),
+                ),
+              ),
+            ),
+          for (final action in actions)
+            if (action.spell == null) _buildAction(action),
+          // A grimoire can be long, so it starts folded.
+          if (spells.isNotEmpty) ...[
+            _divided(
+              InkWell(
+                key: const ValueKey('actions-spells'),
+                onTap: _toggleSpells,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${l10n.spells.toUpperCase()} (${spells.length})',
+                          style: _headerStyle,
+                        ),
+                      ),
+                      FoldToggle(
+                        expanded: _showsSpells,
+                        onPressed: _toggleSpells,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (_showsSpells)
+              for (final action in spells) _buildAction(action),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static const TextStyle _headerStyle = TextStyle(
+    color: AppColors.muted,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+  );
+
+  bool _isUsed(ActionCost cost) => switch (cost) {
+    ActionCost.major => !widget.combat.hasMajorAction,
+    ActionCost.minor => !widget.combat.hasMinorAction,
+    ActionCost.free => false,
+  };
+
+  // Too late by the rules: the major action of the turn is already taken. The
+  // buttons still work, as the GM may allow it.
+  bool _isTooLate(GameAction action) =>
+      action.isBeforeMajorAction && widget.combat.majorActionsUsed > 0;
+
+  void _toggleSpells() => setState(() => _showsSpells = !_showsSpells);
+
+  Widget _divided(Widget child) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildAction(GameAction action) {
+    final isOpened = _opened.contains(action.id);
+    final block = _blockOf(action);
+    final spell = action.spell;
+    final summary = _summary(action);
+    final isTooLate = _isTooLate(action);
+    final healing = action.test?.healingMultiplier == null ? null : _healing;
+
+    return _divided(
+      Column(
+        key: ValueKey('action-${action.id}'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => setState(
+                    () => isOpened
+                        ? _opened.remove(action.id)
+                        : _opened.add(action.id),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _name(action),
+                          style: TextStyle(
+                            color:
+                                block == null &&
+                                    !isTooLate &&
+                                    !_isUsed(action.cost)
+                                ? AppColors.foreground
+                                : AppColors.faint,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (summary.isNotEmpty)
+                          Text(
+                            summary,
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        if (block != null)
+                          Text(_blockText(block), style: _warningStyle)
+                        else if (isTooLate)
+                          Text(
+                            context.l10n.actionBeforeMajor,
+                            key: ValueKey('action-late-${action.id}'),
+                            style: _warningStyle,
+                          ),
+                        if (healing != null) _healingText(healing),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              ..._buttons(action),
+              const SizedBox(width: 4),
+            ],
+          ),
+          if (spell != null && spell.scaling != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 12, 6),
+              child: SpellPowerStepper(
+                spell: spell,
+                step: _stepOf(spell),
+                canStrengthen: _canStrengthen(spell),
+                onChanged: (step) => setState(() => _steps[spell.id] = step),
+                keyPrefix: 'action',
+                alignment: MainAxisAlignment.start,
+              ),
+            ),
+          if (isOpened)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Text(
+                _description(action),
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static const TextStyle _warningStyle = TextStyle(
+    color: AppColors.warning,
+    fontSize: 11,
+  );
+
+  Widget _healingText(
+    ({int dragonDie, int multiplier, int cunning, int total}) healing,
+  ) {
+    final l10n = context.l10n;
+    final die = healing.multiplier == 1
+        ? '${healing.dragonDie}'
+        : '${healing.dragonDie} × ${healing.multiplier}';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text.rich(
+        key: const ValueKey('action-healing'),
+        TextSpan(
+          text: l10n.healingAlly(healing.total),
+          style: const TextStyle(
+            color: AppColors.health,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+          children: [
+            TextSpan(
+              text: ' ${l10n.healingDetails(die, healing.cunning)}',
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _test(GameAction action, ActionTest test) async {
+    final heals = test.healingMultiplier != null;
+    if (heals) setState(() => _healing = null);
+
+    final result = await widget.onPerform(action, roll: _testRoll(test));
+    if (!heals || result == null || !mounted) return;
+
+    setState(
+      () => _healing = ActionRollService.healing(test: test, result: result),
+    );
+  }
+
+  List<Widget> _buttons(GameAction action) {
+    final l10n = context.l10n;
+
+    if (action.attack case final attack?) {
+      final damage = _damageRoll(action, attack);
+
+      return [
+        _button(
+          key: 'action-attack-${action.id}',
+          tooltip: l10n.rollAttack,
+          icon: Icons.sports_martial_arts,
+          color: AppColors.attackRoll,
+          onPressed: action.isBlocked ? null : () => _attack(action, attack),
+        ),
+        if (damage != null)
+          _button(
+            key: 'action-damage-${action.id}',
+            tooltip: l10n.rollDamage,
+            icon: Icons.heart_broken,
+            color: AppColors.damageRoll,
+            onPressed: action.canRollEffect
+                ? () => widget.onRoll(damage)
+                : null,
+          ),
+      ];
+    }
+
+    if (action.test case final test?) {
+      return [
+        _button(
+          key: 'action-test-${action.id}',
+          tooltip: l10n.actionRollTest,
+          icon: Icons.casino_outlined,
+          color: AppColors.action,
+          onPressed: action.isBlocked ? null : () => _test(action, test),
+        ),
+      ];
+    }
+
+    if (action.spell case final spell?) {
+      final effect = _spellEffectRoll(spell);
+      final isHealing = spell.roll?.kind == SpellRollKind.healing;
+
+      return [
+        _button(
+          key: 'action-cast-${spell.id}',
+          tooltip: l10n.spellCastTooltip(_costOf(spell, _stepOf(spell))),
+          icon: Icons.auto_fix_high,
+          color: AppColors.mana,
+          onPressed: _blockOf(action) != null
+              ? null
+              : () => _cast(action, spell),
+        ),
+        if (effect != null)
+          _button(
+            key: 'action-effect-${spell.id}',
+            tooltip: isHealing ? l10n.spellRollHealing : l10n.rollDamage,
+            icon: isHealing ? Icons.favorite : Icons.heart_broken,
+            color: isHealing ? AppColors.health : AppColors.damageRoll,
+            onPressed: action.canRollEffect
+                ? () => widget.onRoll(effect)
+                : null,
+          ),
+      ];
+    }
+
+    return _performButtons(action);
+  }
+
+  // Takes an action without a roll. One with a choice has a button for each.
+  List<Widget> _performButtons(GameAction action) {
+    final l10n = context.l10n;
+
+    Widget button(CombatEffect? effect) {
+      final (icon, tooltip) = switch (effect?.kind) {
+        CombatEffectKind.guardUp => (
+          effect!.amount == 1 ? Icons.exposure_plus_1 : Icons.exposure_plus_2,
+          l10n.effectDefence(formatSignedModifier(effect.amount)),
+        ),
+        CombatEffectKind.dualWeaponAttack => (
+          Icons.sports_martial_arts,
+          l10n.chooseAttackBonus,
+        ),
+        CombatEffectKind.dualWeaponDefence => (
+          Icons.shield_outlined,
+          l10n.chooseMeleeDefenceBonus,
+        ),
+        _ => (Icons.check, l10n.performAction),
+      };
+
+      return _button(
+        key: effect == null || action.effects.length == 1
+            ? 'action-perform-${action.id}'
+            : 'action-perform-${action.id}-${effect.kind.name}-${effect.amount}',
+        tooltip: tooltip,
+        icon: icon,
+        color: AppColors.action,
+        onPressed: action.isBlocked
+            ? null
+            : () => widget.onPerform(action, effect: effect),
+      );
+    }
+
+    if (action.effects.isNotEmpty) {
+      return [for (final effect in action.effects) button(effect)];
+    }
+
+    // A free action without an effect changes nothing on the sheet.
+    return action.cost == ActionCost.free ? const [] : [button(null)];
+  }
+
+  Widget _button({
+    required String key,
+    required String tooltip,
+    required IconData icon,
+    required Color color,
+    required VoidCallback? onPressed,
+  }) {
+    return IconButton(
+      key: ValueKey(key),
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(
+        icon,
+        size: 19,
+        color: onPressed == null ? AppColors.disabled : color,
+      ),
+    );
+  }
+
+  // Rolls
+
+  void _attack(GameAction action, ActionAttack attack) {
+    final l10n = context.l10n;
+
+    if (attack.manaCost > 0) {
+      if (!widget.combat.spendMana(attack.manaCost)) return;
+      widget.onCombatChanged(widget.combat);
+    }
+
+    final roll = ActionRollService.attackRoll(
+      attack: attack,
+      attributes: widget.attributes,
+      actionName: _name(action),
+      attributeLabel: l10n.attribute,
+      focusLabel: l10n.focus,
+      weaponBonusLabel: l10n.attackBonus,
+    );
+
+    widget.onPerform(
+      action,
+      roll: ExpertStrikeService.attackRoll(
+        roll,
+        _expertStrikeOf(attack),
+        _expertStrikeName,
+      ),
+      effect: action.effects.firstOrNull,
+    );
+  }
+
+  DiceRoll? _damageRoll(GameAction action, ActionAttack attack) {
+    final l10n = context.l10n;
+
+    final roll = ActionRollService.damageRoll(
+      attack: attack,
+      attributes: widget.attributes,
+      actionName: _name(action),
+      attributeLabel: l10n.attribute,
+      weaponBonusLabel: l10n.damageModifier,
+      talentBonus: widget.talentDamageBonus,
+      talentBonusLabel: l10n.talent,
+    );
+
+    return roll == null
+        ? null
+        : ExpertStrikeService.damageRoll(
+            roll,
+            _expertStrikeOf(attack),
+            _expertStrikeName,
+          );
+  }
+
+  int _expertStrikeOf(ActionAttack attack) =>
+      attack.takesExpertStrike ? widget.expertStrike ?? 0 : 0;
+
+  String get _expertStrikeName =>
+      getClassPowerName(ExpertStrikeService.powerId, _languageCode);
+
+  DiceRoll _testRoll(ActionTest test) {
+    return ActionRollService.testRoll(
+      test: test,
+      attributes: widget.attributes,
+      attributeLabel: context.l10n.attribute,
+      focusLabel: context.l10n.focus,
+    );
+  }
+
+  void _cast(GameAction action, Spell spell) {
+    final l10n = context.l10n;
+
+    if (!widget.combat.spendMana(
+      spell.manaCostAt(_stepOf(spell)),
+      armorStrain: _extraCost,
+    )) {
+      return;
+    }
+
+    widget.onCombatChanged(widget.combat);
+    widget.onPerform(
+      action,
+      roll: SpellRollService.createCastingRoll(
+        spell: spell,
+        attributes: widget.attributes,
+        attributeLabel: l10n.attribute,
+        focusLabel: l10n.focus,
+        step: _stepOf(spell),
+      ),
+    );
+  }
+
+  DiceRoll? _spellEffectRoll(Spell spell) {
+    return SpellRollService.createEffectRoll(
+      spell: spell,
+      step: _stepOf(spell),
+      attributes: widget.attributes,
+      attributeLabel: context.l10n.attribute,
+      bonusLabel: context.l10n.spellBonus,
+    );
+  }
+
+  // Texts
+
+  String _name(GameAction action) {
+    if (action.spell case final spell?) {
+      return getSpellName(spell, _languageCode);
+    }
+
+    return action.isClassPower
+        ? getClassPowerName(action.id, _languageCode)
+        : getActionName(action.id, _languageCode);
+  }
+
+  String _description(GameAction action) {
+    if (action.spell case final spell?) {
+      return getSpellDescription(spell, _languageCode);
+    }
+
+    return [
+      if (action.isClassPower)
+        getClassPowerDescription(action.id, _languageCode)
+      else
+        ?getActionDescription(action.id, _languageCode),
+      for (final id in action.talentDescriptionIds)
+        getTalentDescription(id, _languageCode),
+    ].join('\n\n');
+  }
+
+  // The short line under the name: the weapon, the modifiers of the rolls,
+  // the distance and the Mana the action costs.
+  String _summary(GameAction action) {
+    final l10n = context.l10n;
+    final parts = <String>[];
+
+    if (action.attack case final attack?) {
+      final weapon = attack.weapon;
+      final damage = _damageRoll(action, attack);
+
+      parts.addAll([
+        getEquipmentName(
+          catalogId: weapon.catalogId,
+          name: weapon.name,
+          languageCode: _languageCode,
+        ),
+        formatSignedModifier(
+          WeaponModifiers(
+                weapon: weapon,
+                attributes: widget.attributes,
+                expertStrike: _expertStrikeOf(attack),
+              ).attackTotal +
+              attack.attackBonus,
+        ),
+        if (damage != null) _dice(damage),
+        if (attack.manaCost > 0) l10n.actionManaCost(attack.manaCost),
+      ]);
+    }
+
+    if (action.test case final test?) {
+      final attribute = getAttributeName(
+        ActionRollService.testAttributeName(test),
+        _languageCode,
+      );
+      final focus = getCharacterFocusName(test.focusId, _languageCode);
+
+      parts.addAll([
+        '$attribute ($focus)',
+        formatSignedModifier(_testRoll(test).totalModifier),
+        if (test.targetNumber case final target?) l10n.diceTargetNumber(target),
+      ]);
+    }
+
+    if (action.spell case final spell?) {
+      final effect = _spellEffectRoll(spell);
+
+      parts.addAll([
+        l10n.actionManaCost(_costOf(spell, _stepOf(spell))),
+        l10n.diceTargetNumber(spell.targetNumber),
+        if (effect != null) _dice(effect),
+      ]);
+    }
+
+    if (action.distance case final distance?) {
+      parts.add(
+        action.id == 'move'
+            ? l10n.actionMoveDistance(distance, distance ~/ 2)
+            : l10n.actionDistance(distance),
+      );
+    }
+
+    return parts.join(' · ');
+  }
+
+  String _dice(DiceRoll roll) =>
+      formatDamage(roll.diceCount, roll.totalModifier, sides: roll.diceSides);
+
+  String _blockText(ActionBlock block) {
+    final l10n = context.l10n;
+
+    return switch (block) {
+      ActionBlock.dying => l10n.actionBlockDying,
+      ActionBlock.noAmmunition => l10n.actionBlockNoAmmunition,
+      ActionBlock.notEnoughMana => l10n.actionBlockNotEnoughMana,
+      ActionBlock.weaponNotUsable =>
+        widget.combat.isMounted
+            ? l10n.actionBlockWeaponMounted
+            : l10n.actionBlockWeaponOnFoot,
+      ActionBlock.wrongWeapons => l10n.actionBlockWrongWeapons,
+    };
+  }
+}

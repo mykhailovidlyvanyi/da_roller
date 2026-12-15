@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -34,11 +35,12 @@ import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
-import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/services/character_json_codec.dart';
 
@@ -109,6 +111,20 @@ Character _fullCharacter() {
       includeArmor: false,
       penetratingDamage: true,
       isMounted: true,
+      effects: const [CombatEffect(CombatEffectKind.guardUp, amount: 2)],
+      spells: const [
+        ActiveSpell(
+          spellId: 'haste',
+          step: 1,
+          onSelf: false,
+          roundsLeft: 2,
+          upkeep: 10,
+          extensionsLeft: 3,
+        ),
+        ActiveSpell(spellId: 'heroic_aura', endsWithEncounter: true),
+      ],
+      majorActionsUsed: 1,
+      minorActionsUsed: 1,
     ),
     inventory: CharacterInventory(
       meleeWeapons: [
@@ -293,6 +309,17 @@ void main() {
       expect(character.combat.bonusMana, 2);
       expect(character.combat.shieldActive, isFalse);
       expect(character.combat.penetratingDamage, isTrue);
+      expect(character.combat.effects.single.kind, CombatEffectKind.guardUp);
+      expect(character.combat.effects.single.amount, 2);
+      final [haste, aura] = character.combat.spells;
+      expect((haste.spellId, haste.step, haste.onSelf), ('haste', 1, false));
+      expect(
+        (haste.roundsLeft, haste.upkeep, haste.extensionsLeft),
+        (2, 10, 3),
+      );
+      expect((aura.roundsLeft, aura.endsWithEncounter), (null, true));
+      expect(character.combat.majorActionsUsed, 1);
+      expect(character.combat.minorActionsUsed, 1);
       expect(character.equippedMeleeWeapon.name, 'Staff');
       expect(character.equippedRangedWeapon?.name, 'My bow');
       expect(character.armorStrain, 2);

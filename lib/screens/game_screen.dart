@@ -16,6 +16,8 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
+import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/magic_mishap_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
@@ -312,6 +314,20 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
+  // The tests of a mishap take the effects of actions too, such as the
+  // penalty of Guard Up.
+  Future<DiceRollResult?> _rollMishap(DiceRoll roll) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return _executeRoll(
+      CombatEffectService.applyTo(
+        roll,
+        character: _character,
+        nameOf: (effect) => getActionName(effect.kind.actionId, languageCode),
+      ),
+    );
+  }
+
   // Mana and Health the magic mishap takes from the character.
   void _spendMishapMana(int amount) {
     final combat = _character.combat;
@@ -429,7 +445,7 @@ class _GameScreenState extends State<GameScreen> {
                         mishap: magicMishap.mishap,
                         attributes: _character.attributes,
                         combat: _character.combat,
-                        onRoll: _executeRoll,
+                        onRoll: _rollMishap,
                         isRolling: _dice.isRolling,
                         onSpendMana: _spendMishapMana,
                         onLoseHealth: _loseMishapHealth,
