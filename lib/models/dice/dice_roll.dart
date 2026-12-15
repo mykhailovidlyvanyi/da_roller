@@ -94,4 +94,49 @@ class DiceRoll {
 
   int get totalModifier =>
       modifier + (extraModifier ?? 0) + (bonusModifier ?? 0);
+
+  // This roll with [bonus] added to the third modifier, whose label then
+  // names everything in it. Unchanged for a bonus of 0.
+  DiceRoll withBonus(int bonus, String label) {
+    if (bonus == 0) return this;
+
+    final current = bonusModifier ?? 0;
+
+    return _copy(
+      diceCount: diceCount,
+      bonusModifier: current + bonus,
+      bonusModifierLabel: current == 0 ? label : '$bonusModifierLabel + $label',
+    );
+  }
+
+  // This roll with [count] more dice of the same kind.
+  DiceRoll withExtraDice(int count) => count == 0
+      ? this
+      : _copy(
+          diceCount: diceCount + count,
+          bonusModifier: bonusModifier,
+          bonusModifierLabel: bonusModifierLabel,
+        );
+
+  DiceRoll _copy({
+    required int diceCount,
+    required int? bonusModifier,
+    required String? bonusModifierLabel,
+  }) {
+    return DiceRoll(
+      type: type,
+      diceCount: diceCount,
+      diceSides: diceSides,
+      modifier: modifier,
+      modifierLabel: modifierLabel,
+      extraModifier: extraModifier,
+      extraModifierLabel: extraModifierLabel,
+      bonusModifier: bonusModifier,
+      bonusModifierLabel: bonusModifierLabel,
+      targetDieIndex: targetDieIndex,
+      targetNumber: targetNumber,
+      givesStuntPoints: givesStuntPoints,
+      subject: subject,
+    );
+  }
 }

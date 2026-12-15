@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
-import 'package:da_roller/models/table/pubnub_keys.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/screens/game_screen.dart';
@@ -195,6 +196,8 @@ void main() {
       WidgetTester tester,
       List<List<int>> dice, {
       VoidCallback? onBack,
+      List<CombatEffect> effects = const [],
+      ValueChanged<DiceRoll>? onRoll,
     }) async {
       tester.view.physicalSize = const Size(1600, 2400);
       tester.view.devicePixelRatio = 1;
@@ -203,7 +206,7 @@ void main() {
       var latest = Character(
         info: const CharacterInfo(name: 'Lorrahn', characterClassId: 'mage'),
         spellIds: const ['grease'],
-        combat: CharacterCombat(maxMana: 30, currentMana: 30),
+        combat: CharacterCombat(maxMana: 30, currentMana: 30, effects: effects),
       );
       final history = RollHistoryController();
       addTearDown(history.dispose);
@@ -215,7 +218,10 @@ void main() {
             onCharacterChanged: (character) => latest = character,
             onBackToCharacters: onBack ?? () {},
             rollHistory: history,
-            diceRoller: (roll) async => dice.removeAt(0),
+            diceRoller: (roll) async {
+              onRoll?.call(roll);
+              return dice.removeAt(0);
+            },
           ),
         ),
       );
@@ -248,6 +254,26 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(wentBack, isFalse);
+    });
+
+    testWidgets('Guard Up lowers the tests of the mishap', (tester) async {
+      final rolls = <DiceRoll>[];
+      await castGrease(
+        tester,
+        [
+          [2, 3, 1],
+          [6, 6, 6],
+        ],
+        effects: const [CombatEffect(CombatEffectKind.guardUp, amount: 2)],
+        onRoll: rolls.add,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('magic-mishap-self-discipline')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(rolls.last.type, DiceRollType.attribute);
+      expect(rolls.last.totalModifier, -2);
     });
 
     testWidgets('paying the cost again takes the Mana and closes the mishap '

@@ -8,9 +8,11 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
-import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
+import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
@@ -67,6 +69,13 @@ class CombatSection extends StatelessWidget {
   /// armour. Lowers Defence; Speed already has [armorPenalty].
   final int dexterityPenalty;
 
+  /// Effects of actions that still last: they change Defence. The actions
+  /// block lists them.
+  final List<ActiveEffect> activeEffects;
+
+  /// Spells that still last: they change Defence, armour and Speed.
+  final List<SpellInEffect> spellsInEffect;
+
   const CombatSection({
     super.key,
     required this.combat,
@@ -86,6 +95,8 @@ class CombatSection extends StatelessWidget {
     this.penetratingArmorRating = 0,
     this.armorPenalty = 0,
     this.dexterityPenalty = 0,
+    this.activeEffects = const [],
+    this.spellsInEffect = const [],
     this.defenceOverride,
     this.speedOverride,
   });
@@ -98,11 +109,15 @@ class CombatSection extends StatelessWidget {
   // TODO: Add a way to take the Pierce Armor stunt of an attacker: it halves
   // the Armor Rating of this character against that hit.
 
+  int get _spellArmor => spellsInEffect.total((m) => m.armor);
+
   // Armour taken off the damage taken: none without Include armor, and
   // against penetrating damage only what Armor Training Master leaves.
   int get _armorAgainstDamage {
     if (!combat.includeArmor) return 0;
-    return combat.penetratingDamage ? penetratingArmorRating : armorRating;
+    return combat.penetratingDamage
+        ? penetratingArmorRating
+        : armorRating + _spellArmor;
   }
 
   // Why the shield gives the bonus it does.
@@ -166,9 +181,25 @@ class CombatSection extends StatelessWidget {
     );
   }
 
+  // Marks a number that effects changed.
+  static Color _changedColor(int change) => change > 0
+      ? AppColors.added
+      : change < 0
+      ? AppColors.removed
+      : AppColors.foreground;
+
   @override
   Widget build(BuildContext context) {
-    final defence =
+    final effectDefence = activeEffects.fold(
+      0,
+      (sum, active) => sum + active.modifiers.defence,
+    );
+    final effectMeleeDefence = activeEffects.fold(
+      0,
+      (sum, active) => sum + active.modifiers.meleeDefence,
+    );
+
+    final baseDefence =
         defenceOverride ??
         combat.calculateDefence(
           dexterity - dexterityPenalty,
@@ -178,14 +209,22 @@ class CombatSection extends StatelessWidget {
             talents: talents,
           ),
         );
+    // A spell that sets Defence does not stack with the ones that add to it:
+    // the better counts. Actions such as Defend add to either.
+    final spellDefence = max(
+      baseDefence + spellsInEffect.total((m) => m.defence),
+      spellsInEffect.shieldDefence ?? 0,
+    );
+    final defence = spellDefence + effectDefence;
 
     final speed =
         speedOverride ??
         combat.calculateSpeed(
-          race: race,
-          dexterity: dexterity,
-          armorPenalty: armorPenalty,
-        );
+              race: race,
+              dexterity: dexterity,
+              armorPenalty: armorPenalty,
+            ) +
+            spellsInEffect.total((m) => m.speed);
 
     final charge = combat.calculateCharge(speed);
     final run = combat.calculateRun(speed);
@@ -242,12 +281,22 @@ class CombatSection extends StatelessWidget {
                   key: const ValueKey('combat_defence'),
                   title: l10n.defence,
                   value: defence,
+                  valueColor: _changedColor(defence - baseDefence),
                   tooltip: dexterityPenalty > 0
                       ? l10n.armorDexterityPenaltyTooltip(dexterityPenalty)
                       : null,
                   onChanged: (_) {},
                   editable: false,
                 ),
+                if (effectMeleeDefence != 0)
+                  _stat(
+                    key: const ValueKey('combat_melee_defence'),
+                    title: l10n.meleeDefence,
+                    value: defence + effectMeleeDefence,
+                    valueColor: AppColors.added,
+                    onChanged: (_) {},
+                    editable: false,
+                  ),
                 _stat(
                   key: const ValueKey('combat_shield_bonus'),
                   title: l10n.shieldBonus,
@@ -275,7 +324,8 @@ class CombatSection extends StatelessWidget {
                 _stat(
                   key: const ValueKey('combat_armor_rating'),
                   title: l10n.armor,
-                  value: armorRating,
+                  value: armorRating + _spellArmor,
+                  valueColor: _changedColor(_spellArmor),
                   onChanged: (_) {},
                   editable: false,
                 ),
@@ -309,6 +359,9 @@ class CombatSection extends StatelessWidget {
                   key: const ValueKey('combat_speed'),
                   title: l10n.speed,
                   value: speed,
+                  valueColor: _changedColor(
+                    spellsInEffect.total((m) => m.speed),
+                  ),
                   onChanged: (_) {},
                   editable: false,
                 ),
@@ -524,7 +577,7 @@ class CombatSection extends StatelessWidget {
                       : !combat.includeArmor
                       ? l10n.damageTakenNoArmorTooltip
                       : !combat.penetratingDamage
-                      ? l10n.damageTakenTooltip(armorRating)
+                      ? l10n.damageTakenTooltip(armorRating + _spellArmor)
                       : penetratingArmorRating > 0
                       ? l10n.damageTakenPenetratingTooltip(
                           penetratingArmorRating,

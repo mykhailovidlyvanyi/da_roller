@@ -2345,4 +2345,242 @@ class AppLocalizationsUk extends AppLocalizations {
   String stuntSourceClassPower(String className, int level) {
     return '$className, рівень $level';
   }
+
+  @override
+  String get actionsSubtitle => 'Що герой може зробити у свій хід';
+
+  @override
+  String get majorActions => 'Основні дії';
+
+  @override
+  String get minorActions => 'Малі дії';
+
+  @override
+  String get freeActions => 'Вільні дії';
+
+  @override
+  String get noFreeActions => 'Немає вільних дій';
+
+  @override
+  String get actionRollTest => 'Кинути перевірку';
+
+  @override
+  String get actionBlockDying => 'Здоров\'я 0';
+
+  @override
+  String get actionBlockNoAmmunition => 'Немає набоїв';
+
+  @override
+  String get actionBlockNotEnoughMana => 'Не вистачає мани';
+
+  @override
+  String get actionBlockWeaponMounted => 'Не можна використати верхи';
+
+  @override
+  String get actionBlockWeaponOnFoot => 'Можна використати лише верхи';
+
+  @override
+  String get actionBlockWrongWeapons => 'Потрібна інша зброя в руках';
+
+  @override
+  String actionDistance(int meters) {
+    return '$meters м';
+  }
+
+  @override
+  String actionManaCost(int cost) {
+    return '$cost мани';
+  }
+
+  @override
+  String get actionUsed => 'використано';
+
+  @override
+  String get performAction => 'Виконати дію';
+
+  @override
+  String get newTurn => 'Новий хід';
+
+  @override
+  String get newTurnTooltip =>
+      'Починається ваш хід: дії знову доступні, ефекти до вашого наступного ходу чи до кінця раунду минають';
+
+  @override
+  String get endRound => 'Кінець раунду';
+
+  @override
+  String get endEncounter => 'Кінець сутички';
+
+  @override
+  String get endEncounterTooltip =>
+      'Усі ефекти минають, крім заклинань на хвилини й години';
+
+  @override
+  String get removeEffect => 'Прибрати ефект';
+
+  @override
+  String get effectNextAction => 'до наступної дії';
+
+  @override
+  String get effectRound => 'до кінця раунду';
+
+  @override
+  String get effectNextTurn => 'до вашого наступного ходу';
+
+  @override
+  String get effectEncounter => 'до кінця сутички';
+
+  @override
+  String get chooseAttackBonus => '+1 до атак ближнього бою';
+
+  @override
+  String get chooseMeleeDefenceBonus => '+1 до Захисту від атак ближнього бою';
+
+  @override
+  String get meleeDefence => 'Захист у ближньому бою';
+
+  @override
+  String effectDefence(String bonus) {
+    return '$bonus до Захисту';
+  }
+
+  @override
+  String effectMeleeDefence(String bonus) {
+    return '$bonus до Захисту в ближньому бою';
+  }
+
+  @override
+  String effectAttack(String bonus) {
+    return '$bonus до атаки';
+  }
+
+  @override
+  String effectTests(String bonus) {
+    return '$bonus до перевірок';
+  }
+
+  @override
+  String get expertStrikeOff => 'без обміну';
+
+  @override
+  String get expertStrikeMoreAttack => 'Більше до атаки, менше до шкоди';
+
+  @override
+  String get expertStrikeMoreDamage => 'Більше до шкоди, менше до атаки';
+
+  @override
+  String get expertStrikeShort => 'УФ';
+
+  @override
+  String expertStrikeValue(String attack, String damage) {
+    return 'атака $attack, шкода $damage';
+  }
+
+  @override
+  String effectArmor(String bonus) {
+    return '$bonus до обладунку';
+  }
+
+  @override
+  String effectSpeed(String bonus) {
+    return '$bonus до Швидкості';
+  }
+
+  @override
+  String effectMeleeDamage(String bonus) {
+    return '$bonus до шкоди в ближньому бою';
+  }
+
+  @override
+  String effectPrimalDamage(String bonus) {
+    return '$bonus до шкоди атак первісної школи';
+  }
+
+  @override
+  String effectSpellpower(String bonus) {
+    return '$bonus до сили заклинань';
+  }
+
+  @override
+  String effectCastingCost(String bonus) {
+    return 'заклинання коштують $bonus мани';
+  }
+
+  @override
+  String effectShieldDefence(int value) {
+    return 'Захист $value';
+  }
+
+  @override
+  String get effectUntilRemoved => 'поки не завершите';
+
+  @override
+  String get spellNeedsUpkeep => 'час сплатити';
+
+  @override
+  String spellRoundsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ще $count раундів',
+      few: 'ще $count раунди',
+      one: 'ще $count раунд',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellExtend(int mana) {
+    return 'Продовжити: $mana мани';
+  }
+
+  @override
+  String get spellOnSelf => 'на собі';
+
+  @override
+  String get spellOnOther => 'на іншому';
+
+  @override
+  String get spellTargetTooltip => 'Змінити, на кому заклинання';
+
+  @override
+  String extraManaTooltip(int mana) {
+    return 'Обладунок і чинні заклинання додають $mana мани до кожного заклинання';
+  }
+
+  @override
+  String get actionBeforeMajor => 'лише до основної дії';
+
+  @override
+  String actionMoveDistance(int meters, int half) {
+    return '$meters м · $half м, якщо лягти, встати чи сісти верхи';
+  }
+
+  @override
+  String healingAlly(int health) {
+    return 'Союзник відновлює $health Здоров\'я';
+  }
+
+  @override
+  String healingDetails(String die, int cunning) {
+    return '(кубик дракона $die + Хитрість $cunning)';
+  }
+
+  @override
+  String majorActionCount(int used) {
+    return '$used/1 основна';
+  }
+
+  @override
+  String minorActionCount(int used) {
+    return '$used/1 мала';
+  }
+
+  @override
+  String twoMinorActionCount(int used) {
+    return '$used/2 малі';
+  }
+
+  @override
+  String get actionCountOr => 'або';
 }

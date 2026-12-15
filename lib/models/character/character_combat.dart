@@ -1,5 +1,9 @@
 //lib/models/character/character_combat.dart
 
+import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
+
 // Armour and shield stats come from the equipped items (see
 // ArmorPenaltyService and ShieldDefenceService), so they are not stored here.
 
@@ -30,6 +34,14 @@ class CharacterCombat {
   /// Whether the character rides a horse or another mount.
   bool isMounted;
 
+  List<CombatEffect> _effects;
+  List<ActiveSpell> _spells;
+
+  /// Actions taken this turn. A turn has a major and a minor action, or two
+  /// minor ones.
+  int majorActionsUsed;
+  int minorActionsUsed;
+
   CharacterCombat({
     this.shieldActive = true,
     int maxHealth = 30,
@@ -43,7 +55,13 @@ class CharacterCombat {
     this.penetratingDamage = false,
     this.isMounted = false,
     int dyingRoundsPassed = 0,
-  }) : _maxHealth = maxHealth < 0 ? 0 : maxHealth,
+    List<CombatEffect> effects = const [],
+    List<ActiveSpell> spells = const [],
+    this.majorActionsUsed = 0,
+    this.minorActionsUsed = 0,
+  }) : _effects = List.unmodifiable(effects),
+       _spells = List.unmodifiable(spells),
+       _maxHealth = maxHealth < 0 ? 0 : maxHealth,
        _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth),
        _bonusHealth = bonusHealth < 0 ? 0 : bonusHealth,
        _bonusMana = bonusMana < 0 ? 0 : bonusMana,
@@ -189,31 +207,147 @@ class CharacterCombat {
     _dyingRoundsPassed = isDying && value > 0 ? value : 0;
   }
 
-  // TODO: Add the Defence bonuses of fighting styles without a shield. Each
-  // needs an "activated" toggle and a check of the equipment:
-  // - Single Weapon Style: +1 (Novice) or +2 (Expert) after the Activate
-  //   action, with one weapon and no shield.
-  // - Rogue Evasive (rogue, level 12): +3 instead while Single Weapon Style
-  //   is at Master.
-  // - Dual Weapon Style Novice: +1 Defence against melee attacks after the
-  //   Activate action (or +1 to attack instead), with two weapons and no
-  //   shield.
+  /// Effects of actions that still last (see CombatEffectService).
+  List<CombatEffect> get effects => _effects;
+
+  /// Spells the character cast that still last (see ActiveSpellService).
+  List<ActiveSpell> get spells => _spells;
+
+  bool get hasMajorAction => majorActionsUsed == 0 && minorActionsUsed < 2;
+
+  bool get hasMinorAction => minorActionsUsed < (majorActionsUsed == 0 ? 2 : 1);
+
+  /// Starts [effect], in place of one of the same action.
+  void addEffect(CombatEffect effect) {
+    _keepEffects((other) => other.kind.actionId != effect.kind.actionId);
+    _effects = List.unmodifiable([..._effects, effect]);
+  }
+
+  void removeEffect(CombatEffectKind kind) =>
+      _keepEffects((effect) => effect.kind != kind);
+
+  /// Takes an action of [cost] out of the turn. A free one takes nothing.
+  void useAction(ActionCost cost) {
+    switch (cost) {
+      case ActionCost.major:
+        majorActionsUsed++;
+        // It may be the one prepared before.
+        removeEffect(CombatEffectKind.prepare);
+      case ActionCost.minor:
+        minorActionsUsed++;
+      case ActionCost.free:
+        return;
+    }
+    endNextActionEffects();
+  }
+
+  /// Ends the turn with actions left, as Prepare does.
+  void endTurn() {
+    if (majorActionsUsed == 0) majorActionsUsed = 1;
+    if (minorActionsUsed == 0) minorActionsUsed = 1;
+  }
+
+  /// Ends what lasts until the next action, such as Aim.
+  void endNextActionEffects() => _endEffects(const {EffectDuration.nextAction});
+
+  void endRound() => _endEffects(const {EffectDuration.round});
+
+  /// Starts the next turn of the character. The round Guard Up was taken in
+  /// is over by then.
+  void startTurn() {
+    _endEffects(const {EffectDuration.round, EffectDuration.nextTurn});
+    _passSpellRound();
+    _resetTurn();
+  }
+
+  /// Ends the effects of the encounter. Spells of minutes and hours go on.
+  void endEncounter() {
+    _effects = const [];
+    _spells = List.unmodifiable(
+      _spells.where(
+        (spell) => spell.roundsLeft == null && !spell.endsWithEncounter,
+      ),
+    );
+    _resetTurn();
+  }
+
+  void addSpell(ActiveSpell spell) =>
+      _spells = List.unmodifiable([..._spells, spell]);
+
+  void removeSpell(ActiveSpell spell) => _spells = List.unmodifiable(
+    _spells.where((other) => !identical(other, spell)),
+  );
+
+  /// Puts [spell] on the caster or on someone else.
+  void setSpellOnSelf(ActiveSpell spell, {required bool onSelf}) =>
+      _replaceSpell(spell, spell.copyWith(onSelf: onSelf));
+
+  /// Pays the upkeep of [spell] for one more round. Does nothing and returns
+  /// false when it cannot be extended or Mana is not enough. Armour strain is
+  /// paid on a cast only.
+  bool extendSpell(ActiveSpell spell) {
+    if (!spell.canExtend || !spendMana(spell.upkeep!)) return false;
+
+    final left = spell.extensionsLeft;
+    _replaceSpell(
+      spell,
+      spell.copyWith(
+        roundsLeft: (spell.roundsLeft ?? 0) + 1,
+        extensionsLeft: left == null ? null : left - 1,
+      ),
+    );
+    return true;
+  }
+
+  void _replaceSpell(ActiveSpell spell, ActiveSpell changed) =>
+      _spells = List.unmodifiable([
+        for (final other in _spells) identical(other, spell) ? changed : other,
+      ]);
+
+  // A round of every spell passes. One that can be extended stays at 0 for
+  // the player to pay; one still not paid a turn later is over.
+  void _passSpellRound() {
+    _spells = List.unmodifiable([
+      for (final spell in _spells)
+        if (spell.roundsLeft case final rounds?) ...[
+          if (rounds > 1 || (rounds == 1 && spell.canExtend))
+            spell.copyWith(roundsLeft: rounds - 1),
+        ] else
+          spell,
+    ]);
+  }
+
+  void _resetTurn() {
+    majorActionsUsed = 0;
+    minorActionsUsed = 0;
+  }
+
+  void _endEffects(Set<EffectDuration> durations) =>
+      _keepEffects((effect) => !durations.contains(effect.kind.duration));
+
+  void _keepEffects(bool Function(CombatEffect effect) test) =>
+      _effects = List.unmodifiable(_effects.where(test));
+
   // TODO: Add +1 Defence from Creation Magic Master.
-  // TODO: Add the temporary armour and Defence bonuses of spells, such as
-  // Heroic Defense (+5 Defence, +2 Armor), Rock Armor and Arcane Shield.
 
   /// Defence: 10 + Dexterity + [shieldBonus] while [shieldActive] +
-  /// [mountedBonus].
+  /// [mountedBonus] + [effectBonus].
   ///
   /// [shieldBonus] is the bonus of the equipped shield (see
   /// ShieldDefenceService.bonus). [mountedBonus] is the Defence talents add
-  /// while mounted (see MountedCombatService.defenceBonus).
+  /// while mounted (see MountedCombatService.defenceBonus). [effectBonus] is
+  /// that of the actions in effect (see CombatEffectService).
   int calculateDefence(
     int dexterity, {
     int shieldBonus = 0,
     int mountedBonus = 0,
+    int effectBonus = 0,
   }) {
-    return 10 + dexterity + (shieldActive ? shieldBonus : 0) + mountedBonus;
+    return 10 +
+        dexterity +
+        (shieldActive ? shieldBonus : 0) +
+        mountedBonus +
+        effectBonus;
   }
 
   int calculateBaseSpeed(String race) {

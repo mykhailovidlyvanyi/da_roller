@@ -39,10 +39,14 @@ class WeaponModifiers {
   /// Damage talents add, such as Mounted Combat Style while mounted.
   final int talentDamageBonus;
 
+  /// What Expert Strike adds to damage and takes off the attack.
+  final int expertStrike;
+
   WeaponModifiers({
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
     this.talentDamageBonus = 0,
+    this.expertStrike = 0,
   }) : attackAttributeName = AttackRollService.attributeName(weapon),
        attackAttribute = AttackRollService.attributeValue(
          weapon: weapon,
@@ -62,10 +66,10 @@ class WeaponModifiers {
        ),
        damageBonus = weapon.damageModifier;
 
-  int get attackTotal => attackAttribute + focus + attackBonus;
+  int get attackTotal => attackAttribute + focus + attackBonus - expertStrike;
 
   int get damageModifierTotal =>
-      damageAttribute + damageBonus + talentDamageBonus;
+      damageAttribute + damageBonus + talentDamageBonus + expertStrike;
 }
 
 /// Attack column of a weapon row: the total attack modifier and the
@@ -100,6 +104,9 @@ class AttackModifiersCell extends StatelessWidget {
               '${getAttributeShortName(attributeName, languageCode)}',
         '${formatSignedModifier(modifiers.focus)}${l10n.focusShort}',
         '${formatSignedModifier(modifiers.attackBonus)}${l10n.weaponShort}',
+        if (modifiers.expertStrike != 0)
+          '${formatSignedModifier(-modifiers.expertStrike)}'
+              '${l10n.expertStrikeShort}',
       ],
     );
   }
@@ -142,6 +149,9 @@ class DamageModifiersCell extends StatelessWidget {
         if (modifiers.talentDamageBonus != 0)
           '${formatSignedModifier(modifiers.talentDamageBonus)}'
               '${context.l10n.talentShort}',
+        if (modifiers.expertStrike != 0)
+          '${formatSignedModifier(modifiers.expertStrike)}'
+              '${context.l10n.expertStrikeShort}',
       ],
     );
   }

@@ -2334,4 +2334,241 @@ class AppLocalizationsEn extends AppLocalizations {
   String stuntSourceClassPower(String className, int level) {
     return '$className, level $level';
   }
+
+  @override
+  String get actionsSubtitle => 'What the hero can do on their turn';
+
+  @override
+  String get majorActions => 'Major actions';
+
+  @override
+  String get minorActions => 'Minor actions';
+
+  @override
+  String get freeActions => 'Free actions';
+
+  @override
+  String get noFreeActions => 'No free actions';
+
+  @override
+  String get actionRollTest => 'Roll test';
+
+  @override
+  String get actionBlockDying => 'Health is 0';
+
+  @override
+  String get actionBlockNoAmmunition => 'No ammunition';
+
+  @override
+  String get actionBlockNotEnoughMana => 'Not enough Mana';
+
+  @override
+  String get actionBlockWeaponMounted => 'Cannot be used while mounted';
+
+  @override
+  String get actionBlockWeaponOnFoot => 'Can be used only while mounted';
+
+  @override
+  String get actionBlockWrongWeapons => 'Needs other weapons in hand';
+
+  @override
+  String actionDistance(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String actionManaCost(int cost) {
+    return '$cost Mana';
+  }
+
+  @override
+  String get actionUsed => 'used this turn';
+
+  @override
+  String get performAction => 'Take the action';
+
+  @override
+  String get newTurn => 'New turn';
+
+  @override
+  String get newTurnTooltip =>
+      'Your turn starts: actions are available again, effects until your next turn or the end of the round are over';
+
+  @override
+  String get endRound => 'End of round';
+
+  @override
+  String get endEncounter => 'End of encounter';
+
+  @override
+  String get endEncounterTooltip =>
+      'All effects are over, except spells of minutes and hours';
+
+  @override
+  String get removeEffect => 'Remove the effect';
+
+  @override
+  String get effectNextAction => 'until the next action';
+
+  @override
+  String get effectRound => 'until the end of the round';
+
+  @override
+  String get effectNextTurn => 'until your next turn';
+
+  @override
+  String get effectEncounter => 'until the end of the encounter';
+
+  @override
+  String get chooseAttackBonus => '+1 to melee attacks';
+
+  @override
+  String get chooseMeleeDefenceBonus => '+1 Defence against melee attacks';
+
+  @override
+  String get meleeDefence => 'Defence in melee';
+
+  @override
+  String effectDefence(String bonus) {
+    return '$bonus Defence';
+  }
+
+  @override
+  String effectMeleeDefence(String bonus) {
+    return '$bonus Defence in melee';
+  }
+
+  @override
+  String effectAttack(String bonus) {
+    return '$bonus to attacks';
+  }
+
+  @override
+  String effectTests(String bonus) {
+    return '$bonus to tests';
+  }
+
+  @override
+  String get expertStrikeOff => 'no trade';
+
+  @override
+  String get expertStrikeMoreAttack => 'More to the attack, less to damage';
+
+  @override
+  String get expertStrikeMoreDamage => 'More to damage, less to the attack';
+
+  @override
+  String get expertStrikeShort => 'ES';
+
+  @override
+  String expertStrikeValue(String attack, String damage) {
+    return 'attack $attack, damage $damage';
+  }
+
+  @override
+  String effectArmor(String bonus) {
+    return '$bonus Armor';
+  }
+
+  @override
+  String effectSpeed(String bonus) {
+    return '$bonus Speed';
+  }
+
+  @override
+  String effectMeleeDamage(String bonus) {
+    return '$bonus melee damage';
+  }
+
+  @override
+  String effectPrimalDamage(String bonus) {
+    return '$bonus damage of primal spells';
+  }
+
+  @override
+  String effectSpellpower(String bonus) {
+    return '$bonus spellpower';
+  }
+
+  @override
+  String effectCastingCost(String bonus) {
+    return 'spells cost $bonus Mana';
+  }
+
+  @override
+  String effectShieldDefence(int value) {
+    return 'Defence $value';
+  }
+
+  @override
+  String get effectUntilRemoved => 'until you end it';
+
+  @override
+  String get spellNeedsUpkeep => 'time to pay';
+
+  @override
+  String spellRoundsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rounds left',
+      one: '1 round left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spellExtend(int mana) {
+    return 'Extend: $mana Mana';
+  }
+
+  @override
+  String get spellOnSelf => 'on yourself';
+
+  @override
+  String get spellOnOther => 'on someone else';
+
+  @override
+  String get spellTargetTooltip => 'Change who the spell is on';
+
+  @override
+  String extraManaTooltip(int mana) {
+    return 'Armor and spells in effect add $mana Mana to every spell';
+  }
+
+  @override
+  String get actionBeforeMajor => 'only before the major action';
+
+  @override
+  String actionMoveDistance(int meters, int half) {
+    return '$meters m · $half m if you drop prone, stand up or mount';
+  }
+
+  @override
+  String healingAlly(int health) {
+    return 'The ally regains $health Health';
+  }
+
+  @override
+  String healingDetails(String die, int cunning) {
+    return '(dragon die $die + Cunning $cunning)';
+  }
+
+  @override
+  String majorActionCount(int used) {
+    return '$used/1 major';
+  }
+
+  @override
+  String minorActionCount(int used) {
+    return '$used/1 minor';
+  }
+
+  @override
+  String twoMinorActionCount(int used) {
+    return '$used/2 minor';
+  }
+
+  @override
+  String get actionCountOr => 'or';
 }

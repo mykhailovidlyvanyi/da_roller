@@ -2,26 +2,31 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
-import 'package:da_roller/models/dice/dice_roll.dart';
-import 'package:da_roller/models/dice/dice_roll_subject.dart';
-import 'package:da_roller/models/dice/dice_roll_result.dart';
-import 'package:da_roller/models/character/character.dart';
-import 'package:da_roller/models/character/character_inventory.dart';
-import 'package:da_roller/models/character/character_equipment.dart';
-import 'package:da_roller/models/character/character_money.dart';
-import 'package:da_roller/models/character/miscellaneous_item.dart';
-import 'package:da_roller/models/character/character_info.dart';
-import 'package:da_roller/models/equipment/armor.dart';
-import 'package:da_roller/models/equipment/shield.dart';
-import 'package:da_roller/models/weapons/melee_weapon.dart';
-import 'package:da_roller/models/weapons/ranged_weapon.dart';
-import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/character/character_money.dart';
+import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
 import 'package:da_roller/services/character_spell_service.dart';
@@ -29,6 +34,9 @@ import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
+import 'package:da_roller/services/character_actions_service.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
+import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
@@ -80,6 +88,9 @@ class CharacterController extends StatefulWidget {
 
 class _CharacterControllerState extends State<CharacterController> {
   late Character _character;
+
+  // The trade of Expert Strike, kept until the player changes it.
+  int _expertStrike = 0;
 
   @override
   void initState() {
@@ -213,17 +224,75 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
-  void _rollRangedAttack(DiceRoll roll) {
+  // Every roll of the sheet goes through here, so the effects of actions count
+  // whichever block it was made from.
+  Future<DiceRollResult?> _roll(DiceRoll roll) async {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    final result = await widget.onRoll(
+      ActiveSpellService.applyTo(
+        CombatEffectService.applyTo(
+          roll,
+          character: _character,
+          nameOf: (effect) => getActionName(effect.kind.actionId, languageCode),
+        ),
+        character: _character,
+        nameOf: (spell) => getSpellName(spell, languageCode),
+      ),
+    );
+
+    // Nothing was rolled while other dice were still rolling.
+    if (result == null || !mounted) return result;
+
+    if (CombatEffectService.isAction(roll)) {
+      final combat = _character.combat..endNextActionEffects();
+      // Only the sheet of a hero follows turns: an NPC has its own header.
+      final cast = widget.header == null
+          ? ActiveSpellService.fromCastingRoll(result, _character)
+          : null;
+
+      if (cast != null) ActiveSpellService.start(cast, _character);
+      _updateCombat(combat);
+    }
+
+    return result;
+  }
+
+  // Takes an action of the actions block: makes its roll, if it has one, then
+  // takes the action out of the turn and starts its effect.
+  Future<DiceRollResult?> _performAction(
+    GameAction action, {
+    DiceRoll? roll,
+    CombatEffect? effect,
+  }) async {
+    DiceRollResult? result;
+
+    if (roll != null) {
+      result = action.attack?.weapon is RangedWeapon
+          ? await _rollRangedAttack(roll)
+          : await _roll(roll);
+
+      if (result == null || !mounted) return result;
+    }
+
+    final combat = _character.combat..useAction(action.cost);
+    if (effect != null) combat.addEffect(effect);
+    if (effect?.kind == CombatEffectKind.prepare) combat.endTurn();
+    _updateCombat(combat);
+
+    return result;
+  }
+
+  Future<DiceRollResult?> _rollRangedAttack(DiceRoll roll) async {
     final inventory = _character.inventory;
     final equipment = _character.equipment;
 
     final equippedWeapon = _character.equippedRangedWeapon;
 
-    if (equippedWeapon == null) return;
+    if (equippedWeapon == null) return null;
 
     if (equippedWeapon.ammunitionType == null) {
-      widget.onRoll(roll);
-      return;
+      return _roll(roll);
     }
 
     final stacks = [...inventory.ammunitionStorage.stacks];
@@ -233,7 +302,7 @@ class _CharacterControllerState extends State<CharacterController> {
     );
     final stack = stackIndex == -1 ? null : stacks[stackIndex];
 
-    if (stack == null || !equippedWeapon.canShoot(stack)) return;
+    if (stack == null || !equippedWeapon.canShoot(stack)) return null;
 
     stacks[stackIndex] = AmmunitionStack(
       id: stack.id,
@@ -245,7 +314,7 @@ class _CharacterControllerState extends State<CharacterController> {
       inventory.copyWith(ammunitionStorage: AmmunitionStorage(stacks: stacks)),
     );
 
-    widget.onRoll(roll);
+    return _roll(roll);
   }
 
   void _addRangedWeapon(RangedWeapon weapon) {
@@ -499,7 +568,7 @@ class _CharacterControllerState extends State<CharacterController> {
     return CharacterSheet(
       attributesFolded: widget.attributesFolded,
       onAttributesFoldedChanged: widget.onAttributesFoldedChanged,
-      onRoll: widget.onRoll,
+      onRoll: _roll,
       info: _character.info,
       onInfoChanged: _updateCharacterInfo,
       level: _character.level,
@@ -567,6 +636,14 @@ class _CharacterControllerState extends State<CharacterController> {
         ...CharacterSpellService.knownSpells(_character),
         ...widget.extraSpells,
       ],
+      actions: CharacterActionsService.actions(_character),
+      activeEffects: CombatEffectService.activeEffects(_character),
+      spellsInEffect: ActiveSpellService.spellsInEffect(_character),
+      onPerformAction: _performAction,
+      expertStrike: ExpertStrikeService.isAvailable(_character)
+          ? _expertStrike
+          : null,
+      onExpertStrikeChanged: (value) => setState(() => _expertStrike = value),
       header: widget.header,
       abilitiesExtra: widget.abilitiesExtra,
       defenceOverride: widget.defenceOverride,

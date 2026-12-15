@@ -19,6 +19,7 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -28,7 +29,9 @@ import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
+import 'package:da_roller/widgets/character/class_powers_section/class_powers_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
+import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
@@ -680,9 +683,14 @@ void main() {
       );
 
       expect(find.byKey(const ValueKey('class-power-backstab')), findsOne);
-      expect(find.text('Backstab'), findsOneWidget);
-      expect(find.text('Feint'), findsOneWidget);
-      expect(find.text('Dirty Fighting'), findsNothing);
+      // The actions block names the powers too.
+      Finder power(String name) => find.descendant(
+        of: find.byType(ClassPowersSection),
+        matching: find.text(name),
+      );
+      expect(power('Backstab'), findsOneWidget);
+      expect(power('Feint'), findsOneWidget);
+      expect(power('Dirty Fighting'), findsNothing);
     });
 
     testWidgets('shows the chosen stunt type of the epic power', (
@@ -719,6 +727,505 @@ void main() {
 
       expect(find.text('RESISTANCES'), findsOneWidget);
       expect(find.text('Magic +2'), findsOneWidget);
+    });
+  });
+
+  group('actions', () {
+    Future<void> tapAction(WidgetTester tester, String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the block is the last one on the sheet', (tester) async {
+      await pumpController(tester, character());
+
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('section_actions'))).dy,
+        greaterThan(
+          tester.getTopLeft(find.byKey(const ValueKey('section_notes'))).dy,
+        ),
+      );
+    });
+
+    testWidgets('a tap on an action shows its description', (tester) async {
+      await pumpController(tester, character());
+      final description = find.textContaining('You get +2 Defence');
+
+      expect(description, findsNothing);
+      await tester.ensureVisible(find.text('Defend'));
+      await tester.tap(find.text('Defend'));
+      await tester.pumpAndSettle();
+      expect(description, findsOneWidget);
+    });
+
+    testWidgets('Charge attacks with +1', (tester) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(tester, character(), onRoll: rolls.add);
+
+      await tapAction(tester, 'action-attack-melee_attack');
+      await tapAction(tester, 'action-attack-charge');
+
+      expect(rolls[1].totalModifier, rolls[0].totalModifier + 1);
+    });
+
+    testWidgets('a ranged attack spends ammunition until none is left', (
+      tester,
+    ) async {
+      final bow = ranged('Longbow');
+      final rolls = <DiceRoll>[];
+      final current = await pumpController(
+        tester,
+        character(
+          rangedWeapons: [bow],
+          ammunition: [
+            AmmunitionStack(
+              id: 'arrows',
+              ammunition: Ammunition(name: 'Arrows', type: bow.ammunitionType),
+              quantity: 1,
+            ),
+          ],
+          equipment: CharacterEquipment(
+            equippedRangedWeaponId: bow.id,
+            equippedAmmunitionId: 'arrows',
+          ),
+        ),
+        onRoll: rolls.add,
+      );
+
+      await tapAction(tester, 'action-attack-ranged_attack');
+      expect(current().inventory.ammunitionStorage.stacks.single.quantity, 0);
+      expect(find.text('No ammunition'), findsOneWidget);
+
+      await tapAction(tester, 'action-attack-ranged_attack');
+      await tapAction(tester, 'action-damage-ranged_attack');
+      expect(rolls.map((roll) => roll.type), [
+        DiceRollType.attack,
+        DiceRollType.damage,
+      ]);
+    });
+
+    testWidgets('casting a spell spends its Mana', (tester) async {
+      final rolls = <DiceRoll>[];
+      final current = await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['lightning'],
+          combat: CharacterCombat(maxMana: 10, currentMana: 10),
+        ),
+        onRoll: rolls.add,
+      );
+
+      await tapAction(tester, 'actions-spells');
+      await tapAction(tester, 'action-cast-lightning');
+
+      expect(rolls.single.type, DiceRollType.spellcasting);
+      expect(current().combat.currentMana, 4);
+      expect(find.text('Not enough Mana'), findsOneWidget);
+    });
+
+    testWidgets('a spell is cast and its damage rolled at the chosen step', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      final current = await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['mana_clash'],
+          combat: CharacterCombat(maxMana: 15, currentMana: 15),
+        ),
+        onRoll: rolls.add,
+      );
+
+      await tapAction(tester, 'actions-spells');
+      await tapAction(tester, 'action-effect-mana_clash');
+      await tapAction(tester, 'action-strengthen-mana_clash');
+      await tapAction(tester, 'action-strengthen-mana_clash');
+      // 10 Mana and 2 a step: a third step is more than 15 pays for.
+      await tapAction(tester, 'action-strengthen-mana_clash');
+      await tapAction(tester, 'action-cast-mana_clash');
+      await tapAction(tester, 'action-effect-mana_clash');
+
+      expect(current().combat.currentMana, 1);
+      expect(rolls.last.totalModifier, rolls.first.totalModifier + 2);
+    });
+
+    group('Expert Strike', () {
+      Character warrior(int level) => Character(
+        level: level,
+        info: const CharacterInfo(characterClassId: 'warrior'),
+        combat: CharacterCombat(currentHealth: 30),
+      );
+
+      testWidgets('is offered only with the power', (tester) async {
+        await pumpController(tester, warrior(8));
+        expect(find.byType(ExpertStrikePicker), findsNothing);
+      });
+
+      testWidgets('trades the attack for damage in the table and the block', (
+        tester,
+      ) async {
+        final rolls = <DiceRoll>[];
+        await pumpController(tester, warrior(9), onRoll: rolls.add);
+
+        final table = find.byType(MeleeWeaponsSection);
+        Future<void> rollAll() async {
+          for (final tooltip in ['Roll attack', 'Roll damage']) {
+            final button = find
+                .descendant(of: table, matching: find.byTooltip(tooltip))
+                .first;
+            await tester.ensureVisible(button);
+            await tester.tap(button);
+            await tester.pumpAndSettle();
+          }
+          await tapAction(tester, 'action-attack-melee_attack');
+          await tapAction(tester, 'action-damage-melee_attack');
+        }
+
+        await rollAll();
+
+        final more = find.descendant(
+          of: table,
+          matching: find.byKey(const ValueKey('expert-strike-damage')),
+        );
+        // It stops at 3.
+        for (var i = 0; i < 4; i++) {
+          await tester.ensureVisible(more);
+          await tester.tap(more);
+          await tester.pumpAndSettle();
+        }
+
+        await rollAll();
+
+        expect(
+          [
+            for (var i = 0; i < 4; i++)
+              rolls[i + 4].totalModifier - rolls[i].totalModifier,
+          ],
+          [-3, 3, -3, 3],
+        );
+      });
+
+      testWidgets('does not combine with Quick Strike', (tester) async {
+        final rolls = <DiceRoll>[];
+        await pumpController(tester, warrior(20), onRoll: rolls.add);
+
+        await tapAction(tester, 'action-attack-warrior_quick_strike');
+        final more = find.byKey(const ValueKey('expert-strike-damage')).first;
+        await tester.ensureVisible(more);
+        await tester.tap(more);
+        await tester.pumpAndSettle();
+        await tapAction(tester, 'action-attack-warrior_quick_strike');
+
+        expect(rolls[1].totalModifier, rolls[0].totalModifier);
+      });
+    });
+
+    group('effects', () {
+      late List<DiceRoll> rolls;
+
+      setUp(() => rolls = []);
+
+      Future<DiceRollResult?> roll(DiceRoll roll) async {
+        rolls.add(roll);
+        return DiceRollResult(roll: roll, diceResults: const [1, 2, 3]);
+      }
+
+      int defence(WidgetTester tester) => tester
+          .widget<CombatStatCard>(find.byKey(const ValueKey('combat_defence')))
+          .value!;
+
+      testWidgets('Defend raises Defence until the next turn', (tester) async {
+        final current = await pumpController(
+          tester,
+          character(),
+          rollDice: roll,
+        );
+        final base = defence(tester);
+
+        await tapAction(tester, 'action-perform-defend');
+        expect(defence(tester), base + 2);
+        expect(find.byKey(const ValueKey('effect-defend')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('actions-used-major')),
+          findsOneWidget,
+        );
+
+        await tapAction(tester, 'new-turn');
+        expect(defence(tester), base);
+        expect(current().combat.majorActionsUsed, 0);
+      });
+
+      testWidgets('Aim counts for one attack, from the weapon table too', (
+        tester,
+      ) async {
+        await pumpController(tester, character(), rollDice: roll);
+        final tableAttack = find
+            .descendant(
+              of: find.byType(MeleeWeaponsSection),
+              matching: find.byTooltip('Roll attack'),
+            )
+            .first;
+
+        await tapAction(tester, 'action-perform-aim');
+        for (var i = 0; i < 2; i++) {
+          await tester.ensureVisible(tableAttack);
+          await tester.tap(tableAttack);
+          await tester.pumpAndSettle();
+        }
+
+        expect(rolls[0].totalModifier, rolls[1].totalModifier + 1);
+      });
+
+      testWidgets('an attack that did not roll keeps Aim', (tester) async {
+        final current = await pumpController(
+          tester,
+          character(),
+          rollDice: (_) async => null,
+        );
+
+        await tapAction(tester, 'action-perform-aim');
+        await tapAction(tester, 'action-attack-melee_attack');
+
+        expect(current().combat.effects, hasLength(1));
+        expect(current().combat.majorActionsUsed, 0);
+      });
+
+      testWidgets('Guard Up lowers the tests of the attributes column', (
+        tester,
+      ) async {
+        await pumpController(
+          tester,
+          character(),
+          rollDice: roll,
+          foldable: true,
+        );
+        final base = defence(tester);
+
+        await tapAction(tester, 'action-perform-guard_up-guardUp-2');
+        expect(defence(tester), base + 2);
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AttributesSection),
+            matching: find.byTooltip('Collapse'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('compact-value-STRENGTH')));
+        await tester.pumpAndSettle();
+        expect(rolls.single.totalModifier, -2);
+
+        await tapAction(tester, 'end-round');
+        expect(defence(tester), base);
+      });
+
+      testWidgets('All-Out Attack lowers Defence once it is rolled', (
+        tester,
+      ) async {
+        await pumpController(tester, character(), rollDice: roll);
+        final base = defence(tester);
+
+        await tapAction(tester, 'action-attack-all_out_attack');
+        expect(defence(tester), base - 1);
+      });
+
+      testWidgets('the counter follows the actions of the turn', (
+        tester,
+      ) async {
+        await pumpController(tester, character(), rollDice: roll);
+        String counter() => tester
+            .widget<Text>(find.byKey(const ValueKey('action-counter')))
+            .textSpan!
+            .toPlainText();
+
+        expect(counter(), '0/1 major · 0/1 minor or 0/2 minor');
+        await tapAction(tester, 'action-perform-aim');
+        expect(counter(), '0/1 major · 1/1 minor or 1/2 minor');
+        await tapAction(tester, 'action-perform-move');
+        expect(counter(), '2/2 minor');
+
+        await tapAction(tester, 'new-turn');
+        await tapAction(tester, 'action-perform-run');
+        expect(counter(), '1/1 major · 0/1 minor');
+      });
+
+      testWidgets('Heal tells what the ally regains until the next turn', (
+        tester,
+      ) async {
+        final healing = find.byKey(const ValueKey('action-healing'));
+        var dice = [1, 2, 3];
+        await pumpController(
+          tester,
+          character(talents: talent('surgery', TalentLevel.expert)),
+          rollDice: (roll) async =>
+              DiceRollResult(roll: roll, diceResults: dice),
+        );
+
+        await tapAction(tester, 'action-test-heal');
+        expect(healing, findsNothing);
+
+        dice = [6, 6, 4];
+        await tapAction(tester, 'action-test-heal');
+        expect(
+          find.textContaining('The ally regains 8 Health'),
+          findsOneWidget,
+        );
+
+        await tapAction(tester, 'new-turn');
+        expect(healing, findsNothing);
+      });
+
+      testWidgets('Stand Firm offers its tests with the penalties in effect', (
+        tester,
+      ) async {
+        await pumpController(tester, character(), rollDice: roll);
+
+        await tapAction(tester, 'action-perform-guard_up-guardUp-2');
+        await tapAction(tester, 'action-perform-stand_firm');
+        expect(find.text('Might -2'), findsOneWidget);
+
+        final acrobatics = find
+            .byKey(const ValueKey('stand-firm-dexterity_acrobatics'))
+            .first;
+        await tester.ensureVisible(acrobatics);
+        await tester.tap(acrobatics);
+        await tester.pumpAndSettle();
+
+        final subject = rolls.single.subject! as FocusRollSubject;
+        expect(subject.focusId, 'dexterity_acrobatics');
+        expect(rolls.single.totalModifier, -2);
+        expect(find.text('Might -2'), findsOneWidget);
+      });
+
+      testWidgets('Prepare ends the turn and waits for its action', (
+        tester,
+      ) async {
+        final current = await pumpController(
+          tester,
+          character(),
+          rollDice: roll,
+        );
+
+        await tapAction(tester, 'action-perform-prepare');
+        for (final cost in ['major', 'minor']) {
+          expect(find.byKey(ValueKey('actions-used-$cost')), findsOneWidget);
+        }
+
+        await tapAction(tester, 'action-attack-melee_attack');
+        expect(current().combat.effects, isEmpty);
+      });
+
+      testWidgets('Guard Up is marked as late after a major action but works', (
+        tester,
+      ) async {
+        final late = find.byKey(const ValueKey('action-late-guard_up'));
+        await pumpController(tester, character(), rollDice: roll);
+        final base = defence(tester);
+        expect(late, findsNothing);
+
+        await tapAction(tester, 'action-attack-melee_attack');
+        expect(late, findsOneWidget);
+
+        await tapAction(tester, 'action-perform-guard_up-guardUp-1');
+        expect(defence(tester), base + 1);
+      });
+
+      testWidgets('the cross ends an effect', (tester) async {
+        final current = await pumpController(
+          tester,
+          character(),
+          rollDice: roll,
+        );
+
+        await tapAction(tester, 'action-perform-defend');
+        final cross = find.descendant(
+          of: find.byKey(const ValueKey('effect-defend')),
+          matching: find.byTooltip('Remove the effect'),
+        );
+        await tester.ensureVisible(cross);
+        await tester.tap(cross);
+        await tester.pumpAndSettle();
+
+        expect(current().combat.effects, isEmpty);
+      });
+    });
+
+    group('spells in effect', () {
+      int stat(WidgetTester tester, String key) =>
+          tester.widget<CombatStatCard>(find.byKey(ValueKey(key))).value!;
+
+      Future<Character Function()> pumpMage(
+        WidgetTester tester,
+        String spellId, {
+        int die = 6,
+      }) => pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: [spellId],
+          combat: CharacterCombat(maxMana: 30, currentMana: 30),
+        ),
+        rollDice: (roll) async =>
+            DiceRollResult(roll: roll, diceResults: [die, die, die]),
+      );
+
+      testWidgets('a spell cast from the table asks for its upkeep', (
+        tester,
+      ) async {
+        final current = await pumpMage(tester, 'haste');
+        final speed = stat(tester, 'combat_speed');
+
+        await tapAction(tester, 'spell-cast-haste');
+        expect(stat(tester, 'combat_speed'), speed + 10);
+        expect(find.byKey(const ValueKey('extend-spell-haste')), findsNothing);
+
+        await tapAction(tester, 'new-turn');
+        expect(stat(tester, 'combat_speed'), speed);
+
+        await tapAction(tester, 'extend-spell-haste');
+        expect(stat(tester, 'combat_speed'), speed + 10);
+        expect(current().combat.currentMana, 10);
+
+        await tapAction(tester, 'end-spell-haste');
+        expect(stat(tester, 'combat_speed'), speed);
+      });
+
+      testWidgets('a spell on someone else leaves the caster as they were', (
+        tester,
+      ) async {
+        await pumpMage(tester, 'heroic_defense');
+        final defence = stat(tester, 'combat_defence');
+
+        await tapAction(tester, 'spell-cast-heroic_defense');
+        expect(stat(tester, 'combat_defence'), defence + 5);
+        expect(stat(tester, 'combat_armor_rating'), 2);
+
+        await tapAction(tester, 'spell-target-heroic_defense');
+        expect(stat(tester, 'combat_defence'), defence);
+        expect(stat(tester, 'combat_armor_rating'), 0);
+      });
+
+      testWidgets('Spell Might makes the next spell cost more', (tester) async {
+        final current = await pumpMage(tester, 'spell_might');
+
+        await tapAction(tester, 'spell-cast-spell_might');
+        await tapAction(tester, 'spell-cast-spell_might');
+
+        expect(current().combat.currentMana, 30 - 11 - 13);
+      });
+
+      testWidgets('a failed cast leaves nothing', (tester) async {
+        final current = await pumpMage(tester, 'haste', die: 1);
+
+        await tapAction(tester, 'spell-cast-haste');
+        expect(current().combat.spells, isEmpty);
+      });
     });
   });
 }

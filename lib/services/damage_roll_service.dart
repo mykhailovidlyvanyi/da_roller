@@ -38,6 +38,7 @@ class DamageRollService {
       subject: DamageRollSubject(
         weaponCatalogId: weapon.catalogId,
         weaponName: weapon.name,
+        weapon: weapon,
       ),
     );
   }

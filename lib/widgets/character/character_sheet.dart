@@ -3,12 +3,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
-import 'package:da_roller/models/dice/dice_roll.dart';
-import 'package:da_roller/models/character/character_inventory.dart';
-import 'package:da_roller/models/character/character_equipment.dart';
-import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
@@ -16,8 +17,11 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
+import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
+import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
@@ -162,6 +166,24 @@ class CharacterSheet extends StatelessWidget {
   /// without them.
   final List<Spell> spells;
 
+  /// Everything the character can do on its turn, for the actions block. Only
+  /// a hero has the block.
+  final List<GameAction> actions;
+
+  /// Effects of actions that still last.
+  final List<ActiveEffect> activeEffects;
+
+  /// Spells the character cast that still last.
+  final List<SpellInEffect> spellsInEffect;
+
+  /// Takes an action from the actions block.
+  final PerformAction? onPerformAction;
+
+  /// The trade of Expert Strike, for melee attacks of both the weapon table
+  /// and the actions block. Null without the power.
+  final int? expertStrike;
+  final ValueChanged<int>? onExpertStrikeChanged;
+
   const CharacterSheet({
     super.key,
     required this.onRoll,
@@ -218,6 +240,12 @@ class CharacterSheet extends StatelessWidget {
     this.armorPenalty = 0,
     this.dexterityPenalty = 0,
     this.spells = const [],
+    this.actions = const [],
+    this.activeEffects = const [],
+    this.spellsInEffect = const [],
+    this.onPerformAction,
+    this.expertStrike,
+    this.onExpertStrikeChanged,
     this.attributesFolded = false,
     this.onAttributesFoldedChanged,
     this.header,
@@ -411,6 +439,8 @@ class CharacterSheet extends StatelessWidget {
                         dexterityPenalty: dexterityPenalty,
                         defenceOverride: defenceOverride,
                         speedOverride: speedOverride,
+                        activeEffects: activeEffects,
+                        spellsInEffect: spellsInEffect,
                       ),
                       const SizedBox(height: 20),
                       Foldable(
@@ -430,6 +460,8 @@ class CharacterSheet extends StatelessWidget {
                               onEquipOffHandWeapon: onEquipOffHandWeapon,
                               offHandBlockOf: offHandBlockOf,
                               unarmedWeapon: unarmedWeapon,
+                              expertStrike: expertStrike,
+                              onExpertStrikeChanged: onExpertStrikeChanged,
                               showMageWeapon: info.isMage,
                               isMounted: combat.isMounted,
                               canAct: canAct,
@@ -483,6 +515,7 @@ class CharacterSheet extends StatelessWidget {
                             combat: combat,
                             onCombatChanged: onCombatChanged,
                             armorStrain: armorStrain,
+                            spellsInEffect: spellsInEffect,
                             onRoll: onRoll,
                             canAct: canAct,
                             expanded: expanded,
@@ -600,6 +633,29 @@ class CharacterSheet extends StatelessWidget {
                         onInfoChanged(info.copyWith(notes: notes)),
                   ),
                 ),
+                if (_isHero) ...[
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_actions'),
+                    title: l10n.actions.toUpperCase(),
+                    subtitle: l10n.actionsSubtitle,
+                    child: ActionsSection(
+                      actions: actions,
+                      attributes: rollAttributes,
+                      combat: combat,
+                      onCombatChanged: onCombatChanged,
+                      armorStrain: armorStrain,
+                      talentDamageBonus: talentDamageBonus,
+                      activeEffects: activeEffects,
+                      spellsInEffect: spellsInEffect,
+                      expertStrike: expertStrike,
+                      onExpertStrikeChanged: onExpertStrikeChanged,
+                      onRoll: onRoll,
+                      onPerform:
+                          onPerformAction ?? (_, {roll, effect}) async => null,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
