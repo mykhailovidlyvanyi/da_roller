@@ -72,6 +72,10 @@ class InventorySection extends StatelessWidget {
   final ValueChanged<String> onRemoveMiscellaneousItem;
 
   final ValueChanged<String?> onEquipMeleeWeapon;
+
+  /// Called with null to take the off-hand weapon off. It is taken in the off
+  /// hand only in the melee weapons table.
+  final ValueChanged<String?>? onEquipOffHandWeapon;
   final ValueChanged<String?> onEquipRangedWeapon;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<String?> onEquipArmor;
@@ -113,6 +117,7 @@ class InventorySection extends StatelessWidget {
     required this.onUpdateMiscellaneousItem,
     required this.onRemoveMiscellaneousItem,
     required this.onEquipMeleeWeapon,
+    this.onEquipOffHandWeapon,
     required this.onEquipRangedWeapon,
     required this.onEquipAmmunition,
     required this.onEquipArmor,
@@ -807,7 +812,13 @@ class InventorySection extends StatelessWidget {
 
   Widget _buildMeleeWeaponRow(BuildContext context, MeleeWeapon weapon) {
     final l10n = context.l10n;
-    final isEquipped = weapon.id == equipment.equippedMeleeWeaponId;
+    final isInMainHand = weapon.id == equipment.equippedMeleeWeaponId;
+    final isInOffHand = weapon.id == equipment.equippedOffHandWeaponId;
+    final isEquipped = isInMainHand || isInOffHand;
+    // With a weapon in each hand the rows tell which is which.
+    final hand = equipment.equippedOffHandWeaponId == null || !isEquipped
+        ? null
+        : (isInMainHand ? l10n.mainHand : l10n.offHand);
 
     return _buildRow(
       l10n,
@@ -816,11 +827,15 @@ class InventorySection extends StatelessWidget {
         name: weapon.name,
         languageCode: Localizations.localeOf(context).languageCode,
       ),
-      type: l10n.meleeWeapon,
+      type: hand == null
+          ? l10n.meleeWeapon
+          : '${l10n.meleeWeapon} (${hand.toLowerCase()})',
       quantity: 1,
       cost: _formatCost(l10n, weapon.cost),
       isEquipped: isEquipped,
-      onEquip: () => onEquipMeleeWeapon(isEquipped ? null : weapon.id),
+      onEquip: () => isInOffHand
+          ? onEquipOffHandWeapon?.call(null)
+          : onEquipMeleeWeapon(isEquipped ? null : weapon.id),
       onDelete: () => onRemoveMeleeWeapon(weapon.id),
       onNameTap: () => _editMeleeWeapon(context, weapon),
     );
@@ -966,7 +981,8 @@ class InventorySection extends StatelessWidget {
         selectedType == null || selectedType == type;
 
     bool isMeleeEquipped(MeleeWeapon weapon) =>
-        weapon.id == equipment.equippedMeleeWeaponId;
+        weapon.id == equipment.equippedMeleeWeaponId ||
+        weapon.id == equipment.equippedOffHandWeaponId;
     bool isRangedEquipped(RangedWeapon weapon) =>
         weapon.id == equipment.equippedRangedWeaponId;
     bool isAmmunitionEquipped(AmmunitionStack stack) =>

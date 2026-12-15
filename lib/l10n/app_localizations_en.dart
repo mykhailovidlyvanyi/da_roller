@@ -1266,6 +1266,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get twoHandedWeapon => 'Two-handed';
 
   @override
+  String get strikeType => 'Strike Type';
+
+  @override
+  String get strikeTypePiercing => 'Piercing';
+
+  @override
+  String get strikeTypeSlashing => 'Slashing';
+
+  @override
+  String get strikeTypeNone => 'Not set';
+
+  @override
   String get mageWeapon => 'Mage Weapon';
 
   @override
@@ -2274,4 +2286,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rollHistoryGmOnly => 'only GM sees';
+
+  @override
+  String get mainHand => 'Main hand';
+
+  @override
+  String get offHand => 'Off hand';
+
+  @override
+  String get mainHandShort => 'Main';
+
+  @override
+  String get offHandShort => 'Off';
+
+  @override
+  String get takeInMainHand => 'Take in the main hand';
+
+  @override
+  String get takeInOffHand => 'Take in the off hand';
+
+  @override
+  String get freeOffHand => 'Free the off hand';
+
+  @override
+  String get offHandNoMainWeapon => 'Take a weapon in the main hand first';
+
+  @override
+  String get offHandInMainHand => 'This weapon is in the main hand';
+
+  @override
+  String get offHandTwoHanded =>
+      'A two-handed weapon cannot go in the off hand';
+
+  @override
+  String get offHandMainTwoHanded => 'The main hand weapon needs both hands';
+
+  @override
+  String offHandNotEnoughStrength(int strength) {
+    return 'Needs Strength $strength in the off hand';
+  }
 }

@@ -2,6 +2,9 @@
 
 import 'package:da_roller/models/stunts/stunt.dart';
 
+// TODO: Show the effect of Primal Magic Master: with a Primal spell the extra
+// damage of Mighty Spell can hit more targets, for 1 SP each.
+
 // Spell stunts in the order of the rulebook table, cheapest first. Bought
 // with the stunt points of a successful spellcasting roll.
 const List<Stunt> spellStunts = [

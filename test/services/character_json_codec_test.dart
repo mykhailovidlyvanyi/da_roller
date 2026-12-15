@@ -36,6 +36,7 @@ import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
@@ -125,6 +126,7 @@ Character _fullCharacter() {
           minStrength: -1,
           cost: 150,
           isMageWeapon: true,
+          strikeType: StrikeType.slashing,
         ),
       ],
       rangedWeapons: [
@@ -196,6 +198,7 @@ Character _fullCharacter() {
       equippedRangedWeaponId: 'bow',
       equippedAmmunitionId: 'arrows',
       equippedArmorId: 'robe',
+      equippedOffHandWeaponId: 'off_hand',
       equippedShieldId: 'shield',
     ),
     money: CharacterMoney(totalCopperCoins: 12345),
@@ -456,6 +459,30 @@ void main() {
       combat['shieldActive'] = false;
 
       expect(codec.decode(jsonEncode(json)).combat.shieldActive, isTrue);
+    });
+
+    test('reads the strike type of a file saved before strike types', () {
+      final json = jsonDecode(codec.encode(_fullCharacter())) as Map;
+      final weapons =
+          ((json['character'] as Map)['inventory'] as Map)['meleeWeapons']
+              as List;
+      final weapon = weapons.first as Map;
+
+      StrikeType? readType() => codec
+          .decode(jsonEncode(json))
+          .inventory
+          .meleeWeapons
+          .first
+          .strikeType;
+
+      expect(readType(), StrikeType.slashing);
+
+      weapon.remove('strikeType');
+      weapon['catalogId'] = 'pike';
+      expect(readType(), StrikeType.piercing);
+
+      weapon['catalogId'] = null;
+      expect(readType(), isNull);
     });
 
     test('reads the armour type of a file saved before armour types', () {

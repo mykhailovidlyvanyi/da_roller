@@ -80,9 +80,8 @@ class DiceRollController extends ChangeNotifier {
   // or while a new one is rolling.
   int? get stuntPoints => _stuntResult?.stuntCount;
 
-  // Type of the roll the stunt points came from, null without them.
-  DiceRollType? get stuntRollType =>
-      stuntPoints == null ? null : _stuntResult?.roll.type;
+  // The roll the stunt points came from, null without them.
+  DiceRoll? get stuntRoll => stuntPoints == null ? null : _stuntResult?.roll;
 
   // The target number of the current roll, or null without one.
   int? get targetNumber => _currentRoll?.targetNumber;
@@ -95,7 +94,7 @@ class DiceRollController extends ChangeNotifier {
 
     _currentRoll = roll;
     _currentResult = null;
-    if (roll.type.canGenerateStunts) _stuntResult = null;
+    if (roll.canGenerateStunts) _stuntResult = null;
     _diceCount = roll.diceCount;
     _modifier = roll.modifierLabel == null ? null : roll.modifier;
     _modifierLabel = roll.modifierLabel ?? '';
@@ -124,7 +123,7 @@ class DiceRollController extends ChangeNotifier {
       );
 
       _currentResult = result;
-      if (roll.type.canGenerateStunts) _stuntResult = result;
+      if (roll.canGenerateStunts) _stuntResult = result;
       _isRolling = false;
       _notify();
       _onRolled?.call(result);

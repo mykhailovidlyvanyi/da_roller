@@ -1273,6 +1273,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get twoHandedWeapon => 'Дворучна';
 
   @override
+  String get strikeType => 'Тип удару';
+
+  @override
+  String get strikeTypePiercing => 'Колюча';
+
+  @override
+  String get strikeTypeSlashing => 'Рубляча';
+
+  @override
+  String get strikeTypeNone => 'Не вказано';
+
+  @override
   String get mageWeapon => 'Зброя мага';
 
   @override
@@ -2285,4 +2297,43 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rollHistoryGmOnly => 'бачить лише GM';
+
+  @override
+  String get mainHand => 'Основна рука';
+
+  @override
+  String get offHand => 'Додаткова рука';
+
+  @override
+  String get mainHandShort => 'Осн.';
+
+  @override
+  String get offHandShort => 'Дод.';
+
+  @override
+  String get takeInMainHand => 'Узяти в основну руку';
+
+  @override
+  String get takeInOffHand => 'Узяти в додаткову руку';
+
+  @override
+  String get freeOffHand => 'Звільнити додаткову руку';
+
+  @override
+  String get offHandNoMainWeapon => 'Спершу візьміть зброю в основну руку';
+
+  @override
+  String get offHandInMainHand => 'Ця зброя в основній руці';
+
+  @override
+  String get offHandTwoHanded =>
+      'Дворучну зброю не можна взяти в додаткову руку';
+
+  @override
+  String get offHandMainTwoHanded => 'Зброя в основній руці потребує обох рук';
+
+  @override
+  String offHandNotEnoughStrength(int strength) {
+    return 'Для додаткової руки потрібна Сила $strength';
+  }
 }

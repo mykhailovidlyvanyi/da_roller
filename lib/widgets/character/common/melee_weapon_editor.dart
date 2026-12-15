@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/l10n/strike_type_l10n.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
@@ -63,6 +65,7 @@ class MeleeWeaponEditor {
 
     WeaponGroup? selectedWeaponGroup = existingWeapon?.weaponGroup;
     WeaponAttribute? selectedMainAttribute = existingWeapon?.mainAttribute;
+    StrikeType? selectedStrikeType = existingWeapon?.strikeType;
 
     final formKey = GlobalKey<FormState>();
 
@@ -239,6 +242,25 @@ class MeleeWeaponEditor {
                           });
                         },
                       ),
+                      if (MeleeWeapon.hasStrikeType(
+                        selectedWeaponGroup,
+                        isTwoHanded: isTwoHanded,
+                      )) ...[
+                        const SizedBox(height: 8),
+                        FormDropdown<StrikeType>(
+                          value: selectedStrikeType,
+                          label: l10n.strikeType,
+                          noneLabel: l10n.strikeTypeNone,
+                          items: StrikeType.values,
+                          itemLabel: l10n.strikeTypeName,
+                          onChanged: (value) {
+                            setDialogState(() {
+                              selectedStrikeType = value;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       if (showMageWeapon)
                         FormCheckbox(
                           label: l10n.mageWeapon,
@@ -312,6 +334,13 @@ class MeleeWeaponEditor {
         minStrength: int.tryParse(minStrengthController.text.trim()),
         cost: costControllers.totalCopperCoins,
         isMageWeapon: isMageWeapon,
+        strikeType:
+            MeleeWeapon.hasStrikeType(
+              selectedWeaponGroup,
+              isTwoHanded: isTwoHanded,
+            )
+            ? selectedStrikeType
+            : null,
       );
     } finally {
       Future<void>.delayed(const Duration(milliseconds: 300), () {

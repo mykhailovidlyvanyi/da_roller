@@ -2133,6 +2133,30 @@ abstract class AppLocalizations {
   /// **'Two-handed'**
   String get twoHandedWeapon;
 
+  /// No description provided for @strikeType.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike Type'**
+  String get strikeType;
+
+  /// No description provided for @strikeTypePiercing.
+  ///
+  /// In en, this message translates to:
+  /// **'Piercing'**
+  String get strikeTypePiercing;
+
+  /// No description provided for @strikeTypeSlashing.
+  ///
+  /// In en, this message translates to:
+  /// **'Slashing'**
+  String get strikeTypeSlashing;
+
+  /// No description provided for @strikeTypeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get strikeTypeNone;
+
   /// No description provided for @mageWeapon.
   ///
   /// In en, this message translates to:
@@ -3830,6 +3854,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'only GM sees'**
   String get rollHistoryGmOnly;
+
+  /// No description provided for @mainHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Main hand'**
+  String get mainHand;
+
+  /// No description provided for @offHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Off hand'**
+  String get offHand;
+
+  /// No description provided for @mainHandShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get mainHandShort;
+
+  /// No description provided for @offHandShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get offHandShort;
+
+  /// No description provided for @takeInMainHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Take in the main hand'**
+  String get takeInMainHand;
+
+  /// No description provided for @takeInOffHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Take in the off hand'**
+  String get takeInOffHand;
+
+  /// No description provided for @freeOffHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Free the off hand'**
+  String get freeOffHand;
+
+  /// No description provided for @offHandNoMainWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a weapon in the main hand first'**
+  String get offHandNoMainWeapon;
+
+  /// No description provided for @offHandInMainHand.
+  ///
+  /// In en, this message translates to:
+  /// **'This weapon is in the main hand'**
+  String get offHandInMainHand;
+
+  /// No description provided for @offHandTwoHanded.
+  ///
+  /// In en, this message translates to:
+  /// **'A two-handed weapon cannot go in the off hand'**
+  String get offHandTwoHanded;
+
+  /// No description provided for @offHandMainTwoHanded.
+  ///
+  /// In en, this message translates to:
+  /// **'The main hand weapon needs both hands'**
+  String get offHandMainTwoHanded;
+
+  /// No description provided for @offHandNotEnoughStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Strength {strength} in the off hand'**
+  String offHandNotEnoughStrength(int strength);
 }
 
 class _AppLocalizationsDelegate

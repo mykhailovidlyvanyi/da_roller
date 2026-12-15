@@ -10,6 +10,8 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
+import 'package:da_roller/models/stunts/stunt_cost_reduction.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
@@ -78,6 +80,49 @@ void main() {
     Color nameColor(WidgetTester tester, String name) {
       return tester.widget<Text>(find.text(name)).style!.color!;
     }
+
+    testWidgets('crosses out a lowered cost and tells the talent on a tap', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localized(
+          StuntsTable(
+            title: 'Combat Stunts',
+            stunts: stunts,
+            stuntPoints: 1,
+            costReductions: const {
+              'mighty_blow': StuntCostReduction(
+                cost: 1,
+                talentId: 'two_handed_style',
+                talentLevel: TalentLevel.expert,
+              ),
+            },
+            onClose: () {},
+          ),
+        ),
+      );
+
+      final row = find.byKey(const ValueKey('stunt_mighty_blow'));
+      TextStyle styleOf(String text) => tester
+          .widget<Text>(find.descendant(of: row, matching: find.text(text)))
+          .style!;
+
+      expect(styleOf('2').decoration, TextDecoration.lineThrough);
+      expect(styleOf('1').color, AppColors.gainable);
+      // One stunt point is enough for the new cost.
+      expect(nameColor(tester, 'MIGHTY BLOW'), AppColors.foreground);
+      expect(find.byIcon(Icons.info_outline), findsOneWidget);
+
+      for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+        await tester.tap(find.byIcon(Icons.info_outline), kind: kind);
+        await tester.pumpAndSettle();
+        expect(find.text('Two-Handed Style (Expert)'), findsOneWidget);
+
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+        expect(find.text('Two-Handed Style (Expert)'), findsNothing);
+      }
+    });
 
     testWidgets('greys out stunts that cost more than the stunt points', (
       tester,

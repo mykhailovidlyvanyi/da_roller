@@ -10,6 +10,7 @@ import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 
 /// All equipment prices are stored in copper coins (CC).
@@ -254,6 +255,7 @@ class EquipmentCatalog {
       catalogId: 'halberd',
       name: 'Halberd',
       isTwoHanded: true,
+      strikeType: StrikeType.slashing,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 3,
@@ -266,6 +268,7 @@ class EquipmentCatalog {
       catalogId: 'military_fork',
       name: 'Military Fork',
       isTwoHanded: true,
+      strikeType: StrikeType.piercing,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 0,
@@ -278,6 +281,7 @@ class EquipmentCatalog {
       catalogId: 'glaive',
       name: 'Glaive',
       isTwoHanded: true,
+      strikeType: StrikeType.slashing,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 1,
@@ -442,6 +446,7 @@ class EquipmentCatalog {
       catalogId: 'pike',
       name: 'Pike',
       isTwoHanded: true,
+      strikeType: StrikeType.piercing,
       attackBonus: 0,
       damageDice: 2,
       damageModifier: 0,

@@ -89,7 +89,7 @@ void main() {
           await roll(controller, type);
 
           expect(controller.stuntPoints, 5, reason: '$type');
-          expect(controller.stuntRollType, type);
+          expect(controller.stuntRoll?.type, type);
         }
       });
 
@@ -105,7 +105,7 @@ void main() {
         await roll(controller, DiceRollType.simple3d6roll);
 
         expect(controller.stuntPoints, 4);
-        expect(controller.stuntRollType, DiceRollType.attack);
+        expect(controller.stuntRoll?.type, DiceRollType.attack);
       });
 
       test('are replaced by a new roll that can generate them', () async {
@@ -118,13 +118,13 @@ void main() {
         await roll(controller, DiceRollType.spellcasting);
 
         expect(controller.stuntPoints, isNull);
-        expect(controller.stuntRollType, isNull);
+        expect(controller.stuntRoll, isNull);
 
         dice = [6, 6, 2];
         await roll(controller, DiceRollType.attack);
 
         expect(controller.stuntPoints, 2);
-        expect(controller.stuntRollType, DiceRollType.attack);
+        expect(controller.stuntRoll?.type, DiceRollType.attack);
       });
 
       test('are dropped by clearStunts until a new roll', () async {
@@ -135,7 +135,7 @@ void main() {
         controller.clearStunts();
 
         expect(controller.stuntPoints, isNull);
-        expect(controller.stuntRollType, isNull);
+        expect(controller.stuntRoll, isNull);
 
         dice = [2, 2, 5];
         await roll(controller, DiceRollType.spellcasting);

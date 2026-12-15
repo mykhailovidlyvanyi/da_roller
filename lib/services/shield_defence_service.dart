@@ -3,6 +3,7 @@
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/services/talents/character_talent_service.dart';
 
 // The Defence bonus an equipped shield gives.
 class ShieldDefenceService {
@@ -37,15 +38,6 @@ class ShieldDefenceService {
   }
 
   /// Highest rank of Weapon and Shield Style, or null without the talent.
-  static TalentLevel? styleLevel(List<CharacterTalent> talents) {
-    TalentLevel? best;
-
-    for (final talent in talents) {
-      if (talent.talentId != weaponAndShieldStyleId) continue;
-      if (best == null || talent.level.index > best.index) {
-        best = talent.level;
-      }
-    }
-    return best;
-  }
+  static TalentLevel? styleLevel(List<CharacterTalent> talents) =>
+      CharacterTalentService.highestLevel(talents, weaponAndShieldStyleId);
 }

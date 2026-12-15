@@ -2,11 +2,13 @@
 
 import 'package:da_roller/models/stunts/stunt.dart';
 
-// TODO: Lower stunt costs from talents and class powers:
-// - Weapon and Shield Style Expert: Defensive Stance for 1 SP.
-// - Pierce Armor for 1 SP: rogue power rogue_pierce_armor_bonus, and
-//   Polearm Style Master with a military fork or a two-handed spear.
+// TODO: Show how talents change the effect of stunts (the costs they lower
+// are in StuntCostService):
 // - Thrown Weapon Style Master: Pierce Armor deals penetrating damage.
+// - Unarmed Style Master: +2 to the attack roll of Disarm.
+// - Polearm Style Expert: after the Activate action an opponent must win an
+//   opposed attack roll to use Skirmish on the character.
+// - Mounted Combat Style Master: Knock Prone cannot dismount the character.
 
 // Combat stunts in the order of the rulebook table, cheapest first.
 const List<Stunt> combatStunts = [

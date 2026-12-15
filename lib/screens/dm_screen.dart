@@ -18,6 +18,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/services/npc_file_service.dart';
+import 'package:da_roller/services/stunt_cost_service.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -79,7 +80,7 @@ class DmScreen extends StatefulWidget {
   State<DmScreen> createState() => _DmScreenState();
 }
 
-typedef _RolledStunts = ({int stuntPoints, DiceRollType rollType});
+typedef _RolledStunts = ({int stuntPoints, DiceRoll roll});
 
 class _DmScreenState extends State<DmScreen> {
   // Widest the form gets, as in NpcEditForm, so the stunts panel lines up
@@ -156,7 +157,7 @@ class _DmScreenState extends State<DmScreen> {
     if (_dice.isRolling) return null;
 
     _rollingNpcId = npc.id;
-    if (roll.type.canGenerateStunts) _stuntsNpcId = npc.id;
+    if (roll.canGenerateStunts) _stuntsNpcId = npc.id;
     setState(() => _confettiStunts = null);
 
     try {
@@ -213,11 +214,11 @@ class _DmScreenState extends State<DmScreen> {
 
   _RolledStunts? _rolledStunts() {
     final stuntPoints = _dice.stuntPoints;
-    final rollType = _dice.stuntRollType;
+    final roll = _dice.stuntRoll;
 
-    if (stuntPoints == null || rollType == null) return null;
+    if (stuntPoints == null || roll == null) return null;
 
-    return (stuntPoints: stuntPoints, rollType: rollType);
+    return (stuntPoints: stuntPoints, roll: roll);
   }
 
   void _updateStuntsOnRoll() {
@@ -498,17 +499,23 @@ class _DmScreenState extends State<DmScreen> {
                       maxHeight: constraints.maxHeight * 0.7,
                     ),
                     child: StuntsTable(
-                      title: stunts.rollType == DiceRollType.spellcasting
+                      title: stunts.roll.type == DiceRollType.spellcasting
                           ? context.l10n.spellStunts
                           : context.l10n.combatStunts,
                       stunts: withCustomStunts(
-                        stuntTableFor(stunts.rollType) ?? const [],
-                        npc?.customStuntsFor(stunts.rollType) ?? const [],
+                        stuntTableFor(stunts.roll.type) ?? const [],
+                        npc?.customStuntsFor(stunts.roll.type) ?? const [],
                       ),
                       // Stars of an NPC are set in its form.
                       favoriteStuntIds: npc?.favoriteStuntIds ?? const [],
                       customStuntOwner: npc == null ? null : _displayName(npc),
                       stuntPoints: stunts.stuntPoints,
+                      costReductions: npc == null
+                          ? const {}
+                          : StuntCostService.reductions(
+                              character: npc.character,
+                              roll: stunts.roll,
+                            ),
                       onClose: () => setState(() => _stunts = null),
                     ),
                   ),
