@@ -79,6 +79,8 @@ void main() {
     expect(formatDamage(2, 0), '2d6');
     expect(formatDamage(1, 3), '1d6 + 3');
     expect(formatDamage(1, -1), '1d6 - 1');
+    expect(formatDamage(1, 0, sides: 3), '1d3');
+    expect(formatDamage(1, 2, sides: 3), '1d3 + 2');
   });
 
   Future<void> pumpMeleeSection(WidgetTester tester, Locale locale) async {
@@ -136,7 +138,7 @@ void main() {
 
     expect(
       richTexts(tester),
-      containsAll(['2d6 + 2 (+3Str -1W)', '1d6 + 3 (+3Str +0W)']),
+      containsAll(['2d6 + 2 (+3Str -1W)', '1d3 + 3 (+3Str +0W)']),
     );
   });
 

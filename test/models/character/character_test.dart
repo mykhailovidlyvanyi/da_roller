@@ -13,8 +13,11 @@ import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/armor_type.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
@@ -198,6 +201,28 @@ void main() {
         );
 
         expect(character.equippedMeleeWeapon, EquipmentCatalog.fist);
+      });
+
+      test('the Fist deals 1d3, and 1d6 with Unarmed Style', () {
+        expect(Character().equippedMeleeWeapon.damageDieSides, 3);
+
+        for (final level in TalentLevel.values) {
+          final character = Character(
+            talents: [
+              CharacterTalent(
+                talentId: 'unarmed_style',
+                level: level,
+                source: const CharacterTalentSource(
+                  type: CharacterTalentSourceType.other,
+                  id: 'test',
+                ),
+              ),
+            ],
+          );
+
+          expect(character.equippedMeleeWeapon.id, EquipmentCatalog.fistId);
+          expect(character.equippedMeleeWeapon.damageDieSides, 6);
+        }
       });
 
       test('is the equipped weapon from the inventory', () {

@@ -177,10 +177,13 @@ class Character {
   }
 
   /// The weapon the character hits with when no melee weapon is equipped:
-  /// the Gauntlet while wearing plate armour, otherwise the Fist.
+  /// the Gauntlet while wearing plate armour, otherwise the Fist, which
+  /// deals more damage with the Unarmed Style talent of any level.
   MeleeWeapon get unarmedWeapon {
-    return isWearingPlateArmor
-        ? EquipmentCatalog.plateGauntlet
+    if (isWearingPlateArmor) return EquipmentCatalog.plateGauntlet;
+
+    return talents.any((talent) => talent.talentId == 'unarmed_style')
+        ? EquipmentCatalog.unarmedStyleFist
         : EquipmentCatalog.fist;
   }
 

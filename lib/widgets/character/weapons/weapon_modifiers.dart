@@ -14,12 +14,12 @@ import 'package:da_roller/services/damage_roll_service.dart';
 /// A value such as +3, -1 or +0.
 String formatSignedModifier(int value) => value >= 0 ? '+$value' : '$value';
 
-/// Damage such as 2d6, 1d6 + 3 or 1d6 - 1.
-String formatDamage(int dice, int modifier) {
-  if (modifier == 0) return '${dice}d6';
+/// Damage such as 2d6, 1d6 + 3 or 1d3 - 1.
+String formatDamage(int dice, int modifier, {int sides = 6}) {
+  if (modifier == 0) return '${dice}d$sides';
   return modifier > 0
-      ? '${dice}d6 + $modifier'
-      : '${dice}d6 - ${modifier.abs()}';
+      ? '${dice}d$sides + $modifier'
+      : '${dice}d$sides - ${modifier.abs()}';
 }
 
 /// Everything the character adds to the attack and damage rolls of a
@@ -31,6 +31,7 @@ class WeaponModifiers {
   final int attackBonus;
 
   final int damageDice;
+  final int damageDieSides;
   final String damageAttributeName;
   final int damageAttribute;
   final int damageBonus;
@@ -53,6 +54,7 @@ class WeaponModifiers {
        ),
        attackBonus = weapon.attackBonus,
        damageDice = weapon.damageDice,
+       damageDieSides = weapon.damageDieSides,
        damageAttributeName = DamageRollService.attributeName(weapon),
        damageAttribute = DamageRollService.attributeValue(
          weapon: weapon,
@@ -127,7 +129,11 @@ class DamageModifiersCell extends StatelessWidget {
     return _ModifiersCell(
       flex: flex,
       onTap: onTap,
-      total: formatDamage(modifiers.damageDice, modifiers.damageModifierTotal),
+      total: formatDamage(
+        modifiers.damageDice,
+        modifiers.damageModifierTotal,
+        sides: modifiers.damageDieSides,
+      ),
       parts: [
         '${formatSignedModifier(modifiers.damageAttribute)}'
             '${getAttributeShortName(modifiers.damageAttributeName, languageCode)}',

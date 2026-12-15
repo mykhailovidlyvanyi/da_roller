@@ -69,6 +69,16 @@ void main() {
       expect(result.total, 9 + 3 + 1);
     });
 
+    test('rolls a d3 for the Fist and d6 for other weapons', () {
+      final fist = damageRoll(EquipmentCatalog.fist);
+
+      expect(fist.diceCount, 1);
+      expect(fist.diceSides, 3);
+      expect(damageRoll(EquipmentCatalog.unarmedStyleFist).diceSides, 6);
+      expect(damageRoll(EquipmentCatalog.plateGauntlet).diceSides, 6);
+      expect(damageRoll(rangedWeapon()).diceSides, 6);
+    });
+
     test('names the weapon as the subject of the roll', () {
       final roll = damageRoll(rangedWeapon());
 

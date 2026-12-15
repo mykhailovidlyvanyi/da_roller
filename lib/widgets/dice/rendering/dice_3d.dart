@@ -10,6 +10,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/dice/dice_skin.dart';
 import 'package:da_roller/services/dice_service.dart';
 
+/// The value a face of the cube shows on a die with [sides] values. A d3 is
+/// the same cube with each value on two opposite faces: 1 and 6 show 1,
+/// 2 and 5 show 2, 3 and 4 show 3.
+int dieFaceValue(int face, {required int sides}) =>
+    sides == 3 && face > 3 ? 7 - face : face;
+
 class Dice3D extends StatefulWidget {
   final DiceSkin skin;
   final double size;
@@ -46,6 +52,9 @@ class Dice3DState extends State<Dice3D> with SingleTickerProviderStateMixin {
   double _toY = 0;
 
   bool _isRolling = false;
+
+  // Sides of the last roll. The die keeps its faces until the next one.
+  int _sides = 6;
 
   static const double _tau = pi * 2;
 
@@ -146,15 +155,18 @@ class Dice3DState extends State<Dice3D> with SingleTickerProviderStateMixin {
     return positiveDifference + _tau * 3;
   }
 
-  void roll() {
+  void roll({int sides = 6}) {
     if (_isRolling) return;
 
-    final result = widget.diceService.roll();
+    _sides = sides;
+
+    final face = widget.diceService.roll();
+    final result = dieFaceValue(face, sides: sides);
 
     double targetX = 0;
     double targetY = 0;
 
-    switch (result) {
+    switch (face) {
       case 1:
         break;
       case 2:
@@ -200,6 +212,7 @@ class Dice3DState extends State<Dice3D> with SingleTickerProviderStateMixin {
           size: Size.square(widget.size),
           painter: _DicePainter(
             skin: widget.skin,
+            sides: _sides,
             rotationX: _rotationX,
             rotationY: _rotationY,
             oneFaceImage: _oneFaceImage,
@@ -252,12 +265,14 @@ class _DiceFaceData {
 
 class _DicePainter extends CustomPainter {
   final DiceSkin skin;
+  final int sides;
   final double rotationX;
   final double rotationY;
   final ui.Image? oneFaceImage;
 
   _DicePainter({
     required this.skin,
+    required this.sides,
     required this.rotationX,
     required this.rotationY,
     required this.oneFaceImage,
@@ -437,7 +452,9 @@ class _DicePainter extends CustomPainter {
         ..isAntiAlias = true,
     );
 
-    if (face.value == 1 && skin.oneFaceImage != null && oneFaceImage != null) {
+    final value = dieFaceValue(face.value, sides: sides);
+
+    if (value == 1 && skin.oneFaceImage != null && oneFaceImage != null) {
       _paintFaceImage(
         canvas,
         size,
@@ -448,7 +465,7 @@ class _DicePainter extends CustomPainter {
         oneFaceImage!,
       );
     } else {
-      _paintPips(canvas, size, face, center, right, up);
+      _paintPips(canvas, size, value, center, right, up);
     }
   }
 
@@ -607,12 +624,12 @@ class _DicePainter extends CustomPainter {
   void _paintPips(
     Canvas canvas,
     Size size,
-    _DiceFaceData face,
+    int value,
     _Vector3 center,
     _Vector3 right,
     _Vector3 up,
   ) {
-    final positions = _pipPositions[face.value]!;
+    final positions = _pipPositions[value]!;
 
     final pipPaint = Paint()
       ..color = skin.pipColor
@@ -639,6 +656,7 @@ class _DicePainter extends CustomPainter {
     return oldDelegate.rotationX != rotationX ||
         oldDelegate.rotationY != rotationY ||
         oldDelegate.skin != skin ||
+        oldDelegate.sides != sides ||
         oldDelegate.oneFaceImage != oneFaceImage;
   }
 }

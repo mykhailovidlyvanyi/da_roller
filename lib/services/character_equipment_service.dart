@@ -88,9 +88,10 @@ class CharacterEquipmentService {
   // Best gear
   // ---------------------------------------------------------------------------
 
-  /// The most damage [weapon] can deal: every damage die rolls a 6.
+  /// The most damage [weapon] can deal: every damage die rolls its
+  /// highest value.
   static int getMaxDamage(Weapon weapon) {
-    return weapon.damageDice * 6 + weapon.damageModifier;
+    return weapon.damageDice * weapon.damageDieSides + weapon.damageModifier;
   }
 
   /// Equips the best gear the character owns:
