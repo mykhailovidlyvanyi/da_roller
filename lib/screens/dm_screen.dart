@@ -502,7 +502,7 @@ class _DmScreenState extends State<DmScreen> {
                       title: stunts.roll.type == DiceRollType.spellcasting
                           ? context.l10n.spellStunts
                           : context.l10n.combatStunts,
-                      stunts: withCustomStunts(
+                      stunts: withOwnStunts(
                         stuntTableFor(stunts.roll.type) ?? const [],
                         npc?.customStuntsFor(stunts.roll.type) ?? const [],
                       ),

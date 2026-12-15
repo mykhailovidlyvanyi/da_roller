@@ -4,20 +4,23 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/stunts/stunt_cost_reduction.dart';
+import 'package:da_roller/models/stunts/stunt_source.dart';
 import 'package:da_roller/widgets/common/tap_tooltip.dart';
 
 // Table of stunts with their costs. Stunts that cost more than the rolled
 // stunt points are greyed out. Takes only the height its rows need, up to
 // the height it is given, and scrolls beyond that.
 //
-// A stunt a talent makes cheaper shows its usual cost crossed out, the new one
-// in green and an "i" that tells the talent when tapped. The order follows the
-// usual costs.
+// A stunt the character buys cheaper shows its usual cost crossed out, the new
+// one in green and an "i" that tells what lowers it when tapped. The order
+// follows the usual costs. A stunt of a class power has an "i" too, which tells
+// where the stunt is from.
 //
 // Favourite stunts have a star before the cost. The order does not depend on
 // the stars, so a row stays where it is when its star is tapped.
@@ -27,8 +30,11 @@ class StuntsTable extends StatelessWidget {
   final int stuntPoints;
   final VoidCallback onClose;
 
-  // Lower costs from talents, by stunt id.
+  // Lower costs from talents and class powers, by stunt id.
   final Map<String, StuntCostReduction> costReductions;
+
+  // What gives the stunts that are in no stunt table, by stunt id.
+  final Map<String, StuntSource> stuntSources;
 
   final List<String> favoriteStuntIds;
 
@@ -46,6 +52,7 @@ class StuntsTable extends StatelessWidget {
     required this.stuntPoints,
     required this.onClose,
     this.costReductions = const {},
+    this.stuntSources = const {},
     this.favoriteStuntIds = const [],
     this.onToggleFavorite,
     this.customStuntOwner,
@@ -64,6 +71,9 @@ class StuntsTable extends StatelessWidget {
     final hasReductions = stunts.any(
       (stunt) => costReductions.containsKey(stunt.id),
     );
+    final hasSources =
+        hasReductions ||
+        stunts.any((stunt) => stuntSources.containsKey(stunt.id));
 
     const borderRadius = BorderRadius.vertical(top: Radius.circular(12));
 
@@ -136,7 +146,9 @@ class StuntsTable extends StatelessWidget {
                       _StuntRow(
                         stunt: stunt,
                         costReduction: costReductions[stunt.id],
-                        hasReductionColumns: hasReductions,
+                        source: stuntSources[stunt.id],
+                        hasReductionColumn: hasReductions,
+                        hasInfoColumn: hasSources,
                         isAffordable: stunt.isAffordable(
                           stuntPoints,
                           reducedCost: costReductions[stunt.id]?.cost,
@@ -164,9 +176,14 @@ class _StuntRow extends StatelessWidget {
   final Stunt stunt;
   final StuntCostReduction? costReduction;
 
-  // Whether some stunt of the table is cheaper: every row then leaves room
-  // for the old cost and the "i", so the costs stay in one column.
-  final bool hasReductionColumns;
+  // What gives the stunt, null for a stunt of the stunt tables.
+  final StuntSource? source;
+
+  // Whether some stunt of the table is cheaper, and whether some stunt has an
+  // "i": every row then leaves room for the old cost and for the "i", so the
+  // costs stay in one column.
+  final bool hasReductionColumn;
+  final bool hasInfoColumn;
   final bool isAffordable;
   final bool hasStarColumn;
   final bool isFavorite;
@@ -178,7 +195,9 @@ class _StuntRow extends StatelessWidget {
   const _StuntRow({
     required this.stunt,
     required this.costReduction,
-    required this.hasReductionColumns,
+    required this.source,
+    required this.hasReductionColumn,
+    required this.hasInfoColumn,
     required this.isAffordable,
     required this.hasStarColumn,
     required this.isFavorite,
@@ -199,6 +218,7 @@ class _StuntRow extends StatelessWidget {
         ? AppColors.secondary
         : AppColors.disabled;
 
+    final sources = [?source, ...?costReduction?.sources];
     final owner = this.owner;
 
     return Padding(
@@ -209,7 +229,7 @@ class _StuntRow extends StatelessWidget {
         children: [
           if (hasStarColumn)
             _FavoriteStar(isFavorite: isFavorite, onPressed: onToggleFavorite),
-          if (hasReductionColumns)
+          if (hasReductionColumn)
             SizedBox(
               width: 24,
               height: 40,
@@ -245,13 +265,18 @@ class _StuntRow extends StatelessWidget {
               ),
             ),
           ),
-          if (hasReductionColumns)
+          if (hasInfoColumn)
             SizedBox(
               width: 36,
               height: 40,
-              child: costReduction == null
+              child: sources.isEmpty
                   ? null
-                  : _CostReductionInfo(reduction: costReduction),
+                  : _StuntSourceInfo(
+                      sources: sources,
+                      color: costReduction == null
+                          ? AppColors.stunt
+                          : AppColors.gainable,
+                    ),
             )
           else
             const SizedBox(width: 12),
@@ -293,29 +318,36 @@ class _StuntRow extends StatelessWidget {
   }
 }
 
-// The "i" beside a lower cost. A tap shows the talent that gives it and the
-// rank the character has in it.
-class _CostReductionInfo extends StatelessWidget {
-  final StuntCostReduction reduction;
+// The "i" beside a cost. A tap lists what gives the stunt or its lower cost:
+// talents with the rank of the character, class powers with their level.
+class _StuntSourceInfo extends StatelessWidget {
+  final List<StuntSource> sources;
+  final Color color;
 
-  const _CostReductionInfo({required this.reduction});
+  const _StuntSourceInfo({required this.sources, required this.color});
+
+  String _text(BuildContext context, StuntSource source) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    switch (source) {
+      case TalentStuntSource(:final talentId, :final level):
+        final name = getTalentName('talent.$talentId.name', languageCode);
+
+        return '$name (${getTalentLevelName(level, languageCode)})';
+      case ClassPowerStuntSource(:final classId, :final level):
+        return context.l10n.stuntSourceClassPower(
+          getCharacterClassName(classId, languageCode),
+          level,
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final name = getTalentName(
-      'talent.${reduction.talentId}.name',
-      languageCode,
-    );
-    final level = getTalentLevelName(reduction.talentLevel, languageCode);
-
     return TapTooltip(
-      message: '$name ($level)',
-      child: const Icon(
-        Icons.info_outline,
-        size: 18,
-        color: AppColors.gainable,
-      ),
+      message: [for (final source in sources) _text(context, source)]
+          .join('\n'),
+      child: Icon(Icons.info_outline, size: 18, color: color),
     );
   }
 }

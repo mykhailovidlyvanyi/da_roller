@@ -3932,6 +3932,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the app does not apply this rank yet, or only in part'**
   String get talentLevelNotImplemented;
+
+  /// No description provided for @stuntSourceClassPower.
+  ///
+  /// In en, this message translates to:
+  /// **'{className}, level {level}'**
+  String stuntSourceClassPower(String className, int level);
 }
 
 class _AppLocalizationsDelegate

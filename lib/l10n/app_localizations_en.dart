@@ -2329,4 +2329,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get talentLevelNotImplemented =>
       'the app does not apply this rank yet, or only in part';
+
+  @override
+  String stuntSourceClassPower(String className, int level) {
+    return '$className, level $level';
+  }
 }

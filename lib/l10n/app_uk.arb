@@ -652,5 +652,6 @@
   "offHandTwoHanded": "Дворучну зброю не можна взяти в додаткову руку",
   "offHandMainTwoHanded": "Зброя в основній руці потребує обох рук",
   "offHandNotEnoughStrength": "Для додаткової руки потрібна Сила {strength}",
-  "talentLevelNotImplemented": "застосунок ще не враховує цей рівень або враховує лише частково"
+  "talentLevelNotImplemented": "застосунок ще не враховує цей рівень або враховує лише частково",
+  "stuntSourceClassPower": "{className}, рівень {level}"
 }

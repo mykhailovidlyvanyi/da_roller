@@ -15,6 +15,7 @@ import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
+import 'package:da_roller/services/class_stunt_service.dart';
 import 'package:da_roller/services/magic_mishap_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
@@ -346,6 +347,10 @@ class _GameScreenState extends State<GameScreen> {
   // without dimming the rest.
   Widget _buildStuntsDrawer() {
     final stunts = _stunts;
+    final classStunts = ClassStuntService.stunts(
+      character: _character,
+      roll: stunts?.roll,
+    );
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -369,7 +374,12 @@ class _GameScreenState extends State<GameScreen> {
                       title: stunts.roll.type == DiceRollType.spellcasting
                           ? context.l10n.spellStunts
                           : context.l10n.combatStunts,
-                      stunts: stunts.stunts,
+                      stunts: withOwnStunts(stunts.stunts, [
+                        for (final own in classStunts) own.stunt,
+                      ]),
+                      stuntSources: {
+                        for (final own in classStunts) own.stunt.id: own.source,
+                      },
                       stuntPoints: stunts.stuntPoints,
                       costReductions: StuntCostService.reductions(
                         character: _character,

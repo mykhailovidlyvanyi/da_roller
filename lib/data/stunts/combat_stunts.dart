@@ -2,13 +2,16 @@
 
 import 'package:da_roller/models/stunts/stunt.dart';
 
-// TODO: Show how talents change the effect of stunts (the costs they lower
-// are in StuntCostService):
+// TODO: Show how talents and class powers change the effect of stunts (the
+// costs they lower are in StuntCostService):
 // - Thrown Weapon Style Master: Pierce Armor deals penetrating damage.
 // - Unarmed Style Master: +2 to the attack roll of Disarm.
 // - Polearm Style Expert: after the Activate action an opponent must win an
 //   opposed attack roll to use Skirmish on the character.
 // - Mounted Combat Style Master: Knock Prone cannot dismount the character.
+// - Warrior level 17 (warrior_sweeping_dual_strike): Dual Strike with a melee
+//   attack hits two secondary targets instead of one, all adjacent to the
+//   character.
 
 // Combat stunts in the order of the rulebook table, cheapest first.
 const List<Stunt> combatStunts = [

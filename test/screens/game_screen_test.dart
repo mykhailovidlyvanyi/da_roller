@@ -63,6 +63,59 @@ void main() {
     expect(latest.favoriteStuntIds, isEmpty);
   });
 
+  testWidgets('class powers lower a cost and add a stunt without a star', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: Character(
+            level: 15,
+            info: const CharacterInfo(name: 'Aria', characterClassId: 'rogue'),
+            inventory: CharacterInventory(
+              meleeWeapons: [MeleeWeapon(id: 'dagger', name: 'Dagger')],
+            ),
+            equipment: const CharacterEquipment(
+              equippedMeleeWeaponId: 'dagger',
+            ),
+          ),
+          onCharacterChanged: (_) {},
+          onBackToCharacters: () {},
+          diceRoller: (roll) async => [3, 3, 5],
+        ),
+      ),
+    );
+
+    final attack = find.byTooltip('Roll attack').first;
+    await tester.ensureVisible(attack);
+    await tester.tap(attack);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show stunts'));
+    await tester.pumpAndSettle();
+
+    Finder inRow(String stuntId, Finder finder) => find.descendant(
+      of: find.byKey(ValueKey('stunt_$stuntId')),
+      matching: finder,
+    );
+
+    expect(
+      inRow('pierce_armor', find.byTooltip('Rogue, level 2')),
+      findsOneWidget,
+    );
+    expect(
+      inRow('puncture', find.byTooltip('Rogue, level 15')),
+      findsOneWidget,
+    );
+    expect(
+      inRow('puncture', find.byTooltip('Add to favorites')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a second weapon in the off hand makes Lightning Attack cheaper '
       'and its attack keeps the stunt points', (tester) async {
     tester.view.physicalSize = const Size(1600, 2400);

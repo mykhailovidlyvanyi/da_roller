@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
+import 'package:da_roller/data/stunts/class_stunts.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
@@ -14,7 +15,7 @@ void main() {
       Stunt(id: 'custom_a', cost: 6, customName: 'A'),
     ];
     final ids = [
-      for (final stunt in withCustomStunts(combatStunts, custom)) stunt.id,
+      for (final stunt in withOwnStunts(combatStunts, custom)) stunt.id,
     ];
 
     expect(ids.indexOf('custom_b'), ids.indexOf('lightning_attack') - 1);
@@ -51,7 +52,7 @@ void main() {
       test('every stunt has a $language name and description', () {
         final translations = stuntTranslations[language]!;
 
-        for (final stunt in combatStunts) {
+        for (final stunt in [...combatStunts, punctureStunt, spellLanceStunt]) {
           expect(
             translations[stunt.nameId],
             isNotNull,

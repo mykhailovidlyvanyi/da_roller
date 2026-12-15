@@ -29,8 +29,9 @@ class AttackRollSubject extends DiceRollSubject {
   final String? weaponCatalogId;
   final String weaponName;
 
-  // The weapon itself, as talents lower stunt costs only with some weapons.
-  // Not sent to the table: the history shows only the name.
+  // The weapon itself, as talents and class powers lower stunt costs or give
+  // stunts only with some weapons. Not sent to the table: the history shows
+  // only the name.
   final Weapon? weapon;
 
   const AttackRollSubject({

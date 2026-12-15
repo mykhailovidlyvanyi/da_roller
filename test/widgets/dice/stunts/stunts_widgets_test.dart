@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/data/stunts/class_stunts.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/stunts/stunt_cost_reduction.dart';
+import 'package:da_roller/models/stunts/stunt_source.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
@@ -93,8 +95,12 @@ void main() {
             costReductions: const {
               'mighty_blow': StuntCostReduction(
                 cost: 1,
-                talentId: 'two_handed_style',
-                talentLevel: TalentLevel.expert,
+                sources: [
+                  TalentStuntSource(
+                    talentId: 'two_handed_style',
+                    level: TalentLevel.expert,
+                  ),
+                ],
               ),
             },
             onClose: () {},
@@ -122,6 +128,73 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Two-Handed Style (Expert)'), findsNothing);
       }
+    });
+
+    testWidgets('lists every source of a lowered cost', (tester) async {
+      await tester.pumpWidget(
+        localized(
+          StuntsTable(
+            title: 'Бойові трюки',
+            stunts: combatStunts,
+            stuntPoints: 1,
+            costReductions: const {
+              'pierce_armor': StuntCostReduction(
+                cost: 1,
+                sources: [
+                  TalentStuntSource(
+                    talentId: 'polearm_style',
+                    level: TalentLevel.master,
+                  ),
+                  ClassPowerStuntSource(classId: 'rogue', level: 2),
+                ],
+              ),
+            },
+            onClose: () {},
+          ),
+          locale: 'uk',
+        ),
+      );
+
+      final message = tester
+          .widget<Tooltip>(
+            find.ancestor(
+              of: find.byIcon(Icons.info_outline),
+              matching: find.byType(Tooltip),
+            ),
+          )
+          .message!;
+
+      expect(message.split('\n'), hasLength(2));
+      expect(message, endsWith('\nПройдисвіт, рівень 2'));
+    });
+
+    testWidgets('tells where a stunt of a class power is from', (tester) async {
+      await tester.pumpWidget(
+        localized(
+          StuntsTable(
+            title: 'Combat Stunts',
+            stunts: const [...stunts, punctureStunt],
+            stuntPoints: 2,
+            stuntSources: const {
+              'puncture': ClassPowerStuntSource(classId: 'rogue', level: 15),
+            },
+            onToggleFavorite: (_) {},
+            onClose: () {},
+          ),
+        ),
+      );
+
+      final row = find.byKey(const ValueKey('stunt_puncture'));
+      Finder inRow(Finder finder) => find.descendant(of: row, matching: finder);
+
+      expect(inRow(find.byTooltip('Rogue, level 15')), findsOneWidget);
+      expect(find.byIcon(Icons.info_outline), findsOneWidget);
+      // The usual cost, not crossed out, and no star yet.
+      expect(
+        tester.widget<Text>(inRow(find.text('2'))).style!.decoration,
+        isNull,
+      );
+      expect(inRow(find.byIcon(Icons.star_border)), findsOneWidget);
     });
 
     testWidgets('greys out stunts that cost more than the stunt points', (

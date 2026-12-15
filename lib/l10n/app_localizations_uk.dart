@@ -2340,4 +2340,9 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get talentLevelNotImplemented =>
       'застосунок ще не враховує цей рівень або враховує лише частково';
+
+  @override
+  String stuntSourceClassPower(String className, int level) {
+    return '$className, рівень $level';
+  }
 }
