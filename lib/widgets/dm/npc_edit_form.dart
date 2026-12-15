@@ -22,8 +22,9 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/spells/spell.dart';
-import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/npc_json_codec.dart';
+import 'package:da_roller/widgets/character/common/talent_chips.dart';
 
 // The form an NPC is created and edited in, laid out like the stat blocks
 // of the rule books. Save shows the NPC on the hero sheet, where its
@@ -737,120 +738,103 @@ class _Powers extends StatelessWidget {
   }
 }
 
-// Talents of the catalog at the level the stat block gives, like Single
-// Weapon Style (Master).
-class _Talents extends StatefulWidget {
+// Talents of the catalog, chosen rank by rank as a hero does on level up.
+class _Talents extends StatelessWidget {
   final Npc npc;
   final ValueChanged<Npc> onChanged;
 
   const _Talents({required this.npc, required this.onChanged});
 
   @override
-  State<_Talents> createState() => _TalentsState();
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (npc.character.talents.isNotEmpty) ...[
+          TalentChips(
+            talents: npc.character.talents,
+            keyPrefix: 'npc-talent-',
+            deleteTooltip: l10n.npcRemoveTalent,
+            onDeleted: (talentId) => onChanged(npc.withoutTalent(talentId)),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Center(
+          child: OutlinedButton.icon(
+            key: const ValueKey('npc-add-talent'),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l10n.npcAddTalent),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => _TalentDialog(npc: npc, onChanged: onChanged),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _TalentsState extends State<_Talents> {
-  String? _talentId;
-  TalentLevel _level = TalentLevel.novice;
+// Every talent with the rank the NPC can gain next. A tap gives the rank and
+// the chip offers the following one at once, so the dialog stays open. A
+// mastered talent leaves the list.
+class _TalentDialog extends StatefulWidget {
+  final Npc npc;
+  final ValueChanged<Npc> onChanged;
+
+  const _TalentDialog({required this.npc, required this.onChanged});
+
+  @override
+  State<_TalentDialog> createState() => _TalentDialogState();
+}
+
+class _TalentDialogState extends State<_TalentDialog> {
+  late Npc _npc = widget.npc;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final languageCode = Localizations.localeOf(context).languageCode;
-    final npc = widget.npc;
-    final chosen = {for (final t in npc.character.talents) t.talentId};
+    final names = {
+      for (final talent in talentData)
+        talent.id: getTalentName(talent.nameId, languageCode),
+    };
+    final gainable = {
+      for (final talent in talentData)
+        talent.id: ?ClassLevelPowerService.nextTalentLevel(
+          _npc.character,
+          talent.id,
+        ),
+    };
 
-    String talentName(String talentId) {
-      final talent = talentData.where((t) => t.id == talentId).firstOrNull;
-      return talent == null
-          ? talentId
-          : getTalentName(talent.nameId, languageCode);
-    }
-
-    final available = talentData.where((t) => !chosen.contains(t.id)).toList()
-      ..sort(
-        (a, b) => getTalentName(
-          a.nameId,
-          languageCode,
-        ).compareTo(getTalentName(b.nameId, languageCode)),
-      );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (npc.character.talents.isNotEmpty)
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              for (final talent in npc.character.talents)
-                InputChip(
-                  key: ValueKey('npc-talent-${talent.talentId}'),
-                  label: Text(
-                    '${talentName(talent.talentId)} '
-                    '(${getTalentLevelName(talent.level, languageCode)})',
-                  ),
-                  visualDensity: VisualDensity.compact,
-                  deleteButtonTooltipMessage: l10n.npcRemoveTalent,
-                  onDeleted: () =>
-                      widget.onChanged(npc.withoutTalent(talent.talentId)),
-                ),
-            ],
+    return AlertDialog(
+      title: Text(l10n.npcAddTalent),
+      contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: TalentChips(
+            talents: _npc.character.talents,
+            talentIds: gainable.keys.toList()
+              ..sort((a, b) => names[a]!.compareTo(names[b]!)),
+            gainableLevels: gainable,
+            keyPrefix: 'npc-talent-option-',
+            onSelected: (talentId) {
+              setState(
+                () => _npc = _npc.withTalent(talentId, gainable[talentId]!),
+              );
+              widget.onChanged(_npc);
+            },
           ),
-        if (available.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: const ValueKey('npc-talent-picker'),
-                  initialValue: _talentId,
-                  isExpanded: true,
-                  decoration: _decoration(label: l10n.npcAddTalent),
-                  dropdownColor: AppColors.surfaceRaised,
-                  items: [
-                    for (final talent in available)
-                      DropdownMenuItem(
-                        value: talent.id,
-                        child: Text(getTalentName(talent.nameId, languageCode)),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _talentId = v),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 140,
-                child: DropdownButtonFormField<TalentLevel>(
-                  key: const ValueKey('npc-talent-level'),
-                  initialValue: _level,
-                  isExpanded: true,
-                  decoration: _decoration(),
-                  dropdownColor: AppColors.surfaceRaised,
-                  items: [
-                    for (final level in TalentLevel.values)
-                      DropdownMenuItem(
-                        value: level,
-                        child: Text(getTalentLevelName(level, languageCode)),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _level = v ?? _level),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('npc-add-talent'),
-                tooltip: l10n.npcAddTalent,
-                icon: const Icon(Icons.add_circle, color: AppColors.action),
-                onPressed: _talentId == null
-                    ? null
-                    : () {
-                        widget.onChanged(npc.withTalent(_talentId!, _level));
-                        setState(() => _talentId = null);
-                      },
-              ),
-            ],
-          ),
-        ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.close),
+        ),
       ],
     );
   }

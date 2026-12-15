@@ -3926,6 +3926,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs Strength {strength} in the off hand'**
   String offHandNotEnoughStrength(int strength);
+
+  /// No description provided for @talentLevelNotImplemented.
+  ///
+  /// In en, this message translates to:
+  /// **'the app does not apply this rank yet, or only in part'**
+  String get talentLevelNotImplemented;
 }
 
 class _AppLocalizationsDelegate

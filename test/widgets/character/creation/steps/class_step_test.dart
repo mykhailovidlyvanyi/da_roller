@@ -170,20 +170,20 @@ void main() {
             ),
           );
 
-          await tapOption(tester, 'Archery Style');
+          await tapOption(tester, 'Archery Style: Novice');
 
           expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
             'archery_style',
           ]);
 
-          await tapOption(tester, 'Dual Weapon Style');
+          await tapOption(tester, 'Dual Weapon Style: Novice');
 
           expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
             'archery_style',
             'dual_weapon_style',
           ]);
 
-          await tapOption(tester, 'Single Weapon Style');
+          await tapOption(tester, 'Single Weapon Style: Novice');
 
           expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
             'dual_weapon_style',
@@ -207,9 +207,9 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Archery Style');
-        await tapOption(tester, 'Dual Weapon Style');
-        await tapOption(tester, 'Archery Style');
+        await tapOption(tester, 'Archery Style: Novice');
+        await tapOption(tester, 'Dual Weapon Style: Novice');
+        await tapOption(tester, 'Archery Style: Novice');
 
         expect(updatedSelection!.selectionsFor('warrior_initial_talents'), [
           'dual_weapon_style',
@@ -233,13 +233,13 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Scouting');
+        await tapOption(tester, 'Scouting: Novice');
 
         expect(updatedSelection!.selectionsFor('rogue_initial_talent'), [
           'scouting',
         ]);
 
-        await tapOption(tester, 'Contacts');
+        await tapOption(tester, 'Contacts: Novice');
 
         expect(updatedSelection!.selectionsFor('rogue_initial_talent'), [
           'contacts',
@@ -259,8 +259,8 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Scouting');
-        await tapOption(tester, 'Scouting');
+        await tapOption(tester, 'Scouting: Novice');
+        await tapOption(tester, 'Scouting: Novice');
 
         expect(
           updatedSelection!.selectionsFor('rogue_initial_talent'),
@@ -285,13 +285,13 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Lore');
+        await tapOption(tester, 'Lore: Novice');
 
         expect(updatedSelection!.selectionsFor('mage_initial_talent'), [
           'knowledge',
         ]);
 
-        await tapOption(tester, 'Linguistics');
+        await tapOption(tester, 'Linguistics: Novice');
 
         expect(updatedSelection!.selectionsFor('mage_initial_talent'), [
           'linguistics',
@@ -303,7 +303,7 @@ void main() {
           createTestWidget(availableClasses: ['mage'], selectedClass: 'mage'),
         );
 
-        expect(find.text('Surgery'), findsOneWidget);
+        expect(find.text('Surgery: Novice'), findsOneWidget);
       });
 
       testWidgets('allows deselecting the selected talent', (tester) async {
@@ -319,8 +319,8 @@ void main() {
           ),
         );
 
-        await tapOption(tester, 'Lore');
-        await tapOption(tester, 'Lore');
+        await tapOption(tester, 'Lore: Novice');
+        await tapOption(tester, 'Lore: Novice');
 
         expect(updatedSelection!.selectionsFor('mage_initial_talent'), isEmpty);
       });
@@ -483,11 +483,11 @@ void main() {
         );
         expect(isShown(tester, find.text('Options selected.')), isFalse);
 
-        await tapOption(tester, 'Archery Style');
+        await tapOption(tester, 'Archery Style: Novice');
 
         expect(isShown(tester, find.text('Options selected.')), isFalse);
 
-        await tapOption(tester, 'Dual Weapon Style');
+        await tapOption(tester, 'Dual Weapon Style: Novice');
 
         expect(isShown(tester, find.text('Options selected.')), isTrue);
         expect(
@@ -514,7 +514,7 @@ void main() {
         expect(isShown(tester, pending), isTrue);
         expect(isShown(tester, find.text('Option selected.')), isFalse);
 
-        await tapOption(tester, 'Scouting');
+        await tapOption(tester, 'Scouting: Novice');
 
         expect(isShown(tester, find.text('Option selected.')), isTrue);
         expect(
@@ -522,7 +522,7 @@ void main() {
           pendingHeight,
         );
 
-        await tapOption(tester, 'Scouting');
+        await tapOption(tester, 'Scouting: Novice');
 
         expect(
           isShown(

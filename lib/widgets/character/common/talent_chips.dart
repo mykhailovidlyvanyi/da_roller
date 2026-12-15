@@ -1,22 +1,31 @@
 //lib/widgets/character/common/talent_chips.dart
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/data/talents/talents.dart';
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/talents/talent.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 
-// Talents as chips: the talents of a character on the character sheet, or
-// the talents a class power offers at level up.
+// Talents as chips, the same everywhere: the talents of a character on the
+// character sheet and in the NPC form, or the talents on offer at character
+// creation, level up and in the NPC form.
 //
 // A talent shows once, with the rank it gains or else the highest rank the
 // character has. A hover, or a long press on touch screens, shows a tooltip
 // with the talent name, its description and all three ranks: white the
 // ranks the character has, green the rank it gains and grey the ranks out
 // of reach.
+//
+// In the tooltip an "!" marks every rank the app does not apply in full. The
+// chip has an "!" when the rank it shows, or any rank below it, is one.
 class TalentChips extends StatelessWidget {
   static const gainedColor = AppColors.foreground;
   static const gainableColor = AppColors.gainable;
@@ -32,8 +41,15 @@ class TalentChips extends StatelessWidget {
   // The rank each talent can gain, shown green.
   final Map<String, TalentLevel> gainableLevels;
 
-  // Null leaves the chips without a tap.
+  // A tap on a chip. Null leaves the chips without a tap.
   final ValueChanged<String>? onSelected;
+
+  // The chosen talents, shown checked. Null for chips that keep no choice.
+  final Set<String>? selectedIds;
+
+  // Adds a delete button to the chips. Not used together with onSelected.
+  final ValueChanged<String>? onDeleted;
+  final String? deleteTooltip;
 
   // Prefix of the chip keys, followed by the talent id.
   final String keyPrefix;
@@ -44,8 +60,16 @@ class TalentChips extends StatelessWidget {
     this.talentIds,
     this.gainableLevels = const {},
     this.onSelected,
+    this.selectedIds,
+    this.onDeleted,
+    this.deleteTooltip,
     this.keyPrefix = 'talent-',
-  });
+  }) : assert(onSelected == null || onDeleted == null),
+       assert(selectedIds == null || onSelected != null);
+
+  static final Map<String, Talent> _talentsById = {
+    for (final talent in talentData) talent.id: talent,
+  };
 
   // The highest rank of every talent, in the order the talents were gained.
   static Map<String, TalentLevel> highestLevels(List<CharacterTalent> talents) {
@@ -74,12 +98,27 @@ class TalentChips extends StatelessWidget {
     return unavailableColor;
   }
 
+  // The width a chip needs besides its label: the paddings, and the check or
+  // the delete button.
+  static const double _paddingWidth = 36;
+  static const double _iconWidth = 36;
+
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => _buildChips(
+        context,
+        constraints.maxWidth -
+            _paddingWidth -
+            (selectedIds != null || onDeleted != null ? _iconWidth : 0),
+      ),
+    );
+  }
+
+  Widget _buildChips(BuildContext context, double maxLabelWidth) {
     final languageCode = Localizations.localeOf(context).languageCode;
     final colors = Theme.of(context).colorScheme;
     final levels = highestLevels(talents);
-    final onSelected = this.onSelected;
 
     return Wrap(
       spacing: 8,
@@ -101,6 +140,7 @@ class TalentChips extends StatelessWidget {
             level,
             gainable,
             languageCode,
+            context.l10n.talentLevelNotImplemented,
           ),
           constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.all(12),
@@ -111,15 +151,92 @@ class TalentChips extends StatelessWidget {
           ),
           textStyle: TextStyle(color: colors.onSurface, fontSize: 13),
           waitDuration: const Duration(milliseconds: 300),
-          child: onSelected == null
-              ? Chip(label: Text(label))
-              : ActionChip(
-                  label: Text(label),
-                  onPressed: () => onSelected(talentId),
-                ),
+          child: _buildChip(
+            context,
+            talentId,
+            label,
+            maxLabelWidth: maxLabelWidth,
+            isMarked:
+                _talentsById[talentId]?.isImplementedUpTo(
+                  shownLevel ?? TalentLevel.novice,
+                ) !=
+                true,
+          ),
         );
       }).toList(),
     );
+  }
+
+  Widget _buildChip(
+    BuildContext context,
+    String talentId,
+    String text, {
+    required double maxLabelWidth,
+    required bool isMarked,
+  }) {
+    final onSelected = this.onSelected;
+    final selectedIds = this.selectedIds;
+    final onDeleted = this.onDeleted;
+
+    final labelText = Text(
+      text,
+      maxLines: 2,
+      softWrap: true,
+      overflow: TextOverflow.ellipsis,
+    );
+
+    // A chip takes its height from the label without a width limit. The limit
+    // here lets a long label wrap and the chip grow, so a narrow screen does
+    // not cut off the rank.
+    //
+    // The mark is part of the label: the check of a chosen chip would cover
+    // an avatar.
+    final label = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: max(0, maxLabelWidth)),
+      child: !isMarked
+          ? labelText
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.priority_high,
+                  size: 16,
+                  color: AppColors.warning,
+                ),
+                const SizedBox(width: 4),
+                Flexible(child: labelText),
+              ],
+            ),
+    );
+
+    if (onSelected != null && selectedIds != null) {
+      return FilterChip(
+        label: label,
+        selected: selectedIds.contains(talentId),
+        onSelected: (_) => onSelected(talentId),
+      );
+    }
+
+    if (onSelected != null) {
+      return ActionChip(
+        label: label,
+        // The text color of the other chips.
+        labelStyle: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        onPressed: () => onSelected(talentId),
+      );
+    }
+
+    if (onDeleted != null) {
+      return InputChip(
+        label: label,
+        deleteButtonTooltipMessage: deleteTooltip,
+        onDeleted: () => onDeleted(talentId),
+      );
+    }
+
+    return Chip(label: label);
   }
 
   TextSpan _tooltipText(
@@ -128,7 +245,9 @@ class TalentChips extends StatelessWidget {
     TalentLevel? level,
     TalentLevel? gainable,
     String languageCode,
+    String notImplementedNote,
   ) {
+    final implemented = _talentsById[talentId]?.implementedLevels ?? const {};
     final description = _description(
       'talent.$talentId.description',
       languageCode,
@@ -148,6 +267,12 @@ class TalentChips extends StatelessWidget {
             rank,
             rankColor(rank, level, gainable),
             languageCode,
+            isMarked: !implemented.contains(rank),
+          ),
+        if (!TalentLevel.values.every(implemented.contains))
+          TextSpan(
+            text: '\n\n! - $notImplementedNote',
+            style: const TextStyle(color: AppColors.warning),
           ),
       ],
     );
@@ -157,8 +282,9 @@ class TalentChips extends StatelessWidget {
     String talentId,
     TalentLevel rank,
     Color color,
-    String languageCode,
-  ) {
+    String languageCode, {
+    required bool isMarked,
+  }) {
     final text = _description('talent.$talentId.${rank.name}', languageCode);
 
     if (text == null) return null;
@@ -167,8 +293,16 @@ class TalentChips extends StatelessWidget {
       style: TextStyle(color: color),
       children: [
         TextSpan(
-          text: '\n\n${getTalentLevelName(rank, languageCode)}: ',
+          text: '\n\n',
           style: const TextStyle(fontWeight: FontWeight.bold),
+          children: [
+            if (isMarked)
+              const TextSpan(
+                text: '! ',
+                style: TextStyle(color: AppColors.warning),
+              ),
+            TextSpan(text: '${getTalentLevelName(rank, languageCode)}: '),
+          ],
         ),
         TextSpan(text: text),
       ],

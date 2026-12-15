@@ -57,7 +57,7 @@ void main() {
   }
 
   Future<void> selectRogueTalent(WidgetTester tester) async {
-    final talentOption = find.text('Scouting');
+    final talentOption = find.text('Scouting: Novice');
 
     await tester.ensureVisible(talentOption);
     await tester.tap(talentOption);
@@ -126,8 +126,8 @@ void main() {
       await tester.tap(find.text('Warrior'));
       await tester.pump();
 
-      await selectClassOption(tester, 'Archery Style');
-      await selectClassOption(tester, 'Dual Weapon Style');
+      await selectClassOption(tester, 'Archery Style: Novice');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
       await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
@@ -161,8 +161,8 @@ void main() {
       await tester.tap(find.text('Warrior'));
       await tester.pump();
 
-      await selectClassOption(tester, 'Archery Style');
-      await selectClassOption(tester, 'Dual Weapon Style');
+      await selectClassOption(tester, 'Archery Style: Novice');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
       await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
@@ -170,7 +170,7 @@ void main() {
       final initialProficiencies = updatedCharacter!.weaponGroups;
 
       // Update the class selection without changing the selected groups.
-      await selectClassOption(tester, 'Archery Style');
+      await selectClassOption(tester, 'Archery Style: Novice');
 
       expect(
         updatedCharacter!.weaponGroups,
@@ -208,8 +208,8 @@ void main() {
       await tester.tap(find.text('Warrior'));
       await tester.pump();
 
-      await selectClassOption(tester, 'Archery Style');
-      await selectClassOption(tester, 'Dual Weapon Style');
+      await selectClassOption(tester, 'Archery Style: Novice');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
       await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
@@ -359,7 +359,7 @@ void main() {
 
         final scoutingChip = tester.widget<FilterChip>(
           find.ancestor(
-            of: find.text('Scouting'),
+            of: find.text('Scouting: Novice'),
             matching: find.byType(FilterChip),
           ),
         );
@@ -387,14 +387,14 @@ void main() {
 
       expect(nextButton.onPressed, isNull);
 
-      await selectClassOption(tester, 'Archery Style');
+      await selectClassOption(tester, 'Archery Style: Novice');
 
       nextButton = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'NEXT'),
       );
       expect(nextButton.onPressed, isNull);
 
-      await selectClassOption(tester, 'Dual Weapon Style');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
       await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
 
@@ -422,21 +422,21 @@ void main() {
         await tester.tap(find.text('Rogue'));
         await tester.pump();
 
-        await selectClassOption(tester, 'Scouting');
+        await selectClassOption(tester, 'Scouting: Novice');
 
         // Switch to Mage.
         await selectClassOption(tester, 'Mage');
-        await selectClassOption(tester, 'Lore');
+        await selectClassOption(tester, 'Lore: Novice');
 
         // Switch back to Rogue and verify its selection.
         await selectClassOption(tester, 'Rogue');
 
-        expect(getClassOptionChip(tester, 'Scouting').selected, isTrue);
+        expect(getClassOptionChip(tester, 'Scouting: Novice').selected, isTrue);
 
         // Switch to Mage again and verify its selection.
         await selectClassOption(tester, 'Mage');
 
-        expect(getClassOptionChip(tester, 'Lore').selected, isTrue);
+        expect(getClassOptionChip(tester, 'Lore: Novice').selected, isTrue);
       },
     );
 
@@ -501,7 +501,7 @@ void main() {
         ),
       );
 
-      await selectClassOption(tester, 'Lore');
+      await selectClassOption(tester, 'Lore: Novice');
 
       final nextButton = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'NEXT'),
