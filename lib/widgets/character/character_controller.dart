@@ -73,7 +73,9 @@ class _CharacterControllerState extends State<CharacterController> {
   void didUpdateWidget(covariant CharacterController oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.character.id != widget.character.id) {
+    // A new character, or one the screen changed itself, such as the Mana a
+    // magic mishap takes.
+    if (!identical(oldWidget.character, widget.character)) {
       _character = widget.character;
     }
   }

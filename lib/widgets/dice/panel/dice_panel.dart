@@ -6,7 +6,9 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
+import 'package:da_roller/widgets/dice/mishap/magic_mishap_badge.dart';
 import 'package:da_roller/widgets/dice/outcome/dice_outcome.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/results/dice_results.dart';
@@ -29,6 +31,11 @@ class DicePanel extends StatelessWidget {
   // Opens the roll history. Null hides its button.
   final VoidCallback? onOpenHistory;
 
+  // The casting roll of the magic mishap being handled, or null without
+  // one. While it is the shown roll the mishap block takes the place of
+  // the failure; after other rolls it stands beside their outcome.
+  final DiceRollResult? magicMishapRoll;
+
   const DicePanel({
     super.key,
     required this.controller,
@@ -36,6 +43,7 @@ class DicePanel extends StatelessWidget {
     this.onToggleStunts,
     this.isStuntsOpen = false,
     this.onOpenHistory,
+    this.magicMishapRoll,
   });
 
   Future<void> _roll(BuildContext context, DiceRoll roll) async {
@@ -113,15 +121,24 @@ class DicePanel extends StatelessWidget {
         );
 
         final targetNumber = controller.targetNumber;
+        final magicMishapRoll = this.magicMishapRoll;
+        final showsMishapRoll =
+            magicMishapRoll != null &&
+            !isRolling &&
+            identical(rollResult, magicMishapRoll);
 
         // Success or failure against the target number, such as that of a
         // spell. Takes no room for a roll without one.
-        final outcome = targetNumber == null
+        final outcome = targetNumber == null || showsMishapRoll
             ? null
             : DiceOutcome(
                 targetNumber: targetNumber,
                 isSuccess: isRolling ? null : rollResult?.isSuccess,
               );
+
+        final mishap = magicMishapRoll == null
+            ? null
+            : const MagicMishapBadge();
 
         final actions = DicePanelActions(
           isRolling: isRolling,
@@ -161,6 +178,10 @@ class DicePanel extends StatelessWidget {
                             outcome,
                             SizedBox(width: spacing),
                           ],
+                          if (mishap != null) ...[
+                            mishap,
+                            SizedBox(width: spacing),
+                          ],
                           stunts,
                         ],
                       ),
@@ -182,6 +203,15 @@ class DicePanel extends StatelessWidget {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxHeight: 44),
                             child: outcome,
+                          ),
+                        ),
+                        SizedBox(width: spacing),
+                      ],
+                      if (mishap != null) ...[
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 44),
+                            child: mishap,
                           ),
                         ),
                         SizedBox(width: spacing),

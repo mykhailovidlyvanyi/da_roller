@@ -44,6 +44,37 @@ void main() {
   }
 
   group('rollSubjectLabel', () {
+    test('marks the rolls of a magic mishap', () {
+      expect(
+        label(
+          const MagicMishapRollSubject(
+            spellId: 'grease',
+            kind: MagicMishapRollKind.selfDiscipline,
+          ),
+        ),
+        'Magic mishap (Grease): Self-Discipline (Willpower)',
+      );
+      expect(
+        label(
+          const MagicMishapRollSubject(
+            spellId: 'grease',
+            kind: MagicMishapRollKind.tormentFaith,
+          ),
+          l10n: uk,
+        ),
+        'Магічний нещасний випадок (Мастило): Віра (Сила волі)',
+      );
+      expect(
+        label(
+          const MagicMishapRollSubject(
+            spellId: 'grease',
+            kind: MagicMishapRollKind.tranceMinutes,
+          ),
+        ),
+        'Magic mishap (Grease): Trance minutes',
+      );
+    });
+
     test('names an attribute test by the attribute', () {
       expect(label(const AttributeRollSubject('STRENGTH')), 'Strength');
       expect(label(const AttributeRollSubject('STRENGTH'), l10n: uk), 'Сила');

@@ -42,7 +42,11 @@ class DamageRollSubject extends DiceRollSubject {
 class SpellcastingRollSubject extends DiceRollSubject {
   final String spellId;
 
-  const SpellcastingRollSubject(this.spellId);
+  // The power step the spell was cast at, so a magic mishap knows its cost
+  // and its effect. Not sent to the table: the history shows only the spell.
+  final int step;
+
+  const SpellcastingRollSubject(this.spellId, {this.step = 0});
 }
 
 // The damage or healing roll of a spell, by its id in the spell catalog.
@@ -59,4 +63,35 @@ class SpellEffectRollSubject extends DiceRollSubject {
 // One hour of rest or meditation for Mana.
 class RestManaRollSubject extends DiceRollSubject {
   const RestManaRollSubject();
+}
+
+// What a roll made while a magic mishap is handled is for.
+enum MagicMishapRollKind {
+  // The Willpower (Self-Discipline) test against the target number of the
+  // spell, right after the mishap.
+  selfDiscipline,
+
+  // 1d6 rounds the mage cannot cast spells, for Backlash.
+  backlashRounds,
+
+  // 2d6 minutes the mage is lost in the Fade, for Lost in the Fade and
+  // Torment.
+  tranceMinutes,
+
+  // The Willpower tests against TN 13 of Torment, against possession.
+  tormentFaith,
+  tormentSelfDiscipline,
+
+  // The damage or healing of the spell that hit the wrong target.
+  wrongTargetDamage,
+  wrongTargetHealing,
+}
+
+// A roll of a magic mishap of a spell, by its id in the spell catalog. The
+// roll history marks it as part of the mishap.
+class MagicMishapRollSubject extends DiceRollSubject {
+  final String spellId;
+  final MagicMishapRollKind kind;
+
+  const MagicMishapRollSubject({required this.spellId, required this.kind});
 }

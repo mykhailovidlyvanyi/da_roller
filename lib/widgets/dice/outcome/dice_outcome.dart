@@ -10,6 +10,11 @@ import 'package:da_roller/l10n/l10n.dart';
 // reached it: a green Success or a red Failure. Empty for a roll without a
 // target number.
 class DiceOutcome extends StatelessWidget {
+  // The size of the block, shared with the magic mishap block beside it, so
+  // both stay the same whatever their texts.
+  static const double width = 64;
+  static const double height = 36;
+
   final int? targetNumber;
 
   // Null while the dice roll or before the result.
@@ -44,7 +49,8 @@ class DiceOutcome extends StatelessWidget {
       },
       child: Container(
         key: const ValueKey('dice-outcome'),
-        width: 64,
+        width: width,
+        height: height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: color.withValues(alpha: 0.7)),

@@ -1900,4 +1900,172 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get tableYou => 'ви';
+
+  @override
+  String rollHistoryMagicMishap(String spell, String roll) {
+    return 'Магічний нещасний випадок ($spell): $roll';
+  }
+
+  @override
+  String get magicMishapBacklashRounds => 'Раунди Віддачі';
+
+  @override
+  String get magicMishapTranceMinutes => 'Хвилини трансу';
+
+  @override
+  String get magicMishapWrongTargetDamage => 'Шкода не тій цілі';
+
+  @override
+  String get magicMishapWrongTargetHealing => 'Лікування не тієї цілі';
+
+  @override
+  String get magicMishap => 'Магічний нещасний випадок';
+
+  @override
+  String get magicMishapBadge => 'НЕЩАСНИЙ\nВИПАДОК';
+
+  @override
+  String get magicMishapBadgeTooltip =>
+      'Магічний нещасний випадок: заклинання провалилося з 1 на кубику дракона';
+
+  @override
+  String magicMishapIntro(String spell, int target) {
+    return '$spell - провал з 1 на кубику дракона. Пройдіть перевірку Сили волі (Самодисципліна) проти ЦЧ $target: при успіху маг лише впаде.';
+  }
+
+  @override
+  String magicMishapTestSelfDiscipline(int target) {
+    return 'Сила волі (Самодисципліна), ЦЧ $target';
+  }
+
+  @override
+  String magicMishapTestPassed(int total, int target) {
+    return 'Перевірку Сили волі пройдено: $total проти ЦЧ $target.';
+  }
+
+  @override
+  String get magicMishapFall =>
+      'Маг падає: щоб підвестися, потрібна дія руху, а вороги отримують +1 до кидків атаки проти нього. Якщо ще раз заплатити вартість заклинання, маг устоїть.';
+
+  @override
+  String get magicMishapFallButton => 'Впасти';
+
+  @override
+  String magicMishapAvoidFall(int mana) {
+    return 'Заплатити $mana мани, щоб устояти';
+  }
+
+  @override
+  String magicMishapNotEnoughMana(int mana, int available) {
+    return 'Мани замало: $available з $mana';
+  }
+
+  @override
+  String magicMishapTestFailed(int total, int target, int dragon) {
+    return 'Перевірку Сили волі провалено: $total проти ЦЧ $target, кубик дракона $dragon.';
+  }
+
+  @override
+  String get magicMishapDone => 'Готово';
+
+  @override
+  String get magicMishapManaDrain => 'Дренаж мани';
+
+  @override
+  String get magicMishapManaDrainDescription =>
+      'Маг втрачає ще подвійну вартість заклинання в мані понад уже сплачену - разом утричі більше.';
+
+  @override
+  String get magicMishapManaBurn => 'Опік мани';
+
+  @override
+  String get magicMishapManaBurnDescription =>
+      'Маг втрачає здоров\'я, що дорівнює подвійній вартості заклинання.';
+
+  @override
+  String get magicMishapBacklash => 'Віддача';
+
+  @override
+  String get magicMishapBacklashDescription =>
+      'Шок від нещасного випадку не дає магу чаклувати 1d6 раундів.';
+
+  @override
+  String get magicMishapWrongTarget => 'Не та ціль';
+
+  @override
+  String get magicMishapWrongTargetDescription =>
+      'Заклинання спрацьовує, але на союзника замість ворога чи навпаки, або дає протилежний ефект, як-от лікує замість шкодити. Вирішує ведучий.';
+
+  @override
+  String get magicMishapLostInFade => 'Загублений у Тіні';
+
+  @override
+  String get magicMishapLostInFadeDescription =>
+      'Маг впадає в транс, його дух губиться в глибинах Тіні на 2d6 хвилин. Увесь цей час маг безпорадний, і ворог може вбити його одним ударом.';
+
+  @override
+  String get magicMishapTorment => 'Мука';
+
+  @override
+  String get magicMishapTormentDescription =>
+      'Як Загублений у Тіні, але кожні дві хвилини маг проходить перевірку Сили волі (Віра або Самодисципліна) проти ЦЧ 13. При провалі ним оволодіває демон: маг стає одержимим під контролем ведучого, а гравець створює нового персонажа.';
+
+  @override
+  String magicMishapLoseMana(int mana) {
+    return 'Втратити $mana мани';
+  }
+
+  @override
+  String magicMishapLoseHealth(int health) {
+    return 'Втратити $health здоров\'я';
+  }
+
+  @override
+  String magicMishapPenaltyCapped(int penalty, int amount) {
+    return 'Подвійна вартість - $penalty, але в мага лише $amount.';
+  }
+
+  @override
+  String magicMishapRounds(int count) {
+    return 'Раундів без заклинань: $count';
+  }
+
+  @override
+  String magicMishapMinutes(int count) {
+    return 'Хвилин у трансі: $count';
+  }
+
+  @override
+  String magicMishapTormentFaith(int target) {
+    return 'Сила волі (Віра), ЦЧ $target';
+  }
+
+  @override
+  String magicMishapTormentSelfDiscipline(int target) {
+    return 'Сила волі (Самодисципліна), ЦЧ $target';
+  }
+
+  @override
+  String magicMishapLastTest(int total, int target, String outcome) {
+    return 'Остання перевірка: $total проти ЦЧ $target - $outcome';
+  }
+
+  @override
+  String magicMishapTormentTests(int made, int count) {
+    return 'Перевірки Сили волі: $made/$count';
+  }
+
+  @override
+  String get magicMishapPossessed =>
+      'Магом оволодіває демон: він стає одержимим під контролем ведучого.';
+
+  @override
+  String magicMishapDamageRolled(int total) {
+    return 'Шкода: $total';
+  }
+
+  @override
+  String magicMishapHealingRolled(int total) {
+    return 'Лікування: $total';
+  }
 }

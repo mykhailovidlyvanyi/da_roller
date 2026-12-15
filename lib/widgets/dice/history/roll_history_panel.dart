@@ -11,6 +11,7 @@ import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/services/magic_mishap_service.dart';
 
 // What a roll was for, such as "Strength", "Axes (Strength)" or
 // "Attack (Battle Axe)", in the language of the app.
@@ -52,6 +53,38 @@ String rollSubjectLabel(
           ? l10n.rollHistoryHealing(_spellName(spellId, languageCode))
           : l10n.rollHistoryDamage(_spellName(spellId, languageCode)),
     RestManaRollSubject() => l10n.rollHistoryRestMana,
+    MagicMishapRollSubject(:final spellId, :final kind) =>
+      l10n.rollHistoryMagicMishap(
+        _spellName(spellId, languageCode),
+        _magicMishapRollLabel(kind, l10n, languageCode),
+      ),
+  };
+}
+
+// What a roll of a magic mishap is for, such as
+// "Self-Discipline (Willpower)" or "Trance minutes".
+String _magicMishapRollLabel(
+  MagicMishapRollKind kind,
+  AppLocalizations l10n,
+  String languageCode,
+) {
+  String willpower(String focusId) =>
+      '${getCharacterFocusName(focusId, languageCode)} '
+      '(${getAttributeName(MagicMishapService.willpowerAttribute, languageCode)})';
+
+  return switch (kind) {
+    MagicMishapRollKind.selfDiscipline ||
+    MagicMishapRollKind.tormentSelfDiscipline => willpower(
+      MagicMishapService.selfDisciplineFocus,
+    ),
+    MagicMishapRollKind.tormentFaith => willpower(
+      MagicMishapService.faithFocus,
+    ),
+    MagicMishapRollKind.backlashRounds => l10n.magicMishapBacklashRounds,
+    MagicMishapRollKind.tranceMinutes => l10n.magicMishapTranceMinutes,
+    MagicMishapRollKind.wrongTargetDamage => l10n.magicMishapWrongTargetDamage,
+    MagicMishapRollKind.wrongTargetHealing =>
+      l10n.magicMishapWrongTargetHealing,
   };
 }
 

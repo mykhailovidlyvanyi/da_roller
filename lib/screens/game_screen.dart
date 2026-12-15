@@ -14,11 +14,14 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/spells/magic_mishap.dart';
+import 'package:da_roller/services/magic_mishap_service.dart';
 
 import 'package:da_roller/models/character/character.dart';
 
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
+import 'package:da_roller/widgets/dice/mishap/magic_mishap_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
@@ -47,6 +50,10 @@ class GameScreen extends StatefulWidget {
   // the other players there. Without a character there is no table.
   final GameTableController? gameTable;
 
+  // Rolls the dice in place of the dice animation, so tests choose them.
+  @visibleForTesting
+  final DiceRoller? diceRoller;
+
   const GameScreen({
     super.key,
     this.character,
@@ -54,6 +61,7 @@ class GameScreen extends StatefulWidget {
     required this.onBackToCharacters,
     this.rollHistory,
     this.gameTable,
+    this.diceRoller,
   });
 
   @override
@@ -61,7 +69,10 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  late final _dice = DiceRollController(onRolled: _recordRoll);
+  late final _dice = DiceRollController(
+    roller: widget.diceRoller,
+    onRolled: _recordRoll,
+  );
 
   late final RollHistoryController _rollHistory;
   late final bool _ownsRollHistory;
@@ -78,6 +89,11 @@ class _GameScreenState extends State<GameScreen> {
   ({int stuntPoints, DiceRollType rollType, List<Stunt> stunts})? _stunts;
 
   bool _showRollHistory = false;
+
+  // The magic mishap being handled and the casting roll that caused it.
+  // While it is set its panel is open and the rest of the screen, but the
+  // dice panel, is dimmed and cannot be tapped.
+  ({MagicMishap mishap, DiceRollResult castingRoll})? _magicMishap;
 
   // Whether the attributes column of the sheet is folded to the side.
   bool _attributesFolded = false;
@@ -202,7 +218,21 @@ class _GameScreenState extends State<GameScreen> {
       return null;
     }
 
-    if (!mounted || result == null || !result.hasStunts) return result;
+    if (!mounted || result == null) return result;
+
+    final mishap = MagicMishapService.fromCastingRoll(result);
+
+    if (mishap != null) {
+      final castingRoll = result;
+
+      setState(() {
+        _magicMishap = (mishap: mishap, castingRoll: castingRoll);
+        _stunts = null;
+        _showRollHistory = false;
+      });
+    }
+
+    if (!result.hasStunts) return result;
 
     final stuntCount = result.stuntCount ?? 0;
 
@@ -241,7 +271,9 @@ class _GameScreenState extends State<GameScreen> {
   void _openStunts() {
     final rolled = _rolledStunts();
 
-    if (rolled == null) return;
+    // A magic mishap comes from a failed cast, which has no stunt points,
+    // and the stunts panel would open under its overlay.
+    if (rolled == null || _magicMishap != null) return;
 
     setState(() {
       _stunts = rolled;
@@ -265,6 +297,28 @@ class _GameScreenState extends State<GameScreen> {
   void _closeStunts() {
     setState(() {
       _stunts = null;
+    });
+  }
+
+  // Mana and Health the magic mishap takes from the character.
+  void _spendMishapMana(int amount) {
+    final combat = _character.combat;
+
+    if (!combat.spendMana(amount)) return;
+
+    _onCharacterChanged(_character.copyWith(combat: combat));
+  }
+
+  void _loseMishapHealth(int amount) {
+    final combat = _character.combat;
+
+    combat.takeDamage(amount);
+    _onCharacterChanged(_character.copyWith(combat: combat));
+  }
+
+  void _closeMagicMishap() {
+    setState(() {
+      _magicMishap = null;
     });
   }
 
@@ -307,6 +361,51 @@ class _GameScreenState extends State<GameScreen> {
                       stunts: stunts.stunts,
                       stuntPoints: stunts.stuntPoints,
                       onClose: _closeStunts,
+                    ),
+                  ),
+          );
+        },
+      ),
+    );
+  }
+
+  // The magic mishap panel, sliding out of the top edge of the dice panel
+  // as the stunts panel does.
+  Widget _buildMagicMishapDrawer() {
+    final magicMishap = _magicMishap;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final insets = CharacterSheet.sectionInsets(
+            constraints.maxWidth,
+            attributesFolded: _attributesFolded,
+          );
+
+          return StuntsDrawer(
+            left: insets.left,
+            right: insets.right,
+            child: magicMishap == null
+                ? null
+                : ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * 0.7,
+                    ),
+                    child: ListenableBuilder(
+                      listenable: _dice,
+                      builder: (context, _) => MagicMishapPanel(
+                        // A new mishap starts from its first step.
+                        key: ObjectKey(magicMishap.castingRoll),
+                        mishap: magicMishap.mishap,
+                        attributes: _character.attributes,
+                        combat: _character.combat,
+                        onRoll: _executeRoll,
+                        isRolling: _dice.isRolling,
+                        onSpendMana: _spendMishapMana,
+                        onLoseHealth: _loseMishapHealth,
+                        onClose: _closeMagicMishap,
+                      ),
                     ),
                   ),
           );
@@ -445,7 +544,33 @@ class _GameScreenState extends State<GameScreen> {
               child: _buildStuntsDrawer(),
             ),
 
-            // Roll history
+            // While a magic mishap is handled everything but its panel and
+            // the dice panel is dimmed and cannot be tapped.
+            if (_magicMishap != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: _dicePanelHeight,
+                child: AbsorbPointer(
+                  key: const ValueKey('magic-mishap-overlay'),
+                  child: ColoredBox(
+                    color: AppColors.scrim.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+
+            // Magic mishap panel
+            Positioned(
+              left: 0,
+              right: 0,
+              top: sheetTop,
+              bottom: _dicePanelHeight,
+              child: _buildMagicMishapDrawer(),
+            ),
+
+            // Roll history, above a magic mishap too: closing it shows the
+            // mishap again.
             if (_showRollHistory)
               Positioned.fill(child: _buildRollHistoryOverlay(sheetTop)),
 
@@ -481,6 +606,7 @@ class _GameScreenState extends State<GameScreen> {
                   onToggleStunts: _toggleStunts,
                   isStuntsOpen: _stunts != null,
                   onOpenHistory: _hasCharacter ? _openRollHistory : null,
+                  magicMishapRoll: _magicMishap?.castingRoll,
                 ),
               ),
             ),

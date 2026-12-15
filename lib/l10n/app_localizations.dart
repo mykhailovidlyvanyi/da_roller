@@ -3170,6 +3170,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'you'**
   String get tableYou;
+
+  /// No description provided for @rollHistoryMagicMishap.
+  ///
+  /// In en, this message translates to:
+  /// **'Magic mishap ({spell}): {roll}'**
+  String rollHistoryMagicMishap(String spell, String roll);
+
+  /// No description provided for @magicMishapBacklashRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Backlash rounds'**
+  String get magicMishapBacklashRounds;
+
+  /// No description provided for @magicMishapTranceMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Trance minutes'**
+  String get magicMishapTranceMinutes;
+
+  /// No description provided for @magicMishapWrongTargetDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage to the wrong target'**
+  String get magicMishapWrongTargetDamage;
+
+  /// No description provided for @magicMishapWrongTargetHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing of the wrong target'**
+  String get magicMishapWrongTargetHealing;
+
+  /// No description provided for @magicMishap.
+  ///
+  /// In en, this message translates to:
+  /// **'Magic mishap'**
+  String get magicMishap;
+
+  /// No description provided for @magicMishapBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'MAGIC\nMISHAP'**
+  String get magicMishapBadge;
+
+  /// No description provided for @magicMishapBadgeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Magic mishap: the spell failed with 1 on the dragon die'**
+  String get magicMishapBadgeTooltip;
+
+  /// No description provided for @magicMishapIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell} failed with 1 on the dragon die. Test Willpower (Self-Discipline) against TN {target}: on a success the mage only falls prone.'**
+  String magicMishapIntro(String spell, int target);
+
+  /// No description provided for @magicMishapTestSelfDiscipline.
+  ///
+  /// In en, this message translates to:
+  /// **'Willpower (Self-Discipline), TN {target}'**
+  String magicMishapTestSelfDiscipline(int target);
+
+  /// No description provided for @magicMishapTestPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Willpower test passed: {total} against TN {target}.'**
+  String magicMishapTestPassed(int total, int target);
+
+  /// No description provided for @magicMishapFall.
+  ///
+  /// In en, this message translates to:
+  /// **'The mage falls prone: standing up takes a move action, and opponents get +1 to attack rolls against them. Paying the cost of the spell again keeps the mage standing.'**
+  String get magicMishapFall;
+
+  /// No description provided for @magicMishapFallButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Fall'**
+  String get magicMishapFallButton;
+
+  /// No description provided for @magicMishapAvoidFall.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {mana} Mana to stay standing'**
+  String magicMishapAvoidFall(int mana);
+
+  /// No description provided for @magicMishapNotEnoughMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Mana: {available} of {mana}'**
+  String magicMishapNotEnoughMana(int mana, int available);
+
+  /// No description provided for @magicMishapTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Willpower test failed: {total} against TN {target}, dragon die {dragon}.'**
+  String magicMishapTestFailed(int total, int target, int dragon);
+
+  /// No description provided for @magicMishapDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get magicMishapDone;
+
+  /// No description provided for @magicMishapManaDrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana Drain'**
+  String get magicMishapManaDrain;
+
+  /// No description provided for @magicMishapManaDrainDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The mage loses twice the cost of the spell in Mana on top of the cost already paid - three times the cost in all.'**
+  String get magicMishapManaDrainDescription;
+
+  /// No description provided for @magicMishapManaBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana Burn'**
+  String get magicMishapManaBurn;
+
+  /// No description provided for @magicMishapManaBurnDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The mage loses Health equal to twice the cost of the spell.'**
+  String get magicMishapManaBurnDescription;
+
+  /// No description provided for @magicMishapBacklash.
+  ///
+  /// In en, this message translates to:
+  /// **'Backlash'**
+  String get magicMishapBacklash;
+
+  /// No description provided for @magicMishapBacklashDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The shock of the mishap leaves the mage unable to cast spells for 1d6 rounds.'**
+  String get magicMishapBacklashDescription;
+
+  /// No description provided for @magicMishapWrongTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong Target'**
+  String get magicMishapWrongTarget;
+
+  /// No description provided for @magicMishapWrongTargetDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The spell takes effect, but on an ally instead of an enemy or the other way round, or it does the opposite of what was meant, such as healing instead of harming. The GM decides.'**
+  String get magicMishapWrongTargetDescription;
+
+  /// No description provided for @magicMishapLostInFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost in the Fade'**
+  String get magicMishapLostInFade;
+
+  /// No description provided for @magicMishapLostInFadeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The mage falls into a trance, their spirit lost deep in the Fade for 2d6 minutes. All that time the mage is helpless, and an enemy can kill them with a single blow.'**
+  String get magicMishapLostInFadeDescription;
+
+  /// No description provided for @magicMishapTorment.
+  ///
+  /// In en, this message translates to:
+  /// **'Torment'**
+  String get magicMishapTorment;
+
+  /// No description provided for @magicMishapTormentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'As Lost in the Fade, but every two minutes the mage tests Willpower (Faith or Self-Discipline) against TN 13. On a failure a demon possesses them: the mage becomes an abomination under the GM\'s control, and the player makes a new character.'**
+  String get magicMishapTormentDescription;
+
+  /// No description provided for @magicMishapLoseMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Lose {mana} Mana'**
+  String magicMishapLoseMana(int mana);
+
+  /// No description provided for @magicMishapLoseHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Lose {health} Health'**
+  String magicMishapLoseHealth(int health);
+
+  /// No description provided for @magicMishapPenaltyCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Twice the cost is {penalty}, but the mage has only {amount}.'**
+  String magicMishapPenaltyCapped(int penalty, int amount);
+
+  /// No description provided for @magicMishapRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds without spells: {count}'**
+  String magicMishapRounds(int count);
+
+  /// No description provided for @magicMishapMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes in the trance: {count}'**
+  String magicMishapMinutes(int count);
+
+  /// No description provided for @magicMishapTormentFaith.
+  ///
+  /// In en, this message translates to:
+  /// **'Willpower (Faith), TN {target}'**
+  String magicMishapTormentFaith(int target);
+
+  /// No description provided for @magicMishapTormentSelfDiscipline.
+  ///
+  /// In en, this message translates to:
+  /// **'Willpower (Self-Discipline), TN {target}'**
+  String magicMishapTormentSelfDiscipline(int target);
+
+  /// No description provided for @magicMishapLastTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last test: {total} against TN {target} - {outcome}'**
+  String magicMishapLastTest(int total, int target, String outcome);
+
+  /// No description provided for @magicMishapTormentTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Willpower tests: {made}/{count}'**
+  String magicMishapTormentTests(int made, int count);
+
+  /// No description provided for @magicMishapPossessed.
+  ///
+  /// In en, this message translates to:
+  /// **'A demon possesses the mage: they become an abomination under the GM\'s control.'**
+  String get magicMishapPossessed;
+
+  /// No description provided for @magicMishapDamageRolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage: {total}'**
+  String magicMishapDamageRolled(int total);
+
+  /// No description provided for @magicMishapHealingRolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing: {total}'**
+  String magicMishapHealingRolled(int total);
 }
 
 class _AppLocalizationsDelegate
