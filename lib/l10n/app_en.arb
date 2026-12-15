@@ -503,6 +503,10 @@
   "cost": "Cost",
   "weaponDetails": "Weapon Details",
   "twoHandedWeapon": "Two-handed",
+  "strikeType": "Strike Type",
+  "strikeTypePiercing": "Piercing",
+  "strikeTypeSlashing": "Slashing",
+  "strikeTypeNone": "Not set",
   "mageWeapon": "Mage Weapon",
   "shortRange": "Short Range",
   "longRange": "Long Range",
@@ -951,5 +955,22 @@
   "npcSpellBonus": "Bonus",
   "npcSpellAddsMagic": "+ Magic",
   "npcSpellPenetrating": "Penetrating",
-  "rollHistoryGmOnly": "only GM sees"
+  "rollHistoryGmOnly": "only GM sees",
+  "mainHand": "Main hand",
+  "offHand": "Off hand",
+  "mainHandShort": "Main",
+  "offHandShort": "Off",
+  "takeInMainHand": "Take in the main hand",
+  "takeInOffHand": "Take in the off hand",
+  "freeOffHand": "Free the off hand",
+  "offHandNoMainWeapon": "Take a weapon in the main hand first",
+  "offHandInMainHand": "This weapon is in the main hand",
+  "offHandTwoHanded": "A two-handed weapon cannot go in the off hand",
+  "offHandMainTwoHanded": "The main hand weapon needs both hands",
+  "offHandNotEnoughStrength": "Needs Strength {strength} in the off hand",
+  "@offHandNotEnoughStrength": {
+    "placeholders": {
+      "strength": {"type": "int"}
+    }
+  }
 }

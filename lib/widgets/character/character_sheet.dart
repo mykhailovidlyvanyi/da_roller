@@ -17,6 +17,7 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
@@ -72,6 +73,11 @@ class CharacterSheet extends StatelessWidget {
   final ValueChanged<AmmunitionStorage> onAmmunitionStorageChanged;
 
   final ValueChanged<String?> onEquipMeleeWeapon;
+  final ValueChanged<String?> onEquipOffHandWeapon;
+
+  // Why a melee weapon cannot go in the off hand. Null without Dual Weapon
+  // Style, when there is no off hand to choose.
+  final OffHandBlock? Function(MeleeWeapon weapon)? offHandBlockOf;
   final ValueChanged<String?> onEquipRangedWeapon;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<String?> onEquipArmor;
@@ -172,6 +178,8 @@ class CharacterSheet extends StatelessWidget {
     required this.onUpdateMiscellaneousItem,
     required this.onRemoveMiscellaneousItem,
     required this.onEquipMeleeWeapon,
+    required this.onEquipOffHandWeapon,
+    this.offHandBlockOf,
     required this.onEquipRangedWeapon,
     required this.onEquipAmmunition,
     required this.onEquipArmor,
@@ -417,6 +425,10 @@ class CharacterSheet extends StatelessWidget {
                               onRoll: onRoll,
                               equippedWeaponId: equipment.equippedMeleeWeaponId,
                               onEquipWeapon: onEquipMeleeWeapon,
+                              offHandWeaponId:
+                                  equipment.equippedOffHandWeaponId,
+                              onEquipOffHandWeapon: onEquipOffHandWeapon,
+                              offHandBlockOf: offHandBlockOf,
                               unarmedWeapon: unarmedWeapon,
                               showMageWeapon: info.isMage,
                               isMounted: combat.isMounted,
@@ -549,6 +561,7 @@ class CharacterSheet extends StatelessWidget {
                     onRemoveRangedWeapon: onRemoveRangedWeapon,
                     onAmmunitionStorageChanged: onAmmunitionStorageChanged,
                     onEquipMeleeWeapon: onEquipMeleeWeapon,
+                    onEquipOffHandWeapon: onEquipOffHandWeapon,
                     onEquipRangedWeapon: onEquipRangedWeapon,
                     onEquipAmmunition: onEquipAmmunition,
                     onEquipArmor: onEquipArmor,

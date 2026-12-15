@@ -204,6 +204,15 @@ class Character {
         unarmedWeapon;
   }
 
+  /// The melee weapon in the off hand, or null without one.
+  MeleeWeapon? get equippedOffHandWeapon {
+    final id = equipment.equippedOffHandWeaponId;
+
+    return inventory.meleeWeapons
+        .where((weapon) => weapon.id == id)
+        .firstOrNull;
+  }
+
   /// Whether the character can attack with the Arcane Lance: a Mage
   /// holding a mage weapon.
   bool get hasArcaneLance {

@@ -1,5 +1,7 @@
 //lib/models/dice/dice_roll_subject.dart
 
+import 'package:da_roller/models/weapons/weapon.dart';
+
 // What a roll of the character is for. Kept as ids rather than texts, so the
 // roll history follows the language of the app.
 sealed class DiceRollSubject {
@@ -27,7 +29,15 @@ class AttackRollSubject extends DiceRollSubject {
   final String? weaponCatalogId;
   final String weaponName;
 
-  const AttackRollSubject({this.weaponCatalogId, required this.weaponName});
+  // The weapon itself, as talents lower stunt costs only with some weapons.
+  // Not sent to the table: the history shows only the name.
+  final Weapon? weapon;
+
+  const AttackRollSubject({
+    this.weaponCatalogId,
+    required this.weaponName,
+    this.weapon,
+  });
 }
 
 // The damage roll of a weapon.

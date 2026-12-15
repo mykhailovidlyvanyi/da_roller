@@ -9,10 +9,17 @@ import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
+import '../helpers/talents.dart';
 import '../repositories/fake_game_table_repository.dart';
 
 void main() {
@@ -54,6 +61,74 @@ void main() {
     await tester.tap(find.byTooltip('Remove from favorites'));
     await tester.pumpAndSettle();
     expect(latest.favoriteStuntIds, isEmpty);
+  });
+
+  testWidgets('a second weapon in the off hand makes Lightning Attack cheaper '
+      'and its attack keeps the stunt points', (tester) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var latest = Character(
+      info: const CharacterInfo(name: 'Aria'),
+      talents: talentUpTo('dual_weapon_style', TalentLevel.expert),
+      inventory: CharacterInventory(
+        meleeWeapons: [
+          MeleeWeapon(id: 'sword', name: 'Sword'),
+          MeleeWeapon(id: 'dagger', name: 'Dagger'),
+        ],
+      ),
+      equipment: const CharacterEquipment(equippedMeleeWeaponId: 'sword'),
+    );
+
+    final rolls = <DiceRoll>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: latest,
+          onCharacterChanged: (character) => latest = character,
+          onBackToCharacters: () {},
+          diceRoller: (roll) async {
+            rolls.add(roll);
+            return [3, 3, 5];
+          },
+        ),
+      ),
+    );
+
+    final offHand = find.byKey(const ValueKey('off_hand_dagger'));
+    await tester.tap(offHand);
+    await tester.pumpAndSettle();
+    expect(latest.equippedOffHandWeapon?.name, 'Dagger');
+
+    // The main weapon comes first in the table, the off-hand one second.
+    final attack = find.byTooltip('Roll attack');
+    await tester.tap(attack.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show stunts'));
+    await tester.pumpAndSettle();
+
+    final info = find.descendant(
+      of: find.byKey(const ValueKey('stunt_lightning_attack')),
+      matching: find.byTooltip('Dual Weapon Style (Expert)'),
+    );
+    expect(info, findsOneWidget);
+
+    // The open panel covers the weapons.
+    await tester.tap(find.byTooltip('Close stunts').first);
+    await tester.pumpAndSettle();
+    await tester.tap(attack.at(1));
+    await tester.pumpAndSettle();
+    expect(
+      rolls.map((roll) => (roll.subject as AttackRollSubject).weaponName),
+      ['Sword', 'Dagger'],
+    );
+
+    await tester.tap(find.byTooltip('Show stunts'));
+    await tester.pumpAndSettle();
+    expect(info, findsOneWidget);
+    expect(find.text('Stunt points: 5'), findsOneWidget);
   });
 
   group('GameScreen magic mishap', () {

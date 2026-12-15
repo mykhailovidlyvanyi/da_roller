@@ -38,6 +38,7 @@ class AttackRollService {
     required String attributeLabel,
     required String focusLabel,
     required String weaponBonusLabel,
+    bool givesStuntPoints = true,
   }) {
     return DiceRoll(
       type: DiceRollType.attack,
@@ -48,9 +49,11 @@ class AttackRollService {
       extraModifierLabel: focusLabel,
       bonusModifier: weapon.attackBonus,
       bonusModifierLabel: weaponBonusLabel,
+      givesStuntPoints: givesStuntPoints,
       subject: AttackRollSubject(
         weaponCatalogId: weapon.catalogId,
         weaponName: weapon.name,
+        weapon: weapon,
       ),
     );
   }

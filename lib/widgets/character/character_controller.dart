@@ -26,6 +26,7 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/screens/level_up_screen.dart';
 import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/character_background_service.dart';
@@ -121,14 +122,21 @@ class _CharacterControllerState extends State<CharacterController> {
   }
 
   void _updateAttributes(List<CharacterAttribute> attributes) {
-    _updateCharacter(_character.copyWith(attributes: attributes));
+    _updateCharacter(
+      DualWeaponService.freeBlockedOffHand(
+        _character.copyWith(attributes: attributes),
+      ),
+    );
   }
 
-  // An edited weapon may now exclude the shield, so the shield is checked.
+  // An edited weapon may now exclude the shield or the off-hand weapon, so
+  // both are checked.
   void _updateInventory(CharacterInventory inventory) {
     _updateCharacter(
-      CharacterEquipmentService.takeOffShieldBlockedByWeapon(
-        _character.copyWith(inventory: inventory),
+      DualWeaponService.freeBlockedOffHand(
+        CharacterEquipmentService.takeOffShieldBlockedByWeapon(
+          _character.copyWith(inventory: inventory),
+        ),
       ),
     );
   }
@@ -309,13 +317,15 @@ class _CharacterControllerState extends State<CharacterController> {
         : equipment;
 
     _updateCharacter(
-      _character.copyWith(
-        inventory: inventory.copyWith(
-          meleeWeapons: inventory.meleeWeapons
-              .where((weapon) => weapon.id != weaponId)
-              .toList(),
+      DualWeaponService.freeBlockedOffHand(
+        _character.copyWith(
+          inventory: inventory.copyWith(
+            meleeWeapons: inventory.meleeWeapons
+                .where((weapon) => weapon.id != weaponId)
+                .toList(),
+          ),
+          equipment: updatedEquipment,
         ),
-        equipment: updatedEquipment,
       ),
     );
   }
@@ -355,13 +365,15 @@ class _CharacterControllerState extends State<CharacterController> {
   }
 
   void _setEquippedMeleeWeapon(String? weaponId) {
-    final equipment = _character.equipment;
-
     _updateWeaponEquipment(
-      equipment.copyWith(
-        equippedMeleeWeaponId: weaponId,
-        clearEquippedMeleeWeaponId: weaponId == null,
-      ),
+      DualWeaponService.equipMainWeapon(_character, weaponId).equipment,
+    );
+  }
+
+  // Taking a weapon in the off hand takes the shield off.
+  void _setEquippedOffHandWeapon(String? weaponId) {
+    _updateCharacter(
+      DualWeaponService.equipOffHandWeapon(_character, weaponId),
     );
   }
 
@@ -509,6 +521,10 @@ class _CharacterControllerState extends State<CharacterController> {
       onUpdateMiscellaneousItem: _updateMiscellaneousItem,
       onRemoveMiscellaneousItem: _removeMiscellaneousItem,
       onEquipMeleeWeapon: _setEquippedMeleeWeapon,
+      onEquipOffHandWeapon: _setEquippedOffHandWeapon,
+      offHandBlockOf: DualWeaponService.canUseOffHand(_character)
+          ? (weapon) => DualWeaponService.offHandBlock(_character, weapon)
+          : null,
       onEquipRangedWeapon: _setEquippedRangedWeapon,
       onEquipAmmunition: _setEquippedAmmunition,
       onEquipArmor: _setEquippedArmor,

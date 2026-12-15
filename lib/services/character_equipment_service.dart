@@ -1051,7 +1051,7 @@ class CharacterEquipmentService {
 
   /// [character] with the shield [shieldId] equipped. The equipped melee
   /// or ranged weapon is taken off when it leaves no hand free for the
-  /// shield (see [Weapon.excludesShield]).
+  /// shield (see [Weapon.excludesShield]), and so is the off-hand weapon.
   static Character equipShield(Character character, String? shieldId) {
     var equipment = character.equipment.copyWith(
       equippedShieldId: shieldId,
@@ -1059,6 +1059,8 @@ class CharacterEquipmentService {
     );
 
     if (shieldId != null) {
+      equipment = equipment.copyWith(clearEquippedOffHandWeaponId: true);
+
       if (_equippedMelee(character)?.excludesShield ?? false) {
         equipment = equipment.copyWith(clearEquippedMeleeWeaponId: true);
       }
@@ -1118,6 +1120,7 @@ class CharacterEquipmentService {
       minStrength: weapon.minStrength,
       cost: cost ?? weapon.cost,
       isMageWeapon: weapon.isMageWeapon,
+      strikeType: weapon.strikeType,
     );
   }
 

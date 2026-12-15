@@ -16,6 +16,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/magic_mishap_service.dart';
+import 'package:da_roller/services/stunt_cost_service.dart';
 
 import 'package:da_roller/models/character/character.dart';
 
@@ -35,6 +36,8 @@ import 'package:da_roller/widgets/character/export_character_button.dart';
 import 'package:da_roller/widgets/table/game_table_button.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
+
+typedef _RolledStunts = ({int stuntPoints, DiceRoll roll, List<Stunt> stunts});
 
 class GameScreen extends StatefulWidget {
   final Character? character;
@@ -86,7 +89,7 @@ class _GameScreenState extends State<GameScreen> {
   // panel: rolls that cannot generate stunt points, such as damage, keep it
   // open, as the rest of the points may still be spent. A new roll that can
   // generate them replaces them, or closes the panel when it has none.
-  ({int stuntPoints, DiceRollType rollType, List<Stunt> stunts})? _stunts;
+  _RolledStunts? _stunts;
 
   bool _showRollHistory = false;
 
@@ -142,15 +145,14 @@ class _GameScreenState extends State<GameScreen> {
 
   // The stunt points of the dice panel and the table they buy from, or
   // null when there are none.
-  ({int stuntPoints, DiceRollType rollType, List<Stunt> stunts})?
-  _rolledStunts() {
+  _RolledStunts? _rolledStunts() {
     final stuntPoints = _dice.stuntPoints;
-    final rollType = _dice.stuntRollType;
-    final stunts = rollType == null ? null : stuntTableFor(rollType);
+    final roll = _dice.stuntRoll;
+    final stunts = roll == null ? null : stuntTableFor(roll.type);
 
-    if (stuntPoints == null || rollType == null || stunts == null) return null;
+    if (stuntPoints == null || roll == null || stunts == null) return null;
 
-    return (stuntPoints: stuntPoints, rollType: rollType, stunts: stunts);
+    return (stuntPoints: stuntPoints, roll: roll, stunts: stunts);
   }
 
   // An open stunts panel follows the stunt points of the dice panel.
@@ -364,11 +366,15 @@ class _GameScreenState extends State<GameScreen> {
                       maxHeight: constraints.maxHeight * 0.7,
                     ),
                     child: StuntsTable(
-                      title: stunts.rollType == DiceRollType.spellcasting
+                      title: stunts.roll.type == DiceRollType.spellcasting
                           ? context.l10n.spellStunts
                           : context.l10n.combatStunts,
                       stunts: stunts.stunts,
                       stuntPoints: stunts.stuntPoints,
+                      costReductions: StuntCostService.reductions(
+                        character: _character,
+                        roll: stunts.roll,
+                      ),
                       onClose: _closeStunts,
                       favoriteStuntIds: _character.favoriteStuntIds,
                       onToggleFavorite: _hasCharacter

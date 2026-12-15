@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/l10n/strike_type_l10n.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/widgets/character/common/armor_type_name.dart';
@@ -339,6 +341,8 @@ class EquipmentStep extends StatelessWidget {
               '${weapon.damageModifier}',
             ),
             if (weapon.isTwoHanded) Text(l10n.twoHandedWeapon),
+            if (weapon case MeleeWeapon(:final strikeType?))
+              Text(l10n.strikeTypeName(strikeType)),
             if (weapon.minStrength != null)
               Text(
                 l10n.minimumStrength(weapon.minStrength!),

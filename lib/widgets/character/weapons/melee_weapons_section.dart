@@ -15,10 +15,12 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
 import 'package:da_roller/services/damage_roll_service.dart';
+import 'package:da_roller/services/dual_weapon_service.dart';
 
 import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_hand_picker.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/table_header.dart';
@@ -31,7 +33,13 @@ import 'package:da_roller/widgets/common/contained_scroll.dart';
 /// is then null. The Improvised Weapon is always at hand, so it can be
 /// rolled whatever is equipped and has no equip radio.
 ///
-/// The equipped weapon comes first, then the Improvised Weapon, then the
+/// With [offHandBlockOf] a second weapon can be held in the off hand: every
+/// row then has a [WeaponHandPicker] instead of the equip radio. An attack
+/// with the off-hand weapon is never the first one of the turn, so it gives no
+/// stunt points.
+///
+/// The equipped weapon comes first, followed by the off-hand one, then the
+/// Improvised Weapon, then the
 /// other inventory weapons, and the unarmed weapon last unless it is
 /// equipped.
 ///
@@ -49,6 +57,14 @@ class MeleeWeaponsSection extends StatelessWidget {
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
   final MeleeWeapon unarmedWeapon;
+
+  /// The weapon in the off hand, or null without one.
+  final String? offHandWeaponId;
+  final ValueChanged<String?>? onEquipOffHandWeapon;
+
+  /// Why a weapon cannot go in the off hand. Null when the character cannot
+  /// fight with a second weapon.
+  final OffHandBlock? Function(MeleeWeapon weapon)? offHandBlockOf;
 
   /// Whether the weapon editor shows the Mage Weapon toggle: only for Mages.
   final bool showMageWeapon;
@@ -91,6 +107,9 @@ class MeleeWeaponsSection extends StatelessWidget {
     required this.equippedWeaponId,
     required this.onEquipWeapon,
     required this.unarmedWeapon,
+    this.offHandWeaponId,
+    this.onEquipOffHandWeapon,
+    this.offHandBlockOf,
     this.showMageWeapon = false,
     this.isMounted = false,
     this.canAct = true,
@@ -121,6 +140,29 @@ class MeleeWeaponsSection extends StatelessWidget {
 
   String get _equippedId => equippedWeaponId ?? unarmedWeapon.id;
 
+  void _equip(String weaponId) =>
+      onEquipWeapon(weaponId == unarmedWeapon.id ? null : weaponId);
+
+  Widget _equipControl(MeleeWeapon weapon) {
+    final offHandBlockOf = this.offHandBlockOf;
+
+    if (offHandBlockOf == null) return Radio<String>(value: weapon.id);
+
+    final isUnarmed = weapon.id == unarmedWeapon.id;
+    final isInOffHand = weapon.id == offHandWeaponId;
+
+    return WeaponHandPicker(
+      weapon: weapon,
+      isInMainHand: weapon.id == _equippedId,
+      isInOffHand: isInOffHand,
+      onTakeInMainHand: () => _equip(weapon.id),
+      onToggleOffHand: isUnarmed
+          ? null
+          : () => onEquipOffHandWeapon?.call(isInOffHand ? null : weapon.id),
+      offHandBlock: isUnarmed ? null : offHandBlockOf(weapon),
+    );
+  }
+
   bool _isHidden(Weapon? weapon) =>
       weapon != null && !weapon.isUsable(isMounted: isMounted);
 
@@ -136,7 +178,9 @@ class MeleeWeaponsSection extends StatelessWidget {
     Weapon? improvisedFrom,
   }) {
     final isImprovised = weapon.id == EquipmentCatalog.improvisedWeaponId;
-    final canRoll = canAct && (isImprovised || weapon.id == _equippedId);
+    final isInOffHand = weapon.id == offHandWeaponId;
+    final canRoll =
+        canAct && (isImprovised || isInOffHand || weapon.id == _equippedId);
     final isBuiltIn = isImprovised || weapon.id == unarmedWeapon.id;
     final l10n = context.l10n;
     final VoidCallback? edit = isBuiltIn
@@ -154,7 +198,7 @@ class MeleeWeaponsSection extends StatelessWidget {
           flex: 2,
           child: isImprovised
               ? const SizedBox.shrink()
-              : Center(child: Radio<String>(value: weapon.id)),
+              : Center(child: _equipControl(weapon)),
         ),
         EditableValueCell(
           value: improvisedFrom == null
@@ -187,6 +231,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                             attributeLabel: l10n.attribute,
                             focusLabel: l10n.focus,
                             weaponBonusLabel: l10n.attackBonus,
+                            givesStuntPoints: !isInOffHand,
                           ),
                         );
                       }
@@ -275,12 +320,15 @@ class MeleeWeaponsSection extends StatelessWidget {
     final equippedRows = [
       if (unarmedEquipped) unarmedWeapon,
       ...usable.where((weapon) => weapon.id == _equippedId),
+      ...usable.where((weapon) => weapon.id == offHandWeaponId),
     ];
     final displayedWeapons = [
       if (improvisedFirst) EquipmentCatalog.improvisedWeapon,
       ...equippedRows,
       if (!improvisedFirst) EquipmentCatalog.improvisedWeapon,
-      ...usable.where((weapon) => weapon.id != _equippedId),
+      ...usable.where(
+        (weapon) => weapon.id != _equippedId && weapon.id != offHandWeaponId,
+      ),
       if (!unarmedEquipped) unarmedWeapon,
     ];
     final visibleRows = displayedWeapons.length > 3
@@ -320,7 +368,7 @@ class MeleeWeaponsSection extends StatelessWidget {
               child: RadioGroup<String>(
                 groupValue: _equippedId,
                 onChanged: (value) {
-                  onEquipWeapon(value == unarmedWeapon.id ? null : value);
+                  if (value != null) _equip(value);
                 },
                 child: ContainedScroll(
                   child: ListView.builder(

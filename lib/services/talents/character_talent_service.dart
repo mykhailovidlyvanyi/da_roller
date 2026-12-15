@@ -5,8 +5,38 @@ import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/character_class.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 
 class CharacterTalentService {
+  /// The highest rank the character has in [talentId], or null without the
+  /// talent.
+  static TalentLevel? highestLevel(
+    List<CharacterTalent> talents,
+    String talentId,
+  ) {
+    TalentLevel? best;
+
+    for (final talent in talents) {
+      if (talent.talentId != talentId) continue;
+      if (best == null || talent.level.index > best.index) {
+        best = talent.level;
+      }
+    }
+
+    return best;
+  }
+
+  /// Whether the character has [talentId] at [level] or higher.
+  static bool hasLevel(
+    List<CharacterTalent> talents,
+    String talentId,
+    TalentLevel level,
+  ) {
+    final best = highestLevel(talents, talentId);
+
+    return best != null && best.index >= level.index;
+  }
+
   static List<CharacterTalent> syncClassTalents({
     required List<CharacterTalent> currentTalents,
     required String? characterClassId,

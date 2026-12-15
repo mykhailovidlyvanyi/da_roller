@@ -2,6 +2,9 @@
 
 class CharacterEquipment {
   final String? equippedMeleeWeaponId;
+
+  /// The second melee weapon of Dual Weapon Style (see DualWeaponService).
+  final String? equippedOffHandWeaponId;
   final String? equippedRangedWeaponId;
   final String? equippedAmmunitionId;
   final String? equippedArmorId;
@@ -9,6 +12,7 @@ class CharacterEquipment {
 
   const CharacterEquipment({
     this.equippedMeleeWeaponId,
+    this.equippedOffHandWeaponId,
     this.equippedRangedWeaponId,
     this.equippedAmmunitionId,
     this.equippedArmorId,
@@ -17,11 +21,13 @@ class CharacterEquipment {
 
   CharacterEquipment copyWith({
     String? equippedMeleeWeaponId,
+    String? equippedOffHandWeaponId,
     String? equippedRangedWeaponId,
     String? equippedAmmunitionId,
     String? equippedArmorId,
     String? equippedShieldId,
     bool clearEquippedMeleeWeaponId = false,
+    bool clearEquippedOffHandWeaponId = false,
     bool clearEquippedRangedWeaponId = false,
     bool clearEquippedAmmunitionId = false,
     bool clearEquippedArmorId = false,
@@ -31,6 +37,9 @@ class CharacterEquipment {
       equippedMeleeWeaponId: clearEquippedMeleeWeaponId
           ? null
           : equippedMeleeWeaponId ?? this.equippedMeleeWeaponId,
+      equippedOffHandWeaponId: clearEquippedOffHandWeaponId
+          ? null
+          : equippedOffHandWeaponId ?? this.equippedOffHandWeaponId,
       equippedRangedWeaponId: clearEquippedRangedWeaponId
           ? null
           : equippedRangedWeaponId ?? this.equippedRangedWeaponId,

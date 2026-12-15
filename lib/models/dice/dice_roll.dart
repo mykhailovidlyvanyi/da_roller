@@ -57,6 +57,10 @@ class DiceRoll {
   // spell. Null for a roll without one.
   final int? targetNumber;
 
+  // False for an attack that gives no stunt points even on doubles, such as
+  // one with an off-hand weapon.
+  final bool givesStuntPoints;
+
   // What the roll is for, shown in the roll history. Null for rolls of the
   // dice panel itself.
   final DiceRollSubject? subject;
@@ -73,6 +77,7 @@ class DiceRoll {
     this.bonusModifierLabel,
     this.targetDieIndex,
     this.targetNumber,
+    this.givesStuntPoints = true,
     this.subject,
   }) : assert(diceCount > 0),
        assert(diceSides == 6 || diceSides == 3),
@@ -83,6 +88,9 @@ class DiceRoll {
                  targetDieIndex >= 0 &&
                  targetDieIndex < 3),
        );
+
+  // Whether doubles on this roll generate stunt points.
+  bool get canGenerateStunts => givesStuntPoints && type.canGenerateStunts;
 
   int get totalModifier =>
       modifier + (extraModifier ?? 0) + (bonusModifier ?? 0);

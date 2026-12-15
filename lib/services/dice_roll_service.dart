@@ -23,6 +23,7 @@ class DiceRollService {
       case DiceRollType.spellcasting:
         // A roll that misses its target number generates no stunt points.
         hasStunts =
+            roll.canGenerateStunts &&
             _hasStunts(validatedResult.diceResults) &&
             validatedResult.isSuccess != false;
 

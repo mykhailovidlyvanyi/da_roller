@@ -36,6 +36,7 @@ import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
@@ -253,6 +254,7 @@ class CharacterJsonCodec {
   _Json _meleeWeapon(MeleeWeapon weapon) => {
     ..._weapon(weapon),
     'isMageWeapon': weapon.isMageWeapon,
+    'strikeType': weapon.strikeType?.name,
   };
 
   _Json _rangedWeapon(RangedWeapon weapon) => {
@@ -305,6 +307,7 @@ class CharacterJsonCodec {
 
   _Json _equipment(CharacterEquipment equipment) => {
     'meleeWeaponId': equipment.equippedMeleeWeaponId,
+    'offHandWeaponId': equipment.equippedOffHandWeaponId,
     'rangedWeaponId': equipment.equippedRangedWeaponId,
     'ammunitionId': equipment.equippedAmmunitionId,
     'armorId': equipment.equippedArmorId,
@@ -554,7 +557,22 @@ class CharacterJsonCodec {
       minStrength: json['minStrength'] as int?,
       cost: json['cost'] as int?,
       isMageWeapon: json['isMageWeapon'] as bool? ?? false,
+      strikeType: _readStrikeType(json),
     );
+  }
+
+  // In files saved before strike types, weapons from the catalog take the
+  // type of their catalog entry.
+  StrikeType? _readStrikeType(_Json json) {
+    if (json.containsKey('strikeType')) {
+      return _enumOrNull(StrikeType.values, json['strikeType']);
+    }
+
+    final catalogId = json['catalogId'];
+    for (final weapon in EquipmentCatalog.meleeWeapons) {
+      if (weapon.catalogId == catalogId) return weapon.strikeType;
+    }
+    return null;
   }
 
   RangedWeapon _readRangedWeapon(_Json json) {
@@ -649,6 +667,8 @@ class CharacterJsonCodec {
   CharacterEquipment _readEquipment(_Json json) {
     return CharacterEquipment(
       equippedMeleeWeaponId: json['meleeWeaponId'] as String?,
+      // Missing in files exported before the off hand.
+      equippedOffHandWeaponId: json['offHandWeaponId'] as String?,
       equippedRangedWeaponId: json['rangedWeaponId'] as String?,
       equippedAmmunitionId: json['ammunitionId'] as String?,
       equippedArmorId: json['armorId'] as String?,
