@@ -17,6 +17,10 @@ abstract class Weapon {
   final String name;
   final int attackBonus;
   final int damageDice;
+
+  /// Sides of a damage die: 6, or 3 for the Fist. Only built-in weapons
+  /// have a d3, so it is not saved with the inventory.
+  final int damageDieSides;
   final int damageModifier;
   final String details;
 
@@ -34,6 +38,7 @@ abstract class Weapon {
     required this.name,
     required this.attackBonus,
     required this.damageDice,
+    this.damageDieSides = 6,
     required this.damageModifier,
     this.details = '',
     this.isTwoHanded = false,
@@ -41,7 +46,8 @@ abstract class Weapon {
     this.mainAttribute,
     this.minStrength,
     this.cost,
-  }) : id = id ?? _uuid.v4();
+  }) : assert(damageDieSides == 6 || damageDieSides == 3),
+       id = id ?? _uuid.v4();
 
   /// Whether the weapon leaves no hand free for a shield: a two-handed
   /// weapon, a bow or a crossbow.

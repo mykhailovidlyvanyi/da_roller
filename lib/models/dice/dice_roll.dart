@@ -33,6 +33,11 @@ extension DiceRollTypeStunts on DiceRollType {
 class DiceRoll {
   final DiceRollType type;
   final int diceCount;
+
+  // Values of a die: 6, or 3 for a d3 - the same cube with the faces
+  // 1, 1, 2, 2, 3, 3.
+  final int diceSides;
+
   final int modifier;
   final String? modifierLabel;
 
@@ -59,6 +64,7 @@ class DiceRoll {
   const DiceRoll({
     required this.type,
     required this.diceCount,
+    this.diceSides = 6,
     this.modifier = 0,
     this.modifierLabel,
     this.extraModifier,
@@ -69,6 +75,7 @@ class DiceRoll {
     this.targetNumber,
     this.subject,
   }) : assert(diceCount > 0),
+       assert(diceSides == 6 || diceSides == 3),
        assert(
          type != DiceRollType.simple1d6roll ||
              (diceCount == 1 &&

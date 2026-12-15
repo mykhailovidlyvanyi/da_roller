@@ -28,8 +28,10 @@ class DiceRollResult {
       );
     }
 
-    if (diceResults.any((value) => value < 1 || value > 6)) {
-      throw ArgumentError('Each die result must be between 1 and 6.');
+    if (diceResults.any((value) => value < 1 || value > roll.diceSides)) {
+      throw ArgumentError(
+        'Each die result must be between 1 and ${roll.diceSides}.',
+      );
     }
   }
 

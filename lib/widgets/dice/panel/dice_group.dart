@@ -130,7 +130,7 @@ class DiceGroupState extends State<DiceGroup> {
     widget.onResultsChanged?.call(results);
 
     for (final diceState in diceStates) {
-      diceState!.roll();
+      diceState!.roll(sides: roll.diceSides);
     }
 
     return completer.future;

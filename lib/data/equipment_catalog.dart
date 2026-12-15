@@ -139,12 +139,19 @@ class EquipmentCatalog {
   /// The Fist every character fights with when no melee weapon is
   /// equipped and no plate armour is worn. It is not an inventory item and
   /// cannot be bought, so it is not in [meleeWeapons].
-  static final MeleeWeapon fist = MeleeWeapon(
+  static final MeleeWeapon fist = _fist(damageDieSides: 3);
+
+  /// The Fist of a character with the Unarmed Style talent, which deals 1d6
+  /// damage instead of 1d3.
+  static final MeleeWeapon unarmedStyleFist = _fist(damageDieSides: 6);
+
+  static MeleeWeapon _fist({required int damageDieSides}) => MeleeWeapon(
     id: fistId,
     catalogId: 'fist',
     name: 'Fist',
     attackBonus: 0,
     damageDice: 1,
+    damageDieSides: damageDieSides,
     damageModifier: 0,
     weaponGroup: WeaponGroup.brawling,
     mainAttribute: WeaponAttribute.dexterity,

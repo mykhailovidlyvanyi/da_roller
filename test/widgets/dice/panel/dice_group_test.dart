@@ -222,5 +222,41 @@ void main() {
       expect(key.currentState!.results[1], isNotNull);
       expect(key.currentState!.results[2], isNull);
     });
+
+    testWidgets('a d3 roll gives only values from 1 to 3', (tester) async {
+      final key = GlobalKey<DiceGroupState>();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: DiceGroup(key: key, diceCount: 6)),
+        ),
+      );
+
+      for (var i = 0; i < 5; i++) {
+        final roll = key.currentState!.roll(
+          const DiceRoll(type: DiceRollType.damage, diceCount: 6, diceSides: 3),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+
+        expect(await roll, everyElement(inInclusiveRange(1, 3)));
+      }
+    });
+  });
+
+  test('a d3 has each value on two opposite faces', () {
+    final faces = [1, 2, 3, 4, 5, 6];
+
+    expect(faces.map((face) => dieFaceValue(face, sides: 6)), faces);
+    expect(faces.map((face) => dieFaceValue(face, sides: 3)), [
+      1,
+      2,
+      3,
+      3,
+      2,
+      1,
+    ]);
   });
 }

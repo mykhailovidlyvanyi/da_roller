@@ -119,5 +119,19 @@ void main() {
         expect(result.hasStunts, isTrue);
       });
     });
+
+    test('rejects a die result above the sides of the die', () {
+      const roll = DiceRoll(
+        type: DiceRollType.damage,
+        diceCount: 1,
+        diceSides: 3,
+      );
+
+      expect(service.createResult(roll: roll, diceResults: [3]).total, 3);
+      expect(
+        () => service.createResult(roll: roll, diceResults: [4]),
+        throwsArgumentError,
+      );
+    });
   });
 }

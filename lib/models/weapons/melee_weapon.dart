@@ -13,6 +13,7 @@ class MeleeWeapon extends Weapon {
     super.name = 'New Weapon',
     super.attackBonus = 0,
     super.damageDice = 1,
+    super.damageDieSides,
     super.damageModifier = 0,
     super.details,
     super.isTwoHanded,

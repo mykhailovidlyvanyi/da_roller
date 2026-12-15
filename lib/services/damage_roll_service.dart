@@ -28,6 +28,7 @@ class DamageRollService {
     return DiceRoll(
       type: DiceRollType.damage,
       diceCount: weapon.damageDice,
+      diceSides: weapon.damageDieSides,
       modifier: attributeValue(weapon: weapon, attributes: attributes),
       modifierLabel: attributeLabel,
       extraModifier: weaponBonus == 0 ? null : weaponBonus,
