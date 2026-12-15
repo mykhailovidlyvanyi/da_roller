@@ -149,7 +149,7 @@ class _SpellListDetailsState extends State<SpellListDetails> {
     final languageCode = Localizations.localeOf(context).languageCode;
     final l10n = context.l10n;
 
-    String spellName(Spell spell) => getSpellText(spell.nameId, languageCode);
+    String spellName(Spell spell) => getSpellName(spell, languageCode);
     int compare(Spell a, Spell b) => spellName(a).compareTo(spellName(b));
 
     final character = widget.character;
@@ -438,7 +438,7 @@ class _SpellDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CreationDetailsTitle(getSpellText(spell.nameId, languageCode)),
+        CreationDetailsTitle(getSpellName(spell, languageCode)),
         const SizedBox(height: 4),
         Text(spellSchoolAndType(spell, languageCode)),
         const SizedBox(height: 16),
@@ -464,7 +464,7 @@ class _SpellDetails extends StatelessWidget {
         const SizedBox(height: 16),
         CreationSectionTitle(l10n.sectionDescription),
         const SizedBox(height: 8),
-        Text(getSpellText(spell.descriptionId, languageCode)),
+        Text(getSpellDescription(spell, languageCode)),
       ],
     );
   }

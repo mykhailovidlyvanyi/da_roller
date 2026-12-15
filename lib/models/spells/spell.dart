@@ -130,6 +130,8 @@ class SpellScaling {
 }
 
 // A spell from the rulebook. Texts are looked up by nameId and descriptionId.
+// A custom spell, such as one only a game master's NPC knows, carries its
+// own texts instead.
 class Spell {
   final String id;
   final SpellSchool school;
@@ -165,6 +167,11 @@ class Spell {
   // one way only.
   final SpellScaling? scaling;
 
+  // The name and description of a custom spell. Null for a catalog spell,
+  // whose texts are translated.
+  final String? customName;
+  final String? customDescription;
+
   const Spell({
     required this.id,
     required this.school,
@@ -178,7 +185,11 @@ class Spell {
     this.prerequisites = const [],
     this.roll,
     this.scaling,
+    this.customName,
+    this.customDescription,
   });
+
+  bool get isCustom => customName != null;
 
   String get nameId => 'spell.$id.name';
   String get descriptionId => 'spell.$id.description';

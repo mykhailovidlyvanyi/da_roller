@@ -2058,4 +2058,171 @@ class AppLocalizationsEn extends AppLocalizations {
   String magicMishapHealingRolled(int total) {
     return 'Healing: $total';
   }
+
+  @override
+  String get dmTitle => 'NPCs';
+
+  @override
+  String get npcAdd => 'Add NPC';
+
+  @override
+  String get npcUnnamed => 'Unnamed';
+
+  @override
+  String get npcEmpty => 'No NPCs yet. Add one to fill in its stat block.';
+
+  @override
+  String get npcDescription => 'Description';
+
+  @override
+  String get npcAbilities => 'Abilities (Focuses)';
+
+  @override
+  String get npcAddFocus => 'Add focus';
+
+  @override
+  String get npcRemoveFocus => 'Remove focus';
+
+  @override
+  String get npcCombatRatings => 'Combat Ratings';
+
+  @override
+  String get npcPowers => 'Powers';
+
+  @override
+  String get npcFavoredStunts => 'Favored stunts';
+
+  @override
+  String get npcPowerName => 'Power';
+
+  @override
+  String get npcPowerDescription => 'What it does';
+
+  @override
+  String get npcAddPower => 'Add power';
+
+  @override
+  String get npcRemovePower => 'Remove power';
+
+  @override
+  String get npcTalents => 'Talents';
+
+  @override
+  String get npcDelete => 'Delete NPC';
+
+  @override
+  String npcDeleteConfirm(String name) {
+    return 'Delete $name? It cannot be brought back.';
+  }
+
+  @override
+  String get npcDeleteAction => 'Delete';
+
+  @override
+  String get npcImport => 'Import NPCs';
+
+  @override
+  String get npcExport => 'Export';
+
+  @override
+  String get npcExportOne => 'Export this NPC';
+
+  @override
+  String get npcExportAll => 'Export all NPCs';
+
+  @override
+  String get npcExported => 'NPCs saved to a file';
+
+  @override
+  String get npcImportFailed => 'This is not an NPC file or it is damaged';
+
+  @override
+  String get npcSharesRolls => 'Show rolls to players';
+
+  @override
+  String get npcSharesRollsOn =>
+      'At the table its rolls go to everyone as GM (name)';
+
+  @override
+  String get npcSharesRollsOff => 'Its rolls stay on this screen only';
+
+  @override
+  String get npcRollsHidden => 'Rolls hidden from players';
+
+  @override
+  String get npcSave => 'Save';
+
+  @override
+  String get npcEdit => 'Edit';
+
+  @override
+  String get npcSheet => 'NPC sheet';
+
+  @override
+  String get npcClassNone => 'None';
+
+  @override
+  String get npcAuto => 'auto';
+
+  @override
+  String get npcOverrideHint =>
+      'Leave Defense, Speed and Armor rating empty to work them out from the attributes and the equipment, as for a hero.';
+
+  @override
+  String get npcEquipmentHint =>
+      'Weapons, armor, shields and items are added on the sheet after Save, in Equipment: from the catalog, or as custom items only this NPC has.';
+
+  @override
+  String get npcAddTalent => 'Add talent';
+
+  @override
+  String get npcRemoveTalent => 'Remove talent';
+
+  @override
+  String get npcAddCatalogSpell => 'Add a spell from the catalog';
+
+  @override
+  String get npcRemoveSpell => 'Remove spell';
+
+  @override
+  String get npcCustomSpells => 'Custom spells';
+
+  @override
+  String get npcAddCustomSpell => 'Add custom spell';
+
+  @override
+  String get npcSpellName => 'Spell';
+
+  @override
+  String get npcSpellSchool => 'School';
+
+  @override
+  String get npcSpellType => 'Type';
+
+  @override
+  String get npcSpellEffect => 'Effect';
+
+  @override
+  String get npcSpellEffectNone => 'None';
+
+  @override
+  String get npcSpellEffectDamage => 'Damage';
+
+  @override
+  String get npcSpellEffectHealing => 'Healing';
+
+  @override
+  String get npcSpellDice => 'Dice (d6)';
+
+  @override
+  String get npcSpellBonus => 'Bonus';
+
+  @override
+  String get npcSpellAddsMagic => '+ Magic';
+
+  @override
+  String get npcSpellPenetrating => 'Penetrating';
+
+  @override
+  String get rollHistoryGmOnly => 'only GM sees';
 }

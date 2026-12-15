@@ -85,15 +85,22 @@ class RollRecordJsonCodec {
         'weaponCatalogId': ?weaponCatalogId,
         'weaponName': weaponName,
       },
-      SpellcastingRollSubject(:final spellId) => {
+      SpellcastingRollSubject(:final spellId, :final spellName) => {
         'kind': 'spellcasting',
         'spellId': spellId,
+        'spellName': ?spellName,
       },
-      SpellEffectRollSubject(:final spellId, :final isHealing) => {
-        'kind': 'spellEffect',
-        'spellId': spellId,
-        'isHealing': isHealing,
-      },
+      SpellEffectRollSubject(
+        :final spellId,
+        :final isHealing,
+        :final spellName,
+      ) =>
+        {
+          'kind': 'spellEffect',
+          'spellId': spellId,
+          'isHealing': isHealing,
+          'spellName': ?spellName,
+        },
       RestManaRollSubject() => {'kind': 'restMana'},
       MagicMishapRollSubject(:final spellId, :final kind) => {
         'kind': 'magicMishap',
@@ -137,9 +144,16 @@ class RollRecordJsonCodec {
         weaponCatalogId: text('weaponCatalogId'),
         weaponName: weaponName,
       ),
-      'spellcasting' when spellId != null => SpellcastingRollSubject(spellId),
+      'spellcasting' when spellId != null => SpellcastingRollSubject(
+        spellId,
+        spellName: text('spellName'),
+      ),
       'spellEffect' when spellId != null && isHealing is bool =>
-        SpellEffectRollSubject(spellId: spellId, isHealing: isHealing),
+        SpellEffectRollSubject(
+          spellId: spellId,
+          isHealing: isHealing,
+          spellName: text('spellName'),
+        ),
       'restMana' => const RestManaRollSubject(),
       'magicMishap' when spellId != null && mishapRoll != null =>
         MagicMishapRollSubject(spellId: spellId, kind: mishapRoll),

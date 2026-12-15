@@ -3416,6 +3416,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Healing: {total}'**
   String magicMishapHealingRolled(int total);
+
+  /// No description provided for @dmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'NPCs'**
+  String get dmTitle;
+
+  /// No description provided for @npcAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add NPC'**
+  String get npcAdd;
+
+  /// No description provided for @npcUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed'**
+  String get npcUnnamed;
+
+  /// No description provided for @npcEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No NPCs yet. Add one to fill in its stat block.'**
+  String get npcEmpty;
+
+  /// No description provided for @npcDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get npcDescription;
+
+  /// No description provided for @npcAbilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Abilities (Focuses)'**
+  String get npcAbilities;
+
+  /// No description provided for @npcAddFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Add focus'**
+  String get npcAddFocus;
+
+  /// No description provided for @npcRemoveFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove focus'**
+  String get npcRemoveFocus;
+
+  /// No description provided for @npcCombatRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'Combat Ratings'**
+  String get npcCombatRatings;
+
+  /// No description provided for @npcPowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Powers'**
+  String get npcPowers;
+
+  /// No description provided for @npcFavoredStunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Favored stunts'**
+  String get npcFavoredStunts;
+
+  /// No description provided for @npcPowerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get npcPowerName;
+
+  /// No description provided for @npcPowerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What it does'**
+  String get npcPowerDescription;
+
+  /// No description provided for @npcAddPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Add power'**
+  String get npcAddPower;
+
+  /// No description provided for @npcRemovePower.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove power'**
+  String get npcRemovePower;
+
+  /// No description provided for @npcTalents.
+  ///
+  /// In en, this message translates to:
+  /// **'Talents'**
+  String get npcTalents;
+
+  /// No description provided for @npcDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete NPC'**
+  String get npcDelete;
+
+  /// No description provided for @npcDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}? It cannot be brought back.'**
+  String npcDeleteConfirm(String name);
+
+  /// No description provided for @npcDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get npcDeleteAction;
+
+  /// No description provided for @npcImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import NPCs'**
+  String get npcImport;
+
+  /// No description provided for @npcExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get npcExport;
+
+  /// No description provided for @npcExportOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Export this NPC'**
+  String get npcExportOne;
+
+  /// No description provided for @npcExportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all NPCs'**
+  String get npcExportAll;
+
+  /// No description provided for @npcExported.
+  ///
+  /// In en, this message translates to:
+  /// **'NPCs saved to a file'**
+  String get npcExported;
+
+  /// No description provided for @npcImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an NPC file or it is damaged'**
+  String get npcImportFailed;
+
+  /// No description provided for @npcSharesRolls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show rolls to players'**
+  String get npcSharesRolls;
+
+  /// No description provided for @npcSharesRollsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'At the table its rolls go to everyone as GM (name)'**
+  String get npcSharesRollsOn;
+
+  /// No description provided for @npcSharesRollsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Its rolls stay on this screen only'**
+  String get npcSharesRollsOff;
+
+  /// No description provided for @npcRollsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolls hidden from players'**
+  String get npcRollsHidden;
+
+  /// No description provided for @npcSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get npcSave;
+
+  /// No description provided for @npcEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get npcEdit;
+
+  /// No description provided for @npcSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'NPC sheet'**
+  String get npcSheet;
+
+  /// No description provided for @npcClassNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get npcClassNone;
+
+  /// No description provided for @npcAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'auto'**
+  String get npcAuto;
+
+  /// No description provided for @npcOverrideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Defense, Speed and Armor rating empty to work them out from the attributes and the equipment, as for a hero.'**
+  String get npcOverrideHint;
+
+  /// No description provided for @npcEquipmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapons, armor, shields and items are added on the sheet after Save, in Equipment: from the catalog, or as custom items only this NPC has.'**
+  String get npcEquipmentHint;
+
+  /// No description provided for @npcAddTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Add talent'**
+  String get npcAddTalent;
+
+  /// No description provided for @npcRemoveTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove talent'**
+  String get npcRemoveTalent;
+
+  /// No description provided for @npcAddCatalogSpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a spell from the catalog'**
+  String get npcAddCatalogSpell;
+
+  /// No description provided for @npcRemoveSpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove spell'**
+  String get npcRemoveSpell;
+
+  /// No description provided for @npcCustomSpells.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom spells'**
+  String get npcCustomSpells;
+
+  /// No description provided for @npcAddCustomSpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom spell'**
+  String get npcAddCustomSpell;
+
+  /// No description provided for @npcSpellName.
+  ///
+  /// In en, this message translates to:
+  /// **'Spell'**
+  String get npcSpellName;
+
+  /// No description provided for @npcSpellSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get npcSpellSchool;
+
+  /// No description provided for @npcSpellType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get npcSpellType;
+
+  /// No description provided for @npcSpellEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect'**
+  String get npcSpellEffect;
+
+  /// No description provided for @npcSpellEffectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get npcSpellEffectNone;
+
+  /// No description provided for @npcSpellEffectDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage'**
+  String get npcSpellEffectDamage;
+
+  /// No description provided for @npcSpellEffectHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing'**
+  String get npcSpellEffectHealing;
+
+  /// No description provided for @npcSpellDice.
+  ///
+  /// In en, this message translates to:
+  /// **'Dice (d6)'**
+  String get npcSpellDice;
+
+  /// No description provided for @npcSpellBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus'**
+  String get npcSpellBonus;
+
+  /// No description provided for @npcSpellAddsMagic.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Magic'**
+  String get npcSpellAddsMagic;
+
+  /// No description provided for @npcSpellPenetrating.
+  ///
+  /// In en, this message translates to:
+  /// **'Penetrating'**
+  String get npcSpellPenetrating;
+
+  /// No description provided for @rollHistoryGmOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'only GM sees'**
+  String get rollHistoryGmOnly;
 }
 
 class _AppLocalizationsDelegate

@@ -262,7 +262,7 @@ class _SpellsSectionState extends State<SpellsSection> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      getSpellText(spell.nameId, languageCode),
+                      getSpellName(spell, languageCode),
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

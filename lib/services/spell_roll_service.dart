@@ -67,7 +67,11 @@ class SpellRollService {
       modifierLabel: attributeLabel,
       extraModifier: focusBonus(spell, attributes),
       extraModifierLabel: focusLabel,
-      subject: SpellcastingRollSubject(spell.id, step: step),
+      subject: SpellcastingRollSubject(
+        spell.id,
+        step: step,
+        spellName: spell.customName,
+      ),
     );
   }
 
@@ -112,6 +116,7 @@ class SpellRollService {
           SpellEffectRollSubject(
             spellId: spell.id,
             isHealing: roll.kind == SpellRollKind.healing,
+            spellName: spell.customName,
           ),
     );
   }

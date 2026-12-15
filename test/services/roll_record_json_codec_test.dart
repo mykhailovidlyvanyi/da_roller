@@ -44,6 +44,33 @@ void main() {
       expect(read.isSuccess, isTrue);
     });
 
+    test('keeps the name of a custom spell', () {
+      final cast =
+          _sendAndRead(
+                _record(
+                  subject: const SpellcastingRollSubject(
+                    'custom_1',
+                    spellName: 'Ember Lash',
+                  ),
+                ),
+              )!.subject
+              as SpellcastingRollSubject;
+      expect(cast.spellName, 'Ember Lash');
+
+      final effect =
+          _sendAndRead(
+                _record(
+                  subject: const SpellEffectRollSubject(
+                    spellId: 'custom_1',
+                    isHealing: false,
+                    spellName: 'Ember Lash',
+                  ),
+                ),
+              )!.subject
+              as SpellEffectRollSubject;
+      expect(effect.spellName, 'Ember Lash');
+    });
+
     test('keeps the ids of every kind of subject', () {
       final attribute =
           _sendAndRead(

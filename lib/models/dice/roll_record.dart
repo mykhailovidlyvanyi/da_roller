@@ -29,6 +29,10 @@ class RollRecord {
   // spell. Null for a roll without one.
   final int? targetNumber;
 
+  // True for a roll only the game master sees: one of an NPC whose rolls
+  // are hidden from the players. Such a roll is never sent to the table.
+  final bool isGmOnly;
+
   RollRecord({
     required this.characterId,
     required this.characterName,
@@ -37,6 +41,7 @@ class RollRecord {
     required List<int> diceResults,
     required this.totalModifier,
     this.targetNumber,
+    this.isGmOnly = false,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (diceResults.isEmpty) {
       throw ArgumentError('A roll needs at least one die.');
@@ -52,6 +57,7 @@ class RollRecord {
     required String characterId,
     required String characterName,
     required DiceRollResult result,
+    bool isGmOnly = false,
   }) {
     return RollRecord(
       characterId: characterId,
@@ -61,6 +67,7 @@ class RollRecord {
       diceResults: result.diceResults,
       totalModifier: result.roll.totalModifier,
       targetNumber: result.roll.targetNumber,
+      isGmOnly: isGmOnly,
     );
   }
 

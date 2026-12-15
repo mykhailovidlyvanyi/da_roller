@@ -8,6 +8,7 @@ import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
+import 'package:da_roller/screens/dm_screen.dart';
 
 void main() {
   runApp(const DiceRollerApp());
@@ -65,6 +66,8 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               ...GlobalMaterialLocalizations.delegates,
             ],
             home: const CharacterSelectionScreen(),
+            // Opened only by its address for now: "#/dm" on the web.
+            routes: {DmScreen.routeName: (_) => const DmScreen()},
           );
         },
       ),

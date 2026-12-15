@@ -21,6 +21,7 @@ import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/spells/spell.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
 import 'package:da_roller/services/character_spell_service.dart';
@@ -54,7 +55,23 @@ class CharacterController extends StatefulWidget {
     this.onLeveledUp,
     this.attributesFolded = false,
     this.onAttributesFoldedChanged,
+    this.header,
+    this.abilitiesExtra,
+    this.extraSpells = const [],
+    this.defenceOverride,
+    this.speedOverride,
+    this.armorRatingOverride,
   });
+
+  // What a game master's NPC changes on the sheet, see CharacterSheet: its
+  // own header and powers, its custom spells, and the Defence, Speed and
+  // Armor Rating of its stat block when they are set by hand.
+  final Widget? header;
+  final Widget? abilitiesExtra;
+  final List<Spell> extraSpells;
+  final int? defenceOverride;
+  final int? speedOverride;
+  final int? armorRatingOverride;
 
   @override
   State<CharacterController> createState() => _CharacterControllerState();
@@ -522,13 +539,22 @@ class _CharacterControllerState extends State<CharacterController> {
         talents: _character.talents,
       ),
       hasShield: _character.equippedShield != null,
-      armorRating: ArmorPenaltyService.armorRating(_character),
-      penetratingArmorRating: ArmorPenaltyService.penetratingArmorRating(
-        _character,
-      ),
+      armorRating:
+          widget.armorRatingOverride ??
+          ArmorPenaltyService.armorRating(_character),
+      penetratingArmorRating:
+          widget.armorRatingOverride ??
+          ArmorPenaltyService.penetratingArmorRating(_character),
       armorPenalty: ArmorPenaltyService.speedPenalty(_character),
       dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
-      spells: CharacterSpellService.knownSpells(_character),
+      spells: [
+        ...CharacterSpellService.knownSpells(_character),
+        ...widget.extraSpells,
+      ],
+      header: widget.header,
+      abilitiesExtra: widget.abilitiesExtra,
+      defenceOverride: widget.defenceOverride,
+      speedOverride: widget.speedOverride,
     );
   }
 }

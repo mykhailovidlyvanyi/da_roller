@@ -46,7 +46,10 @@ class SpellcastingRollSubject extends DiceRollSubject {
   // and its effect. Not sent to the table: the history shows only the spell.
   final int step;
 
-  const SpellcastingRollSubject(this.spellId, {this.step = 0});
+  // The name of a custom spell, which the catalog does not know.
+  final String? spellName;
+
+  const SpellcastingRollSubject(this.spellId, {this.step = 0, this.spellName});
 }
 
 // The damage or healing roll of a spell, by its id in the spell catalog.
@@ -54,9 +57,13 @@ class SpellEffectRollSubject extends DiceRollSubject {
   final String spellId;
   final bool isHealing;
 
+  // The name of a custom spell, which the catalog does not know.
+  final String? spellName;
+
   const SpellEffectRollSubject({
     required this.spellId,
     required this.isHealing,
+    this.spellName,
   });
 }
 

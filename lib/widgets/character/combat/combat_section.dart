@@ -86,7 +86,14 @@ class CombatSection extends StatelessWidget {
     this.penetratingArmorRating = 0,
     this.armorPenalty = 0,
     this.dexterityPenalty = 0,
+    this.defenceOverride,
+    this.speedOverride,
   });
+
+  // Defence and Speed set by hand, as an NPC's stat block gives them. Null
+  // works them out from the attributes and the equipment.
+  final int? defenceOverride;
+  final int? speedOverride;
 
   // TODO: Add a way to take the Pierce Armor stunt of an attacker: it halves
   // the Armor Rating of this character against that hit.
@@ -161,20 +168,24 @@ class CombatSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final defence = combat.calculateDefence(
-      dexterity - dexterityPenalty,
-      shieldBonus: shieldBonus,
-      mountedBonus: MountedCombatService.defenceBonus(
-        isMounted: combat.isMounted,
-        talents: talents,
-      ),
-    );
+    final defence =
+        defenceOverride ??
+        combat.calculateDefence(
+          dexterity - dexterityPenalty,
+          shieldBonus: shieldBonus,
+          mountedBonus: MountedCombatService.defenceBonus(
+            isMounted: combat.isMounted,
+            talents: talents,
+          ),
+        );
 
-    final speed = combat.calculateSpeed(
-      race: race,
-      dexterity: dexterity,
-      armorPenalty: armorPenalty,
-    );
+    final speed =
+        speedOverride ??
+        combat.calculateSpeed(
+          race: race,
+          dexterity: dexterity,
+          armorPenalty: armorPenalty,
+        );
 
     final charge = combat.calculateCharge(speed);
     final run = combat.calculateRun(speed);
