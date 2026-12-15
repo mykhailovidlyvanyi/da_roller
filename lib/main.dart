@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -28,6 +29,10 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   late final UserPreferencesController _preferences;
   late final bool _ownsPreferences;
 
+  // The game master's NPCs, kept while the app runs: leaving the game master
+  // screen does not lose them.
+  final _npcRoster = NpcRosterController();
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +44,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
 
   @override
   void dispose() {
+    _npcRoster.dispose();
     if (_ownsPreferences) _preferences.dispose();
     super.dispose();
   }
@@ -66,8 +72,9 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               ...GlobalMaterialLocalizations.delegates,
             ],
             home: const CharacterSelectionScreen(),
-            // Opened only by its address for now: "#/dm" on the web.
-            routes: {DmScreen.routeName: (_) => const DmScreen()},
+            // Opened by the hidden button of the character selection screen, or
+            // by its address: "#/dm" on the web.
+            routes: {DmScreen.routeName: (_) => DmScreen(roster: _npcRoster)},
           );
         },
       ),

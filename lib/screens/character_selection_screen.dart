@@ -23,6 +23,7 @@ import 'package:da_roller/models/character/character_roll_background_bonus.dart'
 import 'package:da_roller/models/character/home_county.dart';
 
 import 'package:da_roller/screens/character_creation_screen.dart';
+import 'package:da_roller/screens/dm_screen.dart';
 
 import 'package:da_roller/screens/game_screen.dart';
 
@@ -341,6 +342,19 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     );
   }
 
+  // An invisible button in the top left corner that opens the game master
+  // screen. Nothing gives it away: no ripple, pointer, tooltip or label. It
+  // fits into the empty space above the title and beside the list.
+  Widget _buildHiddenDmButton() {
+    return GestureDetector(
+      key: const ValueKey('hidden-dm-button'),
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: () => Navigator.of(context).pushNamed(DmScreen.routeName),
+      child: const SizedBox.square(dimension: 48),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -348,55 +362,64 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 24),
-                  Row(
+        child: Stack(
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 700),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: Text(
-                          l10n.myCharacters,
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
-                      ),
-                      const LanguageMenuButton(),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Expanded(
-                    child: ListView(
-                      children: [
-                        if (_characters.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
                             child: Text(
-                              l10n.noCharactersYet,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: AppColors.muted),
+                              l10n.myCharacters,
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.5,
+                              ),
                             ),
                           ),
-                        for (final character in _characters) ...[
-                          _buildCharacterCard(character),
-                          const SizedBox(height: 8),
+                          const LanguageMenuButton(),
                         ],
-                        _buildAddCharacterRow(),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 24),
+                      Expanded(
+                        child: ListView(
+                          children: [
+                            if (_characters.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 24,
+                                ),
+                                child: Text(
+                                  l10n.noCharactersYet,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ),
+                            for (final character in _characters) ...[
+                              _buildCharacterCard(character),
+                              const SizedBox(height: 8),
+                            ],
+                            _buildAddCharacterRow(),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            Positioned(top: 0, left: 0, child: _buildHiddenDmButton()),
+          ],
         ),
       ),
     );
