@@ -3,12 +3,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
 void main() {
@@ -136,9 +141,7 @@ void main() {
     WidgetTester tester,
     ReloadAction reload,
   ) async {
-    if (reload == ReloadAction.none) return;
-
-    await tester.tap(find.text('N/A'));
+    await tester.tap(find.byType(FormDropdown<ReloadAction>));
     await tester.pumpAndSettle();
 
     final reloadLabel = switch (reload) {
@@ -179,7 +182,7 @@ void main() {
 
   Future<void> addTestWeapon(
     WidgetTester tester, {
-    ReloadAction reload = ReloadAction.none,
+    ReloadAction reload = ReloadAction.minorAction,
     AmmunitionType? ammunitionType,
   }) async {
     await openAddWeaponDialog(tester);
@@ -288,7 +291,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('20/60'), findsOneWidget);
-    expect(find.text('N/A'), findsOneWidget);
+    // The usual reload of a weapon without ammunition.
+    expect(find.text('Minor Action'), findsOneWidget);
     expect(find.text('No ranged weapons added'), findsNothing);
   });
 
@@ -590,5 +594,78 @@ void main() {
     await equipTestWeapon(tester);
 
     expectRollButtonsDisabled(tester);
+  });
+
+  testWidgets('the reload of a new weapon follows its ammunition until it is '
+      'chosen', (tester) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester);
+    await openAddWeaponDialog(tester);
+
+    ReloadAction? reload() => tester
+        .widget<FormDropdown<ReloadAction>>(
+          find.byType(FormDropdown<ReloadAction>),
+        )
+        .value;
+
+    expect(reload(), ReloadAction.minorAction);
+
+    await selectAmmunitionType(tester, AmmunitionType.bolts);
+    expect(reload(), ReloadAction.majorAction);
+    expect(find.text('Major Action'), findsOneWidget);
+
+    await selectReloadAction(tester, ReloadAction.none);
+    await tester.tap(find.byType(FormDropdown<AmmunitionType>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Arrows').last);
+    await tester.pumpAndSettle();
+    expect(reload(), ReloadAction.none);
+  });
+
+  testWidgets('shows the reload cost lowered by a talent', (tester) async {
+    await setTestScreenSize(tester);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RangedWeaponsSection(
+            attributes: const [],
+            weapons: [
+              EquipmentCatalog.rangedWeapons.firstWhere(
+                (weapon) => weapon.catalogId == 'crossbow',
+              ),
+            ],
+            talents: const [
+              CharacterTalent(
+                talentId: 'archery_style',
+                level: TalentLevel.master,
+                source: CharacterTalentSource(
+                  type: CharacterTalentSourceType.other,
+                  id: 'test',
+                ),
+              ),
+            ],
+            onAddWeapon: (_) {},
+            onUpdateWeapon: (_) {},
+            onRemoveWeapon: (_) {},
+            onRoll: (_) {},
+            onRangedAttack: (_) {},
+            equippedWeaponId: null,
+            onEquipWeapon: (_) {},
+            equippedAmmunition: null,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Minor Action'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Archery Style (Master)\nUsually: Major Action'),
+      findsOneWidget,
+    );
+    expect(find.text('Edit Ranged Weapon'), findsNothing);
   });
 }

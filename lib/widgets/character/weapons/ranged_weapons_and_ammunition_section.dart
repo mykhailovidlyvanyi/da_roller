@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 
@@ -38,6 +39,12 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   /// Damage talents add to every attack.
   final int talentDamageBonus;
 
+  /// Talents of the character, for the cost of reloading.
+  final List<CharacterTalent> talents;
+
+  /// Ids of the weapons that cannot attack until they are reloaded.
+  final Set<String> unloadedWeaponIds;
+
   // Whether the ranged weapons and the ammunition are shown. Only used with
   // onToggleExpanded.
   final bool expanded;
@@ -66,6 +73,8 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     this.isMounted = false,
     this.canAct = true,
     this.talentDamageBonus = 0,
+    this.talents = const [],
+    this.unloadedWeaponIds = const {},
   });
 
   @override
@@ -90,6 +99,8 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           isMounted: isMounted,
           canAct: canAct,
           talentDamageBonus: talentDamageBonus,
+          talents: talents,
+          unloadedWeaponIds: unloadedWeaponIds,
           expanded: expanded,
           onToggleExpanded: onToggleExpanded,
           equippedAmmunition: storage.stacks

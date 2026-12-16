@@ -476,6 +476,15 @@
   "reload": "Reload",
   "majorAction": "Major Action",
   "minorAction": "Minor Action",
+  "usualReloadCost": "Usually: {cost}",
+  "@usualReloadCost": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "freeAction": "Free Action",
   "notApplicable": "N/A",
   "quantityShort": "Qty",
   "ammunitionTypeShort": "Type",
@@ -989,6 +998,8 @@
   "actionRollTest": "Roll test",
   "actionBlockDying": "Health is 0",
   "actionBlockNoAmmunition": "No ammunition",
+  "actionBlockNotLoaded": "Not loaded",
+  "actionBlockAlreadyLoaded": "Already loaded",
   "actionBlockNotEnoughMana": "Not enough Mana",
   "actionBlockWeaponMounted": "Cannot be used while mounted",
   "actionBlockWeaponOnFoot": "Can be used only while mounted",
@@ -1011,7 +1022,7 @@
   "newTurnTooltip": "Your turn starts: actions are available again, effects until your next turn or the end of the round are over",
   "endRound": "End of round",
   "endEncounter": "End of encounter",
-  "endEncounterTooltip": "All effects are over, except spells of minutes and hours",
+  "endEncounterTooltip": "All effects are over, except spells of minutes and hours, and every weapon is loaded again",
   "removeEffect": "Remove the effect",
   "effectNextAction": "until the next action",
   "effectRound": "until the end of the round",

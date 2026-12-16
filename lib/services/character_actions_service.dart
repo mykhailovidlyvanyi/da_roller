@@ -9,13 +9,13 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
-import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
+import 'package:da_roller/services/reload_cost_service.dart';
 import 'package:da_roller/services/talents/character_talent_service.dart';
 
 // Everything the character can do on its turn: the actions open to everyone
@@ -317,29 +317,24 @@ class CharacterActionsService {
     ];
   }
 
-  // Archery Style (Expert) reloads a bow freely and a crossbow as a minor
-  // action, Thrown Weapon Style (Expert) readies a thrown weapon freely.
   static List<GameAction> _reload(Character character, RangedWeapon weapon) {
-    if (weapon.reload == ReloadAction.none) return const [];
+    final reloadCost = ReloadCostService.of(weapon, character.talents);
+    if (reloadCost == null) return const [];
 
-    final styleId = weapon.weaponGroup == WeaponGroup.bows
-        ? 'archery_style'
-        : 'thrown_weapon_style';
-    final isFaster = _hasTalent(character, styleId, TalentLevel.expert);
-
-    final cost = switch (weapon.reload) {
-      ReloadAction.majorAction =>
-        isFaster ? ActionCost.minor : ActionCost.major,
-      ReloadAction.minorAction ||
-      ReloadAction.none => isFaster ? ActionCost.free : ActionCost.minor,
-    };
+    final talentId = reloadCost.talentId;
 
     return [
       GameAction(
         id: 'reload',
-        cost: cost,
+        cost: reloadCost.cost,
+        reloadsWeaponId: weapon.id,
+        block: _isLoaded(character, weapon)
+            ? ActionBlock.alreadyLoaded
+            : _hasAmmunition(character, weapon)
+            ? null
+            : ActionBlock.noAmmunition,
         talentDescriptionIds: [
-          if (isFaster) _rankId(styleId, TalentLevel.expert),
+          if (talentId != null) _rankId(talentId, ReloadCostService.fasterFrom),
         ],
       ),
     ];
@@ -447,13 +442,21 @@ class CharacterActionsService {
 
   static ActionBlock? _rangedBlock(Character character, RangedWeapon weapon) {
     if (!_isUsable(character, weapon)) return ActionBlock.weaponNotUsable;
+    if (!_hasAmmunition(character, weapon)) return ActionBlock.noAmmunition;
 
+    return _isLoaded(character, weapon) ? null : ActionBlock.notLoaded;
+  }
+
+  static bool _isLoaded(Character character, RangedWeapon weapon) =>
+      weapon.isLoaded(character.combat.unloadedWeaponIds);
+
+  static bool _hasAmmunition(Character character, RangedWeapon weapon) {
     final ammunitionId = character.equipment.equippedAmmunitionId;
     final ammunition = character.inventory.ammunitionStorage.stacks
         .where((stack) => stack.id == ammunitionId)
         .firstOrNull;
 
-    return weapon.canShoot(ammunition) ? null : ActionBlock.noAmmunition;
+    return weapon.canShoot(ammunition);
   }
 
   // The same Speed as in the combat block.

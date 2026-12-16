@@ -26,6 +26,7 @@ import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
@@ -276,6 +277,7 @@ class _CharacterControllerState extends State<CharacterController> {
     }
 
     final combat = _character.combat..useAction(action.cost);
+    if (action.reloadsWeaponId case final id?) combat.reloadWeapon(id);
     if (effect != null) combat.addEffect(effect);
     if (effect?.kind == CombatEffectKind.prepare) combat.endTurn();
     _updateCombat(combat);
@@ -291,9 +293,24 @@ class _CharacterControllerState extends State<CharacterController> {
 
     if (equippedWeapon == null) return null;
 
-    if (equippedWeapon.ammunitionType == null) {
-      return _roll(roll);
+    // Only the sheet of a hero has the actions block that reloads weapons.
+    final needsReload =
+        widget.header == null && equippedWeapon.reload != ReloadAction.none;
+    if (needsReload &&
+        !equippedWeapon.isLoaded(_character.combat.unloadedWeaponIds)) {
+      return null;
     }
+
+    Future<DiceRollResult?> shoot() async {
+      final result = await _roll(roll);
+
+      if (needsReload && result != null && mounted) {
+        _updateCombat(_character.combat..unloadWeapon(equippedWeapon.id));
+      }
+      return result;
+    }
+
+    if (equippedWeapon.ammunitionType == null) return shoot();
 
     final stacks = [...inventory.ammunitionStorage.stacks];
 
@@ -314,7 +331,7 @@ class _CharacterControllerState extends State<CharacterController> {
       inventory.copyWith(ammunitionStorage: AmmunitionStorage(stacks: stacks)),
     );
 
-    return _roll(roll);
+    return shoot();
   }
 
   void _addRangedWeapon(RangedWeapon weapon) {

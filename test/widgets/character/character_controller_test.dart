@@ -805,6 +805,67 @@ void main() {
       ]);
     });
 
+    for (final isArcher in [false, true]) {
+      testWidgets('a shot bow must be reloaded'
+          '${isArcher ? ', freely by an archer' : ''}', (tester) async {
+        final bow = ranged('Longbow');
+        final rolls = <DiceRoll>[];
+        final current = await pumpController(
+          tester,
+          character(
+            rangedWeapons: [bow],
+            talents: isArcher
+                ? talent('archery_style', TalentLevel.expert)
+                : const [],
+            ammunition: [
+              AmmunitionStack(
+                id: 'arrows',
+                ammunition: Ammunition(
+                  name: 'Arrows',
+                  type: bow.ammunitionType,
+                ),
+                quantity: 9,
+              ),
+            ],
+            equipment: CharacterEquipment(
+              equippedRangedWeaponId: bow.id,
+              equippedAmmunitionId: 'arrows',
+            ),
+          ),
+          rollDice: (roll) async {
+            rolls.add(roll);
+            return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
+          },
+        );
+        IconButton tableAttack() => tester.widget<IconButton>(
+          find.descendant(
+            of: find.byType(RangedWeaponsSection),
+            matching: find.widgetWithIcon(
+              IconButton,
+              Icons.sports_martial_arts,
+            ),
+          ),
+        );
+
+        await tapAction(tester, 'action-attack-ranged_attack');
+        expect(find.text('Not loaded'), findsOneWidget);
+        expect(tableAttack().onPressed, isNull);
+
+        await tapAction(tester, 'action-attack-ranged_attack');
+        expect(rolls, hasLength(1));
+
+        await tapAction(tester, 'action-perform-reload');
+        expect(current().combat.minorActionsUsed, isArcher ? 0 : 1);
+        expect(find.text('Already loaded'), findsOneWidget);
+        expect(tableAttack().onPressed, isNotNull);
+
+        await tapAction(tester, 'action-attack-ranged_attack');
+        expect(rolls, hasLength(2));
+        await tapAction(tester, 'end-encounter');
+        expect(find.text('Already loaded'), findsOneWidget);
+      });
+    }
+
     testWidgets('casting a spell spends its Mana', (tester) async {
       final rolls = <DiceRoll>[];
       final current = await pumpController(

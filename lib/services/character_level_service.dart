@@ -492,6 +492,7 @@ class CharacterLevelService {
       spells: combat.spells,
       majorActionsUsed: combat.majorActionsUsed,
       minorActionsUsed: combat.minorActionsUsed,
+      unloadedWeaponIds: combat.unloadedWeaponIds,
     );
 
     final chosen = _applyChoices(

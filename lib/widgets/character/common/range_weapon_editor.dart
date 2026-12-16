@@ -10,6 +10,7 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
+import 'package:da_roller/services/reload_cost_service.dart';
 
 import 'package:da_roller/widgets/character/common/form_dropdown.dart';
 import 'package:da_roller/widgets/character/common/form_input.dart';
@@ -71,8 +72,13 @@ class RangedWeaponEditor {
 
     WeaponGroup? selectedWeaponGroup = existingWeapon?.weaponGroup;
     WeaponAttribute? selectedMainAttribute = existingWeapon?.mainAttribute;
-    ReloadAction selectedReload = existingWeapon?.reload ?? ReloadAction.none;
     AmmunitionType? selectedAmmunitionType = existingWeapon?.ammunitionType;
+    ReloadAction selectedReload =
+        existingWeapon?.reload ??
+        ReloadCostService.usualReload(selectedAmmunitionType);
+    // The reload of a new weapon follows its ammunition until the player
+    // chooses one.
+    var isReloadChosen = existingWeapon != null;
 
     final formKey = GlobalKey<FormState>();
 
@@ -200,6 +206,7 @@ class RangedWeaponEditor {
                                   if (value == null) return;
                                   setDialogState(() {
                                     selectedReload = value;
+                                    isReloadChosen = true;
                                   });
                                 },
                               ),
@@ -237,6 +244,7 @@ class RangedWeaponEditor {
                                 if (value == null) return;
                                 setDialogState(() {
                                   selectedReload = value;
+                                  isReloadChosen = true;
                                 });
                               },
                             ),
@@ -322,6 +330,11 @@ class RangedWeaponEditor {
                         onChanged: (value) {
                           setDialogState(() {
                             selectedAmmunitionType = value;
+                            if (!isReloadChosen) {
+                              selectedReload = ReloadCostService.usualReload(
+                                value,
+                              );
+                            }
                           });
                         },
                       ),

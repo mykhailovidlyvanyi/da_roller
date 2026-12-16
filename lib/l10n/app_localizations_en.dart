@@ -1185,6 +1185,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get minorAction => 'Minor Action';
 
   @override
+  String usualReloadCost(String cost) {
+    return 'Usually: $cost';
+  }
+
+  @override
+  String get freeAction => 'Free Action';
+
+  @override
   String get notApplicable => 'N/A';
 
   @override
@@ -2360,6 +2368,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBlockNoAmmunition => 'No ammunition';
 
   @override
+  String get actionBlockNotLoaded => 'Not loaded';
+
+  @override
+  String get actionBlockAlreadyLoaded => 'Already loaded';
+
+  @override
   String get actionBlockNotEnoughMana => 'Not enough Mana';
 
   @override
@@ -2402,7 +2416,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endEncounterTooltip =>
-      'All effects are over, except spells of minutes and hours';
+      'All effects are over, except spells of minutes and hours, and every weapon is loaded again';
 
   @override
   String get removeEffect => 'Remove the effect';

@@ -16,6 +16,12 @@ enum ActionBlock {
   // No ammunition of the weapon's type is equipped.
   noAmmunition,
 
+  // The weapon was not reloaded after its last attack.
+  notLoaded,
+
+  // There is nothing to reload.
+  alreadyLoaded,
+
   notEnoughMana,
 
   // The weapon cannot be used while mounted, or on foot.
@@ -93,6 +99,9 @@ class GameAction {
   // How far the character moves, in meters.
   final int? distance;
 
+  // The weapon the action reloads, or null.
+  final String? reloadsWeaponId;
+
   // Whether the rules allow it only before the major action of the turn.
   final bool isBeforeMajorAction;
 
@@ -112,6 +121,7 @@ class GameAction {
     this.spell,
     this.effects = const [],
     this.distance,
+    this.reloadsWeaponId,
     this.isBeforeMajorAction = false,
     this.isClassPower = false,
     this.talentDescriptionIds = const [],
@@ -120,10 +130,15 @@ class GameAction {
   bool get isBlocked => block != null;
 
   // The last arrow or the last Mana is already spent when the damage of that
-  // attack or spell is rolled, so running out does not stop the effect roll.
+  // attack or spell is rolled, and the weapon is unloaded by then, so neither
+  // stops the effect roll.
   bool get canRollEffect => switch (block) {
-    null || ActionBlock.noAmmunition || ActionBlock.notEnoughMana => true,
+    null ||
+    ActionBlock.noAmmunition ||
+    ActionBlock.notLoaded ||
+    ActionBlock.notEnoughMana => true,
     ActionBlock.dying ||
+    ActionBlock.alreadyLoaded ||
     ActionBlock.weaponNotUsable ||
     ActionBlock.wrongWeapons => false,
   };

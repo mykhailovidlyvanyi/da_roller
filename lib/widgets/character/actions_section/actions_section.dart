@@ -671,8 +671,11 @@ class _ActionsSectionState extends State<ActionsSection> {
       return [for (final effect in action.effects) button(effect)];
     }
 
-    // A free action without an effect changes nothing on the sheet.
-    return action.cost == ActionCost.free ? const [] : [button(null)];
+    // A free action without an effect changes nothing on the sheet, unless it
+    // reloads a weapon.
+    return action.cost == ActionCost.free && action.reloadsWeaponId == null
+        ? const []
+        : [button(null)];
   }
 
   Widget _button({
@@ -897,6 +900,8 @@ class _ActionsSectionState extends State<ActionsSection> {
     return switch (block) {
       ActionBlock.dying => l10n.actionBlockDying,
       ActionBlock.noAmmunition => l10n.actionBlockNoAmmunition,
+      ActionBlock.notLoaded => l10n.actionBlockNotLoaded,
+      ActionBlock.alreadyLoaded => l10n.actionBlockAlreadyLoaded,
       ActionBlock.notEnoughMana => l10n.actionBlockNotEnoughMana,
       ActionBlock.weaponNotUsable =>
         widget.combat.isMounted

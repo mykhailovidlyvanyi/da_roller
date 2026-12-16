@@ -501,6 +501,8 @@ class CharacterSheet extends StatelessWidget {
                               isMounted: combat.isMounted,
                               canAct: canAct,
                               talentDamageBonus: talentDamageBonus,
+                              talents: talents,
+                              unloadedWeaponIds: combat.unloadedWeaponIds,
                               expanded: expanded,
                               onToggleExpanded: toggle,
                             ),

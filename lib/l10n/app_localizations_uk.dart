@@ -1189,7 +1189,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get majorAction => 'Основна дія';
 
   @override
-  String get minorAction => 'Допоміжна дія';
+  String get minorAction => 'Другорядна дія';
+
+  @override
+  String usualReloadCost(String cost) {
+    return 'Зазвичай: $cost';
+  }
+
+  @override
+  String get freeAction => 'Вільна дія';
 
   @override
   String get notApplicable => 'Н/Д';
@@ -2353,7 +2361,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get majorActions => 'Основні дії';
 
   @override
-  String get minorActions => 'Малі дії';
+  String get minorActions => 'Другорядні дії';
 
   @override
   String get freeActions => 'Вільні дії';
@@ -2369,6 +2377,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get actionBlockNoAmmunition => 'Немає набоїв';
+
+  @override
+  String get actionBlockNotLoaded => 'Не заряджено';
+
+  @override
+  String get actionBlockAlreadyLoaded => 'Уже заряджено';
 
   @override
   String get actionBlockNotEnoughMana => 'Не вистачає мани';
@@ -2413,7 +2427,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get endEncounterTooltip =>
-      'Усі ефекти минають, крім заклинань на хвилини й години';
+      'Усі ефекти минають, крім заклинань на хвилини й години, а вся зброя знову заряджена';
 
   @override
   String get removeEffect => 'Прибрати ефект';
@@ -2573,12 +2587,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String minorActionCount(int used) {
-    return '$used/1 мала';
+    return '$used/1 другорядна';
   }
 
   @override
   String twoMinorActionCount(int used) {
-    return '$used/2 малі';
+    return '$used/2 другорядні';
   }
 
   @override

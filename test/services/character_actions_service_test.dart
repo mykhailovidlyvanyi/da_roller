@@ -157,6 +157,30 @@ void main() {
     expect(find(character(level: 15), 'warrior_quick_strike'), isNotNull);
   });
 
+  test('an unloaded weapon cannot attack until it is reloaded', () {
+    final javelin = ranged('Javelin');
+    final hero = character(rangedWeapon: javelin);
+
+    expect(find(hero, 'ranged_attack')!.block, isNull);
+    expect(find(hero, 'reload')!.block, ActionBlock.alreadyLoaded);
+
+    hero.combat.unloadWeapon(javelin.id);
+    final attack = find(hero, 'ranged_attack')!;
+    expect(attack.block, ActionBlock.notLoaded);
+    expect(attack.canRollEffect, isTrue);
+    expect(find(hero, 'reload')!.block, isNull);
+
+    hero.combat.reloadWeapon(javelin.id);
+    expect(find(hero, 'ranged_attack')!.block, isNull);
+
+    hero.combat
+      ..unloadWeapon(javelin.id)
+      ..startTurn();
+    expect(find(hero, 'ranged_attack')!.block, ActionBlock.notLoaded);
+    hero.combat.endEncounter();
+    expect(find(hero, 'ranged_attack')!.block, isNull);
+  });
+
   test('a bow without arrows is blocked, its damage roll is not', () {
     final bow = ranged('Longbow');
     final empty = find(character(rangedWeapon: bow), 'ranged_attack')!;
