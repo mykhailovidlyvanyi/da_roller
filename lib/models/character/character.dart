@@ -172,7 +172,8 @@ class Character {
   /// armour.
   int get armorStrain => equippedArmor?.strain ?? 0;
 
-  /// The equipped shield, or null without one.
+  /// The equipped shield, or null without one. It protects only while it is
+  /// [shieldInHands].
   Shield? get equippedShield {
     final id = equipment.equippedShieldId;
 
@@ -193,8 +194,26 @@ class Character {
         : EquipmentCatalog.fist;
   }
 
-  /// The melee weapon the character fights with: the equipped one from the
-  /// inventory, or [unarmedWeapon] when none is equipped.
+  /// The equipped shield while it is in hand: null with the bow drawn.
+  Shield? get shieldInHands => isBowInHands ? null : equippedShield;
+
+  /// Whether the bow or crossbow is drawn. The weapons of the main and the off
+  /// hand and the shield are then put away.
+  bool get isBowInHands => equipment.isBowInHands && equippedBow != null;
+
+  /// The equipped bow or crossbow, drawn or not, or null without one.
+  RangedWeapon? get equippedBow =>
+      _rangedWeapon(equipment.equippedRangedWeaponId);
+
+  /// The thrown weapon of the main hand, or null without one.
+  RangedWeapon? get equippedThrownWeapon =>
+      _rangedWeapon(equipment.equippedThrownWeaponId);
+
+  RangedWeapon? _rangedWeapon(String? id) =>
+      inventory.rangedWeapons.where((weapon) => weapon.id == id).firstOrNull;
+
+  /// The melee weapon of the main hand, put away or not: the equipped one from
+  /// the inventory, or [unarmedWeapon] when none is equipped.
   MeleeWeapon get equippedMeleeWeapon {
     final id = equipment.equippedMeleeWeaponId;
 
@@ -213,23 +232,20 @@ class Character {
         .firstOrNull;
   }
 
-  /// Whether the character can attack with the Arcane Lance: a Mage
-  /// holding a mage weapon.
-  bool get hasArcaneLance {
-    return info.isMage && equippedMeleeWeapon.isMageWeapon;
-  }
+  /// Whether the main hand gives the Arcane Lance: a Mage with a mage weapon,
+  /// put away or not. It works only as the [rangedWeaponInHands].
+  bool get hasArcaneLance => info.isMage && equippedMeleeWeapon.isMageWeapon;
 
-  /// The ranged weapon the character attacks with: the equipped one from
-  /// the inventory, or the Arcane Lance when none is equipped and the
-  /// character has it, or null.
-  RangedWeapon? get equippedRangedWeapon {
-    final id = equipment.equippedRangedWeaponId;
+  /// The ranged weapon of the main hand, put away or not: the thrown one or
+  /// the Arcane Lance, or null.
+  RangedWeapon? get mainHandRangedWeapon =>
+      equippedThrownWeapon ??
+      (hasArcaneLance ? EquipmentCatalog.arcaneLance : null);
 
-    return inventory.rangedWeapons
-            .where((weapon) => weapon.id == id)
-            .firstOrNull ??
-        (hasArcaneLance ? EquipmentCatalog.arcaneLance : null);
-  }
+  /// The ranged weapon the character attacks with now: the drawn bow or
+  /// crossbow, otherwise the [mainHandRangedWeapon].
+  RangedWeapon? get rangedWeaponInHands =>
+      isBowInHands ? equippedBow : mainHandRangedWeapon;
 
   // The weapon groups the character is trained in, in order.
   List<WeaponGroup> get weaponGroups =>

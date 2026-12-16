@@ -1797,6 +1797,12 @@ abstract class AppLocalizations {
   /// **'Weapon and Shield Style (Master): the bonus of the shield +1'**
   String get shieldBonusMasterTooltip;
 
+  /// No description provided for @shieldPutAwayTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The shield does not protect while the bow or crossbow is drawn'**
+  String get shieldPutAwayTooltip;
+
   /// No description provided for @damageBlockedTooltip.
   ///
   /// In en, this message translates to:
@@ -3909,10 +3915,106 @@ abstract class AppLocalizations {
   /// **'Free the off hand'**
   String get freeOffHand;
 
+  /// No description provided for @offHandNoTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Dual Weapon Style'**
+  String get offHandNoTalent;
+
+  /// No description provided for @newInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'New inventory'**
+  String get newInventory;
+
+  /// No description provided for @newInventorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag an item onto the hero to equip it, and back to take it off'**
+  String get newInventorySubtitle;
+
+  /// No description provided for @rangedSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Bow or crossbow'**
+  String get rangedSlot;
+
+  /// No description provided for @emptySlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get emptySlot;
+
+  /// No description provided for @bothHands.
+  ///
+  /// In en, this message translates to:
+  /// **'Both hands'**
+  String get bothHands;
+
+  /// No description provided for @takeInHands.
+  ///
+  /// In en, this message translates to:
+  /// **'Take in the hands'**
+  String get takeInHands;
+
+  /// No description provided for @shieldStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Defence {bonus}'**
+  String shieldStats(String bonus);
+
+  /// No description provided for @armorRatingStat.
+  ///
+  /// In en, this message translates to:
+  /// **'AR {rating}'**
+  String armorRatingStat(int rating);
+
+  /// No description provided for @armorPenaltyStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalty {penalty}'**
+  String armorPenaltyStat(int penalty);
+
+  /// No description provided for @oneLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One less'**
+  String get oneLess;
+
+  /// No description provided for @oneMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get oneMore;
+
+  /// No description provided for @switchWeaponSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch the weapon in hands'**
+  String get switchWeaponSet;
+
+  /// No description provided for @ammunitionMisfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not fit the weapon'**
+  String get ammunitionMisfit;
+
+  /// No description provided for @weaponNotMounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not while mounted'**
+  String get weaponNotMounted;
+
+  /// No description provided for @weaponOnlyMounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while mounted'**
+  String get weaponOnlyMounted;
+
   /// No description provided for @offHandNoMainWeapon.
   ///
   /// In en, this message translates to:
-  /// **'Take a weapon in the main hand first'**
+  /// **'Take a melee weapon in the main hand first'**
   String get offHandNoMainWeapon;
 
   /// No description provided for @offHandInMainHand.
@@ -4034,6 +4136,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs other weapons in hand'**
   String get actionBlockWrongWeapons;
+
+  /// No description provided for @singleWeaponStyleWeapons.
+  ///
+  /// In en, this message translates to:
+  /// **'One-handed weapon, the other hand free'**
+  String get singleWeaponStyleWeapons;
+
+  /// No description provided for @dualWeaponStyleWeapons.
+  ///
+  /// In en, this message translates to:
+  /// **'A weapon in each hand'**
+  String get dualWeaponStyleWeapons;
+
+  /// No description provided for @polearmStyleWeapons.
+  ///
+  /// In en, this message translates to:
+  /// **'Polearm or pike'**
+  String get polearmStyleWeapons;
+
+  /// No description provided for @actionBlockWeaponNotDrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it first'**
+  String get actionBlockWeaponNotDrawn;
+
+  /// No description provided for @inHands.
+  ///
+  /// In en, this message translates to:
+  /// **'In hands:'**
+  String get inHands;
 
   /// No description provided for @actionDistance.
   ///

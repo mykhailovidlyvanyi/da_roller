@@ -22,6 +22,12 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   final ValueChanged<String> onRemoveWeapon;
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
+
+  // See RangedWeaponsSection.
+  final String? thrownWeaponId;
+  final ValueChanged<String?>? onEquipThrownWeapon;
+  final String? weaponInHandsId;
+
   final String? equippedAmmunitionId;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<DiceRoll> onRangedAttack;
@@ -66,6 +72,9 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     required this.onRemoveWeapon,
     required this.equippedWeaponId,
     required this.onEquipWeapon,
+    this.thrownWeaponId,
+    this.onEquipThrownWeapon,
+    required this.weaponInHandsId,
     required this.equippedAmmunitionId,
     required this.onEquipAmmunition,
     required this.onRangedAttack,
@@ -95,6 +104,9 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           onRangedAttack: onRangedAttack,
           equippedWeaponId: equippedWeaponId,
           onEquipWeapon: onEquipWeapon,
+          thrownWeaponId: thrownWeaponId,
+          onEquipThrownWeapon: onEquipThrownWeapon,
+          weaponInHandsId: weaponInHandsId,
           hasArcaneLance: hasArcaneLance,
           isMounted: isMounted,
           canAct: canAct,

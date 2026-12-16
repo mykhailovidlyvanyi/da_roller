@@ -21,7 +21,8 @@ void main() {
     List<MeleeWeapon>? inventoryWeapons,
     MeleeWeapon? unarmedWeapon,
     bool isMounted = false,
-    RangedWeapon? equippedRangedWeapon,
+    RangedWeapon? rangedWeaponInHands,
+    bool hasThrownWeapon = false,
     bool canAct = true,
     bool foldable = false,
   }) async {
@@ -63,7 +64,8 @@ void main() {
                   },
                   unarmedWeapon: unarmedWeapon ?? EquipmentCatalog.fist,
                   isMounted: isMounted,
-                  equippedRangedWeapon: equippedRangedWeapon,
+                  rangedWeaponInHands: rangedWeaponInHands,
+                  hasThrownWeapon: hasThrownWeapon,
                   canAct: canAct,
                 );
               },
@@ -301,19 +303,6 @@ void main() {
       expect(radioGroup(tester).groupValue, greatsword.id);
     });
 
-    testWidgets('mounted with a hidden melee weapon and a longbow, the '
-        'Improvised Weapon names the melee weapon', (tester) async {
-      await pumpSection(
-        tester,
-        inventoryWeapons: [greatsword],
-        equippedWeaponId: greatsword.id,
-        isMounted: true,
-        equippedRangedWeapon: longbow,
-      );
-
-      expect(find.text('Improvised Weapon (Greatsword)'), findsOneWidget);
-    });
-
     testWidgets('on foot, a cavalry lance becomes the first Improvised '
         'Weapon', (tester) async {
       await pumpSection(
@@ -340,31 +329,42 @@ void main() {
       expect(top(tester, 'Lance'), lessThan(top(tester, 'Improvised Weapon')));
     });
 
-    testWidgets('mounted with a longbow and no melee weapon in hand, the '
-        'Improvised Weapon comes first', (tester) async {
-      await pumpSection(tester, isMounted: true, equippedRangedWeapon: longbow);
-
-      expect(
-        top(tester, 'Improvised Weapon (Longbow)'),
-        lessThan(top(tester, 'Fist')),
-      );
-    });
-
-    testWidgets('mounted with a longbow, an equipped sword stays first', (
-      tester,
-    ) async {
+    testWidgets('with a bow in the hands only the Improvised Weapon can be '
+        'rolled', (tester) async {
       await pumpSection(
         tester,
         inventoryWeapons: [sword],
         equippedWeaponId: sword.id,
-        isMounted: true,
-        equippedRangedWeapon: longbow,
+        rangedWeaponInHands: longbow,
       );
 
       expect(
-        top(tester, 'Sword'),
-        lessThan(top(tester, 'Improvised Weapon (Longbow)')),
+        top(tester, 'Improvised Weapon (Longbow)'),
+        lessThan(top(tester, 'Sword')),
       );
+      expect(
+        attackButtonOf(tester, 'Improvised Weapon (Longbow)').onPressed,
+        isNotNull,
+      );
+      expect(attackButtonOf(tester, 'Sword').onPressed, isNull);
+      expect(radioGroup(tester).groupValue, sword.id);
+    });
+
+    testWidgets('a thrown weapon takes the main hand from the Fist', (
+      tester,
+    ) async {
+      final equipCalls = await pumpSection(
+        tester,
+        rangedWeaponInHands: longbow,
+        hasThrownWeapon: true,
+      );
+
+      expect(radioGroup(tester).groupValue, isNull);
+      expect(attackButtonOf(tester, 'Fist').onPressed, isNull);
+
+      await tester.tap(find.byType(Radio<String>).last);
+      await tester.pump();
+      expect(equipCalls, [null]);
     });
   });
 

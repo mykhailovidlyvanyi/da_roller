@@ -142,6 +142,24 @@ void main() {
     expect(single.modifiers.defence, 0);
   });
 
+  test('a style waits while the bow is in the hands', () {
+    final hero = character(
+      const CombatEffect(CombatEffectKind.singleWeapon),
+      talentId: 'single_weapon_style',
+    );
+    final archer = hero.copyWith(
+      inventory: hero.inventory.copyWith(rangedWeapons: [bow]),
+      equipment: hero.equipment.copyWith(
+        equippedRangedWeaponId: bow.id,
+        isBowInHands: true,
+      ),
+    );
+
+    expect(active(hero).isWorking, isTrue);
+    expect(active(archer).isWorking, isFalse);
+    expect(active(archer).modifiers.defence, 0);
+  });
+
   test('Dual Weapon Style adds to melee attacks only', () {
     final hero = character(
       const CombatEffect(CombatEffectKind.dualWeaponAttack),

@@ -1,5 +1,6 @@
 // lib/widgets/character/inventory/inventory_section.dart
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
@@ -34,6 +35,7 @@ import 'package:da_roller/widgets/character/common/cost_format.dart';
 import 'package:da_roller/widgets/character/inventory/catalog_add_dialog.dart';
 import 'package:da_roller/widgets/character/inventory/catalog_item_picker.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
+import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 /// Item types the inventory list can be filtered by.
 enum InventoryItemType {
@@ -76,7 +78,8 @@ class InventorySection extends StatelessWidget {
   /// Called with null to take the off-hand weapon off. It is taken in the off
   /// hand only in the melee weapons table.
   final ValueChanged<String?>? onEquipOffHandWeapon;
-  final ValueChanged<String?> onEquipRangedWeapon;
+  final ValueChanged<String?> onEquipBow;
+  final ValueChanged<String?> onEquipThrownWeapon;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<String?> onEquipArmor;
   final ValueChanged<String?> onEquipShield;
@@ -102,8 +105,21 @@ class InventorySection extends StatelessWidget {
   /// The character's Strength, to warn about weapons that need more.
   final int strength;
 
+  /// Whether the table leaves out equipped items, which the hero next to it
+  /// shows (see InventoryBoard).
+  final bool hidesEquipped;
+
+  /// Whether the rows fill the height given and scroll inside it.
+  final bool fillsHeight;
+
+  /// Wraps the row of an item that can be equipped, to make it draggable.
+  final Widget Function(Object item, Widget row)? wrapRow;
+
   const InventorySection({
     super.key,
+    this.hidesEquipped = false,
+    this.fillsHeight = false,
+    this.wrapRow,
     required this.inventory,
     required this.equipment,
     required this.onAddMeleeWeapon,
@@ -118,7 +134,8 @@ class InventorySection extends StatelessWidget {
     required this.onRemoveMiscellaneousItem,
     required this.onEquipMeleeWeapon,
     this.onEquipOffHandWeapon,
-    required this.onEquipRangedWeapon,
+    required this.onEquipBow,
+    required this.onEquipThrownWeapon,
     required this.onEquipAmmunition,
     required this.onEquipArmor,
     required this.onEquipShield,
@@ -753,6 +770,7 @@ class InventorySection extends StatelessWidget {
 
   Widget _buildRow(
     AppLocalizations l10n, {
+    required Object item,
     required String name,
     required String type,
     required int quantity,
@@ -762,7 +780,7 @@ class InventorySection extends StatelessWidget {
     required VoidCallback onDelete,
     VoidCallback? onNameTap,
   }) {
-    return Container(
+    final row = Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: const BoxDecoration(
@@ -779,6 +797,8 @@ class InventorySection extends StatelessWidget {
         ],
       ),
     );
+
+    return wrapRow?.call(item, row) ?? row;
   }
 
   Widget _buildMiscellaneousRow(BuildContext context, MiscellaneousItem item) {
@@ -822,6 +842,7 @@ class InventorySection extends StatelessWidget {
 
     return _buildRow(
       l10n,
+      item: weapon,
       name: getEquipmentName(
         catalogId: weapon.catalogId,
         name: weapon.name,
@@ -841,12 +862,18 @@ class InventorySection extends StatelessWidget {
     );
   }
 
+  bool _isRangedEquipped(RangedWeapon weapon) =>
+      weapon.id == equipment.equippedRangedWeaponId ||
+      weapon.id == equipment.equippedThrownWeaponId;
+
   Widget _buildRangedWeaponRow(BuildContext context, RangedWeapon weapon) {
     final l10n = context.l10n;
-    final isEquipped = weapon.id == equipment.equippedRangedWeaponId;
+    final isEquipped = _isRangedEquipped(weapon);
+    final onEquip = weapon.isThrown ? onEquipThrownWeapon : onEquipBow;
 
     return _buildRow(
       l10n,
+      item: weapon,
       name: getEquipmentName(
         catalogId: weapon.catalogId,
         name: weapon.name,
@@ -856,7 +883,7 @@ class InventorySection extends StatelessWidget {
       quantity: 1,
       cost: _formatCost(l10n, weapon.cost),
       isEquipped: isEquipped,
-      onEquip: () => onEquipRangedWeapon(isEquipped ? null : weapon.id),
+      onEquip: () => onEquip(isEquipped ? null : weapon.id),
       onDelete: () => onRemoveRangedWeapon(weapon.id),
       onNameTap: () => _editRangedWeapon(context, weapon),
     );
@@ -868,6 +895,7 @@ class InventorySection extends StatelessWidget {
 
     return _buildRow(
       l10n,
+      item: stack,
       name: getEquipmentName(
         catalogId: stack.ammunition.catalogId,
         name: stack.ammunition.name,
@@ -890,6 +918,7 @@ class InventorySection extends StatelessWidget {
 
     return _buildRow(
       l10n,
+      item: armor,
       name: getEquipmentName(
         catalogId: armor.catalogId,
         name: armor.name,
@@ -912,6 +941,7 @@ class InventorySection extends StatelessWidget {
 
     return _buildRow(
       l10n,
+      item: shield,
       name: getEquipmentName(
         catalogId: shield.catalogId,
         name: shield.name,
@@ -933,7 +963,7 @@ class InventorySection extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          _buildHeaderCell(l10n.equipped, flex: 2),
+          _buildHeaderCell(hidesEquipped ? '' : l10n.equipped, flex: 2),
           _buildHeaderCell(l10n.itemName, flex: 3),
           Expanded(flex: 2, child: typeHeaderCell),
           _buildHeaderCell(l10n.quantityShort),
@@ -952,17 +982,48 @@ class InventorySection extends StatelessWidget {
     onAmmunitionStorageChanged(AmmunitionStorage(stacks: updatedStacks));
   }
 
+  // Without the equipped items when the table leaves them out.
+  CharacterInventory get _shownInventory {
+    if (!hidesEquipped) return inventory;
+
+    return inventory.copyWith(
+      meleeWeapons: inventory.meleeWeapons.whereNot(_isMeleeEquipped).toList(),
+      rangedWeapons: inventory.rangedWeapons
+          .whereNot(_isRangedEquipped)
+          .toList(),
+      ammunitionStorage: AmmunitionStorage(
+        stacks: inventory.ammunitionStorage.stacks
+            .whereNot(_isAmmunitionEquipped)
+            .toList(),
+      ),
+      armors: inventory.armors.whereNot(_isArmorEquipped).toList(),
+      shields: inventory.shields.whereNot(_isShieldEquipped).toList(),
+    );
+  }
+
+  bool _isMeleeEquipped(MeleeWeapon weapon) =>
+      weapon.id == equipment.equippedMeleeWeaponId ||
+      weapon.id == equipment.equippedOffHandWeaponId;
+
+  bool _isAmmunitionEquipped(AmmunitionStack stack) =>
+      stack.id == equipment.equippedAmmunitionId;
+
+  bool _isArmorEquipped(Armor armor) => armor.id == equipment.equippedArmorId;
+
+  bool _isShieldEquipped(Shield shield) =>
+      shield.id == equipment.equippedShieldId;
+
   @override
   Widget build(BuildContext context) {
+    final shown = _shownInventory;
     final presentTypes = {
-      if (inventory.meleeWeapons.isNotEmpty) InventoryItemType.meleeWeapon,
-      if (inventory.rangedWeapons.isNotEmpty) InventoryItemType.rangedWeapon,
-      if (inventory.ammunitionStorage.stacks.isNotEmpty)
+      if (shown.meleeWeapons.isNotEmpty) InventoryItemType.meleeWeapon,
+      if (shown.rangedWeapons.isNotEmpty) InventoryItemType.rangedWeapon,
+      if (shown.ammunitionStorage.stacks.isNotEmpty)
         InventoryItemType.ammunition,
-      if (inventory.armors.isNotEmpty) InventoryItemType.armor,
-      if (inventory.shields.isNotEmpty) InventoryItemType.shield,
-      if (inventory.miscellaneousItems.isNotEmpty)
-        InventoryItemType.miscellaneous,
+      if (shown.armors.isNotEmpty) InventoryItemType.armor,
+      if (shown.shields.isNotEmpty) InventoryItemType.shield,
+      if (shown.miscellaneousItems.isNotEmpty) InventoryItemType.miscellaneous,
     };
 
     return _InventoryTypeFilter(
@@ -977,58 +1038,48 @@ class InventorySection extends StatelessWidget {
     Widget typeHeaderCell,
     InventoryItemType? selectedType,
   ) {
+    final shown = _shownInventory;
     bool shows(InventoryItemType type) =>
         selectedType == null || selectedType == type;
 
-    bool isMeleeEquipped(MeleeWeapon weapon) =>
-        weapon.id == equipment.equippedMeleeWeaponId ||
-        weapon.id == equipment.equippedOffHandWeaponId;
-    bool isRangedEquipped(RangedWeapon weapon) =>
-        weapon.id == equipment.equippedRangedWeaponId;
-    bool isAmmunitionEquipped(AmmunitionStack stack) =>
-        stack.id == equipment.equippedAmmunitionId;
-    bool isArmorEquipped(Armor armor) => armor.id == equipment.equippedArmorId;
-    bool isShieldEquipped(Shield shield) =>
-        shield.id == equipment.equippedShieldId;
-
     final meleeWeapons = shows(InventoryItemType.meleeWeapon)
-        ? inventory.meleeWeapons
+        ? shown.meleeWeapons
         : const <MeleeWeapon>[];
     final rangedWeapons = shows(InventoryItemType.rangedWeapon)
-        ? inventory.rangedWeapons
+        ? shown.rangedWeapons
         : const <RangedWeapon>[];
     final ammunitionStacks = shows(InventoryItemType.ammunition)
-        ? inventory.ammunitionStorage.stacks
+        ? shown.ammunitionStorage.stacks
         : const <AmmunitionStack>[];
     final armors = shows(InventoryItemType.armor)
-        ? inventory.armors
+        ? shown.armors
         : const <Armor>[];
     final shields = shows(InventoryItemType.shield)
-        ? inventory.shields
+        ? shown.shields
         : const <Shield>[];
     final miscellaneousItems = shows(InventoryItemType.miscellaneous)
-        ? inventory.miscellaneousItems
+        ? shown.miscellaneousItems
         : const <MiscellaneousItem>[];
     final l10n = context.l10n;
     List<Widget> weaponRows({required bool equipped}) => [
       ...meleeWeapons
-          .where((weapon) => isMeleeEquipped(weapon) == equipped)
+          .where((weapon) => _isMeleeEquipped(weapon) == equipped)
           .map((weapon) => _buildMeleeWeaponRow(context, weapon)),
       ...rangedWeapons
-          .where((weapon) => isRangedEquipped(weapon) == equipped)
+          .where((weapon) => _isRangedEquipped(weapon) == equipped)
           .map((weapon) => _buildRangedWeaponRow(context, weapon)),
       ...ammunitionStacks
-          .where((stack) => isAmmunitionEquipped(stack) == equipped)
+          .where((stack) => _isAmmunitionEquipped(stack) == equipped)
           .map((stack) => _buildAmmunitionRow(context, stack)),
     ];
 
     List<Widget> armorRows({required bool equipped}) => armors
-        .where((armor) => isArmorEquipped(armor) == equipped)
+        .where((armor) => _isArmorEquipped(armor) == equipped)
         .map((armor) => _buildArmorRow(context, armor))
         .toList();
 
     List<Widget> shieldRows({required bool equipped}) => shields
-        .where((shield) => isShieldEquipped(shield) == equipped)
+        .where((shield) => _isShieldEquipped(shield) == equipped)
         .map((shield) => _buildShieldRow(context, shield))
         .toList();
 
@@ -1040,6 +1091,28 @@ class InventorySection extends StatelessWidget {
         shields.length +
         miscellaneousItems.length;
 
+    final rows = [
+      if (totalItems == 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Text(
+            l10n.noItemsInInventory,
+            style: const TextStyle(color: AppColors.faint, fontSize: 12),
+          ),
+        )
+      else ...[
+        ...weaponRows(equipped: true),
+        ...armorRows(equipped: true),
+        ...shieldRows(equipped: true),
+        ...weaponRows(equipped: false),
+        ...armorRows(equipped: false),
+        ...shieldRows(equipped: false),
+        ...miscellaneousItems.map(
+          (item) => _buildMiscellaneousRow(context, item),
+        ),
+      ],
+    ];
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -1050,25 +1123,12 @@ class InventorySection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildTableHeader(l10n, typeHeaderCell),
-          if (totalItems == 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                l10n.noItemsInInventory,
-                style: const TextStyle(color: AppColors.faint, fontSize: 12),
-              ),
+          if (fillsHeight)
+            Expanded(
+              child: ContainedScroll(child: ListView(children: rows)),
             )
-          else ...[
-            ...weaponRows(equipped: true),
-            ...armorRows(equipped: true),
-            ...shieldRows(equipped: true),
-            ...weaponRows(equipped: false),
-            ...armorRows(equipped: false),
-            ...shieldRows(equipped: false),
-            ...miscellaneousItems.map(
-              (item) => _buildMiscellaneousRow(context, item),
-            ),
-          ],
+          else
+            ...rows,
           _buildAddItemButton(context),
         ],
       ),

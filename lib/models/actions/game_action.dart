@@ -3,6 +3,7 @@
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 
 // What an action takes out of the turn.
@@ -26,6 +27,9 @@ enum ActionBlock {
 
   // The weapon cannot be used while mounted, or on foot.
   weaponNotUsable,
+
+  // The weapon is put away while the other set is in the hands.
+  weaponNotDrawn,
 
   // The fighting style needs other weapons in the hands.
   wrongWeapons,
@@ -93,14 +97,18 @@ class GameAction {
   final ActionTest? test;
   final Spell? spell;
 
+  // The weapon Reload is for.
+  final RangedWeapon? reloads;
+
   // What the action leaves in effect. With several the player picks one.
   final List<CombatEffect> effects;
 
+  // Whether the bow is in the hands after the action. Null for an action that
+  // leaves the hands as they are.
+  final bool? drawsBow;
+
   // How far the character moves, in meters.
   final int? distance;
-
-  // The weapon the action reloads, or null.
-  final String? reloadsWeaponId;
 
   // Whether the rules allow it only before the major action of the turn.
   final bool isBeforeMajorAction;
@@ -119,9 +127,10 @@ class GameAction {
     this.attack,
     this.test,
     this.spell,
+    this.reloads,
     this.effects = const [],
+    this.drawsBow,
     this.distance,
-    this.reloadsWeaponId,
     this.isBeforeMajorAction = false,
     this.isClassPower = false,
     this.talentDescriptionIds = const [],
@@ -140,6 +149,7 @@ class GameAction {
     ActionBlock.dying ||
     ActionBlock.alreadyLoaded ||
     ActionBlock.weaponNotUsable ||
+    ActionBlock.weaponNotDrawn ||
     ActionBlock.wrongWeapons => false,
   };
 }

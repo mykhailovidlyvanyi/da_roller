@@ -1084,6 +1084,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Weapon and Shield Style (Master): the bonus of the shield +1';
 
   @override
+  String get shieldPutAwayTooltip =>
+      'The shield does not protect while the bow or crossbow is drawn';
+
+  @override
   String get damageBlockedTooltip =>
       'Health is 0: the character is already dying, there is no Health left to lose';
 
@@ -2317,7 +2321,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freeOffHand => 'Free the off hand';
 
   @override
-  String get offHandNoMainWeapon => 'Take a weapon in the main hand first';
+  String get offHandNoTalent => 'Needs Dual Weapon Style';
+
+  @override
+  String get newInventory => 'New inventory';
+
+  @override
+  String get newInventorySubtitle =>
+      'Drag an item onto the hero to equip it, and back to take it off';
+
+  @override
+  String get rangedSlot => 'Bow or crossbow';
+
+  @override
+  String get emptySlot => 'Empty';
+
+  @override
+  String get bothHands => 'Both hands';
+
+  @override
+  String get takeInHands => 'Take in the hands';
+
+  @override
+  String shieldStats(String bonus) {
+    return 'Defence $bonus';
+  }
+
+  @override
+  String armorRatingStat(int rating) {
+    return 'AR $rating';
+  }
+
+  @override
+  String armorPenaltyStat(int penalty) {
+    return 'Penalty $penalty';
+  }
+
+  @override
+  String get oneLess => 'One less';
+
+  @override
+  String get oneMore => 'One more';
+
+  @override
+  String get switchWeaponSet => 'Switch the weapon in hands';
+
+  @override
+  String get ammunitionMisfit => 'Does not fit the weapon';
+
+  @override
+  String get weaponNotMounted => 'Not while mounted';
+
+  @override
+  String get weaponOnlyMounted => 'Only while mounted';
+
+  @override
+  String get offHandNoMainWeapon =>
+      'Take a melee weapon in the main hand first';
 
   @override
   String get offHandInMainHand => 'This weapon is in the main hand';
@@ -2384,6 +2444,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionBlockWrongWeapons => 'Needs other weapons in hand';
+
+  @override
+  String get singleWeaponStyleWeapons =>
+      'One-handed weapon, the other hand free';
+
+  @override
+  String get dualWeaponStyleWeapons => 'A weapon in each hand';
+
+  @override
+  String get polearmStyleWeapons => 'Polearm or pike';
+
+  @override
+  String get actionBlockWeaponNotDrawn => 'Draw it first';
+
+  @override
+  String get inHands => 'In hands:';
 
   @override
   String actionDistance(int meters) {

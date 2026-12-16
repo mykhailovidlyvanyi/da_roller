@@ -116,7 +116,8 @@ void main() {
                   onUpdateMiscellaneousItem: (_) {},
                   onRemoveMiscellaneousItem: (_) {},
                   onEquipMeleeWeapon: (_) {},
-                  onEquipRangedWeapon: (_) {},
+                  onEquipBow: (_) {},
+                  onEquipThrownWeapon: (_) {},
                   onEquipAmmunition: (_) {},
                   onEquipArmor: (id) => setState(() {
                     equipment = equipment.copyWith(

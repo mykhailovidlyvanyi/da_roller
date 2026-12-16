@@ -32,6 +32,7 @@ void main() {
                     onRemoveWeapon: (_) {},
                     equippedWeaponId: null,
                     onEquipWeapon: (_) {},
+                    weaponInHandsId: null,
                     equippedAmmunitionId: null,
                     onEquipAmmunition: (_) {},
                     onRangedAttack: (_) {},

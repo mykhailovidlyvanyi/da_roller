@@ -48,9 +48,10 @@ import 'package:da_roller/widgets/common/contained_scroll.dart';
 ///
 /// Weapons that cannot be used while [isMounted] is as it is (see
 /// [Weapon.isUsable]) are hidden: they count as an improvised weapon. When
-/// the equipped melee weapon is hidden, or the equipped ranged weapon is
-/// hidden and no melee weapon is in hand, the Improvised Weapon comes first.
-/// The Improvised Weapon then shows that weapon's name in parentheses.
+/// the equipped melee weapon is hidden, or the character holds a ranged weapon
+/// ([rangedWeaponInHands]), the Improvised Weapon comes first and shows that
+/// weapon's name in parentheses. With a ranged weapon in the hands nothing else
+/// can be rolled.
 class MeleeWeaponsSection extends StatelessWidget {
   final List<MeleeWeapon> weapons;
   final ValueChanged<MeleeWeapon> onAddWeapon;
@@ -88,9 +89,13 @@ class MeleeWeaponsSection extends StatelessWidget {
   final int? expertStrike;
   final ValueChanged<int>? onExpertStrikeChanged;
 
-  /// The equipped ranged weapon, which becomes an improvised weapon when
-  /// it cannot be used.
-  final RangedWeapon? equippedRangedWeapon;
+  /// The drawn bow or the thrown weapon of the main hand, which is an
+  /// improvised weapon in melee. Null when the character holds neither.
+  final RangedWeapon? rangedWeaponInHands;
+
+  /// Whether the main hand has a thrown weapon, so it is not free for the
+  /// unarmed one.
+  final bool hasThrownWeapon;
 
   // Character attributes, for the attribute and focus of attack rolls
   // and the attribute of damage rolls.
@@ -124,7 +129,8 @@ class MeleeWeaponsSection extends StatelessWidget {
     this.talentDamageBonus = 0,
     this.expertStrike,
     this.onExpertStrikeChanged,
-    this.equippedRangedWeapon,
+    this.rangedWeaponInHands,
+    this.hasThrownWeapon = false,
   });
 
   static const double _weaponRowHeight = 76;
@@ -148,7 +154,9 @@ class MeleeWeaponsSection extends StatelessWidget {
     }
   }
 
-  String get _equippedId => equippedWeaponId ?? unarmedWeapon.id;
+  // Null while the main hand has a thrown weapon.
+  String? get _equippedId =>
+      equippedWeaponId ?? (hasThrownWeapon ? null : unarmedWeapon.id);
 
   void _equip(String weaponId) =>
       onEquipWeapon(weaponId == unarmedWeapon.id ? null : weaponId);
@@ -190,7 +198,10 @@ class MeleeWeaponsSection extends StatelessWidget {
     final isImprovised = weapon.id == EquipmentCatalog.improvisedWeaponId;
     final isInOffHand = weapon.id == offHandWeaponId;
     final canRoll =
-        canAct && (isImprovised || isInOffHand || weapon.id == _equippedId);
+        canAct &&
+        (isImprovised ||
+            rangedWeaponInHands == null &&
+                (isInOffHand || weapon.id == _equippedId));
     final isBuiltIn = isImprovised || weapon.id == unarmedWeapon.id;
     final l10n = context.l10n;
     final VoidCallback? edit = isBuiltIn
@@ -327,16 +338,14 @@ class MeleeWeaponsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unarmedEquipped = equippedWeaponId == null;
+    final unarmedEquipped = _equippedId == unarmedWeapon.id;
     final equippedMelee = weapons
         .where((weapon) => weapon.id == equippedWeaponId)
         .firstOrNull;
     final meleeHidden = _isHidden(equippedMelee);
-    final rangedHidden = _isHidden(equippedRangedWeapon);
-    final improvisedFrom = meleeHidden
-        ? equippedMelee
-        : (rangedHidden ? equippedRangedWeapon : null);
-    final improvisedFirst = meleeHidden || (rangedHidden && unarmedEquipped);
+    final Weapon? improvisedFrom =
+        rangedWeaponInHands ?? (meleeHidden ? equippedMelee : null);
+    final improvisedFirst = improvisedFrom != null;
     final usable = weapons.where(
       (weapon) => weapon.isUsable(isMounted: isMounted),
     );

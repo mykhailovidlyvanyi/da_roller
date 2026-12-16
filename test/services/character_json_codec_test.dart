@@ -161,6 +161,13 @@ Character _fullCharacter() {
           mainAttribute: WeaponAttribute.dexterity,
           cost: 900,
         ),
+        RangedWeapon(
+          id: 'javelin',
+          name: 'Javelin',
+          shortRange: 8,
+          longRange: 16,
+          reload: ReloadAction.minorAction,
+        ),
       ],
       ammunitionStorage: AmmunitionStorage(
         stacks: [
@@ -217,6 +224,7 @@ Character _fullCharacter() {
       equippedArmorId: 'robe',
       equippedOffHandWeaponId: 'off_hand',
       equippedShieldId: 'shield',
+      isBowInHands: true,
     ),
     money: CharacterMoney(totalCopperCoins: 12345),
     classSelection: CharacterClassSelection(
@@ -323,12 +331,44 @@ void main() {
       expect(character.combat.minorActionsUsed, 1);
       expect(character.combat.unloadedWeaponIds, {'bow'});
       expect(character.equippedMeleeWeapon.name, 'Staff');
-      expect(character.equippedRangedWeapon?.name, 'My bow');
+      expect(character.rangedWeaponInHands?.name, 'My bow');
       expect(character.armorStrain, 2);
       expect(character.money.goldCoins, 1);
       expect(character.health?.maxHealth, 32);
       expect(character.mana?.maxMana, 25);
       expect(character.spellIds, ['stones_embrace', 'shelter']);
+    });
+
+    group('a file from before the bow got a slot of its own', () {
+      Character read({required String? meleeId, required String rangedId}) {
+        final json = jsonDecode(codec.encode(_fullCharacter())) as Map;
+        ((json['character'] as Map)['equipment'] as Map)
+          ..remove('bowInHands')
+          ..remove('thrownWeaponId')
+          ..['meleeWeaponId'] = meleeId
+          ..['rangedWeaponId'] = rangedId;
+
+        return codec.decode(jsonEncode(json));
+      }
+
+      test('a thrown weapon goes to the main hand when it is free', () {
+        final thrower = read(meleeId: null, rangedId: 'javelin').equipment;
+        expect(thrower.equippedThrownWeaponId, 'javelin');
+        expect(thrower.equippedRangedWeaponId, isNull);
+
+        final fighter = read(meleeId: 'staff', rangedId: 'javelin').equipment;
+        expect(fighter.equippedMeleeWeaponId, 'staff');
+        expect(fighter.equippedThrownWeaponId, isNull);
+        expect(fighter.equippedRangedWeaponId, isNull);
+      });
+
+      test('a bow is drawn when the main hand is free', () {
+        expect(read(meleeId: null, rangedId: 'bow').isBowInHands, isTrue);
+
+        final fighter = read(meleeId: 'staff', rangedId: 'bow');
+        expect(fighter.isBowInHands, isFalse);
+        expect(fighter.equippedBow?.id, 'bow');
+      });
     });
 
     test('reads back a new character without any choices', () {
