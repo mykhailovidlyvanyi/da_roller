@@ -361,6 +361,9 @@ void main() {
           .firstOrNull
           ?.name;
 
+      String? equippedThrown(Character character) =>
+          character.equippedThrownWeapon?.name;
+
       String? equippedShield(Character character) => character.inventory.shields
           .where((item) => item.id == character.equipment.equippedShieldId)
           .firstOrNull
@@ -377,7 +380,7 @@ void main() {
         expect(equippedShield(result), 'light_shield');
       });
 
-      test('a Mage with the Staff gets no ranged weapon, so the Arcane '
+      test('a Mage with the Staff has the bow put away, so the Arcane '
           'Lance is used', () {
         final result = armed(
           classId: 'mage',
@@ -385,17 +388,19 @@ void main() {
           ranged: [rangedWeapon('Shortbow')],
         );
 
-        expect(result.equipment.equippedRangedWeaponId, isNull);
-        expect(result.equippedRangedWeapon, EquipmentCatalog.arcaneLance);
+        expect(equippedRanged(result), 'Shortbow');
+        expect(result.rangedWeaponInHands, EquipmentCatalog.arcaneLance);
       });
 
-      test('a Mage without a Staff gets the best ranged weapon', () {
+      test('a bow is drawn when there is nothing for the main hand', () {
         final result = armed(
-          classId: 'mage',
           ranged: [rangedWeapon('Shortbow')],
+          shields: ['light_shield'],
         );
 
         expect(equippedRanged(result), 'Shortbow');
+        expect(equippedShield(result), 'light_shield');
+        expect(result.isBowInHands, isTrue);
       });
 
       test('Weapon and Shield Style keeps the shield and a one-handed '
@@ -449,54 +454,32 @@ void main() {
         expect(equippedShield(result), 'heavy_shield');
       });
 
-      test('a bow or crossbow leaves the shield off', () {
+      test('a bow goes next to the weapon and the shield, put away', () {
         final result = armed(
           melee: [meleeWeapon('Longsword')],
-          ranged: [rangedWeapon('Javelin'), rangedWeapon('Crossbow')],
+          ranged: [rangedWeapon('Shortbow'), rangedWeapon('Crossbow')],
           shields: ['heavy_shield'],
         );
 
+        expect(equippedMelee(result), 'Longsword');
         expect(equippedRanged(result), 'Crossbow');
-        expect(result.equipment.equippedShieldId, isNull);
-      });
-
-      test('Weapon and Shield Style prefers a one-handed ranged weapon', () {
-        final result = armed(
-          shieldStyle: true,
-          melee: [meleeWeapon('Longsword')],
-          ranged: [rangedWeapon('Crossbow'), rangedWeapon('Throwing Axe')],
-          shields: ['heavy_shield'],
-        );
-
-        expect(equippedRanged(result), 'Throwing Axe');
         expect(equippedShield(result), 'heavy_shield');
+        expect(result.isBowInHands, isFalse);
       });
 
-      test('Weapon and Shield Style prefers a throwing weapon to a '
-          'shortbow', () {
-        final result = armed(
-          shieldStyle: true,
-          melee: [meleeWeapon('Longsword')],
-          ranged: [rangedWeapon('Shortbow'), rangedWeapon('Throwing Knife')],
-          shields: ['heavy_shield'],
-        );
+      test('a thrown weapon goes to the main hand without a melee one', () {
+        final ranged = [rangedWeapon('Crossbow'), rangedWeapon('Throwing Axe')];
+        final thrower = armed(ranged: ranged, shields: ['heavy_shield']);
 
-        expect(equippedRanged(result), 'Throwing Knife');
-        expect(equippedShield(result), 'heavy_shield');
-      });
+        expect(equippedThrown(thrower), 'Throwing Axe');
+        expect(equippedRanged(thrower), 'Crossbow');
+        expect(equippedShield(thrower), 'heavy_shield');
+        expect(thrower.isBowInHands, isFalse);
 
-      test('Weapon and Shield Style with only a two-handed ranged weapon '
-          'equips it, the best melee weapon and no shield', () {
-        final result = armed(
-          shieldStyle: true,
-          melee: [meleeWeapon('Shortsword'), meleeWeapon('Greatsword')],
-          ranged: [rangedWeapon('Longbow')],
-          shields: ['heavy_shield'],
-        );
+        final fighter = armed(melee: [meleeWeapon('Dagger')], ranged: ranged);
 
-        expect(equippedRanged(result), 'Longbow');
-        expect(equippedMelee(result), 'Greatsword');
-        expect(result.equipment.equippedShieldId, isNull);
+        expect(equippedMelee(fighter), 'Dagger');
+        expect(equippedThrown(fighter), isNull);
       });
 
       test('on equal damage a one-handed weapon wins', () {
@@ -640,7 +623,7 @@ void main() {
         final result = CharacterEquipmentService.equipBestGear(character);
 
         expect(
-          result.equipment.equippedRangedWeaponId,
+          result.equipment.equippedThrownWeaponId,
           result.inventory.rangedWeapons.single.id,
         );
         expect(result.equipment.equippedAmmunitionId, isNull);
@@ -718,7 +701,7 @@ void main() {
       });
     });
 
-    group('equipRangedWeapon', () {
+    group('equipBow', () {
       AmmunitionStack stack(String id, AmmunitionType? type, {int qty = 20}) =>
           AmmunitionStack(
             id: id,
@@ -749,7 +732,7 @@ void main() {
           );
 
       test('a bow equips arrows instead of bolts', () {
-        final result = CharacterEquipmentService.equipRangedWeapon(
+        final result = CharacterEquipmentService.equipBow(
           armed([
             stack('bolts', AmmunitionType.bolts),
             stack('arrows', AmmunitionType.arrows),
@@ -762,7 +745,7 @@ void main() {
       });
 
       test('a crossbow equips bolts', () {
-        final result = CharacterEquipmentService.equipRangedWeapon(
+        final result = CharacterEquipmentService.equipBow(
           armed([
             stack('arrows', AmmunitionType.arrows),
             stack('bolts', AmmunitionType.bolts),
@@ -774,7 +757,7 @@ void main() {
       });
 
       test('skips stacks that have run out', () {
-        final result = CharacterEquipmentService.equipRangedWeapon(
+        final result = CharacterEquipmentService.equipBow(
           armed([
             stack('empty', AmmunitionType.arrows, qty: 0),
             stack('full', AmmunitionType.arrows),
@@ -786,7 +769,7 @@ void main() {
       });
 
       test('keeps fitting ammunition already equipped', () {
-        final result = CharacterEquipmentService.equipRangedWeapon(
+        final result = CharacterEquipmentService.equipBow(
           armed([
             stack('first', AmmunitionType.arrows),
             stack('second', AmmunitionType.arrows),
@@ -798,7 +781,7 @@ void main() {
       });
 
       test('keeps the equipped ammunition when none fits', () {
-        final result = CharacterEquipmentService.equipRangedWeapon(
+        final result = CharacterEquipmentService.equipBow(
           armed([stack('bolts', AmmunitionType.bolts)], equippedStack: 'bolts'),
           'bow',
         );
@@ -807,28 +790,13 @@ void main() {
         expect(result.equipment.equippedAmmunitionId, 'bolts');
       });
 
-      test('keeps the ammunition for a weapon that needs none', () {
-        final result = CharacterEquipmentService.equipRangedWeapon(
-          armed([
-            stack('bolts', AmmunitionType.bolts),
-            stack('arrows', AmmunitionType.arrows),
-          ], equippedStack: 'bolts'),
-          'knife',
-        );
-
-        expect(result.equipment.equippedAmmunitionId, 'bolts');
-      });
-
       test('unequips the weapon and keeps the ammunition', () {
-        final character = CharacterEquipmentService.equipRangedWeapon(
+        final character = CharacterEquipmentService.equipBow(
           armed([stack('arrows', AmmunitionType.arrows)]),
           'bow',
         );
 
-        final result = CharacterEquipmentService.equipRangedWeapon(
-          character,
-          null,
-        );
+        final result = CharacterEquipmentService.equipBow(character, null);
 
         expect(result.equipment.equippedRangedWeaponId, isNull);
         expect(result.equipment.equippedAmmunitionId, 'arrows');
@@ -2013,54 +1981,91 @@ void main() {
         expect(meleeWeapon('Longsword').excludesShield, isFalse);
       });
 
-      test('equipping a shield takes off a crossbow and a greatsword', () {
-        final shield = catalogShield('heavy_shield');
-        final character = holding(
-          melee: meleeWeapon('Greatsword'),
-          ranged: rangedWeapon('Crossbow'),
-        );
-        final withShield = character.copyWith(
-          inventory: character.inventory.copyWith(shields: [shield]),
-        );
+      Character withShield(Character character, Shield shield) =>
+          CharacterEquipmentService.equipShield(
+            character.copyWith(
+              inventory: character.inventory.copyWith(shields: [shield]),
+            ),
+            shield.id,
+          );
 
-        final result = CharacterEquipmentService.equipShield(
-          withShield,
-          shield.id,
+      test('equipping a shield takes off a greatsword but not a crossbow', () {
+        final shield = catalogShield('heavy_shield');
+        final crossbow = rangedWeapon('Crossbow');
+        final result = withShield(
+          holding(melee: meleeWeapon('Greatsword'), ranged: crossbow),
+          shield,
         );
 
         expect(result.equipment.equippedShieldId, shield.id);
         expect(result.equipment.equippedMeleeWeaponId, isNull);
-        expect(result.equipment.equippedRangedWeaponId, isNull);
+        expect(result.equipment.equippedRangedWeaponId, crossbow.id);
       });
 
-      test('equipping a shield keeps one-handed and throwing weapons', () {
+      test('equipping a shield keeps a one-handed weapon', () {
         final shield = catalogShield('heavy_shield');
         final longsword = meleeWeapon('Longsword');
-        final javelin = rangedWeapon('Javelin');
-        final character = holding(melee: longsword, ranged: javelin);
-        final withShield = character.copyWith(
-          inventory: character.inventory.copyWith(shields: [shield]),
-        );
-
-        final result = CharacterEquipmentService.equipShield(
-          withShield,
-          shield.id,
-        );
+        final result = withShield(holding(melee: longsword), shield);
 
         expect(result.equipment.equippedShieldId, shield.id);
         expect(result.equipment.equippedMeleeWeaponId, longsword.id);
-        expect(result.equipment.equippedRangedWeaponId, javelin.id);
       });
 
-      test('a bow takes the shield off', () {
+      test('a bow keeps the shield', () {
+        final shield = catalogShield('heavy_shield');
         final result = CharacterEquipmentService.takeOffShieldBlockedByWeapon(
-          holding(
-            ranged: rangedWeapon('Shortbow'),
-            shield: catalogShield('heavy_shield'),
+          holding(ranged: rangedWeapon('Shortbow'), shield: shield),
+        );
+
+        expect(result.equipment.equippedShieldId, shield.id);
+      });
+
+      test('a thrown weapon takes the main hand and keeps the shield', () {
+        final shield = catalogShield('heavy_shield');
+        final javelin = rangedWeapon('Javelin');
+        final hero = holding(melee: meleeWeapon('Longsword'), shield: shield);
+        final result = CharacterEquipmentService.equipThrownWeapon(
+          hero.copyWith(
+            inventory: hero.inventory.copyWith(rangedWeapons: [javelin]),
+          ),
+          javelin.id,
+        );
+
+        expect(result.equipment.equippedThrownWeaponId, javelin.id);
+        expect(result.equipment.equippedMeleeWeaponId, isNull);
+        expect(result.equipment.equippedShieldId, shield.id);
+      });
+
+      test('a bow edited into a thrown weapon leaves the slot of the bow', () {
+        final bow = rangedWeapon('Shortbow');
+        final hero = holding(ranged: bow);
+        final drawn = hero.copyWith(
+          equipment: hero.equipment.copyWith(isBowInHands: true),
+        );
+
+        expect(
+          CharacterEquipmentService.takeOffMisplacedWeapons(drawn).isBowInHands,
+          isTrue,
+        );
+
+        final result = CharacterEquipmentService.takeOffMisplacedWeapons(
+          drawn.copyWith(
+            inventory: CharacterInventory(
+              rangedWeapons: [
+                RangedWeapon(
+                  id: bow.id,
+                  name: 'Dart',
+                  shortRange: 5,
+                  longRange: 10,
+                  reload: ReloadAction.minorAction,
+                ),
+              ],
+            ),
           ),
         );
 
-        expect(result.equipment.equippedShieldId, isNull);
+        expect(result.equipment.equippedRangedWeaponId, isNull);
+        expect(result.equipment.isBowInHands, isFalse);
       });
 
       test('a weapon edited to two-handed takes the shield off', () {
@@ -2083,16 +2088,6 @@ void main() {
 
         expect(result.equipment.equippedShieldId, isNull);
         expect(result.equipment.equippedMeleeWeaponId, longsword.id);
-      });
-
-      test('a throwing weapon keeps the shield', () {
-        final shield = catalogShield('heavy_shield');
-
-        final result = CharacterEquipmentService.takeOffShieldBlockedByWeapon(
-          holding(ranged: rangedWeapon('Throwing Axe'), shield: shield),
-        );
-
-        expect(result.equipment.equippedShieldId, shield.id);
       });
     });
   });

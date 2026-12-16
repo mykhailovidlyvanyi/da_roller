@@ -327,11 +327,13 @@ class CharacterJsonCodec {
 
   _Json _equipment(CharacterEquipment equipment) => {
     'meleeWeaponId': equipment.equippedMeleeWeaponId,
+    'thrownWeaponId': equipment.equippedThrownWeaponId,
     'offHandWeaponId': equipment.equippedOffHandWeaponId,
     'rangedWeaponId': equipment.equippedRangedWeaponId,
     'ammunitionId': equipment.equippedAmmunitionId,
     'armorId': equipment.equippedArmorId,
     'shieldId': equipment.equippedShieldId,
+    'bowInHands': equipment.isBowInHands,
   };
 
   _Json _classSelection(CharacterClassSelection selection) => {
@@ -404,6 +406,8 @@ class CharacterJsonCodec {
       throw FormatException('Unknown creation step: $creationStepId.');
     }
 
+    final inventory = _readInventory(_map(json['inventory']));
+
     final character = Character(
       id: json['id'] as String,
       status: _enum(CharacterStatus.values, json['status']),
@@ -413,8 +417,8 @@ class CharacterJsonCodec {
       unspentAdvances: json['unspentAdvances'] as int? ?? 0,
       attributes: _list(json['attributes'], _readAttribute),
       combat: _readCombat(_map(json['combat'])),
-      inventory: _readInventory(_map(json['inventory'])),
-      equipment: _readEquipment(_map(json['equipment'])),
+      inventory: inventory,
+      equipment: _readEquipment(_map(json['equipment']), inventory),
       money: CharacterMoney(totalCopperCoins: json['money'] as int? ?? 0),
       classSelection: _readClassSelection(_map(json['classSelection'])),
       weaponProficiencies: fileVersion < 2
@@ -705,16 +709,45 @@ class CharacterJsonCodec {
     );
   }
 
-  CharacterEquipment _readEquipment(_Json json) {
-    return CharacterEquipment(
+  CharacterEquipment _readEquipment(_Json json, CharacterInventory inventory) {
+    final equipment = CharacterEquipment(
       equippedMeleeWeaponId: json['meleeWeaponId'] as String?,
+      equippedThrownWeaponId: json['thrownWeaponId'] as String?,
       // Missing in files exported before the off hand.
       equippedOffHandWeaponId: json['offHandWeaponId'] as String?,
       equippedRangedWeaponId: json['rangedWeaponId'] as String?,
       equippedAmmunitionId: json['ammunitionId'] as String?,
       equippedArmorId: json['armorId'] as String?,
       equippedShieldId: json['shieldId'] as String?,
+      isBowInHands: json['bowInHands'] as bool? ?? false,
     );
+
+    // Missing in files exported before the bow got a slot of its own.
+    return json.containsKey('bowInHands')
+        ? equipment
+        : _upgradeRangedSlot(equipment, inventory);
+  }
+
+  // A thrown weapon used to share the slot of the bow. It goes to the main
+  // hand when that is free, otherwise back to the inventory. A character with
+  // a bow and nothing in the main hand has it drawn.
+  CharacterEquipment _upgradeRangedSlot(
+    CharacterEquipment equipment,
+    CharacterInventory inventory,
+  ) {
+    final weapon = inventory.rangedWeapons
+        .where((weapon) => weapon.id == equipment.equippedRangedWeaponId)
+        .firstOrNull;
+    if (weapon == null) return equipment;
+
+    final isMainHandFree = equipment.equippedMeleeWeaponId == null;
+
+    return weapon.isThrown
+        ? equipment.copyWith(
+            equippedThrownWeaponId: isMainHandFree ? weapon.id : null,
+            clearEquippedRangedWeaponId: true,
+          )
+        : equipment.copyWith(isBowInHands: isMainHandFree);
   }
 
   CharacterClassSelection _readClassSelection(_Json json) {

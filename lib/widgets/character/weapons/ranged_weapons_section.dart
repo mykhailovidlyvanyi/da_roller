@@ -25,9 +25,9 @@ import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/common/contained_scroll.dart';
 
 /// Ranged weapons from the inventory, and the Arcane Lance when
-/// [hasArcaneLance] is true. The Arcane Lance is equipped when no other
-/// weapon is: [equippedWeaponId] is then null. The equipped weapon comes
-/// first, and the Arcane Lance comes last unless it is equipped.
+/// [hasArcaneLance] is true. A bow and a thrown weapon can both be equipped,
+/// as they have slots of their own, but only the one in the hands can be
+/// rolled. It comes first, followed by the other equipped one.
 ///
 /// Weapons that cannot be used while [isMounted] is as it is (the longbow
 /// while mounted) are hidden: they count as an improvised weapon, which the
@@ -38,8 +38,18 @@ class RangedWeaponsSection extends StatelessWidget {
   final ValueChanged<RangedWeapon> onUpdateWeapon;
   final ValueChanged<String> onRemoveWeapon;
   final ValueChanged<DiceRoll> onRoll;
+
+  /// The equipped bow or crossbow.
   final String? equippedWeaponId;
   final ValueChanged<String?> onEquipWeapon;
+
+  /// The thrown weapon of the main hand.
+  final String? thrownWeaponId;
+  final ValueChanged<String?>? onEquipThrownWeapon;
+
+  /// The weapon the character attacks with now: one of the two above or the
+  /// Arcane Lance.
+  final String? weaponInHandsId;
   final ValueChanged<DiceRoll> onRangedAttack;
 
   /// The equipped ammunition stack. A weapon that shoots ammunition can
@@ -84,6 +94,9 @@ class RangedWeaponsSection extends StatelessWidget {
     required this.onRoll,
     required this.equippedWeaponId,
     required this.onEquipWeapon,
+    this.thrownWeaponId,
+    this.onEquipThrownWeapon,
+    required this.weaponInHandsId,
     required this.onRangedAttack,
     required this.equippedAmmunition,
     this.hasArcaneLance = false,
@@ -112,15 +125,34 @@ class RangedWeaponsSection extends StatelessWidget {
     }
   }
 
-  // Id of the weapon the radio buttons show as equipped.
-  String? get _equippedId =>
-      equippedWeaponId ??
-      (hasArcaneLance ? EquipmentCatalog.arcaneLanceId : null);
+  // The Arcane Lance is there only while the staff is equipped.
+  bool _isEquipped(RangedWeapon weapon) =>
+      weapon.id == EquipmentCatalog.arcaneLanceId ||
+      weapon.id == equippedWeaponId ||
+      weapon.id == thrownWeaponId;
+
+  void _equip(RangedWeapon weapon) {
+    if (weapon.isThrown) {
+      onEquipThrownWeapon?.call(weapon.id);
+    } else {
+      onEquipWeapon(weapon.id);
+    }
+  }
+
+  // Takes off the weapon in the hands, or the one put away.
+  void _unequip() {
+    if (thrownWeaponId != null &&
+        (weaponInHandsId == thrownWeaponId || equippedWeaponId == null)) {
+      onEquipThrownWeapon?.call(null);
+    } else {
+      onEquipWeapon(null);
+    }
+  }
 
   Widget _weaponRow(BuildContext context, RangedWeapon weapon) {
     final canRoll =
         canAct &&
-        weapon.id == _equippedId &&
+        weapon.id == weaponInHandsId &&
         weapon.canShoot(equippedAmmunition);
     final isArcaneLance = weapon.id == EquipmentCatalog.arcaneLanceId;
     final l10n = context.l10n;
@@ -137,7 +169,15 @@ class RangedWeaponsSection extends StatelessWidget {
       cells: [
         Expanded(
           flex: 2,
-          child: Center(child: Radio<String>(value: weapon.id)),
+          // A bow and a thrown weapon are chosen apart, so every row has a
+          // group of its own.
+          child: Center(
+            child: RadioGroup<String>(
+              groupValue: _isEquipped(weapon) ? weapon.id : null,
+              onChanged: (_) => _equip(weapon),
+              child: Radio<String>(value: weapon.id),
+            ),
+          ),
         ),
         EditableValueCell(
           value: getEquipmentName(
@@ -251,15 +291,18 @@ class RangedWeaponsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lanceEquipped = hasArcaneLance && equippedWeaponId == null;
-    final usable = weapons.where(
-      (weapon) => weapon.isUsable(isMounted: isMounted),
-    );
+    final usable = [
+      if (hasArcaneLance) EquipmentCatalog.arcaneLance,
+      ...weapons.where((weapon) => weapon.isUsable(isMounted: isMounted)),
+    ];
     final displayedWeapons = [
-      if (lanceEquipped) EquipmentCatalog.arcaneLance,
-      ...usable.where((weapon) => weapon.id == equippedWeaponId),
-      ...usable.where((weapon) => weapon.id != equippedWeaponId),
-      if (hasArcaneLance && !lanceEquipped) EquipmentCatalog.arcaneLance,
+      ...usable.where((weapon) => weapon.id == weaponInHandsId),
+      ...usable.where(
+        (weapon) => weapon.id != weaponInHandsId && _isEquipped(weapon),
+      ),
+      ...usable.where(
+        (weapon) => weapon.id != weaponInHandsId && !_isEquipped(weapon),
+      ),
     ];
     final l10n = context.l10n;
 
@@ -285,9 +328,9 @@ class RangedWeaponsSection extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: Center(
-                      child: equippedWeaponId != null
+                      child: equippedWeaponId != null || thrownWeaponId != null
                           ? TextButton(
-                              onPressed: () => onEquipWeapon(null),
+                              onPressed: _unequip,
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: Size.zero,
@@ -336,24 +379,16 @@ class RangedWeaponsSection extends StatelessWidget {
               ),
             )
           else
-            RadioGroup<String>(
-              groupValue: _equippedId,
-              onChanged: (value) {
-                onEquipWeapon(
-                  value == EquipmentCatalog.arcaneLanceId ? null : value,
-                );
-              },
-              child: SizedBox(
-                height:
-                    _weaponRowHeight *
-                    (displayedWeapons.length > 3 ? 3 : displayedWeapons.length),
-                child: ContainedScroll(
-                  child: ListView.builder(
-                    itemCount: displayedWeapons.length,
-                    itemExtent: _weaponRowHeight,
-                    itemBuilder: (context, index) =>
-                        _weaponRow(context, displayedWeapons[index]),
-                  ),
+            SizedBox(
+              height:
+                  _weaponRowHeight *
+                  (displayedWeapons.length > 3 ? 3 : displayedWeapons.length),
+              child: ContainedScroll(
+                child: ListView.builder(
+                  itemCount: displayedWeapons.length,
+                  itemExtent: _weaponRowHeight,
+                  itemBuilder: (context, index) =>
+                      _weaponRow(context, displayedWeapons[index]),
                 ),
               ),
             ),

@@ -144,7 +144,7 @@ class StuntCostService {
       applies: (character, weapon) =>
           weapon is MeleeWeapon &&
           !weapon.isTwoHanded &&
-          character.equippedShield != null &&
+          character.shieldInHands != null &&
           character.combat.shieldActive,
     ),
     _TalentCostRule(

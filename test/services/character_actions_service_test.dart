@@ -42,7 +42,10 @@ void main() {
     int level = 1,
     MeleeWeapon? mainHand,
     MeleeWeapon? offHand,
-    RangedWeapon? rangedWeapon,
+    // Drawn unless [isBowInHands] is false.
+    RangedWeapon? bow,
+    bool isBowInHands = true,
+    RangedWeapon? thrownWeapon,
     AmmunitionStack? ammunition,
     Map<String, TalentLevel> talents = const {},
     List<String> spellIds = const [],
@@ -53,13 +56,15 @@ void main() {
       info: CharacterInfo(characterClassId: classId, race: 'human'),
       inventory: CharacterInventory(
         meleeWeapons: [?mainHand, ?offHand],
-        rangedWeapons: [?rangedWeapon],
+        rangedWeapons: [?bow, ?thrownWeapon],
         ammunitionStorage: AmmunitionStorage(stacks: [?ammunition]),
       ),
       equipment: CharacterEquipment(
         equippedMeleeWeaponId: mainHand?.id,
         equippedOffHandWeaponId: offHand?.id,
-        equippedRangedWeaponId: rangedWeapon?.id,
+        equippedRangedWeaponId: bow?.id,
+        equippedThrownWeaponId: thrownWeapon?.id,
+        isBowInHands: bow != null && isBowInHands,
         equippedAmmunitionId: ammunition?.id,
       ),
       talents: [
@@ -129,13 +134,18 @@ void main() {
   });
 
   test('the style of the weapon makes reloading faster', () {
-    ActionCost reload(String weapon, [String? styleId]) => find(
-      character(
-        rangedWeapon: ranged(weapon),
-        talents: {?styleId: TalentLevel.expert},
-      ),
-      'reload',
-    )!.cost;
+    ActionCost reload(String name, [String? styleId]) {
+      final weapon = ranged(name);
+
+      return find(
+        character(
+          bow: weapon.isThrown ? null : weapon,
+          thrownWeapon: weapon.isThrown ? weapon : null,
+          talents: {?styleId: TalentLevel.expert},
+        ),
+        'reload',
+      )!.cost;
+    }
 
     expect(reload('Longbow'), ActionCost.minor);
     expect(reload('Crossbow'), ActionCost.major);
@@ -159,13 +169,13 @@ void main() {
 
   test('a bow without arrows is blocked, its damage roll is not', () {
     final bow = ranged('Longbow');
-    final empty = find(character(rangedWeapon: bow), 'ranged_attack')!;
+    final empty = find(character(bow: bow), 'ranged_attack')!;
 
     expect(empty.block, ActionBlock.noAmmunition);
     expect(empty.canRollEffect, isTrue);
 
     final loaded = character(
-      rangedWeapon: bow,
+      bow: bow,
       ammunition: AmmunitionStack(
         id: 'arrows',
         ammunition: Ammunition(name: 'Arrow', type: bow.ammunitionType!),
@@ -185,6 +195,97 @@ void main() {
       find(hero, 'melee_attack')!.attack!.weapon.id,
       EquipmentCatalog.improvisedWeaponId,
     );
+  });
+
+  group('two weapon sets', () {
+    Character fighter({required bool isBowInHands}) => character(
+      mainHand: melee('Dagger'),
+      offHand: melee('Dagger'),
+      bow: ranged('Longbow'),
+      isBowInHands: isBowInHands,
+      talents: {'dual_weapon_style': TalentLevel.master},
+    );
+
+    test('with the bow put away its attack waits for it to be drawn', () {
+      final hero = fighter(isBowInHands: false);
+
+      expect(find(hero, 'melee_attack')!.block, isNull);
+      expect(
+        find(hero, 'put_away_ranged_attack')!.block,
+        ActionBlock.weaponNotDrawn,
+      );
+      expect(find(hero, 'draw_bow')!.drawsBow, isTrue);
+    });
+
+    test('both sets have the same actions, whichever is in the hands', () {
+      final heroes = <String, Character Function(bool isBowInHands)>{
+        'a fighter': (isBowInHands) => fighter(isBowInHands: isBowInHands),
+        'a thrower': (isBowInHands) => character(
+          thrownWeapon: ranged('Javelin'),
+          bow: ranged('Crossbow'),
+          isBowInHands: isBowInHands,
+        ),
+        'a rogue': (isBowInHands) => character(
+          classId: 'rogue',
+          level: 20,
+          mainHand: melee('Dagger'),
+          bow: ranged('Longbow'),
+          isBowInHands: isBowInHands,
+        ),
+        'a mage': (isBowInHands) => character(
+          classId: 'mage',
+          level: 20,
+          mainHand: melee('Staff'),
+          bow: ranged('Crossbow'),
+          isBowInHands: isBowInHands,
+        ),
+      };
+      List<String> kinds(Character hero) => [
+        for (final action in CharacterActionsService.actions(hero))
+          if (action.drawsBow == null)
+            '${action.cost.name} ${action.id.replaceFirst('put_away_', '')}',
+      ];
+
+      heroes.forEach((name, hero) {
+        expect(kinds(hero(true)), kinds(hero(false)), reason: name);
+      });
+    });
+
+    test('the weapon put away cannot be reloaded', () {
+      final hero = fighter(isBowInHands: false);
+
+      expect(find(hero, 'put_away_reload')!.block, ActionBlock.weaponNotDrawn);
+      expect(find(hero, 'reload'), isNull);
+      expect(find(fighter(isBowInHands: true), 'reload')!.block, isNull);
+    });
+
+    test('with the bow drawn attacks of both hands are blocked', () {
+      final hero = fighter(isBowInHands: true);
+
+      for (final id in [
+        'melee_attack',
+        'all_out_attack',
+        'charge',
+        'off_hand_attack',
+      ]) {
+        expect(find(hero, id)!.block, ActionBlock.weaponNotDrawn, reason: id);
+        expect(find(hero, id)!.canRollEffect, isFalse, reason: id);
+      }
+      expect(find(hero, 'dual_weapon_stance')!.block, ActionBlock.wrongWeapons);
+      expect(find(hero, 'put_bow_away')!.drawsBow, isFalse);
+    });
+
+    test('a ranged weapon hits as an improvised one in melee', () {
+      for (final hero in [
+        character(thrownWeapon: ranged('Javelin')),
+        character(bow: ranged('Longbow')),
+      ]) {
+        final attack = find(hero, 'melee_attack')!;
+
+        expect(attack.block, isNull);
+        expect(attack.attack!.weapon.id, EquipmentCatalog.improvisedWeaponId);
+      }
+    });
   });
 
   test('a fighting style needs its weapons', () {
@@ -236,7 +337,7 @@ void main() {
   test('every action has a name and a description in both languages', () {
     final all = [
       character(
-        rangedWeapon: ranged('Longbow'),
+        bow: ranged('Longbow'),
         talents: {
           for (final id in [
             'surgery',
@@ -254,6 +355,7 @@ void main() {
             id: TalentLevel.master,
         },
       ),
+      character(bow: ranged('Longbow'), isBowInHands: false),
     ].expand(CharacterActionsService.actions);
 
     for (final action in all) {

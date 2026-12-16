@@ -1091,6 +1091,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Стиль зброї та щита (Майстер): бонус щита +1';
 
   @override
+  String get shieldPutAwayTooltip =>
+      'Щит не захищає, поки в руках лук чи арбалет';
+
+  @override
   String get damageBlockedTooltip =>
       'Здоров\'я 0: персонаж уже вмирає, втрачати більше нічого';
 
@@ -2320,7 +2324,63 @@ class AppLocalizationsUk extends AppLocalizations {
   String get freeOffHand => 'Звільнити додаткову руку';
 
   @override
-  String get offHandNoMainWeapon => 'Спершу візьміть зброю в основну руку';
+  String get offHandNoTalent => 'Потрібен Стиль парної зброї';
+
+  @override
+  String get newInventory => 'Новий інвентар';
+
+  @override
+  String get newInventorySubtitle =>
+      'Перетягніть річ на героя, щоб спорядити, або назад, щоб зняти';
+
+  @override
+  String get rangedSlot => 'Лук чи арбалет';
+
+  @override
+  String get emptySlot => 'Порожньо';
+
+  @override
+  String get bothHands => 'Обидві руки';
+
+  @override
+  String get takeInHands => 'Узяти в руки';
+
+  @override
+  String shieldStats(String bonus) {
+    return 'Захист $bonus';
+  }
+
+  @override
+  String armorRatingStat(int rating) {
+    return 'РО $rating';
+  }
+
+  @override
+  String armorPenaltyStat(int penalty) {
+    return 'Штраф $penalty';
+  }
+
+  @override
+  String get oneLess => 'На один менше';
+
+  @override
+  String get oneMore => 'На один більше';
+
+  @override
+  String get switchWeaponSet => 'Змінити зброю в руках';
+
+  @override
+  String get ammunitionMisfit => 'Не підходять до зброї';
+
+  @override
+  String get weaponNotMounted => 'Не верхи';
+
+  @override
+  String get weaponOnlyMounted => 'Лише верхи';
+
+  @override
+  String get offHandNoMainWeapon =>
+      'Спершу візьміть зброю ближнього бою в основну руку';
 
   @override
   String get offHandInMainHand => 'Ця зброя в основній руці';
@@ -2381,6 +2441,21 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get actionBlockWrongWeapons => 'Потрібна інша зброя в руках';
+
+  @override
+  String get singleWeaponStyleWeapons => 'Одноручна зброя, друга рука вільна';
+
+  @override
+  String get dualWeaponStyleWeapons => 'Зброя в обох руках';
+
+  @override
+  String get polearmStyleWeapons => 'Древкова зброя або піка';
+
+  @override
+  String get actionBlockWeaponNotDrawn => 'Спершу дістаньте';
+
+  @override
+  String get inHands => 'У руках:';
 
   @override
   String actionDistance(int meters) {

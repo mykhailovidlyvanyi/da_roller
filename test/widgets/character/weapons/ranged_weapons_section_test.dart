@@ -3,6 +3,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
@@ -29,6 +31,7 @@ void main() {
   }) async {
     final weapons = <RangedWeapon>[];
     String? equippedWeaponId;
+    String? thrownWeaponId;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -57,10 +60,6 @@ void main() {
                 onRemoveWeapon: (weaponId) {
                   setState(() {
                     weapons.removeWhere((weapon) => weapon.id == weaponId);
-
-                    if (equippedWeaponId == weaponId) {
-                      equippedWeaponId = null;
-                    }
                   });
                 },
                 onRoll: onRoll ?? (_) {},
@@ -71,6 +70,15 @@ void main() {
                     equippedWeaponId = weaponId;
                   });
                 },
+                thrownWeaponId: thrownWeaponId,
+                onEquipThrownWeapon: (weaponId) {
+                  setState(() => thrownWeaponId = weaponId);
+                },
+                // The bow is drawn as soon as it is equipped.
+                weaponInHandsId:
+                    equippedWeaponId ??
+                    thrownWeaponId ??
+                    (hasArcaneLance ? EquipmentCatalog.arcaneLanceId : null),
                 equippedAmmunition: equippedAmmunition,
                 hasArcaneLance: hasArcaneLance,
                 canAct: canAct,
@@ -491,39 +499,6 @@ void main() {
       expect(find.byTooltip('Remove weapon'), findsNothing);
     });
 
-    testWidgets('moves last when another weapon is equipped', (tester) async {
-      await setTestScreenSize(tester);
-      await pumpSection(tester, hasArcaneLance: true);
-
-      await addTestWeapon(tester);
-      await tester.tap(find.byType(Radio<String>).last);
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.getTopLeft(find.text('Test Bow')).dy,
-        lessThan(tester.getTopLeft(find.text('Arcane Lance')).dy),
-      );
-      expect(find.text('Unequip'), findsOneWidget);
-    });
-
-    testWidgets('choosing it unequips the other weapon', (tester) async {
-      await setTestScreenSize(tester);
-      await pumpSection(tester, hasArcaneLance: true);
-
-      await addTestWeapon(tester);
-      await tester.tap(find.byType(Radio<String>).last);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(Radio<String>).last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Unequip'), findsNothing);
-      expect(
-        tester.getTopLeft(find.text('Arcane Lance')).dy,
-        lessThan(tester.getTopLeft(find.text('Test Bow')).dy),
-      );
-    });
-
     testWidgets('sends an attack roll and a damage roll', (tester) async {
       await setTestScreenSize(tester);
 
@@ -541,6 +516,63 @@ void main() {
       ]);
       expect(rolls.last.diceCount, 1);
     });
+  });
+
+  testWidgets('a bow and a thrown weapon are equipped together, the one in the '
+      'hands can be rolled', (tester) async {
+    await setTestScreenSize(tester);
+
+    RangedWeapon weapon(String name, {WeaponGroup? group}) => RangedWeapon(
+      id: name,
+      name: name,
+      shortRange: 16,
+      longRange: 32,
+      reload: ReloadAction.minorAction,
+      weaponGroup: group,
+    );
+    final equipped = <String?>[];
+    final thrown = <String?>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RangedWeaponsSection(
+            attributes: const [],
+            weapons: [
+              weapon('Axe'),
+              weapon('Bow', group: WeaponGroup.bows),
+              weapon('Javelin'),
+            ],
+            onAddWeapon: (_) {},
+            onUpdateWeapon: (_) {},
+            onRemoveWeapon: (_) {},
+            onRoll: (_) {},
+            onRangedAttack: (_) {},
+            equippedWeaponId: 'Bow',
+            onEquipWeapon: equipped.add,
+            thrownWeaponId: 'Javelin',
+            onEquipThrownWeapon: thrown.add,
+            weaponInHandsId: 'Javelin',
+            equippedAmmunition: null,
+          ),
+        ),
+      ),
+    );
+
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('Javelin'), lessThan(top('Bow')));
+    expect(top('Bow'), lessThan(top('Axe')));
+
+    final attacks = tester
+        .widgetList<IconButton>(find.byType(IconButton))
+        .where((button) => button.tooltip == 'Roll attack')
+        .map((button) => button.onPressed != null);
+    expect(attacks, [true, false, false]);
+
+    await tester.tap(find.byType(Radio<String>).last);
+    await tester.tap(find.text('Unequip'));
+    expect(thrown, ['Axe', null]);
+    expect(equipped, isEmpty);
   });
 
   testWidgets('hides the longbow while mounted', (tester) async {
@@ -568,6 +600,7 @@ void main() {
           onRangedAttack: (_) {},
           equippedWeaponId: 'Longbow',
           onEquipWeapon: (_) {},
+          weaponInHandsId: 'Longbow',
           equippedAmmunition: null,
           isMounted: isMounted,
         ),

@@ -99,22 +99,24 @@ class CharacterEquipmentService {
   /// - Weapons: the one with the highest [getMaxDamage]; on a tie a
   ///   one-handed weapon, then the higher attack bonus, then the one that
   ///   comes first in the inventory (see [compareWeapons]).
-  /// - A Mage always wields a Staff when they have one, and then gets no
-  ///   ranged weapon, so they attack at range with the Arcane Lance.
-  /// - With the Weapon and Shield Style talent and a shield, only weapons
-  ///   that leave a hand free for it are chosen (see
-  ///   [Weapon.excludesShield]). When every ranged weapon is a bow, a
-  ///   crossbow or two-handed, the best one is still equipped and the
-  ///   shield is not; the melee weapon is then the best of all.
-  /// - The shield with the highest Defense bonus, unless the melee or the
-  ///   ranged weapon excludes a shield.
+  /// - A Mage always wields a Staff when they have one.
+  /// - The best bow or crossbow goes to its own slot and takes no hand, so
+  ///   it does not matter for the shield.
+  /// - A thrown weapon is taken only when there is no melee weapon for the
+  ///   main hand.
+  /// - With the Weapon and Shield Style talent and a shield, a weapon of the
+  ///   main hand that leaves a hand free for it is preferred (see
+  ///   [Weapon.excludesShield]).
+  /// - The shield with the highest Defense bonus, unless the weapon of the
+  ///   main hand excludes a shield.
   /// - A new character is on foot, so a cavalry lance is never equipped
   ///   (see [Weapon.isUsable]).
-  /// - The ammunition the ranged weapon shoots (see
+  /// - The ammunition the bow or crossbow shoots (see
   ///   [RangedWeapon.ammunitionType]).
   /// - The armour with the highest Armor Rating.
   ///
-  /// A slot with nothing to equip is cleared.
+  /// A slot with nothing to equip is cleared. The weapon of the main hand is
+  /// drawn, or the bow when there is none.
   static Character equipBestGear(Character character) {
     final inventory = character.inventory;
 
@@ -125,41 +127,45 @@ class CharacterEquipmentService {
     final prefersShield =
         bestShield != null && hasWeaponAndShieldStyle(character);
 
-    final mageStaff = _mageStaff(character);
-
-    final rangedWeapon = mageStaff != null
-        ? null
-        : _bestWeapon(inventory.rangedWeapons, shieldOnly: prefersShield);
-    final rangedAllowsShield = !(rangedWeapon?.excludesShield ?? false);
-
     final meleeWeapon =
-        mageStaff ??
+        _mageStaff(character) ??
         _bestWeapon(
           inventory.meleeWeapons
               .where((weapon) => weapon.isUsable(isMounted: false))
               .toList(),
-          shieldOnly: prefersShield && rangedAllowsShield,
+          shieldOnly: prefersShield,
         );
+    final thrownWeapon = meleeWeapon != null
+        ? null
+        : _bestWeapon(
+            inventory.rangedWeapons.where((weapon) => weapon.isThrown).toList(),
+            shieldOnly: prefersShield,
+          );
+    final bow = _bestWeapon(
+      inventory.rangedWeapons.where((weapon) => !weapon.isThrown).toList(),
+    );
 
-    final usesShield =
-        rangedAllowsShield && !(meleeWeapon?.excludesShield ?? false);
+    final mainWeapon = meleeWeapon ?? thrownWeapon;
+    final usesShield = !(mainWeapon?.excludesShield ?? false);
 
     final armor = _best(
       inventory.armors,
       (a, b) => a.armorRating.compareTo(b.armorRating),
     );
 
-    final ammunitionStack = rangedWeapon == null
+    final ammunitionStack = bow == null
         ? null
-        : _firstFittingStack(character, rangedWeapon);
+        : _firstFittingStack(character, bow);
 
     return character.copyWith(
       equipment: CharacterEquipment(
         equippedMeleeWeaponId: meleeWeapon?.id,
-        equippedRangedWeaponId: rangedWeapon?.id,
+        equippedThrownWeaponId: thrownWeapon?.id,
+        equippedRangedWeaponId: bow?.id,
         equippedAmmunitionId: ammunitionStack?.id,
         equippedArmorId: armor?.id,
         equippedShieldId: usesShield ? bestShield?.id : null,
+        isBowInHands: bow != null && mainWeapon == null,
       ),
     );
   }
@@ -453,11 +459,12 @@ class CharacterEquipmentService {
         .firstOrNull;
   }
 
-  /// Equips the ranged weapon [weaponId] (null unequips it). When the
-  /// weapon shoots ammunition and the equipped ammunition does not fit it
-  /// or has run out, the first stack it shoots is equipped instead. With
-  /// no such stack the equipped ammunition stays.
-  static Character equipRangedWeapon(Character character, String? weaponId) {
+  /// Equips the bow or crossbow [weaponId] (null unequips it). It is not drawn,
+  /// so the hands keep what they hold. When the ammunition equipped does not
+  /// fit it or has run out, the first stack it shoots is equipped instead.
+  /// With no such stack the equipped ammunition stays. For a thrown weapon see
+  /// [equipThrownWeapon].
+  static Character equipBow(Character character, String? weaponId) {
     var equipment = character.equipment.copyWith(
       equippedRangedWeaponId: weaponId,
       clearEquippedRangedWeaponId: weaponId == null,
@@ -482,6 +489,44 @@ class CharacterEquipmentService {
     }
 
     return character.copyWith(equipment: equipment);
+  }
+
+  /// [character] with the thrown weapon [weaponId] in the main hand, in place
+  /// of what it held, or with none for null. The off-hand weapon goes too: it
+  /// needs a melee weapon in the main hand.
+  static Character equipThrownWeapon(Character character, String? weaponId) {
+    final equipment = character.equipment;
+
+    if (weaponId == null) {
+      return character.copyWith(
+        equipment: equipment.copyWith(clearEquippedThrownWeaponId: true),
+      );
+    }
+
+    return takeOffShieldBlockedByWeapon(
+      character.copyWith(
+        equipment: equipment.copyWith(
+          equippedThrownWeaponId: weaponId,
+          clearEquippedMeleeWeaponId: true,
+          clearEquippedOffHandWeaponId: true,
+        ),
+      ),
+    );
+  }
+
+  /// [character] without the ranged weapons that do not belong in their slot:
+  /// they are gone from the inventory, or were edited from a thrown weapon
+  /// into a bow or back.
+  static Character takeOffMisplacedWeapons(Character character) {
+    final equipment = character.equipment;
+
+    return character.copyWith(
+      equipment: equipment.copyWith(
+        clearEquippedThrownWeaponId:
+            !(character.equippedThrownWeapon?.isThrown ?? false),
+        clearEquippedRangedWeaponId: character.equippedBow?.isThrown ?? true,
+      ),
+    );
   }
 
   /// Adds a free copy of [weapon] without equipping it. A bow also adds
@@ -584,9 +629,11 @@ class CharacterEquipmentService {
           .where((item) => item.id != weapon.id)
           .toList();
 
-      var equipment = character.equipment.equippedRangedWeaponId == weapon.id
-          ? character.equipment.copyWith(clearEquippedRangedWeaponId: true)
-          : character.equipment;
+      var equipment = takeOffMisplacedWeapons(
+        character.copyWith(
+          inventory: inventory.copyWith(rangedWeapons: rangedWeapons),
+        ),
+      ).equipment;
 
       final stacks = [...inventory.ammunitionStorage.stacks];
       final ammunitionId = getStartingAmmunition(weapon)?.catalogId;
@@ -1049,9 +1096,10 @@ class CharacterEquipmentService {
     );
   }
 
-  /// [character] with the shield [shieldId] equipped. The equipped melee
-  /// or ranged weapon is taken off when it leaves no hand free for the
-  /// shield (see [Weapon.excludesShield]), and so is the off-hand weapon.
+  /// [character] with the shield [shieldId] equipped. The weapon of the main
+  /// hand is taken off when it leaves no hand free for the shield (see
+  /// [Weapon.excludesShield]), and so is the off-hand weapon. A bow stays: it
+  /// is drawn in place of the shield.
   static Character equipShield(Character character, String? shieldId) {
     var equipment = character.equipment.copyWith(
       equippedShieldId: shieldId,
@@ -1061,50 +1109,34 @@ class CharacterEquipmentService {
     if (shieldId != null) {
       equipment = equipment.copyWith(clearEquippedOffHandWeaponId: true);
 
-      if (_equippedMelee(character)?.excludesShield ?? false) {
-        equipment = equipment.copyWith(clearEquippedMeleeWeaponId: true);
-      }
-
-      if (_equippedRanged(character)?.excludesShield ?? false) {
-        equipment = equipment.copyWith(clearEquippedRangedWeaponId: true);
+      if (_mainHandExcludesShield(character)) {
+        equipment = equipment.copyWith(
+          clearEquippedMeleeWeaponId: true,
+          clearEquippedThrownWeaponId: true,
+        );
       }
     }
 
     return character.copyWith(equipment: equipment);
   }
 
-  /// [character] without the shield when the equipped melee or ranged
-  /// weapon leaves no hand free for it (see [Weapon.excludesShield]).
-  /// Called after a weapon is equipped or edited.
+  /// [character] without the shield when the weapon of the main hand leaves no
+  /// hand free for it (see [Weapon.excludesShield]). Called after a weapon is
+  /// equipped or edited.
   static Character takeOffShieldBlockedByWeapon(Character character) {
-    final equipment = character.equipment;
-    if (equipment.equippedShieldId == null) return character;
-
-    final blocked =
-        (_equippedMelee(character)?.excludesShield ?? false) ||
-        (_equippedRanged(character)?.excludesShield ?? false);
-    if (!blocked) return character;
+    if (character.equipment.equippedShieldId == null ||
+        !_mainHandExcludesShield(character)) {
+      return character;
+    }
 
     return character.copyWith(
-      equipment: equipment.copyWith(clearEquippedShieldId: true),
+      equipment: character.equipment.copyWith(clearEquippedShieldId: true),
     );
   }
 
-  static MeleeWeapon? _equippedMelee(Character character) {
-    final id = character.equipment.equippedMeleeWeaponId;
-
-    return character.inventory.meleeWeapons
-        .where((weapon) => weapon.id == id)
-        .firstOrNull;
-  }
-
-  static RangedWeapon? _equippedRanged(Character character) {
-    final id = character.equipment.equippedRangedWeaponId;
-
-    return character.inventory.rangedWeapons
-        .where((weapon) => weapon.id == id)
-        .firstOrNull;
-  }
+  static bool _mainHandExcludesShield(Character character) =>
+      character.equippedMeleeWeapon.excludesShield ||
+      (character.equippedThrownWeapon?.excludesShield ?? false);
 
   static MeleeWeapon createMeleeWeapon(MeleeWeapon weapon, {int? cost}) {
     return MeleeWeapon(

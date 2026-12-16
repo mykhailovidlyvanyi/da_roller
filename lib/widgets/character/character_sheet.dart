@@ -2,7 +2,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
@@ -12,6 +15,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 
 import 'package:da_roller/models/equipment/armor.dart';
+import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -29,11 +33,14 @@ import 'package:da_roller/widgets/character/character_info/character_header.dart
 import 'package:da_roller/widgets/character/character_info/character_info_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_set_picker.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_and_ammunition_section.dart';
 import 'package:da_roller/widgets/character/common/collapsible_section.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
+import 'package:da_roller/widgets/character/inventory_board/inventory_board.dart';
 import 'package:da_roller/widgets/character/notes_section/notes_section.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
 
@@ -82,7 +89,25 @@ class CharacterSheet extends StatelessWidget {
   // Why a melee weapon cannot go in the off hand. Null without Dual Weapon
   // Style, when there is no off hand to choose.
   final OffHandBlock? Function(MeleeWeapon weapon)? offHandBlockOf;
-  final ValueChanged<String?> onEquipRangedWeapon;
+  final ValueChanged<String?> onEquipBow;
+  final ValueChanged<String?> onEquipThrownWeapon;
+
+  // The ranged weapon the character attacks with now: the drawn bow, the thrown
+  // weapon of the main hand or the Arcane Lance.
+  final RangedWeapon? rangedWeaponInHands;
+
+  // Whether the bow is drawn, so the weapons of both hands and the shield are
+  // put away.
+  final bool isBowInHands;
+  final ValueChanged<bool>? onBowInHandsChanged;
+
+  // The character whose equipment the new inventory shows, and what changes a
+  // slot of it. Only a hero has that block.
+  final Character character;
+  final void Function(EquipmentSlot slot, Object? item) onSlotChanged;
+
+  // Adds pieces to the equipped ammunition, or takes them away.
+  final ValueChanged<int> onAmmunitionChanged;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<String?> onEquipArmor;
   final ValueChanged<String?> onEquipShield;
@@ -202,7 +227,14 @@ class CharacterSheet extends StatelessWidget {
     required this.onEquipMeleeWeapon,
     required this.onEquipOffHandWeapon,
     this.offHandBlockOf,
-    required this.onEquipRangedWeapon,
+    required this.onEquipBow,
+    required this.onEquipThrownWeapon,
+    this.rangedWeaponInHands,
+    this.isBowInHands = false,
+    this.onBowInHandsChanged,
+    required this.character,
+    required this.onSlotChanged,
+    required this.onAmmunitionChanged,
     required this.onEquipAmmunition,
     required this.onEquipArmor,
     required this.onEquipShield,
@@ -334,6 +366,90 @@ class CharacterSheet extends StatelessWidget {
     ];
   }
 
+  // The table of the equipment block, and that of the new inventory, which
+  // shows the equipped items on the hero instead.
+  Widget _inventorySection({
+    bool hidesEquipped = false,
+    bool fillsHeight = false,
+    Widget Function(Object item, Widget row)? wrapRow,
+  }) {
+    return InventorySection(
+      hidesEquipped: hidesEquipped,
+      fillsHeight: fillsHeight,
+      wrapRow: wrapRow,
+      showMageWeapon: info.isMage,
+      showArmorStrain: info.isMage,
+      money: money,
+      onMoneyChanged: onMoneyChanged,
+      strength: attributes
+          .firstWhere((attribute) => attribute.name == 'STRENGTH')
+          .value,
+      inventory: inventory,
+      equipment: equipment,
+      onAddMeleeWeapon: onAddMeleeWeapon,
+      onAddRangedWeapon: onAddRangedWeapon,
+      onRemoveMeleeWeapon: onRemoveMeleeWeapon,
+      onRemoveRangedWeapon: onRemoveRangedWeapon,
+      onAmmunitionStorageChanged: onAmmunitionStorageChanged,
+      onEquipMeleeWeapon: onEquipMeleeWeapon,
+      onEquipOffHandWeapon: onEquipOffHandWeapon,
+      onEquipBow: onEquipBow,
+      onEquipThrownWeapon: onEquipThrownWeapon,
+      onEquipAmmunition: onEquipAmmunition,
+      onEquipArmor: onEquipArmor,
+      onEquipShield: onEquipShield,
+      onAddArmor: onAddArmor,
+      onAddShield: onAddShield,
+      onUpdateArmor: onUpdateArmor,
+      onUpdateShield: onUpdateShield,
+      onRemoveArmor: onRemoveArmor,
+      onRemoveShield: onRemoveShield,
+      onUpdateMeleeWeapon: onUpdateMeleeWeapon,
+      onUpdateRangedWeapon: onUpdateRangedWeapon,
+      onAddMiscellaneousItem: onAddMiscellaneousItem,
+      onUpdateMiscellaneousItem: onUpdateMiscellaneousItem,
+      onRemoveMiscellaneousItem: onRemoveMiscellaneousItem,
+    );
+  }
+
+  // Null without a bow: there is then nothing to change the hands for.
+  Widget? _weaponSetPicker(BuildContext context) {
+    final bow = inventory.rangedWeapons
+        .where((weapon) => weapon.id == equipment.equippedRangedWeaponId)
+        .firstOrNull;
+    if (bow == null) return null;
+
+    String name(String? catalogId, String name) => getEquipmentName(
+      catalogId: catalogId,
+      name: name,
+      languageCode: Localizations.localeOf(context).languageCode,
+    );
+
+    final inHands = [
+      for (final id in [
+        equipment.equippedMeleeWeaponId,
+        equipment.equippedOffHandWeaponId,
+      ])
+        for (final weapon in inventory.meleeWeapons)
+          if (weapon.id == id) name(weapon.catalogId, weapon.name),
+      for (final weapon in inventory.rangedWeapons)
+        if (weapon.id == equipment.equippedThrownWeaponId)
+          name(weapon.catalogId, weapon.name),
+      for (final shield in inventory.shields)
+        if (shield.id == equipment.equippedShieldId)
+          name(shield.catalogId, shield.name),
+    ];
+
+    return WeaponSetPicker(
+      handsLabel: inHands.isEmpty
+          ? name(unarmedWeapon.catalogId, unarmedWeapon.name)
+          : inHands.join(' + '),
+      bowLabel: name(bow.catalogId, bow.name),
+      isBowInHands: isBowInHands,
+      onChanged: onBowInHandsChanged ?? (_) {},
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final rollAttributes = _rollAttributes;
@@ -433,6 +549,7 @@ class CharacterSheet extends StatelessWidget {
                         showArmorStrain: info.isMage,
                         shieldBonus: shieldBonus,
                         hasShield: hasShield,
+                        isShieldPutAway: isBowInHands,
                         armorRating: armorRating,
                         penetratingArmorRating: penetratingArmorRating,
                         armorPenalty: armorPenalty,
@@ -443,6 +560,10 @@ class CharacterSheet extends StatelessWidget {
                         spellsInEffect: spellsInEffect,
                       ),
                       const SizedBox(height: 20),
+                      if (_weaponSetPicker(context) case final picker?) ...[
+                        picker,
+                        const SizedBox(height: 12),
+                      ],
                       Foldable(
                         key: const ValueKey('table_melee_weapons'),
                         builder: (context, expanded, toggle) =>
@@ -466,13 +587,13 @@ class CharacterSheet extends StatelessWidget {
                               isMounted: combat.isMounted,
                               canAct: canAct,
                               talentDamageBonus: talentDamageBonus,
-                              equippedRangedWeapon: inventory.rangedWeapons
-                                  .where(
-                                    (weapon) =>
-                                        weapon.id ==
-                                        equipment.equippedRangedWeaponId,
-                                  )
-                                  .firstOrNull,
+                              hasThrownWeapon:
+                                  equipment.equippedThrownWeaponId != null,
+                              rangedWeaponInHands:
+                                  rangedWeaponInHands?.id ==
+                                      EquipmentCatalog.arcaneLanceId
+                                  ? null
+                                  : rangedWeaponInHands,
                               expanded: expanded,
                               onToggleExpanded: toggle,
                             ),
@@ -493,7 +614,10 @@ class CharacterSheet extends StatelessWidget {
                               onStorageChanged: onAmmunitionStorageChanged,
                               equippedWeaponId:
                                   equipment.equippedRangedWeaponId,
-                              onEquipWeapon: onEquipRangedWeapon,
+                              onEquipWeapon: onEquipBow,
+                              thrownWeaponId: equipment.equippedThrownWeaponId,
+                              onEquipThrownWeapon: onEquipThrownWeapon,
+                              weaponInHandsId: rangedWeaponInHands?.id,
                               equippedAmmunitionId:
                                   equipment.equippedAmmunitionId,
                               onEquipAmmunition: onEquipAmmunition,
@@ -578,39 +702,7 @@ class CharacterSheet extends StatelessWidget {
                 CollapsibleSection(
                   key: const ValueKey('section_equipment'),
                   title: l10n.equipment.toUpperCase(),
-                  child: InventorySection(
-                    showMageWeapon: info.isMage,
-                    showArmorStrain: info.isMage,
-                    money: money,
-                    onMoneyChanged: onMoneyChanged,
-                    strength: attributes
-                        .firstWhere((attribute) => attribute.name == 'STRENGTH')
-                        .value,
-                    inventory: inventory,
-                    equipment: equipment,
-                    onAddMeleeWeapon: onAddMeleeWeapon,
-                    onAddRangedWeapon: onAddRangedWeapon,
-                    onRemoveMeleeWeapon: onRemoveMeleeWeapon,
-                    onRemoveRangedWeapon: onRemoveRangedWeapon,
-                    onAmmunitionStorageChanged: onAmmunitionStorageChanged,
-                    onEquipMeleeWeapon: onEquipMeleeWeapon,
-                    onEquipOffHandWeapon: onEquipOffHandWeapon,
-                    onEquipRangedWeapon: onEquipRangedWeapon,
-                    onEquipAmmunition: onEquipAmmunition,
-                    onEquipArmor: onEquipArmor,
-                    onEquipShield: onEquipShield,
-                    onAddArmor: onAddArmor,
-                    onAddShield: onAddShield,
-                    onUpdateArmor: onUpdateArmor,
-                    onUpdateShield: onUpdateShield,
-                    onRemoveArmor: onRemoveArmor,
-                    onRemoveShield: onRemoveShield,
-                    onUpdateMeleeWeapon: onUpdateMeleeWeapon,
-                    onUpdateRangedWeapon: onUpdateRangedWeapon,
-                    onAddMiscellaneousItem: onAddMiscellaneousItem,
-                    onUpdateMiscellaneousItem: onUpdateMiscellaneousItem,
-                    onRemoveMiscellaneousItem: onRemoveMiscellaneousItem,
-                  ),
+                  child: _inventorySection(),
                 ),
                 if (_isHero) ...[
                   const SizedBox(height: 24),
@@ -653,6 +745,34 @@ class CharacterSheet extends StatelessWidget {
                       onRoll: onRoll,
                       onPerform:
                           onPerformAction ?? (_, {roll, effect}) async => null,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_inventory_board'),
+                    title: l10n.newInventory.toUpperCase(),
+                    subtitle: l10n.newInventorySubtitle,
+                    child: InventoryBoard(
+                      character: character,
+                      onSlotChanged: onSlotChanged,
+                      onAmmunitionChanged: onAmmunitionChanged,
+                      onBowInHandsChanged: onBowInHandsChanged ?? (_) {},
+                      modifiersOf: (weapon) => WeaponModifiers(
+                        weapon: weapon,
+                        attributes: rollAttributes,
+                        talentDamageBonus: talentDamageBonus,
+                        // For melee attacks only.
+                        expertStrike: weapon is MeleeWeapon
+                            ? expertStrike ?? 0
+                            : 0,
+                      ),
+                      tableBuilder:
+                          ({required wrapRow, required fillsHeight}) =>
+                              _inventorySection(
+                                hidesEquipped: true,
+                                fillsHeight: fillsHeight,
+                                wrapRow: wrapRow,
+                              ),
                     ),
                   ),
                 ],
