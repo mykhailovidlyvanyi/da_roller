@@ -2346,10 +2346,37 @@ class AppLocalizationsUk extends AppLocalizations {
   String get takeInHands => 'Узяти в руки';
 
   @override
+  String shieldStats(String bonus) {
+    return 'Захист $bonus';
+  }
+
+  @override
+  String armorRatingStat(int rating) {
+    return 'РО $rating';
+  }
+
+  @override
+  String armorPenaltyStat(int penalty) {
+    return 'Штраф $penalty';
+  }
+
+  @override
+  String get oneLess => 'На один менше';
+
+  @override
+  String get oneMore => 'На один більше';
+
+  @override
   String get switchWeaponSet => 'Змінити зброю в руках';
 
   @override
   String get ammunitionMisfit => 'Не підходять до зброї';
+
+  @override
+  String get weaponNotMounted => 'Не верхи';
+
+  @override
+  String get weaponOnlyMounted => 'Лише верхи';
 
   @override
   String get offHandNoMainWeapon =>
@@ -2416,7 +2443,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get actionBlockWrongWeapons => 'Потрібна інша зброя в руках';
 
   @override
-  String get actionBlockWeaponNotDrawn => 'Спершу дістаньте цю зброю';
+  String get singleWeaponStyleWeapons => 'Одноручна зброя, друга рука вільна';
+
+  @override
+  String get dualWeaponStyleWeapons => 'Зброя в обох руках';
+
+  @override
+  String get polearmStyleWeapons => 'Древкова зброя або піка';
+
+  @override
+  String get actionBlockWeaponNotDrawn => 'Спершу дістаньте';
 
   @override
   String get inHands => 'У руках:';

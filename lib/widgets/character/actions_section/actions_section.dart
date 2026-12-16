@@ -17,6 +17,8 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -99,7 +101,7 @@ class _ActionsSectionState extends State<ActionsSection> {
   static const double _columnsMinWidth = 840;
   static const double _gap = 12;
 
-  // Ids of the actions whose description is shown.
+  // Keys of the actions whose description is shown, see [_openedKey].
   final Set<String> _opened = {};
 
   bool _showsSpells = false;
@@ -420,7 +422,8 @@ class _ActionsSectionState extends State<ActionsSection> {
   }
 
   Widget _buildAction(GameAction action) {
-    final isOpened = _opened.contains(action.id);
+    final openedKey = _openedKey(action);
+    final isOpened = _opened.contains(openedKey);
     final block = _blockOf(action);
     final spell = action.spell;
     final summary = _summary(action);
@@ -438,38 +441,35 @@ class _ActionsSectionState extends State<ActionsSection> {
                 child: InkWell(
                   onTap: () => setState(
                     () => isOpened
-                        ? _opened.remove(action.id)
-                        : _opened.add(action.id),
+                        ? _opened.remove(openedKey)
+                        : _opened.add(openedKey),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          _name(action),
-                          style: TextStyle(
-                            color:
-                                block == null &&
-                                    !isTooLate &&
-                                    !_isUsed(action.cost)
-                                ? AppColors.foreground
-                                : AppColors.faint,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        _nameText(
+                          action,
+                          isAvailable:
+                              block == null &&
+                              !isTooLate &&
+                              !_isUsed(action.cost),
                         ),
-                        if (summary.isNotEmpty)
-                          Text(
-                            summary,
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 11,
-                            ),
+                        if (block == null)
+                          ?_summaryText(summary)
+                        // A spell still shows the Mana it takes.
+                        else if (spell != null) ...[
+                          ?_summaryText(summary),
+                          Text(_blockText(block), style: _warningStyle),
+                        ] else
+                          // In place of the summary, whose room it keeps: the
+                          // action is as high as when it is not blocked.
+                          _inRoomOf(
+                            _summaryText(summary),
+                            _weaponBlockText(action, block),
                           ),
-                        if (block != null)
-                          Text(_blockText(block), style: _warningStyle)
-                        else if (isTooLate)
+                        if (block == null && isTooLate)
                           Text(
                             context.l10n.actionBeforeMajor,
                             key: ValueKey('action-late-${action.id}'),
@@ -517,6 +517,79 @@ class _ActionsSectionState extends State<ActionsSection> {
     color: AppColors.warning,
     fontSize: 11,
   );
+
+  // Why the action is blocked, after the name of its weapon: there can be two
+  // of the same kind. On one line, as the summary it replaces has room for.
+  Widget _weaponBlockText(GameAction action, ActionBlock block) {
+    final weapon = action.reloads ?? action.attack?.weapon;
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (weapon != null)
+            TextSpan(
+              text: '${_weaponName(weapon)} · ',
+              style: const TextStyle(color: AppColors.muted),
+            ),
+          TextSpan(text: _blockText(block)),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: _warningStyle,
+    );
+  }
+
+  // Drawing the bow and putting it away take turns in one place, which is as
+  // high as the longer of the two names needs.
+  Widget _nameText(GameAction action, {required bool isAvailable}) {
+    final style = TextStyle(
+      color: isAvailable ? AppColors.foreground : AppColors.faint,
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+    );
+    final name = Text(_name(action), style: style);
+    final drawsBow = action.drawsBow;
+
+    if (drawsBow == null) return name;
+
+    return _inRoomOf(
+      Text(
+        getActionName(drawsBow ? 'put_bow_away' : 'draw_bow', _languageCode),
+        style: style,
+      ),
+      name,
+    );
+  }
+
+  // [child] as high as [other] at least, which is not shown.
+  Widget _inRoomOf(Widget? other, Widget child) => Stack(
+    children: [
+      if (other != null)
+        ExcludeSemantics(
+          child: Visibility.maintain(visible: false, child: other),
+        ),
+      child,
+    ],
+  );
+
+  Widget? _summaryText(String summary) => summary.isEmpty
+      ? null
+      : Text(
+          summary,
+          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+        );
+
+  // The same action has another id when its weapon is put away, or when it
+  // takes the bow back instead of drawing it. Its description stays open.
+  String _openedKey(GameAction action) {
+    if (action.drawsBow != null) return 'bow';
+
+    final weapon = action.reloads ?? action.attack?.weapon;
+    return weapon is RangedWeapon
+        ? '${action.id.replaceFirst('put_away_', '')}-${weapon.id}'
+        : action.id;
+  }
 
   Widget _healingText(
     ({int dragonDie, int multiplier, int cunning, int total}) healing,
@@ -835,11 +908,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       final damage = _damageRoll(action, attack);
 
       parts.addAll([
-        getEquipmentName(
-          catalogId: weapon.catalogId,
-          name: weapon.name,
-          languageCode: _languageCode,
-        ),
+        _weaponName(weapon),
         formatSignedModifier(
           WeaponModifiers(
                 weapon: weapon,
@@ -877,6 +946,20 @@ class _ActionsSectionState extends State<ActionsSection> {
       ]);
     }
 
+    if (action.reloads case final weapon?) parts.add(_weaponName(weapon));
+
+    // What weapons a style needs.
+    switch (action.effects.firstOrNull?.kind) {
+      case CombatEffectKind.singleWeapon:
+        parts.add(l10n.singleWeaponStyleWeapons);
+      case CombatEffectKind.dualWeaponAttack:
+        parts.add(l10n.dualWeaponStyleWeapons);
+      case CombatEffectKind.polearm:
+        parts.add(l10n.polearmStyleWeapons);
+      default:
+        break;
+    }
+
     if (action.distance case final distance?) {
       parts.add(
         action.id == 'move'
@@ -887,6 +970,12 @@ class _ActionsSectionState extends State<ActionsSection> {
 
     return parts.join(' · ');
   }
+
+  String _weaponName(Weapon weapon) => getEquipmentName(
+    catalogId: weapon.catalogId,
+    name: weapon.name,
+    languageCode: _languageCode,
+  );
 
   String _dice(DiceRoll roll) =>
       formatDamage(roll.diceCount, roll.totalModifier, sides: roll.diceSides);

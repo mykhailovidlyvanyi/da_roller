@@ -232,21 +232,20 @@ class Character {
         .firstOrNull;
   }
 
-  /// Whether the character can attack with the Arcane Lance: a Mage
-  /// holding a mage weapon, not put away for a bow.
-  bool get hasArcaneLance {
-    return info.isMage && !isBowInHands && equippedMeleeWeapon.isMageWeapon;
-  }
+  /// Whether the main hand gives the Arcane Lance: a Mage with a mage weapon,
+  /// put away or not. It works only as the [rangedWeaponInHands].
+  bool get hasArcaneLance => info.isMage && equippedMeleeWeapon.isMageWeapon;
+
+  /// The ranged weapon of the main hand, put away or not: the thrown one or
+  /// the Arcane Lance, or null.
+  RangedWeapon? get mainHandRangedWeapon =>
+      equippedThrownWeapon ??
+      (hasArcaneLance ? EquipmentCatalog.arcaneLance : null);
 
   /// The ranged weapon the character attacks with now: the drawn bow or
-  /// crossbow, otherwise the thrown weapon of the main hand or the Arcane
-  /// Lance, or null.
-  RangedWeapon? get rangedWeaponInHands {
-    if (isBowInHands) return equippedBow;
-
-    return equippedThrownWeapon ??
-        (hasArcaneLance ? EquipmentCatalog.arcaneLance : null);
-  }
+  /// crossbow, otherwise the [mainHandRangedWeapon].
+  RangedWeapon? get rangedWeaponInHands =>
+      isBowInHands ? equippedBow : mainHandRangedWeapon;
 
   // The weapon groups the character is trained in, in order.
   List<WeaponGroup> get weaponGroups =>

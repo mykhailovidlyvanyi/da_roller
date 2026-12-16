@@ -125,7 +125,7 @@ class RangedWeaponsSection extends StatelessWidget {
     }
   }
 
-  // The Arcane Lance is there only while the staff is in the hands.
+  // The Arcane Lance is there only while the staff is equipped.
   bool _isEquipped(RangedWeapon weapon) =>
       weapon.id == EquipmentCatalog.arcaneLanceId ||
       weapon.id == equippedWeaponId ||

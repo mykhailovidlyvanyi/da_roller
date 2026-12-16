@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -39,6 +40,7 @@ import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
 import 'package:da_roller/widgets/character/inventory_board/inventory_board.dart';
 import 'package:da_roller/widgets/character/notes_section/notes_section.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
 
@@ -103,6 +105,9 @@ class CharacterSheet extends StatelessWidget {
   // slot of it. Only a hero has that block.
   final Character character;
   final void Function(EquipmentSlot slot, Object? item) onSlotChanged;
+
+  // Adds pieces to the equipped ammunition, or takes them away.
+  final ValueChanged<int> onAmmunitionChanged;
   final ValueChanged<String?> onEquipAmmunition;
   final ValueChanged<String?> onEquipArmor;
   final ValueChanged<String?> onEquipShield;
@@ -229,6 +234,7 @@ class CharacterSheet extends StatelessWidget {
     this.onBowInHandsChanged,
     required this.character,
     required this.onSlotChanged,
+    required this.onAmmunitionChanged,
     required this.onEquipAmmunition,
     required this.onEquipArmor,
     required this.onEquipShield,
@@ -583,7 +589,9 @@ class CharacterSheet extends StatelessWidget {
                               talentDamageBonus: talentDamageBonus,
                               hasThrownWeapon:
                                   equipment.equippedThrownWeaponId != null,
-                              rangedWeaponInHands: hasArcaneLance
+                              rangedWeaponInHands:
+                                  rangedWeaponInHands?.id ==
+                                      EquipmentCatalog.arcaneLanceId
                                   ? null
                                   : rangedWeaponInHands,
                               expanded: expanded,
@@ -747,7 +755,17 @@ class CharacterSheet extends StatelessWidget {
                     child: InventoryBoard(
                       character: character,
                       onSlotChanged: onSlotChanged,
+                      onAmmunitionChanged: onAmmunitionChanged,
                       onBowInHandsChanged: onBowInHandsChanged ?? (_) {},
+                      modifiersOf: (weapon) => WeaponModifiers(
+                        weapon: weapon,
+                        attributes: rollAttributes,
+                        talentDamageBonus: talentDamageBonus,
+                        // For melee attacks only.
+                        expertStrike: weapon is MeleeWeapon
+                            ? expertStrike ?? 0
+                            : 0,
+                      ),
                       tableBuilder:
                           ({required wrapRow, required fillsHeight}) =>
                               _inventorySection(

@@ -1,12 +1,22 @@
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/l10n/app_localizations.dart';
+import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/ammunition/ammunition.dart';
+import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
+import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/services/equipment_slot_service.dart';
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/inventory_board/equipment_slot_tile.dart';
 import 'package:da_roller/widgets/character/inventory_board/inventory_board.dart';
@@ -109,6 +119,41 @@ void main() {
     expect(inTable('Dagger'), findsOne);
   });
 
+  testWidgets('a slot shows the main numbers of its item', (tester) async {
+    final shield = EquipmentCatalog.shields.last;
+    final armor = EquipmentCatalog.armors.first;
+    final bare = hero.copyWith(
+      attributes: [
+        for (final attribute in hero.attributes)
+          attribute.name == 'STRENGTH'
+              ? attribute.copyWith(baseValue: 3)
+              : attribute,
+      ],
+      inventory: hero.inventory.copyWith(shields: [shield], armors: [armor]),
+    );
+
+    await pump(
+      tester,
+      [
+        (EquipmentSlot.mainHand, sword),
+        (EquipmentSlot.offHand, shield),
+        (EquipmentSlot.armor, armor),
+      ].fold(
+        bare,
+        (hero, item) => EquipmentSlotService.equip(hero, item.$1, item.$2),
+      ),
+    );
+
+    expect(tile(tester, EquipmentSlot.mainHand).stats, ['+3', '2d6 + 3']);
+    // Without the talent a shield gives no more than +1.
+    expect(tile(tester, EquipmentSlot.offHand).stats, ['Defence +1']);
+    expect(tile(tester, EquipmentSlot.armor).stats, [
+      'AR ${armor.armorRating}',
+      'Penalty ${armor.penalty}',
+    ]);
+    expect(tile(tester, EquipmentSlot.bow).stats, isEmpty);
+  });
+
   testWidgets('dragging from the table equips, in place of the old item', (
     tester,
   ) async {
@@ -156,6 +201,315 @@ void main() {
     expect(tile(tester, EquipmentSlot.offHand).drop, SlotDrop.none);
   });
 
+  group('a dragged item is compared with the one in the slot:', () {
+    final light = EquipmentCatalog.armors.first;
+    final heavy = EquipmentCatalog.armors.last;
+    final shield = EquipmentCatalog.shields.first;
+    final rich = hero.copyWith(
+      inventory: hero.inventory.copyWith(
+        armors: [light, heavy],
+        shields: [shield],
+      ),
+    );
+
+    // The numbers shown on [to] while the item named [name] is over it.
+    Future<List<int>> changes(
+      WidgetTester tester,
+      Character character,
+      String name,
+      EquipmentSlot to,
+    ) async {
+      await pump(tester, character);
+      final gesture = await drag(tester, inTable(name), slot(to));
+      final stats = tile(tester, to).newStats;
+      await drop(tester, gesture);
+      expect(tile(tester, to).newStats, isEmpty);
+
+      return [for (final stat in stats) stat.change.sign];
+    }
+
+    testWidgets('a weaker weapon has lower damage', (tester) async {
+      final result = await changes(
+        tester,
+        armed,
+        'Dagger',
+        EquipmentSlot.mainHand,
+      );
+
+      expect(result, [0, -1]);
+    });
+
+    testWidgets('heavier armour protects better and hinders more', (
+      tester,
+    ) async {
+      final result = await changes(
+        tester,
+        EquipmentSlotService.equip(rich, EquipmentSlot.armor, light),
+        heavy.name,
+        EquipmentSlot.armor,
+      );
+
+      expect(result, [1, -1]);
+    });
+
+    testWidgets('an item in an empty slot is a gain', (tester) async {
+      final result = await changes(
+        tester,
+        rich,
+        shield.name,
+        EquipmentSlot.offHand,
+      );
+
+      expect(result, [1]);
+    });
+
+    testWidgets('a shield in place of a two-handed weapon leaves the main hand '
+        'with the Fist', (tester) async {
+      final greatsword = melee('Greatsword');
+      await pump(
+        tester,
+        EquipmentSlotService.equip(
+          rich.copyWith(
+            inventory: rich.inventory.copyWith(meleeWeapons: [greatsword]),
+          ),
+          EquipmentSlot.mainHand,
+          greatsword,
+        ),
+      );
+      expect(tile(tester, EquipmentSlot.mainHand).newItemName, isNull);
+
+      await drag(tester, inTable(shield.name), slot(EquipmentSlot.offHand));
+
+      final mainHand = tile(tester, EquipmentSlot.mainHand);
+      expect(mainHand.newItemName, 'Fist');
+      expect(mainHand.newStats.last.text, startsWith('1d3'));
+      expect(mainHand.newStats.last.change, isNegative);
+    });
+
+    group('what the off hand loses is crossed out:', () {
+      final greatsword = melee('Greatsword');
+      final javelin = ranged('Javelin');
+      final fighter = rich.copyWith(
+        talents: [
+          for (final level in TalentLevel.values)
+            CharacterTalent(
+              talentId: 'dual_weapon_style',
+              level: level,
+              source: const CharacterTalentSource(
+                type: CharacterTalentSourceType.other,
+                id: 'test',
+              ),
+            ),
+        ],
+        attributes: [
+          for (final attribute in rich.attributes)
+            attribute.copyWith(baseValue: 4),
+        ],
+        inventory: rich.inventory.copyWith(
+          meleeWeapons: [sword, dagger, greatsword],
+          rangedWeapons: [javelin],
+        ),
+      );
+      final withSword = EquipmentSlotService.equip(
+        fighter,
+        EquipmentSlot.mainHand,
+        sword,
+      );
+      final withShield = EquipmentSlotService.equip(
+        withSword,
+        EquipmentSlot.offHand,
+        shield,
+      );
+      final withDagger = EquipmentSlotService.equip(
+        withSword,
+        EquipmentSlot.offHand,
+        dagger,
+      );
+
+      Future<EquipmentSlotTile> offHandWhile(
+        WidgetTester tester,
+        Character character,
+        String name,
+      ) async {
+        await pump(tester, character);
+        await drag(tester, inTable(name), slot(EquipmentSlot.offHand));
+
+        return tile(tester, EquipmentSlot.offHand);
+      }
+
+      testWidgets('the shield for a second weapon', (tester) async {
+        final offHand = await offHandWhile(tester, withShield, 'Dagger');
+
+        expect(offHand.stats, ['Defence +1']);
+        expect(offHand.losesStats, isTrue);
+        expect(offHand.newStats.last.change, isPositive);
+      });
+
+      testWidgets('the second weapon for a shield', (tester) async {
+        final offHand = await offHandWhile(tester, withDagger, shield.name);
+
+        expect(offHand.losesStats, isTrue);
+        expect(offHand.newStats.single.text, 'Defence +1');
+        expect(offHand.newStats.single.change, isPositive);
+      });
+
+      for (final (name, character) in [
+        ('the shield', withShield),
+        ('the second weapon', withDagger),
+      ]) {
+        testWidgets('$name for a two-handed weapon, compared with the main '
+            'hand', (tester) async {
+          final offHand = await offHandWhile(tester, character, 'Greatsword');
+
+          expect(offHand.losesStats, isTrue);
+          expect(
+            offHand.newStats,
+            tile(tester, EquipmentSlot.mainHand).newStats,
+          );
+          expect(offHand.newStats.last.change, isPositive);
+        });
+      }
+
+      testWidgets('the second weapon for a thrown one', (tester) async {
+        final offHand = await offHandWhile(tester, withDagger, 'Javelin');
+
+        expect(offHand.losesStats, isTrue);
+        expect(offHand.newStats, isEmpty);
+      });
+
+      testWidgets('a two-handed weapon for a thrown one', (tester) async {
+        final offHand = await offHandWhile(
+          tester,
+          EquipmentSlotService.equip(
+            fighter,
+            EquipmentSlot.mainHand,
+            greatsword,
+          ),
+          'Javelin',
+        );
+
+        expect(offHand.losesStats, isTrue);
+      });
+
+      testWidgets('nothing for a two-handed weapon already in both hands', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          EquipmentSlotService.equip(
+            fighter,
+            EquipmentSlot.mainHand,
+            greatsword,
+          ),
+        );
+        await drag(
+          tester,
+          slot(EquipmentSlot.mainHand),
+          slot(EquipmentSlot.offHand),
+        );
+
+        final offHand = tile(tester, EquipmentSlot.offHand);
+        expect(offHand.drop, SlotDrop.none);
+        expect(offHand.newStats, isEmpty);
+      });
+
+      testWidgets('a shield stays with a thrown weapon', (tester) async {
+        final offHand = await offHandWhile(tester, withShield, 'Javelin');
+
+        expect(offHand.losesStats, isFalse);
+      });
+
+      testWidgets('a better shield is a change, not a loss', (tester) async {
+        final better = EquipmentCatalog.shields.last;
+        final offHand = await offHandWhile(
+          tester,
+          withShield.copyWith(
+            inventory: withShield.inventory.copyWith(shields: [shield, better]),
+          ),
+          better.name,
+        );
+
+        expect(offHand.losesStats, isFalse);
+        expect(offHand.newStats, hasLength(1));
+      });
+    });
+
+    testWidgets('a shield next to a one-handed weapon leaves it in the hand', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        EquipmentSlotService.equip(rich, EquipmentSlot.mainHand, sword),
+      );
+      await drag(tester, inTable(shield.name), slot(EquipmentSlot.offHand));
+
+      expect(tile(tester, EquipmentSlot.mainHand).newItemName, isNull);
+      expect(tile(tester, EquipmentSlot.mainHand).newStats, isEmpty);
+    });
+
+    testWidgets('better numbers are green and worse ones red', (tester) async {
+      await pump(
+        tester,
+        EquipmentSlotService.equip(rich, EquipmentSlot.armor, light),
+      );
+      await drag(tester, inTable(heavy.name), slot(EquipmentSlot.armor));
+
+      final colors = <String, Color?>{};
+      for (final text in tester.widgetList<RichText>(
+        find.descendant(
+          of: slot(EquipmentSlot.armor),
+          matching: find.byType(RichText),
+        ),
+      )) {
+        text.text.visitChildren((span) {
+          if (span is TextSpan && span.text != null) {
+            colors[span.text!] = span.style?.color;
+          }
+          return true;
+        });
+      }
+
+      expect(colors['AR ${heavy.armorRating}'], AppColors.action);
+      expect(colors['Penalty ${heavy.penalty}'], AppColors.error);
+    });
+  });
+
+  testWidgets('the buttons of the ammunition slot change its quantity', (
+    tester,
+  ) async {
+    final bolts = AmmunitionStack(
+      ammunition: Ammunition(name: 'Bolts', type: crossbow.ammunitionType),
+      quantity: 1,
+    );
+    final current = await pump(
+      tester,
+      EquipmentSlotService.equip(
+        hero.copyWith(
+          inventory: hero.inventory.copyWith(
+            ammunitionStorage: AmmunitionStorage(stacks: [bolts]),
+          ),
+        ),
+        EquipmentSlot.ammunition,
+        bolts,
+      ),
+    );
+    int quantity() =>
+        current().inventory.ammunitionStorage.stacks.single.quantity;
+    final less = find.byKey(const ValueKey('ammunition-less'));
+    final more = find.byKey(const ValueKey('ammunition-more'));
+
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(quantity(), 2);
+
+    for (var taps = 0; taps < 3; taps++) {
+      await tester.tap(less);
+      await tester.pumpAndSettle();
+    }
+    expect(quantity(), 0);
+    expect(current().equipment.equippedAmmunitionId, bolts.id);
+  });
+
   testWidgets('on a touch screen a drag starts after a long press', (
     tester,
   ) async {
@@ -172,6 +526,66 @@ void main() {
     );
 
     expect(current().equipment.equippedMeleeWeaponId, dagger.id);
+  });
+
+  testWidgets('on a touch screen a long press takes an item off the hero', (
+    tester,
+  ) async {
+    final current = await pump(tester, armed, platform: TargetPlatform.android);
+
+    await drop(
+      tester,
+      await drag(
+        tester,
+        slot(EquipmentSlot.mainHand),
+        table,
+        hold: const Duration(milliseconds: 600),
+      ),
+    );
+
+    expect(current().equipment.equippedMeleeWeaponId, isNull);
+  });
+
+  testWidgets('a two-handed weapon is an improvised one while mounted', (
+    tester,
+  ) async {
+    final greatsword = melee('Greatsword');
+    final rider = EquipmentSlotService.equip(
+      hero.copyWith(
+        combat: CharacterCombat(isMounted: true),
+        inventory: hero.inventory.copyWith(meleeWeapons: [greatsword]),
+      ),
+      EquipmentSlot.mainHand,
+      greatsword,
+    );
+
+    await pump(tester, rider);
+
+    final hand = tile(tester, EquipmentSlot.mainHand);
+    expect(hand.itemName, 'Greatsword');
+    expect(hand.stats.last, '1d6 - 1');
+    expect(hand.warning, 'Not while mounted');
+  });
+
+  testWidgets('an empty main hand shows the Fist, or the Gauntlet in plate', (
+    tester,
+  ) async {
+    final plate = EquipmentCatalog.armors.firstWhere((armor) => armor.isPlate);
+    final bare = hero.copyWith(
+      inventory: hero.inventory.copyWith(armors: [plate]),
+    );
+
+    await pump(tester, bare);
+    final hand = tile(tester, EquipmentSlot.mainHand);
+    expect(hand.itemName, 'Fist');
+    expect(hand.stats.last, '1d3');
+    expect(hand.onUnequip, isNull);
+
+    await drop(
+      tester,
+      await drag(tester, inTable(plate.name), slot(EquipmentSlot.armor)),
+    );
+    expect(tile(tester, EquipmentSlot.mainHand).itemName, 'Gauntlet');
   });
 
   testWidgets('the button of a slot takes the item off', (tester) async {
@@ -265,24 +679,120 @@ void main() {
     expect(current().isBowInHands, isTrue);
   });
 
-  testWidgets('the board stays in place when the actions above it change', (
-    tester,
-  ) async {
+  group('switching the sets leaves the height of the sheet as it is for', () {
+    List<CharacterTalent> talent(String id) => [
+      for (final level in TalentLevel.values)
+        CharacterTalent(
+          talentId: id,
+          level: level,
+          source: const CharacterTalentSource(
+            type: CharacterTalentSourceType.other,
+            id: 'test',
+          ),
+        ),
+    ];
+
+    Character armedHero(
+      String classId, {
+      required Object mainHand,
+      Object? offHand,
+      List<CharacterTalent> talents = const [],
+    }) {
+      final hero = Character(
+        level: 20,
+        info: CharacterInfo(characterClassId: classId),
+        talents: talents,
+        inventory: CharacterInventory(
+          meleeWeapons: [
+            if (mainHand is MeleeWeapon) mainHand,
+            if (offHand is MeleeWeapon) offHand,
+          ],
+          rangedWeapons: [if (mainHand is RangedWeapon) mainHand, crossbow],
+          shields: [if (offHand is Shield) offHand],
+        ),
+      );
+
+      return [
+        (EquipmentSlot.mainHand, mainHand),
+        if (offHand != null) (EquipmentSlot.offHand, offHand),
+        (EquipmentSlot.bow, crossbow),
+      ].fold(
+        hero,
+        (hero, item) => EquipmentSlotService.equip(hero, item.$1, item.$2),
+      );
+    }
+
+    final shield = EquipmentCatalog.shields.first;
+    final heroes = {
+      'a warrior with a shield': armedHero(
+        'warrior',
+        mainHand: sword,
+        offHand: shield,
+      ),
+      'a warrior with two weapons': armedHero(
+        'warrior',
+        mainHand: sword,
+        offHand: dagger,
+        talents: talent('dual_weapon_style'),
+      ),
+      'a warrior with one weapon': armedHero(
+        'warrior',
+        mainHand: sword,
+        talents: talent('single_weapon_style'),
+      ),
+      'a rogue': armedHero('rogue', mainHand: dagger),
+      'a thrower': armedHero('rogue', mainHand: ranged('Javelin')),
+      'a mage': armedHero('mage', mainHand: melee('Staff')),
+    };
+
+    for (final MapEntry(key: name, value: hero) in heroes.entries) {
+      for (final width in [1600.0, 1100.0]) {
+        testWidgets('$name, $width wide', (tester) async {
+          final current = await pump(tester, hero, width: width, height: 900);
+          Map<String, double> heights() => {
+            for (final key in [
+              'section_combat',
+              'section_actions',
+              'section_inventory_board',
+              for (final cost in ActionCost.values) 'actions-${cost.name}',
+            ])
+              key: tester.getSize(find.byKey(ValueKey(key))).height,
+          };
+          final wasInHands = current().isBowInHands;
+          final before = heights();
+          final top = tester.getTopLeft(find.byType(InventoryBoard)).dy;
+
+          await tester.tap(find.byKey(const ValueKey('switch-weapon-set')));
+          await tester.pumpAndSettle();
+
+          expect(current().isBowInHands, isNot(wasInHands));
+          expect(heights(), before);
+          expect(tester.getTopLeft(find.byType(InventoryBoard)).dy, top);
+        });
+      }
+    }
+  });
+
+  testWidgets('the description of an attack stays open when its weapon is '
+      'drawn', (tester) async {
     await pump(
       tester,
       EquipmentSlotService.equip(armed, EquipmentSlot.bow, crossbow),
-      height: 700,
     );
-    final board = find.byType(InventoryBoard);
-    final actions = find.byKey(const ValueKey('section_actions'));
-    final top = tester.getTopLeft(board).dy;
-    final actionsHeight = tester.getSize(actions).height;
+    final description = find.textContaining('You shoot or throw a weapon');
 
-    await tester.tap(slot(EquipmentSlot.bow));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('action-put_away_ranged_attack')),
+        matching: find.text('Ranged Attack'),
+      ),
+    );
     await tester.pumpAndSettle();
+    expect(description, findsOne);
 
-    expect(tester.getSize(actions).height, isNot(actionsHeight));
-    expect(tester.getTopLeft(board).dy, moreOrLessEquals(top));
+    await tester.tap(find.byKey(const ValueKey('switch-weapon-set')));
+    await tester.pumpAndSettle();
+    expect(description, findsOne);
   });
 
   testWidgets('a two-handed weapon fills both hands', (tester) async {

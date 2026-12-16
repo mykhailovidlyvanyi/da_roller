@@ -3,6 +3,7 @@
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 
 // What an action takes out of the turn.
@@ -90,6 +91,9 @@ class GameAction {
   final ActionTest? test;
   final Spell? spell;
 
+  // The weapon Reload is for.
+  final RangedWeapon? reloads;
+
   // What the action leaves in effect. With several the player picks one.
   final List<CombatEffect> effects;
 
@@ -117,6 +121,7 @@ class GameAction {
     this.attack,
     this.test,
     this.spell,
+    this.reloads,
     this.effects = const [],
     this.drawsBow,
     this.distance,

@@ -467,6 +467,10 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
+  void _changeEquippedAmmunition(int change) => _updateCharacter(
+    EquipmentSlotService.changeAmmunition(_character, change),
+  );
+
   // Outside the actions block this takes no action of the turn.
   void _setBowInHands(bool isBowInHands) {
     _updateEquipment(_character.equipment.copyWith(isBowInHands: isBowInHands));
@@ -617,6 +621,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onBowInHandsChanged: _setBowInHands,
       character: _character,
       onSlotChanged: _setSlot,
+      onAmmunitionChanged: _changeEquippedAmmunition,
       onEquipAmmunition: _setEquippedAmmunition,
       onEquipArmor: _setEquippedArmor,
       onEquipShield: _setEquippedShield,

@@ -34,6 +34,9 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.reload.name': 'Reload',
     'action.reload.description':
         'You load your ranged weapon or ready the next one to throw.',
+    'action.put_away_reload.name': 'Reload',
+    'action.put_away_reload.description':
+        'You load your ranged weapon or ready the next one to throw.',
     'action.single_weapon_stance.name': 'Activate: Single Weapon Style',
     'action.dual_weapon_stance.name': 'Activate: Dual Weapon Style',
     'action.polearm_stance.name': 'Activate: Polearm Style',
@@ -89,6 +92,9 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.off_hand_attack.name': 'Атака додатковою зброєю',
     'action.reload.name': 'Перезаряджання',
     'action.reload.description':
+        'Ви заряджаєте зброю дальнього бою або готуєте наступну метальну.',
+    'action.put_away_reload.name': 'Перезаряджання',
+    'action.put_away_reload.description':
         'Ви заряджаєте зброю дальнього бою або готуєте наступну метальну.',
     'action.single_weapon_stance.name': 'Активація: Стиль однієї зброї',
     'action.dual_weapon_stance.name': 'Активація: Стиль парної зброї',

@@ -847,7 +847,7 @@ void main() {
 
       await tapAction(tester, 'action-attack-ranged_attack');
       expect(current().inventory.ammunitionStorage.stacks.single.quantity, 0);
-      expect(find.text('No ammunition'), findsOneWidget);
+      expect(find.textContaining('No ammunition'), findsOneWidget);
 
       await tapAction(tester, 'action-attack-ranged_attack');
       await tapAction(tester, 'action-damage-ranged_attack');

@@ -107,7 +107,8 @@ class DualWeaponService {
   }
 
   /// [character] with the weapon [weaponId] in the main hand, or with none
-  /// for null. A thrown weapon held there is taken off. When it was in the off hand, the weapons change hands.
+  /// for null. A thrown weapon held there is taken off. When the weapon was in
+  /// the off hand, the weapons change hands.
   static Character equipMainWeapon(Character character, String? weaponId) {
     final equipment = character.equipment;
     final changesHands =

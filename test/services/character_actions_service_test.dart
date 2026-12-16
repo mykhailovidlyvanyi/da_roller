@@ -217,6 +217,48 @@ void main() {
       expect(find(hero, 'draw_bow')!.drawsBow, isTrue);
     });
 
+    test('both sets have the same actions, whichever is in the hands', () {
+      final heroes = <String, Character Function(bool isBowInHands)>{
+        'a fighter': (isBowInHands) => fighter(isBowInHands: isBowInHands),
+        'a thrower': (isBowInHands) => character(
+          thrownWeapon: ranged('Javelin'),
+          bow: ranged('Crossbow'),
+          isBowInHands: isBowInHands,
+        ),
+        'a rogue': (isBowInHands) => character(
+          classId: 'rogue',
+          level: 20,
+          mainHand: melee('Dagger'),
+          bow: ranged('Longbow'),
+          isBowInHands: isBowInHands,
+        ),
+        'a mage': (isBowInHands) => character(
+          classId: 'mage',
+          level: 20,
+          mainHand: melee('Staff'),
+          bow: ranged('Crossbow'),
+          isBowInHands: isBowInHands,
+        ),
+      };
+      List<String> kinds(Character hero) => [
+        for (final action in CharacterActionsService.actions(hero))
+          if (action.drawsBow == null)
+            '${action.cost.name} ${action.id.replaceFirst('put_away_', '')}',
+      ];
+
+      heroes.forEach((name, hero) {
+        expect(kinds(hero(true)), kinds(hero(false)), reason: name);
+      });
+    });
+
+    test('the weapon put away cannot be reloaded', () {
+      final hero = fighter(isBowInHands: false);
+
+      expect(find(hero, 'put_away_reload')!.block, ActionBlock.weaponNotDrawn);
+      expect(find(hero, 'reload'), isNull);
+      expect(find(fighter(isBowInHands: true), 'reload')!.block, isNull);
+    });
+
     test('with the bow drawn attacks of both hands are blocked', () {
       final hero = fighter(isBowInHands: true);
 

@@ -2335,10 +2335,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get takeInHands => 'Take in the hands';
 
   @override
+  String shieldStats(String bonus) {
+    return 'Defence $bonus';
+  }
+
+  @override
+  String armorRatingStat(int rating) {
+    return 'AR $rating';
+  }
+
+  @override
+  String armorPenaltyStat(int penalty) {
+    return 'Penalty $penalty';
+  }
+
+  @override
+  String get oneLess => 'One less';
+
+  @override
+  String get oneMore => 'One more';
+
+  @override
   String get switchWeaponSet => 'Switch the weapon in hands';
 
   @override
   String get ammunitionMisfit => 'Does not fit the weapon';
+
+  @override
+  String get weaponNotMounted => 'Not while mounted';
+
+  @override
+  String get weaponOnlyMounted => 'Only while mounted';
 
   @override
   String get offHandNoMainWeapon =>
@@ -2405,7 +2432,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBlockWrongWeapons => 'Needs other weapons in hand';
 
   @override
-  String get actionBlockWeaponNotDrawn => 'Draw this weapon first';
+  String get singleWeaponStyleWeapons =>
+      'One-handed weapon, the other hand free';
+
+  @override
+  String get dualWeaponStyleWeapons => 'A weapon in each hand';
+
+  @override
+  String get polearmStyleWeapons => 'Polearm or pike';
+
+  @override
+  String get actionBlockWeaponNotDrawn => 'Draw it first';
 
   @override
   String get inHands => 'In hands:';

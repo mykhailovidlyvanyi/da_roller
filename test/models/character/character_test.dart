@@ -380,7 +380,7 @@ void main() {
           isBowInHands: true,
         );
 
-        expect(hero.hasArcaneLance, isFalse);
+        expect(hero.mainHandRangedWeapon, EquipmentCatalog.arcaneLance);
         expect(hero.rangedWeaponInHands, bow);
       });
 

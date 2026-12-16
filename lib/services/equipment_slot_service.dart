@@ -1,6 +1,9 @@
 //lib/services/equipment_slot_service.dart
 
+import 'dart:math';
+
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
+import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
@@ -37,6 +40,12 @@ class EquipmentSlotService {
             .firstOrNull,
     };
   }
+
+  /// The weapon of the main hand, or the Fist or the Gauntlet of plate armour
+  /// when the hand is empty.
+  static Weapon mainHandWeapon(Character character) =>
+      itemIn(character, EquipmentSlot.mainHand) as Weapon? ??
+      character.unarmedWeapon;
 
   /// Whether the weapon of the main hand takes the off hand too.
   static bool isOffHandTaken(Character character) {
@@ -126,6 +135,30 @@ class EquipmentSlotService {
         ),
       ),
     };
+  }
+
+  /// [character] with [change] more pieces of the equipped ammunition, such as
+  /// arrows picked up after a fight. Never less than none.
+  static Character changeAmmunition(Character character, int change) {
+    final storage = character.inventory.ammunitionStorage;
+    final equippedId = character.equipment.equippedAmmunitionId;
+
+    return character.copyWith(
+      inventory: character.inventory.copyWith(
+        ammunitionStorage: AmmunitionStorage(
+          stacks: [
+            for (final stack in storage.stacks)
+              stack.id == equippedId
+                  ? AmmunitionStack(
+                      id: stack.id,
+                      ammunition: stack.ammunition,
+                      quantity: max(0, stack.quantity + change),
+                    )
+                  : stack,
+          ],
+        ),
+      ),
+    );
   }
 
   static bool _isHandWeapon(Object item) =>

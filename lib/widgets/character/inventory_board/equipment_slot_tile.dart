@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/inventory_board/item_stat.dart';
 
 /// How a slot answers to the item being dragged.
 enum SlotDrop { none, accepts, refuses }
@@ -11,7 +12,7 @@ enum SlotDrop { none, accepts, refuses }
 /// One slot of the hero: what it is for, the item in it and the button that
 /// takes the item off.
 class EquipmentSlotTile extends StatelessWidget {
-  static const double height = 96;
+  static const double height = 110;
 
   final String label;
   final IconData icon;
@@ -21,6 +22,26 @@ class EquipmentSlotTile extends StatelessWidget {
 
   /// Name of the item, or null for an empty slot.
   final String? itemName;
+
+  /// What the slot is left with when the dragged item goes to another one.
+  final String? newItemName;
+
+  /// The main numbers of the item, such as its damage.
+  final List<String> stats;
+
+  /// Those of the dragged item while it can go here, or of [newItemName]. Shown
+  /// under [stats].
+  final List<ComparedStat> newStats;
+
+  /// Whether [stats] go away with the item instead of changing to [newStats],
+  /// such as the Defence of a shield when a weapon takes its place.
+  final bool losesStats;
+
+  /// How many pieces of ammunition there are. Null for other items.
+  final int? quantity;
+
+  /// Called with 1 or -1.
+  final ValueChanged<int>? onQuantityChanged;
 
   /// Why the dragged item cannot go here, or what is wrong with the item in
   /// the slot.
@@ -36,6 +57,8 @@ class EquipmentSlotTile extends StatelessWidget {
 
   /// Takes the set of the slot in the hands. Null when it is there already.
   final VoidCallback? onDraw;
+
+  /// Null for an empty slot, also when [itemName] is the Fist of an empty hand.
   final VoidCallback? onUnequip;
 
   const EquipmentSlotTile({
@@ -44,6 +67,12 @@ class EquipmentSlotTile extends StatelessWidget {
     required this.icon,
     this.isIconMirrored = false,
     required this.itemName,
+    this.newItemName,
+    this.stats = const [],
+    this.newStats = const [],
+    this.losesStats = false,
+    this.quantity,
+    this.onQuantityChanged,
     this.warning,
     this.isActive = true,
     this.drop = SlotDrop.none,
@@ -56,17 +85,105 @@ class EquipmentSlotTile extends StatelessWidget {
     SlotDrop.accepts => AppColors.action,
     SlotDrop.refuses => AppColors.border,
     SlotDrop.none =>
-      isActive && itemName != null ? AppColors.selected : AppColors.border,
+      isActive && onUnequip != null ? AppColors.selected : AppColors.border,
   };
+
+  static const String _separator = ' · ';
+
+  // One line of small text, made smaller still when it does not fit.
+  Widget _line(List<InlineSpan> spans) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text.rich(
+      TextSpan(children: spans),
+      maxLines: 1,
+      style: const TextStyle(color: AppColors.muted, fontSize: 11),
+    ),
+  );
+
+  // An icon, as not every font has the arrow character.
+  static const InlineSpan _arrow = WidgetSpan(
+    alignment: PlaceholderAlignment.middle,
+    child: Padding(
+      padding: EdgeInsets.only(right: 2),
+      child: Icon(Icons.arrow_forward, size: 11, color: AppColors.muted),
+    ),
+  );
+
+  List<InlineSpan> get _newStats => [
+    if (stats.isNotEmpty) _arrow,
+    for (final (index, stat) in newStats.indexed) ...[
+      if (index > 0) const TextSpan(text: _separator),
+      TextSpan(
+        text: stat.text,
+        style: TextStyle(
+          color: switch (stat.change) {
+            > 0 => AppColors.action,
+            < 0 => AppColors.error,
+            _ => AppColors.foreground,
+          },
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ],
+  ];
+
+  Widget _buildQuantity(AppLocalizations l10n, int quantity) {
+    Widget button(String key, String tooltip, IconData icon, int change) {
+      final isOff = quantity + change < 0;
+
+      return IconButton(
+        key: ValueKey(key),
+        tooltip: tooltip,
+        onPressed: isOff ? null : () => onQuantityChanged?.call(change),
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 28, height: 26),
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Icon(
+          icon,
+          size: 16,
+          color: isOff ? AppColors.disabled : AppColors.action,
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        button('ammunition-less', l10n.oneLess, Icons.remove, -1),
+        Flexible(
+          child: _line([
+            TextSpan(
+              text: '$quantity',
+              style: TextStyle(
+                color: quantity == 0 ? AppColors.error : AppColors.foreground,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ]),
+        ),
+        button('ammunition-more', l10n.oneMore, Icons.add, 1),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final itemName = this.itemName;
     final warning = this.warning;
+    final quantity = this.quantity;
+    // Why the dragged item cannot go here takes the place of everything else.
+    final refusal = drop == SlotDrop.refuses ? warning : null;
     final onUnequip = this.onUnequip;
     final isDimmed =
-        (drop == SlotDrop.refuses && warning == null) ||
+        (drop == SlotDrop.refuses &&
+            warning == null &&
+            newStats.isEmpty &&
+            !losesStats) ||
         (drop == SlotDrop.none && !isActive);
 
     final content = Material(
@@ -95,35 +212,74 @@ class EquipmentSlotTile extends StatelessWidget {
                         child: Icon(icon, size: 18, color: AppColors.muted),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 10,
+                      _line([
+                        TextSpan(
+                          text: refusal == null ? warning ?? label : label,
+                          style: TextStyle(
+                            color: refusal == null && warning != null
+                                ? AppColors.warning
+                                : AppColors.muted,
+                            fontSize: 10,
+                          ),
                         ),
-                      ),
+                      ]),
                       Expanded(
                         child: Center(
-                          child: Text(
-                            warning != null && drop == SlotDrop.refuses
-                                ? warning
-                                : itemName ?? l10n.emptySlot,
-                            maxLines: 3,
+                          child: Text.rich(
+                            TextSpan(
+                              text: refusal ?? itemName ?? l10n.emptySlot,
+                              children: [
+                                if (newItemName case final newName?) ...[
+                                  const TextSpan(text: ' '),
+                                  _arrow,
+                                  TextSpan(text: newName),
+                                ],
+                              ],
+                            ),
+                            maxLines: newStats.isEmpty || newItemName != null
+                                ? 3
+                                : 2,
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: warning != null
+                              color: refusal != null
                                   ? AppColors.warning
-                                  : (itemName == null
-                                        ? AppColors.faint
-                                        : AppColors.foreground),
-                              fontSize: warning != null ? 10 : 12,
+                                  : itemName == null
+                                  ? AppColors.faint
+                                  : onUnequip == null
+                                  ? AppColors.secondary
+                                  : AppColors.foreground,
+                              fontSize: refusal != null
+                                  ? 10
+                                  : newItemName != null
+                                  ? 11
+                                  : 12,
+                              height: 1.15,
                             ),
                           ),
                         ),
                       ),
+                      if (refusal == null) ...[
+                        if (stats.isNotEmpty)
+                          _line([
+                            TextSpan(
+                              text: stats.join(_separator),
+                              style: losesStats
+                                  ? const TextStyle(
+                                      color: AppColors.error,
+                                      decoration: TextDecoration.lineThrough,
+                                      decorationColor: AppColors.error,
+                                    )
+                                  : TextStyle(
+                                      color: newStats.isEmpty
+                                          ? AppColors.secondary
+                                          : AppColors.muted,
+                                    ),
+                            ),
+                          ]),
+                        if (newStats.isNotEmpty) _line(_newStats),
+                        if (quantity != null) _buildQuantity(l10n, quantity),
+                      ],
                     ],
                   ),
                 ),
@@ -156,6 +312,7 @@ class EquipmentSlotTile extends StatelessWidget {
 
     final tooltip = [
       ?itemName,
+      if (stats.isNotEmpty) stats.join(_separator),
       ?warning,
       if (onDraw != null) l10n.takeInHands,
     ].join('\n');
@@ -164,7 +321,12 @@ class EquipmentSlotTile extends StatelessWidget {
       height: height,
       child: tooltip.isEmpty
           ? content
-          : Tooltip(message: tooltip, child: content),
+          : Tooltip(
+              message: tooltip,
+              // A long press drags the item instead.
+              triggerMode: TooltipTriggerMode.manual,
+              child: content,
+            ),
     );
   }
 }

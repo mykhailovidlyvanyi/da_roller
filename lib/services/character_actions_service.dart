@@ -51,7 +51,7 @@ class CharacterActionsService {
   static List<GameAction> _attacks(Character character) {
     final melee = _meleeWeapon(character);
     final meleeBlock = _meleeBlock(character);
-    final ranged = character.rangedWeaponInHands;
+    final mainHandRanged = character.mainHandRangedWeapon;
 
     return [
       GameAction(
@@ -60,19 +60,14 @@ class CharacterActionsService {
         block: meleeBlock,
         attack: ActionAttack(weapon: melee),
       ),
-      if (ranged != null)
+      for (final weapon in _rangedWeapons(character))
         GameAction(
-          id: 'ranged_attack',
+          id: _isInHands(character, weapon)
+              ? 'ranged_attack'
+              : 'put_away_ranged_attack',
           cost: ActionCost.major,
-          block: _rangedBlock(character, ranged),
-          attack: ActionAttack(weapon: ranged),
-        ),
-      if (character.equippedBow case final bow? when !character.isBowInHands)
-        GameAction(
-          id: 'put_away_ranged_attack',
-          cost: ActionCost.major,
-          block: ActionBlock.weaponNotDrawn,
-          attack: ActionAttack(weapon: bow),
+          block: _rangedBlock(character, weapon),
+          attack: ActionAttack(weapon: weapon),
         ),
       GameAction(
         id: 'all_out_attack',
@@ -110,20 +105,20 @@ class CharacterActionsService {
           isClassPower: true,
           attack: ActionAttack(weapon: melee, rollsDamage: false),
         ),
-      if (ranged != null &&
-          ranged.id == EquipmentCatalog.arcaneLanceId &&
+      if (mainHandRanged != null &&
+          mainHandRanged.id == EquipmentCatalog.arcaneLanceId &&
           _hasPower(character, 'mage_mighty_lance'))
         GameAction(
           id: 'mage_mighty_lance',
           cost: ActionCost.major,
           isClassPower: true,
           block:
-              _rangedBlock(character, ranged) ??
+              _rangedBlock(character, mainHandRanged) ??
               (character.combat.availableMana < mightyLanceMana
                   ? ActionBlock.notEnoughMana
                   : null),
           attack: ActionAttack(
-            weapon: ranged,
+            weapon: mainHandRanged,
             extraDamageDice: 1,
             manaCost: mightyLanceMana,
           ),
@@ -157,7 +152,7 @@ class CharacterActionsService {
   static List<GameAction> _minorActions(Character character) {
     final melee = _meleeWeapon(character);
     final meleeBlock = _meleeBlock(character);
-    final ranged = character.rangedWeaponInHands;
+    final ranged = character.rangedWeaponInHands ?? character.equippedBow;
 
     return [
       GameAction(
@@ -208,7 +203,8 @@ class CharacterActionsService {
           isClassPower: true,
           test: ActionTest('communication_deception'),
         ),
-      if (ranged != null) ..._reload(character, ranged),
+      for (final weapon in _rangedWeapons(character))
+        ..._reload(character, weapon),
       ..._fightingStyles(character),
       const GameAction(id: 'activate', cost: ActionCost.minor),
       const GameAction(
@@ -366,8 +362,12 @@ class CharacterActionsService {
 
     return [
       GameAction(
-        id: 'reload',
+        id: _isInHands(character, weapon) ? 'reload' : 'put_away_reload',
         cost: cost,
+        block: _isInHands(character, weapon)
+            ? null
+            : ActionBlock.weaponNotDrawn,
+        reloads: weapon,
         talentDescriptionIds: [
           if (isFaster) _rankId(styleId, TalentLevel.expert),
         ],
@@ -454,6 +454,7 @@ class CharacterActionsService {
       attack: action.attack,
       test: action.test,
       spell: action.spell,
+      reloads: action.reloads,
       effects: action.effects,
       drawsBow: action.drawsBow,
       distance: action.distance,
@@ -487,7 +488,19 @@ class CharacterActionsService {
   static bool _isUsable(Character character, Weapon weapon) =>
       weapon.isUsable(isMounted: character.combat.isMounted);
 
+  // Those of both sets, the main hand first. The one put away stays in the
+  // lists too, blocked: they keep their length when the sets change over, so
+  // that the sheet does not jump.
+  static List<RangedWeapon> _rangedWeapons(Character character) => [
+    ?character.mainHandRangedWeapon,
+    ?character.equippedBow,
+  ];
+
+  static bool _isInHands(Character character, RangedWeapon weapon) =>
+      weapon.id == character.rangedWeaponInHands?.id;
+
   static ActionBlock? _rangedBlock(Character character, RangedWeapon weapon) {
+    if (!_isInHands(character, weapon)) return ActionBlock.weaponNotDrawn;
     if (!_isUsable(character, weapon)) return ActionBlock.weaponNotUsable;
 
     final ammunitionId = character.equipment.equippedAmmunitionId;
