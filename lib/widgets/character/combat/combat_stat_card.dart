@@ -51,6 +51,44 @@ class CombatStatCard extends StatefulWidget {
     this.valueColor = AppColors.foreground,
   });
 
+  // The look of the card, shared with CharacterInfoBlock.
+  static const EdgeInsets padding = EdgeInsets.symmetric(
+    vertical: 8,
+    horizontal: 10,
+  );
+
+  static final BoxDecoration decoration = BoxDecoration(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(8),
+    border: Border.all(color: AppColors.border),
+  );
+
+  static const TextStyle titleStyle = TextStyle(
+    color: AppColors.faint,
+    fontSize: 9,
+    letterSpacing: 0.6,
+  );
+
+  static const TextStyle valueStyle = TextStyle(
+    color: AppColors.foreground,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+  );
+
+  static const TextStyle fieldStyle = TextStyle(
+    color: AppColors.foreground,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
+
+  static const double fieldHeight = 24;
+
+  static const InputDecoration fieldDecoration = InputDecoration(
+    isDense: true,
+    contentPadding: EdgeInsets.zero,
+    border: InputBorder.none,
+  );
+
   @override
   State<CombatStatCard> createState() => _CombatStatCardState();
 }
@@ -153,12 +191,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
     final isFieldEnabled = !widget.isAlwaysEditing || widget.isEditable;
 
     final card = Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
+      padding: CombatStatCard.padding,
+      decoration: CombatStatCard.decoration,
       child: Row(
         children: [
           Expanded(
@@ -166,10 +200,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
               widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: isFieldEnabled ? AppColors.faint : AppColors.disabled,
-                fontSize: 9,
-                letterSpacing: 0.6,
+              style: CombatStatCard.titleStyle.copyWith(
+                color: isFieldEnabled ? null : AppColors.disabled,
               ),
             ),
           ),
@@ -181,10 +213,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
               child: FittedSwitch(
                 value: widget.toggleValue,
                 onChanged: widget.onToggleChanged,
-                heightOf: const Text(
-                  '-',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
+                heightOf: const Text('-', style: CombatStatCard.valueStyle),
               ),
             )
           else
@@ -200,7 +229,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         SizedBox(
-                          height: 24,
+                          height: CombatStatCard.fieldHeight,
                           child: TextField(
                             controller: _valueController,
                             enabled: isFieldEnabled,
@@ -213,18 +242,12 @@ class _CombatStatCardState extends State<CombatStatCard> {
                               signed: true,
                             ),
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: CombatStatCard.fieldStyle.copyWith(
                               color: isFieldEnabled
                                   ? widget.valueColor
                                   : AppColors.faint,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
                             ),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
-                              border: InputBorder.none,
-                            ),
+                            decoration: CombatStatCard.fieldDecoration,
                             onSubmitted: widget.isAlwaysEditing
                                 ? (_) => _valueFocusNode.unfocus()
                                 : (_) => _saveValue(),
@@ -267,10 +290,8 @@ class _CombatStatCardState extends State<CombatStatCard> {
                   : Text(
                       widget.value?.toString() ?? '-',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: CombatStatCard.valueStyle.copyWith(
                         color: widget.valueColor,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
             ),

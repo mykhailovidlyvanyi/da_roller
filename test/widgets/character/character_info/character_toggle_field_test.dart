@@ -42,7 +42,7 @@ void main() {
   }
 
   group('CharacterToggleField', () {
-    testWidgets('shows the label before a box as tall as a field box', (
+    testWidgets('shows the label above a box as tall as a field box', (
       tester,
     ) async {
       await pumpRow(tester);
@@ -50,9 +50,8 @@ void main() {
       final label = tester.getRect(find.text('GREY WARDEN'));
       final box = tester.getRect(boxOf('toggle'));
 
-      expect(label.right, lessThanOrEqualTo(box.left));
-      expect(label.top, greaterThanOrEqualTo(box.top));
-      expect(label.bottom, lessThanOrEqualTo(box.bottom));
+      expect(label.left, box.left);
+      expect(label.bottom, lessThanOrEqualTo(box.top));
       expect(box.height, tester.getSize(boxOf('field')).height);
       expect(box.bottom, tester.getRect(boxOf('field')).bottom);
     });

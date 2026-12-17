@@ -812,9 +812,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get insufficientFunds => 'Недостатньо коштів.';
 
   @override
-  String get characterSheet => 'Аркуш персонажа';
-
-  @override
   String get weaponProficiencies => 'Володіння зброєю';
 
   @override
@@ -840,7 +837,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get hero => 'Герой';
 
   @override
-  String get heroDetails => 'Відомості про персонажа';
+  String get biography => 'Біографія';
+
+  @override
+  String get editName => 'Змінити ім\'я';
+
+  @override
+  String get finishEditingName => 'Завершити редагування імені';
 
   @override
   String get collapse => 'Згорнути';
@@ -867,16 +870,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get background => 'Походження';
 
   @override
-  String get backgroundHint => 'Походження персонажа';
-
-  @override
   String get characterClass => 'Клас';
 
   @override
   String get experience => 'Досвід';
-
-  @override
-  String get experienceHint => 'Досвід';
 
   @override
   String get level => 'Рівень';

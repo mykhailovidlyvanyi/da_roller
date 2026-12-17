@@ -9,177 +9,184 @@ import 'package:da_roller/models/character/home_county.dart';
 import 'package:da_roller/widgets/character/character_info/character_info_section.dart';
 
 void main() {
-  Future<void> pumpSection(
+  // The section with a parent that keeps its changes, as on the sheet.
+  // Returns a reader of the current info.
+  Future<CharacterInfo Function()> pumpSection(
     WidgetTester tester,
     CharacterInfo info, {
     int? level,
+    double width = 1200,
   }) async {
-    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.physicalSize = Size(width, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+
+    var current = info;
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: CharacterInfoSection(
-              info: info,
-              level: level,
-              onChanged: (_) {},
+            child: StatefulBuilder(
+              builder: (context, setState) => CharacterInfoSection(
+                info: current,
+                level: level,
+                onChanged: (info) => setState(() => current = info),
+              ),
             ),
           ),
         ),
       ),
     );
+
+    return () => current;
   }
 
-  bool showsText(WidgetTester tester, String text) {
-    return tester
-        .widgetList<EditableText>(find.byType(EditableText))
-        .any((field) => field.controller.text == text);
-  }
+  Finder byKey(String key) => find.byKey(ValueKey(key));
+
+  Finder inside(String key, Finder finder) =>
+      find.descendant(of: byKey(key), matching: finder);
+
+  String originOf(WidgetTester tester) => tester
+      .widgetList<Text>(inside('character-origin', find.byType(Text)))
+      .map((text) => text.data)
+      .join();
 
   group('CharacterInfoSection', () {
-    testWidgets('shows the background name for the gender', (tester) async {
+    testWidgets('shows the name as the title', (tester) async {
+      await pumpSection(tester, const CharacterInfo(name: 'Elias'));
+
+      expect(find.text('ELIAS'), findsOneWidget);
+    });
+
+    testWidgets('is titled Hero without a name', (tester) async {
+      await pumpSection(tester, const CharacterInfo());
+
+      expect(find.text('HERO'), findsOneWidget);
+    });
+
+    testWidgets('edits the name with the pencil', (tester) async {
+      final info = await pumpSection(
+        tester,
+        const CharacterInfo(name: 'Elias'),
+      );
+
+      await tester.tap(byKey('character-name-edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(byKey('character-name-field'), 'Morrigan');
+      await tester.tap(byKey('character-name-done'));
+      await tester.pumpAndSettle();
+
+      expect(info().name, 'Morrigan');
+      expect(byKey('character-name-field'), findsNothing);
+      expect(find.text('MORRIGAN'), findsOneWidget);
+    });
+
+    testWidgets('lists the origin under the name', (tester) async {
       await pumpSection(
         tester,
         const CharacterInfo(
-          backgroundId: 'fereldan_freeman',
-          gender: 'non_binary',
+          race: 'dwarf',
+          backgroundId: 'surface_dwarf',
+          backgroundCaste: 'miner',
+          homeCounty: HomeCounty.orzammar,
+          gender: 'female',
         ),
       );
 
-      expect(showsText(tester, 'Fereldan Freeborn'), isTrue);
+      expect(
+        originOf(tester),
+        'Dwarf • Surface Dwarf • Caste: Miner • Orzammar • Female',
+      );
     });
 
-    testWidgets('shows the gender name instead of its id', (tester) async {
-      await pumpSection(tester, const CharacterInfo(gender: 'female'));
-
-      expect(showsText(tester, 'Female'), isTrue);
-      expect(showsText(tester, 'female'), isFalse);
-    });
-
-    testWidgets('shows a gender typed on the sheet as it is', (tester) async {
-      await pumpSection(tester, const CharacterInfo(gender: 'Agender'));
-
-      expect(showsText(tester, 'Agender'), isTrue);
-    });
-
-    testWidgets('shows the level in a read-only field', (tester) async {
-      await pumpSection(tester, const CharacterInfo(), level: 4);
-
-      final levelField = tester
-          .widgetList<EditableText>(find.byType(EditableText))
-          .firstWhere((field) => field.controller.text == '4');
-
-      expect(levelField.readOnly, isTrue);
-    });
-
-    testWidgets('shows the race, home county and caste read-only', (
+    testWidgets('leaves out the origin the character does not have', (
       tester,
     ) async {
       await pumpSection(
         tester,
         const CharacterInfo(
-          race: 'dwarf',
-          homeCounty: HomeCounty.orzammar,
-          backgroundCaste: 'miner',
+          race: 'human',
+          backgroundId: 'fereldan_freeman',
+          gender: 'non_binary',
         ),
       );
 
-      for (final key in [
-        'character-race',
-        'character-home-county',
-        'character-caste',
-      ]) {
-        final field = tester.widget<EditableText>(
-          find.descendant(
-            of: find.byKey(ValueKey(key)),
-            matching: find.byType(EditableText),
-          ),
-        );
-
-        expect(field.readOnly, isTrue, reason: key);
-      }
-
-      expect(showsText(tester, 'Dwarf'), isTrue);
-      expect(showsText(tester, 'Orzammar'), isTrue);
-      expect(showsText(tester, 'Miner'), isTrue);
+      expect(originOf(tester), 'Human • Fereldan Freeborn • Non-binary');
     });
 
-    testWidgets('edits the goals and relationships', (tester) async {
-      CharacterInfo? changed;
-
-      tester.view.physicalSize = const Size(1200, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: CharacterInfoSection(
-                info: const CharacterInfo(goals: 'Find the Anvil'),
-                onChanged: (info) => changed = info,
-              ),
-            ),
-          ),
-        ),
+    testWidgets('shows the class and level, and edits the experience', (
+      tester,
+    ) async {
+      final info = await pumpSection(
+        tester,
+        const CharacterInfo(characterClassId: 'warrior'),
+        level: 4,
       );
 
-      expect(showsText(tester, 'Find the Anvil'), isTrue);
+      expect(inside('character-class', find.text('Warrior')), findsOneWidget);
+      expect(inside('character-level', find.text('4')), findsOneWidget);
 
       await tester.enterText(
-        find.descendant(
-          of: find.byKey(const ValueKey('character-relationships')),
-          matching: find.byType(EditableText),
-        ),
-        'Owes the Carta',
+        inside('character-experience', find.byType(TextField)),
+        '5200',
       );
 
-      expect(changed!.relationships, 'Owes the Carta');
-      expect(changed!.goals, 'Find the Anvil');
+      expect(info().experience, '5200');
     });
 
-    testWidgets('switches Grey Warden and Tranquil', (tester) async {
-      CharacterInfo? changed;
-
-      tester.view.physicalSize = const Size(1200, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: CharacterInfoSection(
-                info: const CharacterInfo(isTranquil: true),
-                onChanged: (info) => changed = info,
-              ),
-            ),
-          ),
+    testWidgets('puts the name, class, experience and level in one line', (
+      tester,
+    ) async {
+      await pumpSection(
+        tester,
+        const CharacterInfo(
+          name: 'Elias',
+          characterClassId: 'warrior',
+          isGreyWarden: true,
+          isTranquil: true,
         ),
+        level: 4,
+        width: 1600,
       );
 
-      Switch switchOf(String key) => tester.widget<Switch>(
-        find.descendant(
-          of: find.byKey(ValueKey(key)),
-          matching: find.byType(Switch),
+      final centers = [
+        tester.getCenter(find.text('ELIAS')),
+        for (final key in [
+          'character-class',
+          'character-grey-warden-mark',
+          'character-tranquil-mark',
+          'character-experience',
+          'character-level',
+          'level-up-button',
+        ])
+          tester.getCenter(byKey(key)),
+      ];
+
+      for (final (index, center) in centers.indexed.skip(1)) {
+        expect(center.dx, greaterThan(centers[index - 1].dx));
+        expect(center.dy, moreOrLessEquals(centers.first.dy, epsilon: 2));
+      }
+    });
+
+    testWidgets('fits a narrow sheet with long values', (tester) async {
+      await pumpSection(
+        tester,
+        const CharacterInfo(
+          name: 'Bartholomew Maximilian Trevelyan of Ostwick the Third',
+          race: 'human',
+          backgroundId: 'free_marcher_burgher',
+          homeCounty: HomeCounty.freeMarchesStarkhaven,
+          gender: 'non_binary',
+          characterClassId: 'warrior',
+          isGreyWarden: true,
+          isTranquil: true,
         ),
+        level: 20,
+        width: 420,
       );
 
-      expect(switchOf('character-grey-warden').value, isFalse);
-      expect(switchOf('character-tranquil').value, isTrue);
-
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('character-grey-warden')),
-          matching: find.byType(Switch),
-        ),
-      );
-
-      expect(changed!.isGreyWarden, isTrue);
-      expect(changed!.isTranquil, isTrue);
+      expect(tester.takeException(), isNull);
     });
   });
 }

@@ -76,8 +76,8 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
     return GestureDetector(
       onTap: _isPickingImage ? null : _pickAvatar,
       child: Container(
-        height: 116,
-        width: 116,
+        height: 88,
+        width: 88,
         decoration: BoxDecoration(
           color: AppColors.surface,
           shape: BoxShape.circle,
@@ -91,17 +91,18 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                   const Icon(
                     Icons.add_a_photo_outlined,
                     color: AppColors.muted,
-                    size: 28,
+                    size: 24,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Text(
                     _isPickingImage
                         ? context.l10n.loadingUpper
                         : context.l10n.addPhoto,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 10,
-                      letterSpacing: 1,
+                      fontSize: 8,
+                      letterSpacing: 0.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -126,7 +127,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                     child: GestureDetector(
                       onTap: _removeAvatar,
                       child: Container(
-                        padding: const EdgeInsets.all(6),
+                        padding: const EdgeInsets.all(5),
                         decoration: const BoxDecoration(
                           color: AppColors.overlay,
                           shape: BoxShape.circle,
@@ -134,7 +135,7 @@ class _CharacterAvatarState extends State<CharacterAvatar> {
                         child: const Icon(
                           Icons.delete_outline,
                           color: AppColors.foreground,
-                          size: 18,
+                          size: 16,
                         ),
                       ),
                     ),
