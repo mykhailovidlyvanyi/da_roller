@@ -1,6 +1,5 @@
 //lib/services/reload_cost_service.dart
 
-import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/character/character_talent.dart';
@@ -29,9 +28,7 @@ class ReloadCostService {
     };
     if (baseCost == null || fasterCost == null) return null;
 
-    final styleId = weapon.weaponGroup == WeaponGroup.bows
-        ? 'archery_style'
-        : 'thrown_weapon_style';
+    final styleId = weapon.isThrown ? 'thrown_weapon_style' : 'archery_style';
 
     if (!CharacterTalentService.hasLevel(talents, styleId, fasterFrom)) {
       return ReloadCost(cost: baseCost, baseCost: baseCost);

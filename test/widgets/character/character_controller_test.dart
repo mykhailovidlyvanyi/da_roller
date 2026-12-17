@@ -521,7 +521,10 @@ void main() {
             isBowInHands: true,
           ),
         ),
-        onRoll: (value) => roll = value,
+        rollDice: (value) async {
+          roll = value;
+          return DiceRollResult(roll: value, diceResults: [1, 2, 3]);
+        },
       );
 
       await tester.tap(rangedAttackButton());
@@ -842,12 +845,19 @@ void main() {
             isBowInHands: true,
           ),
         ),
-        onRoll: rolls.add,
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(
+            roll: roll,
+            diceResults: List.filled(roll.diceCount, 1),
+          );
+        },
       );
 
       await tapAction(tester, 'action-attack-ranged_attack');
       expect(current().inventory.ammunitionStorage.stacks.single.quantity, 0);
-      expect(find.textContaining('No ammunition'), findsOneWidget);
+      // The attack and the Reload action.
+      expect(find.textContaining('No ammunition'), findsNWidgets(2));
 
       await tapAction(tester, 'action-attack-ranged_attack');
       await tapAction(tester, 'action-damage-ranged_attack');
@@ -855,6 +865,51 @@ void main() {
         DiceRollType.attack,
         DiceRollType.damage,
       ]);
+    });
+
+    testWidgets('a tap while the dice are rolling spends no ammunition', (
+      tester,
+    ) async {
+      final bow = ranged('Longbow');
+      var isRolling = false;
+      final current = await pumpController(
+        tester,
+        character(
+          rangedWeapons: [bow],
+          ammunition: [
+            AmmunitionStack(
+              id: 'arrows',
+              ammunition: Ammunition(name: 'Arrows', type: bow.ammunitionType),
+              quantity: 9,
+            ),
+          ],
+          equipment: CharacterEquipment(
+            equippedRangedWeaponId: bow.id,
+            isBowInHands: true,
+            equippedAmmunitionId: 'arrows',
+          ),
+        ),
+        // As the game screen does: one roll at a time.
+        rollDice: (roll) async {
+          if (isRolling) return null;
+
+          isRolling = true;
+          await Future<void>.delayed(const Duration(seconds: 1));
+          isRolling = false;
+          return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
+        },
+      );
+      final attack = find.byKey(const ValueKey('action-attack-ranged_attack'));
+
+      await tester.ensureVisible(attack);
+      await tester.tap(attack);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(attack);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(current().inventory.ammunitionStorage.stacks.single.quantity, 8);
+      expect(current().combat.majorActionsUsed, 1);
     });
 
     for (final isArcher in [false, true]) {
@@ -929,7 +984,13 @@ void main() {
           spellIds: const ['lightning'],
           combat: CharacterCombat(maxMana: 10, currentMana: 10),
         ),
-        onRoll: rolls.add,
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(
+            roll: roll,
+            diceResults: List.filled(roll.diceCount, 1),
+          );
+        },
       );
 
       await tapAction(tester, 'actions-spells');
@@ -939,6 +1000,50 @@ void main() {
       expect(current().combat.currentMana, 4);
       expect(find.text('Not enough Mana'), findsOneWidget);
     });
+
+    for (final (place, button, mana) in [
+      ('the actions block', 'action-cast-lightning', 24),
+      ('the spell table', 'spell-cast-lightning', 24),
+      ('Mighty Lance', 'action-attack-mage_mighty_lance', 28),
+    ]) {
+      testWidgets('a tap while the dice are rolling spends no Mana: $place', (
+        tester,
+      ) async {
+        final staff = melee('Staff');
+        var isRolling = false;
+        final current = await pumpController(
+          tester,
+          Character(
+            level: 10,
+            info: const CharacterInfo(characterClassId: 'mage'),
+            spellIds: const ['lightning'],
+            inventory: CharacterInventory(meleeWeapons: [staff]),
+            equipment: CharacterEquipment(equippedMeleeWeaponId: staff.id),
+            combat: CharacterCombat(maxMana: 30, currentMana: 30),
+          ),
+          // As the game screen does: one roll at a time.
+          rollDice: (roll) async {
+            if (isRolling) return null;
+
+            isRolling = true;
+            await Future<void>.delayed(const Duration(seconds: 1));
+            isRolling = false;
+            return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
+          },
+        );
+
+        await tapAction(tester, 'actions-spells');
+        final cast = find.byKey(ValueKey(button));
+        await tester.ensureVisible(cast);
+        await tester.tap(cast);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(cast);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+
+        expect(current().combat.currentMana, mana);
+      });
+    }
 
     testWidgets('a spell is cast and its damage rolled at the chosen step', (
       tester,
@@ -952,7 +1057,13 @@ void main() {
           spellIds: const ['mana_clash'],
           combat: CharacterCombat(maxMana: 15, currentMana: 15),
         ),
-        onRoll: rolls.add,
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(
+            roll: roll,
+            diceResults: List.filled(roll.diceCount, 1),
+          );
+        },
       );
 
       await tapAction(tester, 'actions-spells');

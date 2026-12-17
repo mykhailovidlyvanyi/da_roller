@@ -6,6 +6,7 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/weapon_attribute.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
@@ -25,6 +26,23 @@ import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/weapon_group/weapon_group_name_translations.dart';
 
 class RangedWeaponEditor {
+  // A catalog bow shoots only arrows and a catalog crossbow only bolts. The
+  // ammunition of any other weapon makes it a bow or a crossbow.
+  static List<AmmunitionType> _ammunitionTypes(RangedWeapon? weapon) {
+    final catalogType = EquipmentCatalog.rangedWeapons
+        .where((other) => other.catalogId == weapon?.catalogId)
+        .firstOrNull
+        ?.ammunitionType;
+
+    return [
+      for (final type in AmmunitionType.values)
+        if (catalogType == null ||
+            type == catalogType ||
+            type == weapon?.ammunitionType)
+          type,
+    ];
+  }
+
   static Future<RangedWeapon?> show(
     BuildContext context, {
     RangedWeapon? existingWeapon,
@@ -70,15 +88,34 @@ class RangedWeaponEditor {
     final costControllers = CostControllers(existingWeapon?.cost);
     var isTwoHanded = existingWeapon?.isTwoHanded ?? false;
 
-    WeaponGroup? selectedWeaponGroup = existingWeapon?.weaponGroup;
     WeaponAttribute? selectedMainAttribute = existingWeapon?.mainAttribute;
     AmmunitionType? selectedAmmunitionType = existingWeapon?.ammunitionType;
+    // Only bows and crossbows shoot ammunition.
+    WeaponGroup? selectedWeaponGroup = selectedAmmunitionType == null
+        ? existingWeapon?.weaponGroup
+        : WeaponGroup.bows;
+    final ammunitionTypes = _ammunitionTypes(existingWeapon);
     ReloadAction selectedReload =
         existingWeapon?.reload ??
         ReloadCostService.usualReload(selectedAmmunitionType);
     // The reload of a new weapon follows its ammunition until the player
     // chooses one.
     var isReloadChosen = existingWeapon != null;
+
+    void selectAmmunition(AmmunitionType? type) {
+      selectedAmmunitionType = type;
+      if (type != null) selectedWeaponGroup = WeaponGroup.bows;
+      if (!isReloadChosen) selectedReload = ReloadCostService.usualReload(type);
+    }
+
+    void selectWeaponGroup(WeaponGroup? group) {
+      selectedWeaponGroup = group;
+      if (group != WeaponGroup.bows) {
+        selectAmmunition(null);
+      } else if (selectedAmmunitionType == null) {
+        selectAmmunition(ammunitionTypes.first);
+      }
+    }
 
     final formKey = GlobalKey<FormState>();
 
@@ -264,7 +301,7 @@ class RangedWeaponEditor {
                                     getWeaponGroupName(group, languageCode),
                                 onChanged: (value) {
                                   setDialogState(() {
-                                    selectedWeaponGroup = value;
+                                    selectWeaponGroup(value);
                                   });
                                 },
                               ),
@@ -299,7 +336,7 @@ class RangedWeaponEditor {
                                   getWeaponGroupName(group, languageCode),
                               onChanged: (value) {
                                 setDialogState(() {
-                                  selectedWeaponGroup = value;
+                                  selectWeaponGroup(value);
                                 });
                               },
                             ),
@@ -324,17 +361,12 @@ class RangedWeaponEditor {
                       FormDropdown<AmmunitionType>(
                         value: selectedAmmunitionType,
                         label: l10n.ammunition,
-                        items: AmmunitionType.values,
+                        items: ammunitionTypes,
                         itemLabel: (type) => ammunitionTypeLabel(type, l10n),
                         noneLabel: l10n.noAmmunitionNeeded,
                         onChanged: (value) {
                           setDialogState(() {
-                            selectedAmmunitionType = value;
-                            if (!isReloadChosen) {
-                              selectedReload = ReloadCostService.usualReload(
-                                value,
-                              );
-                            }
+                            selectAmmunition(value);
                           });
                         },
                       ),
@@ -342,9 +374,11 @@ class RangedWeaponEditor {
                       FormInput(
                         controller: minStrengthController,
                         label: l10n.minStrength,
-                        keyboardType: TextInputType.number,
+                        // A light weapon asks for -1.
+                        keyboardType: const TextInputType.numberWithOptions(
+                          signed: true,
+                        ),
                         isInteger: true,
-                        minValue: 0,
                       ),
                       FormCheckbox(
                         label: l10n.twoHandedWeapon,

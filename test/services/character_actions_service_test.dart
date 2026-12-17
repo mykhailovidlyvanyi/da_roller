@@ -9,6 +9,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -21,6 +22,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
@@ -154,6 +156,22 @@ void main() {
     expect(reload('Crossbow', 'archery_style'), ActionCost.minor);
     expect(reload('Javelin', 'thrown_weapon_style'), ActionCost.free);
     expect(reload('Javelin', 'archery_style'), ActionCost.minor);
+  });
+
+  test('a bow without a weapon group is still reloaded as a bow', () {
+    final bow = RangedWeapon(
+      shortRange: 10,
+      longRange: 20,
+      reload: ReloadAction.minorAction,
+      ammunitionType: AmmunitionType.arrows,
+    );
+    ActionCost reload(String styleId) => find(
+      character(bow: bow, talents: {styleId: TalentLevel.expert}),
+      'reload',
+    )!.cost;
+
+    expect(reload('archery_style'), ActionCost.free);
+    expect(reload('thrown_weapon_style'), ActionCost.minor);
   });
 
   test('class powers come with the level', () {

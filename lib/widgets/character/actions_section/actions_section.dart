@@ -32,11 +32,13 @@ import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 // Takes an action: with the roll it makes and the effect it leaves. Returns
-// the result of the roll, or null when nothing was rolled.
+// the result of the roll, or null when nothing was rolled. [manaCost] is spent
+// only on a roll that was made.
 typedef PerformAction = Future<DiceRollResult?> Function(
   GameAction action, {
   DiceRoll? roll,
   CombatEffect? effect,
+  int manaCost,
 });
 
 // An experiment next to the weapon and spell tables: everything the hero can
@@ -54,7 +56,6 @@ class ActionsSection extends StatefulWidget {
   // Attributes as rolls use them, the armour penalty included.
   final List<CharacterAttribute> attributes;
 
-  // Mana is spent from it.
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
 
@@ -778,11 +779,6 @@ class _ActionsSectionState extends State<ActionsSection> {
   void _attack(GameAction action, ActionAttack attack) {
     final l10n = context.l10n;
 
-    if (attack.manaCost > 0) {
-      if (!widget.combat.spendMana(attack.manaCost)) return;
-      widget.onCombatChanged(widget.combat);
-    }
-
     final roll = ActionRollService.attackRoll(
       attack: attack,
       attributes: widget.attributes,
@@ -800,6 +796,7 @@ class _ActionsSectionState extends State<ActionsSection> {
         _expertStrikeName,
       ),
       effect: action.effects.firstOrNull,
+      manaCost: attack.manaCost,
     );
   }
 
@@ -843,16 +840,9 @@ class _ActionsSectionState extends State<ActionsSection> {
   void _cast(GameAction action, Spell spell) {
     final l10n = context.l10n;
 
-    if (!widget.combat.spendMana(
-      spell.manaCostAt(_stepOf(spell)),
-      armorStrain: _extraCost,
-    )) {
-      return;
-    }
-
-    widget.onCombatChanged(widget.combat);
     widget.onPerform(
       action,
+      manaCost: _costOf(spell, _stepOf(spell)),
       roll: SpellRollService.createCastingRoll(
         spell: spell,
         attributes: widget.attributes,

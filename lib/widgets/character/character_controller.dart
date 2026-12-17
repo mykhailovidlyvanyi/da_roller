@@ -269,7 +269,10 @@ class _CharacterControllerState extends State<CharacterController> {
     GameAction action, {
     DiceRoll? roll,
     CombatEffect? effect,
+    int manaCost = 0,
   }) async {
+    if (manaCost > _character.combat.availableMana) return null;
+
     DiceRollResult? result;
 
     if (roll != null) {
@@ -280,7 +283,9 @@ class _CharacterControllerState extends State<CharacterController> {
       if (result == null || !mounted) return result;
     }
 
-    final combat = _character.combat..useAction(action.cost);
+    final combat = _character.combat
+      ..spendMana(manaCost)
+      ..useAction(action.cost);
     if (action.reloads case final weapon?) combat.reloadWeapon(weapon.id);
     if (effect != null) combat.addEffect(effect);
     if (effect?.kind == CombatEffectKind.prepare) combat.endTurn();
@@ -294,53 +299,71 @@ class _CharacterControllerState extends State<CharacterController> {
     return result;
   }
 
+  // A cast of the spell table, which takes no action of the turn.
+  Future<void> _rollCast(DiceRoll roll, int manaCost) async {
+    if (manaCost > _character.combat.availableMana) return;
+
+    final result = await _roll(roll);
+
+    // Nothing was cast while other dice were still rolling.
+    if (result == null || !mounted) return;
+
+    _updateCombat(_character.combat..spendMana(manaCost));
+  }
+
   Future<DiceRollResult?> _rollRangedAttack(DiceRoll roll) async {
-    final inventory = _character.inventory;
-    final equipment = _character.equipment;
+    final weapon = _character.rangedWeaponInHands;
 
-    final equippedWeapon = _character.rangedWeaponInHands;
-
-    if (equippedWeapon == null) return null;
+    if (weapon == null) return null;
 
     // Only the sheet of a hero has the actions block that reloads weapons.
     final needsReload =
-        widget.header == null && equippedWeapon.reload != ReloadAction.none;
-    if (needsReload &&
-        !equippedWeapon.isLoaded(_character.combat.unloadedWeaponIds)) {
+        widget.header == null && weapon.reload != ReloadAction.none;
+    if (needsReload && !weapon.isLoaded(_character.combat.unloadedWeaponIds)) {
       return null;
     }
 
-    Future<DiceRollResult?> shoot() async {
-      final result = await _roll(roll);
+    final ammunitionId = _character.equipment.equippedAmmunitionId;
+    final ammunition = _character.inventory.ammunitionStorage.stacks
+        .where((stack) => stack.id == ammunitionId)
+        .firstOrNull;
+    if (!weapon.canShoot(ammunition)) return null;
 
-      if (needsReload && result != null && mounted) {
-        _updateCombat(_character.combat..unloadWeapon(equippedWeapon.id));
-      }
-      return result;
+    final result = await _roll(roll);
+
+    // Nothing was shot while other dice were still rolling.
+    if (result == null || !mounted) return result;
+
+    if (weapon.ammunitionType != null) _spendAmmunition(ammunitionId);
+    if (needsReload) {
+      _updateCombat(_character.combat..unloadWeapon(weapon.id));
     }
 
-    if (equippedWeapon.ammunitionType == null) return shoot();
+    return result;
+  }
 
-    final stacks = [...inventory.ammunitionStorage.stacks];
-
-    final stackIndex = stacks.indexWhere(
-      (stack) => stack.id == equipment.equippedAmmunitionId,
-    );
-    final stack = stackIndex == -1 ? null : stacks[stackIndex];
-
-    if (stack == null || !equippedWeapon.canShoot(stack)) return null;
-
-    stacks[stackIndex] = AmmunitionStack(
-      id: stack.id,
-      ammunition: stack.ammunition,
-      quantity: stack.quantity - 1,
-    );
+  // Takes one unit out of the stack. The sheet may have changed while the dice
+  // were rolling, so the stack is read again.
+  void _spendAmmunition(String? stackId) {
+    final inventory = _character.inventory;
 
     _updateInventory(
-      inventory.copyWith(ammunitionStorage: AmmunitionStorage(stacks: stacks)),
+      inventory.copyWith(
+        ammunitionStorage: AmmunitionStorage(
+          stacks: [
+            for (final stack in inventory.ammunitionStorage.stacks)
+              if (stack.id == stackId && stack.quantity > 0)
+                AmmunitionStack(
+                  id: stack.id,
+                  ammunition: stack.ammunition,
+                  quantity: stack.quantity - 1,
+                )
+              else
+                stack,
+          ],
+        ),
+      ),
     );
-
-    return shoot();
   }
 
   void _addRangedWeapon(RangedWeapon weapon) {
@@ -606,6 +629,7 @@ class _CharacterControllerState extends State<CharacterController> {
       attributesFolded: widget.attributesFolded,
       onAttributesFoldedChanged: widget.onAttributesFoldedChanged,
       onRoll: _roll,
+      onCast: _rollCast,
       info: _character.info,
       onInfoChanged: _updateCharacterInfo,
       level: _character.level,

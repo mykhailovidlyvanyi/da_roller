@@ -33,7 +33,6 @@ class SpellsSection extends StatefulWidget {
 
   // Mana is spent from it, as with the spell cost of the combat section.
   final CharacterCombat combat;
-  final ValueChanged<CharacterCombat> onCombatChanged;
 
   // Extra Mana every spell costs in the equipped armor.
   final int armorStrain;
@@ -42,6 +41,9 @@ class SpellsSection extends StatefulWidget {
   final List<SpellInEffect> spellsInEffect;
 
   final ValueChanged<DiceRoll> onRoll;
+
+  // Makes the casting roll and spends the Mana once it is made.
+  final void Function(DiceRoll roll, int manaCost) onCast;
 
   // False while the dice roll or the character cannot act.
   final bool canAct;
@@ -57,10 +59,10 @@ class SpellsSection extends StatefulWidget {
     required this.spells,
     required this.attributes,
     required this.combat,
-    required this.onCombatChanged,
     required this.armorStrain,
     this.spellsInEffect = const [],
     required this.onRoll,
+    required this.onCast,
     this.canAct = true,
     this.expanded = true,
     this.onToggleExpanded,
@@ -110,27 +112,24 @@ class _SpellsSectionState extends State<SpellsSection> {
     );
   }
 
-  // Spends the Mana of the step and rolls the casting roll. Rolls nothing
-  // and says why when Mana is not enough.
+  // Rolls the casting roll for the Mana of the step. Rolls nothing and says why
+  // when Mana is not enough.
   void _cast(Spell spell) {
     final l10n = context.l10n;
     final step = _stepOf(spell);
-    final cost = spell.manaCostAt(step);
-    final combat = widget.combat;
+    final cost = spell.manaCostAt(step) + _extraCost;
+    final availableMana = widget.combat.availableMana;
 
-    if (!combat.spendMana(cost, armorStrain: _extraCost)) {
+    if (cost > availableMana) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            l10n.notEnoughManaForSpell(cost + _extraCost, combat.availableMana),
-          ),
+          content: Text(l10n.notEnoughManaForSpell(cost, availableMana)),
         ),
       );
       return;
     }
 
-    widget.onCombatChanged(combat);
-    widget.onRoll(
+    widget.onCast(
       SpellRollService.createCastingRoll(
         spell: spell,
         attributes: widget.attributes,
@@ -138,6 +137,7 @@ class _SpellsSectionState extends State<SpellsSection> {
         focusLabel: l10n.focus,
         step: step,
       ),
+      cost,
     );
   }
 
