@@ -45,8 +45,9 @@ class CombatSection extends StatelessWidget {
   /// Strain of the equipped armour: extra Mana for each spell.
   final int armorStrain;
 
-  /// Whether the armour column shows [armorStrain]: only for Mages.
-  final bool showArmorStrain;
+  /// Mages see [armorStrain] in the armour column, and the Mana column even
+  /// before their Mana is set. Others see Mana only when they have it.
+  final bool isMage;
 
   /// Defence bonus of the equipped shield, with Weapon and Shield Style
   /// applied. 0 without a shield.
@@ -91,7 +92,7 @@ class CombatSection extends StatelessWidget {
     this.talents = const [],
     this.onRestManaHour,
     this.armorStrain = 0,
-    this.showArmorStrain = false,
+    this.isMage = false,
     this.shieldBonus = 0,
     this.hasShield = false,
     this.isShieldPutAway = false,
@@ -347,7 +348,7 @@ class CombatSection extends StatelessWidget {
                   onChanged: (_) {},
                   editable: false,
                 ),
-                if (showArmorStrain)
+                if (isMage)
                   _stat(
                     key: const ValueKey('combat_armor_strain'),
                     title: l10n.armorStrain,
@@ -490,85 +491,88 @@ class CombatSection extends StatelessWidget {
                 ),
               ],
             ),
-            CombatColumn(
-              title: l10n.mana.toUpperCase(),
-              children: [
-                _stat(
-                  valueColor: AppColors.mana,
-                  title: l10n.maxMana,
-                  value: combat.maxMana,
-                  onChanged: (v) {
-                    combat.maxMana = v;
-                    onChanged(combat);
-                  },
-                ),
-                _stat(
-                  valueColor: AppColors.mana,
-                  title: l10n.currentMana,
-                  value: combat.currentMana,
-                  onChanged: (v) {
-                    combat.currentMana = v;
-                    onChanged(combat);
-                  },
-                ),
-                _stat(
-                  valueColor: AppColors.mana,
-                  key: const ValueKey('combat_bonus_mana'),
-                  title: l10n.bonusMana,
-                  value: combat.bonusMana,
-                  editable: canGetBonus,
-                  tooltip: canGetBonus
-                      ? l10n.bonusManaTooltip
-                      : l10n.bonusBlockedTooltip,
-                  hasClearButton: true,
-                  clearTooltip: l10n.clearBonusMana,
-                  onClear: combat.bonusMana > 0
-                      ? () {
-                          combat.bonusMana = 0;
-                          onChanged(combat);
-                        }
-                      : null,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.bonusMana = v;
+            if (isMage || maxMana != null)
+              CombatColumn(
+                title: l10n.mana.toUpperCase(),
+                children: [
+                  _stat(
+                    valueColor: AppColors.mana,
+                    title: l10n.maxMana,
+                    value: combat.maxMana,
+                    onChanged: (v) {
+                      combat.maxMana = v;
                       onChanged(combat);
-                    }
-                  },
-                ),
-                if (maxMana != null) ...[
-                  RecoveryActionCard(
-                    key: const ValueKey('recovery_mana_hour'),
-                    title: l10n.restManaHour,
-                    value: '🎲',
-                    color: RecoveryActionCard.manaColor,
-                    tooltip:
-                        manaBlock ??
-                        l10n.restManaHourTooltip(
-                          magic,
-                          // Never more than is missing.
-                          min(
-                            RecoveryService.maxRestManaPerHour(magic),
+                    },
+                  ),
+                  _stat(
+                    valueColor: AppColors.mana,
+                    title: l10n.currentMana,
+                    value: combat.currentMana,
+                    onChanged: (v) {
+                      combat.currentMana = v;
+                      onChanged(combat);
+                    },
+                  ),
+                  _stat(
+                    valueColor: AppColors.mana,
+                    key: const ValueKey('combat_bonus_mana'),
+                    title: l10n.bonusMana,
+                    value: combat.bonusMana,
+                    editable: canGetBonus,
+                    tooltip: canGetBonus
+                        ? l10n.bonusManaTooltip
+                        : l10n.bonusBlockedTooltip,
+                    hasClearButton: true,
+                    clearTooltip: l10n.clearBonusMana,
+                    onClear: combat.bonusMana > 0
+                        ? () {
+                            combat.bonusMana = 0;
+                            onChanged(combat);
+                          }
+                        : null,
+                    onChanged: (v) {
+                      if (v != null) {
+                        combat.bonusMana = v;
+                        onChanged(combat);
+                      }
+                    },
+                  ),
+                  if (maxMana != null) ...[
+                    RecoveryActionCard(
+                      key: const ValueKey('recovery_mana_hour'),
+                      title: l10n.restManaHour,
+                      value: '🎲',
+                      color: RecoveryActionCard.manaColor,
+                      tooltip:
+                          manaBlock ??
+                          l10n.restManaHourTooltip(
+                            magic,
+                            // Never more than is missing.
+                            min(
+                              RecoveryService.maxRestManaPerHour(magic),
+                              missingMana,
+                            ),
+                          ),
+                      onTap: manaBlock != null ? null : onRestManaHour,
+                    ),
+                    RecoveryActionCard(
+                      key: const ValueKey('recovery_mana_full'),
+                      title: l10n.restManaFull(
+                        RecoveryService.fullManaRestHours,
+                      ),
+                      value: '+$missingMana',
+                      color: RecoveryActionCard.manaColor,
+                      tooltip:
+                          manaBlock ??
+                          l10n.restManaFullTooltip(
+                            RecoveryService.fullManaRestHours,
                             missingMana,
                           ),
-                        ),
-                    onTap: manaBlock != null ? null : onRestManaHour,
-                  ),
-                  RecoveryActionCard(
-                    key: const ValueKey('recovery_mana_full'),
-                    title: l10n.restManaFull(RecoveryService.fullManaRestHours),
-                    value: '+$missingMana',
-                    color: RecoveryActionCard.manaColor,
-                    tooltip:
-                        manaBlock ??
-                        l10n.restManaFullTooltip(
-                          RecoveryService.fullManaRestHours,
-                          missingMana,
-                        ),
-                    onTap: manaBlock != null ? null : _restoreAllMana,
-                  ),
+                      onTap: manaBlock != null ? null : _restoreAllMana,
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
             CombatColumn(
               title: l10n.damage.toUpperCase(),
               children: [
