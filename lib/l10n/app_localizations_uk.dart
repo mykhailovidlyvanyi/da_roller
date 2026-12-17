@@ -1178,9 +1178,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get noRangedWeapons => 'Дистанційну зброю не додано';
 
   @override
-  String get addWeapon => 'Додати зброю';
-
-  @override
   String get rangeLabel => 'Дальність';
 
   @override
@@ -2466,7 +2463,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get actionBlockWeaponNotDrawn => 'Спершу дістаньте';
 
   @override
-  String get inHands => 'У руках:';
+  String weaponInHands(String name) {
+    return 'У руках: $name';
+  }
+
+  @override
+  String switchToWeapon(String name) {
+    return 'Замінити на: $name';
+  }
 
   @override
   String actionDistance(int meters) {

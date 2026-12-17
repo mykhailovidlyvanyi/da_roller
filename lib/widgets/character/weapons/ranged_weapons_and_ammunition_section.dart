@@ -17,7 +17,6 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   final ValueChanged<AmmunitionStorage> onStorageChanged;
 
   final List<RangedWeapon> weapons;
-  final ValueChanged<RangedWeapon> onAddWeapon;
   final ValueChanged<RangedWeapon> onUpdateWeapon;
   final ValueChanged<String> onRemoveWeapon;
   final String? equippedWeaponId;
@@ -51,23 +50,13 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   /// Ids of the weapons that cannot attack until they are reloaded.
   final Set<String> unloadedWeaponIds;
 
-  // Whether the ranged weapons and the ammunition are shown. Only used with
-  // onToggleExpanded.
-  final bool expanded;
-
-  // Folds or unfolds both tables. Null hides the arrow in the header.
-  final VoidCallback? onToggleExpanded;
-
   const RangedWeaponsAndAmmunitionSection({
     super.key,
     required this.attributes,
-    this.expanded = true,
-    this.onToggleExpanded,
     required this.onRoll,
     required this.storage,
     required this.onStorageChanged,
     required this.weapons,
-    required this.onAddWeapon,
     required this.onUpdateWeapon,
     required this.onRemoveWeapon,
     required this.equippedWeaponId,
@@ -97,7 +86,6 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
         final rangedWeapons = RangedWeaponsSection(
           attributes: attributes,
           weapons: weapons,
-          onAddWeapon: onAddWeapon,
           onUpdateWeapon: onUpdateWeapon,
           onRemoveWeapon: onRemoveWeapon,
           onRoll: onRoll,
@@ -113,8 +101,6 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           talentDamageBonus: talentDamageBonus,
           talents: talents,
           unloadedWeaponIds: unloadedWeaponIds,
-          expanded: expanded,
-          onToggleExpanded: onToggleExpanded,
           equippedAmmunition: storage.stacks
               .where((stack) => stack.id == equippedAmmunitionId)
               .firstOrNull,
@@ -127,10 +113,6 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           equippedStackId: equippedAmmunitionId,
           onEquipStack: onEquipAmmunition,
         );
-
-        // Folded, only the ranged weapons header is left: the ammunition
-        // folds with it.
-        if (!expanded) return rangedWeapons;
 
         if (isNarrow) {
           return Column(

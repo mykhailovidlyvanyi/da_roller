@@ -101,7 +101,6 @@ void main() {
           body: MeleeWeaponsSection(
             attributes: attributes,
             weapons: [axe],
-            onAddWeapon: (_) {},
             onUpdateWeapon: (_) {},
             onRemoveWeapon: (_) {},
             onRoll: (_) {},

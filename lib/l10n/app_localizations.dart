@@ -1941,12 +1941,6 @@ abstract class AppLocalizations {
   /// **'No ranged weapons added'**
   String get noRangedWeapons;
 
-  /// No description provided for @addWeapon.
-  ///
-  /// In en, this message translates to:
-  /// **'Add Weapon'**
-  String get addWeapon;
-
   /// No description provided for @rangeLabel.
   ///
   /// In en, this message translates to:
@@ -4155,11 +4149,17 @@ abstract class AppLocalizations {
   /// **'Draw it first'**
   String get actionBlockWeaponNotDrawn;
 
-  /// No description provided for @inHands.
+  /// No description provided for @weaponInHands.
   ///
   /// In en, this message translates to:
-  /// **'In hands:'**
-  String get inHands;
+  /// **'In hands: {name}'**
+  String weaponInHands(String name);
+
+  /// No description provided for @switchToWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to: {name}'**
+  String switchToWeapon(String name);
 
   /// No description provided for @actionDistance.
   ///

@@ -82,7 +82,6 @@ void main() {
               reload: ReloadAction.minorAction,
             ),
           ],
-          onAddWeapon: (_) {},
           onUpdateWeapon: (_) {},
           onRemoveWeapon: (_) {},
           onRoll: (_) {},

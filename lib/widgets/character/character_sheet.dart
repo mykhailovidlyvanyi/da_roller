@@ -33,10 +33,9 @@ import 'package:da_roller/widgets/character/character_info/biography_section.dar
 import 'package:da_roller/widgets/character/character_info/character_info_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
-import 'package:da_roller/widgets/character/weapons/weapon_set_picker.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_in_hands_switch.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_and_ammunition_section.dart';
 import 'package:da_roller/widgets/character/common/collapsible_section.dart';
-import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/inventory/inventory_section.dart';
 import 'package:da_roller/widgets/character/inventory_board/inventory_board.dart';
 import 'package:da_roller/widgets/character/notes_section/notes_section.dart';
@@ -416,8 +415,10 @@ class CharacterSheet extends StatelessWidget {
     );
   }
 
-  // Null without a bow: there is then nothing to change the hands for.
-  Widget? _weaponSetPicker(BuildContext context) {
+  // The switches over the melee and the ranged weapons: one set is in the
+  // hands, the other offers to change to it. Null without a bow: there is then
+  // nothing to change the hands for.
+  ({Widget melee, Widget ranged})? _weaponSwitches(BuildContext context) {
     final bow = inventory.rangedWeapons
         .where((weapon) => weapon.id == equipment.equippedRangedWeaponId)
         .firstOrNull;
@@ -429,7 +430,7 @@ class CharacterSheet extends StatelessWidget {
       languageCode: Localizations.localeOf(context).languageCode,
     );
 
-    final inHands = [
+    final handSet = [
       for (final id in [
         equipment.equippedMeleeWeaponId,
         equipment.equippedOffHandWeaponId,
@@ -444,13 +445,21 @@ class CharacterSheet extends StatelessWidget {
           name(shield.catalogId, shield.name),
     ];
 
-    return WeaponSetPicker(
-      handsLabel: inHands.isEmpty
-          ? name(unarmedWeapon.catalogId, unarmedWeapon.name)
-          : inHands.join(' + '),
-      bowLabel: name(bow.catalogId, bow.name),
-      isBowInHands: isBowInHands,
-      onChanged: onBowInHandsChanged ?? (_) {},
+    return (
+      melee: WeaponInHandsSwitch(
+        key: const ValueKey('weapon-set-hands'),
+        weapon: handSet.isEmpty
+            ? name(unarmedWeapon.catalogId, unarmedWeapon.name)
+            : handSet.join(' + '),
+        isInHands: !isBowInHands,
+        onSwitch: () => onBowInHandsChanged?.call(false),
+      ),
+      ranged: WeaponInHandsSwitch(
+        key: const ValueKey('weapon-set-bow'),
+        weapon: name(bow.catalogId, bow.name),
+        isInHands: isBowInHands,
+        onSwitch: () => onBowInHandsChanged?.call(true),
+      ),
     );
   }
 
@@ -467,6 +476,7 @@ class CharacterSheet extends StatelessWidget {
     // panel stays available.
     final canAct = !combat.isDying;
     final l10n = context.l10n;
+    final weaponSwitches = _weaponSwitches(context);
     final talentDamageBonus = MountedCombatService.damageBonus(
       isMounted: combat.isMounted,
       talents: talents,
@@ -535,130 +545,127 @@ class CharacterSheet extends StatelessWidget {
                   title: l10n.combat.toUpperCase(),
                   subtitle: l10n.combatStatistics,
                   gap: 16,
+                  child: CombatSection(
+                    combat: combat,
+                    dexterity: dexterity,
+                    constitution: constitution,
+                    onChanged: onCombatChanged,
+                    level: level ?? 0,
+                    magic: attributes
+                        .firstWhere((attribute) => attribute.name == 'MAGIC')
+                        .value,
+                    onRestManaHour: canAct ? onRestManaHour : null,
+                    race: info.race,
+                    talents: talents,
+                    armorStrain: armorStrain,
+                    isMage: info.isMage,
+                    shieldBonus: shieldBonus,
+                    hasShield: hasShield,
+                    isShieldPutAway: isBowInHands,
+                    armorRating: armorRating,
+                    penetratingArmorRating: penetratingArmorRating,
+                    armorPenalty: armorPenalty,
+                    dexterityPenalty: dexterityPenalty,
+                    defenceOverride: defenceOverride,
+                    speedOverride: speedOverride,
+                    activeEffects: activeEffects,
+                    spellsInEffect: spellsInEffect,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                CollapsibleSection(
+                  key: const ValueKey('section_melee_weapons'),
+                  title: l10n.meleeWeapons.toUpperCase(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CombatSection(
-                        combat: combat,
-                        dexterity: dexterity,
-                        constitution: constitution,
-                        onChanged: onCombatChanged,
-                        level: level ?? 0,
-                        magic: attributes
-                            .firstWhere(
-                              (attribute) => attribute.name == 'MAGIC',
-                            )
-                            .value,
-                        onRestManaHour: canAct ? onRestManaHour : null,
-                        race: info.race,
-                        talents: talents,
-                        armorStrain: armorStrain,
-                        isMage: info.isMage,
-                        shieldBonus: shieldBonus,
-                        hasShield: hasShield,
-                        isShieldPutAway: isBowInHands,
-                        armorRating: armorRating,
-                        penetratingArmorRating: penetratingArmorRating,
-                        armorPenalty: armorPenalty,
-                        dexterityPenalty: dexterityPenalty,
-                        defenceOverride: defenceOverride,
-                        speedOverride: speedOverride,
-                        activeEffects: activeEffects,
-                        spellsInEffect: spellsInEffect,
-                      ),
-                      const SizedBox(height: 20),
-                      if (_weaponSetPicker(context) case final picker?) ...[
-                        picker,
+                      if (weaponSwitches != null) ...[
+                        weaponSwitches.melee,
                         const SizedBox(height: 12),
                       ],
-                      Foldable(
-                        key: const ValueKey('table_melee_weapons'),
-                        builder: (context, expanded, toggle) =>
-                            MeleeWeaponsSection(
-                              attributes: rollAttributes,
-                              weapons: inventory.meleeWeapons,
-                              onAddWeapon: onAddMeleeWeapon,
-                              onUpdateWeapon: onUpdateMeleeWeapon,
-                              onRemoveWeapon: onRemoveMeleeWeapon,
-                              onRoll: onRoll,
-                              equippedWeaponId: equipment.equippedMeleeWeaponId,
-                              onEquipWeapon: onEquipMeleeWeapon,
-                              offHandWeaponId:
-                                  equipment.equippedOffHandWeaponId,
-                              onEquipOffHandWeapon: onEquipOffHandWeapon,
-                              offHandBlockOf: offHandBlockOf,
-                              unarmedWeapon: unarmedWeapon,
-                              expertStrike: expertStrike,
-                              onExpertStrikeChanged: onExpertStrikeChanged,
-                              showMageWeapon: info.isMage,
-                              isMounted: combat.isMounted,
-                              canAct: canAct,
-                              talentDamageBonus: talentDamageBonus,
-                              hasThrownWeapon:
-                                  equipment.equippedThrownWeaponId != null,
-                              rangedWeaponInHands:
-                                  rangedWeaponInHands?.id ==
-                                      EquipmentCatalog.arcaneLanceId
-                                  ? null
-                                  : rangedWeaponInHands,
-                              expanded: expanded,
-                              onToggleExpanded: toggle,
-                            ),
+                      MeleeWeaponsSection(
+                        attributes: rollAttributes,
+                        weapons: inventory.meleeWeapons,
+                        onUpdateWeapon: onUpdateMeleeWeapon,
+                        onRemoveWeapon: onRemoveMeleeWeapon,
+                        onRoll: onRoll,
+                        equippedWeaponId: equipment.equippedMeleeWeaponId,
+                        onEquipWeapon: onEquipMeleeWeapon,
+                        offHandWeaponId: equipment.equippedOffHandWeaponId,
+                        onEquipOffHandWeapon: onEquipOffHandWeapon,
+                        offHandBlockOf: offHandBlockOf,
+                        unarmedWeapon: unarmedWeapon,
+                        expertStrike: expertStrike,
+                        onExpertStrikeChanged: onExpertStrikeChanged,
+                        showMageWeapon: info.isMage,
+                        isMounted: combat.isMounted,
+                        canAct: canAct,
+                        talentDamageBonus: talentDamageBonus,
+                        hasThrownWeapon:
+                            equipment.equippedThrownWeaponId != null,
+                        rangedWeaponInHands:
+                            rangedWeaponInHands?.id ==
+                                EquipmentCatalog.arcaneLanceId
+                            ? null
+                            : rangedWeaponInHands,
                       ),
-                      const SizedBox(height: 16),
-                      Foldable(
-                        key: const ValueKey('table_ranged_weapons'),
-                        builder: (context, expanded, toggle) =>
-                            RangedWeaponsAndAmmunitionSection(
-                              attributes: rollAttributes,
-                              onRoll: onRoll,
-                              onRangedAttack: onRangedAttack,
-                              weapons: inventory.rangedWeapons,
-                              onAddWeapon: onAddRangedWeapon,
-                              onUpdateWeapon: onUpdateRangedWeapon,
-                              onRemoveWeapon: onRemoveRangedWeapon,
-                              storage: inventory.ammunitionStorage,
-                              onStorageChanged: onAmmunitionStorageChanged,
-                              equippedWeaponId:
-                                  equipment.equippedRangedWeaponId,
-                              onEquipWeapon: onEquipBow,
-                              thrownWeaponId: equipment.equippedThrownWeaponId,
-                              onEquipThrownWeapon: onEquipThrownWeapon,
-                              weaponInHandsId: rangedWeaponInHands?.id,
-                              equippedAmmunitionId:
-                                  equipment.equippedAmmunitionId,
-                              onEquipAmmunition: onEquipAmmunition,
-                              hasArcaneLance: hasArcaneLance,
-                              isMounted: combat.isMounted,
-                              canAct: canAct,
-                              talentDamageBonus: talentDamageBonus,
-                              talents: talents,
-                              unloadedWeaponIds: combat.unloadedWeaponIds,
-                              expanded: expanded,
-                              onToggleExpanded: toggle,
-                            ),
-                      ),
-                      if (spells.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        Foldable(
-                          key: const ValueKey('table_spells'),
-                          builder: (context, expanded, toggle) => SpellsSection(
-                            spells: spells,
-                            attributes: rollAttributes,
-                            combat: combat,
-                            armorStrain: armorStrain,
-                            spellsInEffect: spellsInEffect,
-                            onRoll: onRoll,
-                            onCast: onCast,
-                            canAct: canAct,
-                            expanded: expanded,
-                            onToggleExpanded: toggle,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
+                const SizedBox(height: 24),
+                CollapsibleSection(
+                  key: const ValueKey('section_ranged_weapons'),
+                  title: l10n.rangedWeapons.toUpperCase(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (weaponSwitches != null) ...[
+                        weaponSwitches.ranged,
+                        const SizedBox(height: 12),
+                      ],
+                      RangedWeaponsAndAmmunitionSection(
+                        attributes: rollAttributes,
+                        onRoll: onRoll,
+                        onRangedAttack: onRangedAttack,
+                        weapons: inventory.rangedWeapons,
+                        onUpdateWeapon: onUpdateRangedWeapon,
+                        onRemoveWeapon: onRemoveRangedWeapon,
+                        storage: inventory.ammunitionStorage,
+                        onStorageChanged: onAmmunitionStorageChanged,
+                        equippedWeaponId: equipment.equippedRangedWeaponId,
+                        onEquipWeapon: onEquipBow,
+                        thrownWeaponId: equipment.equippedThrownWeaponId,
+                        onEquipThrownWeapon: onEquipThrownWeapon,
+                        weaponInHandsId: rangedWeaponInHands?.id,
+                        equippedAmmunitionId: equipment.equippedAmmunitionId,
+                        onEquipAmmunition: onEquipAmmunition,
+                        hasArcaneLance: hasArcaneLance,
+                        isMounted: combat.isMounted,
+                        canAct: canAct,
+                        talentDamageBonus: talentDamageBonus,
+                        talents: talents,
+                        unloadedWeaponIds: combat.unloadedWeaponIds,
+                      ),
+                    ],
+                  ),
+                ),
+                if (spells.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_spells'),
+                    title: l10n.spells.toUpperCase(),
+                    child: SpellsSection(
+                      spells: spells,
+                      attributes: rollAttributes,
+                      combat: combat,
+                      armorStrain: armorStrain,
+                      spellsInEffect: spellsInEffect,
+                      onRoll: onRoll,
+                      onCast: onCast,
+                      canAct: canAct,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 CollapsibleSection(
                   key: const ValueKey('section_weapon_proficiencies'),

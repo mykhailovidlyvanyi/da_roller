@@ -471,7 +471,6 @@
   "equip": "Equip",
   "unequip": "Unequip",
   "noRangedWeapons": "No ranged weapons added",
-  "addWeapon": "Add Weapon",
   "rangeLabel": "Range",
   "reload": "Reload",
   "majorAction": "Major Action",
@@ -1027,7 +1026,14 @@
   "dualWeaponStyleWeapons": "A weapon in each hand",
   "polearmStyleWeapons": "Polearm or pike",
   "actionBlockWeaponNotDrawn": "Draw it first",
-  "inHands": "In hands:",
+  "weaponInHands": "In hands: {name}",
+  "@weaponInHands": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "switchToWeapon": "Switch to: {name}",
+  "@switchToWeapon": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "actionDistance": "{meters} m",
   "@actionDistance": {
     "placeholders": {

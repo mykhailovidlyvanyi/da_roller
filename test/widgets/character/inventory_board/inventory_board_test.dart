@@ -752,6 +752,8 @@ void main() {
           Map<String, double> heights() => {
             for (final key in [
               'section_combat',
+              'section_melee_weapons',
+              'section_ranged_weapons',
               'section_actions',
               'section_inventory_board',
               for (final cost in ActionCost.values) 'actions-${cost.name}',

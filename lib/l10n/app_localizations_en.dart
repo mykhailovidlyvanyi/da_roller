@@ -1171,9 +1171,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noRangedWeapons => 'No ranged weapons added';
 
   @override
-  String get addWeapon => 'Add Weapon';
-
-  @override
   String get rangeLabel => 'Range';
 
   @override
@@ -2456,7 +2453,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBlockWeaponNotDrawn => 'Draw it first';
 
   @override
-  String get inHands => 'In hands:';
+  String weaponInHands(String name) {
+    return 'In hands: $name';
+  }
+
+  @override
+  String switchToWeapon(String name) {
+    return 'Switch to: $name';
+  }
 
   @override
   String actionDistance(int meters) {
