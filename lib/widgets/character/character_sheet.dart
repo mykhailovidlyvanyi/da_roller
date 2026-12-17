@@ -211,8 +211,8 @@ class CharacterSheet extends StatelessWidget {
   /// Takes an action from the actions block.
   final PerformAction? onPerformAction;
 
-  /// The trade of Expert Strike, for melee attacks of both the weapon table
-  /// and the actions block. Null without the power.
+  /// The trade of Expert Strike, for melee attacks of the actions block, or
+  /// of the weapon table of an NPC. Null without the power.
   final int? expertStrike;
   final ValueChanged<int>? onExpertStrikeChanged;
 

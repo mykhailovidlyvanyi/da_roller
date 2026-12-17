@@ -168,11 +168,23 @@ class _InventoryBoardState extends State<InventoryBoard> {
   }
 
   // The same numbers in one line, with the range the slots have no room for.
-  String _statsText(Object item) => [
-    for (final stat in _stats(item)) stat.text,
-    if (item is RangedWeapon)
-      context.l10n.actionRange(item.shortRange, item.longRange),
-  ].join(' · ');
+  // A weapon of no use now tells that instead.
+  String _statsText(Object item) =>
+      _unusableText(item) ??
+      [
+        for (final stat in _stats(item)) stat.text,
+        if (item is RangedWeapon)
+          context.l10n.actionRange(item.shortRange, item.longRange),
+      ].join(' · ');
+
+  // Why the weapon cannot be used now, or null.
+  String? _unusableText(Object? item) {
+    if (item is! Weapon || _isUsable(item)) return null;
+
+    return _character.combat.isMounted
+        ? context.l10n.weaponNotMounted
+        : context.l10n.weaponOnlyMounted;
+  }
 
   bool _isUsable(Weapon weapon) =>
       weapon.isUsable(isMounted: _character.combat.isMounted);
@@ -561,11 +573,7 @@ class _InventoryBoardState extends State<InventoryBoard> {
           : offHandBlockText(l10n, block, draggedItem);
     }
 
-    if (item is Weapon && !_isUsable(item)) {
-      return _character.combat.isMounted
-          ? l10n.weaponNotMounted
-          : l10n.weaponOnlyMounted;
-    }
+    if (_unusableText(item) case final text?) return text;
 
     final bow = _character.equippedBow;
 

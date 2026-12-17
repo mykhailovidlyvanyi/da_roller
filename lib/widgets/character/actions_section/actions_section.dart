@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
@@ -44,8 +45,8 @@ typedef PerformAction = Future<DiceRollResult?> Function(
   int manaCost,
 });
 
-// Everything the hero can do on their turn, in three lists by what it costs. A tap on an action shows
-// its description, the buttons roll it or take it.
+// Everything the hero can do on their turn, in three lists by what it costs. A
+// tap on an action shows its description, the buttons roll it or take it.
 //
 // The buttons above the lists follow the turn: they give the actions back and
 // end the effects whose time is over. A list whose action is used is marked and
@@ -53,7 +54,7 @@ typedef PerformAction = Future<DiceRollResult?> Function(
 class ActionsSection extends StatefulWidget {
   final List<GameAction> actions;
 
-  // How the spells among the actions are cast, the same as in the spell table.
+  // How the spells among the actions are cast, the same as in the grimoire.
   final SpellCasting casting;
 
   // Null without spells. The grimoire also has those cast for longer than an
@@ -479,7 +480,7 @@ class _ActionsSectionState extends State<ActionsSection> {
                               !_isUsed(action.cost),
                         ),
                         if (block == null)
-                          ?_summaryText(summary)
+                          ?_roomySummary(action, summary)
                         // A spell still shows the Mana it takes.
                         else if (spell != null) ...[
                           ?_summaryText(summary),
@@ -655,6 +656,41 @@ class _ActionsSectionState extends State<ActionsSection> {
       child,
     ],
   );
+
+  // Empty hands hit with the Fist, and with the bow in them as an improvised
+  // weapon, whose longer name may need one more line. The Fist keeps the room
+  // for it, so that the sheet does not jump when the sets change over.
+  Widget? _roomySummary(GameAction action, String summary) {
+    final text = _summaryText(summary);
+    final attack = action.attack;
+    final isUnarmed =
+        attack?.weapon.id == EquipmentCatalog.fistId ||
+        attack?.weapon.id == EquipmentCatalog.plateGauntletId;
+    if (text == null ||
+        attack == null ||
+        !isUnarmed ||
+        !widget.actions.any((action) => action.drawsBow != null)) {
+      return text;
+    }
+
+    return _inRoomOf(
+      _summaryText(
+        _summary(
+          action,
+          attack: ActionAttack(
+            weapon: EquipmentCatalog.improvisedWeapon,
+            attackBonus: attack.attackBonus,
+            damageBonus: attack.damageBonus,
+            extraDamageDice: attack.extraDamageDice,
+            // Backstab rolls its extra die only with a d6 weapon, as this one.
+            rollsDamage: attack.rollsDamage || attack.extraDamageDice > 0,
+            allowsExpertStrike: attack.allowsExpertStrike,
+          ),
+        ),
+      ),
+      text,
+    );
+  }
 
   Widget? _summaryText(String summary) => summary.isEmpty
       ? null
@@ -940,11 +976,12 @@ class _ActionsSectionState extends State<ActionsSection> {
 
   // The short line under the name: the weapon, the modifiers of the rolls,
   // the distance and the Mana the action costs.
-  String _summary(GameAction action) {
+  // [attack] is there to tell it for another weapon.
+  String _summary(GameAction action, {ActionAttack? attack}) {
     final l10n = context.l10n;
     final parts = <String>[];
 
-    if (action.attack case final attack?) {
+    if (attack ?? action.attack case final attack?) {
       final weapon = attack.weapon;
       final damage = _damageRoll(action, attack);
 

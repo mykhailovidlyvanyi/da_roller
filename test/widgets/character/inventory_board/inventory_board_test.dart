@@ -1,5 +1,5 @@
 import 'package:da_roller/data/equipment_catalog.dart';
-import 'package:da_roller/l10n/app_localizations.dart';
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -60,6 +60,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.macOS,
     double width = 1600,
     double height = 5000,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
@@ -69,7 +70,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(platform: platform),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: locale,
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: StatefulBuilder(
@@ -864,6 +869,54 @@ void main() {
         });
       }
     }
+  });
+
+  // The Fist turns into an improvised weapon, which has a longer name.
+  for (final classId in ['warrior', 'rogue']) {
+    for (final width in [1600.0, 1200.0, 900.0, 700.0]) {
+      testWidgets('switching the sets of a $classId with empty hands keeps the '
+          'height too, $width wide', (tester) async {
+        await pump(
+          tester,
+          EquipmentSlotService.equip(
+            hero.copyWith(
+              level: 20,
+              info: CharacterInfo(characterClassId: classId),
+            ),
+            EquipmentSlot.bow,
+            crossbow,
+          ),
+          width: width,
+          locale: const Locale('uk'),
+        );
+        final actions = find.byKey(const ValueKey('section_actions'));
+        final before = tester.getSize(actions).height;
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('switch-weapon-set')),
+        );
+        await tester.tap(find.byKey(const ValueKey('switch-weapon-set')));
+        await tester.pumpAndSettle();
+
+        expect(tester.getSize(actions).height, before);
+      });
+    }
+  }
+
+  testWidgets('the table tells what weapon is of no use while mounted', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      hero.copyWith(
+        inventory: hero.inventory.copyWith(
+          meleeWeapons: [dagger, melee('Greatsword')],
+        ),
+        combat: CharacterCombat(isMounted: true),
+      ),
+    );
+
+    expect(inTable('Not while mounted'), findsOne);
   });
 
   testWidgets('the description of an attack stays open when its weapon is '

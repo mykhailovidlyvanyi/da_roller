@@ -475,7 +475,7 @@ class CharacterActionsService {
   }
 
   // The melee weapon of the main hand, put away or not. One that cannot be
-  // used now counts as an improvised weapon, as in the melee weapons table, and
+  // used now counts as an improvised weapon, as in the slots of the hero, and
   // so does a ranged weapon the character hits with.
   static MeleeWeapon _meleeWeapon(Character character) {
     final weapon = character.equippedMeleeWeapon;
