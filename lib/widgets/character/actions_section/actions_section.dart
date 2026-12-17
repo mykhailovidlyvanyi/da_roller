@@ -27,6 +27,7 @@ import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
+import 'package:da_roller/widgets/character/spells/grimoire_dialog.dart';
 import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
@@ -52,6 +53,9 @@ typedef PerformAction = Future<DiceRollResult?> Function(
 // A spell keeps its own power step here, apart from the one in the spell table.
 class ActionsSection extends StatefulWidget {
   final List<GameAction> actions;
+
+  // Spells the grimoire shows, the same as in the spell table.
+  final List<Spell> spells;
 
   // Attributes as rolls use them, the armour penalty included.
   final List<CharacterAttribute> attributes;
@@ -80,6 +84,7 @@ class ActionsSection extends StatefulWidget {
   const ActionsSection({
     super.key,
     required this.actions,
+    required this.spells,
     required this.attributes,
     required this.combat,
     required this.onCombatChanged,
@@ -365,7 +370,6 @@ class _ActionsSectionState extends State<ActionsSection> {
           if (spells.isNotEmpty) ...[
             _divided(
               InkWell(
-                key: const ValueKey('actions-spells'),
                 onTap: _toggleSpells,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
@@ -377,7 +381,10 @@ class _ActionsSectionState extends State<ActionsSection> {
                           style: _headerStyle,
                         ),
                       ),
+                      _buildGrimoireButton(),
+                      const SizedBox(width: 4),
                       FoldToggle(
+                        key: const ValueKey('actions-spells'),
                         expanded: _showsSpells,
                         onPressed: _toggleSpells,
                       ),
@@ -412,6 +419,30 @@ class _ActionsSectionState extends State<ActionsSection> {
       action.isBeforeMajorAction && widget.combat.majorActionsUsed > 0;
 
   void _toggleSpells() => setState(() => _showsSpells = !_showsSpells);
+
+  // The same button as under the spell table.
+  Widget _buildGrimoireButton() {
+    final l10n = context.l10n;
+
+    return Tooltip(
+      message: l10n.openGrimoireTooltip,
+      child: TextButton.icon(
+        key: const ValueKey('actions-open-grimoire'),
+        onPressed: () => GrimoireDialog.show(
+          context,
+          spells: widget.spells,
+          initialSpellId: widget.spells.firstOrNull?.id,
+        ),
+        icon: const Icon(Icons.auto_stories_outlined, size: 18),
+        label: Text(l10n.grimoire),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.action,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+      ),
+    );
+  }
 
   Widget _divided(Widget child) {
     return DecoratedBox(

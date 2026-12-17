@@ -749,6 +749,7 @@ class CharacterSheet extends StatelessWidget {
                     subtitle: l10n.actionsSubtitle,
                     child: ActionsSection(
                       actions: actions,
+                      spells: spells,
                       attributes: rollAttributes,
                       combat: combat,
                       onCombatChanged: onCombatChanged,
