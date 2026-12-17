@@ -2466,7 +2466,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get actionBlockWeaponNotDrawn => 'Спершу дістаньте';
 
   @override
-  String get inHands => 'У руках:';
+  String weaponInHands(String name) {
+    return '$name у руках';
+  }
+
+  @override
+  String switchToWeapon(String name) {
+    return 'Змінити на $name';
+  }
 
   @override
   String actionDistance(int meters) {

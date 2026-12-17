@@ -31,6 +31,10 @@ import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.
 import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/class_powers_section/class_powers_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
+import 'package:da_roller/widgets/character/combat/combat_section.dart';
+import 'package:da_roller/widgets/character/spells/spells_section.dart';
+import 'package:da_roller/widgets/character/weapons/ammunition_storage_section.dart';
+import 'package:da_roller/widgets/character/common/section_title.dart';
 import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
@@ -360,6 +364,52 @@ void main() {
     });
   });
 
+  testWidgets('melee weapons, ranged weapons and spells fold on their own', (
+    tester,
+  ) async {
+    await pumpController(
+      tester,
+      character().copyWith(
+        info: const CharacterInfo(characterClassId: 'mage'),
+        spellIds: const ['lightning'],
+      ),
+    );
+    // The ammunition belongs to the block of the ranged weapons.
+    const blocks = {
+      'section_combat': [CombatSection],
+      'section_melee_weapons': [MeleeWeaponsSection],
+      'section_ranged_weapons': [
+        RangedWeaponsSection,
+        AmmunitionStorageSection,
+      ],
+      'section_spells': [SpellsSection],
+    };
+
+    Future<void> tapTitle(String key) async {
+      final title = find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(SectionTitle),
+      );
+      await tester.ensureVisible(title);
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+    }
+
+    for (final folded in blocks.keys) {
+      await tapTitle(folded);
+      for (final MapEntry(:key, value: contents) in blocks.entries) {
+        for (final content in contents) {
+          expect(
+            find.byType(content),
+            key == folded ? findsNothing : findsOneWidget,
+            reason: '$content with $folded folded',
+          );
+        }
+      }
+      await tapTitle(folded);
+    }
+  });
+
   group('shield and weapons', () {
     Character fighter(MeleeWeapon sword, RangedWeapon bow, Shield shield) =>
         character(
@@ -408,6 +458,11 @@ void main() {
       expect(current().isBowInHands, isFalse);
     });
 
+    Finder inBlock(String block, String text) => find.descendant(
+      of: find.byKey(ValueKey('section_${block}_weapons')),
+      matching: find.text(text),
+    );
+
     testWidgets('the shield does not protect while the bow is in the hands', (
       tester,
     ) async {
@@ -416,17 +471,22 @@ void main() {
         fighter(melee('Longsword'), ranged('Crossbow'), shield()),
       );
       expect(defence(tester), 1);
+      expect(inBlock('melee', 'Longsword + Heavy Shield in hands'), findsOne);
 
-      await tester.tap(find.byKey(const ValueKey('weapon-set-bow')));
+      await tester.tap(inBlock('ranged', 'Switch to Crossbow'));
       await tester.pumpAndSettle();
       expect(defence(tester), 0);
       expect(current().isBowInHands, isTrue);
       expect(current().combat.minorActionsUsed, 0);
 
-      await tester.tap(find.byKey(const ValueKey('weapon-set-hands')));
+      // The change in one block shows in the other.
+      expect(inBlock('ranged', 'Crossbow in hands'), findsOne);
+      await tester.tap(inBlock('melee', 'Switch to Longsword + Heavy Shield'));
       await tester.pumpAndSettle();
       expect(defence(tester), 1);
       expect(current().combat.shieldActive, isTrue);
+      expect(inBlock('melee', 'Longsword + Heavy Shield in hands'), findsOne);
+      expect(inBlock('ranged', 'Switch to Crossbow'), findsOne);
     });
 
     testWidgets('drawing the bow takes one minor action', (tester) async {

@@ -12,14 +12,11 @@ class TableHeader extends StatelessWidget {
   final bool showUnequip;
   final VoidCallback? onUnequip;
 
-  // Shown at the right end of the header, such as a fold arrow.
-  final Widget? trailing;
   const TableHeader({
     super.key,
     required this.title,
     this.showUnequip = false,
     this.onUnequip,
-    this.trailing,
   });
 
   @override
@@ -64,10 +61,7 @@ class TableHeader extends StatelessWidget {
           ),
           HeaderCell(text: l10n.attack.toUpperCase(), flex: 2),
           HeaderCell(text: l10n.damage.toUpperCase(), flex: 2),
-          Expanded(
-            flex: 3,
-            child: Align(alignment: Alignment.centerRight, child: trailing),
-          ),
+          const Spacer(flex: 3),
         ],
       ),
     );

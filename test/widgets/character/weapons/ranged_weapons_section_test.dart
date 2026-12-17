@@ -227,7 +227,6 @@ void main() {
     await setTestScreenSize(tester);
     await pumpSection(tester);
 
-    expect(find.text('RANGED WEAPONS'), findsOneWidget);
     expect(find.text('No ranged weapons added'), findsOneWidget);
     expect(find.text('Add Weapon'), findsOneWidget);
   });

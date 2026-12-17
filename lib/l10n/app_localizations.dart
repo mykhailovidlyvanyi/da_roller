@@ -4155,11 +4155,17 @@ abstract class AppLocalizations {
   /// **'Draw it first'**
   String get actionBlockWeaponNotDrawn;
 
-  /// No description provided for @inHands.
+  /// No description provided for @weaponInHands.
   ///
   /// In en, this message translates to:
-  /// **'In hands:'**
-  String get inHands;
+  /// **'{name} in hands'**
+  String weaponInHands(String name);
+
+  /// No description provided for @switchToWeapon.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {name}'**
+  String switchToWeapon(String name);
 
   /// No description provided for @actionDistance.
   ///

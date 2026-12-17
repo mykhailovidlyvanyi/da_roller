@@ -7,7 +7,6 @@ import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
-import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 
 void main() {
@@ -25,7 +24,6 @@ void main() {
     WidgetTester tester, {
     required List<String> spellIds,
     int armorStrain = 0,
-    bool foldable = false,
   }) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -33,17 +31,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: Foldable(
-            builder: (context, expanded, toggle) => SpellsSection(
-              expanded: expanded,
-              onToggleExpanded: foldable ? toggle : null,
-              spells: [for (final id in spellIds) findSpellById(id)!],
-              attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
-              combat: combat,
-              armorStrain: armorStrain,
-              onRoll: rolls.add,
-              onCast: (roll, manaCost) => casts.add((roll, manaCost)),
-            ),
+          body: SpellsSection(
+            spells: [for (final id in spellIds) findSpellById(id)!],
+            attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
+            combat: combat,
+            armorStrain: armorStrain,
+            onRoll: rolls.add,
+            onCast: (roll, manaCost) => casts.add((roll, manaCost)),
           ),
         ),
       ),
@@ -57,32 +51,6 @@ void main() {
   IconButton button(WidgetTester tester, String key) {
     return tester.widget<IconButton>(find.byKey(ValueKey(key)));
   }
-
-  testWidgets('the arrow folds and unfolds the spell rows', (tester) async {
-    await pumpSection(tester, spellIds: ['lightning'], foldable: true);
-
-    // The title shares one row with the column labels, as in the weapons.
-    expect(
-      tester.getCenter(find.text('SPELLS')).dy,
-      tester.getCenter(find.text('MANA')).dy,
-    );
-
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_up));
-    await tester.pump();
-    expect(find.text('Lightning'), findsNothing);
-    expect(find.text('MANA'), findsNothing);
-    expect(find.text('Grimoire'), findsNothing);
-    expect(find.text('SPELLS'), findsOneWidget);
-    // Folded, the title moves to the left edge of the table.
-    expect(
-      tester.getTopLeft(find.text('SPELLS')).dx,
-      tester.getTopLeft(find.byType(FoldedTableHeader)).dx + 16,
-    );
-
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_down));
-    await tester.pump();
-    expect(find.text('Lightning'), findsOne);
-  });
 
   testWidgets('shows the short stats of every spell', (tester) async {
     await pumpSection(tester, spellIds: ['lightning', 'heal']);

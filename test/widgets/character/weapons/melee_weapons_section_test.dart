@@ -9,7 +9,6 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
-import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 
 void main() {
@@ -25,7 +24,6 @@ void main() {
     RangedWeapon? rangedWeaponInHands,
     bool hasThrownWeapon = false,
     bool canAct = true,
-    bool foldable = false,
   }) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
@@ -41,36 +39,32 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: Foldable(
-            builder: (context, expanded, toggle) => StatefulBuilder(
-              builder: (context, setState) {
-                return MeleeWeaponsSection(
-                  expanded: expanded,
-                  onToggleExpanded: foldable ? toggle : null,
-                  attributes: const [],
-                  weapons: weapons,
-                  onAddWeapon: (_) {},
-                  onUpdateWeapon: (_) {},
-                  onRemoveWeapon: (weaponId) {
-                    setState(() {
-                      weapons.removeWhere((weapon) => weapon.id == weaponId);
-                      if (equippedId == weaponId) equippedId = null;
-                    });
-                  },
-                  onRoll: (_) {},
-                  equippedWeaponId: equippedId,
-                  onEquipWeapon: (weaponId) {
-                    equipCalls.add(weaponId);
-                    setState(() => equippedId = weaponId);
-                  },
-                  unarmedWeapon: unarmedWeapon ?? EquipmentCatalog.fist,
-                  isMounted: isMounted,
-                  rangedWeaponInHands: rangedWeaponInHands,
-                  hasThrownWeapon: hasThrownWeapon,
-                  canAct: canAct,
-                );
-              },
-            ),
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              return MeleeWeaponsSection(
+                attributes: const [],
+                weapons: weapons,
+                onAddWeapon: (_) {},
+                onUpdateWeapon: (_) {},
+                onRemoveWeapon: (weaponId) {
+                  setState(() {
+                    weapons.removeWhere((weapon) => weapon.id == weaponId);
+                    if (equippedId == weaponId) equippedId = null;
+                  });
+                },
+                onRoll: (_) {},
+                equippedWeaponId: equippedId,
+                onEquipWeapon: (weaponId) {
+                  equipCalls.add(weaponId);
+                  setState(() => equippedId = weaponId);
+                },
+                unarmedWeapon: unarmedWeapon ?? EquipmentCatalog.fist,
+                isMounted: isMounted,
+                rangedWeaponInHands: rangedWeaponInHands,
+                hasThrownWeapon: hasThrownWeapon,
+                canAct: canAct,
+              );
+            },
           ),
         ),
       ),
@@ -81,38 +75,6 @@ void main() {
 
   RadioGroup<String> radioGroup(WidgetTester tester) =>
       tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>));
-
-  testWidgets('the arrow folds and unfolds the weapon rows', (tester) async {
-    await pumpSection(tester, foldable: true, equippedWeaponId: 'dagger');
-    expect(find.text('ATTACK'), findsOneWidget);
-    expect(find.text('Unequip'), findsOneWidget);
-
-    expect(find.text('Dagger'), findsOneWidget);
-    expect(find.text('MELEE WEAPONS'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_up));
-    await tester.pump();
-    expect(find.text('Dagger'), findsNothing);
-    expect(find.text('Add Weapon'), findsNothing);
-    expect(find.text('ATTACK'), findsNothing);
-    expect(find.text('Unequip'), findsNothing);
-    expect(find.text('MELEE WEAPONS'), findsOneWidget);
-    // Folded, the title moves to the left edge of the table.
-    expect(
-      tester.getTopLeft(find.text('MELEE WEAPONS')).dx,
-      tester.getTopLeft(find.byType(FoldedTableHeader)).dx + 16,
-    );
-
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_down));
-    await tester.pump();
-    expect(find.text('Dagger'), findsOneWidget);
-  });
-
-  testWidgets('shows no arrow without a fold callback', (tester) async {
-    await pumpSection(tester);
-
-    expect(find.byType(FoldToggle), findsNothing);
-  });
 
   testWidgets('shows the Fist first, equipped when nothing else is', (
     tester,

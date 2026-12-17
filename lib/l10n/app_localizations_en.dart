@@ -2456,7 +2456,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBlockWeaponNotDrawn => 'Draw it first';
 
   @override
-  String get inHands => 'In hands:';
+  String weaponInHands(String name) {
+    return '$name in hands';
+  }
+
+  @override
+  String switchToWeapon(String name) {
+    return 'Switch to $name';
+  }
 
   @override
   String actionDistance(int meters) {
