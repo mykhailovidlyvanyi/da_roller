@@ -1223,6 +1223,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMeleeWeapon => 'Add Melee Weapon';
 
   @override
+  String get editItem => 'Edit';
+
+  @override
   String get editMeleeWeapon => 'Edit Melee Weapon';
 
   @override

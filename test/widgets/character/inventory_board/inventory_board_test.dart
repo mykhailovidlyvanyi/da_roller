@@ -602,6 +602,99 @@ void main() {
     expect(current().equipment.equippedMeleeWeaponId, isNull);
   });
 
+  testWidgets('the pencil edits the item of a slot, put away or not', (
+    tester,
+  ) async {
+    final current = await pump(
+      tester,
+      EquipmentSlotService.equip(armed, EquipmentSlot.bow, crossbow),
+    );
+    expect(tile(tester, EquipmentSlot.armor).onEdit, isNull);
+
+    for (final (of, name) in [
+      (EquipmentSlot.mainHand, 'Old Sword'),
+      (EquipmentSlot.bow, 'Old Crossbow'),
+    ]) {
+      await tester.tap(
+        find.descendant(of: slot(of), matching: find.byTooltip('Edit')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).hitTestable().first, name);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(tile(tester, of).itemName, name);
+    }
+    expect(current().isBowInHands, isFalse);
+  });
+
+  testWidgets('the table tells the numbers of items not equipped', (
+    tester,
+  ) async {
+    await pump(tester, armed);
+
+    expect(inTable('+0 · 1d6 + 1'), findsOne);
+    expect(
+      find.descendant(
+        of: table,
+        matching: find.textContaining(
+          '${crossbow.shortRange}/${crossbow.longRange} m',
+        ),
+      ),
+      findsOne,
+    );
+  });
+
+  group('the button of the off hand', () {
+    final takeDagger = find.descendant(
+      of: table,
+      matching: find.byKey(ValueKey('take-in-off-hand-${dagger.id}')),
+    );
+    final duelist = hero.copyWith(
+      talents: const [
+        CharacterTalent(
+          talentId: 'dual_weapon_style',
+          level: TalentLevel.novice,
+          source: CharacterTalentSource(
+            type: CharacterTalentSourceType.other,
+            id: 'test',
+          ),
+        ),
+      ],
+      attributes: [
+        for (final attribute in hero.attributes)
+          attribute.copyWith(baseValue: 4),
+      ],
+    );
+
+    testWidgets('takes a second weapon', (tester) async {
+      final current = await pump(
+        tester,
+        EquipmentSlotService.equip(duelist, EquipmentSlot.mainHand, sword),
+      );
+      await tester.tap(takeDagger);
+      await tester.pumpAndSettle();
+
+      expect(current().equipment.equippedOffHandWeaponId, dagger.id);
+      expect(tile(tester, EquipmentSlot.offHand).itemName, 'Dagger');
+    });
+
+    testWidgets('tells why it cannot', (tester) async {
+      final current = await pump(tester, duelist);
+      await tester.tap(takeDagger);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Take a melee weapon in the main hand first'), findsOne);
+      expect(current().equipment.equippedOffHandWeaponId, isNull);
+    });
+
+    testWidgets('is only for Dual Weapon Style', (tester) async {
+      await pump(tester, armed);
+
+      expect(takeDagger, findsNothing);
+    });
+  });
+
   testWidgets('a tap on the set put away takes it in the hands', (
     tester,
   ) async {

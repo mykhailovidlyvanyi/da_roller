@@ -377,15 +377,17 @@ class CharacterSheet extends StatelessWidget {
 
   // The table of the equipment block, and that of the new inventory, which
   // shows the equipped items on the hero instead.
-  Widget _inventorySection({
+  InventorySection _inventorySection({
     bool hidesEquipped = false,
     bool fillsHeight = false,
     Widget Function(Object item, Widget row)? wrapRow,
+    String Function(Object item)? statsOf,
   }) {
     return InventorySection(
       hidesEquipped: hidesEquipped,
       fillsHeight: fillsHeight,
       wrapRow: wrapRow,
+      statsOf: statsOf,
       showMageWeapon: info.isMage,
       showArmorStrain: info.isMage,
       money: money,
@@ -402,6 +404,7 @@ class CharacterSheet extends StatelessWidget {
       onAmmunitionStorageChanged: onAmmunitionStorageChanged,
       onEquipMeleeWeapon: onEquipMeleeWeapon,
       onEquipOffHandWeapon: onEquipOffHandWeapon,
+      offHandBlockOf: offHandBlockOf,
       onEquipBow: onEquipBow,
       onEquipThrownWeapon: onEquipThrownWeapon,
       onEquipAmmunition: onEquipAmmunition,
@@ -614,6 +617,8 @@ class CharacterSheet extends StatelessWidget {
                       onSlotChanged: onSlotChanged,
                       onAmmunitionChanged: onAmmunitionChanged,
                       onBowInHandsChanged: onBowInHandsChanged ?? (_) {},
+                      onEditItem: (item) =>
+                          _inventorySection().editItem(context, item),
                       modifiersOf: (weapon) => WeaponModifiers(
                         weapon: weapon,
                         attributes: rollAttributes,
@@ -624,12 +629,16 @@ class CharacterSheet extends StatelessWidget {
                             : 0,
                       ),
                       tableBuilder:
-                          ({required wrapRow, required fillsHeight}) =>
-                              _inventorySection(
-                                hidesEquipped: true,
-                                fillsHeight: fillsHeight,
-                                wrapRow: wrapRow,
-                              ),
+                          ({
+                            required wrapRow,
+                            required fillsHeight,
+                            required statsOf,
+                          }) => _inventorySection(
+                            hidesEquipped: true,
+                            fillsHeight: fillsHeight,
+                            wrapRow: wrapRow,
+                            statsOf: statsOf,
+                          ),
                     ),
                   ),
                 ] else ...[

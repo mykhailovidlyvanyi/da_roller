@@ -1230,6 +1230,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get addMeleeWeapon => 'Додати зброю ближнього бою';
 
   @override
+  String get editItem => 'Редагувати';
+
+  @override
   String get editMeleeWeapon => 'Редагувати зброю ближнього бою';
 
   @override

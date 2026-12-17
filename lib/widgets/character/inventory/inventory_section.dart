@@ -21,6 +21,7 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/services/inventory_catalog_service.dart';
 
 import 'package:da_roller/widgets/character/common/armor_type_name.dart';
@@ -34,8 +35,10 @@ import 'package:da_roller/widgets/character/common/ammunition_type_label.dart';
 import 'package:da_roller/widgets/character/common/cost_format.dart';
 import 'package:da_roller/widgets/character/inventory/catalog_add_dialog.dart';
 import 'package:da_roller/widgets/character/inventory/catalog_item_picker.dart';
+import 'package:da_roller/widgets/character/weapons/off_hand_block_text.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/common/contained_scroll.dart';
+import 'package:da_roller/widgets/common/tap_tooltip.dart';
 
 /// Item types the inventory list can be filtered by.
 enum InventoryItemType {
@@ -75,9 +78,12 @@ class InventorySection extends StatelessWidget {
 
   final ValueChanged<String?> onEquipMeleeWeapon;
 
-  /// Called with null to take the off-hand weapon off. It is taken in the off
-  /// hand only in the melee weapons table.
+  /// Called with null to take the off-hand weapon off.
   final ValueChanged<String?>? onEquipOffHandWeapon;
+
+  /// Why a weapon cannot go in the off hand. Null when the character cannot
+  /// fight with a second weapon: there is then no button for it.
+  final OffHandBlock? Function(MeleeWeapon weapon)? offHandBlockOf;
   final ValueChanged<String?> onEquipBow;
   final ValueChanged<String?> onEquipThrownWeapon;
   final ValueChanged<String?> onEquipAmmunition;
@@ -115,11 +121,16 @@ class InventorySection extends StatelessWidget {
   /// Wraps the row of an item that can be equipped, to make it draggable.
   final Widget Function(Object item, Widget row)? wrapRow;
 
+  /// The main numbers of an item, shown under its name. Empty for an item
+  /// without them.
+  final String Function(Object item)? statsOf;
+
   const InventorySection({
     super.key,
     this.hidesEquipped = false,
     this.fillsHeight = false,
     this.wrapRow,
+    this.statsOf,
     required this.inventory,
     required this.equipment,
     required this.onAddMeleeWeapon,
@@ -134,6 +145,7 @@ class InventorySection extends StatelessWidget {
     required this.onRemoveMiscellaneousItem,
     required this.onEquipMeleeWeapon,
     this.onEquipOffHandWeapon,
+    this.offHandBlockOf,
     required this.onEquipBow,
     required this.onEquipThrownWeapon,
     required this.onEquipAmmunition,
@@ -603,6 +615,23 @@ class InventorySection extends StatelessWidget {
     onUpdateShield(updatedShield);
   }
 
+  /// Opens the editor of an item that can be equipped. The hero next to the
+  /// table uses it for the items in the slots.
+  Future<void> editItem(BuildContext context, Object item) async {
+    switch (item) {
+      case MeleeWeapon():
+        await _editMeleeWeapon(context, item);
+      case RangedWeapon():
+        await _editRangedWeapon(context, item);
+      case AmmunitionStack():
+        await _editAmmunition(context, item);
+      case Armor():
+        await _editArmor(context, item);
+      case Shield():
+        await _editShield(context, item);
+    }
+  }
+
   Future<void> _showAddItemDialog(BuildContext context) async {
     final l10n = context.l10n;
     final selectedType = await showDialog<String>(
@@ -700,8 +729,9 @@ class InventorySection extends StatelessWidget {
     int flex = 1,
     int maxLines = 1,
     VoidCallback? onTap,
+    String details = '',
   }) {
-    final content = Text(
+    final name = Text(
       text,
       textAlign: TextAlign.center,
       style: TextStyle(
@@ -711,6 +741,21 @@ class InventorySection extends StatelessWidget {
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
     );
+    final content = details.isEmpty
+        ? name
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              name,
+              Text(
+                details,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+            ],
+          );
 
     return Expanded(
       flex: flex,
@@ -732,21 +777,67 @@ class InventorySection extends StatelessWidget {
     AppLocalizations l10n, {
     required bool isEquipped,
     required VoidCallback onPressed,
+    Widget? offHandButton,
   }) {
+    final button = TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: isEquipped ? AppColors.actionUndo : AppColors.action,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        minimumSize: const Size(0, 36),
+      ),
+      child: Text(
+        isEquipped ? l10n.unequip : l10n.equip,
+        maxLines: 1,
+        style: const TextStyle(fontSize: 11),
+      ),
+    );
+
     return Expanded(
       flex: 2,
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: isEquipped ? AppColors.actionUndo : AppColors.action,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          minimumSize: const Size(0, 36),
-        ),
-        child: Text(
-          isEquipped ? l10n.unequip : l10n.equip,
-          style: const TextStyle(fontSize: 11),
-        ),
+      child: offHandButton == null
+          ? button
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(children: [button, offHandButton]),
+            ),
+    );
+  }
+
+  // Takes the weapon in the off hand. One that cannot go there tells why on a
+  // tap.
+  Widget? _buildOffHandButton(AppLocalizations l10n, MeleeWeapon weapon) {
+    final offHandBlockOf = this.offHandBlockOf;
+    final onEquipOffHandWeapon = this.onEquipOffHandWeapon;
+    if (offHandBlockOf == null || onEquipOffHandWeapon == null) return null;
+
+    final block = offHandBlockOf(weapon);
+    final key = ValueKey('take-in-off-hand-${weapon.id}');
+    final icon = Transform.flip(
+      flipX: true,
+      child: Icon(
+        Icons.back_hand_outlined,
+        size: 16,
+        color: block == null ? AppColors.action : AppColors.disabled,
       ),
+    );
+
+    if (block != null) {
+      return TapTooltip(
+        key: key,
+        message: offHandBlockText(l10n, block, weapon),
+        child: SizedBox.square(dimension: 36, child: icon),
+      );
+    }
+
+    return IconButton(
+      key: key,
+      tooltip: l10n.takeInOffHand,
+      onPressed: () => onEquipOffHandWeapon(weapon.id),
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      icon: icon,
     );
   }
 
@@ -779,6 +870,7 @@ class InventorySection extends StatelessWidget {
     required VoidCallback onEquip,
     required VoidCallback onDelete,
     VoidCallback? onNameTap,
+    Widget? offHandButton,
   }) {
     final row = Container(
       height: 52,
@@ -788,8 +880,18 @@ class InventorySection extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _buildEquipButton(l10n, isEquipped: isEquipped, onPressed: onEquip),
-          _buildCell(name, flex: 3, onTap: onNameTap),
+          _buildEquipButton(
+            l10n,
+            isEquipped: isEquipped,
+            onPressed: onEquip,
+            offHandButton: offHandButton,
+          ),
+          _buildCell(
+            name,
+            flex: 3,
+            onTap: onNameTap,
+            details: statsOf?.call(item) ?? '',
+          ),
           _buildCell(type, flex: 2),
           _buildCell(quantity.toString()),
           _buildCostCell(cost),
@@ -859,6 +961,7 @@ class InventorySection extends StatelessWidget {
           : onEquipMeleeWeapon(isEquipped ? null : weapon.id),
       onDelete: () => onRemoveMeleeWeapon(weapon.id),
       onNameTap: () => _editMeleeWeapon(context, weapon),
+      offHandButton: isEquipped ? null : _buildOffHandButton(l10n, weapon),
     );
   }
 

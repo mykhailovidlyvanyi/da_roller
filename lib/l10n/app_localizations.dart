@@ -2037,6 +2037,12 @@ abstract class AppLocalizations {
   /// **'Add Melee Weapon'**
   String get addMeleeWeapon;
 
+  /// No description provided for @editItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editItem;
+
   /// No description provided for @editMeleeWeapon.
   ///
   /// In en, this message translates to:

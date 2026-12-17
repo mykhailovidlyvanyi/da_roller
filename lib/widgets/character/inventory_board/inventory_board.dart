@@ -25,9 +25,11 @@ import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 /// Builds the table of the items not equipped. Every row goes through
 /// [wrapRow]; with [fillsHeight] the rows scroll inside the height given.
+/// [statsOf] tells the main numbers of an item, or nothing for one without.
 typedef InventoryTableBuilder = Widget Function({
   required Widget Function(Object item, Widget row) wrapRow,
   required bool fillsHeight,
+  required String Function(Object item) statsOf,
 });
 
 /// The inventory as in computer games: the hero with a slot for every kind of
@@ -49,6 +51,9 @@ class InventoryBoard extends StatefulWidget {
   final ValueChanged<int> onAmmunitionChanged;
   final InventoryTableBuilder tableBuilder;
 
+  /// Opens the editor of an equipped item.
+  final ValueChanged<Object> onEditItem;
+
   /// What the character adds to the rolls of a weapon, as in its table.
   final WeaponModifiers Function(Weapon weapon) modifiersOf;
 
@@ -59,6 +64,7 @@ class InventoryBoard extends StatefulWidget {
     required this.onBowInHandsChanged,
     required this.onAmmunitionChanged,
     required this.tableBuilder,
+    required this.onEditItem,
     required this.modifiersOf,
   });
 
@@ -160,6 +166,13 @@ class _InventoryBoardState extends State<InventoryBoard> {
         return const [];
     }
   }
+
+  // The same numbers in one line, with the range the slots have no room for.
+  String _statsText(Object item) => [
+    for (final stat in _stats(item)) stat.text,
+    if (item is RangedWeapon)
+      context.l10n.actionRange(item.shortRange, item.longRange),
+  ].join(' · ');
 
   bool _isUsable(Weapon weapon) =>
       weapon.isUsable(isMounted: _character.combat.isMounted);
@@ -326,6 +339,7 @@ class _InventoryBoardState extends State<InventoryBoard> {
         child: widget.tableBuilder(
           wrapRow: (item, row) => _draggable((item: item, from: null), row),
           fillsHeight: fillsHeight,
+          statsOf: _statsText,
         ),
       ),
     );
@@ -508,6 +522,7 @@ class _InventoryBoardState extends State<InventoryBoard> {
       onUnequip: item == null
           ? null
           : () => widget.onSlotChanged(itemSlot, null),
+      onEdit: item == null ? null : () => widget.onEditItem(item),
     );
 
     return item == null ? tile : _draggable((item: item, from: itemSlot), tile);

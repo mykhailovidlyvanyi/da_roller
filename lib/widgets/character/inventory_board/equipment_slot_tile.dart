@@ -61,6 +61,9 @@ class EquipmentSlotTile extends StatelessWidget {
   /// Null for an empty slot, also when [itemName] is the Fist of an empty hand.
   final VoidCallback? onUnequip;
 
+  /// Opens the editor of the item. Null for an empty slot.
+  final VoidCallback? onEdit;
+
   const EquipmentSlotTile({
     super.key,
     required this.label,
@@ -79,6 +82,7 @@ class EquipmentSlotTile extends StatelessWidget {
     this.isHovered = false,
     this.onDraw,
     this.onUnequip,
+    this.onEdit,
   });
 
   Color get _borderColor => switch (drop) {
@@ -169,6 +173,20 @@ class EquipmentSlotTile extends StatelessWidget {
       ],
     );
   }
+
+  Widget _cornerButton({
+    required String tooltip,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onPressed,
+  }) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    padding: EdgeInsets.zero,
+    visualDensity: VisualDensity.compact,
+    constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+    icon: Icon(icon, size: 14, color: color),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -289,20 +307,22 @@ class EquipmentSlotTile extends StatelessWidget {
               Positioned(
                 top: 0,
                 right: 0,
-                child: IconButton(
+                child: _cornerButton(
                   tooltip: l10n.unequip,
+                  icon: Icons.close,
+                  color: AppColors.actionUndo,
                   onPressed: onUnequip,
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 28,
-                    height: 28,
-                  ),
-                  icon: const Icon(
-                    Icons.close,
-                    size: 14,
-                    color: AppColors.actionUndo,
-                  ),
+                ),
+              ),
+            if (onEdit case final onEdit?)
+              Positioned(
+                top: 0,
+                left: 0,
+                child: _cornerButton(
+                  tooltip: l10n.editItem,
+                  icon: Icons.edit_outlined,
+                  color: AppColors.muted,
+                  onPressed: onEdit,
                 ),
               ),
           ],
