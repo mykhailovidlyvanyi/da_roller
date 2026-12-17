@@ -1034,6 +1034,24 @@ void main() {
       });
     }
 
+    testWidgets('the book button opens the grimoire, not the spell list', (
+      tester,
+    ) async {
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['lightning'],
+        ),
+      );
+
+      await tapAction(tester, 'actions-open-grimoire');
+
+      expect(find.byKey(const ValueKey('grimoire-dialog')), findsOneWidget);
+      expect(find.byKey(const ValueKey('action-cast-lightning')), findsNothing);
+    });
+
     testWidgets('casting a spell spends its Mana', (tester) async {
       final rolls = <DiceRoll>[];
       final current = await pumpController(
