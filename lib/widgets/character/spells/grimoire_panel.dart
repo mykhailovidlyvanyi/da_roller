@@ -146,7 +146,14 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
   // The power step and the buttons of the viewed spell.
   Widget _buildCasting(Spell spell) {
     final casting = widget.casting;
-    final note = spellCastNote(context.l10n, casting, spell);
+    final l10n = context.l10n;
+    final note = spellCastNote(l10n, casting, spell);
+    final resist = spellResistText(
+      l10n,
+      Localizations.localeOf(context).languageCode,
+      casting,
+      spell,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,6 +171,10 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
           casting: casting,
           keyPrefix: 'grimoire',
           isLabelled: true,
+        ),
+        Text(
+          resist ?? l10n.spellNoResist(casting.spellpower(spell)),
+          key: const ValueKey('grimoire-resist'),
         ),
         if (note != null)
           Text(

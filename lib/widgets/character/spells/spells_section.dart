@@ -1,14 +1,10 @@
 //lib/widgets/character/spells/spells_section.dart
 
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
-import 'package:da_roller/data/focuses.dart';
-import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
-import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
@@ -222,11 +218,11 @@ class SpellsSection extends StatelessWidget {
   // "Constitution (Stamina) vs 17": the test of the targets against the
   // spellpower, or the spellpower alone for a spell without a test.
   Widget _buildResist(Spell spell, String languageCode, AppLocalizations l10n) {
-    final power = casting.spellpower(spell);
+    final resist = spellResistText(l10n, languageCode, casting, spell);
 
-    if (!spell.hasTest) {
+    if (resist == null) {
       return Tooltip(
-        message: l10n.spellNoResist(power),
+        message: l10n.spellNoResist(casting.spellpower(spell)),
         child: const Text(
           '-',
           textAlign: TextAlign.center,
@@ -235,18 +231,8 @@ class SpellsSection extends StatelessWidget {
       );
     }
 
-    final attribute = focuses
-        .firstWhereOrNull((focus) => focus.id == spell.testFocusIds.first)
-        ?.attribute;
-    final focusNames = spell.testFocusIds
-        .map((id) => getCharacterFocusName(id, languageCode))
-        .join(' / ');
-    final test = attribute == null
-        ? focusNames
-        : '${getAttributeShortName(attribute, languageCode)} ($focusNames)';
-
     return Text(
-      l10n.spellResistAgainst(test, power),
+      resist,
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,

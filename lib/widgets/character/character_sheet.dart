@@ -578,94 +578,151 @@ class CharacterSheet extends StatelessWidget {
                     spellsInEffect: spellsInEffect,
                   ),
                 ),
-                const SizedBox(height: 24),
-                CollapsibleSection(
-                  key: const ValueKey('section_melee_weapons'),
-                  title: l10n.meleeWeapons.toUpperCase(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (weaponSwitches != null) ...[
-                        weaponSwitches.melee,
-                        const SizedBox(height: 12),
-                      ],
-                      MeleeWeaponsSection(
-                        attributes: rollAttributes,
-                        weapons: inventory.meleeWeapons,
-                        onUpdateWeapon: onUpdateMeleeWeapon,
-                        onRemoveWeapon: onRemoveMeleeWeapon,
-                        onRoll: onRoll,
-                        equippedWeaponId: equipment.equippedMeleeWeaponId,
-                        onEquipWeapon: onEquipMeleeWeapon,
-                        offHandWeaponId: equipment.equippedOffHandWeaponId,
-                        onEquipOffHandWeapon: onEquipOffHandWeapon,
-                        offHandBlockOf: offHandBlockOf,
-                        unarmedWeapon: unarmedWeapon,
-                        expertStrike: expertStrike,
-                        onExpertStrikeChanged: onExpertStrikeChanged,
-                        showMageWeapon: info.isMage,
-                        isMounted: combat.isMounted,
-                        canAct: canAct,
-                        talentDamageBonus: talentDamageBonus,
-                        hasThrownWeapon:
-                            equipment.equippedThrownWeaponId != null,
-                        rangedWeaponInHands:
-                            rangedWeaponInHands?.id ==
-                                EquipmentCatalog.arcaneLanceId
-                            ? null
-                            : rangedWeaponInHands,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                CollapsibleSection(
-                  key: const ValueKey('section_ranged_weapons'),
-                  title: l10n.rangedWeapons.toUpperCase(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (weaponSwitches != null) ...[
-                        weaponSwitches.ranged,
-                        const SizedBox(height: 12),
-                      ],
-                      RangedWeaponsAndAmmunitionSection(
-                        attributes: rollAttributes,
-                        onRoll: onRoll,
-                        onRangedAttack: onRangedAttack,
-                        weapons: inventory.rangedWeapons,
-                        onUpdateWeapon: onUpdateRangedWeapon,
-                        onRemoveWeapon: onRemoveRangedWeapon,
-                        storage: inventory.ammunitionStorage,
-                        onStorageChanged: onAmmunitionStorageChanged,
-                        equippedWeaponId: equipment.equippedRangedWeaponId,
-                        onEquipWeapon: onEquipBow,
-                        thrownWeaponId: equipment.equippedThrownWeaponId,
-                        onEquipThrownWeapon: onEquipThrownWeapon,
-                        weaponInHandsId: rangedWeaponInHands?.id,
-                        equippedAmmunitionId: equipment.equippedAmmunitionId,
-                        onEquipAmmunition: onEquipAmmunition,
-                        hasArcaneLance: hasArcaneLance,
-                        isMounted: combat.isMounted,
-                        canAct: canAct,
-                        talentDamageBonus: talentDamageBonus,
-                        talents: talents,
-                        unloadedWeaponIds: combat.unloadedWeaponIds,
-                      ),
-                    ],
-                  ),
-                ),
-                if (spells.isNotEmpty) ...[
+                if (_isHero) ...[
                   const SizedBox(height: 24),
                   CollapsibleSection(
-                    key: const ValueKey('section_spells'),
-                    title: l10n.spells.toUpperCase(),
-                    child: SpellsSection(
-                      spells: spells,
+                    key: const ValueKey('section_actions'),
+                    title: l10n.actions.toUpperCase(),
+                    subtitle: l10n.actionsSubtitle,
+                    child: ActionsSection(
+                      actions: actions,
                       casting: casting,
-                      onOpenGrimoire: onOpenGrimoire,
+                      onOpenGrimoire: spells.isEmpty
+                          ? null
+                          : () => onOpenGrimoire(null),
+                      attributes: rollAttributes,
+                      combat: combat,
+                      onCombatChanged: onCombatChanged,
+                      talentDamageBonus: talentDamageBonus,
+                      activeEffects: activeEffects,
+                      spellsInEffect: spellsInEffect,
+                      expertStrike: expertStrike,
+                      onExpertStrikeChanged: onExpertStrikeChanged,
+                      onRoll: onRoll,
+                      onPerform:
+                          onPerformAction ??
+                          (_, {roll, effect, manaCost = 0}) async => null,
                     ),
                   ),
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_inventory_board'),
+                    title: l10n.newInventory.toUpperCase(),
+                    subtitle: l10n.newInventorySubtitle,
+                    child: InventoryBoard(
+                      character: character,
+                      onSlotChanged: onSlotChanged,
+                      onAmmunitionChanged: onAmmunitionChanged,
+                      onBowInHandsChanged: onBowInHandsChanged ?? (_) {},
+                      modifiersOf: (weapon) => WeaponModifiers(
+                        weapon: weapon,
+                        attributes: rollAttributes,
+                        talentDamageBonus: talentDamageBonus,
+                        // For melee attacks only.
+                        expertStrike: weapon is MeleeWeapon
+                            ? expertStrike ?? 0
+                            : 0,
+                      ),
+                      tableBuilder:
+                          ({required wrapRow, required fillsHeight}) =>
+                              _inventorySection(
+                                hidesEquipped: true,
+                                fillsHeight: fillsHeight,
+                                wrapRow: wrapRow,
+                              ),
+                    ),
+                  ),
+                ] else ...[
+                  // A hero attacks and casts from the actions block instead.
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_melee_weapons'),
+                    title: l10n.meleeWeapons.toUpperCase(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (weaponSwitches != null) ...[
+                          weaponSwitches.melee,
+                          const SizedBox(height: 12),
+                        ],
+                        MeleeWeaponsSection(
+                          attributes: rollAttributes,
+                          weapons: inventory.meleeWeapons,
+                          onUpdateWeapon: onUpdateMeleeWeapon,
+                          onRemoveWeapon: onRemoveMeleeWeapon,
+                          onRoll: onRoll,
+                          equippedWeaponId: equipment.equippedMeleeWeaponId,
+                          onEquipWeapon: onEquipMeleeWeapon,
+                          offHandWeaponId: equipment.equippedOffHandWeaponId,
+                          onEquipOffHandWeapon: onEquipOffHandWeapon,
+                          offHandBlockOf: offHandBlockOf,
+                          unarmedWeapon: unarmedWeapon,
+                          expertStrike: expertStrike,
+                          onExpertStrikeChanged: onExpertStrikeChanged,
+                          showMageWeapon: info.isMage,
+                          isMounted: combat.isMounted,
+                          canAct: canAct,
+                          talentDamageBonus: talentDamageBonus,
+                          hasThrownWeapon:
+                              equipment.equippedThrownWeaponId != null,
+                          rangedWeaponInHands:
+                              rangedWeaponInHands?.id ==
+                                  EquipmentCatalog.arcaneLanceId
+                              ? null
+                              : rangedWeaponInHands,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_ranged_weapons'),
+                    title: l10n.rangedWeapons.toUpperCase(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (weaponSwitches != null) ...[
+                          weaponSwitches.ranged,
+                          const SizedBox(height: 12),
+                        ],
+                        RangedWeaponsAndAmmunitionSection(
+                          attributes: rollAttributes,
+                          onRoll: onRoll,
+                          onRangedAttack: onRangedAttack,
+                          weapons: inventory.rangedWeapons,
+                          onUpdateWeapon: onUpdateRangedWeapon,
+                          onRemoveWeapon: onRemoveRangedWeapon,
+                          storage: inventory.ammunitionStorage,
+                          onStorageChanged: onAmmunitionStorageChanged,
+                          equippedWeaponId: equipment.equippedRangedWeaponId,
+                          onEquipWeapon: onEquipBow,
+                          thrownWeaponId: equipment.equippedThrownWeaponId,
+                          onEquipThrownWeapon: onEquipThrownWeapon,
+                          weaponInHandsId: rangedWeaponInHands?.id,
+                          equippedAmmunitionId: equipment.equippedAmmunitionId,
+                          onEquipAmmunition: onEquipAmmunition,
+                          hasArcaneLance: hasArcaneLance,
+                          isMounted: combat.isMounted,
+                          canAct: canAct,
+                          talentDamageBonus: talentDamageBonus,
+                          talents: talents,
+                          unloadedWeaponIds: combat.unloadedWeaponIds,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (spells.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    CollapsibleSection(
+                      key: const ValueKey('section_spells'),
+                      title: l10n.spells.toUpperCase(),
+                      child: SpellsSection(
+                        spells: spells,
+                        casting: casting,
+                        onOpenGrimoire: onOpenGrimoire,
+                      ),
+                    ),
+                  ],
                 ],
                 const SizedBox(height: 24),
                 CollapsibleSection(
@@ -742,59 +799,6 @@ class CharacterSheet extends StatelessWidget {
                         onInfoChanged(info.copyWith(notes: notes)),
                   ),
                 ),
-                if (_isHero) ...[
-                  const SizedBox(height: 24),
-                  CollapsibleSection(
-                    key: const ValueKey('section_actions'),
-                    title: l10n.actions.toUpperCase(),
-                    subtitle: l10n.actionsSubtitle,
-                    child: ActionsSection(
-                      actions: actions,
-                      casting: casting,
-                      onOpenGrimoire: () => onOpenGrimoire(null),
-                      attributes: rollAttributes,
-                      combat: combat,
-                      onCombatChanged: onCombatChanged,
-                      talentDamageBonus: talentDamageBonus,
-                      activeEffects: activeEffects,
-                      spellsInEffect: spellsInEffect,
-                      expertStrike: expertStrike,
-                      onExpertStrikeChanged: onExpertStrikeChanged,
-                      onRoll: onRoll,
-                      onPerform:
-                          onPerformAction ??
-                          (_, {roll, effect, manaCost = 0}) async => null,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  CollapsibleSection(
-                    key: const ValueKey('section_inventory_board'),
-                    title: l10n.newInventory.toUpperCase(),
-                    subtitle: l10n.newInventorySubtitle,
-                    child: InventoryBoard(
-                      character: character,
-                      onSlotChanged: onSlotChanged,
-                      onAmmunitionChanged: onAmmunitionChanged,
-                      onBowInHandsChanged: onBowInHandsChanged ?? (_) {},
-                      modifiersOf: (weapon) => WeaponModifiers(
-                        weapon: weapon,
-                        attributes: rollAttributes,
-                        talentDamageBonus: talentDamageBonus,
-                        // For melee attacks only.
-                        expertStrike: weapon is MeleeWeapon
-                            ? expertStrike ?? 0
-                            : 0,
-                      ),
-                      tableBuilder:
-                          ({required wrapRow, required fillsHeight}) =>
-                              _inventorySection(
-                                hidesEquipped: true,
-                                fillsHeight: fillsHeight,
-                                wrapRow: wrapRow,
-                              ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

@@ -412,6 +412,11 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String spellpowerValue(int power) {
+    return 'Сила заклинань $power';
+  }
+
+  @override
   String spellNoResist(int power) {
     return 'Без перевірки. Сила заклинань $power';
   }
@@ -2481,6 +2486,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String actionDistance(int meters) {
     return '$meters м';
+  }
+
+  @override
+  String actionRange(int shortRange, int longRange) {
+    return '$shortRange/$longRange м';
   }
 
   @override

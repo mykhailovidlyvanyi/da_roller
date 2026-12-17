@@ -407,6 +407,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String spellpowerValue(int power) {
+    return 'Spellpower $power';
+  }
+
+  @override
   String spellNoResist(int power) {
     return 'No test. Spellpower $power';
   }
@@ -2471,6 +2476,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String actionDistance(int meters) {
     return '$meters m';
+  }
+
+  @override
+  String actionRange(int shortRange, int longRange) {
+    return '$shortRange/$longRange m';
   }
 
   @override

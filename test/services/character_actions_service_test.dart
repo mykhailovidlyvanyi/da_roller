@@ -101,6 +101,7 @@ void main() {
 
     expect(ids(hero, ActionCost.major), [
       'melee_attack',
+      'improvised_attack',
       'all_out_attack',
       'charge',
       'run',
@@ -121,6 +122,41 @@ void main() {
     expect(find(hero, 'move')!.distance, 10);
     expect(find(hero, 'charge')!.distance, 5);
     expect(find(hero, 'run')!.distance, 20);
+  });
+
+  test('an improvised attack is offered next to another melee one', () {
+    final action = find(
+      character(mainHand: melee('Longsword'), bow: ranged('Longbow')),
+      'improvised_attack',
+    )!;
+
+    // Also while the sword is put away.
+    expect(action.block, isNull);
+    expect(action.attack!.weapon, EquipmentCatalog.improvisedWeapon);
+    expect(
+      find(character(thrownWeapon: ranged('Javelin')), 'improvised_attack'),
+      isNull,
+    );
+  });
+
+  test('the off-hand attack of a stunt is free and adds all the Strength', () {
+    Character hero({RangedWeapon? bow}) => character(
+      mainHand: melee('Longsword'),
+      offHand: melee('Dagger'),
+      bow: bow,
+      talents: {'dual_weapon_style': TalentLevel.novice},
+    );
+    final action = find(hero(), 'off_hand_stunt_attack')!;
+
+    expect(action.cost, ActionCost.free);
+    expect(action.block, isNull);
+    expect(action.attack!.givesStuntPoints, isFalse);
+    expect(action.attack!.halvesDamageAttribute, isFalse);
+    expect(
+      find(hero(bow: ranged('Longbow')), 'off_hand_stunt_attack')!.block,
+      ActionBlock.weaponNotDrawn,
+    );
+    expect(find(character(), 'off_hand_stunt_attack'), isNull);
   });
 
   test('talents make actions cheaper', () {

@@ -704,6 +704,12 @@ abstract class AppLocalizations {
   /// **'{test} vs {power}'**
   String spellResistAgainst(String test, int power);
 
+  /// No description provided for @spellpowerValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Spellpower {power}'**
+  String spellpowerValue(int power);
+
   /// No description provided for @spellNoResist.
   ///
   /// In en, this message translates to:
@@ -4178,6 +4184,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{meters} m'**
   String actionDistance(int meters);
+
+  /// No description provided for @actionRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{shortRange}/{longRange} m'**
+  String actionRange(int shortRange, int longRange);
 
   /// No description provided for @actionManaCost.
   ///

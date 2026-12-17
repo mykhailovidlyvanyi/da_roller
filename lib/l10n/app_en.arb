@@ -171,6 +171,10 @@
   "@spellResistAgainst": {
     "placeholders": { "test": { "type": "String" }, "power": { "type": "int" } }
   },
+  "spellpowerValue": "Spellpower {power}",
+  "@spellpowerValue": {
+    "placeholders": { "power": { "type": "int" } }
+  },
   "spellNoResist": "No test. Spellpower {power}",
   "@spellNoResist": {
     "placeholders": { "power": { "type": "int" } }
@@ -1040,6 +1044,13 @@
   "@actionDistance": {
     "placeholders": {
       "meters": {"type": "int"}
+    }
+  },
+  "actionRange": "{shortRange}/{longRange} m",
+  "@actionRange": {
+    "placeholders": {
+      "shortRange": {"type": "int"},
+      "longRange": {"type": "int"}
     }
   },
   "actionManaCost": "{cost} Mana",
