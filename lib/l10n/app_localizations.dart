@@ -1310,12 +1310,6 @@ abstract class AppLocalizations {
   /// **'Insufficient funds.'**
   String get insufficientFunds;
 
-  /// No description provided for @characterSheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Character Sheet'**
-  String get characterSheet;
-
   /// No description provided for @weaponProficiencies.
   ///
   /// In en, this message translates to:
@@ -1364,11 +1358,23 @@ abstract class AppLocalizations {
   /// **'Hero'**
   String get hero;
 
-  /// No description provided for @heroDetails.
+  /// No description provided for @biography.
   ///
   /// In en, this message translates to:
-  /// **'Character details'**
-  String get heroDetails;
+  /// **'Biography'**
+  String get biography;
+
+  /// No description provided for @editName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name'**
+  String get editName;
+
+  /// No description provided for @finishEditingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish editing the name'**
+  String get finishEditingName;
 
   /// No description provided for @collapse.
   ///
@@ -1418,12 +1424,6 @@ abstract class AppLocalizations {
   /// **'Background'**
   String get background;
 
-  /// No description provided for @backgroundHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Character background'**
-  String get backgroundHint;
-
   /// No description provided for @characterClass.
   ///
   /// In en, this message translates to:
@@ -1435,12 +1435,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Experience'**
   String get experience;
-
-  /// No description provided for @experienceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'XP'**
-  String get experienceHint;
 
   /// No description provided for @level.
   ///

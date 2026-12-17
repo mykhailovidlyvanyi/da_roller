@@ -47,6 +47,27 @@ void main() {
     expect(find.byIcon(Icons.keyboard_arrow_up), findsOneWidget);
   });
 
+  testWidgets('can start folded', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: CollapsibleSection(
+            title: 'NOTES',
+            initiallyExpanded: false,
+            child: TextField(key: ValueKey('notes_field')),
+          ),
+        ),
+      ),
+    );
+
+    expect(field, findsNothing);
+
+    await tester.tap(find.text('NOTES'));
+    await tester.pumpAndSettle();
+
+    expect(field, findsOneWidget);
+  });
+
   testWidgets('folded content keeps typed text', (tester) async {
     await tester.pumpWidget(createTestWidget());
 

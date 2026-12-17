@@ -29,7 +29,7 @@ import 'package:da_roller/widgets/character/actions_section/actions_section.dart
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
-import 'package:da_roller/widgets/character/character_info/character_header.dart';
+import 'package:da_roller/widgets/character/character_info/biography_section.dart';
 import 'package:da_roller/widgets/character/character_info/character_info_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
@@ -511,18 +511,21 @@ class CharacterSheet extends StatelessWidget {
                 if (header case final header?)
                   header
                 else ...[
-                  const CharacterHeader(),
+                  CharacterInfoSection(
+                    key: const ValueKey('section_hero'),
+                    info: info,
+                    onChanged: onInfoChanged,
+                    level: level,
+                    onLevelUp: onLevelUp,
+                  ),
                   const SizedBox(height: 24),
                   CollapsibleSection(
-                    key: const ValueKey('section_hero'),
-                    title: l10n.hero.toUpperCase(),
-                    subtitle: l10n.heroDetails,
-                    gap: 16,
-                    child: CharacterInfoSection(
+                    key: const ValueKey('section_biography'),
+                    title: l10n.biography.toUpperCase(),
+                    initiallyExpanded: false,
+                    child: BiographySection(
                       info: info,
                       onChanged: onInfoChanged,
-                      level: level,
-                      onLevelUp: onLevelUp,
                     ),
                   ),
                 ],

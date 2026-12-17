@@ -804,9 +804,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insufficientFunds => 'Insufficient funds.';
 
   @override
-  String get characterSheet => 'Character Sheet';
-
-  @override
   String get weaponProficiencies => 'Weapon Proficiencies';
 
   @override
@@ -832,7 +829,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hero => 'Hero';
 
   @override
-  String get heroDetails => 'Character details';
+  String get biography => 'Biography';
+
+  @override
+  String get editName => 'Edit name';
+
+  @override
+  String get finishEditingName => 'Finish editing the name';
 
   @override
   String get collapse => 'Collapse';
@@ -859,16 +862,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get background => 'Background';
 
   @override
-  String get backgroundHint => 'Character background';
-
-  @override
   String get characterClass => 'Class';
 
   @override
   String get experience => 'Experience';
-
-  @override
-  String get experienceHint => 'XP';
 
   @override
   String get level => 'Level';

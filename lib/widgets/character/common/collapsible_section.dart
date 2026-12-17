@@ -12,6 +12,7 @@ class CollapsibleSection extends StatefulWidget {
 
   // Space between the title and the content.
   final double gap;
+  final bool initiallyExpanded;
   final Widget child;
 
   const CollapsibleSection({
@@ -19,6 +20,7 @@ class CollapsibleSection extends StatefulWidget {
     required this.title,
     this.subtitle,
     this.gap = 12,
+    this.initiallyExpanded = true,
     required this.child,
   });
 
@@ -27,7 +29,7 @@ class CollapsibleSection extends StatefulWidget {
 }
 
 class _CollapsibleSectionState extends State<CollapsibleSection> {
-  bool _expanded = true;
+  late bool _expanded = widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {

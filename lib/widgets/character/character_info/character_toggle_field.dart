@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/widgets/character/character_info/character_field.dart';
 
-// A yes or no field of the character info: the label before a narrow box
-// that holds only the switch, as wide as the label of a CharacterField.
+// A yes or no field of the character info: the label above a narrow box
+// that holds only the switch.
 // The box is as tall as a CharacterField box. A tap anywhere on the box
 // switches it.
 class CharacterToggleField extends StatelessWidget {
@@ -26,55 +26,48 @@ class CharacterToggleField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: CharacterField.labelWidth,
-          child: CharacterField.labelText(label),
-        ),
-        const SizedBox(width: CharacterField.labelGap),
-        SizedBox(
-          width: boxWidth,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(!value),
-              child: Stack(
-                children: [
-                  // An empty field draws the box and gives it the height of
-                  // every other field.
-                  IgnorePointer(
-                    child: ExcludeSemantics(
-                      child: TextField(
-                        readOnly: true,
-                        canRequestFocus: false,
-                        style: CharacterField.textStyle,
-                        decoration: CharacterField.decoration(),
+    return CharacterField.layout(
+      label: label,
+      horizontal: false,
+      field: SizedBox(
+        width: boxWidth,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(!value),
+            child: Stack(
+              children: [
+                // An empty field draws the box and gives it the height of
+                // every other field.
+                IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: TextField(
+                      readOnly: true,
+                      canRequestFocus: false,
+                      style: CharacterField.textStyle,
+                      decoration: CharacterField.decoration(),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Padding(
+                    padding: CharacterField.contentPadding,
+                    child: FittedBox(
+                      alignment: Alignment.center,
+                      child: Switch(
+                        value: value,
+                        onChanged: onChanged,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                     ),
                   ),
-                  Positioned.fill(
-                    child: Padding(
-                      padding: CharacterField.contentPadding,
-                      child: FittedBox(
-                        alignment: Alignment.center,
-                        child: Switch(
-                          value: value,
-                          onChanged: onChanged,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
