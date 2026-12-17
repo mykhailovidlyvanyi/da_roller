@@ -2,11 +2,13 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
+import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -20,7 +22,9 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/attack_roll_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
+import 'package:da_roller/services/damage_roll_service.dart';
 import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
@@ -41,9 +45,8 @@ typedef PerformAction = Future<DiceRollResult?> Function(
   int manaCost,
 });
 
-// An experiment next to the weapon and spell tables: everything the hero can
-// do on their turn, in three lists by what it costs. A tap on an action shows
-// its description, the buttons roll it or take it.
+// Everything the hero can do on their turn, in three lists by what it costs. A
+// tap on an action shows its description, the buttons roll it or take it.
 //
 // The buttons above the lists follow the turn: they give the actions back and
 // end the effects whose time is over. A list whose action is used is marked and
@@ -51,10 +54,12 @@ typedef PerformAction = Future<DiceRollResult?> Function(
 class ActionsSection extends StatefulWidget {
   final List<GameAction> actions;
 
-  // How the spells among the actions are cast, the same as in the spell table.
+  // How the spells among the actions are cast, the same as in the grimoire.
   final SpellCasting casting;
 
-  final VoidCallback onOpenGrimoire;
+  // Null without spells. The grimoire also has those cast for longer than an
+  // action, which are not among the actions.
+  final VoidCallback? onOpenGrimoire;
 
   // Attributes as rolls use them, the armour penalty included.
   final List<CharacterAttribute> attributes;
@@ -338,6 +343,25 @@ class _ActionsSectionState extends State<ActionsSection> {
             ),
           for (final action in actions)
             if (action.spell == null) _buildAction(action),
+          if (spells.isEmpty &&
+              cost == ActionCost.major &&
+              widget.onOpenGrimoire != null)
+            _divided(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.spells.toUpperCase(),
+                        style: _headerStyle,
+                      ),
+                    ),
+                    _buildGrimoireButton(),
+                  ],
+                ),
+              ),
+            ),
           // A grimoire can be long, so it starts folded.
           if (spells.isNotEmpty) ...[
             _divided(
@@ -392,7 +416,6 @@ class _ActionsSectionState extends State<ActionsSection> {
 
   void _toggleSpells() => setState(() => _showsSpells = !_showsSpells);
 
-  // The same button as under the spell table.
   Widget _buildGrimoireButton() {
     final l10n = context.l10n;
 
@@ -457,7 +480,7 @@ class _ActionsSectionState extends State<ActionsSection> {
                               !_isUsed(action.cost),
                         ),
                         if (block == null)
-                          ?_summaryText(summary)
+                          ?_roomySummary(action, summary)
                         // A spell still shows the Mana it takes.
                         else if (spell != null) ...[
                           ?_summaryText(summary),
@@ -466,7 +489,7 @@ class _ActionsSectionState extends State<ActionsSection> {
                           // In place of the summary, whose room it keeps: the
                           // action is as high as when it is not blocked.
                           _inRoomOf(
-                            _summaryText(summary),
+                            _roomySummary(action, summary),
                             _weaponBlockText(action, block),
                           ),
                         if (block == null && isTooLate)
@@ -498,17 +521,80 @@ class _ActionsSectionState extends State<ActionsSection> {
           if (isOpened)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Text(
-                _description(action),
-                style: const TextStyle(
-                  color: AppColors.secondary,
-                  fontSize: 12,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Text(_description(action), style: _descriptionStyle),
+                  if (action.attack case final attack?)
+                    ..._attackDetails(action, attack),
+                ],
               ),
             ),
         ],
       ),
     );
+  }
+
+  static const TextStyle _descriptionStyle = TextStyle(
+    color: AppColors.secondary,
+    fontSize: 12,
+  );
+
+  // What the rolls of an attack are made of, how far it reaches and what its
+  // weapon is.
+  List<Widget> _attackDetails(GameAction action, ActionAttack attack) {
+    final l10n = context.l10n;
+    final weapon = attack.weapon;
+    final attackRoll = _attackRoll(action, attack);
+    final damageRoll = _damageRoll(action, attack);
+    final weaponDetails = getWeaponDetails(
+      catalogId: weapon.catalogId,
+      details: weapon.details,
+      languageCode: _languageCode,
+    );
+
+    return [
+      Text(
+        [
+          '${l10n.attack}: ${formatSignedModifier(attackRoll.totalModifier)}'
+              '${_modifiers(attackRoll, AttackRollService.attributeName(weapon))}',
+          if (damageRoll != null)
+            '${l10n.damage}: ${_dice(damageRoll)}'
+                '${_modifiers(damageRoll, DamageRollService.attributeName(weapon))}',
+          if (weapon is RangedWeapon)
+            '${l10n.rangeLabel}: '
+                '${l10n.actionRange(weapon.shortRange, weapon.longRange)}',
+        ].join('\n'),
+        key: ValueKey('action-modifiers-${action.id}'),
+        style: _descriptionStyle,
+      ),
+      if (weaponDetails.isNotEmpty)
+        Text(
+          '${_weaponName(weapon)}: $weaponDetails',
+          key: ValueKey('action-weapon-${action.id}'),
+          style: _descriptionStyle,
+        ),
+    ];
+  }
+
+  // " (+3 Strength, +2 Focus)", or nothing when all of them are 0.
+  String _modifiers(DiceRoll roll, String? attributeName) {
+    final parts = [
+      for (final (value, label) in [
+        (
+          roll.modifier,
+          attributeName == null
+              ? roll.modifierLabel
+              : getAttributeName(attributeName, _languageCode),
+        ),
+        (roll.extraModifier ?? 0, roll.extraModifierLabel),
+        (roll.bonusModifier ?? 0, roll.bonusModifierLabel),
+      ])
+        if (value != 0) '${formatSignedModifier(value)} ${label ?? ''}',
+    ];
+
+    return parts.isEmpty ? '' : ' (${parts.join(', ')})';
   }
 
   static const TextStyle _warningStyle = TextStyle(
@@ -570,6 +656,41 @@ class _ActionsSectionState extends State<ActionsSection> {
       child,
     ],
   );
+
+  // Empty hands hit with the Fist, and with the bow in them as an improvised
+  // weapon, whose longer name may need one more line. The Fist keeps the room
+  // for it, so that the sheet does not jump when the sets change over.
+  Widget? _roomySummary(GameAction action, String summary) {
+    final text = _summaryText(summary);
+    final attack = action.attack;
+    final isUnarmed =
+        attack?.weapon.id == EquipmentCatalog.fistId ||
+        attack?.weapon.id == EquipmentCatalog.plateGauntletId;
+    if (text == null ||
+        attack == null ||
+        !isUnarmed ||
+        !widget.actions.any((action) => action.drawsBow != null)) {
+      return text;
+    }
+
+    return _inRoomOf(
+      _summaryText(
+        _summary(
+          action,
+          attack: ActionAttack(
+            weapon: EquipmentCatalog.improvisedWeapon,
+            attackBonus: attack.attackBonus,
+            damageBonus: attack.damageBonus,
+            extraDamageDice: attack.extraDamageDice,
+            // Backstab rolls its extra die only with a d6 weapon, as this one.
+            rollsDamage: attack.rollsDamage || attack.extraDamageDice > 0,
+            allowsExpertStrike: attack.allowsExpertStrike,
+          ),
+        ),
+      ),
+      text,
+    );
+  }
 
   Widget? _summaryText(String summary) => summary.isEmpty
       ? null
@@ -762,6 +883,15 @@ class _ActionsSectionState extends State<ActionsSection> {
   // Rolls
 
   void _attack(GameAction action, ActionAttack attack) {
+    widget.onPerform(
+      action,
+      roll: _attackRoll(action, attack),
+      effect: action.effects.firstOrNull,
+      manaCost: attack.manaCost,
+    );
+  }
+
+  DiceRoll _attackRoll(GameAction action, ActionAttack attack) {
     final l10n = context.l10n;
 
     final roll = ActionRollService.attackRoll(
@@ -773,15 +903,10 @@ class _ActionsSectionState extends State<ActionsSection> {
       weaponBonusLabel: l10n.attackBonus,
     );
 
-    widget.onPerform(
-      action,
-      roll: ExpertStrikeService.attackRoll(
-        roll,
-        _expertStrikeOf(attack),
-        _expertStrikeName,
-      ),
-      effect: action.effects.firstOrNull,
-      manaCost: attack.manaCost,
+    return ExpertStrikeService.attackRoll(
+      roll,
+      _expertStrikeOf(attack),
+      _expertStrikeName,
     );
   }
 
@@ -851,25 +976,24 @@ class _ActionsSectionState extends State<ActionsSection> {
 
   // The short line under the name: the weapon, the modifiers of the rolls,
   // the distance and the Mana the action costs.
-  String _summary(GameAction action) {
+  // [attack] is there to tell it for another weapon.
+  String _summary(GameAction action, {ActionAttack? attack}) {
     final l10n = context.l10n;
     final parts = <String>[];
 
-    if (action.attack case final attack?) {
+    if (attack ?? action.attack case final attack?) {
       final weapon = attack.weapon;
       final damage = _damageRoll(action, attack);
 
       parts.addAll([
         _weaponName(weapon),
-        formatSignedModifier(
-          WeaponModifiers(
-                weapon: weapon,
-                attributes: widget.attributes,
-                expertStrike: _expertStrikeOf(attack),
-              ).attackTotal +
-              attack.attackBonus,
-        ),
+        formatSignedModifier(_attackRoll(action, attack).totalModifier),
         if (damage != null) _dice(damage),
+        // Quick Shot changes its weapon with the sets in the hands. A longer
+        // summary would move the actions under it, and the main attack of the
+        // weapon tells the range already.
+        if (weapon is RangedWeapon && action.cost == ActionCost.major)
+          l10n.actionRange(weapon.shortRange, weapon.longRange),
         if (attack.manaCost > 0) l10n.actionManaCost(attack.manaCost),
       ]);
     }
@@ -892,7 +1016,9 @@ class _ActionsSectionState extends State<ActionsSection> {
       parts.addAll([
         l10n.actionManaCost(_casting.costOf(spell)),
         l10n.diceTargetNumber(spell.targetNumber),
-        ?_casting.effectText(spell),
+        ?spellEffectText(l10n, _casting, spell),
+        spellResistText(l10n, _languageCode, _casting, spell) ??
+            l10n.spellpowerValue(_casting.spellpower(spell)),
       ]);
     }
 

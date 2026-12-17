@@ -704,6 +704,12 @@ abstract class AppLocalizations {
   /// **'{test} vs {power}'**
   String spellResistAgainst(String test, int power);
 
+  /// No description provided for @spellpowerValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Spellpower {power}'**
+  String spellpowerValue(int power);
+
   /// No description provided for @spellNoResist.
   ///
   /// In en, this message translates to:
@@ -2030,6 +2036,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add Melee Weapon'**
   String get addMeleeWeapon;
+
+  /// No description provided for @editItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editItem;
 
   /// No description provided for @editMeleeWeapon.
   ///
@@ -3921,17 +3933,17 @@ abstract class AppLocalizations {
   /// **'Needs Dual Weapon Style'**
   String get offHandNoTalent;
 
-  /// No description provided for @newInventory.
+  /// No description provided for @inventory.
   ///
   /// In en, this message translates to:
-  /// **'New inventory'**
-  String get newInventory;
+  /// **'Inventory'**
+  String get inventory;
 
-  /// No description provided for @newInventorySubtitle.
+  /// No description provided for @inventorySubtitle.
   ///
   /// In en, this message translates to:
   /// **'Drag an item onto the hero to equip it, and back to take it off'**
-  String get newInventorySubtitle;
+  String get inventorySubtitle;
 
   /// No description provided for @rangedSlot.
   ///
@@ -4178,6 +4190,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{meters} m'**
   String actionDistance(int meters);
+
+  /// No description provided for @actionRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{shortRange}/{longRange} m'**
+  String actionRange(int shortRange, int longRange);
 
   /// No description provided for @actionManaCost.
   ///

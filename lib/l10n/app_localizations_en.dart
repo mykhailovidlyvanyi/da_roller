@@ -407,6 +407,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String spellpowerValue(int power) {
+    return 'Spellpower $power';
+  }
+
+  @override
   String spellNoResist(int power) {
     return 'No test. Spellpower $power';
   }
@@ -1216,6 +1221,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addMeleeWeapon => 'Add Melee Weapon';
+
+  @override
+  String get editItem => 'Edit';
 
   @override
   String get editMeleeWeapon => 'Edit Melee Weapon';
@@ -2324,10 +2332,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offHandNoTalent => 'Needs Dual Weapon Style';
 
   @override
-  String get newInventory => 'New inventory';
+  String get inventory => 'Inventory';
 
   @override
-  String get newInventorySubtitle =>
+  String get inventorySubtitle =>
       'Drag an item onto the hero to equip it, and back to take it off';
 
   @override
@@ -2471,6 +2479,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String actionDistance(int meters) {
     return '$meters m';
+  }
+
+  @override
+  String actionRange(int shortRange, int longRange) {
+    return '$shortRange/$longRange m';
   }
 
   @override

@@ -132,7 +132,10 @@ void main() {
           MeleeWeapon(id: 'dagger', name: 'Dagger'),
         ],
       ),
-      equipment: const CharacterEquipment(equippedMeleeWeaponId: 'sword'),
+      equipment: const CharacterEquipment(
+        equippedMeleeWeaponId: 'sword',
+        equippedOffHandWeaponId: 'dagger',
+      ),
     );
 
     final rolls = <DiceRoll>[];
@@ -151,15 +154,15 @@ void main() {
       ),
     );
 
-    final offHand = find.byKey(const ValueKey('off_hand_dagger'));
-    await tester.tap(offHand);
-    await tester.pumpAndSettle();
-    expect(latest.equippedOffHandWeapon?.name, 'Dagger');
+    Future<void> attack(String actionId) async {
+      final button = find.byKey(ValueKey('action-attack-$actionId'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
 
-    // The main weapon comes first in the table, the off-hand one second.
-    final attack = find.byTooltip('Roll attack');
-    await tester.tap(attack.first);
-    await tester.pumpAndSettle();
+    await attack('melee_attack');
     await tester.tap(find.byTooltip('Show stunts'));
     await tester.pumpAndSettle();
 
@@ -172,8 +175,9 @@ void main() {
     // The open panel covers the weapons.
     await tester.tap(find.byTooltip('Close stunts').first);
     await tester.pumpAndSettle();
-    await tester.tap(attack.at(1));
-    await tester.pumpAndSettle();
+    await attack('off_hand_stunt_attack');
+    expect(latest.combat.majorActionsUsed, 1);
+    expect(latest.combat.minorActionsUsed, 0);
     expect(
       rolls.map((roll) => (roll.subject as AttackRollSubject).weaponName),
       ['Sword', 'Dagger'],
@@ -226,7 +230,11 @@ void main() {
         ),
       );
 
-      final cast = find.byKey(const ValueKey('spell-cast-grease'));
+      final spells = find.byKey(const ValueKey('actions-spells'));
+      await tester.ensureVisible(spells);
+      await tester.tap(spells);
+      await tester.pumpAndSettle();
+      final cast = find.byKey(const ValueKey('action-cast-grease'));
       await tester.ensureVisible(cast);
       await tester.pumpAndSettle();
       await tester.tap(cast);

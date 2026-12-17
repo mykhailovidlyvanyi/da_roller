@@ -1,7 +1,11 @@
 //lib/widgets/character/spells/spell_cast_buttons.dart
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/focuses.dart';
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
@@ -25,6 +29,43 @@ String? spellCastNote(
       casting.combat.availableMana,
     ),
   };
+}
+
+// "Constitution (Stamina) vs 17": the test of the targets against the
+// spellpower. Null for a spell without a test.
+String? spellResistText(
+  AppLocalizations l10n,
+  String languageCode,
+  SpellCasting casting,
+  Spell spell,
+) {
+  if (!spell.hasTest) return null;
+
+  final attribute = focuses
+      .firstWhereOrNull((focus) => focus.id == spell.testFocusIds.first)
+      ?.attribute;
+  final focusNames = spell.testFocusIds
+      .map((id) => getCharacterFocusName(id, languageCode))
+      .join(' / ');
+  final test = attribute == null
+      ? focusNames
+      : '${getAttributeShortName(attribute, languageCode)} ($focusNames)';
+
+  return l10n.spellResistAgainst(test, casting.spellpower(spell));
+}
+
+// The damage or healing of the spell as "2d6 + 3 pen.", or null.
+String? spellEffectText(
+  AppLocalizations l10n,
+  SpellCasting casting,
+  Spell spell,
+) {
+  final text = casting.effectText(spell);
+  final isPenetrating = casting.effectOf(spell)?.isPenetrating ?? false;
+
+  return text != null && isPenetrating
+      ? '$text ${l10n.spellPenetratingShort}'
+      : text;
 }
 
 // The button that casts the spell and, for a spell that deals damage or heals,
@@ -81,7 +122,7 @@ class SpellCastButtons extends StatelessWidget {
       if (effect != null)
         _button(
           key: '$keyPrefix-effect-roll-${spell.id}',
-          label: '$rollLabel (${casting.effectText(spell)})',
+          label: '$rollLabel (${spellEffectText(l10n, casting, spell)})',
           tooltip: rollLabel,
           icon: isHealing ? Icons.favorite : Icons.heart_broken,
           color: isHealing ? AppColors.health : AppColors.damageRoll,

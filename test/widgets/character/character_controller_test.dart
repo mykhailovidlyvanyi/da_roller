@@ -40,12 +40,6 @@ import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
-// The equipment block; the new inventory shows the same items again.
-Finder inEquipment(Finder finder) => find.descendant(
-  of: find.byKey(const ValueKey('section_equipment')),
-  matching: finder,
-);
-
 void main() {
   MeleeWeapon melee(String name) => CharacterEquipmentService.createMeleeWeapon(
     EquipmentCatalog.meleeWeapons.firstWhere((weapon) => weapon.name == name),
@@ -110,13 +104,15 @@ void main() {
     );
   }
 
-  // Shows the sheet of [initial]. Returns the character as last changed.
+  // Shows the sheet of [initial]. Returns the character as last changed. Only
+  // the sheet of an NPC has the tables of weapons and spells.
   Future<Character Function()> pumpController(
     WidgetTester tester,
     Character initial, {
     ValueChanged<DiceRoll>? onRoll,
     RollDice? rollDice,
     bool foldable = false,
+    bool isNpc = false,
   }) async {
     tester.view.physicalSize = const Size(1600, 3000);
     tester.view.devicePixelRatio = 1;
@@ -134,6 +130,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, setState) => CharacterController(
               character: initial,
+              header: isNpc ? const SizedBox() : null,
               onCharacterChanged: (character) => latest = character,
               onRoll:
                   rollDice ??
@@ -153,6 +150,12 @@ void main() {
     await tester.pumpAndSettle();
 
     return () => latest;
+  }
+
+  Future<void> tapAction(WidgetTester tester, String key) async {
+    await tester.ensureVisible(find.byKey(ValueKey(key)));
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pumpAndSettle();
   }
 
   Finder radioIn<T extends Widget>(String weaponId) => find.descendant(
@@ -194,7 +197,7 @@ void main() {
       expect(shown(tester, 'combat_defence'), 10);
       expect(shown(tester, 'combat_speed'), 10);
 
-      final equip = inEquipment(find.text('Equip'));
+      final equip = find.text('Equip');
       await tester.ensureVisible(equip);
       await tester.tap(equip);
       await tester.pumpAndSettle();
@@ -206,7 +209,7 @@ void main() {
       expect(shown(tester, 'combat_speed'), 8);
       expect(find.byKey(const ValueKey('attribute_roll_penalty')), findsOne);
 
-      final unequip = inEquipment(find.text('Unequip'));
+      final unequip = find.byTooltip('Unequip');
       await tester.ensureVisible(unequip);
       await tester.tap(unequip);
       await tester.pumpAndSettle();
@@ -271,15 +274,7 @@ void main() {
       );
 
       // The Fist attacks with Dexterity (Brawling).
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(MeleeWeaponsSection),
-              matching: find.byTooltip('Roll attack'),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
+      await tapAction(tester, 'action-attack-melee_attack');
 
       expect(rolls.single.modifier, -2);
     });
@@ -325,7 +320,7 @@ void main() {
 
       expect(shownShieldBonus(tester), 0);
 
-      final equip = inEquipment(find.text('Equip'));
+      final equip = find.text('Equip');
       await tester.ensureVisible(equip);
       await tester.tap(equip);
       await tester.pumpAndSettle();
@@ -374,6 +369,7 @@ void main() {
         info: const CharacterInfo(characterClassId: 'mage'),
         spellIds: const ['lightning'],
       ),
+      isNpc: true,
     );
     // The ammunition belongs to the block of the ranged weapons.
     const blocks = {
@@ -449,6 +445,7 @@ void main() {
           shields: [heavyShield],
           equipment: CharacterEquipment(equippedShieldId: heavyShield.id),
         ),
+        isNpc: true,
       );
 
       await tester.tap(radioIn<RangedWeaponsSection>(crossbow.id));
@@ -470,6 +467,7 @@ void main() {
       final current = await pumpController(
         tester,
         fighter(melee('Longsword'), ranged('Crossbow'), shield()),
+        isNpc: true,
       );
       expect(defence(tester), 1);
       expect(inBlock('melee', 'In hands: Longsword + Heavy Shield'), findsOne);
@@ -519,6 +517,7 @@ void main() {
             equippedShieldId: heavyShield.id,
           ),
         ),
+        isNpc: true,
       );
 
       await tester.tap(
@@ -559,6 +558,7 @@ void main() {
           ammunition: [arrows, bolts],
           equipment: CharacterEquipment(equippedAmmunitionId: arrows.id),
         ),
+        isNpc: true,
       );
 
       await tester.tap(radioIn<RangedWeaponsSection>(crossbow.id));
@@ -586,6 +586,7 @@ void main() {
           roll = value;
           return DiceRollResult(roll: value, diceResults: [1, 2, 3]);
         },
+        isNpc: true,
       );
 
       await tester.tap(rangedAttackButton());
@@ -609,6 +610,7 @@ void main() {
             isBowInHands: true,
           ),
         ),
+        isNpc: true,
       );
 
       final button = tester.widget<IconButton>(
@@ -661,6 +663,7 @@ void main() {
           isMounted: true,
         ),
         onRoll: rolls.add,
+        isNpc: true,
       );
 
       expect(
@@ -696,15 +699,7 @@ void main() {
         onRoll: rolls.add,
       );
 
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(MeleeWeaponsSection),
-              matching: find.byTooltip('Roll attack'),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
+      await tapAction(tester, 'action-attack-melee_attack');
 
       expect(rolls, isEmpty);
       expect(find.byKey(const ValueKey('dying_rounds_card')), findsOneWidget);
@@ -716,15 +711,7 @@ void main() {
       final rolls = <DiceRoll>[];
       await pumpController(tester, character(), onRoll: rolls.add);
 
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(MeleeWeaponsSection),
-              matching: find.byTooltip('Roll attack'),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
+      await tapAction(tester, 'action-attack-melee_attack');
 
       expect(rolls, hasLength(1));
     });
@@ -846,21 +833,100 @@ void main() {
   });
 
   group('actions', () {
-    Future<void> tapAction(WidgetTester tester, String key) async {
-      await tester.ensureVisible(find.byKey(ValueKey(key)));
-      await tester.tap(find.byKey(ValueKey(key)));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('the block is the last one on the sheet', (tester) async {
+    testWidgets('the actions and the inventory go right after the combat', (
+      tester,
+    ) async {
       await pumpController(tester, character());
 
-      expect(
-        tester.getTopLeft(find.byKey(const ValueKey('section_actions'))).dy,
-        greaterThan(
-          tester.getTopLeft(find.byKey(const ValueKey('section_notes'))).dy,
+      final tops = [
+        for (final key in [
+          'section_combat',
+          'section_actions',
+          'section_inventory_board',
+          'section_weapon_proficiencies',
+        ])
+          tester.getTopLeft(find.byKey(ValueKey(key))).dy,
+      ];
+      expect(tops, [...tops]..sort());
+    });
+
+    testWidgets('an opened attack tells its modifiers, range and weapon', (
+      tester,
+    ) async {
+      final bow = ranged('Longbow');
+      await pumpController(
+        tester,
+        character(
+          rangedWeapons: [bow],
+          equipment: CharacterEquipment(
+            equippedRangedWeaponId: bow.id,
+            isBowInHands: true,
+          ),
+        ).copyWith(
+          attributes: [
+            for (final attribute in character().attributes)
+              attribute.name == 'DEXTERITY'
+                  ? CharacterAttribute(name: 'DEXTERITY', baseValue: 3)
+                  : attribute,
+          ],
         ),
       );
+      await tapAction(tester, 'action-attack-ranged_attack');
+      await tester.tap(find.text('Ranged Attack'));
+      await tester.pumpAndSettle();
+
+      final modifiers = tester
+          .widget<Text>(
+            find.byKey(const ValueKey('action-modifiers-ranged_attack')),
+          )
+          .data;
+      expect(modifiers, contains('Attack: +3 (+3 Dexterity)'));
+      expect(
+        modifiers,
+        contains('Range: ${bow.shortRange}/${bow.longRange} m'),
+      );
+      expect(
+        find.byKey(const ValueKey('action-weapon-ranged_attack')),
+        findsOne,
+      );
+    });
+
+    testWidgets('a spell tells its penetrating damage and spellpower', (
+      tester,
+    ) async {
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['lightning'],
+        ),
+      );
+      await tapAction(tester, 'actions-spells');
+
+      final spell = find.byKey(const ValueKey('action-spell.lightning'));
+      for (final text in ['pen.', RegExp(r'\) vs \d+')]) {
+        expect(
+          find.descendant(of: spell, matching: find.textContaining(text)),
+          findsOne,
+        );
+      }
+    });
+
+    testWidgets('the grimoire opens with only long spells in it', (
+      tester,
+    ) async {
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['rock_armor'],
+        ),
+      );
+      await tapAction(tester, 'actions-open-grimoire');
+
+      expect(find.byKey(const ValueKey('grimoire-cast-rock_armor')), findsOne);
     });
 
     testWidgets('a tap on an action shows its description', (tester) async {
@@ -1006,19 +1072,8 @@ void main() {
             return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
           },
         );
-        IconButton tableAttack() => tester.widget<IconButton>(
-          find.descendant(
-            of: find.byType(RangedWeaponsSection),
-            matching: find.widgetWithIcon(
-              IconButton,
-              Icons.sports_martial_arts,
-            ),
-          ),
-        );
-
         await tapAction(tester, 'action-attack-ranged_attack');
         expect(find.textContaining('Not loaded'), findsOneWidget);
-        expect(tableAttack().onPressed, isNull);
 
         await tapAction(tester, 'action-attack-ranged_attack');
         expect(rolls, hasLength(1));
@@ -1026,7 +1081,6 @@ void main() {
         await tapAction(tester, 'action-perform-reload');
         expect(current().combat.minorActionsUsed, isArcher ? 0 : 1);
         expect(find.textContaining('Already loaded'), findsOneWidget);
-        expect(tableAttack().onPressed, isNotNull);
 
         await tapAction(tester, 'action-attack-ranged_attack');
         expect(rolls, hasLength(2));
@@ -1097,30 +1151,9 @@ void main() {
       expect(color(move), AppColors.action);
     });
 
-    testWidgets('a cast from the spell table takes the major action', (
+    testWidgets('casting a spell spends its Mana and the major action', (
       tester,
     ) async {
-      final current = await pumpController(
-        tester,
-        Character(
-          level: 1,
-          info: const CharacterInfo(characterClassId: 'mage'),
-          spellIds: const ['lightning', 'rock_armor'],
-          combat: CharacterCombat(maxMana: 30, currentMana: 30),
-        ),
-        rollDice: (roll) async =>
-            DiceRollResult(roll: roll, diceResults: [1, 2, 3]),
-      );
-
-      await tapAction(tester, 'spell-cast-rock_armor');
-      expect(current().combat.majorActionsUsed, 0);
-
-      await tapAction(tester, 'spell-cast-lightning');
-      expect(current().combat.majorActionsUsed, 1);
-      expect(current().combat.currentMana, 30 - 3 - 6);
-    });
-
-    testWidgets('casting a spell spends its Mana', (tester) async {
       final rolls = <DiceRoll>[];
       final current = await pumpController(
         tester,
@@ -1144,12 +1177,12 @@ void main() {
 
       expect(rolls.single.type, DiceRollType.spellcasting);
       expect(current().combat.currentMana, 4);
+      expect(current().combat.majorActionsUsed, 1);
       expect(find.text('Not enough Mana'), findsOneWidget);
     });
 
     for (final (place, button, mana) in [
       ('the actions block', 'action-cast-lightning', 24),
-      ('the spell table', 'spell-cast-lightning', 24),
       ('Mighty Lance', 'action-attack-mage_mighty_lance', 28),
     ]) {
       testWidgets('a tap while the dice are rolling spends no Mana: $place', (
@@ -1237,32 +1270,18 @@ void main() {
         expect(find.byType(ExpertStrikePicker), findsNothing);
       });
 
-      testWidgets('trades the attack for damage in the table and the block', (
-        tester,
-      ) async {
+      testWidgets('trades the attack for damage', (tester) async {
         final rolls = <DiceRoll>[];
         await pumpController(tester, warrior(9), onRoll: rolls.add);
 
-        final table = find.byType(MeleeWeaponsSection);
         Future<void> rollAll() async {
-          for (final tooltip in ['Roll attack', 'Roll damage']) {
-            final button = find
-                .descendant(of: table, matching: find.byTooltip(tooltip))
-                .first;
-            await tester.ensureVisible(button);
-            await tester.tap(button);
-            await tester.pumpAndSettle();
-          }
           await tapAction(tester, 'action-attack-melee_attack');
           await tapAction(tester, 'action-damage-melee_attack');
         }
 
         await rollAll();
 
-        final more = find.descendant(
-          of: table,
-          matching: find.byKey(const ValueKey('expert-strike-damage')),
-        );
+        final more = find.byKey(const ValueKey('expert-strike-damage'));
         // It stops at 3.
         for (var i = 0; i < 4; i++) {
           await tester.ensureVisible(more);
@@ -1274,10 +1293,10 @@ void main() {
 
         expect(
           [
-            for (var i = 0; i < 4; i++)
-              rolls[i + 4].totalModifier - rolls[i].totalModifier,
+            for (var i = 0; i < 2; i++)
+              rolls[i + 2].totalModifier - rolls[i].totalModifier,
           ],
-          [-3, 3, -3, 3],
+          [-3, 3],
         );
       });
 
@@ -1286,7 +1305,7 @@ void main() {
         await pumpController(tester, warrior(20), onRoll: rolls.add);
 
         await tapAction(tester, 'action-attack-warrior_quick_strike');
-        final more = find.byKey(const ValueKey('expert-strike-damage')).first;
+        final more = find.byKey(const ValueKey('expert-strike-damage'));
         await tester.ensureVisible(more);
         await tester.tap(more);
         await tester.pumpAndSettle();
@@ -1331,22 +1350,11 @@ void main() {
         expect(current().combat.majorActionsUsed, 0);
       });
 
-      testWidgets('Aim counts for one attack, from the weapon table too', (
-        tester,
-      ) async {
+      testWidgets('Aim counts for one attack', (tester) async {
         await pumpController(tester, character(), rollDice: roll);
-        final tableAttack = find
-            .descendant(
-              of: find.byType(MeleeWeaponsSection),
-              matching: find.byTooltip('Roll attack'),
-            )
-            .first;
-
         await tapAction(tester, 'action-perform-aim');
         for (var i = 0; i < 2; i++) {
-          await tester.ensureVisible(tableAttack);
-          await tester.tap(tableAttack);
-          await tester.pumpAndSettle();
+          await tapAction(tester, 'action-attack-melee_attack');
         }
 
         expect(rolls[0].totalModifier, rolls[1].totalModifier + 1);
@@ -1534,25 +1542,28 @@ void main() {
         WidgetTester tester,
         String spellId, {
         int die = 6,
-      }) => pumpController(
-        tester,
-        Character(
-          level: 1,
-          info: const CharacterInfo(characterClassId: 'mage'),
-          spellIds: [spellId],
-          combat: CharacterCombat(maxMana: 30, currentMana: 30),
-        ),
-        rollDice: (roll) async =>
-            DiceRollResult(roll: roll, diceResults: [die, die, die]),
-      );
+      }) async {
+        final current = await pumpController(
+          tester,
+          Character(
+            level: 1,
+            info: const CharacterInfo(characterClassId: 'mage'),
+            spellIds: [spellId],
+            combat: CharacterCombat(maxMana: 30, currentMana: 30),
+          ),
+          rollDice: (roll) async =>
+              DiceRollResult(roll: roll, diceResults: [die, die, die]),
+        );
+        await tapAction(tester, 'actions-spells');
 
-      testWidgets('a spell cast from the table asks for its upkeep', (
-        tester,
-      ) async {
+        return current;
+      }
+
+      testWidgets('a spell cast asks for its upkeep', (tester) async {
         final current = await pumpMage(tester, 'haste');
         final speed = stat(tester, 'combat_speed');
 
-        await tapAction(tester, 'spell-cast-haste');
+        await tapAction(tester, 'action-cast-haste');
         expect(stat(tester, 'combat_speed'), speed + 10);
         expect(find.byKey(const ValueKey('extend-spell-haste')), findsNothing);
 
@@ -1573,7 +1584,7 @@ void main() {
         await pumpMage(tester, 'heroic_defense');
         final defence = stat(tester, 'combat_defence');
 
-        await tapAction(tester, 'spell-cast-heroic_defense');
+        await tapAction(tester, 'action-cast-heroic_defense');
         expect(stat(tester, 'combat_defence'), defence + 5);
         expect(stat(tester, 'combat_armor_rating'), 2);
 
@@ -1585,8 +1596,8 @@ void main() {
       testWidgets('Spell Might makes the next spell cost more', (tester) async {
         final current = await pumpMage(tester, 'spell_might');
 
-        await tapAction(tester, 'spell-cast-spell_might');
-        await tapAction(tester, 'spell-cast-spell_might');
+        await tapAction(tester, 'action-cast-spell_might');
+        await tapAction(tester, 'action-cast-spell_might');
 
         expect(current().combat.currentMana, 30 - 11 - 13);
       });
@@ -1594,7 +1605,7 @@ void main() {
       testWidgets('a failed cast leaves nothing', (tester) async {
         final current = await pumpMage(tester, 'haste', die: 1);
 
-        await tapAction(tester, 'spell-cast-haste');
+        await tapAction(tester, 'action-cast-haste');
         expect(current().combat.spells, isEmpty);
       });
     });

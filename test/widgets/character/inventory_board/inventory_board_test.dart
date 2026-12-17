@@ -1,5 +1,5 @@
 import 'package:da_roller/data/equipment_catalog.dart';
-import 'package:da_roller/l10n/app_localizations.dart';
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -60,6 +60,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.macOS,
     double width = 1600,
     double height = 5000,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
@@ -69,7 +70,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(platform: platform),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: locale,
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: StatefulBuilder(
@@ -602,6 +607,99 @@ void main() {
     expect(current().equipment.equippedMeleeWeaponId, isNull);
   });
 
+  testWidgets('the pencil edits the item of a slot, put away or not', (
+    tester,
+  ) async {
+    final current = await pump(
+      tester,
+      EquipmentSlotService.equip(armed, EquipmentSlot.bow, crossbow),
+    );
+    expect(tile(tester, EquipmentSlot.armor).onEdit, isNull);
+
+    for (final (of, name) in [
+      (EquipmentSlot.mainHand, 'Old Sword'),
+      (EquipmentSlot.bow, 'Old Crossbow'),
+    ]) {
+      await tester.tap(
+        find.descendant(of: slot(of), matching: find.byTooltip('Edit')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).hitTestable().first, name);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(tile(tester, of).itemName, name);
+    }
+    expect(current().isBowInHands, isFalse);
+  });
+
+  testWidgets('the table tells the numbers of items not equipped', (
+    tester,
+  ) async {
+    await pump(tester, armed);
+
+    expect(inTable('+0 · 1d6 + 1'), findsOne);
+    expect(
+      find.descendant(
+        of: table,
+        matching: find.textContaining(
+          '${crossbow.shortRange}/${crossbow.longRange} m',
+        ),
+      ),
+      findsOne,
+    );
+  });
+
+  group('the button of the off hand', () {
+    final takeDagger = find.descendant(
+      of: table,
+      matching: find.byKey(ValueKey('take-in-off-hand-${dagger.id}')),
+    );
+    final duelist = hero.copyWith(
+      talents: const [
+        CharacterTalent(
+          talentId: 'dual_weapon_style',
+          level: TalentLevel.novice,
+          source: CharacterTalentSource(
+            type: CharacterTalentSourceType.other,
+            id: 'test',
+          ),
+        ),
+      ],
+      attributes: [
+        for (final attribute in hero.attributes)
+          attribute.copyWith(baseValue: 4),
+      ],
+    );
+
+    testWidgets('takes a second weapon', (tester) async {
+      final current = await pump(
+        tester,
+        EquipmentSlotService.equip(duelist, EquipmentSlot.mainHand, sword),
+      );
+      await tester.tap(takeDagger);
+      await tester.pumpAndSettle();
+
+      expect(current().equipment.equippedOffHandWeaponId, dagger.id);
+      expect(tile(tester, EquipmentSlot.offHand).itemName, 'Dagger');
+    });
+
+    testWidgets('tells why it cannot', (tester) async {
+      final current = await pump(tester, duelist);
+      await tester.tap(takeDagger);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Take a melee weapon in the main hand first'), findsOne);
+      expect(current().equipment.equippedOffHandWeaponId, isNull);
+    });
+
+    testWidgets('is only for Dual Weapon Style', (tester) async {
+      await pump(tester, armed);
+
+      expect(takeDagger, findsNothing);
+    });
+  });
+
   testWidgets('a tap on the set put away takes it in the hands', (
     tester,
   ) async {
@@ -752,8 +850,6 @@ void main() {
           Map<String, double> heights() => {
             for (final key in [
               'section_combat',
-              'section_melee_weapons',
-              'section_ranged_weapons',
               'section_actions',
               'section_inventory_board',
               for (final cost in ActionCost.values) 'actions-${cost.name}',
@@ -773,6 +869,71 @@ void main() {
         });
       }
     }
+  });
+
+  // The Fist turns into an improvised weapon, which has a longer name.
+  for (final (classId, health) in [
+    ('warrior', 30),
+    ('rogue', 30),
+    ('rogue', 0),
+  ]) {
+    for (final width in [1600.0, 1200.0, 900.0, 700.0]) {
+      testWidgets('switching the sets of a $classId with empty hands keeps the '
+          'height too, Health $health, $width wide', (tester) async {
+        await pump(
+          tester,
+          EquipmentSlotService.equip(
+            hero.copyWith(
+              level: 20,
+              info: CharacterInfo(characterClassId: classId),
+              combat: CharacterCombat(currentHealth: health),
+            ),
+            EquipmentSlot.bow,
+            crossbow,
+          ),
+          width: width,
+          locale: const Locale('uk'),
+        );
+        final actions = find.byKey(const ValueKey('section_actions'));
+        final before = tester.getSize(actions).height;
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('switch-weapon-set')),
+        );
+        await tester.tap(find.byKey(const ValueKey('switch-weapon-set')));
+        await tester.pumpAndSettle();
+
+        expect(tester.getSize(actions).height, before);
+      });
+    }
+  }
+
+  testWidgets('a row has room for the numbers in large system text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    // An overflow fails the test.
+    await pump(tester, hero);
+
+    expect(inTable('Longsword'), findsOne);
+  });
+
+  testWidgets('the table tells what weapon is of no use while mounted', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      hero.copyWith(
+        inventory: hero.inventory.copyWith(
+          meleeWeapons: [dagger, melee('Greatsword')],
+        ),
+        combat: CharacterCombat(isMounted: true),
+      ),
+    );
+
+    expect(inTable('Not while mounted'), findsOne);
   });
 
   testWidgets('the description of an attack stays open when its weapon is '

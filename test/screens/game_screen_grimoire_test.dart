@@ -42,7 +42,7 @@ void main() {
     int mana = 30,
     Locale? locale,
     Size size = const Size(1600, 1200),
-    String openWith = 'open-grimoire',
+    String openWith = 'actions-open-grimoire',
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -153,6 +153,19 @@ void main() {
     expect(panel, findsOne);
   });
 
+  testWidgets('shows the test of the target against the spellpower', (
+    tester,
+  ) async {
+    await openGrimoire(tester, ['lightning', 'heal']);
+    String? resist() => tester.widget<Text>(byKey('grimoire-resist')).data;
+
+    await tap(tester, 'spell_option_lightning');
+    expect(resist(), matches(RegExp(r'\) vs \d+$')));
+
+    await tap(tester, 'spell_option_heal');
+    expect(resist(), startsWith('No test. Spellpower'));
+  });
+
   testWidgets('the power step is the same in every block', (tester) async {
     await openGrimoire(tester, ['heal']);
 
@@ -160,9 +173,9 @@ void main() {
     await tap(tester, 'close-grimoire');
 
     expect(panel, findsNothing);
-    expect(tester.widget<Text>(byKey('spell-cost-heal')).data, '2');
 
     await tap(tester, 'actions-spells');
+    expect(find.textContaining('2 Mana · '), findsOne);
     await tap(tester, 'action-cast-heal');
     expect(latest.combat.currentMana, 28);
   });
@@ -231,12 +244,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(panel, findsNothing);
 
-    await tap(tester, 'open-grimoire');
+    await tap(tester, 'actions-open-grimoire');
     await tester.tapAt(const Offset(20, 300));
     await tester.pumpAndSettle();
     expect(panel, findsNothing);
 
-    await tap(tester, 'open-grimoire');
+    await tap(tester, 'actions-open-grimoire');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(panel, findsNothing);

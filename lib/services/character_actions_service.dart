@@ -59,6 +59,12 @@ class CharacterActionsService {
         block: meleeBlock,
         attack: ActionAttack(weapon: melee),
       ),
+      if (_offersImprovisedAttack(character))
+        GameAction(
+          id: 'improvised_attack',
+          cost: ActionCost.major,
+          attack: ActionAttack(weapon: EquipmentCatalog.improvisedWeapon),
+        ),
       for (final weapon in _rangedWeapons(character))
         GameAction(
           id: _isInHands(character, weapon)
@@ -259,6 +265,7 @@ class CharacterActionsService {
     }
 
     return [
+      ..._offHandStuntAttack(character),
       if (_hasTalent(character, 'quick_reflexes', TalentLevel.expert))
         talentAction('drop_or_stand', 'quick_reflexes', TalentLevel.expert),
       if (!character.combat.isMounted &&
@@ -323,11 +330,7 @@ class CharacterActionsService {
         cost: ActionCost.minor,
         block: weapon == null
             ? ActionBlock.wrongWeapons
-            : character.isBowInHands
-            ? ActionBlock.weaponNotDrawn
-            : _isUsable(character, weapon)
-            ? null
-            : ActionBlock.weaponNotUsable,
+            : _offHandBlock(character, weapon),
         attack: weapon == null
             ? null
             : ActionAttack(
@@ -340,6 +343,33 @@ class CharacterActionsService {
         ],
       ),
     ];
+  }
+
+  // The second attack of a stunt such as Lightning Attack. The stunt points
+  // pay for it, so it takes nothing out of the turn, and it adds all of the
+  // Strength, unlike the minor action above.
+  static List<GameAction> _offHandStuntAttack(Character character) {
+    final weapon = character.equippedOffHandWeapon;
+    if (weapon == null) return const [];
+
+    return [
+      GameAction(
+        id: 'off_hand_stunt_attack',
+        cost: ActionCost.free,
+        block: _offHandBlock(character, weapon),
+        attack: ActionAttack(weapon: weapon, givesStuntPoints: false),
+        talentDescriptionIds: [
+          if (_hasTalent(character, 'dual_weapon_style', TalentLevel.expert))
+            _rankId('dual_weapon_style', TalentLevel.expert),
+        ],
+      ),
+    ];
+  }
+
+  static ActionBlock? _offHandBlock(Character character, MeleeWeapon weapon) {
+    if (character.isBowInHands) return ActionBlock.weaponNotDrawn;
+
+    return _isUsable(character, weapon) ? null : ActionBlock.weaponNotUsable;
   }
 
   static List<GameAction> _reload(Character character, RangedWeapon weapon) {
@@ -445,7 +475,7 @@ class CharacterActionsService {
   }
 
   // The melee weapon of the main hand, put away or not. One that cannot be
-  // used now counts as an improvised weapon, as in the melee weapons table, and
+  // used now counts as an improvised weapon, as in the slots of the hero, and
   // so does a ranged weapon the character hits with.
   static MeleeWeapon _meleeWeapon(Character character) {
     final weapon = character.equippedMeleeWeapon;
@@ -457,6 +487,13 @@ class CharacterActionsService {
         ? weapon
         : EquipmentCatalog.improvisedWeapon;
   }
+
+  // Not when the melee attack is always made with an improvised weapon. With
+  // empty hands it is there whether the bow is drawn or not, so that the list
+  // keeps its length when the sets change over.
+  static bool _offersImprovisedAttack(Character character) =>
+      character.equippedThrownWeapon == null &&
+      _isUsable(character, character.equippedMeleeWeapon);
 
   // An improvised weapon is always at hand.
   static ActionBlock? _meleeBlock(Character character) =>

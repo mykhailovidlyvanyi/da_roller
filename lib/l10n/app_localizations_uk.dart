@@ -412,6 +412,11 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String spellpowerValue(int power) {
+    return 'Сила заклинань $power';
+  }
+
+  @override
   String spellNoResist(int power) {
     return 'Без перевірки. Сила заклинань $power';
   }
@@ -1223,6 +1228,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get addMeleeWeapon => 'Додати зброю ближнього бою';
+
+  @override
+  String get editItem => 'Редагувати';
 
   @override
   String get editMeleeWeapon => 'Редагувати зброю ближнього бою';
@@ -2335,10 +2343,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get offHandNoTalent => 'Потрібен Стиль парної зброї';
 
   @override
-  String get newInventory => 'Новий інвентар';
+  String get inventory => 'Інвентар';
 
   @override
-  String get newInventorySubtitle =>
+  String get inventorySubtitle =>
       'Перетягніть річ на героя, щоб спорядити, або назад, щоб зняти';
 
   @override
@@ -2481,6 +2489,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String actionDistance(int meters) {
     return '$meters м';
+  }
+
+  @override
+  String actionRange(int shortRange, int longRange) {
+    return '$shortRange/$longRange м';
   }
 
   @override

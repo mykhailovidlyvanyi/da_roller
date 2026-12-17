@@ -171,6 +171,10 @@
   "@spellResistAgainst": {
     "placeholders": { "test": { "type": "String" }, "power": { "type": "int" } }
   },
+  "spellpowerValue": "Spellpower {power}",
+  "@spellpowerValue": {
+    "placeholders": { "power": { "type": "int" } }
+  },
   "spellNoResist": "No test. Spellpower {power}",
   "@spellNoResist": {
     "placeholders": { "power": { "type": "int" } }
@@ -493,6 +497,7 @@
   "addAmmunitionDetails": "Add ammunition details...",
   "addAmmunition": "Add Ammunition",
   "addMeleeWeapon": "Add Melee Weapon",
+  "editItem": "Edit",
   "editMeleeWeapon": "Edit Melee Weapon",
   "addRangedWeapon": "Add Ranged Weapon",
   "editRangedWeapon": "Edit Ranged Weapon",
@@ -974,8 +979,8 @@
   "takeInOffHand": "Take in the off hand",
   "freeOffHand": "Free the off hand",
   "offHandNoTalent": "Needs Dual Weapon Style",
-  "newInventory": "New inventory",
-  "newInventorySubtitle": "Drag an item onto the hero to equip it, and back to take it off",
+  "inventory": "Inventory",
+  "inventorySubtitle": "Drag an item onto the hero to equip it, and back to take it off",
   "rangedSlot": "Bow or crossbow",
   "emptySlot": "Empty",
   "bothHands": "Both hands",
@@ -1040,6 +1045,13 @@
   "@actionDistance": {
     "placeholders": {
       "meters": {"type": "int"}
+    }
+  },
+  "actionRange": "{shortRange}/{longRange} m",
+  "@actionRange": {
+    "placeholders": {
+      "shortRange": {"type": "int"},
+      "longRange": {"type": "int"}
     }
   },
   "actionManaCost": "{cost} Mana",

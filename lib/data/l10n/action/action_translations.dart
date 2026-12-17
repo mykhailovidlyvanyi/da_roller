@@ -8,6 +8,8 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.melee_attack.name': 'Melee Attack',
     'action.melee_attack.description':
         'You attack an adjacent enemy, up to 2 meters away.',
+    'action.improvised_attack.name': 'Improvised Attack',
+    'action.improvised_attack.description': 'You hit an adjacent enemy with whatever is at hand: a chair, a bottle or the bow you are holding.',
     'action.ranged_attack.name': 'Ranged Attack',
     'action.ranged_attack.description':
         'You shoot or throw a weapon at a visible enemy within range.',
@@ -31,6 +33,8 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.move.name': 'Move',
     'action.move.description': 'You move up to your Speed. You can also drop prone, stand up, mount a horse or enter a vehicle, but then you move only half your Speed.',
     'action.off_hand_attack.name': 'Off-Hand Attack',
+    'action.off_hand_stunt_attack.name': 'Off-Hand Attack (Stunt)',
+    'action.off_hand_stunt_attack.description': 'You attack with your off-hand weapon when a stunt such as Lightning Attack gives you a second attack. It generates no stunt points.',
     'action.reload.name': 'Reload',
     'action.reload.description':
         'You load your ranged weapon or ready the next one to throw.',
@@ -66,6 +70,8 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.melee_attack.name': 'Атака в ближньому бою',
     'action.melee_attack.description':
         'Ви атакуєте суміжного ворога - не далі ніж за 2 метри.',
+    'action.improvised_attack.name': 'Атака імпровізованою зброєю',
+    'action.improvised_attack.description': 'Ви б\'єте суміжного ворога тим, що є під рукою: стільцем, пляшкою чи луком, який тримаєте.',
     'action.ranged_attack.name': 'Атака на відстані',
     'action.ranged_attack.description':
         'Ви стріляєте або кидаєте зброю у видимого ворога в межах дальності.',
@@ -90,6 +96,8 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.move.name': 'Рух',
     'action.move.description': 'Ви рухаєтеся на відстань до своєї Швидкості. Також можна лягти, встати, сісти на коня чи в транспорт, але тоді ви рухаєтеся лише на половину Швидкості.',
     'action.off_hand_attack.name': 'Атака додатковою зброєю',
+    'action.off_hand_stunt_attack.name': 'Атака додатковою зброєю (трюк)',
+    'action.off_hand_stunt_attack.description': 'Ви атакуєте додатковою зброєю, коли трюк, наприклад «Блискавична атака», дає вам другу атаку. Вона не дає очок трюків.',
     'action.reload.name': 'Перезаряджання',
     'action.reload.description':
         'Ви заряджаєте зброю дальнього бою або готуєте наступну метальну.',
