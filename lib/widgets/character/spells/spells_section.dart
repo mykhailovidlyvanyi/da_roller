@@ -3,7 +3,6 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
@@ -11,139 +10,32 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
-import 'package:da_roller/models/character/character_attribute.dart';
-import 'package:da_roller/models/character/character_combat.dart';
-import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/spells/spell.dart';
-import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
-import 'package:da_roller/widgets/character/spells/grimoire_dialog.dart';
+import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
+import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
 import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
-import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 // The spells of the character on the sheet: one row per spell with its
-// short stats, the power step, the casting button, which spends the Mana
-// and rolls, and the damage or healing roll. The Grimoire button and a tap
-// on a spell name open the full descriptions.
-class SpellsSection extends StatefulWidget {
+// short stats, the power step, the casting button, which spends the Mana and
+// the action and rolls, and the damage or healing roll. The Grimoire button
+// and a tap on a spell name open the full descriptions.
+class SpellsSection extends StatelessWidget {
+  static const double _rowHeight = 64;
+
   final List<Spell> spells;
-  final List<CharacterAttribute> attributes;
+  final SpellCasting casting;
 
-  // Mana is spent from it, as with the spell cost of the combat section.
-  final CharacterCombat combat;
-
-  // Extra Mana every spell costs in the equipped armor.
-  final int armorStrain;
-
-  // Spells that still last: some raise the spellpower or the cost.
-  final List<SpellInEffect> spellsInEffect;
-
-  final ValueChanged<DiceRoll> onRoll;
-
-  // Makes the casting roll and spends the Mana once it is made.
-  final void Function(DiceRoll roll, int manaCost) onCast;
-
-  // False while the dice roll or the character cannot act.
-  final bool canAct;
+  // Opens the grimoire on a spell, or on the first one for null.
+  final ValueChanged<String?> onOpenGrimoire;
 
   const SpellsSection({
     super.key,
     required this.spells,
-    required this.attributes,
-    required this.combat,
-    required this.armorStrain,
-    this.spellsInEffect = const [],
-    required this.onRoll,
-    required this.onCast,
-    this.canAct = true,
+    required this.casting,
+    required this.onOpenGrimoire,
   });
-
-  @override
-  State<SpellsSection> createState() => _SpellsSectionState();
-}
-
-class _SpellsSectionState extends State<SpellsSection> {
-  static const double _rowHeight = 64;
-
-  // The power step of each spell, by spell id. A spell not here is at its
-  // weakest version.
-  final Map<String, int> _steps = {};
-
-  // Mana every spell costs on top of its own cost.
-  int get _extraCost => widget.armorStrain + _spellCost;
-
-  int get _spellCost => widget.spellsInEffect.total((m) => m.castingCost);
-
-  int _stepOf(Spell spell) {
-    final highest = _highestStep(spell);
-    final step = _steps[spell.id] ?? 0;
-
-    // Mana spent since the step was raised can leave it out of reach.
-    return step > highest ? highest : step;
-  }
-
-  int _highestStep(Spell spell) {
-    return SpellRollService.highestStep(
-      spell,
-      availableMana: widget.combat.availableMana,
-      armorStrain: _extraCost,
-    );
-  }
-
-  void _setStep(Spell spell, int step) {
-    setState(() => _steps[spell.id] = step);
-  }
-
-  void _openGrimoire([String? spellId]) {
-    GrimoireDialog.show(
-      context,
-      spells: widget.spells,
-      initialSpellId: spellId ?? widget.spells.firstOrNull?.id,
-    );
-  }
-
-  // Rolls the casting roll for the Mana of the step. Rolls nothing and says why
-  // when Mana is not enough.
-  void _cast(Spell spell) {
-    final l10n = context.l10n;
-    final step = _stepOf(spell);
-    final cost = spell.manaCostAt(step) + _extraCost;
-    final availableMana = widget.combat.availableMana;
-
-    if (cost > availableMana) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.notEnoughManaForSpell(cost, availableMana)),
-        ),
-      );
-      return;
-    }
-
-    widget.onCast(
-      SpellRollService.createCastingRoll(
-        spell: spell,
-        attributes: widget.attributes,
-        attributeLabel: l10n.attribute,
-        focusLabel: l10n.focus,
-        step: step,
-      ),
-      cost,
-    );
-  }
-
-  void _rollEffect(Spell spell) {
-    final l10n = context.l10n;
-    final roll = SpellRollService.createEffectRoll(
-      spell: spell,
-      step: _stepOf(spell),
-      attributes: widget.attributes,
-      attributeLabel: l10n.attribute,
-      bonusLabel: l10n.spellBonus,
-    );
-
-    if (roll != null) widget.onRoll(roll);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +81,7 @@ class _SpellsSectionState extends State<SpellsSection> {
               ],
             ),
           ),
-          for (final spell in widget.spells)
+          for (final spell in spells)
             SizedBox(height: _rowHeight, child: _buildRow(context, spell)),
           Container(
             decoration: const BoxDecoration(
@@ -199,7 +91,7 @@ class _SpellsSectionState extends State<SpellsSection> {
               message: l10n.openGrimoireTooltip,
               child: TextButton.icon(
                 key: const ValueKey('open-grimoire'),
-                onPressed: widget.spells.isEmpty ? null : () => _openGrimoire(),
+                onPressed: spells.isEmpty ? null : () => onOpenGrimoire(null),
                 icon: const Icon(Icons.auto_stories_outlined, size: 18),
                 label: Text(l10n.grimoire),
                 style: TextButton.styleFrom(
@@ -217,7 +109,6 @@ class _SpellsSectionState extends State<SpellsSection> {
   Widget _buildRow(BuildContext context, Spell spell) {
     final l10n = context.l10n;
     final languageCode = Localizations.localeOf(context).languageCode;
-    final step = _stepOf(spell);
 
     return Container(
       key: ValueKey('spell-row-${spell.id}'),
@@ -230,7 +121,7 @@ class _SpellsSectionState extends State<SpellsSection> {
           Expanded(
             flex: 4,
             child: InkWell(
-              onTap: () => _openGrimoire(spell.id),
+              onTap: () => onOpenGrimoire(spell.id),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Column(
@@ -263,7 +154,7 @@ class _SpellsSectionState extends State<SpellsSection> {
               ),
             ),
           ),
-          Expanded(flex: 2, child: _buildMana(spell, step, l10n)),
+          Expanded(flex: 2, child: _buildMana(spell, l10n)),
           Expanded(
             flex: 1,
             child: Text(
@@ -273,9 +164,19 @@ class _SpellsSectionState extends State<SpellsSection> {
             ),
           ),
           Expanded(flex: 3, child: _buildResist(spell, languageCode, l10n)),
-          Expanded(flex: 3, child: _buildPower(spell, step)),
-          Expanded(flex: 2, child: _buildEffect(spell, step, l10n)),
-          Expanded(flex: 2, child: _buildActions(spell, step, l10n)),
+          Expanded(flex: 3, child: _buildPower(spell)),
+          Expanded(flex: 2, child: _buildEffect(spell, l10n)),
+          Expanded(
+            flex: 2,
+            child: Center(
+              child: SpellCastButtons(
+                spell: spell,
+                casting: casting,
+                keyPrefix: 'spell',
+                keepsRollRoom: true,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -288,21 +189,24 @@ class _SpellsSectionState extends State<SpellsSection> {
   );
 
   // The cost of the step and, in armor, the strain paid on top.
-  Widget _buildMana(Spell spell, int step, AppLocalizations l10n) {
-    final strain = _extraCost;
+  Widget _buildMana(Spell spell, AppLocalizations l10n) {
+    final strain = casting.extraCost;
+    final isTooMuch = casting.costOf(spell) > casting.combat.availableMana;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          '${spell.manaCostAt(step)}',
+          '${spell.manaCostAt(casting.stepOf(spell))}',
           key: ValueKey('spell-cost-${spell.id}'),
-          style: _valueStyle,
+          style: isTooMuch
+              ? _valueStyle.copyWith(color: AppColors.error)
+              : _valueStyle,
         ),
         if (strain > 0) ...[
           const SizedBox(width: 4),
           Tooltip(
-            message: _spellCost == 0
+            message: casting.spellsCost == 0
                 ? l10n.armorStrainTooltip(strain)
                 : l10n.extraManaTooltip(strain),
             child: Text(
@@ -318,9 +222,7 @@ class _SpellsSectionState extends State<SpellsSection> {
   // "Constitution (Stamina) vs 17": the test of the targets against the
   // spellpower, or the spellpower alone for a spell without a test.
   Widget _buildResist(Spell spell, String languageCode, AppLocalizations l10n) {
-    final power =
-        SpellRollService.spellpower(spell, widget.attributes) +
-        widget.spellsInEffect.total((m) => m.spellpower);
+    final power = casting.spellpower(spell);
 
     if (!spell.hasTest) {
       return Tooltip(
@@ -352,7 +254,7 @@ class _SpellsSectionState extends State<SpellsSection> {
     );
   }
 
-  Widget _buildPower(Spell spell, int step) {
+  Widget _buildPower(Spell spell) {
     if (spell.scaling == null) {
       return const Text(
         '-',
@@ -363,15 +265,14 @@ class _SpellsSectionState extends State<SpellsSection> {
 
     return SpellPowerStepper(
       spell: spell,
-      step: step,
-      canStrengthen: step < _highestStep(spell),
-      onChanged: (step) => _setStep(spell, step),
+      casting: casting,
+      keyPrefix: 'spell',
     );
   }
 
   // The damage or healing of the step, such as 2d6 + 3 pen.
-  Widget _buildEffect(Spell spell, int step, AppLocalizations l10n) {
-    final roll = spell.rollAt(step);
+  Widget _buildEffect(Spell spell, AppLocalizations l10n) {
+    final roll = casting.effectOf(spell);
 
     if (roll == null) {
       return const Text(
@@ -381,17 +282,13 @@ class _SpellsSectionState extends State<SpellsSection> {
       );
     }
 
-    final text = formatDamage(
-      roll.diceCount,
-      SpellRollService.effectModifier(roll, widget.attributes),
-    );
     final isHealing = roll.kind == SpellRollKind.healing;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          text,
+          casting.effectText(spell)!,
           key: ValueKey('spell-effect-${spell.id}'),
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -406,51 +303,6 @@ class _SpellsSectionState extends State<SpellsSection> {
             child: Text(
               l10n.spellPenetratingShort,
               style: const TextStyle(color: AppColors.muted, fontSize: 11),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildActions(Spell spell, int step, AppLocalizations l10n) {
-    final canAct = widget.canAct;
-    final roll = spell.rollAt(step);
-    final isHealing = roll?.kind == SpellRollKind.healing;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          key: ValueKey('spell-cast-${spell.id}'),
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-          tooltip: l10n.spellCastTooltip(spell.manaCostAt(step) + _extraCost),
-          onPressed: canAct ? () => _cast(spell) : null,
-          icon: Icon(
-            Icons.auto_fix_high,
-            size: 19,
-            color: canAct ? AppColors.mana : AppColors.disabled,
-          ),
-        ),
-        if (roll == null)
-          const SizedBox(width: 36, height: 36)
-        else
-          IconButton(
-            key: ValueKey('spell-effect-roll-${spell.id}'),
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-            tooltip: isHealing ? l10n.spellRollHealing : l10n.rollDamage,
-            onPressed: canAct ? () => _rollEffect(spell) : null,
-            icon: Icon(
-              isHealing ? Icons.favorite : Icons.heart_broken,
-              size: 18,
-              color: !canAct
-                  ? AppColors.disabled
-                  : isHealing
-                  ? AppColors.health
-                  : AppColors.damageRoll,
             ),
           ),
       ],

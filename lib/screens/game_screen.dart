@@ -547,6 +547,7 @@ class _GameScreenState extends State<GameScreen> {
                 attributesFolded: _attributesFolded,
                 onAttributesFoldedChanged: (folded) =>
                     setState(() => _attributesFolded = folded),
+                coveredHeight: _dicePanelHeight,
               ),
             ),
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -43,8 +44,11 @@ import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
+import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
+import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
+import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
 class CharacterController extends StatefulWidget {
   final Character character;
@@ -59,6 +63,10 @@ class CharacterController extends StatefulWidget {
   final bool attributesFolded;
   final ValueChanged<bool>? onAttributesFoldedChanged;
 
+  // Height of the bottom of the sheet that the dice panel covers. The
+  // grimoire stays above it.
+  final double coveredHeight;
+
   const CharacterController({
     super.key,
     required this.character,
@@ -67,6 +75,7 @@ class CharacterController extends StatefulWidget {
     this.onLeveledUp,
     this.attributesFolded = false,
     this.onAttributesFoldedChanged,
+    this.coveredHeight = 0,
     this.header,
     this.abilitiesExtra,
     this.extraSpells = const [],
@@ -91,6 +100,15 @@ class CharacterController extends StatefulWidget {
 
 class _CharacterControllerState extends State<CharacterController> {
   late Character _character;
+
+  // The power steps of the spells, see SpellCasting.
+  final Map<String, int> _spellSteps = {};
+
+  // The open grimoire and the spell it opened on, null for the first one.
+  ({String? spellId})? _grimoire;
+
+  // Only the sheet of a hero follows turns: an NPC has its own header.
+  bool get _countsActions => widget.header == null;
 
   // The trade of Expert Strike, kept until the player changes it.
   int _expertStrike = 0;
@@ -251,8 +269,7 @@ class _CharacterControllerState extends State<CharacterController> {
 
     if (CombatEffectService.isAction(roll)) {
       final combat = _character.combat..endNextActionEffects();
-      // Only the sheet of a hero follows turns: an NPC has its own header.
-      final cast = widget.header == null
+      final cast = _countsActions
           ? ActiveSpellService.fromCastingRoll(result, _character)
           : null;
 
@@ -299,16 +316,65 @@ class _CharacterControllerState extends State<CharacterController> {
     return result;
   }
 
-  // A cast of the spell table, which takes no action of the turn.
-  Future<void> _rollCast(DiceRoll roll, int manaCost) async {
-    if (manaCost > _character.combat.availableMana) return;
+  // The only way a spell is cast, whichever block it was made from. A failed
+  // cast spends the Mana and the action too.
+  Future<void> _cast(Spell spell) async {
+    final l10n = context.l10n;
+    final casting = _casting;
+    if (casting.blockOf(spell) != null) return;
 
-    final result = await _roll(roll);
+    final manaCost = casting.costOf(spell);
+    final result = await _roll(
+      SpellRollService.createCastingRoll(
+        spell: spell,
+        attributes: casting.attributes,
+        attributeLabel: l10n.attribute,
+        focusLabel: l10n.focus,
+        step: casting.stepOf(spell),
+      ),
+    );
 
     // Nothing was cast while other dice were still rolling.
     if (result == null || !mounted) return;
 
-    _updateCombat(_character.combat..spendMana(manaCost));
+    final combat = _character.combat..spendMana(manaCost);
+    if (casting.takesMajorAction(spell)) combat.useAction(ActionCost.major);
+    _updateCombat(combat);
+  }
+
+  void _rollSpellEffect(Spell spell) {
+    final l10n = context.l10n;
+    final casting = _casting;
+    final roll = SpellRollService.createEffectRoll(
+      spell: spell,
+      step: casting.stepOf(spell),
+      attributes: casting.attributes,
+      attributeLabel: l10n.attribute,
+      bonusLabel: l10n.spellBonus,
+    );
+
+    if (roll != null) _roll(roll);
+  }
+
+  SpellCasting get _casting => SpellCasting(
+    attributes: _character.attributes,
+    combat: _character.combat,
+    armorStrain: _character.armorStrain,
+    spellsInEffect: ActiveSpellService.spellsInEffect(_character),
+    countsActions: _countsActions,
+    steps: _spellSteps,
+    onStepChanged: (spell, step) =>
+        setState(() => _spellSteps[spell.id] = step),
+    onCast: _cast,
+    onRollEffect: _rollSpellEffect,
+  );
+
+  void _openGrimoire(String? spellId) {
+    setState(() => _grimoire = (spellId: spellId));
+  }
+
+  void _closeGrimoire() {
+    setState(() => _grimoire = null);
   }
 
   Future<DiceRollResult?> _rollRangedAttack(DiceRoll roll) async {
@@ -625,11 +691,51 @@ class _CharacterControllerState extends State<CharacterController> {
 
   @override
   Widget build(BuildContext context) {
+    final grimoire = _grimoire;
+    final casting = _casting;
+    final spells = [
+      ...CharacterSpellService.knownSpells(_character),
+      ...widget.extraSpells,
+    ];
+
+    // Back closes an open grimoire before it leaves the screen.
+    return PopScope(
+      canPop: grimoire == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeGrimoire();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
+            excluding: grimoire != null,
+            child: _buildSheet(spells: spells, casting: casting),
+          ),
+          if (grimoire != null)
+            Positioned.fill(
+              bottom: widget.coveredHeight,
+              child: GrimoirePanel(
+                spells: spells,
+                initialSpellId: grimoire.spellId,
+                casting: casting,
+                onClose: _closeGrimoire,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSheet({
+    required List<Spell> spells,
+    required SpellCasting casting,
+  }) {
     return CharacterSheet(
       attributesFolded: widget.attributesFolded,
       onAttributesFoldedChanged: widget.onAttributesFoldedChanged,
       onRoll: _roll,
-      onCast: _rollCast,
+      casting: casting,
+      onOpenGrimoire: _openGrimoire,
       info: _character.info,
       onInfoChanged: _updateCharacterInfo,
       level: _character.level,
@@ -700,13 +806,10 @@ class _CharacterControllerState extends State<CharacterController> {
           ArmorPenaltyService.penetratingArmorRating(_character),
       armorPenalty: ArmorPenaltyService.speedPenalty(_character),
       dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
-      spells: [
-        ...CharacterSpellService.knownSpells(_character),
-        ...widget.extraSpells,
-      ],
+      spells: spells,
       actions: CharacterActionsService.actions(_character),
       activeEffects: CombatEffectService.activeEffects(_character),
-      spellsInEffect: ActiveSpellService.spellsInEffect(_character),
+      spellsInEffect: casting.spellsInEffect,
       onPerformAction: _performAction,
       expertStrike: ExpertStrikeService.isAvailable(_character)
           ? _expertStrike

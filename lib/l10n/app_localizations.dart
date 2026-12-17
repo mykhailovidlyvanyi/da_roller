@@ -710,6 +710,12 @@ abstract class AppLocalizations {
   /// **'No test. Spellpower {power}'**
   String spellNoResist(int power);
 
+  /// No description provided for @spellCast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get spellCast;
+
   /// No description provided for @spellCastTooltip.
   ///
   /// In en, this message translates to:
@@ -2324,6 +2330,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search'**
   String get searchCatalog;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
 
   /// No description provided for @nothingFound.
   ///

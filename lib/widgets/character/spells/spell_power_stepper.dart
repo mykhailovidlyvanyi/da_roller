@@ -5,17 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
 // "-" and "+" around what the power step of a scaled spell gives, such as 3
 // hours. "-" is disabled at the weakest version, "+" at the strongest one or
 // when Mana does not pay for more.
 class SpellPowerStepper extends StatelessWidget {
   final Spell spell;
-  final int step;
-  final bool canStrengthen;
-  final ValueChanged<int> onChanged;
+  final SpellCasting casting;
 
-  // Start of the keys, so two steppers of a spell can be on one sheet.
+  // Start of the keys, so the steppers of a spell can be in several places.
   final String keyPrefix;
 
   final MainAxisAlignment alignment;
@@ -23,10 +22,8 @@ class SpellPowerStepper extends StatelessWidget {
   const SpellPowerStepper({
     super.key,
     required this.spell,
-    required this.step,
-    required this.canStrengthen,
-    required this.onChanged,
-    this.keyPrefix = 'spell',
+    required this.casting,
+    required this.keyPrefix,
     this.alignment = MainAxisAlignment.center,
   });
 
@@ -34,7 +31,9 @@ class SpellPowerStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final stepCost = spell.scaling!.stepCost;
+    final step = casting.stepOf(spell);
     final canWeaken = step > 0;
+    final canStrengthen = casting.canStrengthen(spell);
     final isAtLimit = spell.maxStep != null && step >= spell.maxStep!;
 
     return Row(
@@ -44,11 +43,13 @@ class SpellPowerStepper extends StatelessWidget {
           key: '$keyPrefix-weaken-${spell.id}',
           icon: Icons.remove,
           tooltip: canWeaken ? l10n.spellWeaken(stepCost) : l10n.spellWeakest,
-          onPressed: canWeaken ? () => onChanged(step - 1) : null,
+          onPressed: canWeaken
+              ? () => casting.onStepChanged(spell, step - 1)
+              : null,
         ),
         Flexible(
           child: Text(
-            _label(l10n),
+            _label(l10n, step),
             key: ValueKey('$keyPrefix-step-${spell.id}'),
             textAlign: TextAlign.center,
             maxLines: 2,
@@ -63,13 +64,15 @@ class SpellPowerStepper extends StatelessWidget {
               : isAtLimit
               ? l10n.spellStrongest
               : l10n.spellNotEnoughManaToStrengthen,
-          onPressed: canStrengthen ? () => onChanged(step + 1) : null,
+          onPressed: canStrengthen
+              ? () => casting.onStepChanged(spell, step + 1)
+              : null,
         ),
       ],
     );
   }
 
-  String _label(AppLocalizations l10n) {
+  String _label(AppLocalizations l10n, int step) {
     final amount = spell.amountAt(step);
     final unit = spell.scaling?.unit;
 

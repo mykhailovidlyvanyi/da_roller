@@ -175,6 +175,7 @@
   "@spellNoResist": {
     "placeholders": { "power": { "type": "int" } }
   },
+  "spellCast": "Cast",
   "spellCastTooltip": "Cast: spend {cost} Mana and roll 3d6 + Magic + focus",
   "@spellCastTooltip": {
     "placeholders": { "cost": { "type": "int" } }
@@ -548,6 +549,7 @@
   },
   "noItemsInInventory": "No items in inventory",
   "searchCatalog": "Search",
+  "clearSearch": "Clear search",
   "nothingFound": "Nothing found",
   "createCustomItem": "Create custom item",
   "payFromPurse": "Pay from purse",

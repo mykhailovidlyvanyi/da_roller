@@ -379,11 +379,10 @@ void main() {
     final hero = character(
       classId: 'mage',
       spellIds: ['lightning', 'heal', 'rock_armor'],
-      combat: CharacterCombat(maxMana: 10, currentMana: 3),
     );
 
-    expect(find(hero, 'spell.lightning')!.block, ActionBlock.notEnoughMana);
-    expect(find(hero, 'spell.heal')!.block, isNull);
+    expect(find(hero, 'spell.lightning'), isNotNull);
+    expect(find(hero, 'spell.heal'), isNotNull);
     expect(find(hero, 'spell.rock_armor'), isNull);
   });
 

@@ -50,7 +50,8 @@ class SpellListDetails extends StatefulWidget {
   final Widget Function(Spell spell) actionBuilder;
 
   // The given spells, each under the spell it needs when that one is
-  // given too. Every branch is unfolded.
+  // given too. Every branch is unfolded. A search above the list leaves only
+  // the spells that match, without the tree.
   const SpellListDetails({
     super.key,
     required this.spells,
@@ -83,6 +84,85 @@ class _SpellListDetailsState extends State<SpellListDetails> {
   // mage every branch starts folded. Kept here, so a switch between the narrow and the wide layout
   // keeps it.
   final Set<String> _expandedSpellIds = {};
+
+  final _search = TextEditingController();
+
+  final _detailsKey = GlobalKey();
+
+  // Shows the details of the spell from their top. In a narrow window they are
+  // under the list, where the player would not see them change.
+  void _viewSpell(String spellId) {
+    widget.onViewSpell(spellId);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final details = _detailsKey.currentContext;
+      if (details == null) return;
+
+      Scrollable.ensureVisible(
+        details,
+        duration: const Duration(milliseconds: 250),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  // Lower case, with one kind of apostrophe and with "_" of an id as a space.
+  static String _searchable(String text) => text
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp('[ʼ’`]'), "'")
+      .replaceAll('_', ' ');
+
+  // The spells with the search text in the name or the id. All of them, as the
+  // tree they are in, without one.
+  List<SpellTreeEntry> _found(
+    List<SpellTreeEntry> entries,
+    String Function(Spell spell) spellName,
+  ) {
+    final query = _searchable(_search.text);
+    if (query.isEmpty) return entries;
+
+    return [
+      for (final SpellTreeEntry(:spell, :missingPrerequisites) in entries)
+        if (_searchable(spellName(spell)).contains(query) ||
+            _searchable(spell.id).contains(query))
+          SpellTreeEntry(
+            spell: spell,
+            depth: 0,
+            missingPrerequisites: missingPrerequisites,
+          ),
+    ]..sort((a, b) => spellName(a.spell).compareTo(spellName(b.spell)));
+  }
+
+  Widget _buildSearch(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextField(
+        key: const ValueKey('spell-search'),
+        controller: _search,
+        style: const TextStyle(color: AppColors.foreground, fontSize: 14),
+        decoration: InputDecoration(
+          hintText: l10n.searchCatalog,
+          hintStyle: const TextStyle(color: AppColors.faint),
+          prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+          suffixIcon: _search.text.isEmpty
+              ? null
+              : IconButton(
+                  key: const ValueKey('clear-spell-search'),
+                  tooltip: l10n.clearSearch,
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () => setState(_search.clear),
+                ),
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
+    );
+  }
 
   void _toggle(String spellId) {
     setState(() {
@@ -161,15 +241,21 @@ class _SpellListDetailsState extends State<SpellListDetails> {
       (entry) => entry.spell.id == widget.viewedSpellId,
     );
 
+    final found = _found(entries, spellName);
+
     return CreationListDetailsLayout(
+      listHeader: character == null ? _buildSearch(l10n) : null,
       list: _SpellList(
-        entries: entries,
+        entries: found,
+        emptyText: entries.isEmpty ? l10n.noSpellsAvailable : l10n.nothingFound,
         spellName: spellName,
         languageCode: languageCode,
         knownSpellIds: character?.spellIds.toSet() ?? const {},
         dimKnownSpells: widget.dimKnownSpells,
         viewedSpellId: viewedEntry?.spell.id,
-        onViewSpell: widget.onViewSpell,
+        // Other screens may scroll around the spell tree, so only the grimoire
+        // moves to the details.
+        onViewSpell: character == null ? _viewSpell : widget.onViewSpell,
         expandedSpellIds: _expandedSpellIds,
         onToggle: _toggle,
       ),
@@ -180,6 +266,7 @@ class _SpellListDetailsState extends State<SpellListDetails> {
               message: l10n.chooseSpellMessage,
             )
           : _SpellDetails(
+              key: _detailsKey,
               spell: viewedEntry.spell,
               languageCode: languageCode,
               action: viewedEntry.isAvailable
@@ -241,6 +328,7 @@ class _SpellList extends StatelessWidget {
   static const double _arrowWidth = 32;
 
   final List<SpellTreeEntry> entries;
+  final String emptyText;
   final String Function(Spell spell) spellName;
   final String languageCode;
   final Set<String> knownSpellIds;
@@ -254,6 +342,7 @@ class _SpellList extends StatelessWidget {
 
   const _SpellList({
     required this.entries,
+    required this.emptyText,
     required this.spellName,
     required this.languageCode,
     required this.knownSpellIds,
@@ -301,7 +390,7 @@ class _SpellList extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(l10n.noSpellsAvailable),
+          child: Text(emptyText),
         ),
       );
     }
@@ -411,6 +500,7 @@ class _SpellDetails extends StatelessWidget {
   final Widget action;
 
   const _SpellDetails({
+    super.key,
     required this.spell,
     required this.languageCode,
     required this.action,

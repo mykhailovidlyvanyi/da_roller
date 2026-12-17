@@ -6,17 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
-import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 
 void main() {
-  late List<DiceRoll> rolls;
-  late List<(DiceRoll, int)> casts;
+  late List<String> casts;
+  late List<String> effectRolls;
+  late List<String?> opened;
   late CharacterCombat combat;
 
   setUp(() {
-    rolls = [];
     casts = [];
+    effectRolls = [];
+    opened = [];
     combat = CharacterCombat(maxMana: 20, currentMana: 20);
   });
 
@@ -28,16 +30,26 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
+    final steps = <String, int>{};
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SpellsSection(
-            spells: [for (final id in spellIds) findSpellById(id)!],
-            attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
-            combat: combat,
-            armorStrain: armorStrain,
-            onRoll: rolls.add,
-            onCast: (roll, manaCost) => casts.add((roll, manaCost)),
+          body: StatefulBuilder(
+            builder: (context, setState) => SpellsSection(
+              spells: [for (final id in spellIds) findSpellById(id)!],
+              casting: SpellCasting(
+                attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
+                combat: combat,
+                armorStrain: armorStrain,
+                steps: steps,
+                onStepChanged: (spell, step) =>
+                    setState(() => steps[spell.id] = step),
+                onCast: (spell) => casts.add(spell.id),
+                onRollEffect: (spell) => effectRolls.add(spell.id),
+              ),
+              onOpenGrimoire: opened.add,
+            ),
           ),
         ),
       ),
@@ -106,86 +118,27 @@ void main() {
     expect(button(tester, 'spell-strengthen-frost_weapons').onPressed, isNull);
   });
 
-  testWidgets('casting rolls for the Mana of the spell and the strain', (
-    tester,
-  ) async {
-    await pumpSection(tester, spellIds: ['lightning'], armorStrain: 2);
+  testWidgets('a spell without enough Mana cannot be cast', (tester) async {
+    combat = CharacterCombat(maxMana: 20, currentMana: 7);
+    await pumpSection(tester, spellIds: ['lightning', 'heal'], armorStrain: 2);
 
-    await tester.tap(find.byKey(const ValueKey('spell-cast-lightning')));
-    await tester.pump();
+    // 6 Mana and 2 of the strain.
+    expect(button(tester, 'spell-cast-lightning').onPressed, isNull);
 
-    final (roll, manaCost) = casts.single;
-    expect(manaCost, 8);
-    expect(roll.type, DiceRollType.spellcasting);
-    expect(roll.modifier, 3);
+    await tester.tap(find.byKey(const ValueKey('spell-cast-heal')));
+    await tester.tap(find.byKey(const ValueKey('spell-effect-roll-lightning')));
+
+    expect(casts, ['heal']);
+    expect(effectRolls, ['lightning']);
   });
 
-  testWidgets('casting without enough Mana rolls nothing', (tester) async {
-    combat = CharacterCombat(maxMana: 20, currentMana: 5);
-    await pumpSection(tester, spellIds: ['lightning']);
-
-    await tester.tap(find.byKey(const ValueKey('spell-cast-lightning')));
-    await tester.pump();
-
-    expect(casts, isEmpty);
-    expect(find.byType(SnackBar), findsOne);
-  });
-
-  testWidgets('rolls the damage of the step', (tester) async {
-    await pumpSection(tester, spellIds: ['heal']);
-
-    await tester.tap(find.byKey(const ValueKey('spell-strengthen-heal')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('spell-effect-roll-heal')));
-    await tester.pump();
-
-    expect(rolls.single.type, DiceRollType.damage);
-    expect(rolls.single.diceCount, 2);
-    expect(combat.currentMana, 20);
-  });
-
-  testWidgets('the grimoire opens on the tapped spell', (tester) async {
+  testWidgets('a spell name opens the grimoire on the spell, the button on '
+      'the first one', (tester) async {
     await pumpSection(tester, spellIds: ['lightning', 'heal']);
 
     await tester.tap(find.text('Heal'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-grimoire')));
 
-    expect(find.byKey(const ValueKey('grimoire-dialog')), findsOne);
-    // In the list and as the title of the details.
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('grimoire-dialog')),
-        matching: find.text('Heal'),
-      ),
-      findsNWidgets(2),
-    );
-  });
-
-  testWidgets('the grimoire shows the known spells unfolded as a tree', (
-    tester,
-  ) async {
-    await pumpSection(tester, spellIds: ['rejuvenate', 'shock', 'heal']);
-
-    await tester.tap(find.text('Heal'));
-    await tester.pumpAndSettle();
-
-    final dialog = find.byKey(const ValueKey('grimoire-dialog'));
-    double top(String spellId) => tester
-        .getTopLeft(
-          find.descendant(
-            of: dialog,
-            matching: find.byKey(ValueKey('spell_option_$spellId')),
-          ),
-        )
-        .dy;
-
-    // Rejuvenate sits right under Heal, the spell it needs.
-    expect(top('heal'), lessThan(top('rejuvenate')));
-    expect(top('rejuvenate'), lessThan(top('shock')));
-    // Only the known spells, so not Mass Rejuvenation under Rejuvenate.
-    expect(
-      find.byKey(const ValueKey('spell_option_mass_rejuvenation')),
-      findsNothing,
-    );
+    expect(opened, ['heal', null]);
   });
 }

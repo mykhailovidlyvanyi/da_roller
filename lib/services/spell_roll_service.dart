@@ -120,22 +120,4 @@ class SpellRollService {
           ),
     );
   }
-
-  // The highest power step the character can cast now: the spell's own
-  // limit, or for a spell without one the last step the Mana pays for.
-  // Never below 0, so the weakest version always shows.
-  static int highestStep(
-    Spell spell, {
-    required int availableMana,
-    required int armorStrain,
-  }) {
-    final maxStep = spell.maxStep;
-
-    if (maxStep != null) return maxStep;
-
-    final stepCost = spell.scaling!.stepCost;
-    final spare = availableMana - armorStrain - spell.manaCost;
-
-    return spare < stepCost ? 0 : spare ~/ stepCost;
-  }
 }

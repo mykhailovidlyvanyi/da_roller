@@ -39,8 +39,7 @@ class CharacterActionsService {
       ..._minorActions(character),
       ..._freeActions(character),
       for (final spell in CharacterSpellService.knownSpells(character))
-        if (spell.castingTime == SpellCastingTime.majorAction)
-          _spell(character, spell),
+        if (spell.castingTime == SpellCastingTime.majorAction) _spell(spell),
     ];
 
     if (!character.combat.isDying) return actions;
@@ -422,22 +421,10 @@ class CharacterActionsService {
     ];
   }
 
-  static GameAction _spell(Character character, Spell spell) {
-    final combat = character.combat;
-    final castingCost = ActiveSpellService.spellsInEffect(character)
-        .total((m) => m.castingCost);
-
-    return GameAction(
-      id: 'spell.${spell.id}',
-      cost: ActionCost.major,
-      block:
-          spell.manaCost + character.armorStrain + castingCost >
-              combat.availableMana
-          ? ActionBlock.notEnoughMana
-          : null,
-      spell: spell,
-    );
-  }
+  // SpellCasting tells whether the Mana is enough, as the cost depends on the
+  // power step.
+  static GameAction _spell(Spell spell) =>
+      GameAction(id: 'spell.${spell.id}', cost: ActionCost.major, spell: spell);
 
   static GameAction _blocked(GameAction action, ActionBlock block) {
     return GameAction(
