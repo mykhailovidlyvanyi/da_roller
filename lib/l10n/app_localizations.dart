@@ -4158,13 +4158,13 @@ abstract class AppLocalizations {
   /// No description provided for @weaponInHands.
   ///
   /// In en, this message translates to:
-  /// **'{name} in hands'**
+  /// **'In hands: {name}'**
   String weaponInHands(String name);
 
   /// No description provided for @switchToWeapon.
   ///
   /// In en, this message translates to:
-  /// **'Switch to {name}'**
+  /// **'Switch to: {name}'**
   String switchToWeapon(String name);
 
   /// No description provided for @actionDistance.

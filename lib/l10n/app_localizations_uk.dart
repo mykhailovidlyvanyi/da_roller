@@ -2467,12 +2467,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String weaponInHands(String name) {
-    return '$name у руках';
+    return 'У руках: $name';
   }
 
   @override
   String switchToWeapon(String name) {
-    return 'Змінити на $name';
+    return 'Замінити на: $name';
   }
 
   @override

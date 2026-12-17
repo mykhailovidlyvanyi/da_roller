@@ -2457,12 +2457,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weaponInHands(String name) {
-    return '$name in hands';
+    return 'In hands: $name';
   }
 
   @override
   String switchToWeapon(String name) {
-    return 'Switch to $name';
+    return 'Switch to: $name';
   }
 
   @override

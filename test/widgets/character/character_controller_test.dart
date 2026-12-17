@@ -471,22 +471,22 @@ void main() {
         fighter(melee('Longsword'), ranged('Crossbow'), shield()),
       );
       expect(defence(tester), 1);
-      expect(inBlock('melee', 'Longsword + Heavy Shield in hands'), findsOne);
+      expect(inBlock('melee', 'In hands: Longsword + Heavy Shield'), findsOne);
 
-      await tester.tap(inBlock('ranged', 'Switch to Crossbow'));
+      await tester.tap(inBlock('ranged', 'Switch to: Crossbow'));
       await tester.pumpAndSettle();
       expect(defence(tester), 0);
       expect(current().isBowInHands, isTrue);
       expect(current().combat.minorActionsUsed, 0);
 
       // The change in one block shows in the other.
-      expect(inBlock('ranged', 'Crossbow in hands'), findsOne);
-      await tester.tap(inBlock('melee', 'Switch to Longsword + Heavy Shield'));
+      expect(inBlock('ranged', 'In hands: Crossbow'), findsOne);
+      await tester.tap(inBlock('melee', 'Switch to: Longsword + Heavy Shield'));
       await tester.pumpAndSettle();
       expect(defence(tester), 1);
       expect(current().combat.shieldActive, isTrue);
-      expect(inBlock('melee', 'Longsword + Heavy Shield in hands'), findsOne);
-      expect(inBlock('ranged', 'Switch to Crossbow'), findsOne);
+      expect(inBlock('melee', 'In hands: Longsword + Heavy Shield'), findsOne);
+      expect(inBlock('ranged', 'Switch to: Crossbow'), findsOne);
     });
 
     testWidgets('drawing the bow takes one minor action', (tester) async {
