@@ -550,7 +550,7 @@ class CharacterSheet extends StatelessWidget {
                         race: info.race,
                         talents: talents,
                         armorStrain: armorStrain,
-                        showArmorStrain: info.isMage,
+                        isMage: info.isMage,
                         shieldBonus: shieldBonus,
                         hasShield: hasShield,
                         isShieldPutAway: isBowInHands,

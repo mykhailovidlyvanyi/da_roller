@@ -36,7 +36,7 @@ void main() {
     CharacterCombat? initialCombat,
     VoidCallback? onRestManaHour,
     int armorStrain = 0,
-    bool showArmorStrain = false,
+    bool isMage = false,
     int shieldBonus = 0,
     bool hasShield = false,
     List<CharacterTalent> talents = const [],
@@ -61,7 +61,7 @@ void main() {
                 race: race,
                 onRestManaHour: onRestManaHour,
                 armorStrain: armorStrain,
-                showArmorStrain: showArmorStrain,
+                isMage: isMage,
                 shieldBonus: shieldBonus,
                 hasShield: hasShield,
                 talents: talents,
@@ -179,7 +179,7 @@ void main() {
     });
 
     testWidgets('displays all six columns', (tester) async {
-      await tester.pumpWidget(createTestWidget());
+      await tester.pumpWidget(createTestWidget(isMage: true));
 
       expect(find.text('DEFENSE'), findsOneWidget);
       expect(find.text('ARMOR'), findsOneWidget);
@@ -190,7 +190,7 @@ void main() {
     });
 
     testWidgets('displays all combat statistics', (tester) async {
-      await tester.pumpWidget(createTestWidget());
+      await tester.pumpWidget(createTestWidget(isMage: true));
 
       expect(find.text('Defence'), findsOneWidget);
       expect(find.text('Shield bonus'), findsOneWidget);
@@ -344,7 +344,7 @@ void main() {
     });
 
     testWidgets('displays default combat values', (tester) async {
-      await tester.pumpWidget(createTestWidget());
+      await tester.pumpWidget(createTestWidget(isMage: true));
 
       for (final value in [
         '10', // Defence and Speed
@@ -966,7 +966,7 @@ void main() {
       });
 
       testWidgets('clear buttons are off at 0 bonus', (tester) async {
-        await tester.pumpWidget(createTestWidget());
+        await tester.pumpWidget(createTestWidget(isMage: true));
 
         expect(isClearEnabled(tester, 'combat_bonus_health'), isFalse);
         expect(isClearEnabled(tester, 'combat_bonus_mana'), isFalse);
@@ -1224,11 +1224,28 @@ void main() {
       testWidgets('Mana rests are offered only to characters with Mana', (
         tester,
       ) async {
-        await tester.pumpWidget(createTestWidget());
+        await tester.pumpWidget(createTestWidget(isMage: true));
 
         expect(find.byKey(const ValueKey('recovery_mana_hour')), findsNothing);
         expect(find.byKey(const ValueKey('recovery_mana_full')), findsNothing);
       });
+    });
+
+    testWidgets('the Mana column is for Mages and those who have Mana', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget());
+      expect(find.text('MANA'), findsNothing);
+
+      await tester.pumpWidget(createTestWidget(isMage: true));
+      expect(find.text('MANA'), findsOneWidget);
+
+      await tester.pumpWidget(
+        createTestWidget(
+          initialCombat: CharacterCombat(maxMana: 10, currentMana: 10),
+        ),
+      );
+      expect(find.text('MANA'), findsOneWidget);
     });
 
     group('armour strain', () {
@@ -1240,11 +1257,7 @@ void main() {
         expect(find.byKey(const ValueKey('combat_armor_strain')), findsNothing);
 
         await tester.pumpWidget(
-          createTestWidget(
-            initialCombat: combat,
-            armorStrain: 2,
-            showArmorStrain: true,
-          ),
+          createTestWidget(initialCombat: combat, armorStrain: 2, isMage: true),
         );
         expect(
           find.byKey(const ValueKey('combat_armor_strain')),
