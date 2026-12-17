@@ -125,6 +125,7 @@ Character _fullCharacter() {
       ],
       majorActionsUsed: 1,
       minorActionsUsed: 1,
+      unloadedWeaponIds: const {'bow'},
     ),
     inventory: CharacterInventory(
       meleeWeapons: [
@@ -328,6 +329,7 @@ void main() {
       expect((aura.roundsLeft, aura.endsWithEncounter), (null, true));
       expect(character.combat.majorActionsUsed, 1);
       expect(character.combat.minorActionsUsed, 1);
+      expect(character.combat.unloadedWeaponIds, {'bow'});
       expect(character.equippedMeleeWeapon.name, 'Staff');
       expect(character.rangedWeaponInHands?.name, 'My bow');
       expect(character.armorStrain, 2);

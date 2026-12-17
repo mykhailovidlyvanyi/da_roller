@@ -36,6 +36,7 @@ class CharacterCombat {
 
   List<CombatEffect> _effects;
   List<ActiveSpell> _spells;
+  Set<String> _unloadedWeaponIds;
 
   /// Actions taken this turn. A turn has a major and a minor action, or two
   /// minor ones.
@@ -59,8 +60,10 @@ class CharacterCombat {
     List<ActiveSpell> spells = const [],
     this.majorActionsUsed = 0,
     this.minorActionsUsed = 0,
+    Set<String> unloadedWeaponIds = const {},
   }) : _effects = List.unmodifiable(effects),
        _spells = List.unmodifiable(spells),
+       _unloadedWeaponIds = Set.unmodifiable(unloadedWeaponIds),
        _maxHealth = maxHealth < 0 ? 0 : maxHealth,
        _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth),
        _bonusHealth = bonusHealth < 0 ? 0 : bonusHealth,
@@ -213,6 +216,17 @@ class CharacterCombat {
   /// Spells the character cast that still last (see ActiveSpellService).
   List<ActiveSpell> get spells => _spells;
 
+  /// Ids of the ranged weapons not reloaded since their last attack. Only the
+  /// Reload action and the end of the encounter reload them.
+  Set<String> get unloadedWeaponIds => _unloadedWeaponIds;
+
+  void unloadWeapon(String id) =>
+      _unloadedWeaponIds = Set.unmodifiable({..._unloadedWeaponIds, id});
+
+  void reloadWeapon(String id) => _unloadedWeaponIds = Set.unmodifiable(
+    _unloadedWeaponIds.where((other) => other != id),
+  );
+
   bool get hasMajorAction => majorActionsUsed == 0 && minorActionsUsed < 2;
 
   bool get hasMinorAction => minorActionsUsed < (majorActionsUsed == 0 ? 2 : 1);
@@ -260,9 +274,11 @@ class CharacterCombat {
     _resetTurn();
   }
 
-  /// Ends the effects of the encounter. Spells of minutes and hours go on.
+  /// Ends the effects of the encounter and reloads every weapon. Spells of
+  /// minutes and hours go on.
   void endEncounter() {
     _effects = const [];
+    _unloadedWeaponIds = const {};
     _spells = List.unmodifiable(
       _spells.where(
         (spell) => spell.roundsLeft == null && !spell.endsWithEncounter,

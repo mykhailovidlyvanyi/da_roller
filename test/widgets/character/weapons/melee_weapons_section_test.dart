@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/widgets/character/common/melee_weapon_editor.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -385,4 +386,34 @@ void main() {
       expect(rollButtons.every((button) => button.onPressed == null), isTrue);
     },
   );
+
+  testWidgets('saves a light weapon, which needs Strength -1', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final weapon = EquipmentCatalog.meleeWeapons.firstWhere(
+      (weapon) => weapon.minStrength == -1,
+    );
+    MeleeWeapon? saved;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => saved = await MeleeWeaponEditor.show(
+              context,
+              existingWeapon: weapon,
+            ),
+            child: const Text('Edit'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(saved?.minStrength, -1);
+  });
 }

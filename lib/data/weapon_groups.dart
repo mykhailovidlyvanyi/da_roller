@@ -25,5 +25,11 @@ enum WeaponGroup {
     cavalryLances,
   ];
 
-  static const List<WeaponGroup> rangedGroups = [bows, lightBlades];
+  /// Bows and crossbows, and the groups of thrown weapons.
+  static const List<WeaponGroup> rangedGroups = [
+    bows,
+    axes,
+    lightBlades,
+    spears,
+  ];
 }

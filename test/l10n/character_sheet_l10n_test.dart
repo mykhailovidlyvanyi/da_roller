@@ -96,7 +96,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Допоміжна дія'), findsOneWidget);
+    expect(find.text('Другорядна дія'), findsOneWidget);
     expect(find.text('ПЕРЕЗАРЯДЖАННЯ'), findsOneWidget);
   });
 

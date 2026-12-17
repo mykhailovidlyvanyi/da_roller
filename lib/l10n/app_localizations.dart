@@ -1977,6 +1977,18 @@ abstract class AppLocalizations {
   /// **'Minor Action'**
   String get minorAction;
 
+  /// No description provided for @usualReloadCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually: {cost}'**
+  String usualReloadCost(String cost);
+
+  /// No description provided for @freeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Action'**
+  String get freeAction;
+
   /// No description provided for @notApplicable.
   ///
   /// In en, this message translates to:
@@ -4089,6 +4101,18 @@ abstract class AppLocalizations {
   /// **'No ammunition'**
   String get actionBlockNoAmmunition;
 
+  /// No description provided for @actionBlockNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not loaded'**
+  String get actionBlockNotLoaded;
+
+  /// No description provided for @actionBlockAlreadyLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Already loaded'**
+  String get actionBlockAlreadyLoaded;
+
   /// No description provided for @actionBlockNotEnoughMana.
   ///
   /// In en, this message translates to:
@@ -4194,7 +4218,7 @@ abstract class AppLocalizations {
   /// No description provided for @endEncounterTooltip.
   ///
   /// In en, this message translates to:
-  /// **'All effects are over, except spells of minutes and hours'**
+  /// **'All effects are over, except spells of minutes and hours, and every weapon is loaded again'**
   String get endEncounterTooltip;
 
   /// No description provided for @removeEffect.

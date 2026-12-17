@@ -9,6 +9,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
+import 'package:da_roller/models/ammunition/ammunition_type.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -21,6 +22,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/reload_action.dart';
 import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
@@ -156,6 +158,22 @@ void main() {
     expect(reload('Javelin', 'archery_style'), ActionCost.minor);
   });
 
+  test('a bow without a weapon group is still reloaded as a bow', () {
+    final bow = RangedWeapon(
+      shortRange: 10,
+      longRange: 20,
+      reload: ReloadAction.minorAction,
+      ammunitionType: AmmunitionType.arrows,
+    );
+    ActionCost reload(String styleId) => find(
+      character(bow: bow, talents: {styleId: TalentLevel.expert}),
+      'reload',
+    )!.cost;
+
+    expect(reload('archery_style'), ActionCost.free);
+    expect(reload('thrown_weapon_style'), ActionCost.minor);
+  });
+
   test('class powers come with the level', () {
     expect(find(character(classId: 'rogue'), 'backstab'), isNotNull);
     expect(find(character(classId: 'rogue'), 'rogue_feint'), isNull);
@@ -165,6 +183,30 @@ void main() {
     );
     expect(find(character(level: 14), 'warrior_quick_strike'), isNull);
     expect(find(character(level: 15), 'warrior_quick_strike'), isNotNull);
+  });
+
+  test('an unloaded weapon cannot attack until it is reloaded', () {
+    final javelin = ranged('Javelin');
+    final hero = character(thrownWeapon: javelin);
+
+    expect(find(hero, 'ranged_attack')!.block, isNull);
+    expect(find(hero, 'reload')!.block, ActionBlock.alreadyLoaded);
+
+    hero.combat.unloadWeapon(javelin.id);
+    final attack = find(hero, 'ranged_attack')!;
+    expect(attack.block, ActionBlock.notLoaded);
+    expect(attack.canRollEffect, isTrue);
+    expect(find(hero, 'reload')!.block, isNull);
+
+    hero.combat.reloadWeapon(javelin.id);
+    expect(find(hero, 'ranged_attack')!.block, isNull);
+
+    hero.combat
+      ..unloadWeapon(javelin.id)
+      ..startTurn();
+    expect(find(hero, 'ranged_attack')!.block, ActionBlock.notLoaded);
+    hero.combat.endEncounter();
+    expect(find(hero, 'ranged_attack')!.block, isNull);
   });
 
   test('a bow without arrows is blocked, its damage roll is not', () {
@@ -252,11 +294,35 @@ void main() {
     });
 
     test('the weapon put away cannot be reloaded', () {
-      final hero = fighter(isBowInHands: false);
+      final bow = ranged('Longbow');
+      final javelin = ranged('Javelin');
+      final arrows = AmmunitionStack(
+        id: 'arrows',
+        ammunition: Ammunition(name: 'Arrow', type: bow.ammunitionType!),
+        quantity: 1,
+      );
+      Character hero({required bool isBowInHands}) => character(
+        bow: bow,
+        thrownWeapon: javelin,
+        isBowInHands: isBowInHands,
+        ammunition: arrows,
+        combat: CharacterCombat(unloadedWeaponIds: {bow.id}),
+      );
 
-      expect(find(hero, 'put_away_reload')!.block, ActionBlock.weaponNotDrawn);
-      expect(find(hero, 'reload'), isNull);
-      expect(find(fighter(isBowInHands: true), 'reload')!.block, isNull);
+      // The javelin in the hands is loaded, the bow stays unloaded.
+      final thrower = hero(isBowInHands: false);
+      expect(
+        find(thrower, 'put_away_reload')!.block,
+        ActionBlock.weaponNotDrawn,
+      );
+      expect(find(thrower, 'reload')!.reloads, javelin);
+      expect(find(thrower, 'reload')!.block, ActionBlock.alreadyLoaded);
+      expect(find(thrower, 'ranged_attack')!.block, isNull);
+
+      final archer = hero(isBowInHands: true);
+      expect(find(archer, 'reload')!.reloads, bow);
+      expect(find(archer, 'reload')!.block, isNull);
+      expect(find(archer, 'ranged_attack')!.block, ActionBlock.notLoaded);
     });
 
     test('with the bow drawn attacks of both hands are blocked', () {

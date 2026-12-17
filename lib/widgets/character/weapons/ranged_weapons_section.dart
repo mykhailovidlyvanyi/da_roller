@@ -12,15 +12,17 @@ import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
 import 'package:da_roller/services/damage_roll_service.dart';
+import 'package:da_roller/services/reload_cost_service.dart';
 
 import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
-import 'package:da_roller/widgets/character/common/reload_action_label.dart';
 import 'package:da_roller/widgets/character/common/editable_value_cell.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/common/header_cell.dart';
 import 'package:da_roller/widgets/character/common/editable_item_row.dart';
+import 'package:da_roller/widgets/character/weapons/reload_cost_cell.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/common/contained_scroll.dart';
 
@@ -72,6 +74,12 @@ class RangedWeaponsSection extends StatelessWidget {
   /// MountedCombatService.damageBonus).
   final int talentDamageBonus;
 
+  /// Talents of the character, for the cost of reloading.
+  final List<CharacterTalent> talents;
+
+  /// Ids of the weapons that cannot attack until they are reloaded.
+  final Set<String> unloadedWeaponIds;
+
   // Character attributes, for the attribute and focus of attack rolls
   // and the attribute of damage rolls.
   final List<CharacterAttribute> attributes;
@@ -103,6 +111,8 @@ class RangedWeaponsSection extends StatelessWidget {
     this.isMounted = false,
     this.canAct = true,
     this.talentDamageBonus = 0,
+    this.talents = const [],
+    this.unloadedWeaponIds = const {},
   });
 
   static const double _weaponRowHeight = 80;
@@ -154,6 +164,9 @@ class RangedWeaponsSection extends StatelessWidget {
         canAct &&
         weapon.id == weaponInHandsId &&
         weapon.canShoot(equippedAmmunition);
+    // Damage is rolled after the shot, so it does not need a loaded weapon.
+    final isLoaded = weapon.isLoaded(unloadedWeaponIds);
+    final canAttack = canRoll && isLoaded;
     final isArcaneLance = weapon.id == EquipmentCatalog.arcaneLanceId;
     final l10n = context.l10n;
     final VoidCallback? edit = isArcaneLance
@@ -195,8 +208,8 @@ class RangedWeaponsSection extends StatelessWidget {
           flex: 2,
           onTap: edit,
         ),
-        EditableValueCell(
-          value: reloadActionLabel(weapon.reload, l10n),
+        ReloadCostCell(
+          reloadCost: ReloadCostService.of(weapon, talents),
           flex: 2,
           onTap: edit,
         ),
@@ -212,8 +225,8 @@ class RangedWeaponsSection extends StatelessWidget {
                   width: 36,
                   height: 36,
                 ),
-                tooltip: l10n.rollAttack,
-                onPressed: canRoll
+                tooltip: isLoaded ? l10n.rollAttack : l10n.actionBlockNotLoaded,
+                onPressed: canAttack
                     ? () {
                         onRangedAttack(
                           AttackRollService.createAttackRoll(
@@ -228,7 +241,7 @@ class RangedWeaponsSection extends StatelessWidget {
                     : null,
                 icon: Icon(
                   Icons.sports_martial_arts,
-                  color: canRoll ? AppColors.attackRoll : AppColors.disabled,
+                  color: canAttack ? AppColors.attackRoll : AppColors.disabled,
                   size: 19,
                 ),
               ),

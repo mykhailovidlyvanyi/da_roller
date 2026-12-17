@@ -66,6 +66,9 @@ import 'package:da_roller/widgets/character/resistances_section/resistances_sect
 
 class CharacterSheet extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
+
+  // Makes a casting roll of the spell table and spends its Mana.
+  final void Function(DiceRoll roll, int manaCost) onCast;
   final CharacterInventory inventory;
   final CharacterEquipment equipment;
 
@@ -212,6 +215,7 @@ class CharacterSheet extends StatelessWidget {
   const CharacterSheet({
     super.key,
     required this.onRoll,
+    required this.onCast,
     required this.inventory,
     required this.equipment,
     required this.onAddMeleeWeapon,
@@ -625,6 +629,8 @@ class CharacterSheet extends StatelessWidget {
                               isMounted: combat.isMounted,
                               canAct: canAct,
                               talentDamageBonus: talentDamageBonus,
+                              talents: talents,
+                              unloadedWeaponIds: combat.unloadedWeaponIds,
                               expanded: expanded,
                               onToggleExpanded: toggle,
                             ),
@@ -637,10 +643,10 @@ class CharacterSheet extends StatelessWidget {
                             spells: spells,
                             attributes: rollAttributes,
                             combat: combat,
-                            onCombatChanged: onCombatChanged,
                             armorStrain: armorStrain,
                             spellsInEffect: spellsInEffect,
                             onRoll: onRoll,
+                            onCast: onCast,
                             canAct: canAct,
                             expanded: expanded,
                             onToggleExpanded: toggle,
@@ -744,7 +750,8 @@ class CharacterSheet extends StatelessWidget {
                       onExpertStrikeChanged: onExpertStrikeChanged,
                       onRoll: onRoll,
                       onPerform:
-                          onPerformAction ?? (_, {roll, effect}) async => null,
+                          onPerformAction ??
+                          (_, {roll, effect, manaCost = 0}) async => null,
                     ),
                   ),
                   const SizedBox(height: 24),

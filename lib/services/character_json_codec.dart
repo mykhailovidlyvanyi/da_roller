@@ -241,6 +241,7 @@ class CharacterJsonCodec {
     ],
     'majorActionsUsed': combat.majorActionsUsed,
     'minorActionsUsed': combat.minorActionsUsed,
+    'unloadedWeaponIds': combat.unloadedWeaponIds.toList(),
   };
 
   _Json _inventory(CharacterInventory inventory) => {
@@ -568,6 +569,9 @@ class CharacterJsonCodec {
       ),
       majorActionsUsed: json['majorActionsUsed'] as int? ?? 0,
       minorActionsUsed: json['minorActionsUsed'] as int? ?? 0,
+      unloadedWeaponIds: {
+        ...(json['unloadedWeaponIds'] as List? ?? const []).cast<String>(),
+      },
     );
   }
 

@@ -229,9 +229,11 @@ class MeleeWeaponEditor {
                       FormInput(
                         controller: minStrengthController,
                         label: l10n.minStrength,
-                        keyboardType: TextInputType.number,
+                        // A light weapon asks for -1.
+                        keyboardType: const TextInputType.numberWithOptions(
+                          signed: true,
+                        ),
                         isInteger: true,
-                        minValue: 0,
                       ),
                       FormCheckbox(
                         label: l10n.twoHandedWeapon,

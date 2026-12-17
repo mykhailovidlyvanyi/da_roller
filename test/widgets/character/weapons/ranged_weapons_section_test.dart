@@ -8,9 +8,14 @@ import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_type.dart';
+import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/widgets/character/common/form_dropdown.dart';
+import 'package:da_roller/widgets/character/common/range_weapon_editor.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
 void main() {
@@ -144,9 +149,7 @@ void main() {
     WidgetTester tester,
     ReloadAction reload,
   ) async {
-    if (reload == ReloadAction.none) return;
-
-    await tester.tap(find.text('N/A'));
+    await tester.tap(find.byType(FormDropdown<ReloadAction>));
     await tester.pumpAndSettle();
 
     final reloadLabel = switch (reload) {
@@ -187,7 +190,7 @@ void main() {
 
   Future<void> addTestWeapon(
     WidgetTester tester, {
-    ReloadAction reload = ReloadAction.none,
+    ReloadAction reload = ReloadAction.minorAction,
     AmmunitionType? ammunitionType,
   }) async {
     await openAddWeaponDialog(tester);
@@ -296,7 +299,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('20/60'), findsOneWidget);
-    expect(find.text('N/A'), findsOneWidget);
+    // The usual reload of a weapon without ammunition.
+    expect(find.text('Minor Action'), findsOneWidget);
     expect(find.text('No ranged weapons added'), findsNothing);
   });
 
@@ -624,4 +628,140 @@ void main() {
 
     expectRollButtonsDisabled(tester);
   });
+
+  testWidgets('the reload of a new weapon follows its ammunition until it is '
+      'chosen', (tester) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester);
+    await openAddWeaponDialog(tester);
+
+    ReloadAction? reload() => tester
+        .widget<FormDropdown<ReloadAction>>(
+          find.byType(FormDropdown<ReloadAction>),
+        )
+        .value;
+
+    expect(reload(), ReloadAction.minorAction);
+
+    await selectAmmunitionType(tester, AmmunitionType.bolts);
+    expect(reload(), ReloadAction.majorAction);
+    expect(find.text('Major Action'), findsOneWidget);
+
+    await selectReloadAction(tester, ReloadAction.none);
+    await tester.tap(find.byType(FormDropdown<AmmunitionType>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Arrows').last);
+    await tester.pumpAndSettle();
+    expect(reload(), ReloadAction.none);
+  });
+
+  testWidgets('only a bow or a crossbow has ammunition', (tester) async {
+    await setTestScreenSize(tester);
+    await pumpSection(tester);
+    await openAddWeaponDialog(tester);
+
+    T? valueOf<T extends Enum>() =>
+        tester.widget<FormDropdown<T>>(find.byType(FormDropdown<T>)).value;
+    Future<void> selectGroup(String name) async {
+      await tester.tap(find.byType(FormDropdown<WeaponGroup>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    await selectAmmunitionType(tester, AmmunitionType.bolts);
+    expect(valueOf<WeaponGroup>(), WeaponGroup.bows);
+
+    await selectGroup('Spears');
+    expect(valueOf<AmmunitionType>(), isNull);
+    expect(valueOf<ReloadAction>(), ReloadAction.minorAction);
+
+    await selectGroup('Bows');
+    expect(valueOf<AmmunitionType>(), AmmunitionType.arrows);
+  });
+
+  testWidgets('shows the reload cost lowered by a talent', (tester) async {
+    await setTestScreenSize(tester);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RangedWeaponsSection(
+            attributes: const [],
+            weapons: [
+              EquipmentCatalog.rangedWeapons.firstWhere(
+                (weapon) => weapon.catalogId == 'crossbow',
+              ),
+            ],
+            talents: const [
+              CharacterTalent(
+                talentId: 'archery_style',
+                level: TalentLevel.master,
+                source: CharacterTalentSource(
+                  type: CharacterTalentSourceType.other,
+                  id: 'test',
+                ),
+              ),
+            ],
+            onAddWeapon: (_) {},
+            onUpdateWeapon: (_) {},
+            onRemoveWeapon: (_) {},
+            onRoll: (_) {},
+            onRangedAttack: (_) {},
+            equippedWeaponId: null,
+            weaponInHandsId: null,
+            onEquipWeapon: (_) {},
+            equippedAmmunition: null,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Minor Action'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Archery Style (Master)\nUsually: Major Action'),
+      findsOneWidget,
+    );
+    expect(find.text('Edit Ranged Weapon'), findsNothing);
+  });
+
+  for (final catalogWeapon in EquipmentCatalog.rangedWeapons) {
+    testWidgets('edits the ${catalogWeapon.name} and keeps its group and '
+        'ammunition', (tester) async {
+      await setTestScreenSize(tester);
+      RangedWeapon? saved;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => saved = await RangedWeaponEditor.show(
+                context,
+                existingWeapon: catalogWeapon,
+              ),
+              child: const Text('Edit'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      if (catalogWeapon.ammunitionType case final type?) {
+        final ammunition = tester.widget<FormDropdown<AmmunitionType>>(
+          find.byType(FormDropdown<AmmunitionType>),
+        );
+        expect(ammunition.items, [type]);
+      }
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(saved?.weaponGroup, catalogWeapon.weaponGroup);
+      expect(saved?.ammunitionType, catalogWeapon.ammunitionType);
+      expect(saved?.reload, catalogWeapon.reload);
+      expect(saved?.minStrength, catalogWeapon.minStrength);
+    });
+  }
 }

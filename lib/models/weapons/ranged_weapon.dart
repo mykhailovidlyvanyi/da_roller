@@ -44,6 +44,12 @@ class RangedWeapon extends Weapon {
   bool fits(AmmunitionStack stack) =>
       ammunitionType != null && stack.ammunition.type == ammunitionType;
 
+  /// Whether the weapon is ready to attack, [unloadedIds] being the ids of the
+  /// weapons not reloaded since their last shot. One that needs no reloading
+  /// always is.
+  bool isLoaded(Set<String> unloadedIds) =>
+      reload == ReloadAction.none || !unloadedIds.contains(id);
+
   /// Whether the weapon can attack with [equippedStack] equipped: a weapon
   /// that needs no ammunition always can, other weapons need ammunition of
   /// their type left in the equipped stack.

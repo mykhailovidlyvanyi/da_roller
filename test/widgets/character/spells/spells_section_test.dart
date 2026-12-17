@@ -12,10 +12,12 @@ import 'package:da_roller/widgets/character/spells/spells_section.dart';
 
 void main() {
   late List<DiceRoll> rolls;
+  late List<(DiceRoll, int)> casts;
   late CharacterCombat combat;
 
   setUp(() {
     rolls = [];
+    casts = [];
     combat = CharacterCombat(maxMana: 20, currentMana: 20);
   });
 
@@ -38,9 +40,9 @@ void main() {
               spells: [for (final id in spellIds) findSpellById(id)!],
               attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
               combat: combat,
-              onCombatChanged: (_) {},
               armorStrain: armorStrain,
               onRoll: rolls.add,
+              onCast: (roll, manaCost) => casts.add((roll, manaCost)),
             ),
           ),
         ),
@@ -136,7 +138,7 @@ void main() {
     expect(button(tester, 'spell-strengthen-frost_weapons').onPressed, isNull);
   });
 
-  testWidgets('casting spends the Mana with the strain and rolls', (
+  testWidgets('casting rolls for the Mana of the spell and the strain', (
     tester,
   ) async {
     await pumpSection(tester, spellIds: ['lightning'], armorStrain: 2);
@@ -144,9 +146,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('spell-cast-lightning')));
     await tester.pump();
 
-    expect(combat.currentMana, 12);
-    expect(rolls.single.type, DiceRollType.spellcasting);
-    expect(rolls.single.modifier, 3);
+    final (roll, manaCost) = casts.single;
+    expect(manaCost, 8);
+    expect(roll.type, DiceRollType.spellcasting);
+    expect(roll.modifier, 3);
   });
 
   testWidgets('casting without enough Mana rolls nothing', (tester) async {
@@ -156,8 +159,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('spell-cast-lightning')));
     await tester.pump();
 
-    expect(combat.currentMana, 5);
-    expect(rolls, isEmpty);
+    expect(casts, isEmpty);
     expect(find.byType(SnackBar), findsOne);
   });
 
