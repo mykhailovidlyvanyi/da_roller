@@ -2343,10 +2343,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get offHandNoTalent => 'Потрібен Стиль парної зброї';
 
   @override
-  String get newInventory => 'Новий інвентар';
+  String get inventory => 'Інвентар';
 
   @override
-  String get newInventorySubtitle =>
+  String get inventorySubtitle =>
       'Перетягніть річ на героя, щоб спорядити, або назад, щоб зняти';
 
   @override

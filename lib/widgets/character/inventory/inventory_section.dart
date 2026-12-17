@@ -873,7 +873,8 @@ class InventorySection extends StatelessWidget {
     Widget? offHandButton,
   }) {
     final row = Container(
-      height: 52,
+      // Higher when the system text is large, for the name and the numbers.
+      constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.border)),

@@ -2332,10 +2332,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offHandNoTalent => 'Needs Dual Weapon Style';
 
   @override
-  String get newInventory => 'New inventory';
+  String get inventory => 'Inventory';
 
   @override
-  String get newInventorySubtitle =>
+  String get inventorySubtitle =>
       'Drag an item onto the hero to equip it, and back to take it off';
 
   @override

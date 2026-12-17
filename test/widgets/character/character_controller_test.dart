@@ -40,12 +40,6 @@ import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
-// The equipment block; the new inventory shows the same items again.
-Finder inEquipment(Finder finder) => find.descendant(
-  of: find.byKey(const ValueKey('section_equipment')),
-  matching: finder,
-);
-
 void main() {
   MeleeWeapon melee(String name) => CharacterEquipmentService.createMeleeWeapon(
     EquipmentCatalog.meleeWeapons.firstWhere((weapon) => weapon.name == name),
@@ -203,7 +197,7 @@ void main() {
       expect(shown(tester, 'combat_defence'), 10);
       expect(shown(tester, 'combat_speed'), 10);
 
-      final equip = inEquipment(find.text('Equip'));
+      final equip = find.text('Equip');
       await tester.ensureVisible(equip);
       await tester.tap(equip);
       await tester.pumpAndSettle();
@@ -215,7 +209,7 @@ void main() {
       expect(shown(tester, 'combat_speed'), 8);
       expect(find.byKey(const ValueKey('attribute_roll_penalty')), findsOne);
 
-      final unequip = inEquipment(find.text('Unequip'));
+      final unequip = find.byTooltip('Unequip');
       await tester.ensureVisible(unequip);
       await tester.tap(unequip);
       await tester.pumpAndSettle();
@@ -326,7 +320,7 @@ void main() {
 
       expect(shownShieldBonus(tester), 0);
 
-      final equip = inEquipment(find.text('Equip'));
+      final equip = find.text('Equip');
       await tester.ensureVisible(equip);
       await tester.tap(equip);
       await tester.pumpAndSettle();

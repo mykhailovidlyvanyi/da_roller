@@ -872,16 +872,21 @@ void main() {
   });
 
   // The Fist turns into an improvised weapon, which has a longer name.
-  for (final classId in ['warrior', 'rogue']) {
+  for (final (classId, health) in [
+    ('warrior', 30),
+    ('rogue', 30),
+    ('rogue', 0),
+  ]) {
     for (final width in [1600.0, 1200.0, 900.0, 700.0]) {
       testWidgets('switching the sets of a $classId with empty hands keeps the '
-          'height too, $width wide', (tester) async {
+          'height too, Health $health, $width wide', (tester) async {
         await pump(
           tester,
           EquipmentSlotService.equip(
             hero.copyWith(
               level: 20,
               info: CharacterInfo(characterClassId: classId),
+              combat: CharacterCombat(currentHealth: health),
             ),
             EquipmentSlot.bow,
             crossbow,
@@ -902,6 +907,18 @@ void main() {
       });
     }
   }
+
+  testWidgets('a row has room for the numbers in large system text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    // An overflow fails the test.
+    await pump(tester, hero);
+
+    expect(inTable('Longsword'), findsOne);
+  });
 
   testWidgets('the table tells what weapon is of no use while mounted', (
     tester,

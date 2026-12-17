@@ -489,7 +489,7 @@ class _ActionsSectionState extends State<ActionsSection> {
                           // In place of the summary, whose room it keeps: the
                           // action is as high as when it is not blocked.
                           _inRoomOf(
-                            _summaryText(summary),
+                            _roomySummary(action, summary),
                             _weaponBlockText(action, block),
                           ),
                         if (block == null && isTooLate)

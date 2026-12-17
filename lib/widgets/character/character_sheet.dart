@@ -108,7 +108,7 @@ class CharacterSheet extends StatelessWidget {
   final bool isBowInHands;
   final ValueChanged<bool>? onBowInHandsChanged;
 
-  // The character whose equipment the new inventory shows, and what changes a
+  // The character whose equipment the inventory shows, and what changes a
   // slot of it. Only a hero has that block.
   final Character character;
   final void Function(EquipmentSlot slot, Object? item) onSlotChanged;
@@ -375,8 +375,8 @@ class CharacterSheet extends StatelessWidget {
     ];
   }
 
-  // The table of the equipment block, and that of the new inventory, which
-  // shows the equipped items on the hero instead.
+  // The equipment block of an NPC, and the table in the inventory of a hero,
+  // which shows the equipped items on the hero instead.
   InventorySection _inventorySection({
     bool hidesEquipped = false,
     bool fillsHeight = false,
@@ -610,8 +610,8 @@ class CharacterSheet extends StatelessWidget {
                   const SizedBox(height: 24),
                   CollapsibleSection(
                     key: const ValueKey('section_inventory_board'),
-                    title: l10n.newInventory.toUpperCase(),
-                    subtitle: l10n.newInventorySubtitle,
+                    title: l10n.inventory.toUpperCase(),
+                    subtitle: l10n.inventorySubtitle,
                     child: InventoryBoard(
                       character: character,
                       onSlotChanged: onSlotChanged,
@@ -781,12 +781,15 @@ class CharacterSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
-                CollapsibleSection(
-                  key: const ValueKey('section_equipment'),
-                  title: l10n.equipment.toUpperCase(),
-                  child: _inventorySection(),
-                ),
+                // A hero has the inventory under the actions instead.
+                if (!_isHero) ...[
+                  const SizedBox(height: 24),
+                  CollapsibleSection(
+                    key: const ValueKey('section_equipment'),
+                    title: l10n.equipment.toUpperCase(),
+                    child: _inventorySection(),
+                  ),
+                ],
                 if (_isHero) ...[
                   const SizedBox(height: 24),
                   CollapsibleSection(

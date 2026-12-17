@@ -3933,17 +3933,17 @@ abstract class AppLocalizations {
   /// **'Needs Dual Weapon Style'**
   String get offHandNoTalent;
 
-  /// No description provided for @newInventory.
+  /// No description provided for @inventory.
   ///
   /// In en, this message translates to:
-  /// **'New inventory'**
-  String get newInventory;
+  /// **'Inventory'**
+  String get inventory;
 
-  /// No description provided for @newInventorySubtitle.
+  /// No description provided for @inventorySubtitle.
   ///
   /// In en, this message translates to:
   /// **'Drag an item onto the hero to equip it, and back to take it off'**
-  String get newInventorySubtitle;
+  String get inventorySubtitle;
 
   /// No description provided for @rangedSlot.
   ///
