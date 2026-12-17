@@ -26,6 +26,7 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
+import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
@@ -66,8 +67,12 @@ import 'package:da_roller/widgets/character/resistances_section/resistances_sect
 class CharacterSheet extends StatelessWidget {
   final ValueChanged<DiceRoll> onRoll;
 
-  // Makes a casting roll of the spell table and spends its Mana.
-  final void Function(DiceRoll roll, int manaCost) onCast;
+  // How the character casts spells.
+  final SpellCasting casting;
+
+  // Opens the grimoire on a spell, or on the first one for null.
+  final ValueChanged<String?> onOpenGrimoire;
+
   final CharacterInventory inventory;
   final CharacterEquipment equipment;
 
@@ -214,7 +219,8 @@ class CharacterSheet extends StatelessWidget {
   const CharacterSheet({
     super.key,
     required this.onRoll,
-    required this.onCast,
+    required this.casting,
+    required this.onOpenGrimoire,
     required this.inventory,
     required this.equipment,
     required this.onAddMeleeWeapon,
@@ -656,13 +662,8 @@ class CharacterSheet extends StatelessWidget {
                     title: l10n.spells.toUpperCase(),
                     child: SpellsSection(
                       spells: spells,
-                      attributes: rollAttributes,
-                      combat: combat,
-                      armorStrain: armorStrain,
-                      spellsInEffect: spellsInEffect,
-                      onRoll: onRoll,
-                      onCast: onCast,
-                      canAct: canAct,
+                      casting: casting,
+                      onOpenGrimoire: onOpenGrimoire,
                     ),
                   ),
                 ],
@@ -749,11 +750,11 @@ class CharacterSheet extends StatelessWidget {
                     subtitle: l10n.actionsSubtitle,
                     child: ActionsSection(
                       actions: actions,
-                      spells: spells,
+                      casting: casting,
+                      onOpenGrimoire: () => onOpenGrimoire(null),
                       attributes: rollAttributes,
                       combat: combat,
                       onCombatChanged: onCombatChanged,
-                      armorStrain: armorStrain,
                       talentDamageBonus: talentDamageBonus,
                       activeEffects: activeEffects,
                       spellsInEffect: spellsInEffect,

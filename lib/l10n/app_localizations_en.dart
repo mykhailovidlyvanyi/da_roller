@@ -412,6 +412,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get spellCast => 'Cast';
+
+  @override
   String spellCastTooltip(int cost) {
     return 'Cast: spend $cost Mana and roll 3d6 + Magic + focus';
   }
@@ -1367,6 +1370,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchCatalog => 'Search';
+
+  @override
+  String get clearSearch => 'Clear search';
 
   @override
   String get nothingFound => 'Nothing found';

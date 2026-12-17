@@ -142,42 +142,5 @@ void main() {
         isNull,
       );
     });
-
-    group('highestStep', () {
-      test('keeps the limit of the rulebook', () {
-        expect(
-          SpellRollService.highestStep(
-            findSpellById('rock_armor')!,
-            availableMana: 100,
-            armorStrain: 0,
-          ),
-          5,
-        );
-      });
-
-      test('without a limit, goes as far as the Mana pays', () {
-        // Frost Weapons: 6 MP and 3 MP per extra minute. 15 - 2 strain
-        // pays for 6 + 3 + 3.
-        expect(
-          SpellRollService.highestStep(
-            findSpellById('frost_weapons')!,
-            availableMana: 15,
-            armorStrain: 2,
-          ),
-          2,
-        );
-      });
-
-      test('is 0 when the Mana does not pay for the base cost', () {
-        expect(
-          SpellRollService.highestStep(
-            findSpellById('frost_weapons')!,
-            availableMana: 3,
-            armorStrain: 0,
-          ),
-          0,
-        );
-      });
-    });
   });
 }

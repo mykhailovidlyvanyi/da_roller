@@ -9,11 +9,16 @@ class CreationListDetailsLayout extends StatelessWidget {
   static const double narrowBreakpoint = 700;
 
   final Widget list;
+
+  // Above the list. It stays in place while the list scrolls beside the
+  // details.
+  final Widget? listHeader;
   final Widget details;
 
   const CreationListDetailsLayout({
     super.key,
     required this.list,
+    this.listHeader,
     required this.details,
   });
 
@@ -26,6 +31,7 @@ class CreationListDetailsLayout extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                ?listHeader,
                 list,
                 const Divider(),
                 Padding(padding: const EdgeInsets.all(16), child: details),
@@ -37,7 +43,16 @@ class CreationListDetailsLayout extends StatelessWidget {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(flex: 2, child: SingleChildScrollView(child: list)),
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ?listHeader,
+                  Expanded(child: SingleChildScrollView(child: list)),
+                ],
+              ),
+            ),
             const SizedBox(width: 16),
             Expanded(
               flex: 7,

@@ -26,6 +26,7 @@ import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
@@ -1048,8 +1049,75 @@ void main() {
 
       await tapAction(tester, 'actions-open-grimoire');
 
-      expect(find.byKey(const ValueKey('grimoire-dialog')), findsOneWidget);
+      expect(find.byKey(const ValueKey('grimoire-panel')), findsOneWidget);
       expect(find.byKey(const ValueKey('action-cast-lightning')), findsNothing);
+    });
+
+    testWidgets('the buttons of a used action are grey but work', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      final current = await pumpController(
+        tester,
+        character(),
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
+        },
+      );
+
+      Color? color(String key) =>
+          (tester.widget<IconButton>(find.byKey(ValueKey(key))).icon as Icon)
+              .color;
+      const attack = 'action-attack-melee_attack';
+      const damage = 'action-damage-melee_attack';
+      const heal = 'action-test-heal';
+      const move = 'action-perform-move';
+
+      expect(color(attack), AppColors.attackRoll);
+      expect(color(move), AppColors.action);
+
+      await tapAction(tester, attack);
+      expect(color(attack), AppColors.disabled);
+      expect(color(heal), AppColors.disabled);
+      expect(color(damage), AppColors.damageRoll);
+      expect(color(move), AppColors.action);
+
+      await tapAction(tester, move);
+      expect(color(move), AppColors.disabled);
+
+      await tapAction(tester, attack);
+      await tapAction(tester, move);
+      expect(rolls, hasLength(2));
+      expect(current().combat.majorActionsUsed, 2);
+      expect(current().combat.minorActionsUsed, 2);
+
+      await tapAction(tester, 'new-turn');
+      expect(color(attack), AppColors.attackRoll);
+      expect(color(move), AppColors.action);
+    });
+
+    testWidgets('a cast from the spell table takes the major action', (
+      tester,
+    ) async {
+      final current = await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['lightning', 'rock_armor'],
+          combat: CharacterCombat(maxMana: 30, currentMana: 30),
+        ),
+        rollDice: (roll) async =>
+            DiceRollResult(roll: roll, diceResults: [1, 2, 3]),
+      );
+
+      await tapAction(tester, 'spell-cast-rock_armor');
+      expect(current().combat.majorActionsUsed, 0);
+
+      await tapAction(tester, 'spell-cast-lightning');
+      expect(current().combat.majorActionsUsed, 1);
+      expect(current().combat.currentMana, 30 - 3 - 6);
     });
 
     testWidgets('casting a spell spends its Mana', (tester) async {
@@ -1145,13 +1213,13 @@ void main() {
       );
 
       await tapAction(tester, 'actions-spells');
-      await tapAction(tester, 'action-effect-mana_clash');
+      await tapAction(tester, 'action-effect-roll-mana_clash');
       await tapAction(tester, 'action-strengthen-mana_clash');
       await tapAction(tester, 'action-strengthen-mana_clash');
       // 10 Mana and 2 a step: a third step is more than 15 pays for.
       await tapAction(tester, 'action-strengthen-mana_clash');
       await tapAction(tester, 'action-cast-mana_clash');
-      await tapAction(tester, 'action-effect-mana_clash');
+      await tapAction(tester, 'action-effect-roll-mana_clash');
 
       expect(current().combat.currentMana, 1);
       expect(rolls.last.totalModifier, rolls.first.totalModifier + 2);

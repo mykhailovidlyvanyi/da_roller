@@ -138,6 +138,34 @@ void main() {
       expect(find.text('SPELL STUNTS'), findsOneWidget);
     });
 
+    testWidgets('an NPC casts from the grimoire, which takes no action', (
+      tester,
+    ) async {
+      addWarden();
+      dice = [2, 3, 4];
+      await pumpScreen(tester);
+      final mana = roster.npcs.single.character.combat.availableMana;
+
+      final open = find.byKey(const ValueKey('open-grimoire'));
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('spell_option_custom_ember_lash')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('grimoire-cast-custom_ember_lash')),
+      );
+      await tester.pumpAndSettle();
+
+      final combat = roster.npcs.single.character.combat;
+      expect(history.records, hasLength(1));
+      expect(combat.availableMana, lessThan(mana));
+      expect(combat.majorActionsUsed, 0);
+      expect(find.byKey(const ValueKey('grimoire-panel')), findsOne);
+    });
+
     testWidgets('a custom stunt stays with the NPC that rolled', (
       tester,
     ) async {

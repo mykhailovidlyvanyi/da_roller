@@ -16,18 +16,17 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
-import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/expert_strike_service.dart';
-import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
-import 'package:da_roller/widgets/character/spells/grimoire_dialog.dart';
+import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
+import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
@@ -47,24 +46,21 @@ typedef PerformAction = Future<DiceRollResult?> Function(
 // its description, the buttons roll it or take it.
 //
 // The buttons above the lists follow the turn: they give the actions back and
-// end the effects whose time is over. A list whose action is used is marked,
-// but still works, as the GM may allow more.
-//
-// A spell keeps its own power step here, apart from the one in the spell table.
+// end the effects whose time is over. A list whose action is used is marked and
+// its buttons are grey, but they still work, as the GM may allow more.
 class ActionsSection extends StatefulWidget {
   final List<GameAction> actions;
 
-  // Spells the grimoire shows, the same as in the spell table.
-  final List<Spell> spells;
+  // How the spells among the actions are cast, the same as in the spell table.
+  final SpellCasting casting;
+
+  final VoidCallback onOpenGrimoire;
 
   // Attributes as rolls use them, the armour penalty included.
   final List<CharacterAttribute> attributes;
 
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
-
-  // Extra Mana every spell costs in the equipped armour.
-  final int armorStrain;
 
   // Damage talents add to every attack.
   final int talentDamageBonus;
@@ -84,11 +80,11 @@ class ActionsSection extends StatefulWidget {
   const ActionsSection({
     super.key,
     required this.actions,
-    required this.spells,
+    required this.casting,
+    required this.onOpenGrimoire,
     required this.attributes,
     required this.combat,
     required this.onCombatChanged,
-    required this.armorStrain,
     required this.talentDamageBonus,
     required this.activeEffects,
     required this.spellsInEffect,
@@ -115,36 +111,12 @@ class _ActionsSectionState extends State<ActionsSection> {
   // What the last Heal of the turn gives an ally, or null when it failed.
   ({int dragonDie, int multiplier, int cunning, int total})? _healing;
 
-  // The power step of each spell, by spell id. It stays after the Mana is
-  // spent: the damage of the cast is rolled next.
-  final Map<String, int> _steps = {};
+  SpellCasting get _casting => widget.casting;
 
-  int _stepOf(Spell spell) => _steps[spell.id] ?? 0;
-
-  // Mana every spell costs on top of its own cost.
-  int get _extraCost =>
-      widget.armorStrain + widget.spellsInEffect.total((m) => m.castingCost);
-
-  int _costOf(Spell spell, int step) => spell.manaCostAt(step) + _extraCost;
-
-  bool _canPay(Spell spell, int step) =>
-      _costOf(spell, step) <= widget.combat.availableMana;
-
-  bool _canStrengthen(Spell spell) {
-    final next = _stepOf(spell) + 1;
-    final maxStep = spell.maxStep;
-
-    return (maxStep == null || next <= maxStep) && _canPay(spell, next);
-  }
-
-  // A spell made stronger may cost more than the Mana left.
-  ActionBlock? _blockOf(GameAction action) {
-    final spell = action.spell;
-
-    if (action.block != null || spell == null) return action.block;
-
-    return _canPay(spell, _stepOf(spell)) ? null : ActionBlock.notEnoughMana;
-  }
+  ActionBlock? _blockOf(GameAction action) => switch (action.spell) {
+    final spell? => _casting.blockOf(spell),
+    null => action.block,
+  };
 
   String get _languageCode => Localizations.localeOf(context).languageCode;
 
@@ -428,11 +400,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       message: l10n.openGrimoireTooltip,
       child: TextButton.icon(
         key: const ValueKey('actions-open-grimoire'),
-        onPressed: () => GrimoireDialog.show(
-          context,
-          spells: widget.spells,
-          initialSpellId: widget.spells.firstOrNull?.id,
-        ),
+        onPressed: widget.onOpenGrimoire,
         icon: const Icon(Icons.auto_stories_outlined, size: 18),
         label: Text(l10n.grimoire),
         style: TextButton.styleFrom(
@@ -522,9 +490,7 @@ class _ActionsSectionState extends State<ActionsSection> {
               padding: const EdgeInsets.fromLTRB(4, 0, 12, 6),
               child: SpellPowerStepper(
                 spell: spell,
-                step: _stepOf(spell),
-                canStrengthen: _canStrengthen(spell),
-                onChanged: (step) => setState(() => _steps[spell.id] = step),
+                casting: _casting,
                 keyPrefix: 'action',
                 alignment: MainAxisAlignment.start,
               ),
@@ -681,6 +647,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           tooltip: l10n.rollAttack,
           icon: Icons.sports_martial_arts,
           color: AppColors.attackRoll,
+          cost: action.cost,
           onPressed: action.isBlocked ? null : () => _attack(action, attack),
         ),
         if (damage != null)
@@ -703,35 +670,15 @@ class _ActionsSectionState extends State<ActionsSection> {
           tooltip: l10n.actionRollTest,
           icon: Icons.casino_outlined,
           color: AppColors.action,
+          cost: action.cost,
           onPressed: action.isBlocked ? null : () => _test(action, test),
         ),
       ];
     }
 
     if (action.spell case final spell?) {
-      final effect = _spellEffectRoll(spell);
-      final isHealing = spell.roll?.kind == SpellRollKind.healing;
-
       return [
-        _button(
-          key: 'action-cast-${spell.id}',
-          tooltip: l10n.spellCastTooltip(_costOf(spell, _stepOf(spell))),
-          icon: Icons.auto_fix_high,
-          color: AppColors.mana,
-          onPressed: _blockOf(action) != null
-              ? null
-              : () => _cast(action, spell),
-        ),
-        if (effect != null)
-          _button(
-            key: 'action-effect-${spell.id}',
-            tooltip: isHealing ? l10n.spellRollHealing : l10n.rollDamage,
-            icon: isHealing ? Icons.favorite : Icons.heart_broken,
-            color: isHealing ? AppColors.health : AppColors.damageRoll,
-            onPressed: action.canRollEffect
-                ? () => widget.onRoll(effect)
-                : null,
-          ),
+        SpellCastButtons(spell: spell, casting: _casting, keyPrefix: 'action'),
       ];
     }
 
@@ -766,6 +713,7 @@ class _ActionsSectionState extends State<ActionsSection> {
         tooltip: tooltip,
         icon: icon,
         color: AppColors.action,
+        cost: action.cost,
         onPressed: action.isBlocked
             ? null
             : () => widget.onPerform(action, effect: effect),
@@ -783,24 +731,30 @@ class _ActionsSectionState extends State<ActionsSection> {
         : [button(null)];
   }
 
+  // [cost] is what a tap takes out of the turn. When that is already used
+  // the button is grey but still works, as the GM may allow more. A damage roll
+  // takes nothing: its attack has already paid.
   Widget _button({
     required String key,
     required String tooltip,
     required IconData icon,
     required Color color,
+    ActionCost? cost,
     required VoidCallback? onPressed,
   }) {
+    final isUsed = cost != null && _isUsed(cost);
+
     return IconButton(
       key: ValueKey(key),
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-      tooltip: tooltip,
+      tooltip: isUsed ? '$tooltip\n${context.l10n.actionUsed}' : tooltip,
       onPressed: onPressed,
       icon: Icon(
         icon,
         size: 19,
-        color: onPressed == null ? AppColors.disabled : color,
+        color: onPressed == null || isUsed ? AppColors.disabled : color,
       ),
     );
   }
@@ -865,32 +819,6 @@ class _ActionsSectionState extends State<ActionsSection> {
       attributes: widget.attributes,
       attributeLabel: context.l10n.attribute,
       focusLabel: context.l10n.focus,
-    );
-  }
-
-  void _cast(GameAction action, Spell spell) {
-    final l10n = context.l10n;
-
-    widget.onPerform(
-      action,
-      manaCost: _costOf(spell, _stepOf(spell)),
-      roll: SpellRollService.createCastingRoll(
-        spell: spell,
-        attributes: widget.attributes,
-        attributeLabel: l10n.attribute,
-        focusLabel: l10n.focus,
-        step: _stepOf(spell),
-      ),
-    );
-  }
-
-  DiceRoll? _spellEffectRoll(Spell spell) {
-    return SpellRollService.createEffectRoll(
-      spell: spell,
-      step: _stepOf(spell),
-      attributes: widget.attributes,
-      attributeLabel: context.l10n.attribute,
-      bonusLabel: context.l10n.spellBonus,
     );
   }
 
@@ -961,12 +889,10 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
 
     if (action.spell case final spell?) {
-      final effect = _spellEffectRoll(spell);
-
       parts.addAll([
-        l10n.actionManaCost(_costOf(spell, _stepOf(spell))),
+        l10n.actionManaCost(_casting.costOf(spell)),
         l10n.diceTargetNumber(spell.targetNumber),
-        if (effect != null) _dice(effect),
+        ?_casting.effectText(spell),
       ]);
     }
 

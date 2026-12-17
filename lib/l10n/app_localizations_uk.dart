@@ -417,6 +417,9 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get spellCast => 'Сотворити';
+
+  @override
   String spellCastTooltip(int cost) {
     return 'Сотворити: витратити $cost мани і кинути 3d6 + Магія + фокус';
   }
@@ -1374,6 +1377,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get searchCatalog => 'Пошук';
+
+  @override
+  String get clearSearch => 'Очистити пошук';
 
   @override
   String get nothingFound => 'Нічого не знайдено';
