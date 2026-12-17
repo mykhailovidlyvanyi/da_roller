@@ -1941,12 +1941,6 @@ abstract class AppLocalizations {
   /// **'No ranged weapons added'**
   String get noRangedWeapons;
 
-  /// No description provided for @addWeapon.
-  ///
-  /// In en, this message translates to:
-  /// **'Add Weapon'**
-  String get addWeapon;
-
   /// No description provided for @rangeLabel.
   ///
   /// In en, this message translates to:

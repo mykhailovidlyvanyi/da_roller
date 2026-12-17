@@ -1171,9 +1171,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noRangedWeapons => 'No ranged weapons added';
 
   @override
-  String get addWeapon => 'Add Weapon';
-
-  @override
   String get rangeLabel => 'Range';
 
   @override

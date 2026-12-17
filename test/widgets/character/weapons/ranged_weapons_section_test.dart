@@ -43,14 +43,9 @@ void main() {
         home: Scaffold(
           body: StatefulBuilder(
             builder: (context, setState) {
-              return RangedWeaponsSection(
+              final section = RangedWeaponsSection(
                 attributes: const [],
                 weapons: weapons,
-                onAddWeapon: (weapon) {
-                  setState(() {
-                    weapons.add(weapon);
-                  });
-                },
                 onUpdateWeapon: (updatedWeapon) {
                   setState(() {
                     final index = weapons.indexWhere(
@@ -87,6 +82,20 @@ void main() {
                 equippedAmmunition: equippedAmmunition,
                 hasArcaneLance: hasArcaneLance,
                 canAct: canAct,
+              );
+
+              // Stands for the inventory, where weapons are added.
+              return Column(
+                children: [
+                  TextButton(
+                    onPressed: () async {
+                      final weapon = await RangedWeaponEditor.show(context);
+                      if (weapon != null) setState(() => weapons.add(weapon));
+                    },
+                    child: const Text('Add Weapon'),
+                  ),
+                  section,
+                ],
               );
             },
           ),
@@ -223,12 +232,11 @@ void main() {
     expect(getRollButton(tester, 'Roll damage').onPressed, isNotNull);
   }
 
-  testWidgets('shows empty state and Add Weapon button', (tester) async {
+  testWidgets('shows empty state', (tester) async {
     await setTestScreenSize(tester);
     await pumpSection(tester);
 
     expect(find.text('No ranged weapons added'), findsOneWidget);
-    expect(find.text('Add Weapon'), findsOneWidget);
   });
 
   testWidgets('opens the add weapon dialog', (tester) async {
@@ -546,7 +554,6 @@ void main() {
               weapon('Bow', group: WeaponGroup.bows),
               weapon('Javelin'),
             ],
-            onAddWeapon: (_) {},
             onUpdateWeapon: (_) {},
             onRemoveWeapon: (_) {},
             onRoll: (_) {},
@@ -596,7 +603,6 @@ void main() {
         body: RangedWeaponsSection(
           attributes: const [],
           weapons: [weapon('Longbow', isTwoHanded: true), weapon('Shortbow')],
-          onAddWeapon: (_) {},
           onUpdateWeapon: (_) {},
           onRemoveWeapon: (_) {},
           onRoll: (_) {},
@@ -702,7 +708,6 @@ void main() {
                 ),
               ),
             ],
-            onAddWeapon: (_) {},
             onUpdateWeapon: (_) {},
             onRemoveWeapon: (_) {},
             onRoll: (_) {},

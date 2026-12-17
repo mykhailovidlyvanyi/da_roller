@@ -53,7 +53,6 @@ import 'package:da_roller/widgets/common/contained_scroll.dart';
 /// can be rolled.
 class MeleeWeaponsSection extends StatelessWidget {
   final List<MeleeWeapon> weapons;
-  final ValueChanged<MeleeWeapon> onAddWeapon;
   final ValueChanged<MeleeWeapon> onUpdateWeapon;
   final ValueChanged<String> onRemoveWeapon;
   final ValueChanged<DiceRoll> onRoll;
@@ -104,7 +103,6 @@ class MeleeWeaponsSection extends StatelessWidget {
     super.key,
     required this.attributes,
     required this.weapons,
-    required this.onAddWeapon,
     required this.onUpdateWeapon,
     required this.onRemoveWeapon,
     required this.onRoll,
@@ -127,22 +125,16 @@ class MeleeWeaponsSection extends StatelessWidget {
   static const double _weaponRowHeight = 76;
 
   Future<void> _editWeapon(
-    BuildContext context, {
-    MeleeWeapon? existingWeapon,
-  }) async {
+    BuildContext context,
+    MeleeWeapon existingWeapon,
+  ) async {
     final weapon = await MeleeWeaponEditor.show(
       context,
       existingWeapon: existingWeapon,
       showMageWeapon: showMageWeapon,
     );
 
-    if (weapon == null) return;
-
-    if (existingWeapon == null) {
-      onAddWeapon(weapon);
-    } else {
-      onUpdateWeapon(weapon);
-    }
+    if (weapon != null) onUpdateWeapon(weapon);
   }
 
   // Null while the main hand has a thrown weapon.
@@ -197,7 +189,7 @@ class MeleeWeaponsSection extends StatelessWidget {
     final l10n = context.l10n;
     final VoidCallback? edit = isBuiltIn
         ? null
-        : () => _editWeapon(context, existingWeapon: weapon);
+        : () => _editWeapon(context, weapon);
     final modifiers = WeaponModifiers(
       weapon: weapon,
       attributes: attributes,
@@ -408,20 +400,6 @@ class MeleeWeaponsSection extends StatelessWidget {
                     );
                   },
                 ),
-              ),
-            ),
-          ),
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: TextButton.icon(
-              onPressed: () => _editWeapon(context),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l10n.addWeapon),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.action,
-                padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),

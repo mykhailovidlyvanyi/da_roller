@@ -471,7 +471,6 @@
   "equip": "Equip",
   "unequip": "Unequip",
   "noRangedWeapons": "No ranged weapons added",
-  "addWeapon": "Add Weapon",
   "rangeLabel": "Range",
   "reload": "Reload",
   "majorAction": "Major Action",

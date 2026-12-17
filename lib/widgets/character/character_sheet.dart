@@ -586,7 +586,6 @@ class CharacterSheet extends StatelessWidget {
                       MeleeWeaponsSection(
                         attributes: rollAttributes,
                         weapons: inventory.meleeWeapons,
-                        onAddWeapon: onAddMeleeWeapon,
                         onUpdateWeapon: onUpdateMeleeWeapon,
                         onRemoveWeapon: onRemoveMeleeWeapon,
                         onRoll: onRoll,
@@ -629,7 +628,6 @@ class CharacterSheet extends StatelessWidget {
                         onRoll: onRoll,
                         onRangedAttack: onRangedAttack,
                         weapons: inventory.rangedWeapons,
-                        onAddWeapon: onAddRangedWeapon,
                         onUpdateWeapon: onUpdateRangedWeapon,
                         onRemoveWeapon: onRemoveRangedWeapon,
                         storage: inventory.ammunitionStorage,

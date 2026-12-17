@@ -319,7 +319,6 @@
   "equip": "Узяти",
   "unequip": "Зняти",
   "noRangedWeapons": "Дистанційну зброю не додано",
-  "addWeapon": "Додати зброю",
   "rangeLabel": "Дальність",
   "reload": "Перезаряджання",
   "majorAction": "Основна дія",

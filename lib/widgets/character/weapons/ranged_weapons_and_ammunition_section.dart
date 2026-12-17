@@ -17,7 +17,6 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   final ValueChanged<AmmunitionStorage> onStorageChanged;
 
   final List<RangedWeapon> weapons;
-  final ValueChanged<RangedWeapon> onAddWeapon;
   final ValueChanged<RangedWeapon> onUpdateWeapon;
   final ValueChanged<String> onRemoveWeapon;
   final String? equippedWeaponId;
@@ -58,7 +57,6 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     required this.storage,
     required this.onStorageChanged,
     required this.weapons,
-    required this.onAddWeapon,
     required this.onUpdateWeapon,
     required this.onRemoveWeapon,
     required this.equippedWeaponId,
@@ -88,7 +86,6 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
         final rangedWeapons = RangedWeaponsSection(
           attributes: attributes,
           weapons: weapons,
-          onAddWeapon: onAddWeapon,
           onUpdateWeapon: onUpdateWeapon,
           onRemoveWeapon: onRemoveWeapon,
           onRoll: onRoll,

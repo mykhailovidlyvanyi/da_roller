@@ -44,7 +44,6 @@ void main() {
               return MeleeWeaponsSection(
                 attributes: const [],
                 weapons: weapons,
-                onAddWeapon: (_) {},
                 onUpdateWeapon: (_) {},
                 onRemoveWeapon: (weaponId) {
                   setState(() {

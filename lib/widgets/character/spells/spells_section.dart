@@ -191,7 +191,6 @@ class _SpellsSectionState extends State<SpellsSection> {
           ),
           for (final spell in widget.spells)
             SizedBox(height: _rowHeight, child: _buildRow(context, spell)),
-          // At the bottom, where the weapon tables have Add Weapon.
           Container(
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: AppColors.border)),

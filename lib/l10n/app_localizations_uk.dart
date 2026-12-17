@@ -1178,9 +1178,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get noRangedWeapons => 'Дистанційну зброю не додано';
 
   @override
-  String get addWeapon => 'Додати зброю';
-
-  @override
   String get rangeLabel => 'Дальність';
 
   @override

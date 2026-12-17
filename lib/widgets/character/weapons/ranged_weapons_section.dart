@@ -35,7 +35,6 @@ import 'package:da_roller/widgets/common/contained_scroll.dart';
 /// melee weapons section shows.
 class RangedWeaponsSection extends StatelessWidget {
   final List<RangedWeapon> weapons;
-  final ValueChanged<RangedWeapon> onAddWeapon;
   final ValueChanged<RangedWeapon> onUpdateWeapon;
   final ValueChanged<String> onRemoveWeapon;
   final ValueChanged<DiceRoll> onRoll;
@@ -87,7 +86,6 @@ class RangedWeaponsSection extends StatelessWidget {
     super.key,
     required this.attributes,
     required this.weapons,
-    required this.onAddWeapon,
     required this.onUpdateWeapon,
     required this.onRemoveWeapon,
     required this.onRoll,
@@ -109,21 +107,15 @@ class RangedWeaponsSection extends StatelessWidget {
   static const double _weaponRowHeight = 80;
 
   Future<void> _editWeapon(
-    BuildContext context, {
-    RangedWeapon? existingWeapon,
-  }) async {
+    BuildContext context,
+    RangedWeapon existingWeapon,
+  ) async {
     final weapon = await RangedWeaponEditor.show(
       context,
       existingWeapon: existingWeapon,
     );
 
-    if (weapon == null) return;
-
-    if (existingWeapon == null) {
-      onAddWeapon(weapon);
-    } else {
-      onUpdateWeapon(weapon);
-    }
+    if (weapon != null) onUpdateWeapon(weapon);
   }
 
   // The Arcane Lance is there only while the staff is equipped.
@@ -162,7 +154,7 @@ class RangedWeaponsSection extends StatelessWidget {
     final l10n = context.l10n;
     final VoidCallback? edit = isArcaneLance
         ? null
-        : () => _editWeapon(context, existingWeapon: weapon);
+        : () => _editWeapon(context, weapon);
     final modifiers = WeaponModifiers(
       weapon: weapon,
       attributes: attributes,
@@ -377,20 +369,6 @@ class RangedWeaponsSection extends StatelessWidget {
                 ),
               ),
             ),
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: TextButton.icon(
-              onPressed: () => _editWeapon(context),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l10n.addWeapon),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.action,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
         ],
       ),
     );
