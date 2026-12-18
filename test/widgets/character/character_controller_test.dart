@@ -158,6 +158,38 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // The colour of a button of the actions block, and what its tooltip tells.
+  Color? colorOf(WidgetTester tester, String key) => tester
+      .widget<Icon>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(Icon),
+        ),
+      )
+      .color;
+
+  String? tooltipOf(WidgetTester tester, String key) => tester
+      .widget<Tooltip>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(Tooltip),
+        ),
+      )
+      .message;
+
+  // That of an icon on a button of Guard Up, which has two.
+  Color? iconColorOf(WidgetTester tester, String key, IconData icon) => tester
+      .widget<Icon>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byIcon(icon),
+        ),
+      )
+      .color;
+
+  const bonusIcons = [Icons.exposure_plus_1, Icons.exposure_plus_2];
+  const penaltyIcons = [Icons.exposure_minus_1, Icons.exposure_minus_2];
+
   Finder radioIn<T extends Widget>(String weaponId) => find.descendant(
     of: find.byType(T),
     matching: find.byWidgetPredicate(
@@ -1120,9 +1152,7 @@ void main() {
         },
       );
 
-      Color? color(String key) =>
-          (tester.widget<IconButton>(find.byKey(ValueKey(key))).icon as Icon)
-              .color;
+      Color? color(String key) => colorOf(tester, key);
       const attack = 'action-attack-melee_attack';
       const damage = 'action-damage-melee_attack';
       const heal = 'action-test-heal';
@@ -1149,6 +1179,278 @@ void main() {
       await tapAction(tester, 'new-turn');
       expect(color(attack), AppColors.attackRoll);
       expect(color(move), AppColors.action);
+    });
+
+    testWidgets('a damage button is grey until the attack of the turn', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(
+        tester,
+        character(),
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(
+            roll: roll,
+            diceResults: List.filled(roll.diceCount, 1),
+          );
+        },
+      );
+      const damage = 'action-damage-melee_attack';
+
+      expect(colorOf(tester, damage), AppColors.disabled);
+      expect(tooltipOf(tester, damage), contains('Roll the attack first'));
+      await tapAction(tester, damage);
+      expect(rolls, hasLength(1));
+      expect(colorOf(tester, damage), AppColors.disabled);
+
+      await tapAction(tester, 'action-attack-melee_attack');
+      expect(colorOf(tester, damage), AppColors.damageRoll);
+      expect(tooltipOf(tester, damage), 'Roll damage');
+      expect(
+        colorOf(tester, 'action-damage-all_out_attack'),
+        AppColors.disabled,
+      );
+
+      await tapAction(tester, damage);
+      expect(colorOf(tester, damage), AppColors.disabled);
+      expect(tooltipOf(tester, damage), contains('already rolled'));
+
+      await tapAction(tester, 'action-attack-melee_attack');
+      expect(colorOf(tester, damage), AppColors.damageRoll);
+
+      await tapAction(tester, 'new-turn');
+      expect(colorOf(tester, damage), AppColors.disabled);
+      expect(tooltipOf(tester, damage), contains('Roll the attack first'));
+    });
+
+    testWidgets('a healing button is grey until the spell is cast', (
+      tester,
+    ) async {
+      var die = 1;
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['heal'],
+          combat: CharacterCombat(maxMana: 30, currentMana: 30),
+        ),
+        rollDice: (roll) async => DiceRollResult(
+          roll: roll,
+          diceResults: List.filled(roll.diceCount, die),
+        ),
+      );
+      await tapAction(tester, 'actions-spells');
+      const healing = 'action-effect-roll-heal';
+
+      expect(colorOf(tester, healing), AppColors.disabled);
+      expect(tooltipOf(tester, healing), contains('Cast the spell first'));
+
+      await tapAction(tester, 'action-cast-heal');
+      expect(colorOf(tester, healing), AppColors.disabled);
+      expect(tooltipOf(tester, healing), contains('casting roll failed'));
+
+      die = 6;
+      await tapAction(tester, 'action-cast-heal');
+      expect(colorOf(tester, healing), AppColors.health);
+
+      await tapAction(tester, healing);
+      expect(colorOf(tester, healing), AppColors.disabled);
+      expect(tooltipOf(tester, healing), contains('already rolled'));
+
+      await tapAction(tester, 'action-cast-heal');
+      expect(colorOf(tester, healing), AppColors.health);
+
+      // A later failure counts, not the success before it.
+      die = 1;
+      await tapAction(tester, 'action-cast-heal');
+      expect(colorOf(tester, healing), AppColors.disabled);
+    });
+
+    testWidgets('Guard Up and Prepare are grey after the major action', (
+      tester,
+    ) async {
+      final current = await pumpController(tester, character());
+      const guardUp = 'action-perform-guard_up-guardUp';
+      const prepare = 'action-perform-prepare';
+      const buttons = ['$guardUp-1', '$guardUp-2', prepare];
+
+      expect(colorOf(tester, prepare), AppColors.action);
+      for (final amount in [1, 2]) {
+        final key = '$guardUp-$amount';
+        expect(
+          iconColorOf(tester, key, bonusIcons[amount - 1]),
+          AppColors.action,
+        );
+        expect(
+          iconColorOf(tester, key, penaltyIcons[amount - 1]),
+          AppColors.error,
+        );
+        expect(tooltipOf(tester, key), '+$amount Defence, -$amount to tests');
+      }
+
+      await tapAction(tester, 'action-perform-run');
+      expect(colorOf(tester, 'action-perform-move'), AppColors.action);
+      expect(colorOf(tester, prepare), AppColors.disabled);
+      for (final icon in [bonusIcons.first, penaltyIcons.first]) {
+        expect(iconColorOf(tester, '$guardUp-1', icon), AppColors.disabled);
+      }
+      for (final key in buttons) {
+        expect(
+          tooltipOf(tester, key),
+          contains('Only before the major action'),
+          reason: key,
+        );
+      }
+
+      await tapAction(tester, buttons.first);
+      expect(current().combat.effects, hasLength(1));
+    });
+
+    group('a minor action in effect is grey', () {
+      const aim = 'action-perform-aim';
+      const guardUp = 'action-perform-guard_up-guardUp';
+
+      Future<Character Function()> pumpHero(
+        WidgetTester tester, [
+        Character? hero,
+      ]) => pumpController(
+        tester,
+        hero ?? character(),
+        rollDice: (roll) async => DiceRollResult(
+          roll: roll,
+          diceResults: List.filled(roll.diceCount, 1),
+        ),
+      );
+
+      testWidgets('Aim until the attack', (tester) async {
+        final current = await pumpHero(tester);
+        await tapAction(tester, aim);
+        expect(colorOf(tester, aim), AppColors.disabled);
+        expect(
+          tooltipOf(tester, aim),
+          contains('Already in effect until the next action'),
+        );
+
+        // It waits for the attack of the next turn.
+        await tapAction(tester, 'new-turn');
+        expect(colorOf(tester, aim), AppColors.disabled);
+
+        await tapAction(tester, 'action-attack-melee_attack');
+        expect(current().combat.effects, isEmpty);
+        expect(colorOf(tester, aim), AppColors.action);
+      });
+
+      for (final movesFirst in [false, true]) {
+        testWidgets('Aim taken after an attack '
+            '${movesFirst ? 'is lost by a move' : 'counts for the next one'}', (
+          tester,
+        ) async {
+          const attack = 'action-attack-melee_attack';
+          final rolls = <DiceRoll>[];
+          await pumpController(
+            tester,
+            character(),
+            rollDice: (roll) async {
+              rolls.add(roll);
+              return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
+            },
+          );
+
+          await tapAction(tester, attack);
+          await tapAction(tester, aim);
+          expect(colorOf(tester, aim), AppColors.disabled);
+          await tapAction(tester, 'new-turn');
+          expect(colorOf(tester, aim), AppColors.disabled);
+
+          if (movesFirst) {
+            await tapAction(tester, 'action-perform-move');
+            expect(colorOf(tester, aim), AppColors.action);
+          }
+
+          await tapAction(tester, attack);
+          expect(
+            rolls.last.totalModifier - rolls.first.totalModifier,
+            movesFirst ? 0 : 1,
+          );
+          if (!movesFirst) expect(colorOf(tester, aim), AppColors.action);
+        });
+      }
+
+      testWidgets('Aim until the end of the encounter', (tester) async {
+        await pumpHero(tester);
+        await tapAction(tester, aim);
+        await tapAction(tester, 'end-encounter');
+        expect(colorOf(tester, aim), AppColors.action);
+      });
+
+      testWidgets('Guard Up with either bonus until the end of the round', (
+        tester,
+      ) async {
+        await pumpHero(tester);
+        await tapAction(tester, '$guardUp-1');
+        for (final amount in [1, 2]) {
+          expect(
+            iconColorOf(tester, '$guardUp-$amount', bonusIcons[amount - 1]),
+            AppColors.disabled,
+          );
+        }
+
+        await tapAction(tester, 'end-round');
+        for (final amount in [1, 2]) {
+          expect(
+            iconColorOf(tester, '$guardUp-$amount', bonusIcons[amount - 1]),
+            AppColors.action,
+          );
+        }
+      });
+
+      for (final id in ['stand_firm', 'press_the_attack', 'prepare']) {
+        testWidgets('$id until the next turn', (tester) async {
+          await pumpHero(tester);
+          final key = 'action-perform-$id';
+
+          await tapAction(tester, key);
+          expect(colorOf(tester, key), AppColors.disabled);
+          expect(
+            tooltipOf(tester, key),
+            contains('Already in effect until your next turn'),
+          );
+
+          await tapAction(tester, 'new-turn');
+          expect(colorOf(tester, key), AppColors.action);
+        });
+      }
+
+      testWidgets('Dual Weapon Style may switch to its other bonus', (
+        tester,
+      ) async {
+        final weapons = [melee('Dagger'), melee('Dagger')];
+        await pumpHero(
+          tester,
+          character(
+            meleeWeapons: weapons,
+            talents: talent('dual_weapon_style', TalentLevel.novice),
+            equipment: CharacterEquipment(
+              equippedMeleeWeaponId: weapons.first.id,
+              equippedOffHandWeaponId: weapons.last.id,
+            ),
+          ),
+        );
+        const button = 'action-perform-dual_weapon_stance';
+        const attack = '$button-dualWeaponAttack-1';
+        const defence = '$button-dualWeaponDefence-1';
+
+        await tapAction(tester, attack);
+        expect(colorOf(tester, attack), AppColors.disabled);
+        expect(colorOf(tester, defence), AppColors.action);
+
+        await tapAction(tester, defence);
+        await tapAction(tester, 'new-turn');
+        expect(colorOf(tester, attack), AppColors.action);
+        expect(colorOf(tester, defence), AppColors.disabled);
+      });
     });
 
     testWidgets('casting a spell spends its Mana and the major action', (

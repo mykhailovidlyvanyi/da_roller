@@ -7,9 +7,12 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
+import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
 // Why the spell cannot be cast, or that its action is already used. Null when
@@ -20,8 +23,11 @@ String? spellCastNote(
   Spell spell,
 ) {
   return switch (casting.blockOf(spell)) {
-    null when casting.isActionUsed(spell) =>
-      '${l10n.majorAction} - ${l10n.actionUsed}',
+    null when casting.isActionUsed(spell) => actionUsedNote(
+      l10n,
+      casting.combat,
+      ActionCost.major,
+    ),
     null => null,
     ActionBlock.dying => l10n.actionBlockDying,
     _ => l10n.notEnoughManaForSpell(
@@ -68,9 +74,21 @@ String? spellEffectText(
       : text;
 }
 
+enum SpellCastButtonStyle {
+  // Icons alone, for a table.
+  icon,
+
+  // Icons with a short name under them.
+  captioned,
+
+  // Buttons with the Mana and the dice on them.
+  labelled,
+}
+
 // The button that casts the spell and, for a spell that deals damage or heals,
 // the one that rolls it. The cast button is grey but still works when the
-// action of the spell is already used.
+// action of the spell is already used, and so is the roll button until the
+// spell is cast and after its effect is rolled.
 class SpellCastButtons extends StatelessWidget {
   static const double _iconButtonSize = 36;
 
@@ -80,8 +98,7 @@ class SpellCastButtons extends StatelessWidget {
   // Start of the keys, so the buttons of a spell can be in several places.
   final String keyPrefix;
 
-  // Buttons with the Mana and the dice on them instead of icons alone.
-  final bool isLabelled;
+  final SpellCastButtonStyle style;
 
   // Keeps the room of a missing roll button, so the buttons line up in a table.
   final bool keepsRollRoom;
@@ -91,7 +108,7 @@ class SpellCastButtons extends StatelessWidget {
     required this.spell,
     required this.casting,
     required this.keyPrefix,
-    this.isLabelled = false,
+    this.style = SpellCastButtonStyle.icon,
     this.keepsRollRoom = false,
   });
 
@@ -109,23 +126,41 @@ class SpellCastButtons extends StatelessWidget {
       _button(
         key: '$keyPrefix-cast-${spell.id}',
         label: '${l10n.spellCast} (${l10n.actionManaCost(cost)})',
-        tooltip: [
-          if (!isBlocked) l10n.spellCastTooltip(cost),
-          ?note,
-        ].join('\n'),
+        caption: l10n.spellCast,
+        tooltip: actionTooltip(
+          l10n,
+          l10n.spellCastTooltip(cost),
+          reasons: [?note],
+          stillWorks: !isBlocked,
+        ),
         icon: Icons.auto_fix_high,
-        color: casting.isActionUsed(spell)
-            ? AppColors.disabled
-            : AppColors.mana,
+        color: AppColors.mana,
+        looksDisabled: casting.isActionUsed(spell),
         onPressed: isBlocked ? null : () => casting.onCast(spell),
       ),
       if (effect != null)
         _button(
           key: '$keyPrefix-effect-roll-${spell.id}',
           label: '$rollLabel (${spellEffectText(l10n, casting, spell)})',
-          tooltip: rollLabel,
+          caption: isHealing ? l10n.healingShort : l10n.damage,
+          tooltip: actionTooltip(
+            l10n,
+            rollLabel,
+            reasons: [
+              if (!casting.canRollEffect)
+                l10n.actionBlockDying
+              else if (!casting.isEffectReady(spell))
+                switch (casting.effectStageOf(spell)) {
+                  EffectRollStage.failed => l10n.effectCastFailed,
+                  EffectRollStage.done => l10n.effectAlreadyRolled,
+                  EffectRollStage.ready || null => l10n.effectNeedsCast,
+                },
+            ],
+            stillWorks: casting.canRollEffect,
+          ),
           icon: isHealing ? Icons.favorite : Icons.heart_broken,
           color: isHealing ? AppColors.health : AppColors.damageRoll,
+          looksDisabled: !casting.isEffectReady(spell),
           onPressed: casting.canRollEffect
               ? () => casting.onRollEffect(spell)
               : null,
@@ -134,7 +169,7 @@ class SpellCastButtons extends StatelessWidget {
         const SizedBox.square(dimension: _iconButtonSize),
     ];
 
-    return isLabelled
+    return style == SpellCastButtonStyle.labelled
         ? Wrap(spacing: 8, runSpacing: 8, children: buttons)
         : Row(mainAxisSize: MainAxisSize.min, children: buttons);
   }
@@ -142,14 +177,30 @@ class SpellCastButtons extends StatelessWidget {
   Widget _button({
     required String key,
     required String label,
+    required String caption,
     required String tooltip,
     required IconData icon,
     required Color color,
+    required bool looksDisabled,
     required VoidCallback? onPressed,
   }) {
-    final shownColor = onPressed == null ? AppColors.disabled : color;
+    if (style == SpellCastButtonStyle.captioned) {
+      return CaptionedIconButton(
+        key: ValueKey(key),
+        icon: icon,
+        caption: caption,
+        tooltip: tooltip,
+        color: color,
+        looksDisabled: looksDisabled,
+        onPressed: onPressed,
+      );
+    }
 
-    if (isLabelled) {
+    final shownColor = onPressed == null || looksDisabled
+        ? AppColors.disabled
+        : color;
+
+    if (style == SpellCastButtonStyle.labelled) {
       return Tooltip(
         message: tooltip,
         child: OutlinedButton.icon(

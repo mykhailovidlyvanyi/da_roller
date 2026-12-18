@@ -21,6 +21,7 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -217,6 +218,12 @@ class CharacterSheet extends StatelessWidget {
   /// Takes an action from the actions block.
   final PerformAction? onPerformAction;
 
+  /// Rolls the damage of an attack, what became of the attacks of this turn and
+  /// what to do when the turn is over, see ActionsSection.
+  final void Function(GameAction action, DiceRoll roll)? onRollDamage;
+  final Map<String, EffectRollStage> damageStages;
+  final VoidCallback? onTurnReset;
+
   /// The trade of Expert Strike, for melee attacks of the actions block, or
   /// of the weapon table of an NPC. Null without the power.
   final int? expertStrike;
@@ -293,6 +300,9 @@ class CharacterSheet extends StatelessWidget {
     this.activeEffects = const [],
     this.spellsInEffect = const [],
     this.onPerformAction,
+    this.onRollDamage,
+    this.damageStages = const {},
+    this.onTurnReset,
     this.expertStrike,
     this.onExpertStrikeChanged,
     this.attributesFolded = false,
@@ -609,6 +619,9 @@ class CharacterSheet extends StatelessWidget {
                       talentDamageBonus: talentDamageBonus,
                       activeEffects: activeEffects,
                       spellsInEffect: spellsInEffect,
+                      onRollDamage: onRollDamage,
+                      damageStages: damageStages,
+                      onTurnReset: onTurnReset,
                       expertStrike: expertStrike,
                       onExpertStrikeChanged: onExpertStrikeChanged,
                       onRoll: onRoll,

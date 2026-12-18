@@ -2739,4 +2739,68 @@ class AppLocalizationsUk extends AppLocalizations {
   String changeCombatValueMessage(String source) {
     return 'Нове значення може не відповідати правилам гри. Різниця збережеться в рядку «$source», де її можна прибрати.';
   }
+
+  @override
+  String get majorActionUsedNote => 'Основну дію цього ходу вже виконано';
+
+  @override
+  String get minorActionUsedNote => 'Другорядну дію цього ходу вже виконано';
+
+  @override
+  String get twoMinorActionsUsedNote =>
+      'Цей хід уже витрачено на дві другорядні дії';
+
+  @override
+  String get actionTooLateNote =>
+      'Можна лише до основної дії, а її в цьому ході вже виконано';
+
+  @override
+  String get damageNeedsAttack =>
+      'Спершу киньте атаку: шкоду завдає лише влучання';
+
+  @override
+  String get damageAlreadyRolled =>
+      'Шкоду цієї атаки вже кинуто: спершу атакуйте знову';
+
+  @override
+  String get effectAlreadyRolled =>
+      'Ефект цього заклинання вже кинуто: спершу сотворіть його знову';
+
+  @override
+  String effectAlreadyActive(String duration) {
+    return 'Уже діє $duration';
+  }
+
+  @override
+  String get testsShort => 'Перевірки';
+
+  @override
+  String get effectNeedsCast => 'Спершу сотворіть заклинання';
+
+  @override
+  String get effectCastFailed =>
+      'Заклинання не вдалося: останній кидок творення провалено';
+
+  @override
+  String get actionStillWorks => 'Кнопка все одно працює, якщо дозволить GM';
+
+  @override
+  String get actionTestShort => 'Перевірка';
+
+  @override
+  String get performActionShort => 'Виконати';
+
+  @override
+  String get healingShort => 'Лікування';
+
+  @override
+  String get endRoundTooltip =>
+      'Раунд завершується: ефекти до кінця раунду минають';
+
+  @override
+  String get spellExtendTooltip =>
+      'Сплатити ману, щоб заклинання тривало ще один раунд';
+
+  @override
+  String get expertStrikeLimit => 'Це найбільший можливий обмін';
 }

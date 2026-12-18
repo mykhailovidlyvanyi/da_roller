@@ -4561,6 +4561,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The new value may not match the rules of the game. The difference is kept in the \"{source}\" row, where it can be removed.'**
   String changeCombatValueMessage(String source);
+
+  /// No description provided for @majorActionUsedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The major action of this turn is already taken'**
+  String get majorActionUsedNote;
+
+  /// No description provided for @minorActionUsedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The minor action of this turn is already taken'**
+  String get minorActionUsedNote;
+
+  /// No description provided for @twoMinorActionsUsedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This turn is already spent on two minor actions'**
+  String get twoMinorActionsUsedNote;
+
+  /// No description provided for @actionTooLateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only before the major action, which is already taken this turn'**
+  String get actionTooLateNote;
+
+  /// No description provided for @damageNeedsAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll the attack first: damage is dealt only on a hit'**
+  String get damageNeedsAttack;
+
+  /// No description provided for @damageAlreadyRolled.
+  ///
+  /// In en, this message translates to:
+  /// **'The damage of this attack is already rolled: make another attack first'**
+  String get damageAlreadyRolled;
+
+  /// No description provided for @effectAlreadyRolled.
+  ///
+  /// In en, this message translates to:
+  /// **'The effect of this cast is already rolled: cast the spell again first'**
+  String get effectAlreadyRolled;
+
+  /// No description provided for @effectAlreadyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in effect {duration}'**
+  String effectAlreadyActive(String duration);
+
+  /// No description provided for @testsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests'**
+  String get testsShort;
+
+  /// No description provided for @effectNeedsCast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast the spell first'**
+  String get effectNeedsCast;
+
+  /// No description provided for @effectCastFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The spell was not cast: the last casting roll failed'**
+  String get effectCastFailed;
+
+  /// No description provided for @actionStillWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'The button still works if the GM allows it'**
+  String get actionStillWorks;
+
+  /// No description provided for @actionTestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get actionTestShort;
+
+  /// No description provided for @performActionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Take'**
+  String get performActionShort;
+
+  /// No description provided for @healingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing'**
+  String get healingShort;
+
+  /// No description provided for @endRoundTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The round is over: effects until the end of the round are over too'**
+  String get endRoundTooltip;
+
+  /// No description provided for @spellExtendTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the Mana to keep the spell for one more round'**
+  String get spellExtendTooltip;
+
+  /// No description provided for @expertStrikeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the most that can be traded'**
+  String get expertStrikeLimit;
 }
 
 class _AppLocalizationsDelegate

@@ -2728,4 +2728,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String changeCombatValueMessage(String source) {
     return 'The new value may not match the rules of the game. The difference is kept in the \"$source\" row, where it can be removed.';
   }
+
+  @override
+  String get majorActionUsedNote =>
+      'The major action of this turn is already taken';
+
+  @override
+  String get minorActionUsedNote =>
+      'The minor action of this turn is already taken';
+
+  @override
+  String get twoMinorActionsUsedNote =>
+      'This turn is already spent on two minor actions';
+
+  @override
+  String get actionTooLateNote =>
+      'Only before the major action, which is already taken this turn';
+
+  @override
+  String get damageNeedsAttack =>
+      'Roll the attack first: damage is dealt only on a hit';
+
+  @override
+  String get damageAlreadyRolled =>
+      'The damage of this attack is already rolled: make another attack first';
+
+  @override
+  String get effectAlreadyRolled =>
+      'The effect of this cast is already rolled: cast the spell again first';
+
+  @override
+  String effectAlreadyActive(String duration) {
+    return 'Already in effect $duration';
+  }
+
+  @override
+  String get testsShort => 'Tests';
+
+  @override
+  String get effectNeedsCast => 'Cast the spell first';
+
+  @override
+  String get effectCastFailed =>
+      'The spell was not cast: the last casting roll failed';
+
+  @override
+  String get actionStillWorks => 'The button still works if the GM allows it';
+
+  @override
+  String get actionTestShort => 'Test';
+
+  @override
+  String get performActionShort => 'Take';
+
+  @override
+  String get healingShort => 'Healing';
+
+  @override
+  String get endRoundTooltip =>
+      'The round is over: effects until the end of the round are over too';
+
+  @override
+  String get spellExtendTooltip =>
+      'Pay the Mana to keep the spell for one more round';
+
+  @override
+  String get expertStrikeLimit => 'This is the most that can be traded';
 }

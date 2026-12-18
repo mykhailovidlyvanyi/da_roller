@@ -13,6 +13,7 @@ import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -27,7 +28,10 @@ import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/damage_roll_service.dart';
 import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
+import 'package:da_roller/widgets/character/actions_section/guard_up_button.dart';
+import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
@@ -50,7 +54,12 @@ typedef PerformAction = Future<DiceRollResult?> Function(
 //
 // The buttons above the lists follow the turn: they give the actions back and
 // end the effects whose time is over. A list whose action is used is marked and
-// its buttons are grey, but they still work, as the GM may allow more.
+// its buttons are grey, but they still work, as the GM may allow more. So are
+// the damage buttons until the attack is rolled and after its damage is. The tooltip of a grey button
+// tells why.
+//
+// A minor action whose effect still lasts is grey too: taken again it gives
+// nothing more.
 class ActionsSection extends StatefulWidget {
   final List<GameAction> actions;
 
@@ -82,6 +91,16 @@ class ActionsSection extends StatefulWidget {
 
   final PerformAction onPerform;
 
+  // Rolls the damage of an attack. [onRoll] when null.
+  final void Function(GameAction action, DiceRoll roll)? onRollDamage;
+
+  // Whether the damage of the attacks rolled this turn is rolled too, by
+  // [attackKey].
+  final Map<String, EffectRollStage> damageStages;
+
+  // The turn or the encounter is over: what was rolled no longer counts.
+  final VoidCallback? onTurnReset;
+
   const ActionsSection({
     super.key,
     required this.actions,
@@ -97,7 +116,15 @@ class ActionsSection extends StatefulWidget {
     this.onExpertStrikeChanged,
     required this.onRoll,
     required this.onPerform,
+    this.onRollDamage,
+    this.damageStages = const {},
+    this.onTurnReset,
   });
+
+  // The same action can be made with another weapon after the sets in the
+  // hands change over.
+  static String attackKey(GameAction action) =>
+      '${action.id}-${action.attack?.weapon.id}';
 
   @override
   State<ActionsSection> createState() => _ActionsSectionState();
@@ -174,7 +201,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       required String label,
       required IconData icon,
       required void Function(CharacterCombat combat) change,
-      String? tooltip,
+      required String tooltip,
     }) {
       final button = OutlinedButton.icon(
         key: ValueKey(key),
@@ -187,9 +214,7 @@ class _ActionsSectionState extends State<ActionsSection> {
         ),
       );
 
-      return tooltip == null
-          ? button
-          : Tooltip(message: tooltip, child: button);
+      return Tooltip(message: tooltip, child: button);
     }
 
     return Wrap(
@@ -204,6 +229,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           tooltip: l10n.newTurnTooltip,
           change: (combat) {
             _healing = null;
+            widget.onTurnReset?.call();
             combat.startTurn();
           },
         ),
@@ -212,6 +238,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           button(
             key: 'end-round',
             label: l10n.endRound,
+            tooltip: l10n.endRoundTooltip,
             icon: Icons.hourglass_bottom,
             change: (combat) => combat.endRound(),
           ),
@@ -222,6 +249,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           tooltip: l10n.endEncounterTooltip,
           change: (combat) {
             _healing = null;
+            widget.onTurnReset?.call();
             combat.endEncounter();
           },
         ),
@@ -403,16 +431,19 @@ class _ActionsSectionState extends State<ActionsSection> {
     fontWeight: FontWeight.w600,
   );
 
-  bool _isUsed(ActionCost cost) => switch (cost) {
-    ActionCost.major => !widget.combat.hasMajorAction,
-    ActionCost.minor => !widget.combat.hasMinorAction,
-    ActionCost.free => false,
-  };
+  bool _isUsed(ActionCost cost) =>
+      actionUsedNote(context.l10n, widget.combat, cost) != null;
 
   // Too late by the rules: the major action of the turn is already taken. The
   // buttons still work, as the GM may allow it.
   bool _isTooLate(GameAction action) =>
       action.isBeforeMajorAction && widget.combat.majorActionsUsed > 0;
+
+  // The same effect of a minor action still lasts. Guard Up counts with either
+  // bonus, while Dual Weapon Style may switch to its other one.
+  bool _isInEffect(GameAction action, CombatEffect effect) =>
+      action.cost != ActionCost.major &&
+      widget.combat.effects.any((active) => active.kind == effect.kind);
 
   void _toggleSpells() => setState(() => _showsSpells = !_showsSpells);
 
@@ -477,6 +508,10 @@ class _ActionsSectionState extends State<ActionsSection> {
                           isAvailable:
                               block == null &&
                               !isTooLate &&
+                              (action.effects.isEmpty ||
+                                  !action.effects.every(
+                                    (effect) => _isInEffect(action, effect),
+                                  )) &&
                               !_isUsed(action.cost),
                         ),
                         if (block == null)
@@ -535,6 +570,33 @@ class _ActionsSectionState extends State<ActionsSection> {
       ),
     );
   }
+
+  // Its buttons tell both the bonus and the penalty.
+  Widget _guardUpButton(GameAction action, CombatEffect effect) {
+    final l10n = context.l10n;
+    final reasons = _reasons(action, effect: effect);
+
+    return GuardUpButton(
+      key: ValueKey(_performKey(action, effect)),
+      amount: effect.amount,
+      tooltip: actionTooltip(
+        l10n,
+        '${l10n.effectDefence(formatSignedModifier(effect.amount))}, '
+        '${l10n.effectTests(formatSignedModifier(-effect.amount))}',
+        reasons: reasons,
+        stillWorks: !action.isBlocked,
+      ),
+      looksDisabled: reasons.isNotEmpty,
+      onPressed: action.isBlocked
+          ? null
+          : () => widget.onPerform(action, effect: effect),
+    );
+  }
+
+  String _performKey(GameAction action, CombatEffect? effect) =>
+      effect == null || action.effects.length == 1
+      ? 'action-perform-${action.id}'
+      : 'action-perform-${action.id}-${effect.kind.name}-${effect.amount}';
 
   static const TextStyle _descriptionStyle = TextStyle(
     color: AppColors.secondary,
@@ -765,22 +827,40 @@ class _ActionsSectionState extends State<ActionsSection> {
       return [
         _button(
           key: 'action-attack-${action.id}',
+          caption: l10n.attack,
           tooltip: l10n.rollAttack,
           icon: Icons.sports_martial_arts,
           color: AppColors.attackRoll,
-          cost: action.cost,
+          reasons: _reasons(action),
           onPressed: action.isBlocked ? null : () => _attack(action, attack),
         ),
         if (damage != null)
           _button(
             key: 'action-damage-${action.id}',
+            caption: l10n.damage,
             tooltip: l10n.rollDamage,
             icon: Icons.heart_broken,
             color: AppColors.damageRoll,
+            reasons: [
+              if (!action.canRollEffect)
+                _blockText(action.block!)
+              else
+                ?switch (widget.damageStages[ActionsSection.attackKey(
+                  action,
+                )]) {
+                  EffectRollStage.ready => null,
+                  EffectRollStage.done => l10n.damageAlreadyRolled,
+                  EffectRollStage.failed || null => l10n.damageNeedsAttack,
+                },
+            ],
             onPressed: action.canRollEffect
-                ? () => widget.onRoll(damage)
+                ? () => _rollDamage(action, damage)
                 : null,
-          ),
+          )
+        // Backstab rolls its damage only with some weapons. The room stays, so
+        // the text beside it does not wrap anew when the sets change over.
+        else if (attack.extraDamageDice > 0)
+          const SizedBox(width: CaptionedIconButton.width),
       ];
     }
 
@@ -788,10 +868,11 @@ class _ActionsSectionState extends State<ActionsSection> {
       return [
         _button(
           key: 'action-test-${action.id}',
+          caption: l10n.actionTestShort,
           tooltip: l10n.actionRollTest,
           icon: Icons.casino_outlined,
           color: AppColors.action,
-          cost: action.cost,
+          reasons: _reasons(action),
           onPressed: action.isBlocked ? null : () => _test(action, test),
         ),
       ];
@@ -799,7 +880,12 @@ class _ActionsSectionState extends State<ActionsSection> {
 
     if (action.spell case final spell?) {
       return [
-        SpellCastButtons(spell: spell, casting: _casting, keyPrefix: 'action'),
+        SpellCastButtons(
+          spell: spell,
+          casting: _casting,
+          keyPrefix: 'action',
+          style: SpellCastButtonStyle.captioned,
+        ),
       ];
     }
 
@@ -811,34 +897,41 @@ class _ActionsSectionState extends State<ActionsSection> {
     final l10n = context.l10n;
 
     Widget button(CombatEffect? effect) {
-      final (icon, tooltip) = switch (effect?.kind) {
-        CombatEffectKind.guardUp => (
-          effect!.amount == 1 ? Icons.exposure_plus_1 : Icons.exposure_plus_2,
-          l10n.effectDefence(formatSignedModifier(effect.amount)),
-        ),
+      final (icon, caption, tooltip) = switch (effect?.kind) {
         CombatEffectKind.dualWeaponAttack => (
           Icons.sports_martial_arts,
+          l10n.attack,
           l10n.chooseAttackBonus,
         ),
         CombatEffectKind.dualWeaponDefence => (
           Icons.shield_outlined,
+          l10n.defence,
           l10n.chooseMeleeDefenceBonus,
         ),
-        _ => (Icons.check, l10n.performAction),
+        _ => (Icons.check, l10n.performActionShort, l10n.performAction),
       };
 
       return _button(
-        key: effect == null || action.effects.length == 1
-            ? 'action-perform-${action.id}'
-            : 'action-perform-${action.id}-${effect.kind.name}-${effect.amount}',
+        key: _performKey(action, effect),
+        caption: caption,
         tooltip: tooltip,
         icon: icon,
         color: AppColors.action,
-        cost: action.cost,
+        reasons: _reasons(action, effect: effect),
         onPressed: action.isBlocked
             ? null
             : () => widget.onPerform(action, effect: effect),
       );
+    }
+
+    if (action.effects.firstOrNull?.kind == CombatEffectKind.guardUp) {
+      return [
+        for (final effect in action.effects) ...[
+          // Keeps the penalty of one button apart from the bonus of the next.
+          if (effect != action.effects.first) const SizedBox(width: 6),
+          _guardUpButton(action, effect),
+        ],
+      ];
     }
 
     if (action.effects.isNotEmpty) {
@@ -852,35 +945,56 @@ class _ActionsSectionState extends State<ActionsSection> {
         : [button(null)];
   }
 
-  // [cost] is what a tap takes out of the turn. When that is already used
-  // the button is grey but still works, as the GM may allow more. A damage roll
-  // takes nothing: its attack has already paid.
+  // Why the action cannot be taken now. Empty when it can.
+  // [effect] is the one the button starts.
+  List<String> _reasons(GameAction action, {CombatEffect? effect}) {
+    final l10n = context.l10n;
+    if (action.block case final block?) return [_blockText(block)];
+    if (effect != null && _isInEffect(action, effect)) {
+      return [
+        l10n.effectAlreadyActive(
+          effectDurationText(l10n, effect.kind.duration),
+        ),
+      ];
+    }
+    if (_isTooLate(action)) return [l10n.actionTooLateNote];
+
+    return [?actionUsedNote(l10n, widget.combat, action.cost)];
+  }
+
+  // With [reasons] the button is grey and tells them. It still works unless
+  // [onPressed] is null, as the GM may allow more.
   Widget _button({
     required String key,
+    required String caption,
     required String tooltip,
     required IconData icon,
     required Color color,
-    ActionCost? cost,
+    required List<String> reasons,
     required VoidCallback? onPressed,
   }) {
-    final isUsed = cost != null && _isUsed(cost);
-
-    return IconButton(
+    return CaptionedIconButton(
       key: ValueKey(key),
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-      tooltip: isUsed ? '$tooltip\n${context.l10n.actionUsed}' : tooltip,
-      onPressed: onPressed,
-      icon: Icon(
-        icon,
-        size: 19,
-        color: onPressed == null || isUsed ? AppColors.disabled : color,
+      icon: icon,
+      caption: caption,
+      tooltip: actionTooltip(
+        context.l10n,
+        tooltip,
+        reasons: reasons,
+        stillWorks: onPressed != null,
       ),
+      color: color,
+      looksDisabled: reasons.isNotEmpty,
+      onPressed: onPressed,
     );
   }
 
   // Rolls
+
+  void _rollDamage(GameAction action, DiceRoll roll) {
+    final onRollDamage = widget.onRollDamage;
+    onRollDamage == null ? widget.onRoll(roll) : onRollDamage(action, roll);
+  }
 
   void _attack(GameAction action, ActionAttack attack) {
     widget.onPerform(
