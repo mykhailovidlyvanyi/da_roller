@@ -7,6 +7,8 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/reroll_offer.dart';
+import 'package:da_roller/widgets/dice/dice_reroll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_badge.dart';
 import 'package:da_roller/widgets/dice/outcome/dice_outcome.dart';
@@ -40,6 +42,12 @@ class DicePanel extends StatelessWidget {
   // the failure; after other rolls it stands beside their outcome.
   final DiceRollResult? magicMishapRoll;
 
+  // Lets the player reroll a result. The button shows only while that result
+  // does.
+  final RerollOffer? rerollOffer;
+  final VoidCallback? onReroll;
+  final VoidCallback? onDismissReroll;
+
   const DicePanel({
     super.key,
     required this.controller,
@@ -49,6 +57,9 @@ class DicePanel extends StatelessWidget {
     this.showsStunts = true,
     this.onOpenHistory,
     this.magicMishapRoll,
+    this.rerollOffer,
+    this.onReroll,
+    this.onDismissReroll,
   });
 
   Future<void> _roll(BuildContext context, DiceRoll roll) async {
@@ -145,6 +156,21 @@ class DicePanel extends StatelessWidget {
             ? null
             : const MagicMishapBadge();
 
+        final rerollOffer = this.rerollOffer;
+        final reroll =
+            rerollOffer == null ||
+                isRolling ||
+                !identical(rollResult, rerollOffer.result)
+            ? null
+            : SizedBox(
+                width: 72,
+                child: DiceRerollButton(
+                  offer: rerollOffer,
+                  onPressed: onReroll,
+                  onDismiss: onDismissReroll,
+                ),
+              );
+
         final actions = DicePanelActions(
           isRolling: isRolling,
           onOpenSkinSelection: onOpenSkinSelection,
@@ -187,6 +213,10 @@ class DicePanel extends StatelessWidget {
                             mishap,
                             SizedBox(width: spacing),
                           ],
+                          if (reroll != null) ...[
+                            reroll,
+                            SizedBox(width: spacing),
+                          ],
                           stunts,
                         ],
                       ),
@@ -221,6 +251,7 @@ class DicePanel extends StatelessWidget {
                         ),
                         SizedBox(width: spacing),
                       ],
+                      if (reroll != null) ...[reroll, SizedBox(width: spacing)],
                       stunts,
                       SizedBox(width: spacing),
                       SizedBox(

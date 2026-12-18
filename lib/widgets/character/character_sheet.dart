@@ -232,6 +232,7 @@ class CharacterSheet extends StatelessWidget {
   final void Function(GameAction action, DiceRoll roll)? onRollDamage;
   final Map<String, EffectRollStage> damageStages;
   final VoidCallback? onTurnReset;
+  final ValueChanged<DiceRoll>? onRollInitiative;
 
   /// The trade of Expert Strike, for melee attacks of the actions block, or
   /// of the weapon table of an NPC. Null without the power.
@@ -313,6 +314,7 @@ class CharacterSheet extends StatelessWidget {
     this.onRollDamage,
     this.damageStages = const {},
     this.onTurnReset,
+    this.onRollInitiative,
     this.expertStrike,
     this.onExpertStrikeChanged,
     this.attributesFolded = false,
@@ -662,6 +664,7 @@ class CharacterSheet extends StatelessWidget {
                       onRollDamage: onRollDamage,
                       damageStages: damageStages,
                       onTurnReset: onTurnReset,
+                      onRollInitiative: onRollInitiative ?? (_) {},
                       expertStrike: expertStrike,
                       onExpertStrikeChanged: onExpertStrikeChanged,
                       onRoll: onRoll,

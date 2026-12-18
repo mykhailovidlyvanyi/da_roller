@@ -205,15 +205,30 @@ void main() {
         combat.effects.map((effect) => effect.kind).toList();
 
     test('has a major and a minor action, or two minor ones', () {
-      final major = CharacterCombat()..useAction(ActionCost.major);
+      final major = CharacterCombat(isInEncounter: true)
+        ..useAction(ActionCost.major);
       expect((major.hasMajorAction, major.hasMinorAction), (false, true));
       major.useAction(ActionCost.minor);
       expect((major.hasMajorAction, major.hasMinorAction), (false, false));
 
-      final minor = CharacterCombat()..useAction(ActionCost.minor);
+      final minor = CharacterCombat(isInEncounter: true)
+        ..useAction(ActionCost.minor);
       expect((minor.hasMajorAction, minor.hasMinorAction), (true, true));
       minor.useAction(ActionCost.minor);
       expect((minor.hasMajorAction, minor.hasMinorAction), (false, false));
+    });
+
+    test('counts actions only during an encounter', () {
+      final combat = CharacterCombat()..useAction(ActionCost.major);
+      expect(combat.hasMajorAction, isTrue);
+
+      combat
+        ..startEncounter()
+        ..useAction(ActionCost.major);
+      expect(combat.hasMajorAction, isFalse);
+
+      combat.endEncounter();
+      expect(combat.hasMajorAction, isTrue);
     });
 
     test('effects end when their time is over', () {

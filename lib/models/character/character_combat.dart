@@ -40,6 +40,10 @@ class CharacterCombat {
   Set<String> _unloadedWeaponIds;
   Map<CombatStat, int> _customValues;
 
+  /// Whether an encounter goes on: from the initiative roll to its end. Turns
+  /// and the actions of a turn count only then.
+  bool isInEncounter;
+
   /// Actions taken this turn. A turn has a major and a minor action, or two
   /// minor ones.
   int majorActionsUsed;
@@ -60,6 +64,7 @@ class CharacterCombat {
     int dyingRoundsPassed = 0,
     List<CombatEffect> effects = const [],
     List<ActiveSpell> spells = const [],
+    this.isInEncounter = false,
     this.majorActionsUsed = 0,
     this.minorActionsUsed = 0,
     Set<String> unloadedWeaponIds = const {},
@@ -257,15 +262,16 @@ class CharacterCombat {
   void removeEffect(CombatEffectKind kind) =>
       _keepEffects((effect) => effect.kind != kind);
 
-  /// Takes an action of [cost] out of the turn. A free one takes nothing.
+  /// Takes an action of [cost] out of the turn. A free one takes nothing, and
+  /// out of an encounter there is no turn to take it from.
   void useAction(ActionCost cost) {
     switch (cost) {
       case ActionCost.major:
-        majorActionsUsed++;
+        if (isInEncounter) majorActionsUsed++;
         // It may be the one prepared before.
         removeEffect(CombatEffectKind.prepare);
       case ActionCost.minor:
-        minorActionsUsed++;
+        if (isInEncounter) minorActionsUsed++;
       case ActionCost.free:
         return;
     }
@@ -274,6 +280,7 @@ class CharacterCombat {
 
   /// Ends the turn with actions left, as Prepare does.
   void endTurn() {
+    if (!isInEncounter) return;
     if (majorActionsUsed == 0) majorActionsUsed = 1;
     if (minorActionsUsed == 0) minorActionsUsed = 1;
   }
@@ -285,6 +292,12 @@ class CharacterCombat {
   void endNextTestEffects() => _endEffects(const {EffectDuration.nextTest});
 
   void endRound() => _endEffects(const {EffectDuration.round});
+
+  /// Starts an encounter with a turn not used yet.
+  void startEncounter() {
+    isInEncounter = true;
+    _resetTurn();
+  }
 
   /// Starts the next turn of the character. The round Guard Up was taken in
   /// is over by then.
@@ -298,6 +311,7 @@ class CharacterCombat {
   /// Ends the effects of the encounter and reloads every weapon. Spells of
   /// minutes and hours go on.
   void endEncounter() {
+    isInEncounter = false;
     _effects = const [];
     _unloadedWeaponIds = const {};
     _spells = List.unmodifiable(

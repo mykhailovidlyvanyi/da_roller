@@ -1,6 +1,7 @@
 //lib/screens/game_screen.dart
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,8 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/reroll_offer.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
@@ -20,6 +23,8 @@ import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/magic_mishap_service.dart';
 import 'package:da_roller/services/own_bonus_service.dart';
+import 'package:da_roller/services/recovery_service.dart';
+import 'package:da_roller/services/reroll_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
 import 'package:da_roller/models/actions/combat_effect.dart';
@@ -97,6 +102,10 @@ class _GameScreenState extends State<GameScreen> {
   _RolledStunts? _stunts;
 
   bool _showRollHistory = false;
+
+  // The right to reroll the last roll, and the Mana before it: a new result of
+  // rest replaces what the first one restored.
+  ({RerollOffer offer, int? manaBefore})? _reroll;
 
   // The magic mishap being handled and the casting roll that caused it.
   // While it is set its panel is open and the rest of the screen, but the
@@ -227,6 +236,15 @@ class _GameScreenState extends State<GameScreen> {
 
     if (!mounted || result == null) return result;
 
+    final rerollOffer = RerollService.offerFor(_character, result);
+
+    // The sheet counts the result only after this method returns it.
+    setState(() {
+      _reroll = rerollOffer == null
+          ? null
+          : (offer: rerollOffer, manaBefore: _character.combat.currentMana);
+    });
+
     final mishap = MagicMishapService.fromCastingRoll(
       result,
       cheaperSchools: OwnBonusService.cheaperSchools(_character),
@@ -249,6 +267,52 @@ class _GameScreenState extends State<GameScreen> {
     _celebrate((l10n) => l10n.stuntCount(stuntCount));
 
     return result;
+  }
+
+  // Makes the last roll again. Its bonuses are those of the first one, and the
+  // sheet does not see it: what an effect gave once is not used up again.
+  Future<void> _rollAgain() async {
+    final reroll = _reroll;
+    if (reroll == null) return;
+
+    final (:offer, :manaBefore) = reroll;
+    final result = await _executeRoll(
+      offer.result.roll.asReroll(talentId: offer.talentId),
+    );
+
+    if (result == null || !mounted) return;
+    if (result.roll.subject is RestManaRollSubject) {
+      _replaceRestMana(
+        before: manaBefore,
+        from: offer.result.total,
+        to: result.total,
+      );
+    }
+  }
+
+  // Counts from the Mana before the rest, as max Mana may have cut the first
+  // result. Mana spent since then stays spent.
+  void _replaceRestMana({
+    required int? before,
+    required int from,
+    required int to,
+  }) {
+    final combat = _character.combat;
+    final current = combat.currentMana;
+    final maxMana = combat.maxMana;
+    if (before == null || current == null || maxMana == null) return;
+
+    int restored(int total) =>
+        min(RecoveryService.restManaPerHour(total), maxMana - before);
+
+    combat.currentMana = current + restored(to) - restored(from);
+    _onCharacterChanged(_character.copyWith(combat: combat));
+  }
+
+  void _dismissReroll() {
+    setState(() {
+      _reroll = null;
+    });
   }
 
   void _celebrate(String Function(AppLocalizations l10n) text) {
@@ -680,6 +744,9 @@ class _GameScreenState extends State<GameScreen> {
                   isStuntsOpen: _stunts != null,
                   onOpenHistory: _hasCharacter ? _openRollHistory : null,
                   magicMishapRoll: _magicMishap?.castingRoll,
+                  rerollOffer: _reroll?.offer,
+                  onReroll: _rollAgain,
+                  onDismissReroll: _dismissReroll,
                 ),
               ),
             ),

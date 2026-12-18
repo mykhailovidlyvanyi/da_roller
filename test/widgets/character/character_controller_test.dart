@@ -117,7 +117,9 @@ void main() {
     RollDice? rollDice,
     bool foldable = false,
     bool isNpc = false,
+    bool isInEncounter = true,
   }) async {
+    initial.combat.isInEncounter = isInEncounter;
     tester.view.physicalSize = const Size(1600, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

@@ -431,6 +431,15 @@ class _CharacterControllerState extends State<CharacterController> {
     });
   }
 
+  // The encounter starts with its initiative roll.
+  Future<void> _rollInitiative(DiceRoll roll) async {
+    final result = await _roll(roll);
+    if (result == null || !mounted) return;
+
+    _resetTurnRolls();
+    _updateCombat(_character.combat..startEncounter());
+  }
+
   void _openGrimoire(String? spellId) {
     setState(() => _grimoire = (spellId: spellId));
   }
@@ -879,6 +888,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onRollDamage: _rollDamage,
       damageStages: _damageStages,
       onTurnReset: _resetTurnRolls,
+      onRollInitiative: _rollInitiative,
       expertStrike: ExpertStrikeService.isAvailable(_character)
           ? _expertStrike
           : null,

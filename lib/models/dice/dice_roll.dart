@@ -33,6 +33,10 @@ extension DiceRollTypeStunts on DiceRollType {
 // What gives a roll more stunt points. [name] is shown.
 typedef StuntPointBonus = ({String name, int bonus});
 
+// Marks a roll made again. [talentId] is the talent that allowed it, null when
+// it may be one of several.
+typedef DiceReroll = ({String? talentId});
+
 class DiceRoll {
   final DiceRollType type;
   final int diceCount;
@@ -67,6 +71,9 @@ class DiceRoll {
   // Added to the dragon die when the roll generates stunt points.
   final List<StuntPointBonus> stuntPointBonuses;
 
+  // Null for a roll made for the first time.
+  final DiceReroll? reroll;
+
   // What the roll is for, shown in the roll history. Null for rolls of the
   // dice panel itself.
   final DiceRollSubject? subject;
@@ -85,6 +92,7 @@ class DiceRoll {
     this.targetNumber,
     this.givesStuntPoints = true,
     this.stuntPointBonuses = const [],
+    this.reroll,
     this.subject,
   }) : assert(diceCount > 0),
        assert(diceSides == 6 || diceSides == 3),
@@ -134,11 +142,21 @@ class DiceRoll {
           stuntPointBonuses: [...stuntPointBonuses, ...bonuses],
         );
 
+  // The same roll made again, with every bonus of the first one: it is the same
+  // test, so a bonus the first one used up still counts.
+  DiceRoll asReroll({String? talentId}) => _copy(
+    diceCount: diceCount,
+    bonusModifier: bonusModifier,
+    bonusModifierLabel: bonusModifierLabel,
+    reroll: (talentId: talentId),
+  );
+
   DiceRoll _copy({
     required int diceCount,
     required int? bonusModifier,
     required String? bonusModifierLabel,
     List<StuntPointBonus>? stuntPointBonuses,
+    DiceReroll? reroll,
   }) {
     return DiceRoll(
       type: type,
@@ -154,6 +172,7 @@ class DiceRoll {
       targetNumber: targetNumber,
       givesStuntPoints: givesStuntPoints,
       stuntPointBonuses: stuntPointBonuses ?? this.stuntPointBonuses,
+      reroll: reroll ?? this.reroll,
       subject: subject,
     );
   }

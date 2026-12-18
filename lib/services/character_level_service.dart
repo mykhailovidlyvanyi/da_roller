@@ -490,6 +490,7 @@ class CharacterLevelService {
       dyingRoundsPassed: combat.dyingRoundsPassed,
       effects: combat.effects,
       spells: combat.spells,
+      isInEncounter: combat.isInEncounter,
       majorActionsUsed: combat.majorActionsUsed,
       minorActionsUsed: combat.minorActionsUsed,
       unloadedWeaponIds: combat.unloadedWeaponIds,

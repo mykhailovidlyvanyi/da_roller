@@ -8,6 +8,7 @@ import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
@@ -61,6 +62,7 @@ String rollSubjectLabel(
           : l10n.rollHistoryDamage(
               spellName ?? _spellName(spellId, languageCode),
             ),
+    InitiativeRollSubject() => l10n.rollHistoryInitiative,
     RestManaRollSubject() => l10n.rollHistoryRestMana,
     MagicMishapRollSubject(:final spellId, :final kind) =>
       l10n.rollHistoryMagicMishap(
@@ -242,7 +244,17 @@ class RollHistoryRow extends StatelessWidget {
                 ),
               ),
             ],
-            TextSpan(text: ' - $subject - '),
+            TextSpan(text: ' - $subject'),
+            if (record.reroll case final reroll?)
+              TextSpan(
+                text: switch (reroll.talentId) {
+                  final talentId? =>
+                    ' (${l10n.rollHistoryRerollTalent(getTalentName('talent.$talentId.name', languageCode))})',
+                  null => ' (${l10n.rollHistoryReroll})',
+                },
+                style: const TextStyle(color: AppColors.diceSum),
+              ),
+            const TextSpan(text: ' - '),
             for (var i = 0; i < dice.length; i++) ...[
               TextSpan(
                 text: '${dice[i]}',

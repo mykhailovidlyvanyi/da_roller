@@ -106,6 +106,9 @@ class ActionsSection extends StatefulWidget {
   // [attackKey].
   final Map<String, EffectRollStage> damageStages;
 
+  // Rolls initiative, which starts the encounter.
+  final ValueChanged<DiceRoll> onRollInitiative;
+
   // The turn or the encounter is over: what was rolled no longer counts.
   final VoidCallback? onTurnReset;
 
@@ -126,6 +129,7 @@ class ActionsSection extends StatefulWidget {
     required this.onRoll,
     required this.onPerform,
     required this.effectsOn,
+    required this.onRollInitiative,
     this.onRollDamage,
     this.damageStages = const {},
     this.onTurnReset,
@@ -200,7 +204,51 @@ class _ActionsSectionState extends State<ActionsSection> {
     widget.onCombatChanged(widget.combat);
   }
 
+  // Starts the encounter. The tooltip tells what is rolled.
+  Widget _buildInitiativeButton() {
+    final l10n = context.l10n;
+    final roll = ActionRollService.initiativeRoll(
+      attributes: widget.attributes,
+      attributeLabel: l10n.attribute,
+      focusLabel: l10n.focus,
+    );
+    final modifier = roll.withEffects(widget.effectsOn(roll)).totalModifier;
+    final hasFocus = roll.extraModifier != null;
+    final name = hasFocus
+        ? getCharacterFocusName(
+            ActionRollService.initiativeFocusId,
+            _languageCode,
+          )
+        : getAttributeName('DEXTERITY', _languageCode);
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Tooltip(
+        message:
+            '$name ${formatSignedModifier(modifier)}\n'
+            '${l10n.rollInitiativeTooltip}',
+        child: OutlinedButton.icon(
+          key: const ValueKey('roll-initiative'),
+          onPressed: () {
+            _healing = null;
+            widget.onRollInitiative(roll);
+          },
+          icon: const Icon(Icons.casino_outlined, size: 16),
+          label: Text(l10n.rollInitiative),
+          style: _turnButtonStyle,
+        ),
+      ),
+    );
+  }
+
+  static final ButtonStyle _turnButtonStyle = OutlinedButton.styleFrom(
+    foregroundColor: AppColors.action,
+    side: const BorderSide(color: AppColors.border),
+  );
+
   Widget _buildTurnButtons() {
+    if (!widget.combat.isInEncounter) return _buildInitiativeButton();
+
     final l10n = context.l10n;
     final hasRoundEffect = widget.activeEffects.any(
       (active) => active.effect.kind.duration == EffectDuration.round,
@@ -218,10 +266,7 @@ class _ActionsSectionState extends State<ActionsSection> {
         onPressed: () => _changeCombat(change),
         icon: Icon(icon, size: 16),
         label: Text(label),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.action,
-          side: const BorderSide(color: AppColors.border),
-        ),
+        style: _turnButtonStyle,
       );
 
       return Tooltip(message: tooltip, child: button);

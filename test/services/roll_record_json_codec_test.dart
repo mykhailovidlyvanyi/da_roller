@@ -4,11 +4,16 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/services/roll_record_json_codec.dart';
 
-RollRecord _record({DiceRollSubject? subject, int? targetNumber}) {
+RollRecord _record({
+  DiceRollSubject? subject,
+  int? targetNumber,
+  DiceReroll? reroll,
+}) {
   return RollRecord(
     characterId: 'aria-id',
     characterName: 'Aria',
@@ -17,6 +22,7 @@ RollRecord _record({DiceRollSubject? subject, int? targetNumber}) {
     diceResults: const [4, 5, 2],
     totalModifier: 3,
     targetNumber: targetNumber,
+    reroll: reroll,
   );
 }
 
@@ -42,6 +48,20 @@ void main() {
       expect(read.targetNumber, 13);
       expect(read.total, 14);
       expect(read.isSuccess, isTrue);
+    });
+
+    test('keeps that a roll is a reroll, with its talent if known', () {
+      final known = _record(
+        subject: const InitiativeRollSubject(),
+        reroll: (talentId: 'quick_reflexes'),
+      );
+
+      expect(_sendAndRead(known)!.subject, isA<InitiativeRollSubject>());
+      expect(_sendAndRead(known)!.reroll?.talentId, 'quick_reflexes');
+      expect(_sendAndRead(_record(reroll: (talentId: null)))!.reroll, (
+        talentId: null,
+      ));
+      expect(_sendAndRead(_record())!.reroll, isNull);
     });
 
     test('keeps the name of a custom spell', () {

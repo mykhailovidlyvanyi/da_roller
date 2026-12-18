@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -127,7 +128,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    var latest = Character(info: const CharacterInfo(name: 'Aria'));
+    var latest = Character(
+      info: const CharacterInfo(name: 'Aria'),
+      combat: CharacterCombat(isInEncounter: true),
+    );
     final modifiers = <int>[];
 
     await tester.pumpWidget(
@@ -231,6 +235,7 @@ void main() {
     var latest = Character(
       info: const CharacterInfo(name: 'Aria'),
       talents: talentUpTo('dual_weapon_style', TalentLevel.expert),
+      combat: CharacterCombat(isInEncounter: true),
       inventory: CharacterInventory(
         meleeWeapons: [
           MeleeWeapon(id: 'sword', name: 'Sword'),
@@ -504,6 +509,143 @@ void main() {
 
       expect(section.left, insets.left);
       expect(section.right, 1600 - insets.right);
+    });
+  });
+
+  group('GameScreen reroll', () {
+    late Character latest;
+    late RollHistoryController history;
+    final reroll = find.byTooltip(RegExp('^You can reroll. The second'));
+
+    Future<void> pump(
+      WidgetTester tester,
+      Character character,
+      List<List<int>> dice,
+    ) async {
+      tester.view.physicalSize = const Size(1600, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      latest = character;
+      history = RollHistoryController();
+      addTearDown(history.dispose);
+      final left = [...dice];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            character: character,
+            onCharacterChanged: (character) => latest = character,
+            onBackToCharacters: () {},
+            rollHistory: history,
+            diceRoller: (_) async => left.removeAt(0),
+          ),
+        ),
+      );
+    }
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    List<RollRecord> records() => history.recordsFor(latest.id);
+
+    testWidgets('rolls initiative to start the encounter and rerolls it with '
+        'the bonus of Stay Aware', (tester) async {
+      await pump(
+        tester,
+        Character(
+          info: const CharacterInfo(name: 'Aria'),
+          talents: talentUpTo('quick_reflexes', TalentLevel.master),
+          combat: CharacterCombat(
+            effects: const [CombatEffect(CombatEffectKind.stayAware)],
+          ),
+        ),
+        [
+          [1, 1, 2],
+          [5, 5, 6],
+        ],
+      );
+
+      Finder key(String key) => find.byKey(ValueKey(key));
+      expect(key('new-turn'), findsNothing);
+      expect(key('end-encounter'), findsNothing);
+
+      await tap(tester, key('roll-initiative'));
+      expect(latest.combat.isInEncounter, isTrue);
+      expect(latest.combat.effects, isEmpty);
+      expect(key('roll-initiative'), findsNothing);
+      expect(key('new-turn'), findsOneWidget);
+
+      await tap(tester, reroll);
+      expect(reroll, findsNothing);
+      expect(records().map((record) => record.diceResults), [
+        [1, 1, 2],
+        [5, 5, 6],
+      ]);
+      expect(records().map((record) => record.totalModifier), [1, 1]);
+      expect(records().first.reroll, isNull);
+      expect(records().last.reroll?.talentId, 'quick_reflexes');
+
+      await tap(tester, find.byTooltip('Roll history'));
+      expect(
+        find.textContaining('Aria - Initiative (reroll: Quick Reflexes) - 5'),
+        findsOneWidget,
+      );
+      await tap(tester, find.byTooltip('Close roll history'));
+
+      await tap(tester, key('end-encounter'));
+      expect(latest.combat.isInEncounter, isFalse);
+      expect(key('roll-initiative'), findsOneWidget);
+    });
+
+    testWidgets('a reroll of rest replaces the Mana of the first roll', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        Character(
+          info: const CharacterInfo(characterClassId: 'mage'),
+          talents: talentUpTo('spirit_magic', TalentLevel.master),
+          combat: CharacterCombat(maxMana: 30, currentMana: 26),
+        ),
+        [
+          [6],
+          [2],
+        ],
+      );
+
+      await tap(tester, find.byKey(const ValueKey('recovery_mana_hour')));
+      // The maximum cuts the 6.
+      expect(latest.combat.currentMana, 30);
+
+      await tap(tester, reroll);
+      expect(latest.combat.currentMana, 28);
+    });
+
+    testWidgets('the x and the next roll put the reroll away', (tester) async {
+      await pump(
+        tester,
+        Character(talents: talentUpTo('quick_reflexes', TalentLevel.master)),
+        [
+          [1, 1, 2],
+          [1, 1, 2],
+          [1, 1, 2],
+        ],
+      );
+
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+      await tap(tester, find.byTooltip('Dismiss reroll'));
+      expect(reroll, findsNothing);
+
+      await tap(tester, find.byKey(const ValueKey('end-encounter')));
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+      expect(reroll, findsOneWidget);
+      await tap(tester, find.byTooltip('Roll all'));
+      expect(reroll, findsNothing);
     });
   });
 

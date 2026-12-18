@@ -51,7 +51,11 @@ void main() {
     latest = Character(
       info: const CharacterInfo(name: 'Lorrahn', characterClassId: 'mage'),
       spellIds: spellIds,
-      combat: CharacterCombat(maxMana: 30, currentMana: mana),
+      combat: CharacterCombat(
+        maxMana: 30,
+        currentMana: mana,
+        isInEncounter: true,
+      ),
     );
 
     await tester.pumpWidget(

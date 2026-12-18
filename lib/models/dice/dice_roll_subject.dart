@@ -86,6 +86,11 @@ class SpellEffectRollSubject extends DiceRollSubject {
   });
 }
 
+// The initiative roll at the start of an encounter.
+class InitiativeRollSubject extends DiceRollSubject {
+  const InitiativeRollSubject();
+}
+
 // One hour of rest or meditation for Mana.
 class RestManaRollSubject extends DiceRollSubject {
   const RestManaRollSubject();

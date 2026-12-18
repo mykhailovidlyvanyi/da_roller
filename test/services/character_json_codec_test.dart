@@ -130,6 +130,7 @@ Character _fullCharacter() {
         ),
         ActiveSpell(spellId: 'heroic_aura', endsWithEncounter: true),
       ],
+      isInEncounter: true,
       majorActionsUsed: 1,
       minorActionsUsed: 1,
       unloadedWeaponIds: const {'bow'},
@@ -336,6 +337,7 @@ void main() {
         (2, 10, 3),
       );
       expect((aura.roundsLeft, aura.endsWithEncounter), (null, true));
+      expect(character.combat.isInEncounter, isTrue);
       expect(character.combat.majorActionsUsed, 1);
       expect(character.combat.minorActionsUsed, 1);
       expect(character.combat.unloadedWeaponIds, {'bow'});

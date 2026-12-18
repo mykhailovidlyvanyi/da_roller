@@ -2504,6 +2504,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performAction => 'Take the action';
 
   @override
+  String get rollInitiative => 'Roll initiative';
+
+  @override
+  String get rollInitiativeTooltip => 'Starts the encounter';
+
+  @override
+  String get reroll => 'Reroll';
+
+  @override
+  String get rerollTooltip => 'You can reroll. The second result stands';
+
+  @override
+  String get rerollFailedTooltip =>
+      'If the test failed, you can reroll it. The second result stands';
+
+  @override
+  String rerollOnlyForFocus(String focus) {
+    return 'only for $focus';
+  }
+
+  @override
+  String get rerollOnlyForGroup => 'only when convincing a group';
+
+  @override
+  String get dismissReroll => 'Dismiss reroll';
+
+  @override
+  String get rollHistoryInitiative => 'Initiative';
+
+  @override
+  String get rollHistoryReroll => 'reroll';
+
+  @override
+  String rollHistoryRerollTalent(String talent) {
+    return 'reroll: $talent';
+  }
+
+  @override
   String get newTurn => 'New turn';
 
   @override

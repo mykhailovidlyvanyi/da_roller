@@ -2514,6 +2514,44 @@ class AppLocalizationsUk extends AppLocalizations {
   String get performAction => 'Виконати дію';
 
   @override
+  String get rollInitiative => 'Кинути ініціативу';
+
+  @override
+  String get rollInitiativeTooltip => 'Починає сутичку';
+
+  @override
+  String get reroll => 'Перекинути';
+
+  @override
+  String get rerollTooltip => 'Можна перекинути. Другий результат остаточний';
+
+  @override
+  String get rerollFailedTooltip =>
+      'Якщо перевірку провалено, її можна перекинути. Другий результат остаточний';
+
+  @override
+  String rerollOnlyForFocus(String focus) {
+    return 'лише для фокуса $focus';
+  }
+
+  @override
+  String get rerollOnlyForGroup => 'лише коли переконуєте групу';
+
+  @override
+  String get dismissReroll => 'Прибрати перекидання';
+
+  @override
+  String get rollHistoryInitiative => 'Ініціатива';
+
+  @override
+  String get rollHistoryReroll => 'перекинуто';
+
+  @override
+  String rollHistoryRerollTalent(String talent) {
+    return 'перекинуто: $talent';
+  }
+
+  @override
   String get newTurn => 'Новий хід';
 
   @override

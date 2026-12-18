@@ -4227,6 +4227,72 @@ abstract class AppLocalizations {
   /// **'Take the action'**
   String get performAction;
 
+  /// No description provided for @rollInitiative.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll initiative'**
+  String get rollInitiative;
+
+  /// No description provided for @rollInitiativeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts the encounter'**
+  String get rollInitiativeTooltip;
+
+  /// No description provided for @reroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reroll'**
+  String get reroll;
+
+  /// No description provided for @rerollTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'You can reroll. The second result stands'**
+  String get rerollTooltip;
+
+  /// No description provided for @rerollFailedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'If the test failed, you can reroll it. The second result stands'**
+  String get rerollFailedTooltip;
+
+  /// No description provided for @rerollOnlyForFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'only for {focus}'**
+  String rerollOnlyForFocus(String focus);
+
+  /// No description provided for @rerollOnlyForGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'only when convincing a group'**
+  String get rerollOnlyForGroup;
+
+  /// No description provided for @dismissReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss reroll'**
+  String get dismissReroll;
+
+  /// No description provided for @rollHistoryInitiative.
+  ///
+  /// In en, this message translates to:
+  /// **'Initiative'**
+  String get rollHistoryInitiative;
+
+  /// No description provided for @rollHistoryReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'reroll'**
+  String get rollHistoryReroll;
+
+  /// No description provided for @rollHistoryRerollTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'reroll: {talent}'**
+  String rollHistoryRerollTalent(String talent);
+
   /// No description provided for @newTurn.
   ///
   /// In en, this message translates to:

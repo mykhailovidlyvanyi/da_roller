@@ -244,6 +244,7 @@ class CharacterJsonCodec {
           'endsWithEncounter': spell.endsWithEncounter,
         },
     ],
+    'isInEncounter': combat.isInEncounter,
     'majorActionsUsed': combat.majorActionsUsed,
     'minorActionsUsed': combat.minorActionsUsed,
     'unloadedWeaponIds': combat.unloadedWeaponIds.toList(),
@@ -577,6 +578,7 @@ class CharacterJsonCodec {
           endsWithEncounter: spell['endsWithEncounter'] as bool? ?? false,
         ),
       ),
+      isInEncounter: json['isInEncounter'] as bool? ?? false,
       majorActionsUsed: json['majorActionsUsed'] as int? ?? 0,
       minorActionsUsed: json['minorActionsUsed'] as int? ?? 0,
       unloadedWeaponIds: {
