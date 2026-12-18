@@ -792,7 +792,9 @@ class _CharacterControllerState extends State<CharacterController> {
       resistances: CharacterBackgroundService.resistances(_character),
       hasArcaneLance: _character.hasArcaneLance,
       unarmedWeapon: _character.unarmedWeapon,
-      armorStrain: _character.armorStrain,
+      armorStrain: _character.equippedArmor?.strain ?? 0,
+      health: _character.health,
+      mana: _character.mana,
       shieldBonus: ShieldDefenceService.bonus(
         shield: _character.shieldInHands,
         talents: _character.talents,

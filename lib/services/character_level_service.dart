@@ -493,6 +493,7 @@ class CharacterLevelService {
       majorActionsUsed: combat.majorActionsUsed,
       minorActionsUsed: combat.minorActionsUsed,
       unloadedWeaponIds: combat.unloadedWeaponIds,
+      customValues: combat.customValues,
     );
 
     final chosen = _applyChoices(

@@ -1214,5 +1214,20 @@
       "used": { "type": "int" }
     }
   },
-  "actionCountOr": "or"
+  "actionCountOr": "or",
+  "combatSourceBase": "Base value",
+  "combatSourceStatBlock": "Stat block",
+  "combatSourceMounted": "Mounted (Riding)",
+  "combatSourceUntrainedArmor": "No training for the armor",
+  "combatSourceHalfSpeed": "Half of Speed",
+  "combatSourceDoubleSpeed": "Double Speed",
+  "combatSourceLost": "Lost",
+  "combatSourceSpent": "Spent",
+  "combatSourceLevel": "Level {level}: {attribute} {value}",
+  "@combatSourceLevel": { "placeholders": { "level": { "type": "int" }, "attribute": { "type": "String" }, "value": { "type": "int" } } },
+  "combatSourceLevelRoll": "Level {level}: {attribute} {value}, roll {roll}",
+  "@combatSourceLevelRoll": { "placeholders": { "level": { "type": "int" }, "attribute": { "type": "String" }, "value": { "type": "int" }, "roll": { "type": "int" } } },
+  "changeCombatValueTitle": "Change this value?",
+  "changeCombatValueMessage": "The new value may not match the rules of the game. The difference is kept in the \"{source}\" row, where it can be removed.",
+  "@changeCombatValueMessage": { "placeholders": { "source": { "type": "String" } } }
 }

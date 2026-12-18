@@ -1,5 +1,6 @@
 //lib/widgets/character/combat/combat_stat_card.dart
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
@@ -10,9 +11,17 @@ class CombatStatCard extends StatefulWidget {
   final int? value;
   final ValueChanged<int?>? onValueChanged;
 
+  // Opens the sources of the value.
+  final VoidCallback? onDoubleTap;
+
   // For an always editing card, false disables its field and dims it.
   final bool isEditable;
   final bool isAlwaysEditing;
+
+  // Whether an always editing field holds the value itself: it saves while the
+  // player types and takes no negative numbers. Otherwise it is an input that
+  // saves once it loses the focus and empties.
+  final bool savesWhileTyping;
 
   // Whether an always editing field takes the focus when it appears.
   final bool autofocus;
@@ -38,8 +47,10 @@ class CombatStatCard extends StatefulWidget {
     required this.title,
     this.value,
     this.onValueChanged,
+    this.onDoubleTap,
     this.isEditable = true,
     this.isAlwaysEditing = false,
+    this.savesWhileTyping = false,
     this.autofocus = false,
     this.tooltip,
     this.isToggle = false,
@@ -97,10 +108,6 @@ class _CombatStatCardState extends State<CombatStatCard> {
   final _valueController = TextEditingController();
   final _valueFocusNode = FocusNode();
 
-  bool _isEditing = false;
-
-  bool get _showTextField => _isEditing || widget.isAlwaysEditing;
-
   @override
   void initState() {
     super.initState();
@@ -112,6 +119,12 @@ class _CombatStatCardState extends State<CombatStatCard> {
   @override
   void didUpdateWidget(covariant CombatStatCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    if (widget.savesWhileTyping) {
+      // What is typed stays, such as an empty field for 0.
+      if (_typedValue != widget.value) _showValue();
+      return;
+    }
 
     if (widget.isAlwaysEditing && oldWidget.value != widget.value) {
       final newValue = widget.value?.toString() ?? '';
@@ -133,41 +146,28 @@ class _CombatStatCardState extends State<CombatStatCard> {
     super.dispose();
   }
 
-  void _startEditing() {
-    if (!widget.isEditable ||
-        widget.isToggle ||
-        widget.isAlwaysEditing ||
-        _isEditing) {
-      return;
-    }
+  int get _typedValue => int.tryParse(_valueController.text) ?? 0;
 
-    _valueController.text = widget.value?.toString() ?? '';
+  void _showValue() {
+    final text = widget.value?.toString() ?? '';
 
-    setState(() {
-      _isEditing = true;
-    });
-  }
-
-  void _saveValue() {
-    final text = _valueController.text.trim();
-    final int? value = text.isEmpty ? null : int.tryParse(text);
-
-    if (text.isNotEmpty && value == null) return;
-
-    widget.onValueChanged?.call(value);
-
-    setState(() {
-      _isEditing = false;
-    });
-  }
-
-  void _cancelEditing() {
-    setState(() {
-      _isEditing = false;
-    });
+    _valueController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   void _handleFocusChange() {
+    if (widget.savesWhileTyping) {
+      // A 0 makes room for the number to type and comes back after it.
+      if (!_valueFocusNode.hasFocus) {
+        _showValue();
+      } else if (_typedValue == 0) {
+        _valueController.clear();
+      }
+      return;
+    }
+
     if (!_valueFocusNode.hasFocus && widget.isAlwaysEditing) {
       _saveAlwaysEditingValue();
     }
@@ -190,137 +190,113 @@ class _CombatStatCardState extends State<CombatStatCard> {
   Widget build(BuildContext context) {
     final isFieldEnabled = !widget.isAlwaysEditing || widget.isEditable;
 
+    final value = SizedBox(
+      // The clear button takes room from the value, not the title.
+      width: widget.hasClearButton ? 36 : 52,
+      child: widget.isToggle
+          // As tall as the value of the other cards, so every card in a
+          // column has the same height.
+          ? FittedSwitch(
+              value: widget.toggleValue,
+              onChanged: widget.onToggleChanged,
+              heightOf: const Text('-', style: CombatStatCard.valueStyle),
+            )
+          : widget.isAlwaysEditing
+          ? SizedBox(
+              height: CombatStatCard.fieldHeight,
+              child: TextField(
+                controller: _valueController,
+                enabled: isFieldEnabled,
+                focusNode: _valueFocusNode,
+                autofocus: widget.autofocus,
+                keyboardType: TextInputType.numberWithOptions(
+                  signed: !widget.savesWhileTyping,
+                ),
+                inputFormatters: widget.savesWhileTyping
+                    ? [FilteringTextInputFormatter.digitsOnly]
+                    : null,
+                onChanged: widget.savesWhileTyping
+                    ? (_) => widget.onValueChanged?.call(_typedValue)
+                    : null,
+                textAlign: TextAlign.center,
+                style: CombatStatCard.fieldStyle.copyWith(
+                  color: isFieldEnabled ? widget.valueColor : AppColors.faint,
+                ),
+                decoration: CombatStatCard.fieldDecoration,
+                onSubmitted: (_) => _valueFocusNode.unfocus(),
+              ),
+            )
+          : Text(
+              widget.value?.toString() ?? '-',
+              textAlign: TextAlign.center,
+              style: CombatStatCard.valueStyle.copyWith(
+                color: widget.valueColor,
+              ),
+            ),
+    );
+
     final card = Container(
-      padding: CombatStatCard.padding,
       decoration: CombatStatCard.decoration,
       child: Row(
         children: [
+          // The clear button stays out of the double tap: it would make its
+          // taps wait.
           Expanded(
-            child: Text(
-              widget.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: CombatStatCard.titleStyle.copyWith(
-                color: isFieldEnabled ? null : AppColors.disabled,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              // The whole card is easier to hit than its narrow field.
+              onTap: widget.savesWhileTyping && isFieldEnabled
+                  ? _valueFocusNode.requestFocus
+                  : null,
+              onDoubleTap: widget.onDoubleTap,
+              child: Padding(
+                padding: widget.hasClearButton
+                    ? CombatStatCard.padding.copyWith(right: 0)
+                    : CombatStatCard.padding,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CombatStatCard.titleStyle.copyWith(
+                          color: isFieldEnabled ? null : AppColors.disabled,
+                        ),
+                      ),
+                    ),
+                    value,
+                  ],
+                ),
               ),
             ),
           ),
-          if (widget.isToggle)
-            // As tall as the value of the other cards, so every card in a
-            // column has the same height.
-            SizedBox(
-              width: 52,
-              child: FittedSwitch(
-                value: widget.toggleValue,
-                onChanged: widget.onToggleChanged,
-                heightOf: const Text('-', style: CombatStatCard.valueStyle),
+          if (widget.hasClearButton)
+            Padding(
+              padding: EdgeInsets.only(right: CombatStatCard.padding.right),
+              child: IconButton(
+                key: const ValueKey('combat_stat_clear'),
+                onPressed: widget.onClear,
+                tooltip: widget.clearTooltip,
+                icon: const Icon(Icons.close, size: 14),
+                color: AppColors.muted,
+                disabledColor: AppColors.hairline,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 20,
+                  height: 24,
+                ),
               ),
-            )
-          else
-            SizedBox(
-              // The clear button takes room from the value, not the title.
-              width: _showTextField && !widget.isAlwaysEditing
-                  ? 100
-                  : widget.hasClearButton
-                  ? 36
-                  : 52,
-              child: _showTextField
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          height: CombatStatCard.fieldHeight,
-                          child: TextField(
-                            controller: _valueController,
-                            enabled: isFieldEnabled,
-                            focusNode: widget.isAlwaysEditing
-                                ? _valueFocusNode
-                                : null,
-                            autofocus:
-                                widget.isAlwaysEditing && widget.autofocus,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              signed: true,
-                            ),
-                            textAlign: TextAlign.center,
-                            style: CombatStatCard.fieldStyle.copyWith(
-                              color: isFieldEnabled
-                                  ? widget.valueColor
-                                  : AppColors.faint,
-                            ),
-                            decoration: CombatStatCard.fieldDecoration,
-                            onSubmitted: widget.isAlwaysEditing
-                                ? (_) => _valueFocusNode.unfocus()
-                                : (_) => _saveValue(),
-                          ),
-                        ),
-                        if (!widget.isAlwaysEditing)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              IconButton(
-                                onPressed: _saveValue,
-                                icon: const Icon(
-                                  Icons.check,
-                                  color: AppColors.action,
-                                  size: 14,
-                                ),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 24,
-                                  height: 24,
-                                ),
-                              ),
-                              IconButton(
-                                onPressed: _cancelEditing,
-                                icon: const Icon(
-                                  Icons.close,
-                                  color: AppColors.muted,
-                                  size: 14,
-                                ),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 24,
-                                  height: 24,
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    )
-                  : Text(
-                      widget.value?.toString() ?? '-',
-                      textAlign: TextAlign.center,
-                      style: CombatStatCard.valueStyle.copyWith(
-                        color: widget.valueColor,
-                      ),
-                    ),
-            ),
-          if (widget.hasClearButton && !_isEditing)
-            IconButton(
-              key: const ValueKey('combat_stat_clear'),
-              onPressed: widget.onClear,
-              tooltip: widget.clearTooltip,
-              icon: const Icon(Icons.close, size: 14),
-              color: AppColors.muted,
-              disabledColor: AppColors.hairline,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 20, height: 24),
             ),
         ],
       ),
     );
 
-    if (widget.isToggle || widget.isAlwaysEditing) {
-      return _withTooltip(card, isEnabled: isFieldEnabled);
-    }
-
     return _withTooltip(
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _startEditing,
-        child: card,
-      ),
-      isEnabled: widget.isEditable,
+      card,
+      isEnabled: widget.isAlwaysEditing || widget.isToggle
+          ? isFieldEnabled
+          : widget.onDoubleTap != null,
     );
   }
 

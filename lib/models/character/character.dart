@@ -1,5 +1,7 @@
 //lib/models/character/character.dart
 
+import 'dart:math';
+
 import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
@@ -9,6 +11,7 @@ import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
@@ -168,9 +171,12 @@ class Character {
   /// Whether the equipped armour is plate.
   bool get isWearingPlateArmor => equippedArmor?.isPlate ?? false;
 
-  /// Strain of the equipped armour: extra Mana for each spell. 0 without
-  /// armour.
-  int get armorStrain => equippedArmor?.strain ?? 0;
+  /// Extra Mana for each spell: the strain of the equipped armour, 0 without
+  /// armour, and what the player changed in it by hand. Never below 0.
+  int get armorStrain => max(
+    0,
+    (equippedArmor?.strain ?? 0) + combat.customValue(CombatStat.armorStrain),
+  );
 
   /// The equipped shield, or null without one. It protects only while it is
   /// [shieldInHands].

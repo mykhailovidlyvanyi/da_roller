@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -230,6 +231,21 @@ void main() {
       );
 
       expect(result.combat.isMounted, isTrue);
+    });
+
+    test('keeps what was changed by hand in the combat block', () {
+      final character = warrior();
+      character.combat.setCustomValue(CombatStat.defence, 2);
+
+      final result = CharacterLevelService.levelUp(
+        character,
+        attributeName: 'STRENGTH',
+        focusId: 'strength_climbing',
+        powerChoices: warriorChoices(2),
+        healthRoll: 4,
+      );
+
+      expect(result.combat.customValues, {CombatStat.defence: 2});
     });
 
     test('uses Constitution from before the advance', () {

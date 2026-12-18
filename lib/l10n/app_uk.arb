@@ -744,5 +744,17 @@
   "majorActionCount": "{used}/1 основна",
   "minorActionCount": "{used}/1 другорядна",
   "twoMinorActionCount": "{used}/2 другорядні",
-  "actionCountOr": "або"
+  "actionCountOr": "або",
+  "combatSourceBase": "Базове значення",
+  "combatSourceStatBlock": "Блок характеристик",
+  "combatSourceMounted": "Верхи (Верхова їзда)",
+  "combatSourceUntrainedArmor": "Без навички носити обладунок",
+  "combatSourceHalfSpeed": "Половина Швидкості",
+  "combatSourceDoubleSpeed": "Подвоєна Швидкість",
+  "combatSourceLost": "Втрачено",
+  "combatSourceSpent": "Витрачено",
+  "combatSourceLevel": "Рівень {level}: {attribute} {value}",
+  "combatSourceLevelRoll": "Рівень {level}: {attribute} {value}, кидок {roll}",
+  "changeCombatValueTitle": "Змінити це значення?",
+  "changeCombatValueMessage": "Нове значення може не відповідати правилам гри. Різниця збережеться в рядку «{source}», де її можна прибрати."
 }

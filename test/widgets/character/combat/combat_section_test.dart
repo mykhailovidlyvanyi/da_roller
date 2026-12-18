@@ -3,7 +3,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
+import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/character_talent.dart';
@@ -27,6 +35,45 @@ void main() {
   Finder damageTakenField() => fieldIn('combat_damage_taken');
   Finder healingField() => fieldIn('combat_healing_received');
 
+  final totalField = find.byKey(const ValueKey('combat-value-total'));
+  final customField = find.byKey(const ValueKey('combat-value-custom'));
+  final confirmButton = find.byKey(const ValueKey('combat-value-confirm'));
+
+  // Opens the sources of a value with a double tap.
+  Future<void> open(WidgetTester tester, String key) async {
+    final card = find.byKey(ValueKey(key));
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enterTotal(WidgetTester tester, String text) async {
+    await tester.enterText(totalField, text);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('combat-value-save')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> confirm(WidgetTester tester) async {
+    await tester.tap(confirmButton);
+    await tester.pumpAndSettle();
+  }
+
+  int? valueOf(WidgetTester tester, String key) =>
+      tester.widget<CombatStatCard>(find.byKey(ValueKey(key))).value;
+
+  // The number beside [label] in the open dialog.
+  Finder sourceRow(String label, String value) => find.ancestor(
+    of: find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text(label),
+    ),
+    matching: find.ancestor(of: find.text(value), matching: find.byType(Row)),
+  );
+
   Widget createTestWidget({
     int dexterity = 0,
     int constitution = 0,
@@ -44,6 +91,11 @@ void main() {
     int penetratingArmorRating = 0,
     int armorPenalty = 0,
     int dexterityPenalty = 0,
+    CharacterHealth? health,
+    CharacterMana? mana,
+    List<ActiveEffect> activeEffects = const [],
+    List<SpellInEffect> spellsInEffect = const [],
+    int? defenceOverride,
   }) {
     final combat = initialCombat ?? CharacterCombat();
 
@@ -69,6 +121,11 @@ void main() {
                 penetratingArmorRating: penetratingArmorRating,
                 armorPenalty: armorPenalty,
                 dexterityPenalty: dexterityPenalty,
+                healthHistory: health,
+                manaHistory: mana,
+                activeEffects: activeEffects,
+                spellsInEffect: spellsInEffect,
+                defenceOverride: defenceOverride,
                 onChanged: (_) {
                   setState(() {});
                 },
@@ -94,7 +151,6 @@ void main() {
       );
 
       expect(shield.value, 3);
-      expect(shield.isEditable, isFalse);
       expect(defence.value, 15);
     });
 
@@ -293,7 +349,6 @@ void main() {
 
       expect(speed.value, 8);
       expect(penalty.value, -2);
-      expect(penalty.isEditable, isFalse);
     });
 
     testWidgets('takes the Dexterity penalty off Defence, not twice off '
@@ -845,7 +900,7 @@ void main() {
           await tester.ensureVisible(find.byKey(ValueKey(key)));
           await tester.tap(find.byKey(ValueKey(key)));
           await tester.pumpAndSettle();
-          expect(fieldIn(key), findsNothing);
+          expect(tester.widget<TextField>(fieldIn(key)).enabled, isFalse);
         }
 
         expect(
@@ -875,11 +930,9 @@ void main() {
         final combat = CharacterCombat(bonusHealth: 5);
         await tester.pumpWidget(createTestWidget(initialCombat: combat));
 
-        await tester.tap(find.text('Current health'));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField).first, '0');
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pumpAndSettle();
+        await open(tester, 'combat_current_health');
+        await enterTotal(tester, '0');
+        await confirm(tester);
 
         expect(combat.currentHealth, 0);
         expect(combat.bonusHealth, 0);
@@ -899,33 +952,55 @@ void main() {
         expect(combat.bonusHealth, 2);
       });
 
-      testWidgets('bonus Health and Mana are edited and kept at 0 or more', (
-        tester,
-      ) async {
+      testWidgets('one tap on a bonus is enough to type it in', (tester) async {
         final combat = CharacterCombat(maxMana: 10, currentMana: 10);
         await tester.pumpWidget(createTestWidget(initialCombat: combat));
 
-        for (final key in ['combat_bonus_health', 'combat_bonus_mana']) {
-          await tester.ensureVisible(find.byKey(ValueKey(key)));
-          await tester.tap(find.byKey(ValueKey(key)));
+        for (final (key, title, value) in [
+          ('combat_bonus_health', 'Bonus health', () => combat.bonusHealth),
+          ('combat_bonus_mana', 'Bonus mana', () => combat.bonusMana),
+        ]) {
+          await tester.ensureVisible(find.text(title));
+          await tester.tap(find.text(title));
           await tester.pumpAndSettle();
-          await tester.enterText(fieldIn(key), '-4');
-          await tester.testTextInput.receiveAction(TextInputAction.done);
+
+          // The 0 is out of the way. No minus, and no need to confirm.
+          final field = tester.widget<TextField>(fieldIn(key));
+          expect(field.focusNode!.hasFocus, isTrue);
+          expect(field.controller!.text, isEmpty);
+
+          await tester.enterText(fieldIn(key), '-45');
+          await tester.pump();
+          expect(value(), 45);
+
+          await tester.enterText(fieldIn(key), '');
+          await tester.pump();
+          expect(value(), 0);
+
+          FocusManager.instance.primaryFocus?.unfocus();
           await tester.pumpAndSettle();
+          expect(valueIn(key, '0'), findsOneWidget);
         }
+      });
+
+      testWidgets('a bonus is cleared while its field is open', (tester) async {
+        final combat = CharacterCombat();
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await tester.enterText(fieldIn('combat_bonus_health'), '7');
+        await tester.pump();
+        final clear = find.descendant(
+          of: find.byKey(const ValueKey('combat_bonus_health')),
+          matching: find.byKey(const ValueKey('combat_stat_clear')),
+        );
+        await tester.ensureVisible(clear);
+        await tester.tap(clear);
+        await tester.pump();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
 
         expect(combat.bonusHealth, 0);
-        expect(combat.bonusMana, 0);
-
-        await tester.tap(find.byKey(const ValueKey('combat_bonus_health')));
-        await tester.pumpAndSettle();
-        await tester.enterText(fieldIn('combat_bonus_health'), '45');
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pumpAndSettle();
-
-        expect(combat.bonusHealth, 45);
-        expect(combat.currentHealth, 30);
-        expect(valueIn('combat_bonus_health', '45'), findsOneWidget);
+        expect(valueIn('combat_bonus_health', '0'), findsOneWidget);
       });
     });
 
@@ -956,7 +1031,10 @@ void main() {
           await tester.tap(clearIn(key));
           await tester.pumpAndSettle();
           expect(isClearEnabled(tester, key), isFalse);
-          expect(fieldIn(key), findsNothing);
+          expect(
+            tester.widget<TextField>(fieldIn(key)).focusNode!.hasFocus,
+            isFalse,
+          );
         }
 
         expect(combat.bonusHealth, 0);
@@ -1300,6 +1378,219 @@ void main() {
         expect(valueColorOf(title), AppColors.mana, reason: title);
       }
       expect(valueColorOf('Defence'), AppColors.foreground);
+    });
+
+    group('sources of the values', () {
+      ActiveEffect defend() => (
+        effect: const CombatEffect(CombatEffectKind.defend),
+        modifiers: (defence: 2, meleeDefence: 0, attack: 0, tests: 0),
+        isWorking: true,
+      );
+
+      SpellInEffect spell(String id, SpellModifiers modifiers) => (
+        active: ActiveSpell(spellId: id),
+        spell: findSpellById(id)!,
+        modifiers: modifiers,
+        hasChoiceOfTarget: false,
+      );
+
+      testWidgets('Defence lists everything it is made of', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            dexterity: 4,
+            dexterityPenalty: 1,
+            shieldBonus: 3,
+            hasShield: true,
+            activeEffects: [defend()],
+            spellsInEffect: [
+              spell('heroic_defense', const SpellModifiers(defence: 5)),
+            ],
+          ),
+        );
+        expect(valueOf(tester, 'combat_defence'), 23);
+
+        await open(tester, 'combat_defence');
+
+        expect(sourceRow('Base value', '10'), findsOneWidget);
+        expect(sourceRow('Dexterity', '4'), findsOneWidget);
+        expect(sourceRow('No training for the armor', '-1'), findsOneWidget);
+        expect(sourceRow('Shield bonus', '3'), findsOneWidget);
+        expect(sourceRow('Heroic Defense', '5'), findsOneWidget);
+        expect(sourceRow('Defend', '2'), findsOneWidget);
+        expect(tester.widget<TextField>(totalField).controller!.text, '23');
+      });
+
+      testWidgets('a spell that sets Defence takes the place of the others', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            dexterity: 1,
+            activeEffects: [defend()],
+            spellsInEffect: [
+              spell('heroic_aura', const SpellModifiers(defence: 2)),
+              spell('arcane_shield', const SpellModifiers(shieldDefence: 16)),
+            ],
+          ),
+        );
+
+        expect(valueOf(tester, 'combat_defence'), 18);
+        await open(tester, 'combat_defence');
+        expect(sourceRow('Arcane Shield', '5'), findsOneWidget);
+        expect(find.text('Heroic Aura'), findsNothing);
+      });
+
+      testWidgets('a set Defence of an NPC is its source', (tester) async {
+        await tester.pumpWidget(createTestWidget(defenceOverride: 14));
+
+        await open(tester, 'combat_defence');
+
+        expect(sourceRow('Stat block', '14'), findsOneWidget);
+      });
+
+      testWidgets('a change by hand warns and stays on top of the sources', (
+        tester,
+      ) async {
+        final combat = CharacterCombat();
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await open(tester, 'combat_speed');
+        await enterTotal(tester, '13');
+        expect(find.text('Speed: 10 → 13'), findsOneWidget);
+
+        // Nothing is saved without the consent.
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+        expect(combat.customValues, isEmpty);
+
+        await tester.tap(find.byKey(const ValueKey('combat-value-save')));
+        await tester.pumpAndSettle();
+        await confirm(tester);
+
+        expect(combat.customValue(CombatStat.speed), 3);
+        expect(valueOf(tester, 'combat_speed'), 13);
+        expect(valueOf(tester, 'combat_charge'), 6);
+        expect(valueOf(tester, 'combat_run'), 26);
+
+        await tester.pumpWidget(
+          createTestWidget(initialCombat: combat, dexterity: 2),
+        );
+        expect(valueOf(tester, 'combat_speed'), 15);
+      });
+
+      testWidgets('clearing the custom value goes back without a warning', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(
+          customValues: const {CombatStat.defence: 2},
+        );
+        await tester.pumpWidget(createTestWidget(initialCombat: combat));
+
+        await open(tester, 'combat_defence');
+        await tester.enterText(customField, '');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('combat-value-save')));
+        await tester.pumpAndSettle();
+
+        expect(confirmButton, findsNothing);
+        expect(combat.customValues, isEmpty);
+        expect(valueOf(tester, 'combat_defence'), 10);
+      });
+
+      testWidgets('a changed shield bonus and armour count in play', (
+        tester,
+      ) async {
+        final combat = CharacterCombat(
+          customValues: const {
+            CombatStat.shieldBonus: 1,
+            CombatStat.armorPenalty: 1,
+            CombatStat.armorRating: 2,
+          },
+        );
+        await tester.pumpWidget(
+          createTestWidget(
+            initialCombat: combat,
+            shieldBonus: 2,
+            hasShield: true,
+            armorRating: 3,
+            armorPenalty: 2,
+          ),
+        );
+
+        expect(valueOf(tester, 'combat_defence'), 13);
+        expect(valueOf(tester, 'combat_armor_penalty'), -1);
+        expect(valueOf(tester, 'combat_speed'), 9);
+
+        await tester.enterText(damageTakenField(), '8');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        expect(combat.currentHealth, 27);
+      });
+
+      testWidgets('max Health and Mana tell what each level gave', (
+        tester,
+      ) async {
+        final health = CharacterHealth.starting(
+          baseHealth: 20,
+          constitution: 2,
+          roll: 4,
+        ).addLevel(constitution: 3, roll: 5);
+        final mana = CharacterMana.starting(baseMana: 10, magic: 3, roll: 6);
+        final combat = CharacterCombat(
+          maxHealth: 36,
+          currentHealth: 30,
+          maxMana: 19,
+          currentMana: 19,
+        );
+        await tester.pumpWidget(
+          createTestWidget(initialCombat: combat, health: health, mana: mana),
+        );
+
+        await open(tester, 'combat_max_health');
+        expect(sourceRow('Class', '20'), findsOneWidget);
+        expect(
+          sourceRow('Level 1: Constitution 2, roll 4', '6'),
+          findsOneWidget,
+        );
+        expect(
+          sourceRow('Level 2: Constitution 3, roll 5', '8'),
+          findsOneWidget,
+        );
+        // 2 more than the levels gave.
+        expect(tester.widget<TextField>(customField).controller!.text, '2');
+
+        await enterTotal(tester, '40');
+        await confirm(tester);
+        expect(combat.maxHealth, 40);
+
+        await open(tester, 'combat_current_health');
+        expect(sourceRow('Max health', '40'), findsOneWidget);
+        expect(find.text('Lost'), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        await open(tester, 'combat_max_mana');
+        expect(sourceRow('Level 1: Magic 3, roll 6', '9'), findsOneWidget);
+      });
+
+      testWidgets('Mana can be given to a Mage without it and taken away', (
+        tester,
+      ) async {
+        final combat = CharacterCombat();
+        await tester.pumpWidget(
+          createTestWidget(initialCombat: combat, isMage: true),
+        );
+
+        await open(tester, 'combat_max_mana');
+        await enterTotal(tester, '20');
+        await confirm(tester);
+        expect(combat.maxMana, 20);
+
+        await open(tester, 'combat_max_mana');
+        await enterTotal(tester, '');
+        await confirm(tester);
+        expect(combat.maxMana, isNull);
+      });
     });
   });
 }

@@ -232,6 +232,7 @@ class CharacterClassService {
         penetratingDamage: combat.penetratingDamage,
         isMounted: combat.isMounted,
         dyingRoundsPassed: combat.dyingRoundsPassed,
+        customValues: combat.customValues,
       ),
     );
   }
@@ -253,6 +254,7 @@ class CharacterClassService {
         penetratingDamage: combat.penetratingDamage,
         isMounted: combat.isMounted,
         dyingRoundsPassed: combat.dyingRoundsPassed,
+        customValues: combat.customValues,
       ),
     );
   }
