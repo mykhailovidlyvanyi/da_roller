@@ -157,7 +157,8 @@ void main() {
     tester,
   ) async {
     await openGrimoire(tester, ['lightning', 'heal']);
-    String? resist() => tester.widget<Text>(byKey('grimoire-resist')).data;
+    String resist() =>
+        tester.widget<Text>(byKey('grimoire-resist')).textSpan!.toPlainText();
 
     await tap(tester, 'spell_option_lightning');
     expect(resist(), matches(RegExp(r'\) vs \d+$')));

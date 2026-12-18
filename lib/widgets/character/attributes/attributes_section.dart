@@ -6,6 +6,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
@@ -26,6 +27,9 @@ class AttributesSection extends StatelessWidget {
   /// Armour penalty taken off Dexterity tests (see ArmorPenaltyService).
   final int dexterityPenalty;
 
+  /// What the effects of actions add to every test. Only shown here.
+  final List<RollEffect> testEffects;
+
   // Folds the column into the narrow attributes panel. Null hides the
   // arrow.
   final VoidCallback? onFold;
@@ -40,6 +44,7 @@ class AttributesSection extends StatelessWidget {
     this.animationController,
     this.info,
     this.dexterityPenalty = 0,
+    this.testEffects = const [],
     this.onFold,
   });
 
@@ -97,6 +102,7 @@ class AttributesSection extends StatelessWidget {
                   rollPenalty: attribute.name == 'DEXTERITY'
                       ? dexterityPenalty
                       : 0,
+                  testEffects: testEffects,
                   onChanged: readOnly
                       ? (_) {}
                       : (updatedAttribute) {

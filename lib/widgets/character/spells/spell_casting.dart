@@ -6,6 +6,8 @@ import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
@@ -23,6 +25,9 @@ class SpellCasting {
 
   // Spells that still last: some raise the spellpower or the cost.
   final List<SpellInEffect> spellsInEffect;
+
+  // What the actions and spells in effect add to a roll.
+  final List<RollEffect> Function(DiceRoll roll) effectsOn;
 
   // False for an NPC, whose sheet does not count the actions of a turn.
   final bool countsActions;
@@ -48,6 +53,7 @@ class SpellCasting {
     required this.combat,
     this.armorStrain = 0,
     this.spellsInEffect = const [],
+    this.effectsOn = _noEffects,
     this.countsActions = true,
     this.steps = const {},
     this.effectStages = const {},
@@ -55,6 +61,8 @@ class SpellCasting {
     required this.onCast,
     required this.onRollEffect,
   });
+
+  static List<RollEffect> _noEffects(DiceRoll roll) => const [];
 
   int stepOf(Spell spell) => steps[spell.id] ?? 0;
 
@@ -109,21 +117,47 @@ class SpellCasting {
       takesMajorAction(spell) && !combat.hasMajorAction;
 
   int spellpower(Spell spell) =>
-      SpellRollService.spellpower(spell, attributes) +
-      spellsInEffect.total((m) => m.spellpower);
+      SpellRollService.spellpower(spell, attributes) + spellpowerBonus;
+
+  // What spells in effect add to the spellpower.
+  int get spellpowerBonus => spellsInEffect.total((m) => m.spellpower);
+
+  // The casting roll, without the effects that are added once it is made.
+  DiceRoll castingRoll(
+    Spell spell, {
+    String attributeLabel = '',
+    String focusLabel = '',
+  }) => SpellRollService.createCastingRoll(
+    spell: spell,
+    attributes: attributes,
+    attributeLabel: attributeLabel,
+    focusLabel: focusLabel,
+    step: stepOf(spell),
+  );
+
+  // The damage or healing roll at the power step, without the effects too.
+  // Null for a spell without one.
+  DiceRoll? effectRoll(
+    Spell spell, {
+    String attributeLabel = '',
+    String bonusLabel = '',
+  }) => SpellRollService.createEffectRoll(
+    spell: spell,
+    step: stepOf(spell),
+    attributes: attributes,
+    attributeLabel: attributeLabel,
+    bonusLabel: bonusLabel,
+  );
 
   // The damage or healing at the power step, or null.
   SpellRoll? effectOf(Spell spell) => spell.rollAt(stepOf(spell));
 
-  // That damage or healing as "2d6 + 3", or null.
+  // That damage or healing as "2d6 + 3" with the effects in it, or null.
   String? effectText(Spell spell) {
-    final effect = effectOf(spell);
+    final roll = effectRoll(spell);
+    if (roll == null) return null;
 
-    return effect == null
-        ? null
-        : formatDamage(
-            effect.diceCount,
-            SpellRollService.effectModifier(effect, attributes),
-          );
+    final changed = roll.withEffects(effectsOn(roll));
+    return formatDamage(changed.diceCount, changed.totalModifier);
   }
 }

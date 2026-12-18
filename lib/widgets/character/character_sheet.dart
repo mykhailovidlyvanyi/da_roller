@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -12,6 +13,7 @@ import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 
 import 'package:da_roller/models/equipment/armor.dart';
@@ -218,6 +220,9 @@ class CharacterSheet extends StatelessWidget {
   /// Takes an action from the actions block.
   final PerformAction? onPerformAction;
 
+  // What the effects add to a roll made from the sheet.
+  final List<RollEffect> Function(DiceRoll roll)? effectsOn;
+
   /// Rolls the damage of an attack, what became of the attacks of this turn and
   /// what to do when the turn is over, see ActionsSection.
   final void Function(GameAction action, DiceRoll roll)? onRollDamage;
@@ -300,6 +305,7 @@ class CharacterSheet extends StatelessWidget {
     this.activeEffects = const [],
     this.spellsInEffect = const [],
     this.onPerformAction,
+    this.effectsOn,
     this.onRollDamage,
     this.damageStages = const {},
     this.onTurnReset,
@@ -504,6 +510,16 @@ class CharacterSheet extends StatelessWidget {
     final canAct = !combat.isDying;
     final l10n = context.l10n;
     final weaponSwitches = _weaponSwitches(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final testEffects = [
+      for (final active in activeEffects)
+        if (active.modifiers.tests != 0)
+          (
+            name: getActionName(active.effect.kind.actionId, languageCode),
+            bonus: active.modifiers.tests,
+            extraDice: 0,
+          ),
+    ];
     final talentDamageBonus = MountedCombatService.damageBonus(
       isMounted: combat.isMounted,
       talents: talents,
@@ -517,6 +533,7 @@ class CharacterSheet extends StatelessWidget {
             child: CompactAttributesPanel(
               attributes: attributes,
               dexterityPenalty: dexterityPenalty,
+              testEffects: testEffects,
               onRoll: onRoll,
               canRoll: canAct,
               onUnfold: () => onAttributesFoldedChanged?.call(false),
@@ -528,6 +545,7 @@ class CharacterSheet extends StatelessWidget {
             child: AttributesSection(
               attributes: attributes,
               dexterityPenalty: dexterityPenalty,
+              testEffects: testEffects,
               onChanged: onAttributesChanged,
               onRoll: onRoll,
               canRoll: canAct,
@@ -625,6 +643,7 @@ class CharacterSheet extends StatelessWidget {
                       expertStrike: expertStrike,
                       onExpertStrikeChanged: onExpertStrikeChanged,
                       onRoll: onRoll,
+                      effectsOn: effectsOn ?? (_) => const [],
                       onPerform:
                           onPerformAction ??
                           (_, {roll, effect, manaCost = 0}) async => null,

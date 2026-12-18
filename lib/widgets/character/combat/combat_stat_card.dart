@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/common/fitted_switch.dart';
 
 class CombatStatCard extends StatefulWidget {
@@ -42,6 +43,10 @@ class CombatStatCard extends StatefulWidget {
   // Color of the value. A disabled field keeps its dimmed color.
   final Color valueColor;
 
+  // The part of the value that effects give, such as +2 of Guard Up. Shown
+  // small after the value, unless it is 0.
+  final int change;
+
   const CombatStatCard({
     super.key,
     required this.title,
@@ -60,6 +65,7 @@ class CombatStatCard extends StatefulWidget {
     this.onClear,
     this.clearTooltip,
     this.valueColor = AppColors.foreground,
+    this.change = 0,
   });
 
   // The look of the card, shared with CharacterInfoBlock.
@@ -226,13 +232,7 @@ class _CombatStatCardState extends State<CombatStatCard> {
                 onSubmitted: (_) => _valueFocusNode.unfocus(),
               ),
             )
-          : Text(
-              widget.value?.toString() ?? '-',
-              textAlign: TextAlign.center,
-              style: CombatStatCard.valueStyle.copyWith(
-                color: widget.valueColor,
-              ),
-            ),
+          : _buildValue(),
     );
 
     final card = Container(
@@ -297,6 +297,37 @@ class _CombatStatCardState extends State<CombatStatCard> {
       isEnabled: widget.isAlwaysEditing || widget.isToggle
           ? isFieldEnabled
           : widget.onDoubleTap != null,
+    );
+  }
+
+  Widget _buildValue() {
+    final value = Text(
+      widget.value?.toString() ?? '-',
+      textAlign: TextAlign.center,
+      style: CombatStatCard.valueStyle.copyWith(color: widget.valueColor),
+    );
+    if (widget.change == 0) return value;
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        spacing: 4,
+        children: [
+          value,
+          Text(
+            formatSignedModifier(widget.change),
+            key: const ValueKey('combat_stat_change'),
+            style: TextStyle(
+              color: AppColors.ofChange(widget.change),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -9,6 +9,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
+import 'package:da_roller/widgets/character/spells/spell_numbers.dart';
 import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 
 // The grimoire of the character over the dimmed sheet: the spells they know
@@ -148,12 +149,6 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
     final casting = widget.casting;
     final l10n = context.l10n;
     final note = spellCastNote(l10n, casting, spell);
-    final resist = spellResistText(
-      l10n,
-      Localizations.localeOf(context).languageCode,
-      casting,
-      spell,
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,9 +167,21 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
           keyPrefix: 'grimoire',
           style: SpellCastButtonStyle.labelled,
         ),
-        Text(
-          resist ?? l10n.spellNoResist(casting.spellpower(spell)),
+        Text.rich(
+          spellResistSpan(
+            l10n,
+            Localizations.localeOf(context).languageCode,
+            casting,
+            spell,
+            noTest: l10n.spellNoResist,
+          ),
           key: const ValueKey('grimoire-resist'),
+        ),
+        SpellNumberDetails(
+          key: const ValueKey('grimoire-numbers'),
+          spell: spell,
+          casting: casting,
+          style: const TextStyle(color: AppColors.secondary, fontSize: 13),
         ),
         if (note != null)
           Text(

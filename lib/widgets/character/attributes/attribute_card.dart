@@ -13,11 +13,13 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 
 import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_value_dialog.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
@@ -39,6 +41,9 @@ class AttributeCard extends StatefulWidget {
   /// penalty to Dexterity. Shown next to the value.
   final int rollPenalty;
 
+  /// What the effects of actions add to every test. Only shown here.
+  final List<RollEffect> testEffects;
+
   const AttributeCard({
     super.key,
     required this.attribute,
@@ -49,6 +54,7 @@ class AttributeCard extends StatefulWidget {
     this.animationController,
     this.info,
     this.rollPenalty = 0,
+    this.testEffects = const [],
   });
 
   @override
@@ -535,7 +541,7 @@ class _AttributeCardState extends State<AttributeCard> {
               Text(
                 (_displayedValueOverride ?? widget.attribute.value).toString(),
               ),
-              if (widget.rollPenalty > 0) _buildRollPenalty(),
+              ?_buildTestChange(),
             ],
           ),
         ),
@@ -543,16 +549,23 @@ class _AttributeCardState extends State<AttributeCard> {
     );
   }
 
-  Widget _buildRollPenalty() {
+  Widget? _buildTestChange() {
+    final change = testChange(
+      context.l10n,
+      penalty: widget.rollPenalty,
+      effects: widget.testEffects,
+    );
+    if (change == null) return null;
+
     return Tooltip(
-      message: context.l10n.armorDexterityPenaltyTooltip(widget.rollPenalty),
+      message: change.tooltip,
       child: Padding(
         key: const ValueKey('attribute_roll_penalty'),
         padding: const EdgeInsets.only(left: 4),
         child: Text(
-          '-${widget.rollPenalty}',
-          style: const TextStyle(
-            color: AppColors.removed,
+          formatSignedModifier(change.total),
+          style: TextStyle(
+            color: AppColors.ofChange(change.total),
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),

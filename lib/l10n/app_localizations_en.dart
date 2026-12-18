@@ -420,6 +420,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellCast => 'Cast';
 
   @override
+  String get spellCasting => 'Casting';
+
+  @override
+  String get spellpower => 'Spellpower';
+
+  @override
   String spellCastTooltip(int cost) {
     return 'Cast: spend $cost Mana and roll 3d6 + Magic + focus';
   }

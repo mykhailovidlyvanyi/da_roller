@@ -10,6 +10,7 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -220,36 +221,45 @@ class ActiveSpellService {
     DiceRoll roll, {
     required Character character,
     required String Function(Spell spell) nameOf,
+  }) =>
+      roll.withEffects(rollEffects(roll, character: character, nameOf: nameOf));
+
+  // What every spell adds to [roll], without those that add nothing.
+  static List<RollEffect> rollEffects(
+    DiceRoll roll, {
+    required Character character,
+    required String Function(Spell spell) nameOf,
   }) {
     final subject = roll.subject;
-    var result = roll;
+    final effects = <RollEffect>[];
 
     for (final (:active, :spell, :modifiers, hasChoiceOfTarget: _)
         in spellsInEffect(character)) {
-      final name = nameOf(spell);
+      void add(int bonus, {int extraDice = 0}) {
+        if (bonus == 0 && extraDice == 0) return;
+        effects.add((name: nameOf(spell), bonus: bonus, extraDice: extraDice));
+      }
 
       if (roll.type == DiceRollType.attack) {
-        result = result.withBonus(modifiers.attack, name);
+        add(modifiers.attack);
       } else if (subject is DamageRollSubject &&
           subject.weapon is MeleeWeapon) {
         // Weapon spells need a weapon; Aura of Might works with fists too.
         final isUnarmed = subject.weapon!.id == character.unarmedWeapon.id;
         if (isUnarmed && active.spellId != 'aura_of_might') continue;
 
-        result = result
-            .withBonus(modifiers.meleeDamage, name)
-            .withExtraDice(modifiers.meleeDamageDice);
+        add(modifiers.meleeDamage, extraDice: modifiers.meleeDamageDice);
       } else if (subject is SpellEffectRollSubject && !subject.isHealing) {
         final rolled = findSpellById(subject.spellId);
 
         if (rolled?.school == SpellSchool.primal &&
             rolled?.type == SpellType.attack) {
-          result = result.withBonus(modifiers.primalDamage, name);
+          add(modifiers.primalDamage);
         }
       }
     }
 
-    return result;
+    return effects;
   }
 
   static int _magic(Character character) => SpellRollService.attributeValue(

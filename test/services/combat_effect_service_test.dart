@@ -80,6 +80,23 @@ void main() {
   ActiveEffect active(Character character) =>
       CombatEffectService.activeEffects(character).single;
 
+  test('Aim of an archer tells the bonus of the bow in the hands', () {
+    final archer = character(
+      const CombatEffect(CombatEffectKind.aim),
+      talentId: 'archery_style',
+    );
+    final shooting = archer.copyWith(
+      inventory: CharacterInventory(rangedWeapons: [bow]),
+      equipment: CharacterEquipment(
+        equippedRangedWeaponId: bow.id,
+        isBowInHands: true,
+      ),
+    );
+
+    expect(active(archer).modifiers.attack, 1);
+    expect(active(shooting).modifiers.attack, 2);
+  });
+
   test('Aim gives an archer +2 with a bow only', () {
     const aim = CombatEffect(CombatEffectKind.aim);
     final archer = character(aim, talentId: 'archery_style');

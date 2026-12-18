@@ -425,6 +425,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellCast => 'Сотворити';
 
   @override
+  String get spellCasting => 'Творення';
+
+  @override
+  String get spellpower => 'Сила заклинань';
+
+  @override
   String spellCastTooltip(int cost) {
     return 'Сотворити: витратити $cost мани і кинути 3d6 + Магія + фокус';
   }

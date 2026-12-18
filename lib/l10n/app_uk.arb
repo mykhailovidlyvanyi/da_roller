@@ -113,6 +113,8 @@
   "spellpowerValue": "Сила заклинань {power}",
   "spellNoResist": "Без перевірки. Сила заклинань {power}",
   "spellCast": "Сотворити",
+  "spellCasting": "Творення",
+  "spellpower": "Сила заклинань",
   "spellCastTooltip": "Сотворити: витратити {cost} мани і кинути 3d6 + Магія + фокус",
   "spellRollHealing": "Кинути лікування",
   "spellStrengthen": "Посилити: +{cost} мани",

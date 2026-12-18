@@ -180,6 +180,8 @@
     "placeholders": { "power": { "type": "int" } }
   },
   "spellCast": "Cast",
+  "spellCasting": "Casting",
+  "spellpower": "Spellpower",
   "spellCastTooltip": "Cast: spend {cost} Mana and roll 3d6 + Magic + focus",
   "@spellCastTooltip": {
     "placeholders": { "cost": { "type": "int" } }

@@ -722,6 +722,18 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get spellCast;
 
+  /// No description provided for @spellCasting.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting'**
+  String get spellCasting;
+
+  /// No description provided for @spellpower.
+  ///
+  /// In en, this message translates to:
+  /// **'Spellpower'**
+  String get spellpower;
+
   /// No description provided for @spellCastTooltip.
   ///
   /// In en, this message translates to:

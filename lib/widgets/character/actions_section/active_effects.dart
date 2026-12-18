@@ -19,6 +19,10 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
+// A detail of a chip. [change] is above 0 for a bonus, below 0 for a penalty
+// and 0 for what is neither, such as the duration.
+typedef _EffectDetail = ({String text, int change});
+
 // The effects of actions and the spells that still last, a chip each: what it
 // changes and until when. The cross ends it early. A spell whose round is over
 // asks for its upkeep.
@@ -157,7 +161,7 @@ class ActiveEffects extends StatelessWidget {
   Widget _chip({
     required String key,
     required String name,
-    required List<String> details,
+    required List<_EffectDetail> details,
     required bool isWorking,
     required Color color,
     required String removeKey,
@@ -196,7 +200,15 @@ class ActiveEffects extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      for (final text in details) TextSpan(text: ' · $text'),
+                      for (final (:text, :change) in details) ...[
+                        const TextSpan(text: ' · '),
+                        TextSpan(
+                          text: text,
+                          style: change == 0
+                              ? null
+                              : TextStyle(color: AppColors.ofChange(change)),
+                        ),
+                      ],
                     ],
                   ),
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
@@ -241,63 +253,75 @@ class ActiveEffects extends StatelessWidget {
     return Tooltip(message: tooltip, child: button);
   }
 
-  List<String> _spellDetails(SpellInEffect inEffect, AppLocalizations l10n) {
+  // A detail with [value] in it, or nothing for 0.
+  static List<_EffectDetail> _changeDetail(
+    int value,
+    String Function(String bonus) text,
+  ) => [
+    if (value != 0) (text: text(formatSignedModifier(value)), change: value),
+  ];
+
+  List<_EffectDetail> _spellDetails(
+    SpellInEffect inEffect,
+    AppLocalizations l10n,
+  ) {
     final (:active, :spell, :modifiers, hasChoiceOfTarget: _) = inEffect;
     final rounds = active.roundsLeft;
     final amount = spell.amountAt(active.step);
+    final castingCost = modifiers.castingCost;
+
+    final duration = active.needsUpkeep
+        ? l10n.spellNeedsUpkeep
+        : rounds != null
+        ? l10n.spellRoundsLeft(rounds)
+        : active.endsWithEncounter
+        ? l10n.effectEncounter
+        : switch (spell.scaling?.unit) {
+            SpellScalingUnit.minute when amount != null && amount > 0 =>
+              l10n.spellMinutes(amount),
+            SpellScalingUnit.hour when amount != null && amount > 0 =>
+              l10n.spellHours(amount),
+            _ => l10n.effectUntilRemoved,
+          };
 
     return [
       if (modifiers.shieldDefence case final defence?)
-        l10n.effectShieldDefence(defence),
-      if (modifiers.defence != 0)
-        l10n.effectDefence(formatSignedModifier(modifiers.defence)),
-      if (modifiers.armor != 0)
-        l10n.effectArmor(formatSignedModifier(modifiers.armor)),
-      if (modifiers.speed != 0)
-        l10n.effectSpeed(formatSignedModifier(modifiers.speed)),
-      if (modifiers.attack != 0)
-        l10n.effectAttack(formatSignedModifier(modifiers.attack)),
-      if (modifiers.meleeDamage != 0)
-        l10n.effectMeleeDamage(formatSignedModifier(modifiers.meleeDamage)),
+        (text: l10n.effectShieldDefence(defence), change: 1),
+      ..._changeDetail(modifiers.defence, l10n.effectDefence),
+      ..._changeDetail(modifiers.armor, l10n.effectArmor),
+      ..._changeDetail(modifiers.speed, l10n.effectSpeed),
+      ..._changeDetail(modifiers.attack, l10n.effectAttack),
+      ..._changeDetail(modifiers.meleeDamage, l10n.effectMeleeDamage),
       if (modifiers.meleeDamageDice != 0)
-        l10n.effectMeleeDamage('+${modifiers.meleeDamageDice}d6'),
-      if (modifiers.primalDamage != 0)
-        l10n.effectPrimalDamage(formatSignedModifier(modifiers.primalDamage)),
-      if (modifiers.spellpower != 0)
-        l10n.effectSpellpower(formatSignedModifier(modifiers.spellpower)),
-      if (modifiers.castingCost != 0)
-        l10n.effectCastingCost(formatSignedModifier(modifiers.castingCost)),
-      if (active.needsUpkeep)
-        l10n.spellNeedsUpkeep
-      else if (rounds != null)
-        l10n.spellRoundsLeft(rounds)
-      else if (active.endsWithEncounter)
-        l10n.effectEncounter
-      else
-        switch (spell.scaling?.unit) {
-          SpellScalingUnit.minute when amount != null && amount > 0 =>
-            l10n.spellMinutes(amount),
-          SpellScalingUnit.hour when amount != null && amount > 0 =>
-            l10n.spellHours(amount),
-          _ => l10n.effectUntilRemoved,
-        },
+        (
+          text: l10n.effectMeleeDamage('+${modifiers.meleeDamageDice}d6'),
+          change: 1,
+        ),
+      ..._changeDetail(modifiers.primalDamage, l10n.effectPrimalDamage),
+      ..._changeDetail(modifiers.spellpower, l10n.effectSpellpower),
+      // Spells that cost more are a penalty.
+      if (castingCost != 0)
+        (
+          text: l10n.effectCastingCost(formatSignedModifier(castingCost)),
+          change: -castingCost,
+        ),
+      (text: duration, change: 0),
     ];
   }
 
-  List<String> _effectDetails(ActiveEffect active, AppLocalizations l10n) {
+  List<_EffectDetail> _effectDetails(
+    ActiveEffect active,
+    AppLocalizations l10n,
+  ) {
     final modifiers = active.modifiers;
 
     return [
-      if (!active.isWorking) l10n.actionBlockWrongWeapons,
-      if (modifiers.defence != 0)
-        l10n.effectDefence(formatSignedModifier(modifiers.defence)),
-      if (modifiers.meleeDefence != 0)
-        l10n.effectMeleeDefence(formatSignedModifier(modifiers.meleeDefence)),
-      if (modifiers.attack != 0)
-        l10n.effectAttack(formatSignedModifier(modifiers.attack)),
-      if (modifiers.tests != 0)
-        l10n.effectTests(formatSignedModifier(modifiers.tests)),
-      effectDurationText(l10n, active.effect.kind.duration),
+      if (!active.isWorking) (text: l10n.actionBlockWrongWeapons, change: 0),
+      ..._changeDetail(modifiers.defence, l10n.effectDefence),
+      ..._changeDetail(modifiers.meleeDefence, l10n.effectMeleeDefence),
+      ..._changeDetail(modifiers.attack, l10n.effectAttack),
+      ..._changeDetail(modifiers.tests, l10n.effectTests),
+      (text: effectDurationText(l10n, active.effect.kind.duration), change: 0),
     ];
   }
 }

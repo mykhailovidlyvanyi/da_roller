@@ -7,6 +7,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
@@ -46,7 +47,15 @@ class CombatEffectService {
       for (final effect in character.combat.effects)
         (
           effect: effect,
-          modifiers: _modifiers(character, effect),
+          modifiers: _modifiers(
+            character,
+            effect,
+            // What Aim gives depends on the weapon.
+            weapon:
+                effect.kind == CombatEffectKind.aim && character.isBowInHands
+                ? character.equippedBow
+                : null,
+          ),
           isWorking: _hasWeaponsFor(character, effect.kind),
         ),
     ];
@@ -58,26 +67,36 @@ class CombatEffectService {
     DiceRoll roll, {
     required Character character,
     required String Function(CombatEffect effect) nameOf,
+  }) =>
+      roll.withEffects(rollEffects(roll, character: character, nameOf: nameOf));
+
+  // What every effect adds to [roll], without those that add nothing.
+  static List<RollEffect> rollEffects(
+    DiceRoll roll, {
+    required Character character,
+    required String Function(CombatEffect effect) nameOf,
   }) {
     final isAttack = roll.type == DiceRollType.attack;
     final isTest =
         isAttack ||
         roll.type == DiceRollType.attribute ||
         roll.type == DiceRollType.spellcasting;
-    if (!isTest) return roll;
+    if (!isTest) return const [];
 
     final subject = roll.subject;
     final weapon = subject is AttackRollSubject ? subject.weapon : null;
-    var result = roll;
+    final effects = <RollEffect>[];
 
     for (final effect in character.combat.effects) {
       final modifiers = _modifiers(character, effect, weapon: weapon);
       final bonus = modifiers.tests + (isAttack ? modifiers.attack : 0);
 
-      result = result.withBonus(bonus, nameOf(effect));
+      if (bonus != 0) {
+        effects.add((name: nameOf(effect), bonus: bonus, extraDice: 0));
+      }
     }
 
-    return result;
+    return effects;
   }
 
   // Whether the roll is an action of its own, which uses up Aim. A test may
