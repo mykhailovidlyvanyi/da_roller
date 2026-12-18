@@ -1010,6 +1010,12 @@
     }
   },
   "talentLevelNotImplemented": "the app does not apply this rank yet, or only in part",
+  "talentRequires": "Requires: {requirements}",
+  "@talentRequires": {
+    "placeholders": { "requirements": { "type": "String" } }
+  },
+  "requirementOr": "or",
+  "noTalentMeetsRequirements": "The character does not meet the requirements of any of these talents. You can continue without one.",
   "stuntSourceClassPower": "{className}, level {level}",
   "@stuntSourceClassPower": {
     "placeholders": {

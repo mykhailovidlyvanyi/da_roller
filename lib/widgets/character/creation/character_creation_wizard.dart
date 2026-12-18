@@ -293,7 +293,11 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
 
     _updateCharacter(
       CharacterClassService.withoutStartingResources(
-        CharacterClassService.withUpdatedWeaponProficiencies(updatedCharacter),
+        CharacterClassService.withoutUnavailableOptions(
+          CharacterClassService.withUpdatedWeaponProficiencies(
+            updatedCharacter,
+          ),
+        ),
       ),
     );
   }
@@ -308,16 +312,12 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
   }
 
   void _updateClassSelection(CharacterClassSelection selection) {
-    final currentClassId = _character.info.characterClassId;
-
-    if (currentClassId.isNotEmpty) {
-      _classSelections[currentClassId] = selection;
-    }
-
-    final updatedCharacter = _character.copyWith(classSelection: selection);
-
     _updateCharacter(
-      CharacterClassService.withUpdatedWeaponProficiencies(updatedCharacter),
+      CharacterClassService.withoutUnavailableOptions(
+        CharacterClassService.withUpdatedWeaponProficiencies(
+          _character.copyWith(classSelection: selection),
+        ),
+      ),
     );
   }
 
@@ -730,6 +730,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           ),
           selectedClass: _character.info.characterClassId,
           classSelection: _character.classSelection,
+          availableOptionsOf: (power) =>
+              CharacterClassService.availableOptions(_character, power),
+          requiredOptionCountOf: (power) =>
+              CharacterClassService.requiredOptionCount(_character, power),
           onSelectClass: _selectClass,
           onClassSelectionChanged: _updateClassSelection,
           health: _character.health,

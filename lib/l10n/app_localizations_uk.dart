@@ -2424,6 +2424,18 @@ class AppLocalizationsUk extends AppLocalizations {
       'застосунок ще не враховує цей рівень або враховує лише частково';
 
   @override
+  String talentRequires(String requirements) {
+    return 'Потрібно: $requirements';
+  }
+
+  @override
+  String get requirementOr => 'або';
+
+  @override
+  String get noTalentMeetsRequirements =>
+      'Персонаж не відповідає вимогам жодного з цих талантів. Можна продовжити без таланту.';
+
+  @override
   String stuntSourceClassPower(String className, int level) {
     return '$className, рівень $level';
   }

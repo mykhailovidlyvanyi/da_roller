@@ -96,6 +96,7 @@ void main() {
 
       test('requires the starting Health roll', () {
         final rogue = _character(classId: 'rogue').copyWith(
+          attributes: _attributes({'DEXTERITY': 2}),
           classSelection: CharacterClassSelection(
             powerSelections: {
               'rogue_initial_talent': ['scouting'],
@@ -115,6 +116,7 @@ void main() {
       test('requires the starting Mana roll for Mage only', () {
         final mage = CharacterClassService.withStartingHealthRoll(
           _character(classId: 'mage').copyWith(
+            attributes: _attributes({'CUNNING': 2}),
             classSelection: CharacterClassSelection(
               powerSelections: {
                 'mage_initial_talent': ['knowledge'],
@@ -136,6 +138,47 @@ void main() {
           CharacterClassService.hasMana(_character(classId: 'rogue')),
           isFalse,
         );
+      });
+    });
+
+    group('requiredOptionCount', () {
+      int required(String classId, Map<String, int> attributes) {
+        final character = _character(classId: classId)
+            .copyWith(attributes: _attributes(attributes));
+        final power = CharacterClassService.findById(classId)!
+            .powersAt(1)
+            .firstWhere((power) => power.selectionOptions.isNotEmpty);
+
+        return CharacterClassService.requiredOptionCount(character, power);
+      }
+
+      test('a warrior always takes two, as weapon groups open enough', () {
+        expect(required('warrior', {}), 2);
+      });
+
+      test('a rogue takes none when no requirements are met', () {
+        expect(required('rogue', {}), 0);
+        expect(required('rogue', {'COMMUNICATION': 1}), 1);
+      });
+
+      test('a mage can always take Linguistics', () {
+        expect(required('mage', {}), 1);
+      });
+    });
+
+    group('isSelectionComplete with requirements', () {
+      test('is false for a talent whose requirements are not met', () {
+        Character thief(int dexterity) => _character(classId: 'rogue').copyWith(
+          attributes: _attributes({'DEXTERITY': dexterity}),
+          classSelection: CharacterClassSelection(
+            powerSelections: {
+              'rogue_initial_talent': ['thievery'],
+            },
+          ),
+        );
+
+        expect(CharacterClassService.isSelectionComplete(thief(2)), isFalse);
+        expect(CharacterClassService.isSelectionComplete(thief(3)), isTrue);
       });
     });
 
@@ -403,3 +446,9 @@ void main() {
     });
   });
 }
+
+// The attributes of a new character with the given values, the others 0.
+List<CharacterAttribute> _attributes(Map<String, int> values) => [
+  for (final attribute in Character().attributes)
+    attribute.copyWith(baseValue: values[attribute.name] ?? 0),
+];

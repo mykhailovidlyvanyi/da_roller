@@ -2413,6 +2413,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'the app does not apply this rank yet, or only in part';
 
   @override
+  String talentRequires(String requirements) {
+    return 'Requires: $requirements';
+  }
+
+  @override
+  String get requirementOr => 'or';
+
+  @override
+  String get noTalentMeetsRequirements =>
+      'The character does not meet the requirements of any of these talents. You can continue without one.';
+
+  @override
   String stuntSourceClassPower(String className, int level) {
     return '$className, level $level';
   }

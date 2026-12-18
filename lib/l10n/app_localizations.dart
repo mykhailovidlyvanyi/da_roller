@@ -4071,6 +4071,24 @@ abstract class AppLocalizations {
   /// **'the app does not apply this rank yet, or only in part'**
   String get talentLevelNotImplemented;
 
+  /// No description provided for @talentRequires.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires: {requirements}'**
+  String talentRequires(String requirements);
+
+  /// No description provided for @requirementOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get requirementOr;
+
+  /// No description provided for @noTalentMeetsRequirements.
+  ///
+  /// In en, this message translates to:
+  /// **'The character does not meet the requirements of any of these talents. You can continue without one.'**
+  String get noTalentMeetsRequirements;
+
   /// No description provided for @stuntSourceClassPower.
   ///
   /// In en, this message translates to:
