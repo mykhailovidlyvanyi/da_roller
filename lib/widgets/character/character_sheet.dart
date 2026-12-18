@@ -46,9 +46,11 @@ import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/widgets/character/weapon_proficiencies_section/weapon_proficiencies_section.dart';
 
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_money.dart';
 import 'package:da_roller/widgets/character/money/money_section.dart';
 
+import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
 
 import 'package:da_roller/models/character/character_language.dart';
@@ -175,6 +177,10 @@ class CharacterSheet extends StatelessWidget {
   /// Strain of the equipped armour: extra Mana for each spell.
   final int armorStrain;
 
+  /// The parts of max Health and max Mana, or null when they are not known.
+  final CharacterHealth? health;
+  final CharacterMana? mana;
+
   /// Defence bonus of the equipped shield, with talents applied.
   final int shieldBonus;
 
@@ -274,6 +280,8 @@ class CharacterSheet extends StatelessWidget {
     required this.hasArcaneLance,
     required this.unarmedWeapon,
     this.armorStrain = 0,
+    this.health,
+    this.mana,
     this.shieldBonus = 0,
     this.hasShield = false,
     this.armorRating = 0,
@@ -567,6 +575,8 @@ class CharacterSheet extends StatelessWidget {
                     race: info.race,
                     talents: talents,
                     armorStrain: armorStrain,
+                    healthHistory: health,
+                    manaHistory: mana,
                     isMage: info.isMage,
                     shieldBonus: shieldBonus,
                     hasShield: hasShield,

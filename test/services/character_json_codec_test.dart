@@ -15,6 +15,7 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
@@ -126,6 +127,7 @@ Character _fullCharacter() {
       majorActionsUsed: 1,
       minorActionsUsed: 1,
       unloadedWeaponIds: const {'bow'},
+      customValues: const {CombatStat.speed: 2, CombatStat.armorRating: -1},
     ),
     inventory: CharacterInventory(
       meleeWeapons: [

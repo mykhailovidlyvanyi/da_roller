@@ -4484,6 +4484,83 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'or'**
   String get actionCountOr;
+
+  /// No description provided for @combatSourceBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base value'**
+  String get combatSourceBase;
+
+  /// No description provided for @combatSourceStatBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stat block'**
+  String get combatSourceStatBlock;
+
+  /// No description provided for @combatSourceMounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mounted (Riding)'**
+  String get combatSourceMounted;
+
+  /// No description provided for @combatSourceUntrainedArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'No training for the armor'**
+  String get combatSourceUntrainedArmor;
+
+  /// No description provided for @combatSourceHalfSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Half of Speed'**
+  String get combatSourceHalfSpeed;
+
+  /// No description provided for @combatSourceDoubleSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Double Speed'**
+  String get combatSourceDoubleSpeed;
+
+  /// No description provided for @combatSourceLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get combatSourceLost;
+
+  /// No description provided for @combatSourceSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get combatSourceSpent;
+
+  /// No description provided for @combatSourceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}: {attribute} {value}'**
+  String combatSourceLevel(int level, String attribute, int value);
+
+  /// No description provided for @combatSourceLevelRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}: {attribute} {value}, roll {roll}'**
+  String combatSourceLevelRoll(
+    int level,
+    String attribute,
+    int value,
+    int roll,
+  );
+
+  /// No description provided for @changeCombatValueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change this value?'**
+  String get changeCombatValueTitle;
+
+  /// No description provided for @changeCombatValueMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The new value may not match the rules of the game. The difference is kept in the \"{source}\" row, where it can be removed.'**
+  String changeCombatValueMessage(String source);
 }
 
 class _AppLocalizationsDelegate

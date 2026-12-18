@@ -4,9 +4,15 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_health.dart';
+import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -16,6 +22,7 @@ import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/combat/combat_column.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
+import 'package:da_roller/widgets/character/combat/combat_value_dialog.dart';
 import 'package:da_roller/widgets/character/combat/dying_rounds_card.dart';
 import 'package:da_roller/widgets/character/combat/recovery_action_card.dart';
 
@@ -80,6 +87,10 @@ class CombatSection extends StatelessWidget {
   /// Spells that still last: they change Defence, armour and Speed.
   final List<SpellInEffect> spellsInEffect;
 
+  /// The parts of max Health and max Mana, or null when they are not known.
+  final CharacterHealth? healthHistory;
+  final CharacterMana? manaHistory;
+
   const CombatSection({
     super.key,
     required this.combat,
@@ -102,6 +113,8 @@ class CombatSection extends StatelessWidget {
     this.dexterityPenalty = 0,
     this.activeEffects = const [],
     this.spellsInEffect = const [],
+    this.healthHistory,
+    this.manaHistory,
     this.defenceOverride,
     this.speedOverride,
   });
@@ -116,13 +129,17 @@ class CombatSection extends StatelessWidget {
 
   int get _spellArmor => spellsInEffect.total((m) => m.armor);
 
+  // Armour with the spells and what the player changed by hand.
+  int get _fullArmor => max(
+    0,
+    armorRating + _spellArmor + combat.customValue(CombatStat.armorRating),
+  );
+
   // Armour taken off the damage taken: none without Include armor, and
   // against penetrating damage only what Armor Training Master leaves.
   int get _armorAgainstDamage {
     if (!combat.includeArmor) return 0;
-    return combat.penetratingDamage
-        ? penetratingArmorRating
-        : armorRating + _spellArmor;
+    return combat.penetratingDamage ? penetratingArmorRating : _fullArmor;
   }
 
   // Why the shield gives the bonus it does.
@@ -162,29 +179,269 @@ class CombatSection extends StatelessWidget {
     onChanged(combat);
   }
 
-  Widget _stat({
+  // A number that opens its sources on a double tap. [onChanged] gets what
+  // the player saved there.
+  Widget _stat(
+    BuildContext context, {
     Key? key,
     required String title,
-    required int? value,
-    required ValueChanged<int?> onChanged,
-    bool editable = true,
+    required CombatValueBreakdown breakdown,
+    required ValueChanged<CombatValueChange> onChanged,
     String? tooltip,
-    VoidCallback? onClear,
-    bool hasClearButton = false,
-    String? clearTooltip,
     Color valueColor = AppColors.foreground,
   }) {
     return CombatStatCard(
       key: key,
       title: title,
-      value: value,
-      isEditable: editable,
+      value: breakdown.value,
       tooltip: tooltip,
-      hasClearButton: hasClearButton,
-      onClear: onClear,
-      clearTooltip: clearTooltip,
       valueColor: valueColor,
-      onValueChanged: onChanged,
+      onDoubleTap: () async {
+        final change = await showDialog<CombatValueChange>(
+          context: context,
+          builder: (_) => CombatValueDialog(
+            title: title,
+            breakdown: breakdown,
+            note: tooltip,
+          ),
+        );
+
+        if (change != null && context.mounted) onChanged(change);
+      },
+    );
+  }
+
+  // A bonus is only ever given by hand, so it has no sources to open: its
+  // field is typed in right away. A dying character gets no bonuses.
+  Widget _bonus(
+    AppLocalizations l10n, {
+    required Key key,
+    required String title,
+    required int value,
+    required Color color,
+    required String tooltip,
+    required String clearTooltip,
+    required ValueChanged<int> onChanged,
+  }) {
+    final canGetBonus = !combat.isDying;
+
+    return CombatStatCard(
+      key: key,
+      title: title,
+      value: value,
+      valueColor: color,
+      isAlwaysEditing: true,
+      savesWhileTyping: true,
+      isEditable: canGetBonus,
+      tooltip: canGetBonus ? tooltip : l10n.bonusBlockedTooltip,
+      hasClearButton: true,
+      clearTooltip: clearTooltip,
+      onClear: value > 0 ? () => onChanged(0) : null,
+      onValueChanged: (value) => onChanged(value ?? 0),
+    );
+  }
+
+  // A number the app works out: a change by hand is kept apart from it.
+  Widget _calculated(
+    BuildContext context, {
+    Key? key,
+    required CombatStat stat,
+    required String title,
+    required List<CombatValueSource> sources,
+    int? minimum,
+    String? tooltip,
+    Color valueColor = AppColors.foreground,
+  }) {
+    return _stat(
+      context,
+      key: key,
+      title: title,
+      tooltip: tooltip,
+      valueColor: valueColor,
+      breakdown: CombatValueBreakdown(
+        sources: sources,
+        custom: combat.customValue(stat),
+        minimum: minimum,
+      ),
+      onChanged: (change) {
+        combat.setCustomValue(stat, change.custom);
+        onChanged(combat);
+      },
+    );
+  }
+
+  // Sources with a name each, without those that add nothing.
+  static List<CombatValueSource> _nonZero(List<CombatValueSource> sources) =>
+      sources.where((source) => source.value != 0).toList();
+
+  List<CombatValueSource> _effectSources(
+    String languageCode,
+    int Function(EffectModifiers modifiers) value,
+  ) => _nonZero([
+    for (final active in activeEffects)
+      (
+        label: getActionName(active.effect.kind.actionId, languageCode),
+        value: value(active.modifiers),
+      ),
+  ]);
+
+  List<CombatValueSource> _spellSources(
+    String languageCode,
+    int Function(SpellModifiers modifiers) value,
+  ) => _nonZero([
+    for (final inEffect in spellsInEffect)
+      (
+        label: getSpellName(inEffect.spell, languageCode),
+        value: value(inEffect.modifiers),
+      ),
+  ]);
+
+  List<CombatValueSource> _defenceSources(
+    AppLocalizations l10n,
+    String languageCode,
+  ) {
+    final override = defenceOverride;
+    final mountedBonus = MountedCombatService.defenceBonus(
+      isMounted: combat.isMounted,
+      talents: talents,
+    );
+    final base = override != null
+        ? <CombatValueSource>[
+            (label: l10n.combatSourceStatBlock, value: override),
+          ]
+        : <CombatValueSource>[
+            (label: l10n.combatSourceBase, value: 10),
+            (
+              label: getAttributeName('DEXTERITY', languageCode),
+              value: dexterity,
+            ),
+            ..._nonZero([
+              (
+                label: l10n.combatSourceUntrainedArmor,
+                value: -dexterityPenalty,
+              ),
+              (
+                label: l10n.shieldBonus,
+                value: combat.shieldActive
+                    ? shieldBonus + combat.customValue(CombatStat.shieldBonus)
+                    : 0,
+              ),
+              (label: l10n.combatSourceMounted, value: mountedBonus),
+            ]),
+          ];
+
+    // A spell that sets Defence does not stack with the ones that add to it:
+    // the better counts. Actions such as Defend add to either.
+    final baseDefence = base.fold(0, (sum, source) => sum + source.value);
+    final added = spellsInEffect.total((m) => m.defence);
+    final set = spellsInEffect.shieldDefence;
+
+    return [
+      ...base,
+      if (set != null && set > baseDefence + added)
+        (
+          label: getSpellName(
+            spellsInEffect
+                .firstWhere((s) => s.modifiers.shieldDefence == set)
+                .spell,
+            languageCode,
+          ),
+          value: set - baseDefence,
+        )
+      else
+        ..._spellSources(languageCode, (m) => m.defence),
+      ..._effectSources(languageCode, (m) => m.defence),
+    ];
+  }
+
+  List<CombatValueSource> _speedSources(
+    AppLocalizations l10n,
+    String languageCode,
+  ) {
+    final override = speedOverride;
+    if (override != null) {
+      return [(label: l10n.combatSourceStatBlock, value: override)];
+    }
+
+    return [
+      (label: l10n.race, value: combat.calculateBaseSpeed(race)),
+      (label: getAttributeName('DEXTERITY', languageCode), value: dexterity),
+      ..._nonZero([
+        (
+          label: l10n.armorPenalty,
+          value: combat.customValue(CombatStat.armorPenalty) - armorPenalty,
+        ),
+      ]),
+      ..._spellSources(languageCode, (m) => m.speed),
+    ];
+  }
+
+  List<CombatValueSource> _maxHealthSources(
+    AppLocalizations l10n,
+    String languageCode,
+  ) {
+    final history = healthHistory;
+    if (history == null) return const [];
+
+    final name = getAttributeName(CharacterHealth.attributeName, languageCode);
+    return [
+      (label: l10n.characterClass, value: history.baseHealth),
+      for (final level in history.levels)
+        (
+          label: level.roll == null
+              ? l10n.combatSourceLevel(level.level, name, level.constitution)
+              : l10n.combatSourceLevelRoll(
+                  level.level,
+                  name,
+                  level.constitution,
+                  level.roll!,
+                ),
+          value: level.gain,
+        ),
+    ];
+  }
+
+  List<CombatValueSource> _maxManaSources(
+    AppLocalizations l10n,
+    String languageCode,
+  ) {
+    final history = manaHistory;
+    if (history == null || combat.maxMana == null) return const [];
+
+    final name = getAttributeName(CharacterMana.attributeName, languageCode);
+    return [
+      (label: l10n.characterClass, value: history.baseMana),
+      for (final level in history.levels)
+        (
+          label: l10n.combatSourceLevelRoll(
+            level.level,
+            name,
+            level.magic,
+            level.roll,
+          ),
+          value: level.gain,
+        ),
+    ];
+  }
+
+  // A number the combat block stores as a whole: what [sources] do not
+  // explain is the custom part.
+  static CombatValueBreakdown _stored(
+    int? value, {
+    List<CombatValueSource> sources = const [],
+    String? customLabel,
+    int? maximum,
+    bool isOptional = false,
+  }) {
+    final sum = sources.fold(0, (sum, source) => sum + source.value);
+
+    return CombatValueBreakdown(
+      sources: sources,
+      custom: value == null ? null : value - sum,
+      customLabel: customLabel,
+      minimum: 0,
+      maximum: maximum,
+      isOptional: isOptional,
     );
   }
 
@@ -197,45 +454,33 @@ class CombatSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectDefence = activeEffects.fold(
-      0,
-      (sum, active) => sum + active.modifiers.defence,
-    );
-    final effectMeleeDefence = activeEffects.fold(
-      0,
-      (sum, active) => sum + active.modifiers.meleeDefence,
-    );
-
-    final baseDefence =
-        defenceOverride ??
-        combat.calculateDefence(
-          dexterity - dexterityPenalty,
-          shieldBonus: shieldBonus,
-          mountedBonus: MountedCombatService.defenceBonus(
-            isMounted: combat.isMounted,
-            talents: talents,
-          ),
-        );
-    // A spell that sets Defence does not stack with the ones that add to it:
-    // the better counts. Actions such as Defend add to either.
-    final spellDefence = max(
-      baseDefence + spellsInEffect.total((m) => m.defence),
-      spellsInEffect.shieldDefence ?? 0,
-    );
-    final defence = spellDefence + effectDefence;
-
-    final speed =
-        speedOverride ??
-        combat.calculateSpeed(
-              race: race,
-              dexterity: dexterity,
-              armorPenalty: armorPenalty,
-            ) +
-            spellsInEffect.total((m) => m.speed);
-
-    final charge = combat.calculateCharge(speed);
-    final run = combat.calculateRun(speed);
     final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    final defenceSources = _defenceSources(l10n, languageCode);
+    final defence =
+        defenceSources.fold(0, (sum, source) => sum + source.value) +
+        combat.customValue(CombatStat.defence);
+    final baseDefence =
+        (defenceOverride ??
+            combat.calculateDefence(
+              dexterity - dexterityPenalty,
+              shieldBonus: shieldBonus,
+              mountedBonus: MountedCombatService.defenceBonus(
+                isMounted: combat.isMounted,
+                talents: talents,
+              ),
+            )) +
+        combat.customValue(CombatStat.defence);
+    final meleeDefenceSources = _effectSources(
+      languageCode,
+      (m) => m.meleeDefence,
+    );
+
+    final speedSources = _speedSources(l10n, languageCode);
+    final speed =
+        speedSources.fold(0, (sum, source) => sum + source.value) +
+        combat.customValue(CombatStat.speed);
 
     final breatherHealing = RecoveryService.breatherHealing(
       constitution: constitution,
@@ -269,9 +514,8 @@ class CombatSection extends StatelessWidget {
     }
 
     final healthBlock = healthRestBlock();
-    // A dying character has no Health left to lose and gets no bonuses.
+    // A dying character has no Health left to lose.
     final canTakeDamage = combat.currentHealth > 0;
-    final canGetBonus = !combat.isDying;
     final manaBlock = manaRestBlock();
 
     return Column(
@@ -284,33 +528,36 @@ class CombatSection extends StatelessWidget {
             CombatColumn(
               title: l10n.defense.toUpperCase(),
               children: [
-                _stat(
+                _calculated(
+                  context,
                   key: const ValueKey('combat_defence'),
+                  stat: CombatStat.defence,
                   title: l10n.defence,
-                  value: defence,
+                  sources: defenceSources,
                   valueColor: _changedColor(defence - baseDefence),
                   tooltip: dexterityPenalty > 0
                       ? l10n.armorDexterityPenaltyTooltip(dexterityPenalty)
                       : null,
-                  onChanged: (_) {},
-                  editable: false,
                 ),
-                if (effectMeleeDefence != 0)
-                  _stat(
+                if (meleeDefenceSources.isNotEmpty)
+                  _calculated(
+                    context,
                     key: const ValueKey('combat_melee_defence'),
+                    stat: CombatStat.meleeDefence,
                     title: l10n.meleeDefence,
-                    value: defence + effectMeleeDefence,
+                    sources: [
+                      (label: l10n.defence, value: defence),
+                      ...meleeDefenceSources,
+                    ],
                     valueColor: AppColors.added,
-                    onChanged: (_) {},
-                    editable: false,
                   ),
-                _stat(
+                _calculated(
+                  context,
                   key: const ValueKey('combat_shield_bonus'),
+                  stat: CombatStat.shieldBonus,
                   title: l10n.shieldBonus,
-                  value: shieldBonus,
+                  sources: [(label: l10n.shield, value: shieldBonus)],
                   tooltip: hasShield ? _shieldBonusTooltip(l10n) : null,
-                  onChanged: (_) {},
-                  editable: false,
                 ),
                 if (hasShield)
                   CombatStatCard(
@@ -328,61 +575,83 @@ class CombatSection extends StatelessWidget {
             CombatColumn(
               title: l10n.armor.toUpperCase(),
               children: [
-                _stat(
+                _calculated(
+                  context,
                   key: const ValueKey('combat_armor_rating'),
+                  stat: CombatStat.armorRating,
                   title: l10n.armor,
-                  value: armorRating + _spellArmor,
+                  sources: [
+                    (label: l10n.armor, value: armorRating),
+                    ..._spellSources(languageCode, (m) => m.armor),
+                  ],
+                  minimum: 0,
                   valueColor: _changedColor(_spellArmor),
-                  onChanged: (_) {},
-                  editable: false,
                 ),
-                _stat(
+                _calculated(
+                  context,
                   key: const ValueKey('combat_armor_penalty'),
+                  stat: CombatStat.armorPenalty,
                   title: l10n.armorPenalty,
-                  // In a web build -0 is the JavaScript number -0, which
-                  // prints as "-0.0".
-                  value: armorPenalty == 0 ? 0 : -armorPenalty,
+                  sources: [
+                    (
+                      label: l10n.armor,
+                      // In a web build -0 is the JavaScript number -0, which
+                      // prints as "-0.0".
+                      value: armorPenalty == 0 ? 0 : -armorPenalty,
+                    ),
+                  ],
                   tooltip: dexterityPenalty > 0
                       ? l10n.armorDexterityPenaltyTooltip(dexterityPenalty)
                       : null,
-                  onChanged: (_) {},
-                  editable: false,
                 ),
                 if (isMage)
-                  _stat(
+                  _calculated(
+                    context,
                     key: const ValueKey('combat_armor_strain'),
+                    stat: CombatStat.armorStrain,
                     title: l10n.armorStrain,
-                    value: armorStrain,
-                    tooltip: l10n.armorStrainTooltip(armorStrain),
-                    onChanged: (_) {},
-                    editable: false,
+                    sources: [(label: l10n.armor, value: armorStrain)],
+                    minimum: 0,
+                    tooltip: l10n.armorStrainTooltip(
+                      max(
+                        0,
+                        armorStrain +
+                            combat.customValue(CombatStat.armorStrain),
+                      ),
+                    ),
                   ),
               ],
             ),
             CombatColumn(
               title: l10n.movement.toUpperCase(),
               children: [
-                _stat(
+                _calculated(
+                  context,
                   key: const ValueKey('combat_speed'),
+                  stat: CombatStat.speed,
                   title: l10n.speed,
-                  value: speed,
-                  valueColor: _changedColor(
-                    spellsInEffect.total((m) => m.speed),
-                  ),
-                  onChanged: (_) {},
-                  editable: false,
+                  sources: speedSources,
+                  valueColor: speedOverride != null
+                      ? AppColors.foreground
+                      : _changedColor(spellsInEffect.total((m) => m.speed)),
                 ),
-                _stat(
+                _calculated(
+                  context,
+                  key: const ValueKey('combat_charge'),
+                  stat: CombatStat.charge,
                   title: l10n.charge,
-                  value: charge,
-                  onChanged: (_) {},
-                  editable: false,
+                  sources: [
+                    (label: l10n.combatSourceHalfSpeed, value: speed ~/ 2),
+                  ],
                 ),
-                _stat(
+                _calculated(
+                  context,
+                  key: const ValueKey('combat_run'),
+                  stat: CombatStat.run,
                   title: l10n.run,
-                  value: run,
-                  onChanged: (_) {},
-                  editable: false,
+                  sources: [
+                    (label: l10n.combatSourceDoubleSpeed, value: speed * 2),
+                  ],
                 ),
                 CombatStatCard(
                   key: const ValueKey('combat_mounted'),
@@ -400,49 +669,46 @@ class CombatSection extends StatelessWidget {
               title: l10n.health.toUpperCase(),
               children: [
                 _stat(
+                  context,
+                  key: const ValueKey('combat_max_health'),
                   valueColor: AppColors.health,
                   title: l10n.maxHealth,
-                  value: combat.maxHealth,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.maxHealth = v;
-                      onChanged(combat);
-                    }
+                  breakdown: _stored(
+                    combat.maxHealth,
+                    sources: _maxHealthSources(l10n, languageCode),
+                  ),
+                  onChanged: (change) {
+                    combat.maxHealth = change.total ?? 0;
+                    onChanged(combat);
                   },
                 ),
                 _stat(
+                  context,
+                  key: const ValueKey('combat_current_health'),
                   valueColor: AppColors.health,
                   title: l10n.currentHealth,
-                  value: combat.currentHealth,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.currentHealth = v;
-                      onChanged(combat);
-                    }
+                  breakdown: _stored(
+                    combat.currentHealth,
+                    sources: [(label: l10n.maxHealth, value: combat.maxHealth)],
+                    customLabel: l10n.combatSourceLost,
+                    maximum: combat.maxHealth,
+                  ),
+                  onChanged: (change) {
+                    combat.currentHealth = change.total ?? 0;
+                    onChanged(combat);
                   },
                 ),
-                _stat(
-                  valueColor: AppColors.health,
+                _bonus(
+                  l10n,
                   key: const ValueKey('combat_bonus_health'),
                   title: l10n.bonusHealth,
                   value: combat.bonusHealth,
-                  editable: canGetBonus,
-                  tooltip: canGetBonus
-                      ? l10n.bonusHealthTooltip
-                      : l10n.bonusBlockedTooltip,
-                  hasClearButton: true,
+                  color: AppColors.health,
+                  tooltip: l10n.bonusHealthTooltip,
                   clearTooltip: l10n.clearBonusHealth,
-                  onClear: combat.bonusHealth > 0
-                      ? () {
-                          combat.bonusHealth = 0;
-                          onChanged(combat);
-                        }
-                      : null,
-                  onChanged: (v) {
-                    if (v != null) {
-                      combat.bonusHealth = v;
-                      onChanged(combat);
-                    }
+                  onChanged: (value) {
+                    combat.bonusHealth = value;
+                    onChanged(combat);
                   },
                 ),
                 if (combat.isDying)
@@ -496,45 +762,51 @@ class CombatSection extends StatelessWidget {
                 title: l10n.mana.toUpperCase(),
                 children: [
                   _stat(
+                    context,
+                    key: const ValueKey('combat_max_mana'),
                     valueColor: AppColors.mana,
                     title: l10n.maxMana,
-                    value: combat.maxMana,
-                    onChanged: (v) {
-                      combat.maxMana = v;
+                    breakdown: _stored(
+                      combat.maxMana,
+                      sources: _maxManaSources(l10n, languageCode),
+                      isOptional: true,
+                    ),
+                    onChanged: (change) {
+                      combat.maxMana = change.total;
                       onChanged(combat);
                     },
                   ),
                   _stat(
+                    context,
+                    key: const ValueKey('combat_current_mana'),
                     valueColor: AppColors.mana,
                     title: l10n.currentMana,
-                    value: combat.currentMana,
-                    onChanged: (v) {
-                      combat.currentMana = v;
+                    breakdown: _stored(
+                      combat.currentMana,
+                      sources: [
+                        if (maxMana != null && combat.currentMana != null)
+                          (label: l10n.maxMana, value: maxMana),
+                      ],
+                      customLabel: l10n.combatSourceSpent,
+                      maximum: combat.maxMana,
+                      isOptional: true,
+                    ),
+                    onChanged: (change) {
+                      combat.currentMana = change.total;
                       onChanged(combat);
                     },
                   ),
-                  _stat(
-                    valueColor: AppColors.mana,
+                  _bonus(
+                    l10n,
                     key: const ValueKey('combat_bonus_mana'),
                     title: l10n.bonusMana,
                     value: combat.bonusMana,
-                    editable: canGetBonus,
-                    tooltip: canGetBonus
-                        ? l10n.bonusManaTooltip
-                        : l10n.bonusBlockedTooltip,
-                    hasClearButton: true,
+                    color: AppColors.mana,
+                    tooltip: l10n.bonusManaTooltip,
                     clearTooltip: l10n.clearBonusMana,
-                    onClear: combat.bonusMana > 0
-                        ? () {
-                            combat.bonusMana = 0;
-                            onChanged(combat);
-                          }
-                        : null,
-                    onChanged: (v) {
-                      if (v != null) {
-                        combat.bonusMana = v;
-                        onChanged(combat);
-                      }
+                    onChanged: (value) {
+                      combat.bonusMana = value;
+                      onChanged(combat);
                     },
                   ),
                   if (maxMana != null) ...[
@@ -587,7 +859,7 @@ class CombatSection extends StatelessWidget {
                       : !combat.includeArmor
                       ? l10n.damageTakenNoArmorTooltip
                       : !combat.penetratingDamage
-                      ? l10n.damageTakenTooltip(armorRating + _spellArmor)
+                      ? l10n.damageTakenTooltip(_fullArmor)
                       : penetratingArmorRating > 0
                       ? l10n.damageTakenPenetratingTooltip(
                           penetratingArmorRating,

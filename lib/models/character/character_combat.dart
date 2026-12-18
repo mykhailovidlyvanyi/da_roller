@@ -2,6 +2,7 @@
 
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
 
 // Armour and shield stats come from the equipped items (see
@@ -37,6 +38,7 @@ class CharacterCombat {
   List<CombatEffect> _effects;
   List<ActiveSpell> _spells;
   Set<String> _unloadedWeaponIds;
+  Map<CombatStat, int> _customValues;
 
   /// Actions taken this turn. A turn has a major and a minor action, or two
   /// minor ones.
@@ -61,9 +63,11 @@ class CharacterCombat {
     this.majorActionsUsed = 0,
     this.minorActionsUsed = 0,
     Set<String> unloadedWeaponIds = const {},
+    Map<CombatStat, int> customValues = const {},
   }) : _effects = List.unmodifiable(effects),
        _spells = List.unmodifiable(spells),
        _unloadedWeaponIds = Set.unmodifiable(unloadedWeaponIds),
+       _customValues = Map.unmodifiable(customValues),
        _maxHealth = maxHealth < 0 ? 0 : maxHealth,
        _currentHealth = currentHealth.clamp(0, maxHealth < 0 ? 0 : maxHealth),
        _bonusHealth = bonusHealth < 0 ? 0 : bonusHealth,
@@ -227,6 +231,19 @@ class CharacterCombat {
     _unloadedWeaponIds.where((other) => other != id),
   );
 
+  /// What the player added by hand to the numbers the app works out. Only
+  /// those changed are here.
+  Map<CombatStat, int> get customValues => _customValues;
+
+  int customValue(CombatStat stat) => _customValues[stat] ?? 0;
+
+  void setCustomValue(CombatStat stat, int value) =>
+      _customValues = Map.unmodifiable({
+        for (final MapEntry(:key, value: other) in _customValues.entries)
+          if (key != stat) key: other,
+        if (value != 0) stat: value,
+      });
+
   bool get hasMajorAction => majorActionsUsed == 0 && minorActionsUsed < 2;
 
   bool get hasMinorAction => minorActionsUsed < (majorActionsUsed == 0 ? 2 : 1);
@@ -352,7 +369,8 @@ class CharacterCombat {
   /// [shieldBonus] is the bonus of the equipped shield (see
   /// ShieldDefenceService.bonus). [mountedBonus] is the Defence talents add
   /// while mounted (see MountedCombatService.defenceBonus). [effectBonus] is
-  /// that of the actions in effect (see CombatEffectService).
+  /// that of the actions in effect (see CombatEffectService). The shield
+  /// bonus includes its custom value; the one of Defence is not included.
   int calculateDefence(
     int dexterity, {
     int shieldBonus = 0,
@@ -361,7 +379,7 @@ class CharacterCombat {
   }) {
     return 10 +
         dexterity +
-        (shieldActive ? shieldBonus : 0) +
+        (shieldActive ? shieldBonus + customValue(CombatStat.shieldBonus) : 0) +
         mountedBonus +
         effectBonus;
   }
@@ -381,16 +399,21 @@ class CharacterCombat {
   }
 
   /// Speed: the base Speed of [race] + Dexterity - [armorPenalty] (see
-  /// ArmorPenaltyService.speedPenalty).
+  /// ArmorPenaltyService.speedPenalty), with the custom values of the
+  /// penalty and of Speed.
   int calculateSpeed({
     required String race,
     required int dexterity,
     int armorPenalty = 0,
   }) {
-    return calculateBaseSpeed(race) + dexterity - armorPenalty;
+    return calculateBaseSpeed(race) +
+        dexterity -
+        armorPenalty +
+        customValue(CombatStat.armorPenalty) +
+        customValue(CombatStat.speed);
   }
 
-  int calculateCharge(int speed) => speed ~/ 2;
+  int calculateCharge(int speed) => speed ~/ 2 + customValue(CombatStat.charge);
 
-  int calculateRun(int speed) => speed * 2;
+  int calculateRun(int speed) => speed * 2 + customValue(CombatStat.run);
 }

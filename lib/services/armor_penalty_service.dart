@@ -1,7 +1,10 @@
 //lib/services/armor_penalty_service.dart
 
+import 'dart:math';
+
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_talent.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -25,7 +28,8 @@ class ArmorPenaltyService {
   }
 
   /// Armor Rating that protects against penetrating damage: half the
-  /// rating, rounded down, with Armor Training Master, otherwise 0.
+  /// rating with its custom value, rounded down, with Armor Training
+  /// Master, otherwise 0.
   static int penetratingArmorRating(Character character) {
     final hasMaster = character.talents.any(
       (talent) =>
@@ -33,7 +37,12 @@ class ArmorPenaltyService {
           talent.level == TalentLevel.master,
     );
 
-    return hasMaster ? armorRating(character) ~/ 2 : 0;
+    if (!hasMaster) return 0;
+
+    final rating =
+        armorRating(character) +
+        character.combat.customValue(CombatStat.armorRating);
+    return max(0, rating) ~/ 2;
   }
 
   /// Penalty to Speed from the equipped armour, never below 0.

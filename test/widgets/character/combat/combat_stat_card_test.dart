@@ -25,134 +25,27 @@ void main() {
       expect(find.text('12'), findsOneWidget);
     });
 
-    testWidgets('opens editing mode on tap', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(const CombatStatCard(title: 'Defence', value: 12)),
-      );
-
-      await tester.tap(find.text('12'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
-    });
-
-    testWidgets('saves the new value', (tester) async {
-      int? updatedValue;
-      int? currentValue = 12;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          StatefulBuilder(
-            builder: (context, setState) {
-              return CombatStatCard(
-                title: 'Defence',
-                value: currentValue,
-                onValueChanged: (value) {
-                  setState(() {
-                    currentValue = value;
-                    updatedValue = value;
-                  });
-                },
-              );
-            },
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Defence'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField), '18');
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.pumpAndSettle();
-
-      expect(updatedValue, 18);
-      expect(find.text('18'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-    });
-
-    testWidgets('saves null when the input is cleared', (tester) async {
-      int? updatedValue;
-      int? currentValue = 12;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          StatefulBuilder(
-            builder: (context, setState) {
-              return CombatStatCard(
-                title: 'Defence',
-                value: currentValue,
-                onValueChanged: (value) {
-                  setState(() {
-                    currentValue = value;
-                    updatedValue = value;
-                  });
-                },
-              );
-            },
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Defence'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField), '');
-      await tester.pump();
-
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        '',
-      );
-
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.pumpAndSettle();
-
-      expect(updatedValue, isNull);
-      expect(currentValue, isNull);
-      expect(find.text('-'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-    });
-
-    testWidgets('cancels editing without saving changes', (tester) async {
-      int? updatedValue;
-
+    testWidgets('opens on a double tap, not on a single one', (tester) async {
+      var opened = 0;
       await tester.pumpWidget(
         createTestWidget(
           CombatStatCard(
             title: 'Defence',
             value: 12,
-            onValueChanged: (value) => updatedValue = value,
+            onDoubleTap: () => opened++,
           ),
         ),
       );
 
       await tester.tap(find.text('12'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(opened, 0);
+
+      await tester.tap(find.text('12'));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('12'));
       await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField), '18');
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
-
-      expect(updatedValue, isNull);
-      expect(find.text('12'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-    });
-
-    testWidgets('does not open editing when not editable', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(
-          const CombatStatCard(title: 'Charge', value: 15, isEditable: false),
-        ),
-      );
-
-      await tester.tap(find.text('15'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(TextField), findsNothing);
-      expect(find.byIcon(Icons.check), findsNothing);
+      expect(opened, 1);
     });
   });
 

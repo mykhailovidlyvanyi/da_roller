@@ -2681,4 +2681,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionCountOr => 'or';
+
+  @override
+  String get combatSourceBase => 'Base value';
+
+  @override
+  String get combatSourceStatBlock => 'Stat block';
+
+  @override
+  String get combatSourceMounted => 'Mounted (Riding)';
+
+  @override
+  String get combatSourceUntrainedArmor => 'No training for the armor';
+
+  @override
+  String get combatSourceHalfSpeed => 'Half of Speed';
+
+  @override
+  String get combatSourceDoubleSpeed => 'Double Speed';
+
+  @override
+  String get combatSourceLost => 'Lost';
+
+  @override
+  String get combatSourceSpent => 'Spent';
+
+  @override
+  String combatSourceLevel(int level, String attribute, int value) {
+    return 'Level $level: $attribute $value';
+  }
+
+  @override
+  String combatSourceLevelRoll(
+    int level,
+    String attribute,
+    int value,
+    int roll,
+  ) {
+    return 'Level $level: $attribute $value, roll $roll';
+  }
+
+  @override
+  String get changeCombatValueTitle => 'Change this value?';
+
+  @override
+  String changeCombatValueMessage(String source) {
+    return 'The new value may not match the rules of the game. The difference is kept in the \"$source\" row, where it can be removed.';
+  }
 }

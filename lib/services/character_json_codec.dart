@@ -31,6 +31,7 @@ import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/home_county.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/armor_type.dart';
 import 'package:da_roller/models/equipment/shield.dart';
@@ -242,6 +243,10 @@ class CharacterJsonCodec {
     'majorActionsUsed': combat.majorActionsUsed,
     'minorActionsUsed': combat.minorActionsUsed,
     'unloadedWeaponIds': combat.unloadedWeaponIds.toList(),
+    'customValues': {
+      for (final MapEntry(:key, :value) in combat.customValues.entries)
+        key.name: value,
+    },
   };
 
   _Json _inventory(CharacterInventory inventory) => {
@@ -571,6 +576,12 @@ class CharacterJsonCodec {
       minorActionsUsed: json['minorActionsUsed'] as int? ?? 0,
       unloadedWeaponIds: {
         ...(json['unloadedWeaponIds'] as List? ?? const []).cast<String>(),
+      },
+      // Missing in files exported before combat numbers could be changed.
+      customValues: {
+        for (final MapEntry(:key, :value)
+            in (json['customValues'] as Map? ?? const {}).entries)
+          _enum(CombatStat.values, key): value as int,
       },
     );
   }

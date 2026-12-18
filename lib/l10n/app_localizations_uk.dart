@@ -2692,4 +2692,51 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get actionCountOr => 'або';
+
+  @override
+  String get combatSourceBase => 'Базове значення';
+
+  @override
+  String get combatSourceStatBlock => 'Блок характеристик';
+
+  @override
+  String get combatSourceMounted => 'Верхи (Верхова їзда)';
+
+  @override
+  String get combatSourceUntrainedArmor => 'Без навички носити обладунок';
+
+  @override
+  String get combatSourceHalfSpeed => 'Половина Швидкості';
+
+  @override
+  String get combatSourceDoubleSpeed => 'Подвоєна Швидкість';
+
+  @override
+  String get combatSourceLost => 'Втрачено';
+
+  @override
+  String get combatSourceSpent => 'Витрачено';
+
+  @override
+  String combatSourceLevel(int level, String attribute, int value) {
+    return 'Рівень $level: $attribute $value';
+  }
+
+  @override
+  String combatSourceLevelRoll(
+    int level,
+    String attribute,
+    int value,
+    int roll,
+  ) {
+    return 'Рівень $level: $attribute $value, кидок $roll';
+  }
+
+  @override
+  String get changeCombatValueTitle => 'Змінити це значення?';
+
+  @override
+  String changeCombatValueMessage(String source) {
+    return 'Нове значення може не відповідати правилам гри. Різниця збережеться в рядку «$source», де її можна прибрати.';
+  }
 }
