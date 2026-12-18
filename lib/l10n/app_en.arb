@@ -180,6 +180,8 @@
     "placeholders": { "power": { "type": "int" } }
   },
   "spellCast": "Cast",
+  "spellCasting": "Casting",
+  "spellpower": "Spellpower",
   "spellCastTooltip": "Cast: spend {cost} Mana and roll 3d6 + Magic + focus",
   "@spellCastTooltip": {
     "placeholders": { "cost": { "type": "int" } }
@@ -1062,6 +1064,19 @@
   },
   "actionUsed": "used this turn",
   "performAction": "Take the action",
+  "rollInitiative": "Roll initiative",
+  "rollInitiativeTooltip": "Starts the encounter",
+  "reroll": "Reroll",
+  "rerollTooltip": "You can reroll. The second result stands",
+  "rerollFailedTooltip": "If the test failed, you can reroll it. The second result stands",
+  "rerollOnlyForFocus": "only for {focus}",
+  "@rerollOnlyForFocus": { "placeholders": { "focus": { "type": "String" } } },
+  "rerollOnlyForGroup": "only when convincing a group",
+  "dismissReroll": "Dismiss reroll",
+  "rollHistoryInitiative": "Initiative",
+  "rollHistoryReroll": "reroll",
+  "rollHistoryRerollTalent": "reroll: {talent}",
+  "@rollHistoryRerollTalent": { "placeholders": { "talent": { "type": "String" } } },
   "newTurn": "New turn",
   "newTurnTooltip": "Your turn starts: actions are available again, effects until your next turn or the end of the round are over",
   "endRound": "End of round",
@@ -1070,6 +1085,10 @@
   "removeEffect": "Remove the effect",
   "effectNextAction": "until the next action",
   "effectRound": "until the end of the round",
+  "effectNextTest": "until the next test",
+  "effectPierceArmor": "Pierce Armor: {count} SP cheaper",
+  "@effectPierceArmor": { "placeholders": { "count": { "type": "int" } } },
+  "stayAwareApplyTooltip": "First pass the Perception test against 11. Apply it when the GM gives you +1 on the next test.",
   "effectNextTurn": "until your next turn",
   "effectEncounter": "until the end of the encounter",
   "chooseAttackBonus": "+1 to melee attacks",
@@ -1116,6 +1135,10 @@
       "bonus": { "type": "String" }
     }
   },
+  "effectStuntPoints": "{bonus} stunt points",
+  "@effectStuntPoints": { "placeholders": { "bonus": { "type": "String" } } },
+  "stuntApply": "Apply",
+  "stuntInEffect": "In effect",
   "effectSpeed": "{bonus} Speed",
   "@effectSpeed": {
     "placeholders": {

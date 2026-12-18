@@ -420,6 +420,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellCast => 'Cast';
 
   @override
+  String get spellCasting => 'Casting';
+
+  @override
+  String get spellpower => 'Spellpower';
+
+  @override
   String spellCastTooltip(int cost) {
     return 'Cast: spend $cost Mana and roll 3d6 + Magic + focus';
   }
@@ -2498,6 +2504,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performAction => 'Take the action';
 
   @override
+  String get rollInitiative => 'Roll initiative';
+
+  @override
+  String get rollInitiativeTooltip => 'Starts the encounter';
+
+  @override
+  String get reroll => 'Reroll';
+
+  @override
+  String get rerollTooltip => 'You can reroll. The second result stands';
+
+  @override
+  String get rerollFailedTooltip =>
+      'If the test failed, you can reroll it. The second result stands';
+
+  @override
+  String rerollOnlyForFocus(String focus) {
+    return 'only for $focus';
+  }
+
+  @override
+  String get rerollOnlyForGroup => 'only when convincing a group';
+
+  @override
+  String get dismissReroll => 'Dismiss reroll';
+
+  @override
+  String get rollHistoryInitiative => 'Initiative';
+
+  @override
+  String get rollHistoryReroll => 'reroll';
+
+  @override
+  String rollHistoryRerollTalent(String talent) {
+    return 'reroll: $talent';
+  }
+
+  @override
   String get newTurn => 'New turn';
 
   @override
@@ -2522,6 +2566,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get effectRound => 'until the end of the round';
+
+  @override
+  String get effectNextTest => 'until the next test';
+
+  @override
+  String effectPierceArmor(int count) {
+    return 'Pierce Armor: $count SP cheaper';
+  }
+
+  @override
+  String get stayAwareApplyTooltip =>
+      'First pass the Perception test against 11. Apply it when the GM gives you +1 on the next test.';
 
   @override
   String get effectNextTurn => 'until your next turn';
@@ -2579,6 +2635,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String effectArmor(String bonus) {
     return '$bonus Armor';
   }
+
+  @override
+  String effectStuntPoints(String bonus) {
+    return '$bonus stunt points';
+  }
+
+  @override
+  String get stuntApply => 'Apply';
+
+  @override
+  String get stuntInEffect => 'In effect';
 
   @override
   String effectSpeed(String bonus) {

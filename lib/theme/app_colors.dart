@@ -133,6 +133,13 @@ abstract final class AppColors {
   /// Flash of a value or focus that is being taken away.
   static const removed = Colors.redAccent;
 
+  /// A number that something in effect raised or lowered by [change].
+  static Color ofChange(int change) => change > 0
+      ? added
+      : change < 0
+      ? removed
+      : foreground;
+
   /// Outline of an attribute card while its roll is running.
   static const rolling = Colors.amberAccent;
 

@@ -10,6 +10,7 @@ import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/character_spell_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 
 // Magic mishaps: a spell with a prerequisite whose casting roll fails with 1
@@ -34,7 +35,11 @@ class MagicMishapService {
   static int tormentTestCount(int tranceMinutes) => tranceMinutes ~/ 2;
 
   // The mishap of a spellcasting roll, or null when there is none.
-  static MagicMishap? fromCastingRoll(DiceRollResult result) {
+  // [cheaperSchools] are those a talent of the mage makes cheaper.
+  static MagicMishap? fromCastingRoll(
+    DiceRollResult result, {
+    Set<SpellSchool> cheaperSchools = const {},
+  }) {
     final subject = result.roll.subject;
 
     if (subject is! SpellcastingRollSubject) return null;
@@ -47,7 +52,15 @@ class MagicMishapService {
     // Spells without a prerequisite never cause a mishap.
     if (spell == null || spell.prerequisites.isEmpty) return null;
 
-    return MagicMishap(spell: spell, step: subject.step);
+    return MagicMishap(
+      spell: spell,
+      step: subject.step,
+      discount: OwnBonusService.manaDiscount(
+        spell,
+        subject.step,
+        cheaperSchools,
+      ),
+    );
   }
 
   // The table row for the failed Willpower test.

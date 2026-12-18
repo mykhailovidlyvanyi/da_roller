@@ -112,7 +112,13 @@ Character _fullCharacter() {
       includeArmor: false,
       penetratingDamage: true,
       isMounted: true,
-      effects: const [CombatEffect(CombatEffectKind.guardUp, amount: 2)],
+      effects: const [
+        CombatEffect(
+          CombatEffectKind.guardUp,
+          amount: 2,
+          isFromEarlierTurn: true,
+        ),
+      ],
       spells: const [
         ActiveSpell(
           spellId: 'haste',
@@ -124,6 +130,7 @@ Character _fullCharacter() {
         ),
         ActiveSpell(spellId: 'heroic_aura', endsWithEncounter: true),
       ],
+      isInEncounter: true,
       majorActionsUsed: 1,
       minorActionsUsed: 1,
       unloadedWeaponIds: const {'bow'},
@@ -322,6 +329,7 @@ void main() {
       expect(character.combat.penetratingDamage, isTrue);
       expect(character.combat.effects.single.kind, CombatEffectKind.guardUp);
       expect(character.combat.effects.single.amount, 2);
+      expect(character.combat.effects.single.isFromEarlierTurn, isTrue);
       final [haste, aura] = character.combat.spells;
       expect((haste.spellId, haste.step, haste.onSelf), ('haste', 1, false));
       expect(
@@ -329,6 +337,7 @@ void main() {
         (2, 10, 3),
       );
       expect((aura.roundsLeft, aura.endsWithEncounter), (null, true));
+      expect(character.combat.isInEncounter, isTrue);
       expect(character.combat.majorActionsUsed, 1);
       expect(character.combat.minorActionsUsed, 1);
       expect(character.combat.unloadedWeaponIds, {'bow'});

@@ -16,6 +16,13 @@ class TalentStuntSource extends StuntSource {
   const TalentStuntSource({required this.talentId, required this.level});
 }
 
+// A spell in effect on the character.
+class SpellStuntSource extends StuntSource {
+  final String spellId;
+
+  const SpellStuntSource(this.spellId);
+}
+
 // A power of the character class, with the level that gives it.
 class ClassPowerStuntSource extends StuntSource {
   final String classId;

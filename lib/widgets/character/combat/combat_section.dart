@@ -4,9 +4,10 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_health.dart';
@@ -17,6 +18,7 @@ import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
@@ -180,7 +182,7 @@ class CombatSection extends StatelessWidget {
   }
 
   // A number that opens its sources on a double tap. [onChanged] gets what
-  // the player saved there.
+  // the player saved there. [change] is the part of it that effects give.
   Widget _stat(
     BuildContext context, {
     Key? key,
@@ -188,14 +190,16 @@ class CombatSection extends StatelessWidget {
     required CombatValueBreakdown breakdown,
     required ValueChanged<CombatValueChange> onChanged,
     String? tooltip,
-    Color valueColor = AppColors.foreground,
+    int change = 0,
+    Color? valueColor,
   }) {
     return CombatStatCard(
       key: key,
       title: title,
       value: breakdown.value,
       tooltip: tooltip,
-      valueColor: valueColor,
+      change: change,
+      valueColor: valueColor ?? AppColors.ofChange(change),
       onDoubleTap: () async {
         final change = await showDialog<CombatValueChange>(
           context: context,
@@ -250,13 +254,15 @@ class CombatSection extends StatelessWidget {
     required List<CombatValueSource> sources,
     int? minimum,
     String? tooltip,
-    Color valueColor = AppColors.foreground,
+    int change = 0,
+    Color? valueColor,
   }) {
     return _stat(
       context,
       key: key,
       title: title,
       tooltip: tooltip,
+      change: change,
       valueColor: valueColor,
       breakdown: CombatValueBreakdown(
         sources: sources,
@@ -280,7 +286,7 @@ class CombatSection extends StatelessWidget {
   ) => _nonZero([
     for (final active in activeEffects)
       (
-        label: getActionName(active.effect.kind.actionId, languageCode),
+        label: getCombatEffectName(active.effect.kind, languageCode),
         value: value(active.modifiers),
       ),
   ]);
@@ -327,6 +333,13 @@ class CombatSection extends StatelessWidget {
                     : 0,
               ),
               (label: l10n.combatSourceMounted, value: mountedBonus),
+              (
+                label: getTalentName(
+                  'talent.${OwnBonusService.creationMagicId}.name',
+                  languageCode,
+                ),
+                value: OwnBonusService.defenceBonus(talents),
+              ),
             ]),
           ];
 
@@ -445,13 +458,6 @@ class CombatSection extends StatelessWidget {
     );
   }
 
-  // Marks a number that effects changed.
-  static Color _changedColor(int change) => change > 0
-      ? AppColors.added
-      : change < 0
-      ? AppColors.removed
-      : AppColors.foreground;
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -470,6 +476,7 @@ class CombatSection extends StatelessWidget {
                 isMounted: combat.isMounted,
                 talents: talents,
               ),
+              talentBonus: OwnBonusService.defenceBonus(talents),
             )) +
         combat.customValue(CombatStat.defence);
     final meleeDefenceSources = _effectSources(
@@ -534,7 +541,7 @@ class CombatSection extends StatelessWidget {
                   stat: CombatStat.defence,
                   title: l10n.defence,
                   sources: defenceSources,
-                  valueColor: _changedColor(defence - baseDefence),
+                  change: defence - baseDefence,
                   tooltip: dexterityPenalty > 0
                       ? l10n.armorDexterityPenaltyTooltip(dexterityPenalty)
                       : null,
@@ -585,7 +592,7 @@ class CombatSection extends StatelessWidget {
                     ..._spellSources(languageCode, (m) => m.armor),
                   ],
                   minimum: 0,
-                  valueColor: _changedColor(_spellArmor),
+                  change: _spellArmor,
                 ),
                 _calculated(
                   context,
@@ -631,9 +638,9 @@ class CombatSection extends StatelessWidget {
                   stat: CombatStat.speed,
                   title: l10n.speed,
                   sources: speedSources,
-                  valueColor: speedOverride != null
-                      ? AppColors.foreground
-                      : _changedColor(spellsInEffect.total((m) => m.speed)),
+                  change: speedOverride != null
+                      ? 0
+                      : spellsInEffect.total((m) => m.speed),
                 ),
                 _calculated(
                   context,

@@ -28,6 +28,7 @@ String? actionUsedNote(
 String effectDurationText(AppLocalizations l10n, EffectDuration duration) =>
     switch (duration) {
       EffectDuration.nextAction => l10n.effectNextAction,
+      EffectDuration.nextTest => l10n.effectNextTest,
       EffectDuration.round => l10n.effectRound,
       EffectDuration.nextTurn => l10n.effectNextTurn,
       EffectDuration.encounter => l10n.effectEncounter,

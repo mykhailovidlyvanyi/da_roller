@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/stunts/stunt_source.dart';
@@ -264,5 +265,32 @@ void main() {
       final stunt = combatStunts.firstWhere((stunt) => stunt.id == entry.key);
       expect(entry.value, lessThan(stunt.cost));
     }
+  });
+
+  test('Telekinetic Weapons take 1 off Pierce Armor, down to 0', () {
+    int? cost(
+      Weapon weapon, {
+      ActiveSpell spell = const ActiveSpell(spellId: 'telekinetic_weapons'),
+      bool isRogue = false,
+    }) => StuntCostService.reductions(
+      character: Character(
+        level: 2,
+        info: CharacterInfo(characterClassId: isRogue ? 'rogue' : 'mage'),
+        combat: CharacterCombat(spells: [spell]),
+      ),
+      roll: attack(weapon),
+    )['pierce_armor']?.cost;
+
+    expect(cost(melee('longsword')), 1);
+    expect(cost(melee('longsword'), isRogue: true), 0);
+    expect(cost(Character().unarmedWeapon), isNull);
+    expect(cost(ranged('longbow')), isNull);
+    expect(
+      cost(
+        melee('longsword'),
+        spell: const ActiveSpell(spellId: 'telekinetic_weapons', onSelf: false),
+      ),
+      isNull,
+    );
   });
 }

@@ -40,6 +40,10 @@ class CharacterCombat {
   Set<String> _unloadedWeaponIds;
   Map<CombatStat, int> _customValues;
 
+  /// Whether an encounter goes on: from the initiative roll to its end. Turns
+  /// and the actions of a turn count only then.
+  bool isInEncounter;
+
   /// Actions taken this turn. A turn has a major and a minor action, or two
   /// minor ones.
   int majorActionsUsed;
@@ -60,6 +64,7 @@ class CharacterCombat {
     int dyingRoundsPassed = 0,
     List<CombatEffect> effects = const [],
     List<ActiveSpell> spells = const [],
+    this.isInEncounter = false,
     this.majorActionsUsed = 0,
     this.minorActionsUsed = 0,
     Set<String> unloadedWeaponIds = const {},
@@ -257,15 +262,16 @@ class CharacterCombat {
   void removeEffect(CombatEffectKind kind) =>
       _keepEffects((effect) => effect.kind != kind);
 
-  /// Takes an action of [cost] out of the turn. A free one takes nothing.
+  /// Takes an action of [cost] out of the turn. A free one takes nothing, and
+  /// out of an encounter there is no turn to take it from.
   void useAction(ActionCost cost) {
     switch (cost) {
       case ActionCost.major:
-        majorActionsUsed++;
+        if (isInEncounter) majorActionsUsed++;
         // It may be the one prepared before.
         removeEffect(CombatEffectKind.prepare);
       case ActionCost.minor:
-        minorActionsUsed++;
+        if (isInEncounter) minorActionsUsed++;
       case ActionCost.free:
         return;
     }
@@ -274,6 +280,7 @@ class CharacterCombat {
 
   /// Ends the turn with actions left, as Prepare does.
   void endTurn() {
+    if (!isInEncounter) return;
     if (majorActionsUsed == 0) majorActionsUsed = 1;
     if (minorActionsUsed == 0) minorActionsUsed = 1;
   }
@@ -281,12 +288,22 @@ class CharacterCombat {
   /// Ends what lasts until the next action, such as Aim.
   void endNextActionEffects() => _endEffects(const {EffectDuration.nextAction});
 
+  /// Ends what lasts until the next test, such as Stay Aware.
+  void endNextTestEffects() => _endEffects(const {EffectDuration.nextTest});
+
   void endRound() => _endEffects(const {EffectDuration.round});
+
+  /// Starts an encounter with a turn not used yet.
+  void startEncounter() {
+    isInEncounter = true;
+    _resetTurn();
+  }
 
   /// Starts the next turn of the character. The round Guard Up was taken in
   /// is over by then.
   void startTurn() {
     _endEffects(const {EffectDuration.round, EffectDuration.nextTurn});
+    _ageNextTestEffects();
     _passSpellRound();
     _resetTurn();
   }
@@ -294,6 +311,7 @@ class CharacterCombat {
   /// Ends the effects of the encounter and reloads every weapon. Spells of
   /// minutes and hours go on.
   void endEncounter() {
+    isInEncounter = false;
     _effects = const [];
     _unloadedWeaponIds = const {};
     _spells = List.unmodifiable(
@@ -350,6 +368,24 @@ class CharacterCombat {
     ]);
   }
 
+  // An effect until the next test lasts through one more turn.
+  void _ageNextTestEffects() {
+    bool waits(CombatEffect effect) =>
+        effect.kind.duration == EffectDuration.nextTest;
+
+    _effects = List.unmodifiable([
+      for (final effect in _effects)
+        if (!waits(effect))
+          effect
+        else if (!effect.isFromEarlierTurn)
+          CombatEffect(
+            effect.kind,
+            amount: effect.amount,
+            isFromEarlierTurn: true,
+          ),
+    ]);
+  }
+
   void _resetTurn() {
     majorActionsUsed = 0;
     minorActionsUsed = 0;
@@ -361,26 +397,27 @@ class CharacterCombat {
   void _keepEffects(bool Function(CombatEffect effect) test) =>
       _effects = List.unmodifiable(_effects.where(test));
 
-  // TODO: Add +1 Defence from Creation Magic Master.
-
   /// Defence: 10 + Dexterity + [shieldBonus] while [shieldActive] +
-  /// [mountedBonus] + [effectBonus].
+  /// [mountedBonus] + [talentBonus] + [effectBonus].
   ///
   /// [shieldBonus] is the bonus of the equipped shield (see
   /// ShieldDefenceService.bonus). [mountedBonus] is the Defence talents add
-  /// while mounted (see MountedCombatService.defenceBonus). [effectBonus] is
+  /// while mounted (see MountedCombatService.defenceBonus), [talentBonus] the
+  /// one they always add (see OwnBonusService.defenceBonus). [effectBonus] is
   /// that of the actions in effect (see CombatEffectService). The shield
   /// bonus includes its custom value; the one of Defence is not included.
   int calculateDefence(
     int dexterity, {
     int shieldBonus = 0,
     int mountedBonus = 0,
+    int talentBonus = 0,
     int effectBonus = 0,
   }) {
     return 10 +
         dexterity +
         (shieldActive ? shieldBonus + customValue(CombatStat.shieldBonus) : 0) +
         mountedBonus +
+        talentBonus +
         effectBonus;
   }
 

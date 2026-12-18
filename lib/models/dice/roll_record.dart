@@ -1,5 +1,6 @@
 //lib/models/dice/roll_record.dart
 
+import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 
@@ -29,6 +30,9 @@ class RollRecord {
   // spell. Null for a roll without one.
   final int? targetNumber;
 
+  // Set when the roll was made again and replaces the one before it.
+  final DiceReroll? reroll;
+
   // True for a roll only the game master sees: one of an NPC whose rolls
   // are hidden from the players. Such a roll is never sent to the table.
   final bool isGmOnly;
@@ -41,6 +45,7 @@ class RollRecord {
     required List<int> diceResults,
     required this.totalModifier,
     this.targetNumber,
+    this.reroll,
     this.isGmOnly = false,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (diceResults.isEmpty) {
@@ -67,6 +72,7 @@ class RollRecord {
       diceResults: result.diceResults,
       totalModifier: result.roll.totalModifier,
       targetNumber: result.roll.targetNumber,
+      reroll: result.roll.reroll,
       isGmOnly: isGmOnly,
     );
   }

@@ -8,11 +8,13 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 // The attributes column folded to the side: the short name and the value of
 // every attribute. A tap on a value rolls the attribute; the focus letter
@@ -30,6 +32,9 @@ class CompactAttributesPanel extends StatefulWidget {
   /// Armour penalty taken off Dexterity tests (see ArmorPenaltyService).
   final int dexterityPenalty;
 
+  /// What the effects of actions add to every test. Only shown here.
+  final List<RollEffect> testEffects;
+
   // Unfolds the full attributes column.
   final VoidCallback onUnfold;
 
@@ -40,6 +45,7 @@ class CompactAttributesPanel extends StatefulWidget {
     required this.onUnfold,
     this.canRoll = true,
     this.dexterityPenalty = 0,
+    this.testEffects = const [],
   });
 
   @override
@@ -105,6 +111,11 @@ class _CompactAttributesPanelState extends State<CompactAttributesPanel> {
     final languageCode = Localizations.localeOf(context).languageCode;
     final isRolling = _rollingName == attribute.name;
     final penalty = attribute.name == 'DEXTERITY' ? widget.dexterityPenalty : 0;
+    final change = testChange(
+      l10n,
+      penalty: penalty,
+      effects: widget.testEffects,
+    );
 
     return AnimatedContainer(
       key: ValueKey('compact-attribute-${attribute.name}'),
@@ -166,16 +177,16 @@ class _CompactAttributesPanelState extends State<CompactAttributesPanel> {
                     ),
                   ),
                 ),
-                if (penalty > 0)
+                if (change != null)
                   Tooltip(
-                    message: l10n.armorDexterityPenaltyTooltip(penalty),
+                    message: change.tooltip,
                     child: Padding(
                       key: ValueKey('compact-penalty-${attribute.name}'),
                       padding: const EdgeInsets.only(top: 6, right: 2),
                       child: Text(
-                        '-$penalty',
-                        style: const TextStyle(
-                          color: AppColors.removed,
+                        formatSignedModifier(change.total),
+                        style: TextStyle(
+                          color: AppColors.ofChange(change.total),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),

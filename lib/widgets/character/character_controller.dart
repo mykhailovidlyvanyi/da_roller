@@ -2,8 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
@@ -23,6 +24,7 @@ import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
@@ -38,6 +40,7 @@ import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/services/equipment_slot_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -45,7 +48,6 @@ import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
-import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
@@ -255,28 +257,49 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
+  // What the actions and the spells in effect add to [roll]. The sheet shows
+  // the same.
+  List<RollEffect> _effectsOn(DiceRoll roll) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return [
+      ...CombatEffectService.rollEffects(
+        roll,
+        character: _character,
+        nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
+      ),
+      ...ActiveSpellService.rollEffects(
+        roll,
+        character: _character,
+        nameOf: (spell) => getSpellName(spell, languageCode),
+      ),
+    ];
+  }
+
   // Every roll of the sheet goes through here, so the effects of actions count
   // whichever block it was made from.
   Future<DiceRollResult?> _roll(DiceRoll roll) async {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     final result = await widget.onRoll(
-      ActiveSpellService.applyTo(
-        CombatEffectService.applyTo(
-          roll,
-          character: _character,
-          nameOf: (effect) => getActionName(effect.kind.actionId, languageCode),
-        ),
-        character: _character,
-        nameOf: (spell) => getSpellName(spell, languageCode),
-      ),
+      roll
+          .withEffects(_effectsOn(roll))
+          .withStuntPoints(
+            OwnBonusService.stuntPoints(
+              _character,
+              roll,
+              powerName: (id) => getClassPowerName(id, languageCode),
+              spellName: (spell) => getSpellName(spell, languageCode),
+            ),
+          ),
     );
 
     // Nothing was rolled while other dice were still rolling.
     if (result == null || !mounted) return result;
 
-    if (CombatEffectService.isAction(roll)) {
-      final combat = _character.combat..endNextActionEffects();
+    if (CombatEffectService.isTest(roll)) {
+      final combat = _character.combat..endNextTestEffects();
+      if (CombatEffectService.isAction(roll)) combat.endNextActionEffects();
       final cast = _countsActions
           ? ActiveSpellService.fromCastingRoll(result, _character)
           : null;
@@ -336,12 +359,10 @@ class _CharacterControllerState extends State<CharacterController> {
 
     final manaCost = casting.costOf(spell);
     final result = await _roll(
-      SpellRollService.createCastingRoll(
-        spell: spell,
-        attributes: casting.attributes,
+      casting.castingRoll(
+        spell,
         attributeLabel: l10n.attribute,
         focusLabel: l10n.focus,
-        step: casting.stepOf(spell),
       ),
     );
 
@@ -358,11 +379,8 @@ class _CharacterControllerState extends State<CharacterController> {
 
   void _rollSpellEffect(Spell spell) {
     final l10n = context.l10n;
-    final casting = _casting;
-    final roll = SpellRollService.createEffectRoll(
-      spell: spell,
-      step: casting.stepOf(spell),
-      attributes: casting.attributes,
+    final roll = _casting.effectRoll(
+      spell,
       attributeLabel: l10n.attribute,
       bonusLabel: l10n.spellBonus,
     );
@@ -391,7 +409,12 @@ class _CharacterControllerState extends State<CharacterController> {
     attributes: _character.attributes,
     combat: _character.combat,
     armorStrain: _character.armorStrain,
+    // The stat block of an NPC already has its talents in the numbers.
+    cheaperSchools: _countsActions
+        ? OwnBonusService.cheaperSchools(_character)
+        : const {},
     spellsInEffect: ActiveSpellService.spellsInEffect(_character),
+    effectsOn: _effectsOn,
     countsActions: _countsActions,
     steps: _spellSteps,
     effectStages: _spellStages,
@@ -406,6 +429,15 @@ class _CharacterControllerState extends State<CharacterController> {
       _spellStages.clear();
       _damageStages.clear();
     });
+  }
+
+  // The encounter starts with its initiative roll.
+  Future<void> _rollInitiative(DiceRoll roll) async {
+    final result = await _roll(roll);
+    if (result == null || !mounted) return;
+
+    _resetTurnRolls();
+    _updateCombat(_character.combat..startEncounter());
   }
 
   void _openGrimoire(String? spellId) {
@@ -851,10 +883,12 @@ class _CharacterControllerState extends State<CharacterController> {
       actions: CharacterActionsService.actions(_character),
       activeEffects: CombatEffectService.activeEffects(_character),
       spellsInEffect: casting.spellsInEffect,
+      effectsOn: _effectsOn,
       onPerformAction: _performAction,
       onRollDamage: _rollDamage,
       damageStages: _damageStages,
       onTurnReset: _resetTurnRolls,
+      onRollInitiative: _rollInitiative,
       expertStrike: ExpertStrikeService.isAvailable(_character)
           ? _expertStrike
           : null,

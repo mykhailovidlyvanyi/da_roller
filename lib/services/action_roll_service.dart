@@ -49,8 +49,6 @@ class ActionRollService {
     required String actionName,
     required String attributeLabel,
     required String weaponBonusLabel,
-    required int talentBonus,
-    required String talentBonusLabel,
   }) {
     if (!attack.rollsDamage) return null;
 
@@ -59,8 +57,6 @@ class ActionRollService {
       attributes: attributes,
       attributeLabel: attributeLabel,
       weaponBonusLabel: weaponBonusLabel,
-      talentBonus: talentBonus,
-      talentBonusLabel: talentBonusLabel,
     );
 
     return DiceRoll(
@@ -79,11 +75,27 @@ class ActionRollService {
     ).withBonus(attack.damageBonus, actionName);
   }
 
+  static const String initiativeFocusId = 'dexterity_initiative';
+
+  // Dexterity, with the Initiative focus when the character has it.
+  static DiceRoll initiativeRoll({
+    required List<CharacterAttribute> attributes,
+    required String attributeLabel,
+    required String focusLabel,
+  }) => testRoll(
+    test: const ActionTest(initiativeFocusId),
+    attributes: attributes,
+    attributeLabel: attributeLabel,
+    focusLabel: focusLabel,
+    subject: const InitiativeRollSubject(),
+  );
+
   static DiceRoll testRoll({
     required ActionTest test,
     required List<CharacterAttribute> attributes,
     required String attributeLabel,
     required String focusLabel,
+    DiceRollSubject? subject,
   }) {
     final attributeName = testAttributeName(test);
     final attribute = attributes.firstWhereOrNull(
@@ -102,10 +114,9 @@ class ActionRollService {
       extraModifier: focus,
       extraModifierLabel: focusLabel,
       targetNumber: test.targetNumber,
-      subject: FocusRollSubject(
-        attributeName: attributeName,
-        focusId: test.focusId,
-      ),
+      subject:
+          subject ??
+          FocusRollSubject(attributeName: attributeName, focusId: test.focusId),
     );
   }
 

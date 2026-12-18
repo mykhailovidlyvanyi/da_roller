@@ -95,13 +95,12 @@ Talent _talent({
 // - Polearm Style Master: mounted attackers keep their +1.
 // - Archery Style Master: a crossbow does not ask for Rapid Reload.
 // - Mounted Combat Style Expert: no full Speed with an attack.
-// - Riding Master: no reroll of Riding tests.
 final List<Talent> talentData = [
   // Scouting
   _talent(
     id: 'scouting',
     classIds: [_rogue],
-    implementedLevels: {TalentLevel.expert},
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _attribute('DEXTERITY', 2),
   ),
 
@@ -150,7 +149,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'two_handed_style',
     classIds: [_warrior],
-    implementedLevels: {TalentLevel.expert},
+    implementedLevels: {TalentLevel.expert, TalentLevel.master},
     prerequisites: _and([
       _attribute('STRENGTH', 3),
       _trainedInAnyWeaponGroup([
@@ -262,6 +261,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'thievery',
     classIds: [_rogue],
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _attribute('DEXTERITY', 3),
   ),
 
@@ -269,6 +269,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'riding',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.master},
     prerequisites: _focus('dexterity_riding'),
   ),
 
@@ -346,6 +347,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'oratory',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _focus('communication_persuasion'),
   ),
 
@@ -353,6 +355,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'quick_reflexes',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.master},
     prerequisites: _attribute('DEXTERITY', 2),
   ),
 

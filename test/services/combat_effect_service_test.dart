@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
@@ -79,6 +80,23 @@ void main() {
 
   ActiveEffect active(Character character) =>
       CombatEffectService.activeEffects(character).single;
+
+  test('Aim of an archer tells the bonus of the bow in the hands', () {
+    final archer = character(
+      const CombatEffect(CombatEffectKind.aim),
+      talentId: 'archery_style',
+    );
+    final shooting = archer.copyWith(
+      inventory: CharacterInventory(rangedWeapons: [bow]),
+      equipment: CharacterEquipment(
+        equippedRangedWeaponId: bow.id,
+        isBowInHands: true,
+      ),
+    );
+
+    expect(active(archer).modifiers.attack, 1);
+    expect(active(shooting).modifiers.attack, 2);
+  });
 
   test('Aim gives an archer +2 with a bow only', () {
     const aim = CombatEffect(CombatEffectKind.aim);
@@ -187,15 +205,30 @@ void main() {
         combat.effects.map((effect) => effect.kind).toList();
 
     test('has a major and a minor action, or two minor ones', () {
-      final major = CharacterCombat()..useAction(ActionCost.major);
+      final major = CharacterCombat(isInEncounter: true)
+        ..useAction(ActionCost.major);
       expect((major.hasMajorAction, major.hasMinorAction), (false, true));
       major.useAction(ActionCost.minor);
       expect((major.hasMajorAction, major.hasMinorAction), (false, false));
 
-      final minor = CharacterCombat()..useAction(ActionCost.minor);
+      final minor = CharacterCombat(isInEncounter: true)
+        ..useAction(ActionCost.minor);
       expect((minor.hasMajorAction, minor.hasMinorAction), (true, true));
       minor.useAction(ActionCost.minor);
       expect((minor.hasMajorAction, minor.hasMinorAction), (false, false));
+    });
+
+    test('counts actions only during an encounter', () {
+      final combat = CharacterCombat()..useAction(ActionCost.major);
+      expect(combat.hasMajorAction, isTrue);
+
+      combat
+        ..startEncounter()
+        ..useAction(ActionCost.major);
+      expect(combat.hasMajorAction, isFalse);
+
+      combat.endEncounter();
+      expect(combat.hasMajorAction, isTrue);
     });
 
     test('effects end when their time is over', () {
@@ -223,6 +256,56 @@ void main() {
         ..addEffect(const CombatEffect(CombatEffectKind.dualWeaponDefence));
 
       expect(kinds(combat), [CombatEffectKind.dualWeaponDefence]);
+    });
+  });
+
+  group('Stay Aware', () {
+    const stayAware = CombatEffect(CombatEffectKind.stayAware);
+
+    test('adds 1 to every test but not to damage', () {
+      final hero = character(stayAware);
+
+      expect(bonus(hero), 1);
+      expect(bonus(hero, type: DiceRollType.attribute), 1);
+      expect(bonus(hero, type: DiceRollType.spellcasting), 1);
+      expect(bonus(hero, type: DiceRollType.damage), 0);
+    });
+
+    test('does not stack with a bonus, but does with a penalty', () {
+      Character withEffect(CombatEffect other) =>
+          character(stayAware)..combat.addEffect(other);
+
+      expect(bonus(withEffect(const CombatEffect(CombatEffectKind.aim))), 1);
+      expect(
+        bonus(
+          withEffect(const CombatEffect(CombatEffectKind.guardUp, amount: 2)),
+        ),
+        -1,
+      );
+
+      final inCloud = character(stayAware)
+        ..combat.addSpell(const ActiveSpell(spellId: 'entropic_cloud'));
+      expect(bonus(inCloud), 0);
+
+      final accurate = CombatEffectService.applyTo(
+        const DiceRoll(
+          type: DiceRollType.attack,
+          diceCount: 3,
+          bonusModifier: 1,
+          bonusModifierLabel: 'Weapon',
+        ),
+        character: character(stayAware),
+        nameOf: (_) => 'Effect',
+      );
+      expect(accurate.totalModifier, 1);
+    });
+
+    test('lasts through the next turn', () {
+      final combat = character(stayAware).combat..startTurn();
+      expect(combat.effects.single.kind, CombatEffectKind.stayAware);
+
+      combat.startTurn();
+      expect(combat.effects, isEmpty);
     });
   });
 }

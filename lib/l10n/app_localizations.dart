@@ -722,6 +722,18 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get spellCast;
 
+  /// No description provided for @spellCasting.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting'**
+  String get spellCasting;
+
+  /// No description provided for @spellpower.
+  ///
+  /// In en, this message translates to:
+  /// **'Spellpower'**
+  String get spellpower;
+
   /// No description provided for @spellCastTooltip.
   ///
   /// In en, this message translates to:
@@ -4215,6 +4227,72 @@ abstract class AppLocalizations {
   /// **'Take the action'**
   String get performAction;
 
+  /// No description provided for @rollInitiative.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll initiative'**
+  String get rollInitiative;
+
+  /// No description provided for @rollInitiativeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts the encounter'**
+  String get rollInitiativeTooltip;
+
+  /// No description provided for @reroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reroll'**
+  String get reroll;
+
+  /// No description provided for @rerollTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'You can reroll. The second result stands'**
+  String get rerollTooltip;
+
+  /// No description provided for @rerollFailedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'If the test failed, you can reroll it. The second result stands'**
+  String get rerollFailedTooltip;
+
+  /// No description provided for @rerollOnlyForFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'only for {focus}'**
+  String rerollOnlyForFocus(String focus);
+
+  /// No description provided for @rerollOnlyForGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'only when convincing a group'**
+  String get rerollOnlyForGroup;
+
+  /// No description provided for @dismissReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss reroll'**
+  String get dismissReroll;
+
+  /// No description provided for @rollHistoryInitiative.
+  ///
+  /// In en, this message translates to:
+  /// **'Initiative'**
+  String get rollHistoryInitiative;
+
+  /// No description provided for @rollHistoryReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'reroll'**
+  String get rollHistoryReroll;
+
+  /// No description provided for @rollHistoryRerollTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'reroll: {talent}'**
+  String rollHistoryRerollTalent(String talent);
+
   /// No description provided for @newTurn.
   ///
   /// In en, this message translates to:
@@ -4262,6 +4340,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'until the end of the round'**
   String get effectRound;
+
+  /// No description provided for @effectNextTest.
+  ///
+  /// In en, this message translates to:
+  /// **'until the next test'**
+  String get effectNextTest;
+
+  /// No description provided for @effectPierceArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pierce Armor: {count} SP cheaper'**
+  String effectPierceArmor(int count);
+
+  /// No description provided for @stayAwareApplyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'First pass the Perception test against 11. Apply it when the GM gives you +1 on the next test.'**
+  String get stayAwareApplyTooltip;
 
   /// No description provided for @effectNextTurn.
   ///
@@ -4352,6 +4448,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{bonus} Armor'**
   String effectArmor(String bonus);
+
+  /// No description provided for @effectStuntPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} stunt points'**
+  String effectStuntPoints(String bonus);
+
+  /// No description provided for @stuntApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get stuntApply;
+
+  /// No description provided for @stuntInEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect'**
+  String get stuntInEffect;
 
   /// No description provided for @effectSpeed.
   ///

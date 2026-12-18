@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/app_localizations.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -22,6 +24,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/shield.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -39,6 +42,7 @@ import 'package:da_roller/widgets/character/common/section_title.dart';
 import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 void main() {
   MeleeWeapon melee(String name) => CharacterEquipmentService.createMeleeWeapon(
@@ -113,7 +117,9 @@ void main() {
     RollDice? rollDice,
     bool foldable = false,
     bool isNpc = false,
+    bool isInEncounter = true,
   }) async {
+    initial.combat.isInEncounter = isInEncounter;
     tester.view.physicalSize = const Size(1600, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -911,7 +917,8 @@ void main() {
           .widget<Text>(
             find.byKey(const ValueKey('action-modifiers-ranged_attack')),
           )
-          .data;
+          .textSpan!
+          .toPlainText();
       expect(modifiers, contains('Attack: +3 (+3 Dexterity)'));
       expect(
         modifiers,
@@ -1705,6 +1712,110 @@ void main() {
         expect(defence(tester), base);
       });
 
+      String actionText(WidgetTester tester, String id) => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byKey(ValueKey('action-$id')),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => text.data ?? text.textSpan!.toPlainText())
+          .join('\n');
+
+      // The colors of every [text] in an action that has one of its own.
+      List<Color> colorsOf(WidgetTester tester, String id, String text) {
+        final colors = <Color>[];
+        for (final widget in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey('action-$id')),
+            matching: find.byType(Text),
+          ),
+        )) {
+          widget.textSpan?.visitChildren((span) {
+            final color = span.style?.color;
+            if (span is TextSpan && span.text == text && color != null) {
+              colors.add(color);
+            }
+            return true;
+          });
+        }
+        return colors;
+      }
+
+      testWidgets('Aim shows on the attacks until it is used', (tester) async {
+        await pumpController(tester, character(), rollDice: roll);
+        expect(actionText(tester, 'melee_attack'), contains('· +0 ·'));
+
+        await tapAction(tester, 'action-perform-aim');
+        await tester.tap(find.text('Melee Attack'));
+        await tester.pumpAndSettle();
+        expect(actionText(tester, 'melee_attack'), contains('· +1 ·'));
+        expect(
+          actionText(tester, 'melee_attack'),
+          contains('Attack: +1 (+1 Aim)'),
+        );
+        // In the summary, in the total of the opened action and at its source.
+        expect(
+          colorsOf(tester, 'melee_attack', '+1'),
+          List.filled(3, AppColors.added),
+        );
+
+        await tapAction(tester, 'action-attack-melee_attack');
+        expect(rolls.single.totalModifier, 1);
+        expect(actionText(tester, 'melee_attack'), contains('· +0 ·'));
+        expect(colorsOf(tester, 'melee_attack', '+0'), isEmpty);
+      });
+
+      testWidgets('Guard Up shows on Defence, attributes, attacks and tests', (
+        tester,
+      ) async {
+        await pumpController(
+          tester,
+          character(),
+          rollDice: roll,
+          foldable: true,
+        );
+        await tapAction(tester, 'action-perform-guard_up-guardUp-2');
+
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('combat_defence')),
+            matching: find.text('+2'),
+          ),
+          findsOneWidget,
+        );
+        expect(colorsOf(tester, 'melee_attack', '-2'), [AppColors.removed]);
+        expect(colorsOf(tester, 'heal', '-2'), [AppColors.removed]);
+        expect(
+          find.byKey(const ValueKey('attribute_roll_penalty')),
+          findsWidgets,
+        );
+        expect(
+          find.byTooltip('Guard Up: -2 to tests'),
+          findsNWidgets(
+            tester
+                .widget<AttributesSection>(find.byType(AttributesSection))
+                .attributes
+                .length,
+          ),
+        );
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AttributesSection),
+            matching: find.byTooltip('Collapse'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('compact-penalty-STRENGTH')),
+            matching: find.text('-2'),
+          ),
+          findsOneWidget,
+        );
+      });
+
       testWidgets('All-Out Attack lowers Defence once it is rolled', (
         tester,
       ) async {
@@ -1902,6 +2013,173 @@ void main() {
         await tapAction(tester, 'action-cast-spell_might');
 
         expect(current().combat.currentMana, 30 - 11 - 13);
+      });
+
+      // The numbers of a spell that effects changed, by their color.
+      Map<String, Color> changed(WidgetTester tester, Finder within) {
+        final result = <String, Color>{};
+        for (final widget in tester.widgetList<Text>(
+          find.descendant(
+            of: within,
+            matching: find.byType(Text),
+            matchRoot: true,
+          ),
+        )) {
+          widget.textSpan?.visitChildren((span) {
+            final color = span.style?.color;
+            if (span is TextSpan &&
+                span.text != null &&
+                (color == AppColors.added || color == AppColors.removed)) {
+              result[span.text!] = color!;
+            }
+            return true;
+          });
+        }
+        return result;
+      }
+
+      String plain(WidgetTester tester, String key) => tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(Text),
+            ),
+          )
+          .textSpan!
+          .toPlainText();
+
+      Character mageWith({
+        List<CombatEffect> effects = const [],
+        List<ActiveSpell> spells = const [],
+      }) => Character(
+        level: 1,
+        info: const CharacterInfo(characterClassId: 'mage'),
+        attributes: const [CharacterAttribute(name: 'MAGIC', baseValue: 3)]
+            .followedBy(
+              Character(level: 1).attributes.where((a) => a.name != 'MAGIC'),
+            )
+            .toList(),
+        spellIds: const ['lightning'],
+        combat: CharacterCombat(
+          maxMana: 30,
+          currentMana: 30,
+          effects: effects,
+          spells: spells,
+        ),
+      );
+
+      testWidgets('Guard Up shows on the casting, not on the spellpower', (
+        tester,
+      ) async {
+        final rolls = <DiceRoll>[];
+        await pumpController(
+          tester,
+          mageWith(
+            effects: const [CombatEffect(CombatEffectKind.guardUp, amount: 2)],
+          ),
+          onRoll: rolls.add,
+        );
+        await tapAction(tester, 'actions-spells');
+        final spell = find.byKey(const ValueKey('action-spell.lightning'));
+        expect(changed(tester, spell), {'+1': AppColors.removed});
+
+        await tester.tap(
+          find.descendant(of: spell, matching: find.text('Lightning')),
+        );
+        await tester.pumpAndSettle();
+        const line = 'Casting: +1 (+3 Magic, -2 Guard Up)';
+        expect(plain(tester, 'action-spell-numbers-lightning'), contains(line));
+
+        await tapAction(tester, 'action-cast-lightning');
+        expect(rolls.single.totalModifier, 1);
+
+        await tapAction(tester, 'actions-open-grimoire');
+        expect(plain(tester, 'grimoire-numbers'), contains(line));
+      });
+
+      testWidgets('spells in effect show on damage, cost and spellpower', (
+        tester,
+      ) async {
+        final rolls = <DiceRoll>[];
+        await pumpController(
+          tester,
+          mageWith(
+            spells: const [
+              ActiveSpell(spellId: 'spell_might'),
+              ActiveSpell(spellId: 'elemental_mastery'),
+            ],
+          ),
+          onRoll: rolls.add,
+        );
+        await tapAction(tester, 'actions-spells');
+        final lightning = findSpellById('lightning')!;
+        final cost = lightning.manaCostAt(0) + 2;
+        final spell = find.byKey(const ValueKey('action-spell.lightning'));
+        final numbers = changed(tester, spell);
+        expect(numbers['$cost'], AppColors.removed);
+        expect(numbers['15'], AppColors.added);
+
+        await tapAction(tester, 'action-effect-roll-lightning');
+        final damage = formatDamage(
+          rolls.single.diceCount,
+          rolls.single.totalModifier,
+        );
+        expect(numbers, {
+          '$cost': AppColors.removed,
+          damage: AppColors.added,
+          '15': AppColors.added,
+        });
+
+        await tapAction(tester, 'actions-open-grimoire');
+        final details = plain(tester, 'grimoire-numbers');
+        expect(details, contains('Damage: $damage'));
+        expect(details, contains('+2 Elemental Mastery)'));
+        expect(details, contains('Mana: $cost (+${cost - 2} Base value, +2 '));
+        expect(
+          details,
+          contains('Spellpower: 15 (+10 Base value, +3 Magic, +2 '),
+        );
+        expect(changed(tester, find.byKey(const ValueKey('grimoire-resist'))), {
+          '15': AppColors.added,
+        });
+      });
+
+      testWidgets('Creation Magic lowers the cost of its spells and protects', (
+        tester,
+      ) async {
+        final mage = Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['heroic_offense'],
+          talents: talent('creation_magic', TalentLevel.master),
+          combat: CharacterCombat(maxMana: 30, currentMana: 30),
+        );
+        final current = await pumpController(
+          tester,
+          mage,
+          rollDice: (roll) async =>
+              DiceRollResult(roll: roll, diceResults: const [6, 6, 6]),
+        );
+        expect(stat(tester, 'combat_defence'), 11);
+
+        await tapAction(tester, 'actions-spells');
+        final base = findSpellById('heroic_offense')!.manaCost;
+        expect(
+          changed(
+            tester,
+            find.byKey(const ValueKey('action-spell.heroic_offense')),
+          ),
+          isEmpty,
+        );
+
+        await tapAction(tester, 'action-cast-heroic_offense');
+        expect(current().combat.currentMana, 30 - base + 1);
+
+        await tapAction(tester, 'actions-open-grimoire');
+        expect(
+          plain(tester, 'grimoire-numbers'),
+          contains('Mana: ${base - 1} (+$base Base value, -1 Creation Magic)'),
+        );
       });
 
       testWidgets('a failed cast leaves nothing', (tester) async {

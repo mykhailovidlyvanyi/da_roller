@@ -2,6 +2,7 @@
 
 import 'package:collection/collection.dart';
 
+import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 
@@ -26,6 +27,8 @@ class RollRecordJsonCodec {
       'dice': record.diceResults,
       'totalModifier': record.totalModifier,
       'targetNumber': ?record.targetNumber,
+      if (record.reroll case final reroll?)
+        'reroll': {'talentId': ?reroll.talentId},
     };
   }
 
@@ -58,10 +61,18 @@ class RollRecordJsonCodec {
         diceResults: dice.cast<int>(),
         totalModifier: totalModifier,
         targetNumber: targetNumber as int?,
+        reroll: _readReroll(json['reroll']),
       );
     } on ArgumentError {
       return null;
     }
+  }
+
+  DiceReroll? _readReroll(Object? json) {
+    if (json is! Map) return null;
+
+    final talentId = json['talentId'];
+    return (talentId: talentId is String ? talentId : null);
   }
 
   Map<String, dynamic>? _subjectOrNull(DiceRollSubject? subject) {
@@ -101,6 +112,7 @@ class RollRecordJsonCodec {
           'isHealing': isHealing,
           'spellName': ?spellName,
         },
+      InitiativeRollSubject() => {'kind': 'initiative'},
       RestManaRollSubject() => {'kind': 'restMana'},
       MagicMishapRollSubject(:final spellId, :final kind) => {
         'kind': 'magicMishap',
@@ -154,6 +166,7 @@ class RollRecordJsonCodec {
           isHealing: isHealing,
           spellName: text('spellName'),
         ),
+      'initiative' => const InitiativeRollSubject(),
       'restMana' => const RestManaRollSubject(),
       'magicMishap' when spellId != null && mishapRoll != null =>
         MagicMishapRollSubject(spellId: spellId, kind: mishapRoll),

@@ -7,9 +7,11 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/talents/character_talent_service.dart';
 
@@ -41,12 +43,24 @@ class CombatEffectService {
 
   static const int defendBonus = 2;
 
+  // Of Defensive Stance and Mana Shield.
+  static const int stuntDefenceBonus = 2;
+  static const int stayAwareBonus = 1;
+
   static List<ActiveEffect> activeEffects(Character character) {
     return [
       for (final effect in character.combat.effects)
         (
           effect: effect,
-          modifiers: _modifiers(character, effect),
+          modifiers: _modifiers(
+            character,
+            effect,
+            // What Aim gives depends on the weapon.
+            weapon:
+                effect.kind == CombatEffectKind.aim && character.isBowInHands
+                ? character.equippedBow
+                : null,
+          ),
           isWorking: _hasWeaponsFor(character, effect.kind),
         ),
     ];
@@ -58,27 +72,57 @@ class CombatEffectService {
     DiceRoll roll, {
     required Character character,
     required String Function(CombatEffect effect) nameOf,
+  }) =>
+      roll.withEffects(rollEffects(roll, character: character, nameOf: nameOf));
+
+  // What every effect adds to [roll], without those that add nothing.
+  static List<RollEffect> rollEffects(
+    DiceRoll roll, {
+    required Character character,
+    required String Function(CombatEffect effect) nameOf,
   }) {
     final isAttack = roll.type == DiceRollType.attack;
-    final isTest =
-        isAttack ||
-        roll.type == DiceRollType.attribute ||
-        roll.type == DiceRollType.spellcasting;
-    if (!isTest) return roll;
+    if (!isTest(roll)) return const [];
 
     final subject = roll.subject;
     final weapon = subject is AttackRollSubject ? subject.weapon : null;
-    var result = roll;
+    final effects = <RollEffect>[];
 
     for (final effect in character.combat.effects) {
+      if (effect.kind == CombatEffectKind.stayAware) continue;
+
       final modifiers = _modifiers(character, effect, weapon: weapon);
       final bonus = modifiers.tests + (isAttack ? modifiers.attack : 0);
 
-      result = result.withBonus(bonus, nameOf(effect));
+      if (bonus != 0) {
+        effects.add((name: nameOf(effect), bonus: bonus, extraDice: 0));
+      }
     }
 
-    return result;
+    // Stay Aware does not stack with other bonuses, only with a focus.
+    final hasBonus =
+        (roll.bonusModifier ?? 0) > 0 ||
+        effects
+            .followedBy(
+              ActiveSpellService.rollEffects(
+                roll,
+                character: character,
+                nameOf: (spell) => spell.id,
+              ),
+            )
+            .any((effect) => effect.bonus > 0);
+
+    for (final effect in character.combat.effects) {
+      if (effect.kind != CombatEffectKind.stayAware || hasBonus) continue;
+      effects.add((name: nameOf(effect), bonus: stayAwareBonus, extraDice: 0));
+    }
+
+    return effects;
   }
+
+  // Attacks and spellcasting are tests too. Any of them uses up Stay Aware.
+  static bool isTest(DiceRoll roll) =>
+      isAction(roll) || roll.type == DiceRollType.attribute;
 
   // Whether the roll is an action of its own, which uses up Aim. A test may
   // be an answer to someone else's action.
@@ -114,6 +158,9 @@ class CombatEffectService {
         tests: -effect.amount,
       ),
       CombatEffectKind.defend => give(defence: defendBonus),
+      CombatEffectKind.defensiveStance ||
+      CombatEffectKind.manaShield => give(defence: stuntDefenceBonus),
+      CombatEffectKind.stayAware => give(tests: stayAwareBonus),
       CombatEffectKind.allOutAttack => give(defence: -1),
       CombatEffectKind.singleWeapon => give(
         defence: _singleWeaponDefence(character),

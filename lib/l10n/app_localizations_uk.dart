@@ -425,6 +425,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellCast => 'Сотворити';
 
   @override
+  String get spellCasting => 'Творення';
+
+  @override
+  String get spellpower => 'Сила заклинань';
+
+  @override
   String spellCastTooltip(int cost) {
     return 'Сотворити: витратити $cost мани і кинути 3d6 + Магія + фокус';
   }
@@ -2508,6 +2514,44 @@ class AppLocalizationsUk extends AppLocalizations {
   String get performAction => 'Виконати дію';
 
   @override
+  String get rollInitiative => 'Кинути ініціативу';
+
+  @override
+  String get rollInitiativeTooltip => 'Починає сутичку';
+
+  @override
+  String get reroll => 'Перекинути';
+
+  @override
+  String get rerollTooltip => 'Можна перекинути. Другий результат остаточний';
+
+  @override
+  String get rerollFailedTooltip =>
+      'Якщо перевірку провалено, її можна перекинути. Другий результат остаточний';
+
+  @override
+  String rerollOnlyForFocus(String focus) {
+    return 'лише для фокуса $focus';
+  }
+
+  @override
+  String get rerollOnlyForGroup => 'лише коли переконуєте групу';
+
+  @override
+  String get dismissReroll => 'Прибрати перекидання';
+
+  @override
+  String get rollHistoryInitiative => 'Ініціатива';
+
+  @override
+  String get rollHistoryReroll => 'перекинуто';
+
+  @override
+  String rollHistoryRerollTalent(String talent) {
+    return 'перекинуто: $talent';
+  }
+
+  @override
   String get newTurn => 'Новий хід';
 
   @override
@@ -2532,6 +2576,18 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get effectRound => 'до кінця раунду';
+
+  @override
+  String get effectNextTest => 'до наступної перевірки';
+
+  @override
+  String effectPierceArmor(int count) {
+    return 'Пробити обладунок: дешевше на $count ОТ';
+  }
+
+  @override
+  String get stayAwareApplyTooltip =>
+      'Спершу пройдіть перевірку Сприйняття проти 11. Застосуйте, якщо майстер дав +1 до наступної перевірки.';
 
   @override
   String get effectNextTurn => 'до вашого наступного ходу';
@@ -2589,6 +2645,17 @@ class AppLocalizationsUk extends AppLocalizations {
   String effectArmor(String bonus) {
     return '$bonus до обладунку';
   }
+
+  @override
+  String effectStuntPoints(String bonus) {
+    return '$bonus до очок трюків';
+  }
+
+  @override
+  String get stuntApply => 'Застосувати';
+
+  @override
+  String get stuntInEffect => 'Діє';
 
   @override
   String effectSpeed(String bonus) {

@@ -51,7 +51,11 @@ void main() {
     latest = Character(
       info: const CharacterInfo(name: 'Lorrahn', characterClassId: 'mage'),
       spellIds: spellIds,
-      combat: CharacterCombat(maxMana: 30, currentMana: mana),
+      combat: CharacterCombat(
+        maxMana: 30,
+        currentMana: mana,
+        isInEncounter: true,
+      ),
     );
 
     await tester.pumpWidget(
@@ -157,7 +161,8 @@ void main() {
     tester,
   ) async {
     await openGrimoire(tester, ['lightning', 'heal']);
-    String? resist() => tester.widget<Text>(byKey('grimoire-resist')).data;
+    String resist() =>
+        tester.widget<Text>(byKey('grimoire-resist')).textSpan!.toPlainText();
 
     await tap(tester, 'spell_option_lightning');
     expect(resist(), matches(RegExp(r'\) vs \d+$')));

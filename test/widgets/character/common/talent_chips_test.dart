@@ -246,7 +246,7 @@ void main() {
       TalentChips(
         talents: [
           // Expert is applied, Novice is not.
-          talent('scouting', TalentLevel.expert),
+          talent('two_handed_style', TalentLevel.expert),
           // Novice and Expert are applied, Master is not.
           talent('unarmed_style', TalentLevel.expert),
           talent('armor_training', TalentLevel.master),
@@ -256,13 +256,13 @@ void main() {
       ),
     );
 
-    expect(mark('scouting'), findsOne);
+    expect(mark('two_handed_style'), findsOne);
     expect(mark('unarmed_style'), findsNothing);
     expect(mark('armor_training'), findsNothing);
     expect(mark('dual_weapon_style'), findsOne);
     expect(
-      tester.getCenter(mark('scouting')).dx,
-      lessThan(tester.getTopLeft(find.text('Scouting: Expert')).dx),
+      tester.getCenter(mark('two_handed_style')).dx,
+      lessThan(tester.getTopLeft(find.text('Two-Handed Style: Expert')).dx),
     );
   });
 

@@ -5,12 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/stunts/stunt_cost_reduction.dart';
 import 'package:da_roller/models/stunts/stunt_source.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 import 'package:da_roller/widgets/common/tap_tooltip.dart';
 
 // Table of stunts with their costs. Stunts that cost more than the rolled
@@ -29,6 +33,16 @@ class StuntsTable extends StatelessWidget {
   final List<Stunt> stunts;
   final int stuntPoints;
   final VoidCallback onClose;
+
+  // What is in [stuntPoints] on top of the dragon die. An "i" lists it.
+  final List<StuntPointBonus> stuntPointBonuses;
+
+  // Starts the effect of a stunt that lasts, such as Defensive Stance. Null
+  // when there is no hero to take it.
+  final ValueChanged<CombatEffectKind>? onStartEffect;
+
+  // The effects that last already.
+  final Set<CombatEffectKind> activeEffects;
 
   // Lower costs from talents and class powers, by stunt id.
   final Map<String, StuntCostReduction> costReductions;
@@ -51,6 +65,9 @@ class StuntsTable extends StatelessWidget {
     required this.stunts,
     required this.stuntPoints,
     required this.onClose,
+    this.stuntPointBonuses = const [],
+    this.onStartEffect,
+    this.activeEffects = const {},
     this.costReductions = const {},
     this.stuntSources = const {},
     this.favoriteStuntIds = const [],
@@ -62,6 +79,11 @@ class StuntsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final onToggleFavorite = this.onToggleFavorite;
+
+    final extraPoints = stuntPointBonuses.fold(
+      0,
+      (sum, source) => sum + source.bonus,
+    );
 
     // Without any star to show the rows need no room for them.
     final hasStars =
@@ -122,6 +144,22 @@ class StuntsTable extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (stuntPointBonuses.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    TapTooltip(
+                      key: const ValueKey('stunt-points-info'),
+                      message: [
+                        '${l10n.dragonDie}: ${stuntPoints - extraPoints}',
+                        for (final (:name, :bonus) in stuntPointBonuses)
+                          '$name: ${formatSignedModifier(bonus)}',
+                      ].join('\n'),
+                      child: const Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: AppColors.stunt,
+                      ),
+                    ),
+                  ],
                   IconButton(
                     onPressed: onClose,
                     icon: const Icon(Icons.close, color: AppColors.secondary),
@@ -159,6 +197,8 @@ class StuntsTable extends StatelessWidget {
                             ? null
                             : () => onToggleFavorite(stunt.id),
                         owner: stunt.isCustom ? customStuntOwner : null,
+                        onStartEffect: onStartEffect,
+                        activeEffects: activeEffects,
                       ),
                     ],
                   ],
@@ -192,6 +232,9 @@ class _StuntRow extends StatelessWidget {
   // Whose custom stunt it is, null for a stunt of the rulebook.
   final String? owner;
 
+  final ValueChanged<CombatEffectKind>? onStartEffect;
+  final Set<CombatEffectKind> activeEffects;
+
   const _StuntRow({
     required this.stunt,
     required this.costReduction,
@@ -203,7 +246,38 @@ class _StuntRow extends StatelessWidget {
     required this.isFavorite,
     required this.onToggleFavorite,
     required this.owner,
+    required this.onStartEffect,
+    required this.activeEffects,
   });
+
+  // Starts the effect of the stunt. Off while it lasts or costs too much.
+  Widget? _buildEffectButton(AppLocalizations l10n) {
+    final kind = stunt.isCustom ? null : CombatEffectKind.ofStunt(stunt.id);
+    final onStartEffect = this.onStartEffect;
+    if (kind == null || onStartEffect == null) return null;
+
+    final isActive = activeEffects.contains(kind);
+
+    final button = Padding(
+      padding: const EdgeInsets.only(left: 8, top: 4),
+      child: TextButton(
+        key: ValueKey('start-effect-${stunt.id}'),
+        onPressed: isActive || !isAffordable ? null : () => onStartEffect(kind),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.action,
+          disabledForegroundColor: isActive
+              ? AppColors.added
+              : AppColors.disabled,
+        ),
+        child: Text(isActive ? l10n.stuntInEffect : l10n.stuntApply),
+      ),
+    );
+
+    // Its bonus comes only after a test, and when the GM gives it.
+    return kind == CombatEffectKind.stayAware
+        ? Tooltip(message: l10n.stayAwareApplyTooltip, child: button)
+        : button;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +386,7 @@ class _StuntRow extends StatelessWidget {
               ),
             ),
           ),
+          ?_buildEffectButton(context.l10n),
         ],
       ),
     );
@@ -319,7 +394,7 @@ class _StuntRow extends StatelessWidget {
 }
 
 // The "i" beside a cost. A tap lists what gives the stunt or its lower cost:
-// talents with the rank of the character, class powers with their level.
+// talents with the rank of the character, class powers with their level, spells.
 class _StuntSourceInfo extends StatelessWidget {
   final List<StuntSource> sources;
   final Color color;
@@ -334,6 +409,8 @@ class _StuntSourceInfo extends StatelessWidget {
         final name = getTalentName('talent.$talentId.name', languageCode);
 
         return '$name (${getTalentLevelName(level, languageCode)})';
+      case SpellStuntSource(:final spellId):
+        return getSpellText('spell.$spellId.name', languageCode);
       case ClassPowerStuntSource(:final classId, :final level):
         return context.l10n.stuntSourceClassPower(
           getCharacterClassName(classId, languageCode),
