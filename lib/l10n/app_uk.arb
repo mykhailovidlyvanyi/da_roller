@@ -765,6 +765,7 @@
   "damageAlreadyRolled": "Шкоду цієї атаки вже кинуто: спершу атакуйте знову",
   "effectAlreadyRolled": "Ефект цього заклинання вже кинуто: спершу сотворіть його знову",
   "effectAlreadyActive": "Уже діє {duration}",
+  "testsShort": "Перевірки",
   "effectNeedsCast": "Спершу сотворіть заклинання",
   "effectCastFailed": "Заклинання не вдалося: останній кидок творення провалено",
   "actionStillWorks": "Кнопка все одно працює, якщо дозволить GM",

@@ -2772,6 +2772,9 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get testsShort => 'Перевірки';
+
+  @override
   String get effectNeedsCast => 'Спершу сотворіть заклинання';
 
   @override

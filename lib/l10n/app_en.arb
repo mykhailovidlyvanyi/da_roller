@@ -1239,6 +1239,7 @@
   "effectAlreadyRolled": "The effect of this cast is already rolled: cast the spell again first",
   "effectAlreadyActive": "Already in effect {duration}",
   "@effectAlreadyActive": { "placeholders": { "duration": { "type": "String" } } },
+  "testsShort": "Tests",
   "effectNeedsCast": "Cast the spell first",
   "effectCastFailed": "The spell was not cast: the last casting roll failed",
   "actionStillWorks": "The button still works if the GM allows it",

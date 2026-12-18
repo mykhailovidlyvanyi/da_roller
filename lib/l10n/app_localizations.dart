@@ -4610,6 +4610,12 @@ abstract class AppLocalizations {
   /// **'Already in effect {duration}'**
   String effectAlreadyActive(String duration);
 
+  /// No description provided for @testsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests'**
+  String get testsShort;
+
   /// No description provided for @effectNeedsCast.
   ///
   /// In en, this message translates to:

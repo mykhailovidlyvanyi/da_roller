@@ -30,6 +30,7 @@ import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
+import 'package:da_roller/widgets/character/actions_section/guard_up_button.dart';
 import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
 import 'package:da_roller/widgets/character/common/fold_toggle.dart';
 import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
@@ -570,6 +571,33 @@ class _ActionsSectionState extends State<ActionsSection> {
     );
   }
 
+  // Its buttons tell both the bonus and the penalty.
+  Widget _guardUpButton(GameAction action, CombatEffect effect) {
+    final l10n = context.l10n;
+    final reasons = _reasons(action, effect: effect);
+
+    return GuardUpButton(
+      key: ValueKey(_performKey(action, effect)),
+      amount: effect.amount,
+      tooltip: actionTooltip(
+        l10n,
+        '${l10n.effectDefence(formatSignedModifier(effect.amount))}, '
+        '${l10n.effectTests(formatSignedModifier(-effect.amount))}',
+        reasons: reasons,
+        stillWorks: !action.isBlocked,
+      ),
+      looksDisabled: reasons.isNotEmpty,
+      onPressed: action.isBlocked
+          ? null
+          : () => widget.onPerform(action, effect: effect),
+    );
+  }
+
+  String _performKey(GameAction action, CombatEffect? effect) =>
+      effect == null || action.effects.length == 1
+      ? 'action-perform-${action.id}'
+      : 'action-perform-${action.id}-${effect.kind.name}-${effect.amount}';
+
   static const TextStyle _descriptionStyle = TextStyle(
     color: AppColors.secondary,
     fontSize: 12,
@@ -870,11 +898,6 @@ class _ActionsSectionState extends State<ActionsSection> {
 
     Widget button(CombatEffect? effect) {
       final (icon, caption, tooltip) = switch (effect?.kind) {
-        CombatEffectKind.guardUp => (
-          effect!.amount == 1 ? Icons.exposure_plus_1 : Icons.exposure_plus_2,
-          l10n.defence,
-          l10n.effectDefence(formatSignedModifier(effect.amount)),
-        ),
         CombatEffectKind.dualWeaponAttack => (
           Icons.sports_martial_arts,
           l10n.attack,
@@ -889,9 +912,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       };
 
       return _button(
-        key: effect == null || action.effects.length == 1
-            ? 'action-perform-${action.id}'
-            : 'action-perform-${action.id}-${effect.kind.name}-${effect.amount}',
+        key: _performKey(action, effect),
         caption: caption,
         tooltip: tooltip,
         icon: icon,
@@ -901,6 +922,16 @@ class _ActionsSectionState extends State<ActionsSection> {
             ? null
             : () => widget.onPerform(action, effect: effect),
       );
+    }
+
+    if (action.effects.firstOrNull?.kind == CombatEffectKind.guardUp) {
+      return [
+        for (final effect in action.effects) ...[
+          // Keeps the penalty of one button apart from the bonus of the next.
+          if (effect != action.effects.first) const SizedBox(width: 6),
+          _guardUpButton(action, effect),
+        ],
+      ];
     }
 
     if (action.effects.isNotEmpty) {

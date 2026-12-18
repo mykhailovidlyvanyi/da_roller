@@ -2763,6 +2763,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get testsShort => 'Tests';
+
+  @override
   String get effectNeedsCast => 'Cast the spell first';
 
   @override

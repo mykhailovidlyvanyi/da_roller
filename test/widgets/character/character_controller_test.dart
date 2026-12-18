@@ -35,7 +35,6 @@ import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
 import 'package:da_roller/widgets/character/weapons/ammunition_storage_section.dart';
-import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
 import 'package:da_roller/widgets/character/common/section_title.dart';
 import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/melee_weapons_section.dart';
@@ -169,8 +168,27 @@ void main() {
       )
       .color;
 
-  String tooltipOf(WidgetTester tester, String key) =>
-      tester.widget<CaptionedIconButton>(find.byKey(ValueKey(key))).tooltip;
+  String? tooltipOf(WidgetTester tester, String key) => tester
+      .widget<Tooltip>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(Tooltip),
+        ),
+      )
+      .message;
+
+  // That of an icon on a button of Guard Up, which has two.
+  Color? iconColorOf(WidgetTester tester, String key, IconData icon) => tester
+      .widget<Icon>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byIcon(icon),
+        ),
+      )
+      .color;
+
+  const bonusIcons = [Icons.exposure_plus_1, Icons.exposure_plus_2];
+  const penaltyIcons = [Icons.exposure_minus_1, Icons.exposure_minus_2];
 
   Finder radioIn<T extends Widget>(String weaponId) => find.descendant(
     of: find.byType(T),
@@ -1254,19 +1272,31 @@ void main() {
       tester,
     ) async {
       final current = await pumpController(tester, character());
-      const buttons = [
-        'action-perform-guard_up-guardUp-1',
-        'action-perform-guard_up-guardUp-2',
-        'action-perform-prepare',
-      ];
-      for (final key in buttons) {
-        expect(colorOf(tester, key), AppColors.action, reason: key);
+      const guardUp = 'action-perform-guard_up-guardUp';
+      const prepare = 'action-perform-prepare';
+      const buttons = ['$guardUp-1', '$guardUp-2', prepare];
+
+      expect(colorOf(tester, prepare), AppColors.action);
+      for (final amount in [1, 2]) {
+        final key = '$guardUp-$amount';
+        expect(
+          iconColorOf(tester, key, bonusIcons[amount - 1]),
+          AppColors.action,
+        );
+        expect(
+          iconColorOf(tester, key, penaltyIcons[amount - 1]),
+          AppColors.error,
+        );
+        expect(tooltipOf(tester, key), '+$amount Defence, -$amount to tests');
       }
 
       await tapAction(tester, 'action-perform-run');
       expect(colorOf(tester, 'action-perform-move'), AppColors.action);
+      expect(colorOf(tester, prepare), AppColors.disabled);
+      for (final icon in [bonusIcons.first, penaltyIcons.first]) {
+        expect(iconColorOf(tester, '$guardUp-1', icon), AppColors.disabled);
+      }
       for (final key in buttons) {
-        expect(colorOf(tester, key), AppColors.disabled, reason: key);
         expect(
           tooltipOf(tester, key),
           contains('Only before the major action'),
@@ -1280,10 +1310,7 @@ void main() {
 
     group('a minor action in effect is grey', () {
       const aim = 'action-perform-aim';
-      const guardUp = [
-        'action-perform-guard_up-guardUp-1',
-        'action-perform-guard_up-guardUp-2',
-      ];
+      const guardUp = 'action-perform-guard_up-guardUp';
 
       Future<Character Function()> pumpHero(
         WidgetTester tester, [
@@ -1362,14 +1389,20 @@ void main() {
         tester,
       ) async {
         await pumpHero(tester);
-        await tapAction(tester, guardUp.first);
-        for (final key in guardUp) {
-          expect(colorOf(tester, key), AppColors.disabled, reason: key);
+        await tapAction(tester, '$guardUp-1');
+        for (final amount in [1, 2]) {
+          expect(
+            iconColorOf(tester, '$guardUp-$amount', bonusIcons[amount - 1]),
+            AppColors.disabled,
+          );
         }
 
         await tapAction(tester, 'end-round');
-        for (final key in guardUp) {
-          expect(colorOf(tester, key), AppColors.action, reason: key);
+        for (final amount in [1, 2]) {
+          expect(
+            iconColorOf(tester, '$guardUp-$amount', bonusIcons[amount - 1]),
+            AppColors.action,
+          );
         }
       });
 
