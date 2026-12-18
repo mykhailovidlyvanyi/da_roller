@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -62,6 +63,61 @@ void main() {
     await tester.tap(find.byTooltip('Remove from favorites'));
     await tester.pumpAndSettle();
     expect(latest.favoriteStuntIds, isEmpty);
+  });
+
+  testWidgets('Defensive Stance raises Defence once it is applied', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var latest = Character(
+      level: 1,
+      info: const CharacterInfo(characterClassId: 'mage'),
+      combat: CharacterCombat(
+        spells: const [ActiveSpell(spellId: 'spell_might')],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: latest,
+          onCharacterChanged: (character) => latest = character,
+          onBackToCharacters: () {},
+          diceRoller: (roll) async => [3, 3, 4],
+        ),
+      ),
+    );
+
+    final attack = find.byTooltip('Roll attack').first;
+    await tester.ensureVisible(attack);
+    await tester.tap(attack);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show stunts'));
+    await tester.pumpAndSettle();
+
+    // Spell Might adds 2 to the dragon die.
+    expect(find.text('Stunt points: 6'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('stunt-points-info')));
+    await tester.pumpAndSettle();
+    expect(find.text('Dragon Die: 4\nSpell Might: +2'), findsOneWidget);
+
+    final apply = find.byKey(const ValueKey('start-effect-defensive_stance'));
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+
+    expect(latest.combat.effects.single.kind, CombatEffectKind.defensiveStance);
+    expect(
+      find.byKey(const ValueKey('effect-defensiveStance')),
+      findsOneWidget,
+    );
+    expect(tester.widget<TextButton>(apply).onPressed, isNull);
+
+    latest.combat.startTurn();
+    expect(latest.combat.effects, isEmpty);
   });
 
   testWidgets('class powers lower a cost and add a stunt without a star', (

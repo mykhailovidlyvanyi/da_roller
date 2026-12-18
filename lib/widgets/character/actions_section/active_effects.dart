@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -64,7 +64,7 @@ class ActiveEffects extends StatelessWidget {
         for (final active in effects)
           _chip(
             key: 'effect-${active.effect.kind.name}',
-            name: getActionName(active.effect.kind.actionId, languageCode),
+            name: getCombatEffectName(active.effect.kind, languageCode),
             details: _effectDetails(active, l10n),
             isWorking: active.isWorking,
             color: AppColors.selected,
@@ -299,6 +299,7 @@ class ActiveEffects extends StatelessWidget {
         ),
       ..._changeDetail(modifiers.primalDamage, l10n.effectPrimalDamage),
       ..._changeDetail(modifiers.spellpower, l10n.effectSpellpower),
+      ..._changeDetail(modifiers.stuntPoints, l10n.effectStuntPoints),
       // Spells that cost more are a penalty.
       if (castingCost != 0)
         (

@@ -36,6 +36,10 @@ class WeaponModifiers {
   final int damageAttribute;
   final int damageBonus;
 
+  /// What talents and class powers add to the attack, such as Thrown Weapon
+  /// Style.
+  final int talentAttackBonus;
+
   /// Damage talents add, such as Mounted Combat Style while mounted.
   final int talentDamageBonus;
 
@@ -45,6 +49,7 @@ class WeaponModifiers {
   WeaponModifiers({
     required Weapon weapon,
     required List<CharacterAttribute> attributes,
+    this.talentAttackBonus = 0,
     this.talentDamageBonus = 0,
     this.expertStrike = 0,
   }) : attackAttributeName = AttackRollService.attributeName(weapon),
@@ -66,7 +71,8 @@ class WeaponModifiers {
        ),
        damageBonus = weapon.damageModifier;
 
-  int get attackTotal => attackAttribute + focus + attackBonus - expertStrike;
+  int get attackTotal =>
+      attackAttribute + focus + attackBonus + talentAttackBonus - expertStrike;
 
   int get damageModifierTotal =>
       damageAttribute + damageBonus + talentDamageBonus + expertStrike;
@@ -104,6 +110,9 @@ class AttackModifiersCell extends StatelessWidget {
               '${getAttributeShortName(attributeName, languageCode)}',
         '${formatSignedModifier(modifiers.focus)}${l10n.focusShort}',
         '${formatSignedModifier(modifiers.attackBonus)}${l10n.weaponShort}',
+        if (modifiers.talentAttackBonus != 0)
+          '${formatSignedModifier(modifiers.talentAttackBonus)}'
+              '${l10n.talentShort}',
         if (modifiers.expertStrike != 0)
           '${formatSignedModifier(-modifiers.expertStrike)}'
               '${l10n.expertStrikeShort}',

@@ -361,26 +361,27 @@ class CharacterCombat {
   void _keepEffects(bool Function(CombatEffect effect) test) =>
       _effects = List.unmodifiable(_effects.where(test));
 
-  // TODO: Add +1 Defence from Creation Magic Master.
-
   /// Defence: 10 + Dexterity + [shieldBonus] while [shieldActive] +
-  /// [mountedBonus] + [effectBonus].
+  /// [mountedBonus] + [talentBonus] + [effectBonus].
   ///
   /// [shieldBonus] is the bonus of the equipped shield (see
   /// ShieldDefenceService.bonus). [mountedBonus] is the Defence talents add
-  /// while mounted (see MountedCombatService.defenceBonus). [effectBonus] is
+  /// while mounted (see MountedCombatService.defenceBonus), [talentBonus] the
+  /// one they always add (see OwnBonusService.defenceBonus). [effectBonus] is
   /// that of the actions in effect (see CombatEffectService). The shield
   /// bonus includes its custom value; the one of Defence is not included.
   int calculateDefence(
     int dexterity, {
     int shieldBonus = 0,
     int mountedBonus = 0,
+    int talentBonus = 0,
     int effectBonus = 0,
   }) {
     return 10 +
         dexterity +
         (shieldActive ? shieldBonus + customValue(CombatStat.shieldBonus) : 0) +
         mountedBonus +
+        talentBonus +
         effectBonus;
   }
 

@@ -79,8 +79,9 @@ class ActionsSection extends StatefulWidget {
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
 
-  // Damage talents add to every attack.
-  final int talentDamageBonus;
+  // What talents and class powers always add to the rolls of a weapon.
+  final List<RollEffect> Function(Weapon weapon) attackBonusesOf;
+  final List<RollEffect> Function(Weapon weapon) damageBonusesOf;
 
   final List<ActiveEffect> activeEffects;
   final List<SpellInEffect> spellsInEffect;
@@ -116,7 +117,8 @@ class ActionsSection extends StatefulWidget {
     required this.attributes,
     required this.combat,
     required this.onCombatChanged,
-    required this.talentDamageBonus,
+    required this.attackBonusesOf,
+    required this.damageBonusesOf,
     required this.activeEffects,
     required this.spellsInEffect,
     this.expertStrike,
@@ -1036,7 +1038,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       attributeLabel: l10n.attribute,
       focusLabel: l10n.focus,
       weaponBonusLabel: l10n.attackBonus,
-    );
+    ).withEffects(widget.attackBonusesOf(attack.weapon));
 
     return ExpertStrikeService.attackRoll(
       roll,
@@ -1054,9 +1056,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       actionName: _name(action),
       attributeLabel: l10n.attribute,
       weaponBonusLabel: l10n.damageModifier,
-      talentBonus: widget.talentDamageBonus,
-      talentBonusLabel: l10n.talent,
-    );
+    )?.withEffects(widget.damageBonusesOf(attack.weapon));
 
     return roll == null
         ? null

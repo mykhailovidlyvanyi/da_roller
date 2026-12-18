@@ -2597,6 +2597,17 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String effectStuntPoints(String bonus) {
+    return '$bonus до очок трюків';
+  }
+
+  @override
+  String get stuntApply => 'Застосувати';
+
+  @override
+  String get stuntInEffect => 'Діє';
+
+  @override
   String effectSpeed(String bonus) {
     return '$bonus до Швидкості';
   }

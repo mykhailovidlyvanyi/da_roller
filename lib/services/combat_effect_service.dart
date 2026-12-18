@@ -42,6 +42,9 @@ class CombatEffectService {
 
   static const int defendBonus = 2;
 
+  // Of Defensive Stance and Mana Shield.
+  static const int stuntDefenceBonus = 2;
+
   static List<ActiveEffect> activeEffects(Character character) {
     return [
       for (final effect in character.combat.effects)
@@ -133,6 +136,8 @@ class CombatEffectService {
         tests: -effect.amount,
       ),
       CombatEffectKind.defend => give(defence: defendBonus),
+      CombatEffectKind.defensiveStance ||
+      CombatEffectKind.manaShield => give(defence: stuntDefenceBonus),
       CombatEffectKind.allOutAttack => give(defence: -1),
       CombatEffectKind.singleWeapon => give(
         defence: _singleWeaponDefence(character),

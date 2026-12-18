@@ -2587,6 +2587,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String effectStuntPoints(String bonus) {
+    return '$bonus stunt points';
+  }
+
+  @override
+  String get stuntApply => 'Apply';
+
+  @override
+  String get stuntInEffect => 'In effect';
+
+  @override
   String effectSpeed(String bonus) {
     return '$bonus Speed';
   }

@@ -37,6 +37,9 @@ class SpellModifiers {
   // Extra Mana for every spell cast.
   final int castingCost;
 
+  // Added to the stunt points of a roll that generates them.
+  final int stuntPoints;
+
   const SpellModifiers({
     this.defence = 0,
     this.shieldDefence,
@@ -48,6 +51,7 @@ class SpellModifiers {
     this.primalDamage = 0,
     this.spellpower = 0,
     this.castingCost = 0,
+    this.stuntPoints = 0,
   });
 }
 
@@ -204,13 +208,14 @@ class ActiveSpellService {
       'spell_might' => SpellModifiers(
         spellpower: _spellpowerBonus(active),
         castingCost: 2,
+        stuntPoints: 2,
       ),
       'aura_of_might' ||
       'frost_weapons' => const SpellModifiers(meleeDamage: 2),
       'flaming_weapons' => const SpellModifiers(meleeDamageDice: 1),
       'telekinetic_weapons' => SpellModifiers(meleeDamage: max(0, magic)),
       'elemental_mastery' => const SpellModifiers(primalDamage: 2),
-      'entropic_cloud' => const SpellModifiers(attack: 2),
+      'entropic_cloud' => const SpellModifiers(attack: 2, stuntPoints: 1),
       _ => const SpellModifiers(),
     };
   }

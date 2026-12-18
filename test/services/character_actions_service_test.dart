@@ -496,16 +496,13 @@ void main() {
       weaponBonusLabel: 'Weapon',
     );
 
-    DiceRoll? damage(ActionAttack attack, {int talentBonus = 0}) =>
-        ActionRollService.damageRoll(
-          attack: attack,
-          attributes: attributes,
-          actionName: 'Action',
-          attributeLabel: 'Attribute',
-          weaponBonusLabel: 'Weapon',
-          talentBonus: talentBonus,
-          talentBonusLabel: 'Talent',
-        );
+    DiceRoll? damage(ActionAttack attack) => ActionRollService.damageRoll(
+      attack: attack,
+      attributes: attributes,
+      actionName: 'Action',
+      attributeLabel: 'Attribute',
+      weaponBonusLabel: 'Weapon',
+    );
 
     test('an action adds its bonuses and dice to the weapon', () {
       final weapon = melee('Dagger');
@@ -519,16 +516,6 @@ void main() {
       expect(attack(backstab).totalModifier, attack(plain).totalModifier + 2);
       expect(damage(backstab)!.diceCount, damage(plain)!.diceCount + 1);
       expect(damage(backstab)!.totalModifier, damage(plain)!.totalModifier);
-    });
-
-    test('the label names both the talent and the action', () {
-      final roll = damage(
-        ActionAttack(weapon: melee('Dagger'), damageBonus: 1),
-        talentBonus: 1,
-      )!;
-
-      expect(roll.bonusModifier, 2);
-      expect(roll.bonusModifierLabel, 'Talent + Action');
     });
 
     test('an off-hand attack adds half the Strength, rounded down', () {

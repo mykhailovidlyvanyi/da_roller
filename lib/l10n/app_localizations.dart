@@ -4365,6 +4365,24 @@ abstract class AppLocalizations {
   /// **'{bonus} Armor'**
   String effectArmor(String bonus);
 
+  /// No description provided for @effectStuntPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} stunt points'**
+  String effectStuntPoints(String bonus);
+
+  /// No description provided for @stuntApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get stuntApply;
+
+  /// No description provided for @stuntInEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect'**
+  String get stuntInEffect;
+
   /// No description provided for @effectSpeed.
   ///
   /// In en, this message translates to:

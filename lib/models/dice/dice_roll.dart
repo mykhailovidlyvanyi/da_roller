@@ -30,6 +30,9 @@ extension DiceRollTypeStunts on DiceRollType {
   };
 }
 
+// What gives a roll more stunt points. [name] is shown.
+typedef StuntPointBonus = ({String name, int bonus});
+
 class DiceRoll {
   final DiceRollType type;
   final int diceCount;
@@ -61,6 +64,9 @@ class DiceRoll {
   // one with an off-hand weapon.
   final bool givesStuntPoints;
 
+  // Added to the dragon die when the roll generates stunt points.
+  final List<StuntPointBonus> stuntPointBonuses;
+
   // What the roll is for, shown in the roll history. Null for rolls of the
   // dice panel itself.
   final DiceRollSubject? subject;
@@ -78,6 +84,7 @@ class DiceRoll {
     this.targetDieIndex,
     this.targetNumber,
     this.givesStuntPoints = true,
+    this.stuntPointBonuses = const [],
     this.subject,
   }) : assert(diceCount > 0),
        assert(diceSides == 6 || diceSides == 3),
@@ -118,10 +125,20 @@ class DiceRoll {
           bonusModifierLabel: bonusModifierLabel,
         );
 
+  DiceRoll withStuntPoints(List<StuntPointBonus> bonuses) => bonuses.isEmpty
+      ? this
+      : _copy(
+          diceCount: diceCount,
+          bonusModifier: bonusModifier,
+          bonusModifierLabel: bonusModifierLabel,
+          stuntPointBonuses: [...stuntPointBonuses, ...bonuses],
+        );
+
   DiceRoll _copy({
     required int diceCount,
     required int? bonusModifier,
     required String? bonusModifierLabel,
+    List<StuntPointBonus>? stuntPointBonuses,
   }) {
     return DiceRoll(
       type: type,
@@ -136,6 +153,7 @@ class DiceRoll {
       targetDieIndex: targetDieIndex,
       targetNumber: targetNumber,
       givesStuntPoints: givesStuntPoints,
+      stuntPointBonuses: stuntPointBonuses ?? this.stuntPointBonuses,
       subject: subject,
     );
   }

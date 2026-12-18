@@ -2142,6 +2142,44 @@ void main() {
         });
       });
 
+      testWidgets('Creation Magic lowers the cost of its spells and protects', (
+        tester,
+      ) async {
+        final mage = Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['heroic_offense'],
+          talents: talent('creation_magic', TalentLevel.master),
+          combat: CharacterCombat(maxMana: 30, currentMana: 30),
+        );
+        final current = await pumpController(
+          tester,
+          mage,
+          rollDice: (roll) async =>
+              DiceRollResult(roll: roll, diceResults: const [6, 6, 6]),
+        );
+        expect(stat(tester, 'combat_defence'), 11);
+
+        await tapAction(tester, 'actions-spells');
+        final base = findSpellById('heroic_offense')!.manaCost;
+        expect(
+          changed(
+            tester,
+            find.byKey(const ValueKey('action-spell.heroic_offense')),
+          ),
+          isEmpty,
+        );
+
+        await tapAction(tester, 'action-cast-heroic_offense');
+        expect(current().combat.currentMana, 30 - base + 1);
+
+        await tapAction(tester, 'actions-open-grimoire');
+        expect(
+          plain(tester, 'grimoire-numbers'),
+          contains('Mana: ${base - 1} (+$base Base value, -1 Creation Magic)'),
+        );
+      });
+
       testWidgets('a failed cast leaves nothing', (tester) async {
         final current = await pumpMage(tester, 'haste', die: 1);
 

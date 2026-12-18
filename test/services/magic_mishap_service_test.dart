@@ -69,6 +69,17 @@ void main() {
       expect(mishap?.penalty, 28);
     });
 
+    test('a talent that makes the school cheaper lowers the cost', () {
+      final cast = _cast('mana_clash', [2, 2, 1], step: 2);
+      final mishap = MagicMishapService.fromCastingRoll(
+        cast,
+        cheaperSchools: {findSpellById('mana_clash')!.school},
+      );
+
+      expect(mishap?.manaCost, 13);
+      expect(mishap?.penalty, 26);
+    });
+
     test('is no mishap with another dragon die', () {
       expect(
         MagicMishapService.fromCastingRoll(_cast('grease', [3, 4, 2])),

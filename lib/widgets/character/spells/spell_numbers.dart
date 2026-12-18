@@ -3,9 +3,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/widgets/character/common/roll_numbers.dart';
 import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
@@ -68,8 +70,9 @@ TextSpan spellResistSpan(
   );
 }
 
-// A line for each number of the spell with what it is made of. The Mana and
-// the spellpower are there only while spells in effect change them.
+// A line for each number of the spell with what it is made of. The spellpower
+// is there only while spells in effect change it, the Mana also when a talent
+// makes the spell cheaper.
 class SpellNumberDetails extends StatelessWidget {
   final Spell spell;
   final SpellCasting casting;
@@ -136,7 +139,7 @@ class SpellNumberDetails extends StatelessWidget {
             languageCode: languageCode,
           ),
         ),
-      if (casting.spellsCost != 0)
+      if (casting.spellsCost != 0 || casting.discountOf(spell) != 0)
         (
           l10n.mana,
           numberSpan(
@@ -146,9 +149,17 @@ class SpellNumberDetails extends StatelessWidget {
           ),
           [
             part(
-              casting.costOf(spell) - casting.extraCost,
+              spell.manaCostAt(casting.stepOf(spell)),
               l10n.combatSourceBase,
             ),
+            if (casting.discountOf(spell) != 0)
+              part(
+                -casting.discountOf(spell),
+                getTalentName(
+                  'talent.${OwnBonusService.talentOf(spell.school)}.name',
+                  languageCode,
+                ),
+              ),
             if (casting.armorStrain != 0)
               part(casting.armorStrain, l10n.armorStrain),
             ...fromSpells((m) => m.castingCost, isPenalty: true),

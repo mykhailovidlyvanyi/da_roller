@@ -3,8 +3,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
-import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
+import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -21,6 +23,7 @@ import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
@@ -61,6 +64,7 @@ import 'package:da_roller/widgets/character/languages_section/languages_section.
 
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
 
 import 'package:da_roller/models/character/background_resistance.dart';
@@ -496,6 +500,9 @@ class CharacterSheet extends StatelessWidget {
     );
   }
 
+  static int _sum(List<RollEffect> bonuses) =>
+      bonuses.fold(0, (sum, bonus) => sum + bonus.bonus);
+
   @override
   Widget build(BuildContext context) {
     final rollAttributes = _rollAttributes;
@@ -511,11 +518,25 @@ class CharacterSheet extends StatelessWidget {
     final l10n = context.l10n;
     final weaponSwitches = _weaponSwitches(context);
     final languageCode = Localizations.localeOf(context).languageCode;
+    List<RollEffect> named(List<OwnBonus> bonuses) => [
+      for (final bonus in bonuses)
+        (
+          name: bonus.isClassPower
+              ? getClassPowerName(bonus.sourceId, languageCode)
+              : getTalentName('talent.${bonus.sourceId}.name', languageCode),
+          bonus: bonus.bonus,
+          extraDice: 0,
+        ),
+    ];
+    List<RollEffect> attackBonusesOf(Weapon weapon) =>
+        named(OwnBonusService.attackBonuses(character, weapon));
+    List<RollEffect> damageBonusesOf(Weapon weapon) =>
+        named(OwnBonusService.damageBonuses(character, weapon));
     final testEffects = [
       for (final active in activeEffects)
         if (active.modifiers.tests != 0)
           (
-            name: getActionName(active.effect.kind.actionId, languageCode),
+            name: getCombatEffectName(active.effect.kind, languageCode),
             bonus: active.modifiers.tests,
             extraDice: 0,
           ),
@@ -634,7 +655,8 @@ class CharacterSheet extends StatelessWidget {
                       attributes: rollAttributes,
                       combat: combat,
                       onCombatChanged: onCombatChanged,
-                      talentDamageBonus: talentDamageBonus,
+                      attackBonusesOf: attackBonusesOf,
+                      damageBonusesOf: damageBonusesOf,
                       activeEffects: activeEffects,
                       spellsInEffect: spellsInEffect,
                       onRollDamage: onRollDamage,
@@ -664,7 +686,8 @@ class CharacterSheet extends StatelessWidget {
                       modifiersOf: (weapon) => WeaponModifiers(
                         weapon: weapon,
                         attributes: rollAttributes,
-                        talentDamageBonus: talentDamageBonus,
+                        talentAttackBonus: _sum(attackBonusesOf(weapon)),
+                        talentDamageBonus: _sum(damageBonusesOf(weapon)),
                         // For melee attacks only.
                         expertStrike: weapon is MeleeWeapon
                             ? expertStrike ?? 0

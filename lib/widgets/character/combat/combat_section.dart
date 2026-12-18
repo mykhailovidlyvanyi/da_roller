@@ -4,9 +4,10 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_health.dart';
@@ -17,6 +18,7 @@ import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
@@ -284,7 +286,7 @@ class CombatSection extends StatelessWidget {
   ) => _nonZero([
     for (final active in activeEffects)
       (
-        label: getActionName(active.effect.kind.actionId, languageCode),
+        label: getCombatEffectName(active.effect.kind, languageCode),
         value: value(active.modifiers),
       ),
   ]);
@@ -331,6 +333,13 @@ class CombatSection extends StatelessWidget {
                     : 0,
               ),
               (label: l10n.combatSourceMounted, value: mountedBonus),
+              (
+                label: getTalentName(
+                  'talent.${OwnBonusService.creationMagicId}.name',
+                  languageCode,
+                ),
+                value: OwnBonusService.defenceBonus(talents),
+              ),
             ]),
           ];
 
@@ -467,6 +476,7 @@ class CombatSection extends StatelessWidget {
                 isMounted: combat.isMounted,
                 talents: talents,
               ),
+              talentBonus: OwnBonusService.defenceBonus(talents),
             )) +
         combat.customValue(CombatStat.defence);
     final meleeDefenceSources = _effectSources(

@@ -49,8 +49,6 @@ class ActionRollService {
     required String actionName,
     required String attributeLabel,
     required String weaponBonusLabel,
-    required int talentBonus,
-    required String talentBonusLabel,
   }) {
     if (!attack.rollsDamage) return null;
 
@@ -59,8 +57,6 @@ class ActionRollService {
       attributes: attributes,
       attributeLabel: attributeLabel,
       weaponBonusLabel: weaponBonusLabel,
-      talentBonus: talentBonus,
-      talentBonusLabel: talentBonusLabel,
     );
 
     return DiceRoll(

@@ -16,11 +16,13 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
-import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/magic_mishap_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
@@ -225,7 +227,10 @@ class _GameScreenState extends State<GameScreen> {
 
     if (!mounted || result == null) return result;
 
-    final mishap = MagicMishapService.fromCastingRoll(result);
+    final mishap = MagicMishapService.fromCastingRoll(
+      result,
+      cheaperSchools: OwnBonusService.cheaperSchools(_character),
+    );
 
     if (mishap != null) {
       final castingRoll = result;
@@ -308,6 +313,14 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  void _startStuntEffect(CombatEffectKind kind) {
+    _onCharacterChanged(
+      _character.copyWith(
+        combat: _character.combat..addEffect(CombatEffect(kind)),
+      ),
+    );
+  }
+
   void _closeStunts() {
     setState(() {
       _stunts = null;
@@ -323,7 +336,7 @@ class _GameScreenState extends State<GameScreen> {
       CombatEffectService.applyTo(
         roll,
         character: _character,
-        nameOf: (effect) => getActionName(effect.kind.actionId, languageCode),
+        nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
       ),
     );
   }
@@ -397,6 +410,12 @@ class _GameScreenState extends State<GameScreen> {
                         for (final own in classStunts) own.stunt.id: own.source,
                       },
                       stuntPoints: stunts.stuntPoints,
+                      stuntPointBonuses: stunts.roll.stuntPointBonuses,
+                      onStartEffect: _hasCharacter ? _startStuntEffect : null,
+                      activeEffects: {
+                        for (final effect in _character.combat.effects)
+                          effect.kind,
+                      },
                       costReductions: StuntCostService.reductions(
                         character: _character,
                         roll: stunts.roll,

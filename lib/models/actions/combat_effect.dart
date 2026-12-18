@@ -17,13 +17,26 @@ enum CombatEffectKind {
   dualWeaponAttack('dual_weapon_stance', EffectDuration.encounter),
   dualWeaponDefence('dual_weapon_stance', EffectDuration.encounter),
   polearm('polearm_stance', EffectDuration.encounter),
-  heroicGesture('heroic_gesture', EffectDuration.encounter);
+  heroicGesture('heroic_gesture', EffectDuration.encounter),
+  defensiveStance('defensive_stance', EffectDuration.nextTurn, isStunt: true),
+  manaShield('mana_shield', EffectDuration.nextTurn, isStunt: true);
 
-  // The GameAction that gives the effect. Its name is the name of the effect.
+  // The GameAction that gives the effect, or the Stunt when [isStunt]. Its name
+  // is the name of the effect.
   final String actionId;
   final EffectDuration duration;
 
-  const CombatEffectKind(this.actionId, this.duration);
+  final bool isStunt;
+
+  const CombatEffectKind(this.actionId, this.duration, {this.isStunt = false});
+
+  // The effect the stunt [stuntId] leaves on the one who performs it, or null.
+  static CombatEffectKind? ofStunt(String stuntId) {
+    for (final kind in values) {
+      if (kind.isStunt && kind.actionId == stuntId) return kind;
+    }
+    return null;
+  }
 }
 
 class CombatEffect {

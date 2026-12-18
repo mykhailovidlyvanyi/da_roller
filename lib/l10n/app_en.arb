@@ -1118,6 +1118,10 @@
       "bonus": { "type": "String" }
     }
   },
+  "effectStuntPoints": "{bonus} stunt points",
+  "@effectStuntPoints": { "placeholders": { "bonus": { "type": "String" } } },
+  "stuntApply": "Apply",
+  "stuntInEffect": "In effect",
   "effectSpeed": "{bonus} Speed",
   "@effectSpeed": {
     "placeholders": {

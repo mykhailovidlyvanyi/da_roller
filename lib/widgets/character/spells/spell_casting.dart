@@ -10,6 +10,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
@@ -22,6 +23,9 @@ class SpellCasting {
 
   // Extra Mana every spell costs in the equipped armour.
   final int armorStrain;
+
+  // Schools whose spells cost 1 Mana less, see OwnBonusService.
+  final Set<SpellSchool> cheaperSchools;
 
   // Spells that still last: some raise the spellpower or the cost.
   final List<SpellInEffect> spellsInEffect;
@@ -52,6 +56,7 @@ class SpellCasting {
     required this.attributes,
     required this.combat,
     this.armorStrain = 0,
+    this.cheaperSchools = const {},
     this.spellsInEffect = const [],
     this.effectsOn = _noEffects,
     this.countsActions = true,
@@ -75,7 +80,13 @@ class SpellCasting {
   // The Mana the cast takes, extra cost included.
   int costOf(Spell spell) => _costAt(spell, stepOf(spell));
 
-  int _costAt(Spell spell, int step) => spell.manaCostAt(step) + extraCost;
+  int _costAt(Spell spell, int step) =>
+      spell.manaCostAt(step) - _discountAt(spell, step) + extraCost;
+
+  int _discountAt(Spell spell, int step) =>
+      OwnBonusService.manaDiscount(spell, step, cheaperSchools);
+
+  int discountOf(Spell spell) => _discountAt(spell, stepOf(spell));
 
   bool canStrengthen(Spell spell) {
     final next = stepOf(spell) + 1;

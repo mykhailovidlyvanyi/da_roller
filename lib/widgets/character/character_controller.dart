@@ -2,8 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/l10n/action/action_translations.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
@@ -39,6 +40,7 @@ import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/services/equipment_slot_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -264,7 +266,7 @@ class _CharacterControllerState extends State<CharacterController> {
       ...CombatEffectService.rollEffects(
         roll,
         character: _character,
-        nameOf: (effect) => getActionName(effect.kind.actionId, languageCode),
+        nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
       ),
       ...ActiveSpellService.rollEffects(
         roll,
@@ -277,7 +279,20 @@ class _CharacterControllerState extends State<CharacterController> {
   // Every roll of the sheet goes through here, so the effects of actions count
   // whichever block it was made from.
   Future<DiceRollResult?> _roll(DiceRoll roll) async {
-    final result = await widget.onRoll(roll.withEffects(_effectsOn(roll)));
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    final result = await widget.onRoll(
+      roll
+          .withEffects(_effectsOn(roll))
+          .withStuntPoints(
+            OwnBonusService.stuntPoints(
+              _character,
+              roll,
+              powerName: (id) => getClassPowerName(id, languageCode),
+              spellName: (spell) => getSpellName(spell, languageCode),
+            ),
+          ),
+    );
 
     // Nothing was rolled while other dice were still rolling.
     if (result == null || !mounted) return result;
@@ -393,6 +408,10 @@ class _CharacterControllerState extends State<CharacterController> {
     attributes: _character.attributes,
     combat: _character.combat,
     armorStrain: _character.armorStrain,
+    // The stat block of an NPC already has its talents in the numbers.
+    cheaperSchools: _countsActions
+        ? OwnBonusService.cheaperSchools(_character)
+        : const {},
     spellsInEffect: ActiveSpellService.spellsInEffect(_character),
     effectsOn: _effectsOn,
     countsActions: _countsActions,

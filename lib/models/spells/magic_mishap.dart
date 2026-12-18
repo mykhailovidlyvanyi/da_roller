@@ -30,11 +30,14 @@ class MagicMishap {
   final Spell spell;
   final int step;
 
-  const MagicMishap({required this.spell, this.step = 0});
+  // What a talent takes off the cost.
+  final int discount;
+
+  const MagicMishap({required this.spell, this.step = 0, this.discount = 0});
 
   // The Mana the spell cost at its power step, armor strain not included.
   // Paying it again keeps the mage on their feet.
-  int get manaCost => spell.manaCostAt(step);
+  int get manaCost => spell.manaCostAt(step) - discount;
 
   // What Mana Drain and Mana Burn take: twice the cost.
   int get penalty => manaCost * 2;
