@@ -251,7 +251,7 @@ void main() {
           talent('unarmed_style', TalentLevel.expert),
           talent('armor_training', TalentLevel.master),
           // Novice is applied only in part.
-          talent('dual_weapon_style', TalentLevel.novice),
+          talent('command', TalentLevel.novice),
         ],
       ),
     );
@@ -259,7 +259,7 @@ void main() {
     expect(mark('two_handed_style'), findsOne);
     expect(mark('unarmed_style'), findsNothing);
     expect(mark('armor_training'), findsNothing);
-    expect(mark('dual_weapon_style'), findsOne);
+    expect(mark('command'), findsOne);
     expect(
       tester.getCenter(mark('two_handed_style')).dx,
       lessThan(tester.getTopLeft(find.text('Two-Handed Style: Expert')).dx),
