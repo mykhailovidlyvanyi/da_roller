@@ -112,7 +112,13 @@ Character _fullCharacter() {
       includeArmor: false,
       penetratingDamage: true,
       isMounted: true,
-      effects: const [CombatEffect(CombatEffectKind.guardUp, amount: 2)],
+      effects: const [
+        CombatEffect(
+          CombatEffectKind.guardUp,
+          amount: 2,
+          isFromEarlierTurn: true,
+        ),
+      ],
       spells: const [
         ActiveSpell(
           spellId: 'haste',
@@ -322,6 +328,7 @@ void main() {
       expect(character.combat.penetratingDamage, isTrue);
       expect(character.combat.effects.single.kind, CombatEffectKind.guardUp);
       expect(character.combat.effects.single.amount, 2);
+      expect(character.combat.effects.single.isFromEarlierTurn, isTrue);
       final [haste, aura] = character.combat.spells;
       expect((haste.spellId, haste.step, haste.onSelf), ('haste', 1, false));
       expect(

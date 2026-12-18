@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
@@ -240,6 +241,56 @@ void main() {
         ..addEffect(const CombatEffect(CombatEffectKind.dualWeaponDefence));
 
       expect(kinds(combat), [CombatEffectKind.dualWeaponDefence]);
+    });
+  });
+
+  group('Stay Aware', () {
+    const stayAware = CombatEffect(CombatEffectKind.stayAware);
+
+    test('adds 1 to every test but not to damage', () {
+      final hero = character(stayAware);
+
+      expect(bonus(hero), 1);
+      expect(bonus(hero, type: DiceRollType.attribute), 1);
+      expect(bonus(hero, type: DiceRollType.spellcasting), 1);
+      expect(bonus(hero, type: DiceRollType.damage), 0);
+    });
+
+    test('does not stack with a bonus, but does with a penalty', () {
+      Character withEffect(CombatEffect other) =>
+          character(stayAware)..combat.addEffect(other);
+
+      expect(bonus(withEffect(const CombatEffect(CombatEffectKind.aim))), 1);
+      expect(
+        bonus(
+          withEffect(const CombatEffect(CombatEffectKind.guardUp, amount: 2)),
+        ),
+        -1,
+      );
+
+      final inCloud = character(stayAware)
+        ..combat.addSpell(const ActiveSpell(spellId: 'entropic_cloud'));
+      expect(bonus(inCloud), 0);
+
+      final accurate = CombatEffectService.applyTo(
+        const DiceRoll(
+          type: DiceRollType.attack,
+          diceCount: 3,
+          bonusModifier: 1,
+          bonusModifierLabel: 'Weapon',
+        ),
+        character: character(stayAware),
+        nameOf: (_) => 'Effect',
+      );
+      expect(accurate.totalModifier, 1);
+    });
+
+    test('lasts through the next turn', () {
+      final combat = character(stayAware).combat..startTurn();
+      expect(combat.effects.single.kind, CombatEffectKind.stayAware);
+
+      combat.startTurn();
+      expect(combat.effects, isEmpty);
     });
   });
 }

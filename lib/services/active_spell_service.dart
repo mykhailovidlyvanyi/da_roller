@@ -40,6 +40,9 @@ class SpellModifiers {
   // Added to the stunt points of a roll that generates them.
   final int stuntPoints;
 
+  // How much less Pierce Armor costs with a melee weapon.
+  final int pierceArmorDiscount;
+
   const SpellModifiers({
     this.defence = 0,
     this.shieldDefence,
@@ -52,6 +55,7 @@ class SpellModifiers {
     this.spellpower = 0,
     this.castingCost = 0,
     this.stuntPoints = 0,
+    this.pierceArmorDiscount = 0,
   });
 }
 
@@ -213,7 +217,10 @@ class ActiveSpellService {
       'aura_of_might' ||
       'frost_weapons' => const SpellModifiers(meleeDamage: 2),
       'flaming_weapons' => const SpellModifiers(meleeDamageDice: 1),
-      'telekinetic_weapons' => SpellModifiers(meleeDamage: max(0, magic)),
+      'telekinetic_weapons' => SpellModifiers(
+        meleeDamage: max(0, magic),
+        pierceArmorDiscount: 1,
+      ),
       'elemental_mastery' => const SpellModifiers(primalDamage: 2),
       'entropic_cloud' => const SpellModifiers(attack: 2, stuntPoints: 1),
       _ => const SpellModifiers(),

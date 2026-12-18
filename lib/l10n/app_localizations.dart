@@ -4275,6 +4275,24 @@ abstract class AppLocalizations {
   /// **'until the end of the round'**
   String get effectRound;
 
+  /// No description provided for @effectNextTest.
+  ///
+  /// In en, this message translates to:
+  /// **'until the next test'**
+  String get effectNextTest;
+
+  /// No description provided for @effectPierceArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pierce Armor: {count} SP cheaper'**
+  String effectPierceArmor(int count);
+
+  /// No description provided for @stayAwareApplyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'First pass the Perception test against 11. Apply it when the GM gives you +1 on the next test.'**
+  String get stayAwareApplyTooltip;
+
   /// No description provided for @effectNextTurn.
   ///
   /// In en, this message translates to:

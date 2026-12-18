@@ -120,6 +120,55 @@ void main() {
     expect(latest.combat.effects, isEmpty);
   });
 
+  testWidgets('Stay Aware adds to the next test and is used up by it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var latest = Character(info: const CharacterInfo(name: 'Aria'));
+    final modifiers = <int>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: latest,
+          onCharacterChanged: (character) => latest = character,
+          onBackToCharacters: () {},
+          diceRoller: (roll) async {
+            modifiers.add(roll.totalModifier);
+            return [3, 3, 4];
+          },
+        ),
+      ),
+    );
+
+    Future<void> attack() async {
+      final button = find.byTooltip('Roll attack').first;
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await attack();
+    await tester.tap(find.byTooltip('Show stunts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('start-effect-stay_aware')));
+    await tester.pumpAndSettle();
+    expect(latest.combat.effects.single.kind, CombatEffectKind.stayAware);
+    expect(find.byKey(const ValueKey('effect-stayAware')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close stunts').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('new-turn')));
+    await tester.pumpAndSettle();
+    await attack();
+
+    expect(modifiers.last, modifiers.first + 1);
+    expect(latest.combat.effects, isEmpty);
+  });
+
   testWidgets('class powers lower a cost and add a stunt without a star', (
     tester,
   ) async {

@@ -297,8 +297,9 @@ class _CharacterControllerState extends State<CharacterController> {
     // Nothing was rolled while other dice were still rolling.
     if (result == null || !mounted) return result;
 
-    if (CombatEffectService.isAction(roll)) {
-      final combat = _character.combat..endNextActionEffects();
+    if (CombatEffectService.isTest(roll)) {
+      final combat = _character.combat..endNextTestEffects();
+      if (CombatEffectService.isAction(roll)) combat.endNextActionEffects();
       final cast = _countsActions
           ? ActiveSpellService.fromCastingRoll(result, _character)
           : null;

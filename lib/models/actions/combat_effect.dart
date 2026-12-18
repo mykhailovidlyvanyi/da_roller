@@ -1,7 +1,8 @@
 //lib/models/actions/combat_effect.dart
 
 // When an effect ends.
-enum EffectDuration { nextAction, round, nextTurn, encounter }
+// [nextTest] also ends with the next turn of the character, unused or not.
+enum EffectDuration { nextAction, nextTest, round, nextTurn, encounter }
 
 // What an action leaves in effect after it is taken. Kept in saved characters
 // by name.
@@ -19,7 +20,8 @@ enum CombatEffectKind {
   polearm('polearm_stance', EffectDuration.encounter),
   heroicGesture('heroic_gesture', EffectDuration.encounter),
   defensiveStance('defensive_stance', EffectDuration.nextTurn, isStunt: true),
-  manaShield('mana_shield', EffectDuration.nextTurn, isStunt: true);
+  manaShield('mana_shield', EffectDuration.nextTurn, isStunt: true),
+  stayAware('stay_aware', EffectDuration.nextTest, isStunt: true);
 
   // The GameAction that gives the effect, or the Stunt when [isStunt]. Its name
   // is the name of the effect.
@@ -46,5 +48,13 @@ class CombatEffect {
   // theirs out from the talents, see CombatEffectService.
   final int amount;
 
-  const CombatEffect(this.kind, {this.amount = 1});
+  // Whether a turn has started since the effect did. One until the next test
+  // lasts through that turn and ends with it.
+  final bool isFromEarlierTurn;
+
+  const CombatEffect(
+    this.kind, {
+    this.amount = 1,
+    this.isFromEarlierTurn = false,
+  });
 }

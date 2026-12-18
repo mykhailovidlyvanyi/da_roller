@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/data/l10n/character_class/character_class_name_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -257,7 +258,7 @@ class _StuntRow extends StatelessWidget {
 
     final isActive = activeEffects.contains(kind);
 
-    return Padding(
+    final button = Padding(
       padding: const EdgeInsets.only(left: 8, top: 4),
       child: TextButton(
         key: ValueKey('start-effect-${stunt.id}'),
@@ -271,6 +272,11 @@ class _StuntRow extends StatelessWidget {
         child: Text(isActive ? l10n.stuntInEffect : l10n.stuntApply),
       ),
     );
+
+    // Its bonus comes only after a test, and when the GM gives it.
+    return kind == CombatEffectKind.stayAware
+        ? Tooltip(message: l10n.stayAwareApplyTooltip, child: button)
+        : button;
   }
 
   @override
@@ -388,7 +394,7 @@ class _StuntRow extends StatelessWidget {
 }
 
 // The "i" beside a cost. A tap lists what gives the stunt or its lower cost:
-// talents with the rank of the character, class powers with their level.
+// talents with the rank of the character, class powers with their level, spells.
 class _StuntSourceInfo extends StatelessWidget {
   final List<StuntSource> sources;
   final Color color;
@@ -403,6 +409,8 @@ class _StuntSourceInfo extends StatelessWidget {
         final name = getTalentName('talent.$talentId.name', languageCode);
 
         return '$name (${getTalentLevelName(level, languageCode)})';
+      case SpellStuntSource(:final spellId):
+        return getSpellText('spell.$spellId.name', languageCode);
       case ClassPowerStuntSource(:final classId, :final level):
         return context.l10n.stuntSourceClassPower(
           getCharacterClassName(classId, languageCode),

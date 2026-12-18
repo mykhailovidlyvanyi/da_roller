@@ -226,7 +226,11 @@ class CharacterJsonCodec {
     'dyingRoundsPassed': combat.dyingRoundsPassed,
     'effects': [
       for (final effect in combat.effects)
-        {'kind': effect.kind.name, 'amount': effect.amount},
+        {
+          'kind': effect.kind.name,
+          'amount': effect.amount,
+          'isFromEarlierTurn': effect.isFromEarlierTurn,
+        },
     ],
     'spells': [
       for (final spell in combat.spells)
@@ -558,6 +562,7 @@ class CharacterJsonCodec {
         (_Json effect) => CombatEffect(
           _enum(CombatEffectKind.values, effect['kind']),
           amount: effect['amount'] as int? ?? 1,
+          isFromEarlierTurn: effect['isFromEarlierTurn'] as bool? ?? false,
         ),
       ),
       spells: _list(

@@ -2540,6 +2540,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get effectRound => 'до кінця раунду';
 
   @override
+  String get effectNextTest => 'до наступної перевірки';
+
+  @override
+  String effectPierceArmor(int count) {
+    return 'Пробити обладунок: дешевше на $count ОТ';
+  }
+
+  @override
+  String get stayAwareApplyTooltip =>
+      'Спершу пройдіть перевірку Сприйняття проти 11. Застосуйте, якщо майстер дав +1 до наступної перевірки.';
+
+  @override
   String get effectNextTurn => 'до вашого наступного ходу';
 
   @override

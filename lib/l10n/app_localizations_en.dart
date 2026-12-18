@@ -2530,6 +2530,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectRound => 'until the end of the round';
 
   @override
+  String get effectNextTest => 'until the next test';
+
+  @override
+  String effectPierceArmor(int count) {
+    return 'Pierce Armor: $count SP cheaper';
+  }
+
+  @override
+  String get stayAwareApplyTooltip =>
+      'First pass the Perception test against 11. Apply it when the GM gives you +1 on the next test.';
+
+  @override
   String get effectNextTurn => 'until your next turn';
 
   @override

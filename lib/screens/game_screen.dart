@@ -329,16 +329,24 @@ class _GameScreenState extends State<GameScreen> {
 
   // The tests of a mishap take the effects of actions too, such as the
   // penalty of Guard Up.
-  Future<DiceRollResult?> _rollMishap(DiceRoll roll) {
+  Future<DiceRollResult?> _rollMishap(DiceRoll roll) async {
     final languageCode = Localizations.localeOf(context).languageCode;
 
-    return _executeRoll(
+    final result = await _executeRoll(
       CombatEffectService.applyTo(
         roll,
         character: _character,
         nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
       ),
     );
+
+    if (result != null && mounted && CombatEffectService.isTest(roll)) {
+      _onCharacterChanged(
+        _character.copyWith(combat: _character.combat..endNextTestEffects()),
+      );
+    }
+
+    return result;
   }
 
   // Mana and Health the magic mishap takes from the character.

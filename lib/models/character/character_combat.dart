@@ -281,12 +281,16 @@ class CharacterCombat {
   /// Ends what lasts until the next action, such as Aim.
   void endNextActionEffects() => _endEffects(const {EffectDuration.nextAction});
 
+  /// Ends what lasts until the next test, such as Stay Aware.
+  void endNextTestEffects() => _endEffects(const {EffectDuration.nextTest});
+
   void endRound() => _endEffects(const {EffectDuration.round});
 
   /// Starts the next turn of the character. The round Guard Up was taken in
   /// is over by then.
   void startTurn() {
     _endEffects(const {EffectDuration.round, EffectDuration.nextTurn});
+    _ageNextTestEffects();
     _passSpellRound();
     _resetTurn();
   }
@@ -347,6 +351,24 @@ class CharacterCombat {
             spell.copyWith(roundsLeft: rounds - 1),
         ] else
           spell,
+    ]);
+  }
+
+  // An effect until the next test lasts through one more turn.
+  void _ageNextTestEffects() {
+    bool waits(CombatEffect effect) =>
+        effect.kind.duration == EffectDuration.nextTest;
+
+    _effects = List.unmodifiable([
+      for (final effect in _effects)
+        if (!waits(effect))
+          effect
+        else if (!effect.isFromEarlierTurn)
+          CombatEffect(
+            effect.kind,
+            amount: effect.amount,
+            isFromEarlierTurn: true,
+          ),
     ]);
   }
 

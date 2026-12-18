@@ -300,6 +300,11 @@ class ActiveEffects extends StatelessWidget {
       ..._changeDetail(modifiers.primalDamage, l10n.effectPrimalDamage),
       ..._changeDetail(modifiers.spellpower, l10n.effectSpellpower),
       ..._changeDetail(modifiers.stuntPoints, l10n.effectStuntPoints),
+      if (modifiers.pierceArmorDiscount != 0)
+        (
+          text: l10n.effectPierceArmor(modifiers.pierceArmorDiscount),
+          change: 1,
+        ),
       // Spells that cost more are a penalty.
       if (castingCost != 0)
         (

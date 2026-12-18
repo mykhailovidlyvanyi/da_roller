@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -14,6 +15,7 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/strike_type.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
@@ -82,13 +84,10 @@ class _ClassPowerCostRule extends _CostRule {
 
 // Stunt costs lowered by the talents and the class powers of a character.
 //
-// TODO: Lower stunt costs from spells too, once the app keeps track of the
-// spells in effect:
-// - Haste: Lightning Attack for 2 SP, and it can be bought several times in a
-//   round.
-// - Telekinetic Weapons: Pierce Armor for 1 SP less. Unlike the others it is
-//   not a fixed cost: take it off after the lowest cost is found. With the
-//   level 2 rogue power the stunt costs 0 SP.
+// Telekinetic Weapons lower the cost too.
+//
+// TODO: Haste: Lightning Attack for 2 SP, and it can be bought several times in
+// a round.
 class StuntCostService {
   StuntCostService._();
 
@@ -224,6 +223,43 @@ class StuntCostService {
       );
     }
 
+    final pierceArmor = _pierceArmorWithSpells(
+      character,
+      weapon,
+      reductions[_pierceArmorId],
+    );
+    if (pierceArmor != null) reductions[_pierceArmorId] = pierceArmor;
+
     return reductions;
+  }
+
+  static const String _pierceArmorId = 'pierce_armor';
+
+  // Unlike the talents and the powers a spell gives no fixed cost: it takes
+  // points off the lowest one, down to 0.
+  static StuntCostReduction? _pierceArmorWithSpells(
+    Character character,
+    Weapon? weapon,
+    StuntCostReduction? current,
+  ) {
+    if (weapon is! MeleeWeapon || weapon.id == character.unarmedWeapon.id) {
+      return current;
+    }
+
+    for (final (:spell, :modifiers, active: _, hasChoiceOfTarget: _)
+        in ActiveSpellService.spellsInEffect(character)) {
+      if (modifiers.pierceArmorDiscount == 0) continue;
+
+      final cost =
+          current?.cost ??
+          combatStunts.firstWhere((stunt) => stunt.id == _pierceArmorId).cost;
+
+      return StuntCostReduction(
+        cost: max(0, cost - modifiers.pierceArmorDiscount),
+        sources: [...?current?.sources, SpellStuntSource(spell.id)],
+      );
+    }
+
+    return current;
   }
 }
