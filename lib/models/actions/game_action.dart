@@ -107,6 +107,10 @@ class GameAction {
   // leaves the hands as they are.
   final bool? drawsBow;
 
+  // Whether the character is mounted after the action. Null for an action that
+  // changes nothing about it.
+  final bool? mounts;
+
   // How far the character moves, in meters.
   final int? distance;
 
@@ -130,6 +134,7 @@ class GameAction {
     this.reloads,
     this.effects = const [],
     this.drawsBow,
+    this.mounts,
     this.distance,
     this.isBeforeMajorAction = false,
     this.isClassPower = false,

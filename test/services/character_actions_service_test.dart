@@ -457,6 +457,10 @@ void main() {
         },
       ),
       character(bow: ranged('Longbow'), isBowInHands: false),
+      character(
+        talents: {'riding': TalentLevel.novice},
+        combat: CharacterCombat(isMounted: true),
+      ),
     ].expand(CharacterActionsService.actions);
 
     for (final action in all) {

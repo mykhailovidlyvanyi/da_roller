@@ -268,9 +268,21 @@ class CharacterActionsService {
       ..._offHandStuntAttack(character),
       if (_hasTalent(character, 'quick_reflexes', TalentLevel.expert))
         talentAction('drop_or_stand', 'quick_reflexes', TalentLevel.expert),
-      if (!character.combat.isMounted &&
-          _hasTalent(character, 'riding', TalentLevel.novice))
-        talentAction('mount', 'riding', TalentLevel.novice),
+      // The two take turns, as drawing the bow and putting it away do. The
+      // rulebook gives no cost for dismounting.
+      if (_hasTalent(character, 'riding', TalentLevel.novice))
+        character.combat.isMounted
+            ? const GameAction(
+                id: 'dismount',
+                cost: ActionCost.free,
+                mounts: false,
+              )
+            : GameAction(
+                id: 'mount',
+                cost: ActionCost.free,
+                mounts: true,
+                talentDescriptionIds: [_rankId('riding', TalentLevel.novice)],
+              ),
       if (_hasTalent(character, 'creation_magic', TalentLevel.novice))
         talentAction('light_orb', 'creation_magic', TalentLevel.novice),
       if (_hasTalent(character, 'primal_magic', TalentLevel.novice))
@@ -467,6 +479,7 @@ class CharacterActionsService {
       reloads: action.reloads,
       effects: action.effects,
       drawsBow: action.drawsBow,
+      mounts: action.mounts,
       distance: action.distance,
       isBeforeMajorAction: action.isBeforeMajorAction,
       isClassPower: action.isClassPower,

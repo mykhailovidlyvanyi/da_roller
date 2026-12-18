@@ -63,6 +63,9 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.sense_emotions.name': 'Sense Emotions',
     'action.drop_or_stand.name': 'Drop Prone or Stand Up',
     'action.mount.name': 'Mount',
+    'action.dismount.name': 'Dismount',
+    'action.dismount.description':
+        'You get off your mount and are on foot again.',
     'action.light_orb.name': 'Orb of Light',
     'action.small_flame.name': 'Small Flame',
   },
@@ -126,6 +129,9 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.sense_emotions.name': 'Відчути емоції',
     'action.drop_or_stand.name': 'Лягти або встати',
     'action.mount.name': 'Сісти верхи',
+    'action.dismount.name': 'Спішитися',
+    'action.dismount.description':
+        'Ви злазите зі скакуна й далі рухаєтеся пішки.',
     'action.light_orb.name': 'Світлова куля',
     'action.small_flame.name': 'Вогник у долоні',
   },

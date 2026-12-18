@@ -338,6 +338,7 @@ class _CharacterControllerState extends State<CharacterController> {
       ..spendMana(manaCost)
       ..useAction(action.cost);
     if (action.reloads case final weapon?) combat.reloadWeapon(weapon.id);
+    if (action.mounts case final isMounted?) combat.isMounted = isMounted;
     if (effect != null) combat.addEffect(effect);
     if (effect?.kind == CombatEffectKind.prepare) combat.endTurn();
     _updateCharacter(

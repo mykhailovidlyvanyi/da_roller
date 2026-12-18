@@ -30,6 +30,7 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
@@ -684,6 +685,38 @@ void main() {
       );
 
       expect(int.parse(defence(tester)), int.parse(onFoot) + 1);
+    });
+
+    testWidgets('the Mount action and the Mounted switch follow each other', (
+      tester,
+    ) async {
+      const mount = 'action-perform-mount';
+      const dismount = 'action-perform-dismount';
+      final current = await pumpController(
+        tester,
+        character(talents: talent('riding', TalentLevel.novice)),
+      );
+      final card = find.byKey(const ValueKey('combat_mounted'));
+      bool? switchValue() => tester.widget<CombatStatCard>(card).toggleValue;
+
+      await tapAction(tester, mount);
+      expect(current().combat.isMounted, isTrue);
+      expect(switchValue(), isTrue);
+      expect(current().combat.minorActionsUsed, 0);
+
+      await tapAction(tester, dismount);
+      expect(current().combat.isMounted, isFalse);
+      expect(switchValue(), isFalse);
+
+      final height = tester.getSize(find.byType(ActionsSection)).height;
+      final toggle = find.descendant(of: card, matching: find.byType(Switch));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(current().combat.isMounted, isTrue);
+      expect(find.byKey(const ValueKey(dismount)), findsOne);
+      expect(find.byKey(const ValueKey(mount)), findsNothing);
+      expect(tester.getSize(find.byType(ActionsSection)).height, height);
     });
 
     testWidgets('Mounted Combat Style Expert adds +1 damage while mounted', (

@@ -272,7 +272,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'riding',
     classIds: _allClasses,
-    implementedLevels: {TalentLevel.master},
+    implementedLevels: {TalentLevel.novice, TalentLevel.master},
     prerequisites: _focus('dexterity_riding'),
   ),
 
@@ -297,6 +297,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'creation_magic',
     classIds: [_mage],
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _focus('magic_creation'),
   ),
 
@@ -315,6 +316,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'spirit_magic',
     classIds: [_mage],
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _focus('magic_spirit'),
   ),
 
@@ -324,6 +326,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'primal_magic',
     classIds: [_mage],
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _focus('magic_primal'),
   ),
 
@@ -358,7 +361,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'quick_reflexes',
     classIds: _allClasses,
-    implementedLevels: {TalentLevel.novice, TalentLevel.master},
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _attribute('DEXTERITY', 2),
   ),
 

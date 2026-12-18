@@ -747,8 +747,9 @@ class _ActionsSectionState extends State<ActionsSection> {
     );
   }
 
-  // Drawing the bow and putting it away take turns in one place, which is as
-  // high as the longer of the two names needs.
+  // Drawing the bow and putting it away take turns in one place, and so do
+  // mounting and dismounting. It is as high as the longer of the two names
+  // needs.
   Widget _nameText(GameAction action, {required bool isAvailable}) {
     final style = TextStyle(
       color: isAvailable ? AppColors.foreground : AppColors.faint,
@@ -756,15 +757,18 @@ class _ActionsSectionState extends State<ActionsSection> {
       fontWeight: FontWeight.w500,
     );
     final name = Text(_name(action), style: style);
-    final drawsBow = action.drawsBow;
+    final otherId = switch (action) {
+      GameAction(drawsBow: true) => 'put_bow_away',
+      GameAction(drawsBow: false) => 'draw_bow',
+      GameAction(mounts: true) => 'dismount',
+      GameAction(mounts: false) => 'mount',
+      _ => null,
+    };
 
-    if (drawsBow == null) return name;
+    if (otherId == null) return name;
 
     return _inRoomOf(
-      Text(
-        getActionName(drawsBow ? 'put_bow_away' : 'draw_bow', _languageCode),
-        style: style,
-      ),
+      Text(getActionName(otherId, _languageCode), style: style),
       name,
     );
   }
@@ -830,9 +834,11 @@ class _ActionsSectionState extends State<ActionsSection> {
         );
 
   // The same action has another id when its weapon is put away, or when it
-  // takes the bow back instead of drawing it. Its description stays open.
+  // takes the bow back instead of drawing it, or dismounts instead of mounting.
+  // Its description stays open.
   String _openedKey(GameAction action) {
     if (action.drawsBow != null) return 'bow';
+    if (action.mounts != null) return 'mount';
 
     final weapon = action.reloads ?? action.attack?.weapon;
     return weapon is RangedWeapon
@@ -1007,8 +1013,10 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
 
     // A free action without an effect changes nothing on the sheet, unless it
-    // reloads a weapon.
-    return action.cost == ActionCost.free && action.reloads == null
+    // reloads a weapon, mounts or dismounts.
+    return action.cost == ActionCost.free &&
+            action.reloads == null &&
+            action.mounts == null
         ? const []
         : [button(null)];
   }
