@@ -170,7 +170,7 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
           spell: spell,
           casting: casting,
           keyPrefix: 'grimoire',
-          isLabelled: true,
+          style: SpellCastButtonStyle.labelled,
         ),
         Text(
           resist ?? l10n.spellNoResist(casting.spellpower(spell)),

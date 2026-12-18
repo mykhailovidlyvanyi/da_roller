@@ -49,7 +49,9 @@ class ExpertStrikePicker extends StatelessWidget {
         ),
         _button(
           key: 'expert-strike-attack',
-          tooltip: l10n.expertStrikeMoreAttack,
+          tooltip: value > -ExpertStrikeService.maxValue
+              ? l10n.expertStrikeMoreAttack
+              : '${l10n.expertStrikeMoreAttack}\n${l10n.expertStrikeLimit}',
           icon: Icons.remove,
           onPressed: value > -ExpertStrikeService.maxValue
               ? () => onChanged(value - 1)
@@ -74,7 +76,9 @@ class ExpertStrikePicker extends StatelessWidget {
         ),
         _button(
           key: 'expert-strike-damage',
-          tooltip: l10n.expertStrikeMoreDamage,
+          tooltip: value < ExpertStrikeService.maxValue
+              ? l10n.expertStrikeMoreDamage
+              : '${l10n.expertStrikeMoreDamage}\n${l10n.expertStrikeLimit}',
           icon: Icons.add,
           onPressed: value < ExpertStrikeService.maxValue
               ? () => onChanged(value + 1)

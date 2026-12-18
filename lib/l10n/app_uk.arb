@@ -756,5 +756,22 @@
   "combatSourceLevel": "Рівень {level}: {attribute} {value}",
   "combatSourceLevelRoll": "Рівень {level}: {attribute} {value}, кидок {roll}",
   "changeCombatValueTitle": "Змінити це значення?",
-  "changeCombatValueMessage": "Нове значення може не відповідати правилам гри. Різниця збережеться в рядку «{source}», де її можна прибрати."
+  "changeCombatValueMessage": "Нове значення може не відповідати правилам гри. Різниця збережеться в рядку «{source}», де її можна прибрати.",
+  "majorActionUsedNote": "Основну дію цього ходу вже виконано",
+  "minorActionUsedNote": "Другорядну дію цього ходу вже виконано",
+  "twoMinorActionsUsedNote": "Цей хід уже витрачено на дві другорядні дії",
+  "actionTooLateNote": "Можна лише до основної дії, а її в цьому ході вже виконано",
+  "damageNeedsAttack": "Спершу киньте атаку: шкоду завдає лише влучання",
+  "damageAlreadyRolled": "Шкоду цієї атаки вже кинуто: спершу атакуйте знову",
+  "effectAlreadyRolled": "Ефект цього заклинання вже кинуто: спершу сотворіть його знову",
+  "effectAlreadyActive": "Уже діє {duration}",
+  "effectNeedsCast": "Спершу сотворіть заклинання",
+  "effectCastFailed": "Заклинання не вдалося: останній кидок творення провалено",
+  "actionStillWorks": "Кнопка все одно працює, якщо дозволить GM",
+  "actionTestShort": "Перевірка",
+  "performActionShort": "Виконати",
+  "healingShort": "Лікування",
+  "endRoundTooltip": "Раунд завершується: ефекти до кінця раунду минають",
+  "spellExtendTooltip": "Сплатити ману, щоб заклинання тривало ще один раунд",
+  "expertStrikeLimit": "Це найбільший можливий обмін"
 }

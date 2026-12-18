@@ -16,6 +16,7 @@ import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 // The effects of actions and the spells that still last, a chip each: what it
@@ -142,8 +143,9 @@ class ActiveEffects extends StatelessWidget {
             key: 'extend-spell-${spell.id}',
             label: l10n.spellExtend(active.upkeep!),
             tooltip: active.upkeep! > combat.availableMana
-                ? l10n.actionBlockNotEnoughMana
-                : null,
+                ? '${l10n.spellExtendTooltip}\n'
+                      '${l10n.actionBlockNotEnoughMana}'
+                : l10n.spellExtendTooltip,
             onPressed: active.upkeep! > combat.availableMana
                 ? null
                 : () => _change(() => combat.extendSpell(active)),
@@ -221,7 +223,7 @@ class ActiveEffects extends StatelessWidget {
     required String key,
     required String label,
     required VoidCallback? onPressed,
-    String? tooltip,
+    required String tooltip,
   }) {
     final button = TextButton(
       key: ValueKey(key),
@@ -236,7 +238,7 @@ class ActiveEffects extends StatelessWidget {
       child: Text(label, style: const TextStyle(fontSize: 12)),
     );
 
-    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
+    return Tooltip(message: tooltip, child: button);
   }
 
   List<String> _spellDetails(SpellInEffect inEffect, AppLocalizations l10n) {
@@ -295,12 +297,7 @@ class ActiveEffects extends StatelessWidget {
         l10n.effectAttack(formatSignedModifier(modifiers.attack)),
       if (modifiers.tests != 0)
         l10n.effectTests(formatSignedModifier(modifiers.tests)),
-      switch (active.effect.kind.duration) {
-        EffectDuration.nextAction => l10n.effectNextAction,
-        EffectDuration.round => l10n.effectRound,
-        EffectDuration.nextTurn => l10n.effectNextTurn,
-        EffectDuration.encounter => l10n.effectEncounter,
-      },
+      effectDurationText(l10n, active.effect.kind.duration),
     ];
   }
 }

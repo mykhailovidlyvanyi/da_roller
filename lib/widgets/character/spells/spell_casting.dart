@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -30,6 +31,10 @@ class SpellCasting {
   // weakest version. A step stays after the Mana is spent: the damage of the
   // cast is rolled next.
   final Map<String, int> steps;
+
+  // What became of the last cast of each spell this turn, by spell id. A spell
+  // not here was not cast yet.
+  final Map<String, EffectRollStage> effectStages;
   final void Function(Spell spell, int step) onStepChanged;
 
   // Makes the casting roll, then spends the Mana and the action.
@@ -45,6 +50,7 @@ class SpellCasting {
     this.spellsInEffect = const [],
     this.countsActions = true,
     this.steps = const {},
+    this.effectStages = const {},
     required this.onStepChanged,
     required this.onCast,
     required this.onRollEffect,
@@ -83,6 +89,14 @@ class SpellCasting {
   // The Mana of the cast is already spent when its damage is rolled, so a lack
   // of it does not matter here.
   bool get canRollEffect => !combat.isDying;
+
+  // The damage or healing counts once after a successful cast. It still can be
+  // rolled, as the GM may allow it. The sheet of an NPC does not follow turns,
+  // so there it is never too early.
+  bool isEffectReady(Spell spell) =>
+      !countsActions || effectStageOf(spell) == EffectRollStage.ready;
+
+  EffectRollStage? effectStageOf(Spell spell) => effectStages[spell.id];
 
   // A spell that takes a minute or longer is cast out of combat, so it takes
   // no action of the turn.

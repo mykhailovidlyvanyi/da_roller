@@ -7,6 +7,7 @@ import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -46,6 +47,7 @@ import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
+import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
@@ -103,6 +105,12 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The power steps of the spells, see SpellCasting.
   final Map<String, int> _spellSteps = {};
+
+  // What was rolled this turn, so the damage and healing buttons know whether
+  // it is their time: see SpellCasting.effectStages and
+  // ActionsSection.damageStages.
+  final Map<String, EffectRollStage> _spellStages = {};
+  final Map<String, EffectRollStage> _damageStages = {};
 
   // The open grimoire and the spell it opened on, null for the first one.
   ({String? spellId})? _grimoire;
@@ -298,6 +306,9 @@ class _CharacterControllerState extends State<CharacterController> {
           : await _roll(roll);
 
       if (result == null || !mounted) return result;
+      if (action.attack != null) {
+        _damageStages[ActionsSection.attackKey(action)] = EffectRollStage.ready;
+      }
     }
 
     final combat = _character.combat
@@ -337,6 +348,9 @@ class _CharacterControllerState extends State<CharacterController> {
     // Nothing was cast while other dice were still rolling.
     if (result == null || !mounted) return;
 
+    _spellStages[spell.id] = result.isSuccess ?? true
+        ? EffectRollStage.ready
+        : EffectRollStage.failed;
     final combat = _character.combat..spendMana(manaCost);
     if (casting.takesMajorAction(spell)) combat.useAction(ActionCost.major);
     _updateCombat(combat);
@@ -353,7 +367,24 @@ class _CharacterControllerState extends State<CharacterController> {
       bonusLabel: l10n.spellBonus,
     );
 
-    if (roll != null) _roll(roll);
+    if (roll != null) _rollEffect(roll, _spellStages, spell.id);
+  }
+
+  void _rollDamage(GameAction action, DiceRoll roll) =>
+      _rollEffect(roll, _damageStages, ActionsSection.attackKey(action));
+
+  // Rolls damage or healing and marks it as done. One rolled before its attack
+  // or cast still waits for it.
+  Future<void> _rollEffect(
+    DiceRoll roll,
+    Map<String, EffectRollStage> stages,
+    String key,
+  ) async {
+    final result = await _roll(roll);
+    if (result == null || !mounted) return;
+    if (stages[key] != EffectRollStage.ready) return;
+
+    setState(() => stages[key] = EffectRollStage.done);
   }
 
   SpellCasting get _casting => SpellCasting(
@@ -363,11 +394,19 @@ class _CharacterControllerState extends State<CharacterController> {
     spellsInEffect: ActiveSpellService.spellsInEffect(_character),
     countsActions: _countsActions,
     steps: _spellSteps,
+    effectStages: _spellStages,
     onStepChanged: (spell, step) =>
         setState(() => _spellSteps[spell.id] = step),
     onCast: _cast,
     onRollEffect: _rollSpellEffect,
   );
+
+  void _resetTurnRolls() {
+    setState(() {
+      _spellStages.clear();
+      _damageStages.clear();
+    });
+  }
 
   void _openGrimoire(String? spellId) {
     setState(() => _grimoire = (spellId: spellId));
@@ -813,6 +852,9 @@ class _CharacterControllerState extends State<CharacterController> {
       activeEffects: CombatEffectService.activeEffects(_character),
       spellsInEffect: casting.spellsInEffect,
       onPerformAction: _performAction,
+      onRollDamage: _rollDamage,
+      damageStages: _damageStages,
+      onTurnReset: _resetTurnRolls,
       expertStrike: ExpertStrikeService.isAvailable(_character)
           ? _expertStrike
           : null,
