@@ -437,11 +437,13 @@ void main() {
 
       final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
 
-      // Mounted, Penetrating damage, then Include armor.
-      expect(switches, hasLength(3));
-      expect(switches[0].value, false);
-      expect(switches[1].value, false);
-      expect(switches[2].value, true);
+      // Mounted, Prone, Penetrating damage, then Include armor.
+      expect(switches.map((toggle) => toggle.value), [
+        false,
+        false,
+        false,
+        true,
+      ]);
     });
 
     testWidgets('toggles Mounted', (tester) async {

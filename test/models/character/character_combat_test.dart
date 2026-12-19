@@ -1,6 +1,7 @@
 //test/models/character/character_combat_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 
 void main() {
@@ -31,6 +32,52 @@ void main() {
       expect(combat.maxMana, 20);
       expect(combat.currentMana, 14);
       expect(combat.damageTaken, 6);
+    });
+
+    test('nobody is mounted and prone at once', () {
+      final combat = CharacterCombat(isMounted: true)..isProne = true;
+      expect((combat.isMounted, combat.isProne), (false, true));
+
+      combat.isMounted = true;
+      expect((combat.isMounted, combat.isProne), (true, false));
+    });
+
+    group('a Move', () {
+      test('both halves take one action', () {
+        final combat = CharacterCombat(isInEncounter: true)
+          ..useMove(MovePart.half);
+        expect((combat.minorActionsUsed, combat.hasHalfMoveLeft), (1, true));
+
+        combat.useMove(MovePart.whole);
+        expect((combat.minorActionsUsed, combat.hasHalfMoveLeft), (1, false));
+
+        combat.useMove(MovePart.whole);
+        expect((combat.minorActionsUsed, combat.hasHalfMoveLeft), (2, false));
+      });
+
+      test('ends with another action or the turn, not with a free one', () {
+        CharacterCombat halfMoved() =>
+            CharacterCombat(isInEncounter: true)..useMove(MovePart.half);
+
+        expect(
+          (halfMoved()..useAction(ActionCost.free)).hasHalfMoveLeft,
+          isTrue,
+        );
+        for (final combat in [
+          halfMoved()..useAction(ActionCost.major),
+          halfMoved()..useAction(ActionCost.minor),
+          halfMoved()..endTurn(),
+          halfMoved()..startTurn(),
+          halfMoved()..endEncounter(),
+        ]) {
+          expect(combat.hasHalfMoveLeft, isFalse);
+        }
+      });
+
+      test('is not halved out of an encounter', () {
+        final combat = CharacterCombat()..useMove(MovePart.half);
+        expect(combat.hasHalfMoveLeft, isFalse);
+      });
     });
 
     group('healing', () {

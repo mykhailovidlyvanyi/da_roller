@@ -223,6 +223,7 @@ class CharacterJsonCodec {
     'includeArmor': combat.includeArmor,
     'penetratingDamage': combat.penetratingDamage,
     'isMounted': combat.isMounted,
+    'isProne': combat.isProne,
     'dyingRoundsPassed': combat.dyingRoundsPassed,
     'effects': [
       for (final effect in combat.effects)
@@ -247,6 +248,7 @@ class CharacterJsonCodec {
     'isInEncounter': combat.isInEncounter,
     'majorActionsUsed': combat.majorActionsUsed,
     'minorActionsUsed': combat.minorActionsUsed,
+    'hasHalfMoveLeft': combat.hasHalfMoveLeft,
     'unloadedWeaponIds': combat.unloadedWeaponIds.toList(),
     'customValues': {
       for (final MapEntry(:key, :value) in combat.customValues.entries)
@@ -557,6 +559,7 @@ class CharacterJsonCodec {
       includeArmor: json['includeArmor'] as bool? ?? true,
       penetratingDamage: json['penetratingDamage'] as bool? ?? false,
       isMounted: json['isMounted'] as bool? ?? false,
+      isProne: json['isProne'] as bool? ?? false,
       dyingRoundsPassed: json['dyingRoundsPassed'] as int? ?? 0,
       effects: _list(
         json['effects'] ?? const [],
@@ -581,6 +584,7 @@ class CharacterJsonCodec {
       isInEncounter: json['isInEncounter'] as bool? ?? false,
       majorActionsUsed: json['majorActionsUsed'] as int? ?? 0,
       minorActionsUsed: json['minorActionsUsed'] as int? ?? 0,
+      hasHalfMoveLeft: json['hasHalfMoveLeft'] as bool? ?? false,
       unloadedWeaponIds: {
         ...(json['unloadedWeaponIds'] as List? ?? const []).cast<String>(),
       },

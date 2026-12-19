@@ -400,6 +400,7 @@
   "charge": "Charge",
   "run": "Run",
   "mounted": "Mounted",
+  "prone": "Prone",
   "maxHealth": "Max health",
   "currentHealth": "Current health",
   "bonusHealth": "Bonus health",
@@ -1037,6 +1038,8 @@
   "actionBlockWeaponMounted": "Cannot be used while mounted",
   "actionBlockWeaponOnFoot": "Can be used only while mounted",
   "actionBlockWrongWeapons": "Needs other weapons in hand",
+  "actionBlockProne": "Stand up first",
+  "actionBlockMounted": "Dismount first",
   "singleWeaponStyleWeapons": "One-handed weapon, the other hand free",
   "dualWeaponStyleWeapons": "A weapon in each hand",
   "polearmStyleWeapons": "Polearm or pike",
@@ -1205,13 +1208,6 @@
     }
   },
   "actionBeforeMajor": "only before the major action",
-  "actionMoveDistance": "{meters} m · {half} m if you drop prone, stand up or mount",
-  "@actionMoveDistance": {
-    "placeholders": {
-      "meters": { "type": "int" },
-      "half": { "type": "int" }
-    }
-  },
   "healingAlly": "The ally regains {health} Health",
   "@healingAlly": {
     "placeholders": {

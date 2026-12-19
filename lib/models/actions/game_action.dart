@@ -9,6 +9,10 @@ import 'package:da_roller/models/weapons/weapon.dart';
 // What an action takes out of the turn.
 enum ActionCost { major, minor, free }
 
+// What an action takes out of a Move: all of it, or half the Speed. The rest of
+// the Speed is left to move.
+enum MovePart { whole, half }
+
 // Why the character cannot take the action now.
 enum ActionBlock {
   // Health is 0: the character can only speak.
@@ -33,6 +37,12 @@ enum ActionBlock {
 
   // The fighting style needs other weapons in the hands.
   wrongWeapons,
+
+  // A prone character cannot run or mount before standing up.
+  prone,
+
+  // A mounted character cannot drop prone before dismounting.
+  mounted,
 }
 
 // The weapon an action attacks with and what the action changes in its rolls.
@@ -111,7 +121,15 @@ class GameAction {
   // changes nothing about it.
   final bool? mounts;
 
-  // How far the character moves, in meters.
+  // Whether the character lies on the ground after the action. Null for an
+  // action that changes nothing about it.
+  final bool? dropsProne;
+
+  // Null for an action that is not a part of a Move.
+  final MovePart? movePart;
+
+  // How far the character moves, in meters. For half of a Move, what it takes
+  // out of the Speed.
   final int? distance;
 
   // Whether the rules allow it only before the major action of the turn.
@@ -135,6 +153,8 @@ class GameAction {
     this.effects = const [],
     this.drawsBow,
     this.mounts,
+    this.dropsProne,
+    this.movePart,
     this.distance,
     this.isBeforeMajorAction = false,
     this.isClassPower = false,
@@ -155,6 +175,8 @@ class GameAction {
     ActionBlock.alreadyLoaded ||
     ActionBlock.weaponNotUsable ||
     ActionBlock.weaponNotDrawn ||
-    ActionBlock.wrongWeapons => false,
+    ActionBlock.wrongWeapons ||
+    ActionBlock.prone ||
+    ActionBlock.mounted => false,
   };
 }

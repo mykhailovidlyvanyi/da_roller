@@ -111,6 +111,8 @@ void main() {
     expect(ids(hero, ActionCost.minor), [
       'aim',
       'move',
+      'drop_prone',
+      'mount',
       'activate',
       'guard_up',
       'stand_firm',
@@ -122,6 +124,43 @@ void main() {
     expect(find(hero, 'move')!.distance, 10);
     expect(find(hero, 'charge')!.distance, 5);
     expect(find(hero, 'run')!.distance, 20);
+  });
+
+  test('dropping, standing up and mounting take half of the Move', () {
+    final hero = character(combat: CharacterCombat(isInEncounter: true));
+    expect(find(hero, 'drop_prone')!.distance, 5);
+    expect(find(hero, 'mount')!.distance, 5);
+
+    hero.combat.useMove(MovePart.half);
+    expect(find(hero, 'move')!.distance, 5);
+    expect(find(hero, 'drop_prone')!.distance, 5);
+
+    final prone = character(combat: CharacterCombat(isProne: true));
+    expect(find(prone, 'drop_prone'), isNull);
+    expect(find(prone, 'stand_up')!.block, isNull);
+    expect(find(prone, 'mount')!.block, ActionBlock.prone);
+    expect(find(prone, 'run')!.block, ActionBlock.prone);
+    expect(find(hero, 'run')!.block, isNull);
+
+    final rider = character(combat: CharacterCombat(isMounted: true));
+    expect(find(rider, 'mount'), isNull);
+    expect(find(rider, 'dismount')!.block, isNull);
+    expect(find(rider, 'drop_prone')!.block, ActionBlock.mounted);
+  });
+
+  test('talents take dropping and mounting out of the Move', () {
+    final hero = character(
+      talents: {
+        'riding': TalentLevel.novice,
+        'quick_reflexes': TalentLevel.expert,
+      },
+    );
+
+    for (final id in ['drop_prone', 'mount']) {
+      final action = find(hero, id)!;
+      expect((action.cost, action.movePart), (ActionCost.free, null));
+      expect(action.distance, isNull);
+    }
   });
 
   test('an improvised attack is offered next to another melee one', () {
@@ -461,6 +500,7 @@ void main() {
         talents: {'riding': TalentLevel.novice},
         combat: CharacterCombat(isMounted: true),
       ),
+      character(combat: CharacterCombat(isProne: true)),
     ].expand(CharacterActionsService.actions);
 
     for (final action in all) {

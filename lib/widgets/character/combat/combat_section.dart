@@ -670,6 +670,16 @@ class CombatSection extends StatelessWidget {
                     onChanged(combat);
                   },
                 ),
+                CombatStatCard(
+                  key: const ValueKey('combat_prone'),
+                  title: l10n.prone,
+                  isToggle: true,
+                  toggleValue: combat.isProne,
+                  onToggleChanged: (v) {
+                    combat.isProne = v;
+                    onChanged(combat);
+                  },
+                ),
               ],
             ),
             CombatColumn(

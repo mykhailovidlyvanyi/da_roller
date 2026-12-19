@@ -1586,6 +1586,12 @@ abstract class AppLocalizations {
   /// **'Mounted'**
   String get mounted;
 
+  /// No description provided for @prone.
+  ///
+  /// In en, this message translates to:
+  /// **'Prone'**
+  String get prone;
+
   /// No description provided for @maxHealth.
   ///
   /// In en, this message translates to:
@@ -4179,6 +4185,18 @@ abstract class AppLocalizations {
   /// **'Needs other weapons in hand'**
   String get actionBlockWrongWeapons;
 
+  /// No description provided for @actionBlockProne.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand up first'**
+  String get actionBlockProne;
+
+  /// No description provided for @actionBlockMounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismount first'**
+  String get actionBlockMounted;
+
   /// No description provided for @singleWeaponStyleWeapons.
   ///
   /// In en, this message translates to:
@@ -4574,12 +4592,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'only before the major action'**
   String get actionBeforeMajor;
-
-  /// No description provided for @actionMoveDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'{meters} m · {half} m if you drop prone, stand up or mount'**
-  String actionMoveDistance(int meters, int half);
 
   /// No description provided for @healingAlly.
   ///

@@ -955,6 +955,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get mounted => 'Верхи';
 
   @override
+  String get prone => 'Лежить';
+
+  @override
   String get maxHealth => 'Макс. здоров\'я';
 
   @override
@@ -2483,6 +2486,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get actionBlockWrongWeapons => 'Потрібна інша зброя в руках';
 
   @override
+  String get actionBlockProne => 'Спершу встаньте';
+
+  @override
+  String get actionBlockMounted => 'Спершу спішіться';
+
+  @override
   String get singleWeaponStyleWeapons => 'Одноручна зброя, друга рука вільна';
 
   @override
@@ -2738,11 +2747,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get actionBeforeMajor => 'лише до основної дії';
-
-  @override
-  String actionMoveDistance(int meters, int half) {
-    return '$meters м · $half м, якщо лягти, встати чи сісти верхи';
-  }
 
   @override
   String healingAlly(int health) {
