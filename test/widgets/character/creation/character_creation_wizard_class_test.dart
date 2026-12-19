@@ -34,8 +34,14 @@ void main() {
     String backgroundId = '',
     String characterClassId = '',
     int? startingHealthRoll,
+    Map<String, int> attributes = const {},
   }) {
     return Character(
+      // High enough for every talent of level 1, unless set lower.
+      attributes: [
+        for (final attribute in Character().attributes)
+          attribute.copyWith(baseValue: attributes[attribute.name] ?? 3),
+      ],
       creationStep: CharacterCreationStep.characterClass,
       health: startingHealthRoll == null
           ? null
@@ -126,11 +132,11 @@ void main() {
       await tester.tap(find.text('Warrior'));
       await tester.pump();
 
-      await selectClassOption(tester, 'Archery Style: Novice');
-      await selectClassOption(tester, 'Dual Weapon Style: Novice');
       await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
+      await selectClassOption(tester, 'Archery Style: Novice');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
 
       expect(updatedCharacter, isNotNull);
       expect(
@@ -161,11 +167,11 @@ void main() {
       await tester.tap(find.text('Warrior'));
       await tester.pump();
 
-      await selectClassOption(tester, 'Archery Style: Novice');
-      await selectClassOption(tester, 'Dual Weapon Style: Novice');
       await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
+      await selectClassOption(tester, 'Archery Style: Novice');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
 
       final initialProficiencies = updatedCharacter!.weaponGroups;
 
@@ -208,11 +214,11 @@ void main() {
       await tester.tap(find.text('Warrior'));
       await tester.pump();
 
-      await selectClassOption(tester, 'Archery Style: Novice');
-      await selectClassOption(tester, 'Dual Weapon Style: Novice');
       await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
       await selectClassOption(tester, 'Polearms');
+      await selectClassOption(tester, 'Archery Style: Novice');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
 
       final proficiencies = updatedCharacter!.weaponGroups;
 
@@ -387,6 +393,7 @@ void main() {
 
       expect(nextButton.onPressed, isNull);
 
+      await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Archery Style: Novice');
 
       nextButton = tester.widget<ElevatedButton>(
@@ -395,7 +402,6 @@ void main() {
       expect(nextButton.onPressed, isNull);
 
       await selectClassOption(tester, 'Dual Weapon Style: Novice');
-      await selectClassOption(tester, 'Bows');
       await selectClassOption(tester, 'Bludgeoning Weapons');
 
       nextButton = tester.widget<ElevatedButton>(
@@ -439,6 +445,97 @@ void main() {
         expect(getClassOptionChip(tester, 'Lore: Novice').selected, isTrue);
       },
     );
+
+    testWidgets('a talent without its requirements cannot be chosen', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(
+            race: 'human',
+            characterClassId: 'rogue',
+            attributes: {'DEXTERITY': 2},
+          ),
+          onCharacterChanged: (character) => updatedCharacter = character,
+        ),
+      );
+
+      expect(getClassOptionChip(tester, 'Thievery: Novice').onSelected, isNull);
+      expect(
+        getClassOptionChip(tester, 'Scouting: Novice').onSelected,
+        isNotNull,
+      );
+
+      await selectClassOption(tester, 'Thievery: Novice');
+
+      expect(updatedCharacter, isNull);
+    });
+
+    testWidgets('returning a weapon group drops the talent that needs it', (
+      tester,
+    ) async {
+      Character? updatedCharacter;
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(
+            race: 'human',
+            characterClassId: 'warrior',
+          ),
+          onCharacterChanged: (character) => updatedCharacter = character,
+        ),
+      );
+
+      expect(
+        getClassOptionChip(tester, 'Archery Style: Novice').onSelected,
+        isNull,
+      );
+
+      await selectClassOption(tester, 'Bows');
+      await selectClassOption(tester, 'Archery Style: Novice');
+      await selectClassOption(tester, 'Dual Weapon Style: Novice');
+
+      List<String> talents() => updatedCharacter!.classSelection.selectionsFor(
+        'warrior_initial_talents',
+      );
+
+      expect(talents(), ['archery_style', 'dual_weapon_style']);
+
+      await selectClassOption(tester, 'Bows');
+
+      expect(talents(), ['dual_weapon_style']);
+    });
+
+    testWidgets('a rogue who meets no requirements goes on without a talent', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          character: createCharacter(
+            race: 'human',
+            characterClassId: 'rogue',
+            startingHealthRoll: 4,
+            attributes: {'DEXTERITY': 1, 'COMMUNICATION': 0},
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'The character does not meet the requirements of any of these '
+          'talents. You can continue without one.',
+        ),
+        findsOne,
+      );
+      expect(
+        tester
+            .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'NEXT'))
+            .onPressed,
+        isNotNull,
+      );
+    });
 
     testWidgets('keeps NEXT disabled until starting Health is rolled', (
       tester,

@@ -136,6 +136,7 @@ class CharacterActionsService {
       GameAction(
         id: 'run',
         cost: ActionCost.major,
+        block: character.combat.isProne ? ActionBlock.prone : null,
         distance: character.combat.calculateRun(_speed(character)),
       ),
       const GameAction(
@@ -170,11 +171,7 @@ class CharacterActionsService {
             _rankId('archery_style', TalentLevel.novice),
         ],
       ),
-      GameAction(
-        id: 'move',
-        cost: ActionCost.minor,
-        distance: _speed(character),
-      ),
+      ..._move(character),
       if (_hasPower(character, 'warrior_quick_strike'))
         GameAction(
           id: 'warrior_quick_strike',
@@ -255,6 +252,70 @@ class CharacterActionsService {
     ];
   }
 
+  // The Move and what can be done in place of half of it, unless a talent makes
+  // that a free action.
+  static List<GameAction> _move(Character character) {
+    final speed = _speed(character);
+
+    return [
+      GameAction(
+        id: 'move',
+        cost: ActionCost.minor,
+        movePart: MovePart.whole,
+        distance: character.combat.hasHalfMoveLeft
+            ? speed - _halfMove(character)
+            : speed,
+      ),
+      if (!_dropsFreely(character)) _dropOrStand(character),
+      if (!_mountsFreely(character)) _mountOrDismount(character),
+    ];
+  }
+
+  static int _halfMove(Character character) => _speed(character) ~/ 2;
+
+  static bool _dropsFreely(Character character) =>
+      _hasTalent(character, 'quick_reflexes', TalentLevel.expert);
+
+  static bool _mountsFreely(Character character) =>
+      _hasTalent(character, 'riding', TalentLevel.novice);
+
+  // The two take turns, as drawing the bow and putting it away do.
+  static GameAction _dropOrStand(Character character) {
+    final isFree = _dropsFreely(character);
+    final isProne = character.combat.isProne;
+
+    return GameAction(
+      id: isProne ? 'stand_up' : 'drop_prone',
+      cost: isFree ? ActionCost.free : ActionCost.minor,
+      block: character.combat.isMounted ? ActionBlock.mounted : null,
+      dropsProne: !isProne,
+      movePart: isFree ? null : MovePart.half,
+      distance: isFree ? null : _halfMove(character),
+      talentDescriptionIds: [
+        if (isFree) _rankId('quick_reflexes', TalentLevel.expert),
+      ],
+    );
+  }
+
+  // The two take turns too. The rulebook gives no cost for dismounting, so it
+  // is that of mounting.
+  static GameAction _mountOrDismount(Character character) {
+    final isFree = _mountsFreely(character);
+    final isMounted = character.combat.isMounted;
+
+    return GameAction(
+      id: isMounted ? 'dismount' : 'mount',
+      cost: isFree ? ActionCost.free : ActionCost.minor,
+      block: character.combat.isProne ? ActionBlock.prone : null,
+      mounts: !isMounted,
+      movePart: isFree ? null : MovePart.half,
+      distance: isFree ? null : _halfMove(character),
+      talentDescriptionIds: [
+        if (isFree && !isMounted) _rankId('riding', TalentLevel.novice),
+      ],
+    );
+  }
+
   static List<GameAction> _freeActions(Character character) {
     GameAction talentAction(String id, String talentId, TalentLevel level) {
       return GameAction(
@@ -266,11 +327,8 @@ class CharacterActionsService {
 
     return [
       ..._offHandStuntAttack(character),
-      if (_hasTalent(character, 'quick_reflexes', TalentLevel.expert))
-        talentAction('drop_or_stand', 'quick_reflexes', TalentLevel.expert),
-      if (!character.combat.isMounted &&
-          _hasTalent(character, 'riding', TalentLevel.novice))
-        talentAction('mount', 'riding', TalentLevel.novice),
+      if (_dropsFreely(character)) _dropOrStand(character),
+      if (_mountsFreely(character)) _mountOrDismount(character),
       if (_hasTalent(character, 'creation_magic', TalentLevel.novice))
         talentAction('light_orb', 'creation_magic', TalentLevel.novice),
       if (_hasTalent(character, 'primal_magic', TalentLevel.novice))
@@ -467,6 +525,9 @@ class CharacterActionsService {
       reloads: action.reloads,
       effects: action.effects,
       drawsBow: action.drawsBow,
+      mounts: action.mounts,
+      dropsProne: action.dropsProne,
+      movePart: action.movePart,
       distance: action.distance,
       isBeforeMajorAction: action.isBeforeMajorAction,
       isClassPower: action.isClassPower,

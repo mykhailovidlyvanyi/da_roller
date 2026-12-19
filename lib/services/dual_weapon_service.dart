@@ -29,12 +29,6 @@ enum OffHandBlock {
 }
 
 // Dual Weapon Style: a second melee weapon in the off hand.
-//
-// TODO: Add the rest of Dual Weapon Style:
-// - Novice: after the Activate action either +1 to melee attack rolls or +1
-//   Defence against melee attacks until the end of the encounter.
-// - Master: an off-hand attack as a minor action, which adds only half the
-//   Strength to its damage.
 class DualWeaponService {
   DualWeaponService._();
 

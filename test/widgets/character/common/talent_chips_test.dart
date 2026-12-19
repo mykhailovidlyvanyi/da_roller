@@ -238,6 +238,44 @@ void main() {
     matching: find.byIcon(Icons.priority_high),
   );
 
+  testWidgets('an unavailable talent is off and tells its requirements', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TalentChips(
+        talents: const [],
+        talentIds: const ['thievery', 'two_handed_style', 'rune_crafting'],
+        unavailableIds: const {'thievery', 'two_handed_style', 'rune_crafting'},
+        selectedIds: const {},
+        onSelected: (_) {},
+      ),
+    );
+
+    String tooltip(String id) => tester
+        .widget<Tooltip>(find.byKey(ValueKey('talent-$id')))
+        .richMessage!
+        .toPlainText();
+
+    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+
+    expect(chips.every((chip) => chip.onSelected == null), isTrue);
+    expect(tooltip('thievery'), contains('\n\nRequires: Dexterity 3\n'));
+    expect(
+      tooltip('two_handed_style'),
+      contains(
+        'Requires: Strength 3, '
+        'Bludgeoning Weapons or Heavy Blades or Spears or Axes\n',
+      ),
+    );
+    expect(
+      tooltip('rune_crafting'),
+      contains(
+        'Requires: Dwarf or Tranquil, Cunning 3, Cunning (Enchantment)\n',
+      ),
+    );
+  });
+
   testWidgets('the chip has an "!" when its rank or one below is not applied', (
     tester,
   ) async {
@@ -251,7 +289,7 @@ void main() {
           talent('unarmed_style', TalentLevel.expert),
           talent('armor_training', TalentLevel.master),
           // Novice is applied only in part.
-          talent('dual_weapon_style', TalentLevel.novice),
+          talent('command', TalentLevel.novice),
         ],
       ),
     );
@@ -259,7 +297,7 @@ void main() {
     expect(mark('two_handed_style'), findsOne);
     expect(mark('unarmed_style'), findsNothing);
     expect(mark('armor_training'), findsNothing);
-    expect(mark('dual_weapon_style'), findsOne);
+    expect(mark('command'), findsOne);
     expect(
       tester.getCenter(mark('two_handed_style')).dx,
       lessThan(tester.getTopLeft(find.text('Two-Handed Style: Expert')).dx),

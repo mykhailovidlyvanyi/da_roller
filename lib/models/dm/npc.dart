@@ -275,6 +275,7 @@ class Npc {
           includeArmor: combat.includeArmor,
           penetratingDamage: combat.penetratingDamage,
           isMounted: combat.isMounted,
+          isProne: combat.isProne,
           customValues: combat.customValues,
         ),
       ),

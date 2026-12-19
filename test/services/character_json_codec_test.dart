@@ -133,6 +133,7 @@ Character _fullCharacter() {
       isInEncounter: true,
       majorActionsUsed: 1,
       minorActionsUsed: 1,
+      hasHalfMoveLeft: true,
       unloadedWeaponIds: const {'bow'},
       customValues: const {CombatStat.speed: 2, CombatStat.armorRating: -1},
     ),
@@ -340,6 +341,7 @@ void main() {
       expect(character.combat.isInEncounter, isTrue);
       expect(character.combat.majorActionsUsed, 1);
       expect(character.combat.minorActionsUsed, 1);
+      expect(character.combat.hasHalfMoveLeft, isTrue);
       expect(character.combat.unloadedWeaponIds, {'bow'});
       expect(character.equippedMeleeWeapon.name, 'Staff');
       expect(character.rangedWeaponInHands?.name, 'My bow');
@@ -380,6 +382,12 @@ void main() {
         expect(fighter.isBowInHands, isFalse);
         expect(fighter.equippedBow?.id, 'bow');
       });
+    });
+
+    test('reads back a prone character', () {
+      final hero = Character(combat: CharacterCombat(isProne: true));
+
+      expect(codec.decode(codec.encode(hero)).combat.isProne, isTrue);
     });
 
     test('reads back a new character without any choices', () {

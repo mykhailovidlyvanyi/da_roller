@@ -489,6 +489,13 @@ class _ActionsSectionState extends State<ActionsSection> {
   bool _isUsed(ActionCost cost) =>
       actionUsedNote(context.l10n, widget.combat, cost) != null;
 
+  // Null while [action] can be taken this turn. The rest of a Move needs no
+  // other action.
+  String? _usedNote(GameAction action) =>
+      action.movePart != null && widget.combat.hasHalfMoveLeft
+      ? null
+      : actionUsedNote(context.l10n, widget.combat, action.cost);
+
   // Too late by the rules: the major action of the turn is already taken. The
   // buttons still work, as the GM may allow it.
   bool _isTooLate(GameAction action) =>
@@ -539,98 +546,121 @@ class _ActionsSectionState extends State<ActionsSection> {
     final isTooLate = _isTooLate(action);
     final healing = action.test?.healingMultiplier == null ? null : _healing;
 
-    return _divided(
-      Column(
-        key: ValueKey('action-${action.id}'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () => setState(
-                    () => isOpened
-                        ? _opened.remove(openedKey)
-                        : _opened.add(openedKey),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _nameText(
-                          action,
-                          isAvailable:
-                              block == null &&
-                              !isTooLate &&
-                              (action.effects.isEmpty ||
-                                  !action.effects.every(
-                                    (effect) => _isInEffect(action, effect),
-                                  )) &&
-                              !_isUsed(action.cost),
+    // What takes half of a Move stands under it in the same block.
+    final isInMove = action.movePart == MovePart.half;
+
+    final content = Column(
+      key: ValueKey('action-${action.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(
+                  () => isOpened
+                      ? _opened.remove(openedKey)
+                      : _opened.add(openedKey),
+                ),
+                child: Padding(
+                  padding: isInMove
+                      ? const EdgeInsets.fromLTRB(28, 8, 4, 8)
+                      : const EdgeInsets.fromLTRB(12, 10, 4, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _nameText(
+                        action,
+                        isAvailable:
+                            block == null &&
+                            !isTooLate &&
+                            (action.effects.isEmpty ||
+                                !action.effects.every(
+                                  (effect) => _isInEffect(action, effect),
+                                )) &&
+                            _usedNote(action) == null,
+                      ),
+                      if (block == null)
+                        ?_roomySummary(action, summary)
+                      // A spell still shows the Mana it takes.
+                      else if (spell != null) ...[
+                        ?_summaryText(summary),
+                        Text(_blockText(block), style: _warningStyle),
+                      ]
+                      // Without a summary the tooltip of the button tells it:
+                      // a line of text here would move the rows below.
+                      else if (summary.isNotEmpty ||
+                          (block != ActionBlock.prone &&
+                              block != ActionBlock.mounted))
+                        // In place of the summary, whose room it keeps: the
+                        // action is as high as when it is not blocked.
+                        _inRoomOf(
+                          _roomySummary(action, summary),
+                          _weaponBlockText(action, block),
                         ),
-                        if (block == null)
-                          ?_roomySummary(action, summary)
-                        // A spell still shows the Mana it takes.
-                        else if (spell != null) ...[
-                          ?_summaryText(summary),
-                          Text(_blockText(block), style: _warningStyle),
-                        ] else
-                          // In place of the summary, whose room it keeps: the
-                          // action is as high as when it is not blocked.
-                          _inRoomOf(
-                            _roomySummary(action, summary),
-                            _weaponBlockText(action, block),
-                          ),
-                        if (block == null && isTooLate)
-                          Text(
-                            context.l10n.actionBeforeMajor,
-                            key: ValueKey('action-late-${action.id}'),
-                            style: _warningStyle,
-                          ),
-                        if (healing != null) _healingText(healing),
-                      ],
-                    ),
+                      if (block == null && isTooLate)
+                        Text(
+                          context.l10n.actionBeforeMajor,
+                          key: ValueKey('action-late-${action.id}'),
+                          style: _warningStyle,
+                        ),
+                      if (healing != null) _healingText(healing),
+                    ],
                   ),
                 ),
               ),
-              ..._buttons(action),
-              const SizedBox(width: 4),
-            ],
-          ),
-          if (spell != null && spell.scaling != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 12, 6),
-              child: SpellPowerStepper(
-                spell: spell,
-                casting: _casting,
-                keyPrefix: 'action',
-                alignment: MainAxisAlignment.start,
-              ),
             ),
-          if (isOpened)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  Text(_description(action), style: _descriptionStyle),
-                  if (action.attack case final attack?)
-                    ..._attackDetails(action, attack),
-                  if (spell != null)
-                    SpellNumberDetails(
-                      key: ValueKey('action-spell-numbers-${spell.id}'),
-                      spell: spell,
-                      casting: _casting,
-                      style: _descriptionStyle,
+            if (action.movePart != null)
+              if (action.distance case final distance?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    context.l10n.actionDistance(distance),
+                    key: ValueKey('action-distance-${action.id}'),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
                     ),
-                ],
-              ),
+                  ),
+                ),
+            ..._buttons(action),
+            const SizedBox(width: 4),
+          ],
+        ),
+        if (spell != null && spell.scaling != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 12, 6),
+            child: SpellPowerStepper(
+              spell: spell,
+              casting: _casting,
+              keyPrefix: 'action',
+              alignment: MainAxisAlignment.start,
             ),
-        ],
-      ),
+          ),
+        if (isOpened)
+          Padding(
+            padding: EdgeInsets.fromLTRB(isInMove ? 28 : 12, 0, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Text(_description(action), style: _descriptionStyle),
+                if (action.attack case final attack?)
+                  ..._attackDetails(action, attack),
+                if (spell != null)
+                  SpellNumberDetails(
+                    key: ValueKey('action-spell-numbers-${spell.id}'),
+                    spell: spell,
+                    casting: _casting,
+                    style: _descriptionStyle,
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
+
+    return isInMove ? content : _divided(content);
   }
 
   // Its buttons tell both the bonus and the penalty.
@@ -747,8 +777,9 @@ class _ActionsSectionState extends State<ActionsSection> {
     );
   }
 
-  // Drawing the bow and putting it away take turns in one place, which is as
-  // high as the longer of the two names needs.
+  // Drawing the bow and putting it away take turns in one place, and so do
+  // mounting and dismounting, dropping prone and standing up. It is as high as
+  // the longer of the two names needs.
   Widget _nameText(GameAction action, {required bool isAvailable}) {
     final style = TextStyle(
       color: isAvailable ? AppColors.foreground : AppColors.faint,
@@ -756,15 +787,20 @@ class _ActionsSectionState extends State<ActionsSection> {
       fontWeight: FontWeight.w500,
     );
     final name = Text(_name(action), style: style);
-    final drawsBow = action.drawsBow;
+    final otherId = switch (action) {
+      GameAction(drawsBow: true) => 'put_bow_away',
+      GameAction(drawsBow: false) => 'draw_bow',
+      GameAction(mounts: true) => 'dismount',
+      GameAction(mounts: false) => 'mount',
+      GameAction(dropsProne: true) => 'stand_up',
+      GameAction(dropsProne: false) => 'drop_prone',
+      _ => null,
+    };
 
-    if (drawsBow == null) return name;
+    if (otherId == null) return name;
 
     return _inRoomOf(
-      Text(
-        getActionName(drawsBow ? 'put_bow_away' : 'draw_bow', _languageCode),
-        style: style,
-      ),
+      Text(getActionName(otherId, _languageCode), style: style),
       name,
     );
   }
@@ -830,9 +866,12 @@ class _ActionsSectionState extends State<ActionsSection> {
         );
 
   // The same action has another id when its weapon is put away, or when it
-  // takes the bow back instead of drawing it. Its description stays open.
+  // takes the bow back instead of drawing it, and so on (see [_nameText]). Its
+  // description stays open.
   String _openedKey(GameAction action) {
     if (action.drawsBow != null) return 'bow';
+    if (action.mounts != null) return 'mount';
+    if (action.dropsProne != null) return 'prone';
 
     final weapon = action.reloads ?? action.attack?.weapon;
     return weapon is RangedWeapon
@@ -1007,8 +1046,11 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
 
     // A free action without an effect changes nothing on the sheet, unless it
-    // reloads a weapon.
-    return action.cost == ActionCost.free && action.reloads == null
+    // reloads a weapon or changes how the character stands.
+    return action.cost == ActionCost.free &&
+            action.reloads == null &&
+            action.mounts == null &&
+            action.dropsProne == null
         ? const []
         : [button(null)];
   }
@@ -1027,7 +1069,7 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
     if (_isTooLate(action)) return [l10n.actionTooLateNote];
 
-    return [?actionUsedNote(l10n, widget.combat, action.cost)];
+    return [?_usedNote(action)];
   }
 
   // With [reasons] the button is grey and tells them. It still works unless
@@ -1226,12 +1268,11 @@ class _ActionsSectionState extends State<ActionsSection> {
         break;
     }
 
-    if (action.distance case final distance?) {
-      add(
-        action.id == 'move'
-            ? l10n.actionMoveDistance(distance, distance ~/ 2)
-            : l10n.actionDistance(distance),
-      );
+    // The distances of a Move stand beside its buttons.
+    if (action.movePart == null) {
+      if (action.distance case final distance?) {
+        add(l10n.actionDistance(distance));
+      }
     }
 
     return parts;
@@ -1258,6 +1299,8 @@ class _ActionsSectionState extends State<ActionsSection> {
             : l10n.actionBlockWeaponOnFoot,
       ActionBlock.weaponNotDrawn => l10n.actionBlockWeaponNotDrawn,
       ActionBlock.wrongWeapons => l10n.actionBlockWrongWeapons,
+      ActionBlock.prone => l10n.actionBlockProne,
+      ActionBlock.mounted => l10n.actionBlockMounted,
     };
   }
 }

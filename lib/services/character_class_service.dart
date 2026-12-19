@@ -1,10 +1,13 @@
 // lib/services/character_class_service.dart
 
+import 'dart:math';
+
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_weapon_proficiency.dart';
+import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_health.dart';
@@ -12,6 +15,7 @@ import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 
 import 'package:da_roller/services/character_background_service.dart';
+import 'package:da_roller/services/class_level_power_service.dart';
 
 // Class rules used during character creation.
 class CharacterClassService {
@@ -83,14 +87,76 @@ class CharacterClassService {
 
       final selectedOptions = character.classSelection.selectionsFor(power.id);
 
-      if (selectedOptions.length != power.selectionCount ||
+      if (selectedOptions.length != requiredOptionCount(character, power) ||
           selectedOptions.toSet().length != selectedOptions.length ||
-          !selectedOptions.every(power.selectionOptions.contains)) {
+          !selectedOptions.every(availableOptions(character, power).contains)) {
         return false;
       }
     }
 
     return true;
+  }
+
+  // Options of a level 1 power the character may take: talents only with
+  // their requirements met.
+  static List<String> availableOptions(Character character, ClassPower power) {
+    return power.type == ClassPowerType.talent
+        ? ClassLevelPowerService.options(character, power)
+        : power.selectionOptions;
+  }
+
+  // How many options of a level 1 power the player has to take. Fewer than
+  // usual when low attributes leave too few talents, so that the step can
+  // still be passed. A talent that only lacks a weapon group the player can
+  // choose for the class counts as open.
+  static int requiredOptionCount(Character character, ClassPower power) {
+    final groups =
+        selectedClass(character)?.additionalWeaponGroupSelection?.options ??
+        const <WeaponGroup>[];
+    final withGroups = groups.fold(
+      character,
+      (current, group) => current.addWeaponProficiency(
+        group,
+        CharacterWeaponProficiencySource(
+          type: CharacterWeaponProficiencySourceType.characterClass,
+          id: character.info.characterClassId,
+        ),
+      ),
+    );
+
+    return min(
+      power.selectionCount,
+      availableOptions(withGroups, power).length,
+    );
+  }
+
+  // Drops the chosen options the character may no longer take, for example a
+  // talent whose weapon group was returned.
+  static Character withoutUnavailableOptions(Character character) {
+    final classData = selectedClass(character);
+    if (classData == null) return character;
+
+    final selections = Map.of(character.classSelection.powerSelections);
+
+    for (final power in classData.powersAt(1)) {
+      final selected = selections[power.id];
+      if (selected == null) continue;
+
+      final available = availableOptions(character, power);
+      final kept = selected.where(available.contains).toList();
+
+      if (kept.isEmpty) {
+        selections.remove(power.id);
+      } else {
+        selections[power.id] = kept;
+      }
+    }
+
+    return character.copyWith(
+      classSelection: character.classSelection.copyWith(
+        powerSelections: selections,
+      ),
+    );
   }
 
   // The Class step is complete when the selected class is still available,
@@ -231,6 +297,7 @@ class CharacterClassService {
         includeArmor: combat.includeArmor,
         penetratingDamage: combat.penetratingDamage,
         isMounted: combat.isMounted,
+        isProne: combat.isProne,
         dyingRoundsPassed: combat.dyingRoundsPassed,
         customValues: combat.customValues,
       ),
@@ -253,6 +320,7 @@ class CharacterClassService {
         includeArmor: combat.includeArmor,
         penetratingDamage: combat.penetratingDamage,
         isMounted: combat.isMounted,
+        isProne: combat.isProne,
         dyingRoundsPassed: combat.dyingRoundsPassed,
         customValues: combat.customValues,
       ),

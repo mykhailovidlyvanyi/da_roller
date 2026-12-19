@@ -91,7 +91,6 @@ Talent _talent({
 
 // implementedLevels lists the ranks the code applies in full. The chips mark
 // the others with "!", also the ones applied only in part:
-// - Dual Weapon Style Novice: no +1 to attacks or Defence.
 // - Polearm Style Master: mounted attackers keep their +1.
 // - Archery Style Master: a crossbow does not ask for Rapid Reload.
 // - Mounted Combat Style Expert: no full Speed with an attack.
@@ -108,6 +107,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'surgery',
     classIds: _allClasses,
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _focus('cunning_healing'),
   ),
 
@@ -165,7 +165,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'dual_weapon_style',
     classIds: [_warrior, _rogue],
-    implementedLevels: {TalentLevel.expert},
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _attribute('DEXTERITY', 2),
   ),
 
@@ -191,6 +191,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'single_weapon_style',
     classIds: [_warrior, _rogue],
+    implementedLevels: {TalentLevel.novice, TalentLevel.expert},
     prerequisites: _attribute('PERCEPTION', 2),
   ),
 
@@ -198,6 +199,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'archery_style',
     classIds: [_warrior, _rogue],
+    implementedLevels: {TalentLevel.novice, TalentLevel.expert},
     prerequisites: _weaponGroup(WeaponGroup.bows),
   ),
 
@@ -205,6 +207,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'thrown_weapon_style',
     classIds: [_warrior, _rogue],
+    implementedLevels: {TalentLevel.novice, TalentLevel.expert},
     prerequisites: _trainedInAnyWeaponGroup([
       WeaponGroup.lightBlades,
       WeaponGroup.spears,
@@ -269,7 +272,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'riding',
     classIds: _allClasses,
-    implementedLevels: {TalentLevel.master},
+    implementedLevels: {TalentLevel.novice, TalentLevel.master},
     prerequisites: _focus('dexterity_riding'),
   ),
 
@@ -294,6 +297,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'creation_magic',
     classIds: [_mage],
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _focus('magic_creation'),
   ),
 
@@ -312,6 +316,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'spirit_magic',
     classIds: [_mage],
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _focus('magic_spirit'),
   ),
 
@@ -321,6 +326,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'primal_magic',
     classIds: [_mage],
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _focus('magic_primal'),
   ),
 
@@ -355,7 +361,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'quick_reflexes',
     classIds: _allClasses,
-    implementedLevels: {TalentLevel.master},
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _attribute('DEXTERITY', 2),
   ),
 

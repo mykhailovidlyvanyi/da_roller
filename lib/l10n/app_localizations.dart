@@ -1586,6 +1586,12 @@ abstract class AppLocalizations {
   /// **'Mounted'**
   String get mounted;
 
+  /// No description provided for @prone.
+  ///
+  /// In en, this message translates to:
+  /// **'Prone'**
+  String get prone;
+
   /// No description provided for @maxHealth.
   ///
   /// In en, this message translates to:
@@ -4071,6 +4077,24 @@ abstract class AppLocalizations {
   /// **'the app does not apply this rank yet, or only in part'**
   String get talentLevelNotImplemented;
 
+  /// No description provided for @talentRequires.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires: {requirements}'**
+  String talentRequires(String requirements);
+
+  /// No description provided for @requirementOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get requirementOr;
+
+  /// No description provided for @noTalentMeetsRequirements.
+  ///
+  /// In en, this message translates to:
+  /// **'The character does not meet the requirements of any of these talents. You can continue without one.'**
+  String get noTalentMeetsRequirements;
+
   /// No description provided for @stuntSourceClassPower.
   ///
   /// In en, this message translates to:
@@ -4160,6 +4184,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs other weapons in hand'**
   String get actionBlockWrongWeapons;
+
+  /// No description provided for @actionBlockProne.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand up first'**
+  String get actionBlockProne;
+
+  /// No description provided for @actionBlockMounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismount first'**
+  String get actionBlockMounted;
 
   /// No description provided for @singleWeaponStyleWeapons.
   ///
@@ -4556,12 +4592,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'only before the major action'**
   String get actionBeforeMajor;
-
-  /// No description provided for @actionMoveDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'{meters} m · {half} m if you drop prone, stand up or mount'**
-  String actionMoveDistance(int meters, int half);
 
   /// No description provided for @healingAlly.
   ///

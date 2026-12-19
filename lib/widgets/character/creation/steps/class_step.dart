@@ -30,6 +30,12 @@ class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
   final String selectedClass;
   final CharacterClassSelection classSelection;
+
+  // The options of a power the character may take, the others are shown
+  // disabled, and how many of them have to be taken.
+  final List<String> Function(ClassPower power) availableOptionsOf;
+  final int Function(ClassPower power) requiredOptionCountOf;
+
   final ValueChanged<String> onSelectClass;
   final ValueChanged<CharacterClassSelection> onClassSelectionChanged;
 
@@ -49,6 +55,8 @@ class ClassStep extends StatelessWidget {
     required this.availableClasses,
     required this.selectedClass,
     required this.classSelection,
+    required this.availableOptionsOf,
+    required this.requiredOptionCountOf,
     required this.onSelectClass,
     required this.onClassSelectionChanged,
     required this.health,
@@ -94,7 +102,9 @@ class ClassStep extends StatelessWidget {
   }
 
   void _togglePowerOption(ClassPower power, String option) {
-    if (!power.selectionOptions.contains(option) || power.selectionCount <= 0) {
+    final requiredCount = requiredOptionCountOf(power);
+
+    if (!availableOptionsOf(power).contains(option) || requiredCount <= 0) {
       return;
     }
 
@@ -105,7 +115,7 @@ class ClassStep extends StatelessWidget {
     if (selectedOptions.contains(option)) {
       selectedOptions.remove(option);
     } else {
-      if (selectedOptions.length >= power.selectionCount) {
+      if (selectedOptions.length >= requiredCount) {
         selectedOptions.removeAt(0);
       }
 
@@ -422,6 +432,8 @@ class ClassStep extends StatelessWidget {
     AppLocalizations l10n,
   ) {
     final selectedOptions = classSelection.selectionsFor(power.id);
+    final availableOptions = availableOptionsOf(power);
+    final requiredCount = requiredOptionCountOf(power);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -454,14 +466,14 @@ class ClassStep extends StatelessWidget {
             if (power.selectionOptions.isNotEmpty) ...[
               const SizedBox(height: 12),
               CreationChoiceStatus(
-                isSelected: selectedOptions.length >= power.selectionCount,
+                isSelected: selectedOptions.length >= requiredCount,
                 pendingMessage: l10n.choosePowerOptionsToContinue(
-                  power.selectionCount,
+                  requiredCount,
                   selectedOptions.length,
                 ),
-                selectedMessage: l10n.powerOptionsSelected(
-                  power.selectionCount,
-                ),
+                selectedMessage: requiredCount == 0
+                    ? l10n.noTalentMeetsRequirements
+                    : l10n.powerOptionsSelected(requiredCount),
               ),
               const SizedBox(height: 8),
               TalentChips(
@@ -471,6 +483,9 @@ class ClassStep extends StatelessWidget {
                   for (final option in power.selectionOptions)
                     option: ?power.rank,
                 },
+                unavailableIds: power.selectionOptions
+                    .where((option) => !availableOptions.contains(option))
+                    .toSet(),
                 selectedIds: selectedOptions.toSet(),
                 onSelected: (option) => _togglePowerOption(power, option),
               ),

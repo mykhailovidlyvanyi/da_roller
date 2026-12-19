@@ -947,6 +947,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mounted => 'Mounted';
 
   @override
+  String get prone => 'Prone';
+
+  @override
   String get maxHealth => 'Max health';
 
   @override
@@ -2413,6 +2416,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'the app does not apply this rank yet, or only in part';
 
   @override
+  String talentRequires(String requirements) {
+    return 'Requires: $requirements';
+  }
+
+  @override
+  String get requirementOr => 'or';
+
+  @override
+  String get noTalentMeetsRequirements =>
+      'The character does not meet the requirements of any of these talents. You can continue without one.';
+
+  @override
   String stuntSourceClassPower(String className, int level) {
     return '$className, level $level';
   }
@@ -2458,6 +2473,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionBlockWrongWeapons => 'Needs other weapons in hand';
+
+  @override
+  String get actionBlockProne => 'Stand up first';
+
+  @override
+  String get actionBlockMounted => 'Dismount first';
 
   @override
   String get singleWeaponStyleWeapons =>
@@ -2715,11 +2736,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionBeforeMajor => 'only before the major action';
-
-  @override
-  String actionMoveDistance(int meters, int half) {
-    return '$meters m · $half m if you drop prone, stand up or mount';
-  }
 
   @override
   String healingAlly(int health) {

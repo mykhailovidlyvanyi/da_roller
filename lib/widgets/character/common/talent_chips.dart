@@ -13,6 +13,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/talents/talent.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/widgets/character/common/talent_requirements_text.dart';
 
 // Talents as chips, the same everywhere: the talents of a character on the
 // character sheet and in the NPC form, or the talents on offer at character
@@ -41,6 +42,10 @@ class TalentChips extends StatelessWidget {
   // The rank each talent can gain, shown green.
   final Map<String, TalentLevel> gainableLevels;
 
+  // The talents whose requirements are not met. Their chips cannot be tapped,
+  // and the tooltip tells the requirements.
+  final Set<String> unavailableIds;
+
   // A tap on a chip. Null leaves the chips without a tap.
   final ValueChanged<String>? onSelected;
 
@@ -59,6 +64,7 @@ class TalentChips extends StatelessWidget {
     required this.talents,
     this.talentIds,
     this.gainableLevels = const {},
+    this.unavailableIds = const {},
     this.onSelected,
     this.selectedIds,
     this.onDeleted,
@@ -138,9 +144,9 @@ class TalentChips extends StatelessWidget {
             talentId,
             name,
             level,
-            gainable,
+            unavailableIds.contains(talentId) ? null : gainable,
             languageCode,
-            context.l10n.talentLevelNotImplemented,
+            context.l10n,
           ),
           constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.all(12),
@@ -213,7 +219,9 @@ class TalentChips extends StatelessWidget {
       return FilterChip(
         label: label,
         selected: selectedIds.contains(talentId),
-        onSelected: (_) => onSelected(talentId),
+        onSelected: unavailableIds.contains(talentId)
+            ? null
+            : (_) => onSelected(talentId),
       );
     }
 
@@ -224,7 +232,9 @@ class TalentChips extends StatelessWidget {
         labelStyle: TextStyle(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
-        onPressed: () => onSelected(talentId),
+        onPressed: unavailableIds.contains(talentId)
+            ? null
+            : () => onSelected(talentId),
       );
     }
 
@@ -245,13 +255,19 @@ class TalentChips extends StatelessWidget {
     TalentLevel? level,
     TalentLevel? gainable,
     String languageCode,
-    String notImplementedNote,
+    AppLocalizations l10n,
   ) {
     final implemented = _talentsById[talentId]?.implementedLevels ?? const {};
     final description = _description(
       'talent.$talentId.description',
       languageCode,
     );
+
+    final prerequisites = _talentsById[talentId]?.prerequisites;
+    final requirements =
+        prerequisites == null || !unavailableIds.contains(talentId)
+        ? null
+        : talentRequirementsText(prerequisites, languageCode, l10n);
 
     return TextSpan(
       style: const TextStyle(color: gainedColor),
@@ -261,6 +277,11 @@ class TalentChips extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
         if (description != null) TextSpan(text: '\n$description'),
+        if (requirements != null)
+          TextSpan(
+            text: '\n\n${l10n.talentRequires(requirements)}',
+            style: const TextStyle(color: AppColors.warning),
+          ),
         for (final rank in TalentLevel.values)
           ?_rankText(
             talentId,
@@ -271,7 +292,7 @@ class TalentChips extends StatelessWidget {
           ),
         if (!TalentLevel.values.every(implemented.contains))
           TextSpan(
-            text: '\n\n! - $notImplementedNote',
+            text: '\n\n! - ${l10n.talentLevelNotImplemented}',
             style: const TextStyle(color: AppColors.warning),
           ),
       ],

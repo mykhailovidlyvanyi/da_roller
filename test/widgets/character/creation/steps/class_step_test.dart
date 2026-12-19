@@ -34,6 +34,8 @@ void main() {
               availableClasses: availableClasses,
               selectedClass: selectedClass,
               classSelection: currentSelection,
+              availableOptionsOf: (power) => power.selectionOptions,
+              requiredOptionCountOf: (power) => power.selectionCount,
               onSelectClass: onSelectClass ?? (_) {},
               onClassSelectionChanged: (selection) {
                 setState(() {

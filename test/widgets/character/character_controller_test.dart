@@ -30,6 +30,7 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
@@ -686,6 +687,38 @@ void main() {
       expect(int.parse(defence(tester)), int.parse(onFoot) + 1);
     });
 
+    testWidgets('the Mount action and the Mounted switch follow each other', (
+      tester,
+    ) async {
+      const mount = 'action-perform-mount';
+      const dismount = 'action-perform-dismount';
+      final current = await pumpController(
+        tester,
+        character(talents: talent('riding', TalentLevel.novice)),
+      );
+      final card = find.byKey(const ValueKey('combat_mounted'));
+      bool? switchValue() => tester.widget<CombatStatCard>(card).toggleValue;
+
+      await tapAction(tester, mount);
+      expect(current().combat.isMounted, isTrue);
+      expect(switchValue(), isTrue);
+      expect(current().combat.minorActionsUsed, 0);
+
+      await tapAction(tester, dismount);
+      expect(current().combat.isMounted, isFalse);
+      expect(switchValue(), isFalse);
+
+      final height = tester.getSize(find.byType(ActionsSection)).height;
+      final toggle = find.descendant(of: card, matching: find.byType(Switch));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(current().combat.isMounted, isTrue);
+      expect(find.byKey(const ValueKey(dismount)), findsOne);
+      expect(find.byKey(const ValueKey(mount)), findsNothing);
+      expect(tester.getSize(find.byType(ActionsSection)).height, height);
+    });
+
     testWidgets('Mounted Combat Style Expert adds +1 damage while mounted', (
       tester,
     ) async {
@@ -1186,6 +1219,76 @@ void main() {
       await tapAction(tester, 'new-turn');
       expect(color(attack), AppColors.attackRoll);
       expect(color(move), AppColors.action);
+    });
+
+    testWidgets('standing up leaves half of the Move in the same action', (
+      tester,
+    ) async {
+      const move = 'action-perform-move';
+      final current = await pumpController(tester, character());
+      String? distance(String id) =>
+          tester.widget<Text>(find.byKey(ValueKey('action-distance-$id'))).data;
+      double height() => tester.getSize(find.byType(ActionsSection)).height;
+      final startHeight = height();
+
+      expect(distance('move'), '10 m');
+      expect(distance('drop_prone'), '5 m');
+      expect(distance('mount'), '5 m');
+
+      await tapAction(tester, move);
+      await tapAction(tester, 'action-perform-drop_prone');
+      expect(current().combat.isProne, isTrue);
+      expect(current().combat.minorActionsUsed, 2);
+      expect(distance('move'), '5 m');
+      expect(distance('stand_up'), '5 m');
+      // Both actions are used, yet the rest of the Move is still open.
+      expect(colorOf(tester, move), AppColors.action);
+      expect(height(), startHeight);
+
+      await tapAction(tester, move);
+      expect(current().combat.minorActionsUsed, 2);
+      expect(distance('move'), '10 m');
+      expect(colorOf(tester, move), AppColors.disabled);
+    });
+
+    testWidgets('the Prone switch and the actions follow each other', (
+      tester,
+    ) async {
+      final current = await pumpController(tester, character());
+      Finder card(String id) => find.byKey(ValueKey('combat_$id'));
+      bool? valueOf(String id) =>
+          tester.widget<CombatStatCard>(card(id)).toggleValue;
+      double height() => tester.getSize(find.byType(ActionsSection)).height;
+      Future<void> toggle(String id) async {
+        final toggle = find.descendant(
+          of: card(id),
+          matching: find.byType(Switch),
+        );
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+      }
+
+      final startHeight = height();
+
+      // Knocked prone: no action of the hero is spent.
+      await toggle('prone');
+      expect(current().combat.isProne, isTrue);
+      expect(current().combat.minorActionsUsed, 0);
+      expect(find.text('Stand up first'), findsOne);
+      expect(height(), startHeight);
+
+      await tapAction(tester, 'action-perform-run');
+      expect(current().combat.majorActionsUsed, 0);
+
+      await tapAction(tester, 'action-perform-stand_up');
+      expect(valueOf('prone'), isFalse);
+
+      await tapAction(tester, 'action-perform-drop_prone');
+      expect(valueOf('prone'), isTrue);
+
+      await toggle('mounted');
+      expect((valueOf('mounted'), valueOf('prone')), (true, false));
     });
 
     testWidgets('a damage button is grey until the attack of the turn', (

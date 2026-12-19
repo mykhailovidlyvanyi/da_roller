@@ -32,8 +32,8 @@ class CharacterCombat {
 
   int _dyingRoundsPassed;
 
-  /// Whether the character rides a horse or another mount.
-  bool isMounted;
+  bool _isMounted;
+  bool _isProne;
 
   List<CombatEffect> _effects;
   List<ActiveSpell> _spells;
@@ -49,6 +49,10 @@ class CharacterCombat {
   int majorActionsUsed;
   int minorActionsUsed;
 
+  /// Whether a Move of this turn has half the Speed left: the other half went
+  /// on dropping prone, standing up, mounting or dismounting.
+  bool hasHalfMoveLeft;
+
   CharacterCombat({
     this.shieldActive = true,
     int maxHealth = 30,
@@ -60,16 +64,20 @@ class CharacterCombat {
     this.damageTaken,
     this.includeArmor = true,
     this.penetratingDamage = false,
-    this.isMounted = false,
+    bool isMounted = false,
+    bool isProne = false,
     int dyingRoundsPassed = 0,
     List<CombatEffect> effects = const [],
     List<ActiveSpell> spells = const [],
     this.isInEncounter = false,
     this.majorActionsUsed = 0,
     this.minorActionsUsed = 0,
+    this.hasHalfMoveLeft = false,
     Set<String> unloadedWeaponIds = const {},
     Map<CombatStat, int> customValues = const {},
-  }) : _effects = List.unmodifiable(effects),
+  }) : _isMounted = isMounted,
+       _isProne = isProne && !isMounted,
+       _effects = List.unmodifiable(effects),
        _spells = List.unmodifiable(spells),
        _unloadedWeaponIds = Set.unmodifiable(unloadedWeaponIds),
        _customValues = Map.unmodifiable(customValues),
@@ -82,6 +90,23 @@ class CharacterCombat {
     this.currentMana = currentMana;
     if (isDying) _bonusHealth = 0;
     this.dyingRoundsPassed = dyingRoundsPassed;
+  }
+
+  /// Whether the character rides a horse or another mount. Nobody is mounted
+  /// and prone at once, so either ends the other.
+  bool get isMounted => _isMounted;
+
+  set isMounted(bool value) {
+    _isMounted = value;
+    if (value) _isProne = false;
+  }
+
+  /// Whether the character lies on the ground.
+  bool get isProne => _isProne;
+
+  set isProne(bool value) {
+    _isProne = value;
+    if (value) _isMounted = false;
   }
 
   int get maxHealth => _maxHealth;
@@ -265,6 +290,8 @@ class CharacterCombat {
   /// Takes an action of [cost] out of the turn. A free one takes nothing, and
   /// out of an encounter there is no turn to take it from.
   void useAction(ActionCost cost) {
+    // Any other action ends the Move.
+    if (cost != ActionCost.free) hasHalfMoveLeft = false;
     switch (cost) {
       case ActionCost.major:
         if (isInEncounter) majorActionsUsed++;
@@ -278,9 +305,22 @@ class CharacterCombat {
     endNextActionEffects();
   }
 
+  /// Takes [part] of a Move out of the turn. The second half goes with the
+  /// action the first one took.
+  void useMove(MovePart part) {
+    if (hasHalfMoveLeft) {
+      hasHalfMoveLeft = false;
+      return;
+    }
+
+    useAction(ActionCost.minor);
+    hasHalfMoveLeft = isInEncounter && part == MovePart.half;
+  }
+
   /// Ends the turn with actions left, as Prepare does.
   void endTurn() {
     if (!isInEncounter) return;
+    hasHalfMoveLeft = false;
     if (majorActionsUsed == 0) majorActionsUsed = 1;
     if (minorActionsUsed == 0) minorActionsUsed = 1;
   }
@@ -389,6 +429,7 @@ class CharacterCombat {
   void _resetTurn() {
     majorActionsUsed = 0;
     minorActionsUsed = 0;
+    hasHalfMoveLeft = false;
   }
 
   void _endEffects(Set<EffectDuration> durations) =>

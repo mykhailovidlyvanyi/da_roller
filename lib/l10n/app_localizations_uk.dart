@@ -955,6 +955,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get mounted => 'Верхи';
 
   @override
+  String get prone => 'Лежить';
+
+  @override
   String get maxHealth => 'Макс. здоров\'я';
 
   @override
@@ -2424,6 +2427,18 @@ class AppLocalizationsUk extends AppLocalizations {
       'застосунок ще не враховує цей рівень або враховує лише частково';
 
   @override
+  String talentRequires(String requirements) {
+    return 'Потрібно: $requirements';
+  }
+
+  @override
+  String get requirementOr => 'або';
+
+  @override
+  String get noTalentMeetsRequirements =>
+      'Персонаж не відповідає вимогам жодного з цих талантів. Можна продовжити без таланту.';
+
+  @override
   String stuntSourceClassPower(String className, int level) {
     return '$className, рівень $level';
   }
@@ -2469,6 +2484,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get actionBlockWrongWeapons => 'Потрібна інша зброя в руках';
+
+  @override
+  String get actionBlockProne => 'Спершу встаньте';
+
+  @override
+  String get actionBlockMounted => 'Спершу спішіться';
 
   @override
   String get singleWeaponStyleWeapons => 'Одноручна зброя, друга рука вільна';
@@ -2726,11 +2747,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get actionBeforeMajor => 'лише до основної дії';
-
-  @override
-  String actionMoveDistance(int meters, int half) {
-    return '$meters м · $half м, якщо лягти, встати чи сісти верхи';
-  }
 
   @override
   String healingAlly(int health) {
