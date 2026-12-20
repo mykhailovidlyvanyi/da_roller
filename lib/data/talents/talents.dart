@@ -150,7 +150,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'two_handed_style',
     classIds: [_warrior],
-    implementedLevels: {TalentLevel.expert, TalentLevel.master},
+    implementedLevels: {...TalentLevel.values},
     prerequisites: _and([
       _attribute('STRENGTH', 3),
       _trainedInAnyWeaponGroup([

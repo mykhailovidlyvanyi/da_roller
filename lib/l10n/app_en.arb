@@ -1075,6 +1075,12 @@
       "meters": {"type": "int"}
     }
   },
+  "actionPush": "push {meters} m",
+  "@actionPush": {
+    "placeholders": {
+      "meters": {"type": "int"}
+    }
+  },
   "actionRange": "{shortRange}/{longRange} m",
   "@actionRange": {
     "placeholders": {

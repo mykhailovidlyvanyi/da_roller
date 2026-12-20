@@ -709,6 +709,7 @@
   "weaponInHands": "У руках: {name}",
   "switchToWeapon": "Замінити на: {name}",
   "actionDistance": "{meters} м",
+  "actionPush": "відкидання {meters} м",
   "actionRange": "{shortRange}/{longRange} м",
   "actionManaCost": "{cost} мани",
   "actionUsed": "використано",

@@ -4269,6 +4269,12 @@ abstract class AppLocalizations {
   /// **'{meters} m'**
   String actionDistance(int meters);
 
+  /// No description provided for @actionPush.
+  ///
+  /// In en, this message translates to:
+  /// **'push {meters} m'**
+  String actionPush(int meters);
+
   /// No description provided for @actionRange.
   ///
   /// In en, this message translates to:

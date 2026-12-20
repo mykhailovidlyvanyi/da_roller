@@ -2556,6 +2556,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String actionPush(int meters) {
+    return 'push $meters m';
+  }
+
+  @override
   String actionRange(int shortRange, int longRange) {
     return '$shortRange/$longRange m';
   }

@@ -2568,6 +2568,11 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String actionPush(int meters) {
+    return 'відкидання $meters м';
+  }
+
+  @override
   String actionRange(int shortRange, int longRange) {
     return '$shortRange/$longRange м';
   }

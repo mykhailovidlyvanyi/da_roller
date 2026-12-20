@@ -126,6 +126,55 @@ void main() {
     expect(find(hero, 'run')!.distance, 20);
   });
 
+  group('Two-Handed Style', () {
+    const rankId = 'talent.two_handed_style.novice';
+    const talents = {'two_handed_style': TalentLevel.novice};
+
+    // The actions that remind of moving the target.
+    List<String> pushing(Character character) => [
+      for (final action in CharacterActionsService.actions(character))
+        if (action.attack?.pushDistance != null) action.id,
+    ];
+
+    test('every attack with a two-handed melee weapon reminds of the push', () {
+      final hero = character(
+        level: 15,
+        mainHand: melee('Greatsword'),
+        talents: talents,
+      );
+
+      expect(pushing(hero), [
+        'melee_attack',
+        'all_out_attack',
+        'charge',
+        'warrior_quick_strike',
+      ]);
+      for (final id in pushing(hero)) {
+        expect(find(hero, id)!.attack!.pushDistance, 2);
+        expect(find(hero, id)!.talentDescriptionIds, [rankId]);
+      }
+    });
+
+    test('nothing without the talent or the weapon', () {
+      final withoutTalent = character(mainHand: melee('Greatsword'));
+      final withoutWeapon = character(
+        mainHand: melee('Longsword'),
+        talents: talents,
+      );
+      // A two-handed weapon is an improvised one on a horse.
+      final mounted = character(
+        mainHand: melee('Greatsword'),
+        talents: talents,
+        combat: CharacterCombat(isMounted: true),
+      );
+
+      for (final hero in [withoutTalent, withoutWeapon, mounted]) {
+        expect(pushing(hero), isEmpty);
+        expect(find(hero, 'melee_attack')!.talentDescriptionIds, isEmpty);
+      }
+    });
+  });
+
   test('dropping, standing up and mounting take half of the Move', () {
     final hero = character(combat: CharacterCombat(isInEncounter: true));
     expect(find(hero, 'drop_prone')!.distance, 5);
