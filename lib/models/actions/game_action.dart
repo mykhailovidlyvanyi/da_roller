@@ -109,6 +109,10 @@ class GameAction {
   final ActionBlock? block;
   final ActionAttack? attack;
   final ActionTest? test;
+
+  // A test rolled before the attack to be allowed to make it. Takes nothing
+  // out of the turn.
+  final ActionTest? openingTest;
   final Spell? spell;
 
   // The weapon Reload is for.
@@ -152,6 +156,7 @@ class GameAction {
     this.block,
     this.attack,
     this.test,
+    this.openingTest,
     this.spell,
     this.reloads,
     this.effects = const [],

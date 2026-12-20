@@ -2511,6 +2511,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get actionRollTest => 'Кинути перевірку';
 
   @override
+  String get backstabTestTooltip =>
+      'Кинути Спритність (Скритність) проти Сприйняття (Зір) цілі. Якщо переможете, можете вдарити в спину';
+
+  @override
+  String rollDamageYourself(String damage) {
+    return 'Киньте $damage самостійно';
+  }
+
+  @override
   String get actionBlockDying => 'Здоров\'я 0';
 
   @override

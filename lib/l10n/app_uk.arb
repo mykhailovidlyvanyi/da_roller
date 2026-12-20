@@ -692,6 +692,8 @@
   "freeActions": "Вільні дії",
   "noFreeActions": "Немає вільних дій",
   "actionRollTest": "Кинути перевірку",
+  "backstabTestTooltip": "Кинути Спритність (Скритність) проти Сприйняття (Зір) цілі. Якщо переможете, можете вдарити в спину",
+  "rollDamageYourself": "Киньте {damage} самостійно",
   "actionBlockDying": "Здоров'я 0",
   "actionBlockNoAmmunition": "Немає набоїв",
   "actionBlockNotLoaded": "Не заряджено",

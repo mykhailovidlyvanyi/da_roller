@@ -702,6 +702,7 @@ class _ActionsSectionState extends State<ActionsSection> {
     final weapon = attack.weapon;
     final attackRoll = _attackRoll(action, attack);
     final damageRoll = _damageRoll(action, attack);
+    final manualDamage = _manualDamage(action, attack);
     final weaponDetails = getWeaponDetails(
       catalogId: weapon.catalogId,
       details: weapon.details,
@@ -712,6 +713,11 @@ class _ActionsSectionState extends State<ActionsSection> {
       Text.rich(
         TextSpan(
           children: [
+            if (action.openingTest case final test?) ...[
+              TextSpan(text: '${l10n.actionTestShort}: ${_testName(test)} '),
+              modifierSpan(_testRoll(test), widget.effectsOn(_testRoll(test))),
+              const TextSpan(text: '\n'),
+            ],
             TextSpan(text: '${l10n.attack}: '),
             modifierSpan(attackRoll, widget.effectsOn(attackRoll)),
             ..._sources(attackRoll, AttackRollService.attributeName(weapon)),
@@ -720,6 +726,8 @@ class _ActionsSectionState extends State<ActionsSection> {
               damageSpan(damageRoll, widget.effectsOn(damageRoll)),
               ..._sources(damageRoll, DamageRollService.attributeName(weapon)),
             ],
+            if (manualDamage != null)
+              TextSpan(text: '\n${l10n.damage}: $manualDamage'),
             if (weapon is RangedWeapon)
               TextSpan(
                 text:
@@ -930,8 +938,26 @@ class _ActionsSectionState extends State<ActionsSection> {
 
     if (action.attack case final attack?) {
       final damage = _damageRoll(action, attack);
+      final manualDamage = _manualDamage(action, attack);
 
       return [
+        if (action.openingTest case final test?)
+          _button(
+            key: 'action-opening-test-${action.id}',
+            caption: l10n.actionTestShort,
+            tooltip: l10n.backstabTestTooltip,
+            icon: Icons.casino_outlined,
+            color: AppColors.action,
+            reasons: [
+              if (action.block == ActionBlock.dying)
+                _blockText(ActionBlock.dying)
+              else
+                ?_usedNote(action),
+            ],
+            onPressed: action.block == ActionBlock.dying
+                ? null
+                : () => widget.onRoll(_testRoll(test)),
+          ),
         _button(
           key: 'action-attack-${action.id}',
           caption: l10n.attack,
@@ -964,10 +990,18 @@ class _ActionsSectionState extends State<ActionsSection> {
                 ? () => _rollDamage(action, damage)
                 : null,
           )
-        // Backstab rolls its damage only with some weapons. The room stays, so
-        // the text beside it does not wrap anew when the sets change over.
-        else if (attack.extraDamageDice > 0)
-          const SizedBox(width: CaptionedIconButton.width),
+        // As wide as the damage button, so the text beside it does not wrap
+        // anew when the sets change over.
+        else if (manualDamage != null)
+          _button(
+            key: 'action-manual-damage-${action.id}',
+            caption: l10n.damage,
+            tooltip: l10n.rollDamageYourself(manualDamage),
+            icon: Icons.heart_broken,
+            color: AppColors.damageRoll,
+            reasons: const [],
+            onPressed: null,
+          ),
       ];
     }
 
@@ -1154,6 +1188,27 @@ class _ActionsSectionState extends State<ActionsSection> {
           );
   }
 
+  // The damage of Backstab with a d3 weapon, such as 1d3 + 1d6 + 2: the dice
+  // panel rolls dice of one kind only. Null when the app rolls the damage, or
+  // there is none.
+  String? _manualDamage(GameAction action, ActionAttack attack) {
+    if (attack.rollsDamage || attack.extraDamageDice == 0) return null;
+
+    final weapon = attack.weapon;
+    final roll = _damageRoll(
+      action,
+      ActionAttack(
+        weapon: weapon,
+        damageBonus: attack.damageBonus,
+        allowsExpertStrike: attack.allowsExpertStrike,
+      ),
+    )!;
+    final total = roll.withEffects(widget.effectsOn(roll)).totalModifier;
+
+    return '${weapon.damageDice}d${weapon.damageDieSides} + '
+        '${formatDamage(attack.extraDamageDice, total)}';
+  }
+
   int _expertStrikeOf(ActionAttack attack) =>
       attack.takesExpertStrike ? widget.expertStrike ?? 0 : 0;
 
@@ -1170,6 +1225,16 @@ class _ActionsSectionState extends State<ActionsSection> {
   }
 
   // Texts
+
+  // The attribute and the focus, such as Dexterity (Stealth).
+  String _testName(ActionTest test) {
+    final attribute = getAttributeName(
+      ActionRollService.testAttributeName(test),
+      _languageCode,
+    );
+
+    return '$attribute (${getCharacterFocusName(test.focusId, _languageCode)})';
+  }
 
   String _name(GameAction action) {
     if (action.spell case final spell?) {
@@ -1227,13 +1292,7 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
 
     if (action.test case final test?) {
-      final attribute = getAttributeName(
-        ActionRollService.testAttributeName(test),
-        _languageCode,
-      );
-      final focus = getCharacterFocusName(test.focusId, _languageCode);
-
-      add('$attribute ($focus)');
+      add(_testName(test));
       final roll = _testRoll(test);
       parts.add(modifierSpan(roll, widget.effectsOn(roll)));
       if (test.targetNumber case final target?) {

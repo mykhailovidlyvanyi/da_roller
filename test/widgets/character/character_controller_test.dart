@@ -15,6 +15,7 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_talent.dart';
@@ -1219,6 +1220,107 @@ void main() {
       await tapAction(tester, 'new-turn');
       expect(color(attack), AppColors.attackRoll);
       expect(color(move), AppColors.action);
+    });
+
+    testWidgets('Backstab rolls Stealth first, which takes no action', (
+      tester,
+    ) async {
+      const test = 'action-opening-test-backstab';
+      final rolls = <DiceRoll>[];
+      final mail = armor('light_mail_armour');
+      final rogue = character(
+        armors: [mail],
+        equipment: CharacterEquipment(equippedArmorId: mail.id),
+      );
+      final current = await pumpController(
+        tester,
+        rogue.copyWith(
+          info: const CharacterInfo(characterClassId: 'rogue'),
+          attributes: [
+            for (final attribute in rogue.attributes)
+              attribute.name == 'DEXTERITY'
+                  ? CharacterAttribute(
+                      name: 'DEXTERITY',
+                      baseValue: 3,
+                      focuses: [
+                        CharacterFocusAssignment.manual('dexterity_stealth'),
+                      ],
+                    )
+                  : attribute,
+          ],
+        ),
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
+        },
+      );
+
+      await tapAction(tester, test);
+      final subject = rolls.single.subject;
+      expect(
+        subject is FocusRollSubject ? subject.focusId : null,
+        'dexterity_stealth',
+      );
+      // Dexterity 3, the focus +2 and the mail without training -2.
+      expect(rolls.single.totalModifier, 3);
+      expect(current().combat.majorActionsUsed, 0);
+      expect(colorOf(tester, test), AppColors.action);
+
+      await tapAction(tester, 'action-attack-backstab');
+      expect(current().combat.majorActionsUsed, 1);
+      expect(colorOf(tester, test), AppColors.disabled);
+
+      await tester.tap(find.text('Backstab').first);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey('action-modifiers-backstab')),
+            )
+            .textSpan!
+            .toPlainText(),
+        allOf(
+          contains('Test: Dexterity (Stealth) +3'),
+          contains('Damage: 1d3 + 1d6'),
+        ),
+      );
+    });
+
+    testWidgets('Backstab with a fist tells the damage to roll by hand', (
+      tester,
+    ) async {
+      const manual = 'action-manual-damage-backstab';
+      const damage = 'action-damage-backstab';
+      const info = CharacterInfo(characterClassId: 'rogue');
+
+      await pumpController(tester, character().copyWith(info: info));
+      expect(tooltipOf(tester, manual), 'Roll 1d3 + 1d6 yourself');
+      expect(find.byKey(const ValueKey(damage)), findsNothing);
+
+      // Keyed anew, as the controller keeps its character.
+      await tester.pumpWidget(const SizedBox());
+      await pumpController(
+        tester,
+        character(talents: talent('unarmed_style', TalentLevel.novice))
+            .copyWith(info: info),
+      );
+      expect(find.byKey(const ValueKey(manual)), findsNothing);
+      expect(find.byKey(const ValueKey(damage)), findsOneWidget);
+    });
+
+    testWidgets('a dying rogue cannot roll the Stealth of Backstab', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(
+        tester,
+        character(currentHealth: 0)
+            .copyWith(info: const CharacterInfo(characterClassId: 'rogue')),
+        onRoll: rolls.add,
+      );
+
+      await tapAction(tester, 'action-opening-test-backstab');
+      expect(rolls, isEmpty);
     });
 
     testWidgets('standing up leaves half of the Move in the same action', (

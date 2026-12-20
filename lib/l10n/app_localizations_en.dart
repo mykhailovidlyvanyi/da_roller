@@ -2498,6 +2498,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionRollTest => 'Roll test';
 
   @override
+  String get backstabTestTooltip =>
+      'Roll Dexterity (Stealth) against the target\'s Perception (Seeing). If you win, you can backstab';
+
+  @override
+  String rollDamageYourself(String damage) {
+    return 'Roll $damage yourself';
+  }
+
+  @override
   String get actionBlockDying => 'Health is 0';
 
   @override

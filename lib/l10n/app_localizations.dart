@@ -4167,6 +4167,18 @@ abstract class AppLocalizations {
   /// **'Roll test'**
   String get actionRollTest;
 
+  /// No description provided for @backstabTestTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll Dexterity (Stealth) against the target\'s Perception (Seeing). If you win, you can backstab'**
+  String get backstabTestTooltip;
+
+  /// No description provided for @rollDamageYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {damage} yourself'**
+  String rollDamageYourself(String damage);
+
   /// No description provided for @actionBlockDying.
   ///
   /// In en, this message translates to:
