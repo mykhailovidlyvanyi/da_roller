@@ -182,6 +182,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get resistances => 'Опір';
 
   @override
+  String resistanceTo(String name) {
+    return 'Опір: $name';
+  }
+
+  @override
+  String get resistanceHint =>
+      'Натисніть перед такою перевіркою: діє лише на наступну перевірку характеристики чи фокуса';
+
+  @override
   String get greyWarden => 'Сірий Страж';
 
   @override
@@ -2511,6 +2520,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get actionRollTest => 'Кинути перевірку';
 
   @override
+  String get backstabTestTooltip =>
+      'Кинути Спритність (Скритність) проти Сприйняття (Зір) цілі. Якщо переможете, можете вдарити в спину';
+
+  @override
+  String rollDamageYourself(String damage) {
+    return 'Киньте $damage самостійно';
+  }
+
+  @override
   String get actionBlockDying => 'Здоров\'я 0';
 
   @override
@@ -2614,6 +2632,14 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get dismissReroll => 'Прибрати перекидання';
+
+  @override
+  String get talentReminderLore =>
+      'Якщо перевірка успішна, Майстер гри має розповісти вам ще одну річ про предмет розпитувань';
+
+  @override
+  String get talentReminderContacts =>
+      'Якщо ви намагалися завести знайомство і перевірка успішна, персонаж стає вашим знайомим. З тими, хто вас уже не любить, це не діє';
 
   @override
   String get rollHistoryInitiative => 'Ініціатива';

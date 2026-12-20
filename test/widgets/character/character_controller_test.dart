@@ -15,6 +15,7 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_talent.dart';
@@ -34,6 +35,7 @@ import 'package:da_roller/widgets/character/actions_section/actions_section.dart
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
+import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/class_powers_section/class_powers_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
@@ -901,6 +903,110 @@ void main() {
       expect(find.text('RESISTANCES'), findsOneWidget);
       expect(find.text('Magic +2'), findsOneWidget);
     });
+
+    const strength = DiceRoll(
+      type: DiceRollType.attribute,
+      diceCount: 3,
+      subject: AttributeRollSubject('STRENGTH'),
+    );
+
+    for (final (race, background, id, bonus) in [
+      ('dwarf', 'duster', 'magic_attacks', 2),
+      ('qunari', 'beresaad_qunari', 'magic_effects', -1),
+    ]) {
+      testWidgets('the resistance of $background counts for one test', (
+        tester,
+      ) async {
+        final rolls = <DiceRoll>[];
+        await pumpController(
+          tester,
+          Character(
+            level: 1,
+            info: CharacterInfo(
+              characterClassId: 'warrior',
+              race: race,
+              backgroundId: background,
+            ),
+          ),
+          rollDice: (roll) async {
+            rolls.add(roll);
+            return DiceRollResult(
+              roll: roll,
+              diceResults: List.filled(roll.diceCount, 1),
+            );
+          },
+        );
+        final key = 'resistance-$id';
+        bool isOn() => tester
+            .widget<FilterChip>(
+              find.descendant(
+                of: find.byKey(ValueKey(key)),
+                matching: find.byType(FilterChip),
+              ),
+            )
+            .selected;
+        Future<void> roll(DiceRoll roll) async {
+          tester
+              .widget<CharacterSheet>(find.byType(CharacterSheet))
+              .onRoll(roll);
+          await tester.pumpAndSettle();
+        }
+
+        await roll(strength);
+        expect(rolls.last.totalModifier, 0);
+
+        // A second tap turns it off.
+        await tapAction(tester, key);
+        expect(isOn(), isTrue);
+        await tapAction(tester, key);
+        expect(isOn(), isFalse);
+
+        // These resist nothing and leave it on.
+        await tapAction(tester, key);
+        for (final (type, subject) in <(DiceRollType, DiceRollSubject)>[
+          (DiceRollType.attack, const AttackRollSubject(weaponName: 'Axe')),
+          (DiceRollType.damage, const DamageRollSubject(weaponName: 'Axe')),
+          (DiceRollType.attribute, const InitiativeRollSubject()),
+        ]) {
+          await roll(DiceRoll(type: type, diceCount: 3, subject: subject));
+          expect(rolls.last.totalModifier, 0);
+        }
+        expect(isOn(), isTrue);
+
+        await roll(strength);
+        expect(rolls.last.totalModifier, bonus);
+        expect(rolls.last.bonusModifierLabel, 'Resistance: Magic');
+        expect(isOn(), isFalse);
+
+        await roll(strength);
+        expect(rolls.last.totalModifier, 0);
+      });
+    }
+
+    testWidgets('a resistance does not stack with Stay Aware', (tester) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(
+            characterClassId: 'warrior',
+            race: 'dwarf',
+            backgroundId: 'duster',
+          ),
+          combat: CharacterCombat(
+            effects: const [CombatEffect(CombatEffectKind.stayAware)],
+          ),
+        ),
+        onRoll: rolls.add,
+      );
+
+      await tapAction(tester, 'resistance-magic_attacks');
+      final sheet = tester.widget<CharacterSheet>(find.byType(CharacterSheet));
+      sheet.onRoll(strength);
+      await tester.pumpAndSettle();
+      expect(rolls.single.totalModifier, 2);
+    });
   });
 
   group('actions', () {
@@ -1219,6 +1325,107 @@ void main() {
       await tapAction(tester, 'new-turn');
       expect(color(attack), AppColors.attackRoll);
       expect(color(move), AppColors.action);
+    });
+
+    testWidgets('Backstab rolls Stealth first, which takes no action', (
+      tester,
+    ) async {
+      const test = 'action-opening-test-backstab';
+      final rolls = <DiceRoll>[];
+      final mail = armor('light_mail_armour');
+      final rogue = character(
+        armors: [mail],
+        equipment: CharacterEquipment(equippedArmorId: mail.id),
+      );
+      final current = await pumpController(
+        tester,
+        rogue.copyWith(
+          info: const CharacterInfo(characterClassId: 'rogue'),
+          attributes: [
+            for (final attribute in rogue.attributes)
+              attribute.name == 'DEXTERITY'
+                  ? CharacterAttribute(
+                      name: 'DEXTERITY',
+                      baseValue: 3,
+                      focuses: [
+                        CharacterFocusAssignment.manual('dexterity_stealth'),
+                      ],
+                    )
+                  : attribute,
+          ],
+        ),
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(roll: roll, diceResults: [1, 2, 3]);
+        },
+      );
+
+      await tapAction(tester, test);
+      final subject = rolls.single.subject;
+      expect(
+        subject is FocusRollSubject ? subject.focusId : null,
+        'dexterity_stealth',
+      );
+      // Dexterity 3, the focus +2 and the mail without training -2.
+      expect(rolls.single.totalModifier, 3);
+      expect(current().combat.majorActionsUsed, 0);
+      expect(colorOf(tester, test), AppColors.action);
+
+      await tapAction(tester, 'action-attack-backstab');
+      expect(current().combat.majorActionsUsed, 1);
+      expect(colorOf(tester, test), AppColors.disabled);
+
+      await tester.tap(find.text('Backstab').first);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey('action-modifiers-backstab')),
+            )
+            .textSpan!
+            .toPlainText(),
+        allOf(
+          contains('Test: Dexterity (Stealth) +3'),
+          contains('Damage: 1d3 + 1d6'),
+        ),
+      );
+    });
+
+    testWidgets('Backstab with a fist tells the damage to roll by hand', (
+      tester,
+    ) async {
+      const manual = 'action-manual-damage-backstab';
+      const damage = 'action-damage-backstab';
+      const info = CharacterInfo(characterClassId: 'rogue');
+
+      await pumpController(tester, character().copyWith(info: info));
+      expect(tooltipOf(tester, manual), 'Roll 1d3 + 1d6 yourself');
+      expect(find.byKey(const ValueKey(damage)), findsNothing);
+
+      // Keyed anew, as the controller keeps its character.
+      await tester.pumpWidget(const SizedBox());
+      await pumpController(
+        tester,
+        character(talents: talent('unarmed_style', TalentLevel.novice))
+            .copyWith(info: info),
+      );
+      expect(find.byKey(const ValueKey(manual)), findsNothing);
+      expect(find.byKey(const ValueKey(damage)), findsOneWidget);
+    });
+
+    testWidgets('a dying rogue cannot roll the Stealth of Backstab', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(
+        tester,
+        character(currentHealth: 0)
+            .copyWith(info: const CharacterInfo(characterClassId: 'rogue')),
+        onRoll: rolls.add,
+      );
+
+      await tapAction(tester, 'action-opening-test-backstab');
+      expect(rolls, isEmpty);
     });
 
     testWidgets('standing up leaves half of the Move in the same action', (

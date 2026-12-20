@@ -180,6 +180,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resistances => 'Resistances';
 
   @override
+  String resistanceTo(String name) {
+    return 'Resistance: $name';
+  }
+
+  @override
+  String get resistanceHint =>
+      'Tap before such a test: it counts only for your next attribute or focus test';
+
+  @override
   String get greyWarden => 'Grey Warden';
 
   @override
@@ -2498,6 +2507,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionRollTest => 'Roll test';
 
   @override
+  String get backstabTestTooltip =>
+      'Roll Dexterity (Stealth) against the target\'s Perception (Seeing). If you win, you can backstab';
+
+  @override
+  String rollDamageYourself(String damage) {
+    return 'Roll $damage yourself';
+  }
+
+  @override
   String get actionBlockDying => 'Health is 0';
 
   @override
@@ -2602,6 +2620,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dismissReroll => 'Dismiss reroll';
+
+  @override
+  String get talentReminderLore =>
+      'If the test succeeded, the Game Master must tell you one more thing about the subject';
+
+  @override
+  String get talentReminderContacts =>
+      'If you tried to strike up an acquaintance and the test succeeded, the NPC becomes your acquaintance. It does not work on those who already dislike you';
 
   @override
   String get rollHistoryInitiative => 'Initiative';

@@ -106,6 +106,7 @@ class CharacterActionsService {
         GameAction(
           id: 'backstab',
           cost: ActionCost.major,
+          openingTest: const ActionTest('dexterity_stealth'),
           block: meleeBlock,
           talentDescriptionIds: pushRankIds,
           isClassPower: true,
@@ -546,6 +547,7 @@ class CharacterActionsService {
       block: block,
       attack: action.attack,
       test: action.test,
+      openingTest: action.openingTest,
       spell: action.spell,
       reloads: action.reloads,
       effects: action.effects,

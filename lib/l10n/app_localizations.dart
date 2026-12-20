@@ -386,6 +386,18 @@ abstract class AppLocalizations {
   /// **'Resistances'**
   String get resistances;
 
+  /// No description provided for @resistanceTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistance: {name}'**
+  String resistanceTo(String name);
+
+  /// No description provided for @resistanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap before such a test: it counts only for your next attribute or focus test'**
+  String get resistanceHint;
+
   /// No description provided for @greyWarden.
   ///
   /// In en, this message translates to:
@@ -4167,6 +4179,18 @@ abstract class AppLocalizations {
   /// **'Roll test'**
   String get actionRollTest;
 
+  /// No description provided for @backstabTestTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll Dexterity (Stealth) against the target\'s Perception (Seeing). If you win, you can backstab'**
+  String get backstabTestTooltip;
+
+  /// No description provided for @rollDamageYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {damage} yourself'**
+  String rollDamageYourself(String damage);
+
   /// No description provided for @actionBlockDying.
   ///
   /// In en, this message translates to:
@@ -4346,6 +4370,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss reroll'**
   String get dismissReroll;
+
+  /// No description provided for @talentReminderLore.
+  ///
+  /// In en, this message translates to:
+  /// **'If the test succeeded, the Game Master must tell you one more thing about the subject'**
+  String get talentReminderLore;
+
+  /// No description provided for @talentReminderContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'If you tried to strike up an acquaintance and the test succeeded, the NPC becomes your acquaintance. It does not work on those who already dislike you'**
+  String get talentReminderContacts;
 
   /// No description provided for @rollHistoryInitiative.
   ///

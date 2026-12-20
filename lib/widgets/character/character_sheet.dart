@@ -15,6 +15,7 @@ import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/miscellaneous_item.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 
@@ -174,6 +175,13 @@ class CharacterSheet extends StatelessWidget {
   // Resistances from the Background. The block is hidden without them.
   final List<BackgroundResistance> resistances;
 
+  // The resistance that counts for the next test, by its id, or null.
+  final String? activeResistanceId;
+  final ValueChanged<String?>? onActiveResistanceChanged;
+
+  // What that resistance adds to the test.
+  final RollEffect? resistanceEffect;
+
   // Whether the character can attack with the Arcane Lance: a Mage holding
   // a mage weapon.
   final bool hasArcaneLance;
@@ -294,6 +302,9 @@ class CharacterSheet extends StatelessWidget {
     this.classPowers = const [],
     this.classSelection,
     this.resistances = const [],
+    this.activeResistanceId,
+    this.onActiveResistanceChanged,
+    this.resistanceEffect,
     required this.hasArcaneLance,
     required this.unarmedWeapon,
     this.armorStrain = 0,
@@ -535,8 +546,12 @@ class CharacterSheet extends StatelessWidget {
     List<RollEffect> damageBonusesOf(Weapon weapon) =>
         named(OwnBonusService.damageBonuses(character, weapon));
     final testEffects = [
+      ?resistanceEffect,
       for (final active in activeEffects)
-        if (active.modifiers.tests != 0)
+        if (active.modifiers.tests != 0 &&
+            // It does not stack with other bonuses.
+            (active.effect.kind != CombatEffectKind.stayAware ||
+                (resistanceEffect?.bonus ?? 0) <= 0))
           (
             name: getCombatEffectName(active.effect.kind, languageCode),
             bonus: active.modifiers.tests,
@@ -822,7 +837,11 @@ class CharacterSheet extends StatelessWidget {
                   CollapsibleSection(
                     key: const ValueKey('section_resistances'),
                     title: l10n.resistances.toUpperCase(),
-                    child: ResistancesSection(resistances: resistances),
+                    child: ResistancesSection(
+                      resistances: resistances,
+                      activeId: activeResistanceId,
+                      onActiveChanged: onActiveResistanceChanged ?? (_) {},
+                    ),
                   ),
                 ],
                 const SizedBox(height: 32),

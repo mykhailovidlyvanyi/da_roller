@@ -125,6 +125,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'knowledge',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _attribute('CUNNING', 2),
   ),
 
@@ -132,6 +133,7 @@ final List<Talent> talentData = [
   _talent(
     id: 'contacts',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _attribute('COMMUNICATION', 1),
   ),
 

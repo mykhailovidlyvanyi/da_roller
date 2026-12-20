@@ -3,17 +3,22 @@
 import 'package:material_ui/material_ui.dart';
 
 // A chip whose tooltip shows a title and a description: a hover, or a long
-// press on touch screens, opens it. Styled like the talent chips.
+// press on touch screens, opens it. Styled like the talent chips. With
+// [onSelected] a tap turns it on and off.
 class DescribedChip extends StatelessWidget {
   final String label;
   final String title;
   final String description;
+  final bool isSelected;
+  final ValueChanged<bool>? onSelected;
 
   const DescribedChip({
     super.key,
     required this.label,
     required this.title,
     required this.description,
+    this.isSelected = false,
+    this.onSelected,
   });
 
   @override
@@ -39,7 +44,13 @@ class DescribedChip extends StatelessWidget {
       ),
       textStyle: TextStyle(color: colors.onSurface, fontSize: 13),
       waitDuration: const Duration(milliseconds: 300),
-      child: Chip(label: Text(label)),
+      child: onSelected == null
+          ? Chip(label: Text(label))
+          : FilterChip(
+              label: Text(label),
+              selected: isSelected,
+              onSelected: onSelected,
+            ),
     );
   }
 }
