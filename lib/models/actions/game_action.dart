@@ -65,6 +65,9 @@ class ActionAttack {
   // Mana spent before the attack roll.
   final int manaCost;
 
+  // How far a hit may move the target, in meters. Null when it cannot.
+  final int? pushDistance;
+
   const ActionAttack({
     required this.weapon,
     this.attackBonus = 0,
@@ -75,6 +78,7 @@ class ActionAttack {
     this.givesStuntPoints = true,
     this.allowsExpertStrike = true,
     this.manaCost = 0,
+    this.pushDistance,
   });
 
   // Expert Strike is for melee attacks only.

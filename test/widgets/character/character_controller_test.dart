@@ -1845,6 +1845,31 @@ void main() {
         return colors;
       }
 
+      testWidgets('a two-handed attack reminds of moving the target', (
+        tester,
+      ) async {
+        final weapon = CharacterEquipmentService.createMeleeWeapon(
+          EquipmentCatalog.meleeWeapons.firstWhere(
+            (weapon) => weapon.catalogId == 'greatsword',
+          ),
+        );
+        await pumpController(
+          tester,
+          character(
+            meleeWeapons: [weapon],
+            equipment: CharacterEquipment(equippedMeleeWeaponId: weapon.id),
+            talents: talent('two_handed_style', TalentLevel.novice),
+          ),
+          rollDice: roll,
+        );
+
+        expect(actionText(tester, 'melee_attack'), contains('· push 2 m'));
+        expect(
+          actionText(tester, 'improvised_attack'),
+          isNot(contains('push')),
+        );
+      });
+
       testWidgets('Aim shows on the attacks until it is used', (tester) async {
         await pumpController(tester, character(), rollDice: roll);
         expect(actionText(tester, 'melee_attack'), contains('· +0 ·'));

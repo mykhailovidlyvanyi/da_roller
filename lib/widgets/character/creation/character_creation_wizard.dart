@@ -27,6 +27,7 @@ import 'package:da_roller/services/character_equipment_service.dart';
 import 'package:da_roller/services/character_spell_service.dart';
 
 import 'package:da_roller/services/talents/character_talent_service.dart';
+import 'package:da_roller/services/talents/talent_language_service.dart';
 import 'package:da_roller/services/character_language_service.dart';
 
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
@@ -406,21 +407,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
         talents: talents,
       );
 
-      final background = CharacterBackgroundService.selectedBackground(
-        _character,
+      completedCharacter = TalentLanguageService.addLanguages(
+        CharacterLanguageService.withBackgroundLanguages(completedCharacter),
+        CharacterClassService.selectedLanguages(_character),
       );
-
-      if (background != null) {
-        completedCharacter = CharacterLanguageService.syncBackgroundLanguages(
-          character: completedCharacter,
-          backgroundId: background.id,
-          backgroundBenefits: background
-              .getBackgroundBonusLanguageChooseAllForRace(
-                completedCharacter.info.race,
-              ),
-          rollBonuses: completedCharacter.rollBackgroundBonuses,
-        );
-      }
 
       widget.onCompleted(completedCharacter);
       return;
@@ -734,6 +724,10 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
               CharacterClassService.availableOptions(_character, power),
           requiredOptionCountOf: (power) =>
               CharacterClassService.requiredOptionCount(_character, power),
+          requiredLanguageCount: CharacterClassService.requiredLanguageCount(
+            _character,
+          ),
+          knownLanguages: CharacterClassService.knownLanguages(_character),
           onSelectClass: _selectClass,
           onClassSelectionChanged: _updateClassSelection,
           health: _character.health,

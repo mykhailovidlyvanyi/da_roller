@@ -31,6 +31,7 @@ class CharacterActionsService {
 
   static const int healTargetNumber = 11;
   static const int mightyLanceMana = 2;
+  static const int twoHandedPushDistance = 2;
 
   static List<GameAction> actions(Character character) {
     final actions = [
@@ -51,13 +52,16 @@ class CharacterActionsService {
     final melee = _meleeWeapon(character);
     final meleeBlock = _meleeBlock(character);
     final mainHandRanged = character.mainHandRangedWeapon;
+    final pushDistance = _pushDistance(character, melee);
+    final pushRankIds = _pushRankIds(pushDistance);
 
     return [
       GameAction(
         id: 'melee_attack',
         cost: ActionCost.major,
         block: meleeBlock,
-        attack: ActionAttack(weapon: melee),
+        talentDescriptionIds: pushRankIds,
+        attack: ActionAttack(weapon: melee, pushDistance: pushDistance),
       ),
       if (_offersImprovisedAttack(character))
         GameAction(
@@ -78,14 +82,24 @@ class CharacterActionsService {
         id: 'all_out_attack',
         cost: ActionCost.major,
         block: meleeBlock,
-        attack: ActionAttack(weapon: melee, damageBonus: 1),
+        talentDescriptionIds: pushRankIds,
+        attack: ActionAttack(
+          weapon: melee,
+          damageBonus: 1,
+          pushDistance: pushDistance,
+        ),
         effects: const [CombatEffect(CombatEffectKind.allOutAttack)],
       ),
       GameAction(
         id: 'charge',
         cost: ActionCost.major,
         block: meleeBlock,
-        attack: ActionAttack(weapon: melee, attackBonus: 1),
+        talentDescriptionIds: pushRankIds,
+        attack: ActionAttack(
+          weapon: melee,
+          attackBonus: 1,
+          pushDistance: pushDistance,
+        ),
         distance: character.combat.calculateCharge(_speed(character)),
       ),
       if (_hasPower(character, 'backstab'))
@@ -93,9 +107,11 @@ class CharacterActionsService {
           id: 'backstab',
           cost: ActionCost.major,
           block: meleeBlock,
+          talentDescriptionIds: pushRankIds,
           isClassPower: true,
           attack: ActionAttack(
             weapon: melee,
+            pushDistance: pushDistance,
             attackBonus: 2,
             extraDamageDice: 1,
             // The extra die is a d6, which cannot be rolled with a d3.
@@ -107,8 +123,13 @@ class CharacterActionsService {
           id: 'rogue_dirty_fighting',
           cost: ActionCost.major,
           block: meleeBlock,
+          talentDescriptionIds: pushRankIds,
           isClassPower: true,
-          attack: ActionAttack(weapon: melee, rollsDamage: false),
+          attack: ActionAttack(
+            weapon: melee,
+            rollsDamage: false,
+            pushDistance: pushDistance,
+          ),
         ),
       if (mainHandRanged != null &&
           mainHandRanged.id == EquipmentCatalog.arcaneLanceId &&
@@ -158,6 +179,8 @@ class CharacterActionsService {
   static List<GameAction> _minorActions(Character character) {
     final melee = _meleeWeapon(character);
     final meleeBlock = _meleeBlock(character);
+    final pushDistance = _pushDistance(character, melee);
+    final pushRankIds = _pushRankIds(pushDistance);
     final ranged = character.rangedWeaponInHands ?? character.equippedBow;
 
     return [
@@ -177,9 +200,11 @@ class CharacterActionsService {
           id: 'warrior_quick_strike',
           cost: ActionCost.minor,
           block: meleeBlock,
+          talentDescriptionIds: pushRankIds,
           isClassPower: true,
           attack: ActionAttack(
             weapon: melee,
+            pushDistance: pushDistance,
             attackBonus: -2,
             damageBonus: -2,
             allowsExpertStrike: false,
@@ -555,6 +580,18 @@ class CharacterActionsService {
   static bool _offersImprovisedAttack(Character character) =>
       character.equippedThrownWeapon == null &&
       _isUsable(character, character.equippedMeleeWeapon);
+
+  // Two-Handed Style (Novice) moves the target of a hit. The player moves it:
+  // the app only reminds of it.
+  static int? _pushDistance(Character character, MeleeWeapon weapon) =>
+      weapon.isTwoHanded &&
+          _hasTalent(character, 'two_handed_style', TalentLevel.novice)
+      ? twoHandedPushDistance
+      : null;
+
+  static List<String> _pushRankIds(int? pushDistance) => [
+    if (pushDistance != null) _rankId('two_handed_style', TalentLevel.novice),
+  ];
 
   // An improvised weapon is always at hand.
   static ActionBlock? _meleeBlock(Character character) =>

@@ -560,6 +560,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Option selected.} other{Options selected.}}'**
   String powerOptionsSelected(int count);
 
+  /// No description provided for @talentLanguagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{New language} other{New languages}}'**
+  String talentLanguagesTitle(int count);
+
+  /// No description provided for @chooseLanguagesToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {count, plural, =1{1 language} other{{count} languages}} to continue ({selected}/{count} selected).'**
+  String chooseLanguagesToContinue(int count, int selected);
+
+  /// No description provided for @languagesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Language selected.} other{Languages selected.}}'**
+  String languagesSelected(int count);
+
+  /// No description provided for @languageKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'You already know this language.'**
+  String get languageKnown;
+
   /// No description provided for @grimoire.
   ///
   /// In en, this message translates to:
@@ -3111,6 +3135,12 @@ abstract class AppLocalizations {
   /// **'choose {power}'**
   String levelUpTodoPower(String power);
 
+  /// No description provided for @levelUpTodoLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{choose a language} other{choose {count} languages}}'**
+  String levelUpTodoLanguages(int count);
+
   /// No description provided for @levelUpTodoHealth.
   ///
   /// In en, this message translates to:
@@ -4238,6 +4268,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{meters} m'**
   String actionDistance(int meters);
+
+  /// No description provided for @actionPush.
+  ///
+  /// In en, this message translates to:
+  /// **'push {meters} m'**
+  String actionPush(int meters);
 
   /// No description provided for @actionRange.
   ///

@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_class_selection.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_language_source.dart';
 import 'package:da_roller/services/character_class_service.dart';
 import 'package:da_roller/widgets/character/creation/character_creation_wizard.dart';
 
@@ -606,6 +608,67 @@ void main() {
 
       expect(nextButton.onPressed, isNull);
       expect(find.byTooltip('Roll starting mana'), findsOneWidget);
+    });
+
+    testWidgets(
+      'Linguistics asks for a language and drops it with the talent',
+      (tester) async {
+        Character? updated;
+
+        await tester.pumpWidget(
+          createTestWidget(
+            character: createCharacter(race: 'human', characterClassId: 'mage'),
+            onCharacterChanged: (character) => updated = character,
+          ),
+        );
+
+        expect(find.text('Antivan'), findsNothing);
+
+        await selectClassOption(tester, 'Linguistics: Novice');
+        expect(CharacterClassService.isSelectionComplete(updated!), isFalse);
+
+        await selectClassOption(tester, 'Antivan');
+        expect(CharacterClassService.selectedLanguages(updated!), ['antivan']);
+        expect(CharacterClassService.isSelectionComplete(updated!), isTrue);
+
+        // Another language takes the place of the first.
+        await selectClassOption(tester, 'Qunlat');
+        expect(CharacterClassService.selectedLanguages(updated!), ['qunlat']);
+
+        await selectClassOption(tester, 'Lore: Novice');
+        expect(CharacterClassService.selectedLanguages(updated!), isEmpty);
+        expect(CharacterClassService.isSelectionComplete(updated!), isTrue);
+        expect(find.text('Antivan'), findsNothing);
+      },
+    );
+
+    testWidgets('a finished mage speaks the language of Linguistics', (
+      tester,
+    ) async {
+      Character? completed;
+      final mage = createCharacter(race: 'human', characterClassId: 'mage')
+          .copyWith(
+            creationStep: CharacterCreationStep.goalsAndRelationships,
+            classSelection: CharacterClassSelection(
+              powerSelections: const {
+                'mage_initial_talent': ['linguistics'],
+                CharacterClassService.talentLanguagesKey: ['qunlat'],
+              },
+            ),
+          );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          character: mage,
+          onCompleted: (character) => completed = character,
+        ),
+      );
+      await tester.tap(find.byType(ElevatedButton).last);
+      await tester.pump();
+
+      final language = completed!.languages.single;
+      expect(language.languageId, 'qunlat');
+      expect(language.sources.single.type, CharacterLanguageSourceType.talent);
     });
 
     testWidgets('going back discards the starting Health roll', (tester) async {

@@ -1221,6 +1221,9 @@ class _ActionsSectionState extends State<ActionsSection> {
         add(l10n.actionRange(weapon.shortRange, weapon.longRange));
       }
       if (attack.manaCost > 0) add(l10n.actionManaCost(attack.manaCost));
+      if (attack.pushDistance case final distance?) {
+        add(l10n.actionPush(distance));
+      }
     }
 
     if (action.test case final test?) {

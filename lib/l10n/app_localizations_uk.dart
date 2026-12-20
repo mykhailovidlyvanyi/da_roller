@@ -324,6 +324,43 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String talentLanguagesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Нові мови',
+      one: 'Нова мова',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chooseLanguagesToContinue(int count, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count мов',
+      few: '$count мови',
+      one: '$count мову',
+    );
+    return 'Оберіть $_temp0, щоб продовжити (обрано $selected/$count).';
+  }
+
+  @override
+  String languagesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Мови обрано.',
+      one: 'Мову обрано.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get languageKnown => 'Ви вже знаєте цю мову.';
+
+  @override
   String get grimoire => 'Ґримуар';
 
   @override
@@ -1867,6 +1904,18 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String levelUpTodoLanguages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'обрати $count мов',
+      few: 'обрати $count мови',
+      one: 'обрати мову',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get levelUpTodoHealth => 'кинути здоров\'я';
 
   @override
@@ -2516,6 +2565,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String actionDistance(int meters) {
     return '$meters м';
+  }
+
+  @override
+  String actionPush(int meters) {
+    return 'відкидання $meters м';
   }
 
   @override

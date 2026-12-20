@@ -320,6 +320,42 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String talentLanguagesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New languages',
+      one: 'New language',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chooseLanguagesToContinue(int count, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count languages',
+      one: '1 language',
+    );
+    return 'Choose $_temp0 to continue ($selected/$count selected).';
+  }
+
+  @override
+  String languagesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Languages selected.',
+      one: 'Language selected.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get languageKnown => 'You already know this language.';
+
+  @override
   String get grimoire => 'Grimoire';
 
   @override
@@ -1857,6 +1893,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String levelUpTodoLanguages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'choose $count languages',
+      one: 'choose a language',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get levelUpTodoHealth => 'roll Health';
 
   @override
@@ -2506,6 +2553,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String actionDistance(int meters) {
     return '$meters m';
+  }
+
+  @override
+  String actionPush(int meters) {
+    return 'push $meters m';
   }
 
   @override
