@@ -386,6 +386,18 @@ abstract class AppLocalizations {
   /// **'Resistances'**
   String get resistances;
 
+  /// No description provided for @resistanceTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistance: {name}'**
+  String resistanceTo(String name);
+
+  /// No description provided for @resistanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap before such a test: it counts only for your next attribute or focus test'**
+  String get resistanceHint;
+
   /// No description provided for @greyWarden.
   ///
   /// In en, this message translates to:

@@ -56,6 +56,8 @@
   "caste": "Каста",
   "race": "Раса",
   "resistances": "Опір",
+  "resistanceTo": "Опір: {name}",
+  "resistanceHint": "Натисніть перед такою перевіркою: діє лише на наступну перевірку характеристики чи фокуса",
   "greyWarden": "Сірий Страж",
   "tranquil": "Усмирений",
   "chooseCasteOfCount": "{count, plural, =1{Оберіть касту, щоб продовжити.} other{Оберіть 1 з {count} каст, щоб продовжити.}}",

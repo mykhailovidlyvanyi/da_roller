@@ -35,6 +35,7 @@ import 'package:da_roller/widgets/character/actions_section/actions_section.dart
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
+import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/class_powers_section/class_powers_section.dart';
 import 'package:da_roller/widgets/character/combat/combat_stat_card.dart';
 import 'package:da_roller/widgets/character/combat/combat_section.dart';
@@ -901,6 +902,110 @@ void main() {
 
       expect(find.text('RESISTANCES'), findsOneWidget);
       expect(find.text('Magic +2'), findsOneWidget);
+    });
+
+    const strength = DiceRoll(
+      type: DiceRollType.attribute,
+      diceCount: 3,
+      subject: AttributeRollSubject('STRENGTH'),
+    );
+
+    for (final (race, background, id, bonus) in [
+      ('dwarf', 'duster', 'magic_attacks', 2),
+      ('qunari', 'beresaad_qunari', 'magic_effects', -1),
+    ]) {
+      testWidgets('the resistance of $background counts for one test', (
+        tester,
+      ) async {
+        final rolls = <DiceRoll>[];
+        await pumpController(
+          tester,
+          Character(
+            level: 1,
+            info: CharacterInfo(
+              characterClassId: 'warrior',
+              race: race,
+              backgroundId: background,
+            ),
+          ),
+          rollDice: (roll) async {
+            rolls.add(roll);
+            return DiceRollResult(
+              roll: roll,
+              diceResults: List.filled(roll.diceCount, 1),
+            );
+          },
+        );
+        final key = 'resistance-$id';
+        bool isOn() => tester
+            .widget<FilterChip>(
+              find.descendant(
+                of: find.byKey(ValueKey(key)),
+                matching: find.byType(FilterChip),
+              ),
+            )
+            .selected;
+        Future<void> roll(DiceRoll roll) async {
+          tester
+              .widget<CharacterSheet>(find.byType(CharacterSheet))
+              .onRoll(roll);
+          await tester.pumpAndSettle();
+        }
+
+        await roll(strength);
+        expect(rolls.last.totalModifier, 0);
+
+        // A second tap turns it off.
+        await tapAction(tester, key);
+        expect(isOn(), isTrue);
+        await tapAction(tester, key);
+        expect(isOn(), isFalse);
+
+        // These resist nothing and leave it on.
+        await tapAction(tester, key);
+        for (final (type, subject) in <(DiceRollType, DiceRollSubject)>[
+          (DiceRollType.attack, const AttackRollSubject(weaponName: 'Axe')),
+          (DiceRollType.damage, const DamageRollSubject(weaponName: 'Axe')),
+          (DiceRollType.attribute, const InitiativeRollSubject()),
+        ]) {
+          await roll(DiceRoll(type: type, diceCount: 3, subject: subject));
+          expect(rolls.last.totalModifier, 0);
+        }
+        expect(isOn(), isTrue);
+
+        await roll(strength);
+        expect(rolls.last.totalModifier, bonus);
+        expect(rolls.last.bonusModifierLabel, 'Resistance: Magic');
+        expect(isOn(), isFalse);
+
+        await roll(strength);
+        expect(rolls.last.totalModifier, 0);
+      });
+    }
+
+    testWidgets('a resistance does not stack with Stay Aware', (tester) async {
+      final rolls = <DiceRoll>[];
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(
+            characterClassId: 'warrior',
+            race: 'dwarf',
+            backgroundId: 'duster',
+          ),
+          combat: CharacterCombat(
+            effects: const [CombatEffect(CombatEffectKind.stayAware)],
+          ),
+        ),
+        onRoll: rolls.add,
+      );
+
+      await tapAction(tester, 'resistance-magic_attacks');
+      final sheet = tester.widget<CharacterSheet>(find.byType(CharacterSheet));
+      sheet.onRoll(strength);
+      await tester.pumpAndSettle();
+      expect(rolls.single.totalModifier, 2);
     });
   });
 

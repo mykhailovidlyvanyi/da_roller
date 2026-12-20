@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
+import 'package:da_roller/data/l10n/resistance/resistance_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
@@ -122,6 +123,30 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The trade of Expert Strike, kept until the player changes it.
   int _expertStrike = 0;
+
+  // The resistance the player turned on for the next test, by its id.
+  String? _activeResistanceId;
+
+  RollEffect? get _resistanceEffect {
+    final resistance = CharacterBackgroundService.resistances(_character)
+        .where((resistance) => resistance.id == _activeResistanceId)
+        .firstOrNull;
+    if (resistance == null) return null;
+
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return (
+      name: context.l10n.resistanceTo(
+        getResistanceName(resistance.id, languageCode),
+      ),
+      bonus: resistance.bonus,
+      extraDice: 0,
+    );
+  }
+
+  // Attacks, spellcasting and initiative resist nothing.
+  static bool _canResist(DiceRoll roll) =>
+      roll.subject is AttributeRollSubject || roll.subject is FocusRollSubject;
 
   @override
   void initState() {
@@ -262,9 +287,13 @@ class _CharacterControllerState extends State<CharacterController> {
   List<RollEffect> _effectsOn(DiceRoll roll) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
+    final resistance = _canResist(roll) ? _resistanceEffect : null;
+
     return [
+      ?resistance,
       ...CombatEffectService.rollEffects(
-        roll,
+        // Stay Aware looks at the other bonuses of the roll.
+        roll.withEffects([?resistance]),
         character: _character,
         nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
       ),
@@ -296,6 +325,10 @@ class _CharacterControllerState extends State<CharacterController> {
 
     // Nothing was rolled while other dice were still rolling.
     if (result == null || !mounted) return result;
+
+    if (_activeResistanceId != null && _canResist(roll)) {
+      setState(() => _activeResistanceId = null);
+    }
 
     if (CombatEffectService.isTest(roll)) {
       final combat = _character.combat..endNextTestEffects();
@@ -866,6 +899,10 @@ class _CharacterControllerState extends State<CharacterController> {
       classPowers: ClassLevelPowerService.sheetPowers(_character),
       classSelection: _character.classSelection,
       resistances: CharacterBackgroundService.resistances(_character),
+      activeResistanceId: _activeResistanceId,
+      onActiveResistanceChanged: (id) =>
+          setState(() => _activeResistanceId = id),
+      resistanceEffect: _resistanceEffect,
       hasArcaneLance: _character.hasArcaneLance,
       unarmedWeapon: _character.unarmedWeapon,
       armorStrain: _character.equippedArmor?.strain ?? 0,

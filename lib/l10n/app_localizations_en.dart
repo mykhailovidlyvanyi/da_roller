@@ -180,6 +180,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resistances => 'Resistances';
 
   @override
+  String resistanceTo(String name) {
+    return 'Resistance: $name';
+  }
+
+  @override
+  String get resistanceHint =>
+      'Tap before such a test: it counts only for your next attribute or focus test';
+
+  @override
   String get greyWarden => 'Grey Warden';
 
   @override

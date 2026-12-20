@@ -182,6 +182,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get resistances => 'Опір';
 
   @override
+  String resistanceTo(String name) {
+    return 'Опір: $name';
+  }
+
+  @override
+  String get resistanceHint =>
+      'Натисніть перед такою перевіркою: діє лише на наступну перевірку характеристики чи фокуса';
+
+  @override
   String get greyWarden => 'Сірий Страж';
 
   @override
