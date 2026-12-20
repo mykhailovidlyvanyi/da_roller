@@ -8,6 +8,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/reroll_offer.dart';
+import 'package:da_roller/models/dice/talent_reminder.dart';
 import 'package:da_roller/widgets/dice/dice_reroll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_badge.dart';
@@ -16,6 +17,7 @@ import 'package:da_roller/widgets/dice/panel/dice_group.dart';
 import 'package:da_roller/widgets/dice/results/dice_results.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel_actions.dart';
 import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
+import 'package:da_roller/widgets/dice/talent_reminder_badge.dart';
 
 // Dice panel driven by a DiceRollController: shows its state and rolls all
 // dice or one die. Opening the skin selection is left to the screen.
@@ -48,6 +50,9 @@ class DicePanel extends StatelessWidget {
   final VoidCallback? onReroll;
   final VoidCallback? onDismissReroll;
 
+  // Reminds of a talent after a test. Shows only while that result does.
+  final TalentReminder? talentReminder;
+
   const DicePanel({
     super.key,
     required this.controller,
@@ -60,6 +65,7 @@ class DicePanel extends StatelessWidget {
     this.rerollOffer,
     this.onReroll,
     this.onDismissReroll,
+    this.talentReminder,
   });
 
   Future<void> _roll(BuildContext context, DiceRoll roll) async {
@@ -171,6 +177,14 @@ class DicePanel extends StatelessWidget {
                 ),
               );
 
+        final talentReminder = this.talentReminder;
+        final reminder =
+            talentReminder == null ||
+                isRolling ||
+                !identical(rollResult, talentReminder.result)
+            ? null
+            : TalentReminderBadge(reminder: talentReminder);
+
         final actions = DicePanelActions(
           isRolling: isRolling,
           onOpenSkinSelection: onOpenSkinSelection,
@@ -213,6 +227,10 @@ class DicePanel extends StatelessWidget {
                             mishap,
                             SizedBox(width: spacing),
                           ],
+                          if (reminder != null) ...[
+                            reminder,
+                            SizedBox(width: spacing),
+                          ],
                           if (reroll != null) ...[
                             reroll,
                             SizedBox(width: spacing),
@@ -247,6 +265,15 @@ class DicePanel extends StatelessWidget {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxHeight: 44),
                             child: mishap,
+                          ),
+                        ),
+                        SizedBox(width: spacing),
+                      ],
+                      if (reminder != null) ...[
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 44),
+                            child: reminder,
                           ),
                         ),
                         SizedBox(width: spacing),

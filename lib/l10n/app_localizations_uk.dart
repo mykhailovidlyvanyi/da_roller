@@ -2616,6 +2616,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get dismissReroll => 'Прибрати перекидання';
 
   @override
+  String get talentReminderLore =>
+      'Якщо перевірка успішна, Майстер гри має розповісти вам ще одну річ про предмет розпитувань';
+
+  @override
+  String get talentReminderContacts =>
+      'Якщо ви намагалися завести знайомство і перевірка успішна, персонаж стає вашим знайомим. З тими, хто вас уже не любить, це не діє';
+
+  @override
   String get rollHistoryInitiative => 'Ініціатива';
 
   @override

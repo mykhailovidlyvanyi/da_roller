@@ -649,6 +649,49 @@ void main() {
     });
   });
 
+  testWidgets('reminds of a talent until the next roll', (tester) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: Character(
+            talents: talentUpTo('contacts', TalentLevel.novice),
+          ),
+          onBackToCharacters: () {},
+          diceRoller: (_) async => [3, 3, 5],
+        ),
+      ),
+    );
+
+    final reminder = find.byKey(const ValueKey('talent-reminder'));
+
+    tester
+        .widget<CharacterSheet>(find.byType(CharacterSheet))
+        .onRoll(
+          const DiceRoll(
+            type: DiceRollType.attribute,
+            diceCount: 3,
+            subject: AttributeRollSubject('COMMUNICATION'),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(reminder, findsOneWidget);
+
+    await tester.tap(reminder);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Contacts (Novice), only for Persuasion\n'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Roll all'));
+    await tester.pumpAndSettle();
+    expect(reminder, findsNothing);
+  });
+
   group('GameScreen table', () {
     testWidgets('sends rolls of the character to the table', (tester) async {
       tester.view.physicalSize = const Size(1600, 1200);

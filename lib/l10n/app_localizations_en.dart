@@ -2604,6 +2604,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dismissReroll => 'Dismiss reroll';
 
   @override
+  String get talentReminderLore =>
+      'If the test succeeded, the Game Master must tell you one more thing about the subject';
+
+  @override
+  String get talentReminderContacts =>
+      'If you tried to strike up an acquaintance and the test succeeded, the NPC becomes your acquaintance. It does not work on those who already dislike you';
+
+  @override
   String get rollHistoryInitiative => 'Initiative';
 
   @override

@@ -4347,6 +4347,18 @@ abstract class AppLocalizations {
   /// **'Dismiss reroll'**
   String get dismissReroll;
 
+  /// No description provided for @talentReminderLore.
+  ///
+  /// In en, this message translates to:
+  /// **'If the test succeeded, the Game Master must tell you one more thing about the subject'**
+  String get talentReminderLore;
+
+  /// No description provided for @talentReminderContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'If you tried to strike up an acquaintance and the test succeeded, the NPC becomes your acquaintance. It does not work on those who already dislike you'**
+  String get talentReminderContacts;
+
   /// No description provided for @rollHistoryInitiative.
   ///
   /// In en, this message translates to:

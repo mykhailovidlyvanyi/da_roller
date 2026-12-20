@@ -17,6 +17,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/reroll_offer.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/talent_reminder.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
@@ -26,6 +27,7 @@ import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/reroll_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
+import 'package:da_roller/services/talents/talent_reminder_service.dart';
 
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -106,6 +108,9 @@ class _GameScreenState extends State<GameScreen> {
   // The right to reroll the last roll, and the Mana before it: a new result of
   // rest replaces what the first one restored.
   ({RerollOffer offer, int? manaBefore})? _reroll;
+
+  // What a talent may give after the last roll.
+  TalentReminder? _talentReminder;
 
   // The magic mishap being handled and the casting roll that caused it.
   // While it is set its panel is open and the rest of the screen, but the
@@ -237,12 +242,17 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted || result == null) return result;
 
     final rerollOffer = RerollService.offerFor(_character, result);
+    final talentReminder = TalentReminderService.reminderFor(
+      _character,
+      result,
+    );
 
     // The sheet counts the result only after this method returns it.
     setState(() {
       _reroll = rerollOffer == null
           ? null
           : (offer: rerollOffer, manaBefore: _character.combat.currentMana);
+      _talentReminder = talentReminder;
     });
 
     final mishap = MagicMishapService.fromCastingRoll(
@@ -747,6 +757,7 @@ class _GameScreenState extends State<GameScreen> {
                   rerollOffer: _reroll?.offer,
                   onReroll: _rollAgain,
                   onDismissReroll: _dismissReroll,
+                  talentReminder: _talentReminder,
                 ),
               ),
             ),

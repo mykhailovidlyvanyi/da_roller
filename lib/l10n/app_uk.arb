@@ -722,6 +722,8 @@
   "rerollOnlyForFocus": "лише для фокуса {focus}",
   "rerollOnlyForGroup": "лише коли переконуєте групу",
   "dismissReroll": "Прибрати перекидання",
+  "talentReminderLore": "Якщо перевірка успішна, Майстер гри має розповісти вам ще одну річ про предмет розпитувань",
+  "talentReminderContacts": "Якщо ви намагалися завести знайомство і перевірка успішна, персонаж стає вашим знайомим. З тими, хто вас уже не любить, це не діє",
   "rollHistoryInitiative": "Ініціатива",
   "rollHistoryReroll": "перекинуто",
   "rollHistoryRerollTalent": "перекинуто: {talent}",
