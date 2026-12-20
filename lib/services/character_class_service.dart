@@ -15,7 +15,9 @@ import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_roll_background_bonus.dart';
 
 import 'package:da_roller/services/character_background_service.dart';
+import 'package:da_roller/services/character_language_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
+import 'package:da_roller/services/talents/talent_language_service.dart';
 
 // Class rules used during character creation.
 class CharacterClassService {
@@ -94,7 +96,46 @@ class CharacterClassService {
       }
     }
 
-    return true;
+    return TalentLanguageService.isChoiceValid(
+      knownLanguages(character),
+      selectedLanguages(character),
+      requiredLanguageCount(character),
+    );
+  }
+
+  // Key of the languages chosen for a level 1 talent, kept with the options
+  // of the class powers.
+  static const String talentLanguagesKey = 'talent_languages';
+
+  static List<String> selectedLanguages(Character character) =>
+      character.classSelection.selectionsFor(talentLanguagesKey);
+
+  // The languages of the Background: during creation they are not on the
+  // character yet.
+  static Set<String> knownLanguages(Character character) =>
+      TalentLanguageService.knownLanguages(
+        CharacterLanguageService.withBackgroundLanguages(character),
+      );
+
+  // How many languages the chosen level 1 talents give.
+  static int requiredLanguageCount(Character character) {
+    final powers = selectedClass(character)?.powersAt(1) ?? const [];
+    var count = 0;
+
+    for (final power in powers) {
+      final rank = power.rank;
+      if (power.type != ClassPowerType.talent || rank == null) continue;
+
+      for (final talentId in character.classSelection.selectionsFor(power.id)) {
+        count += TalentLanguageService.requiredCount(
+          knownLanguages(character),
+          talentId,
+          rank,
+        );
+      }
+    }
+
+    return count;
   }
 
   // Options of a level 1 power the character may take: talents only with
@@ -131,7 +172,8 @@ class CharacterClassService {
   }
 
   // Drops the chosen options the character may no longer take, for example a
-  // talent whose weapon group was returned.
+  // talent whose weapon group was returned, and the languages of a talent
+  // that is no longer chosen.
   static Character withoutUnavailableOptions(Character character) {
     final classData = selectedClass(character);
     if (classData == null) return character;
@@ -152,9 +194,20 @@ class CharacterClassService {
       }
     }
 
-    return character.copyWith(
+    final updated = character.copyWith(
       classSelection: character.classSelection.copyWith(
         powerSelections: selections,
+      ),
+    );
+
+    if (!selections.containsKey(talentLanguagesKey) ||
+        requiredLanguageCount(updated) > 0) {
+      return updated;
+    }
+
+    return updated.copyWith(
+      classSelection: updated.classSelection.copyWith(
+        powerSelections: {...selections}..remove(talentLanguagesKey),
       ),
     );
   }

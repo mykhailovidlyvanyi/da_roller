@@ -10,7 +10,9 @@ import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
+import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
+import 'package:da_roller/services/talents/talent_language_service.dart';
 
 // Level up rules.
 //
@@ -310,13 +312,15 @@ class CharacterLevelService {
 
   // The character with the advance, the focus and the class powers of
   // the level, or null when a choice does not suit the level.
-  // powerChoices holds the choice of each class power by its id.
+  // powerChoices holds the choice of each class power by its id, languages
+  // the ones chosen for a talent that gives them.
   static Character? _applyChoices(
     Character character, {
     required int level,
     required String? attributeName,
     required String? focusId,
     required Map<String, String> powerChoices,
+    required List<String> languages,
   }) {
     final powers = ClassLevelPowerService.powersAt(character, level);
     final powerIds = powers.map((power) => power.id).toSet();
@@ -343,7 +347,40 @@ class CharacterLevelService {
       result = ClassLevelPowerService.apply(result, power, choice);
     }
 
-    return result;
+    final isLanguagesDone = TalentLanguageService.isChoiceValid(
+      TalentLanguageService.knownLanguages(character),
+      languages,
+      requiredLanguageCount(character, level, powerChoices),
+    );
+
+    return isLanguagesDone
+        ? TalentLanguageService.addLanguages(result, languages)
+        : null;
+  }
+
+  // How many languages the talents chosen at this level give.
+  static int requiredLanguageCount(
+    Character character,
+    int level,
+    Map<String, String> powerChoices,
+  ) {
+    var count = 0;
+
+    for (final power in ClassLevelPowerService.powersAt(character, level)) {
+      final talentId = powerChoices[power.id];
+      if (power.type != ClassPowerType.talent || talentId == null) continue;
+
+      final rank = ClassLevelPowerService.nextTalentLevel(character, talentId);
+      if (rank == null) continue;
+
+      count += TalentLanguageService.requiredCount(
+        TalentLanguageService.knownLanguages(character),
+        talentId,
+        rank,
+      );
+    }
+
+    return count;
   }
 
   // The character with the choices of the level that suit it, applied in
@@ -394,6 +431,7 @@ class CharacterLevelService {
     required String? attributeName,
     required String? focusId,
     Map<String, String> powerChoices = const {},
+    List<String> languages = const [],
     required int? healthRoll,
     required int? manaRoll,
   }) {
@@ -417,6 +455,7 @@ class CharacterLevelService {
           attributeName: attributeName,
           focusId: focusId,
           powerChoices: powerChoices,
+          languages: languages,
         ) !=
         null;
 
@@ -434,6 +473,7 @@ class CharacterLevelService {
     required String? attributeName,
     required String? focusId,
     Map<String, String> powerChoices = const {},
+    List<String> languages = const [],
     int? healthRoll,
     int? manaRoll,
   }) {
@@ -455,6 +495,7 @@ class CharacterLevelService {
       attributeName: attributeName,
       focusId: focusId,
       powerChoices: powerChoices,
+      languages: languages,
       healthRoll: healthRoll,
       manaRoll: manaRoll,
     )) {
@@ -505,6 +546,7 @@ class CharacterLevelService {
       attributeName: attributeName,
       focusId: focusId,
       powerChoices: powerChoices,
+      languages: languages,
     )!;
 
     return chosen.copyWith(

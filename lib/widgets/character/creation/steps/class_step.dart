@@ -17,11 +17,14 @@ import 'package:da_roller/data/l10n/character_class/character_class_name_transla
 import 'package:da_roller/data/l10n/character_class/character_class_description_translations.dart';
 
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/services/character_class_service.dart';
+import 'package:da_roller/services/talents/talent_language_service.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_option_list.dart';
 import 'package:da_roller/widgets/character/common/talent_chips.dart';
+import 'package:da_roller/widgets/character/common/talent_language_picker.dart';
 import 'package:da_roller/widgets/character/common/weapon_group_chips.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
@@ -35,6 +38,11 @@ class ClassStep extends StatelessWidget {
   // disabled, and how many of them have to be taken.
   final List<String> Function(ClassPower power) availableOptionsOf;
   final int Function(ClassPower power) requiredOptionCountOf;
+
+  // How many languages the chosen talent gives, 0 without such a talent,
+  // and the languages the character knows without it.
+  final int requiredLanguageCount;
+  final Set<String> knownLanguages;
 
   final ValueChanged<String> onSelectClass;
   final ValueChanged<CharacterClassSelection> onClassSelectionChanged;
@@ -57,6 +65,8 @@ class ClassStep extends StatelessWidget {
     required this.classSelection,
     required this.availableOptionsOf,
     required this.requiredOptionCountOf,
+    this.requiredLanguageCount = 0,
+    this.knownLanguages = const {},
     required this.onSelectClass,
     required this.onClassSelectionChanged,
     required this.health,
@@ -134,6 +144,17 @@ class ClassStep extends StatelessWidget {
 
     onClassSelectionChanged(
       classSelection.copyWith(powerSelections: updatedSelections),
+    );
+  }
+
+  void _selectLanguages(List<String> languageIds) {
+    onClassSelectionChanged(
+      classSelection.copyWith(
+        powerSelections: {
+          ...classSelection.powerSelections,
+          CharacterClassService.talentLanguagesKey: languageIds,
+        },
+      ),
     );
   }
 
@@ -489,6 +510,20 @@ class ClassStep extends StatelessWidget {
                 selectedIds: selectedOptions.toSet(),
                 onSelected: (option) => _togglePowerOption(power, option),
               ),
+              if (requiredLanguageCount > 0 &&
+                  selectedOptions.contains(
+                    TalentLanguageService.linguisticsId,
+                  )) ...[
+                const SizedBox(height: 16),
+                TalentLanguagePicker(
+                  count: requiredLanguageCount,
+                  knownLanguages: knownLanguages,
+                  selectedLanguages: classSelection.selectionsFor(
+                    CharacterClassService.talentLanguagesKey,
+                  ),
+                  onChanged: _selectLanguages,
+                ),
+              ],
             ],
           ],
         ),

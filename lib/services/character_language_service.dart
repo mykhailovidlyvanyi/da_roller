@@ -66,6 +66,22 @@ class CharacterLanguageService {
     return character.copyWith(languages: languages);
   }
 
+  // Gives the languages of the chosen Background, its rolls and the home
+  // county. Unchanged without a Background.
+  static Character withBackgroundLanguages(Character character) {
+    final background = CharacterBackgroundService.selectedBackground(character);
+    if (background == null) return character;
+
+    return syncBackgroundLanguages(
+      character: character,
+      backgroundId: background.id,
+      backgroundBenefits: background.getBackgroundBonusLanguageChooseAllForRace(
+        character.info.race,
+      ),
+      rollBonuses: character.rollBackgroundBonuses,
+    );
+  }
+
   static Character syncBackgroundLanguages({
     required Character character,
     required String backgroundId,

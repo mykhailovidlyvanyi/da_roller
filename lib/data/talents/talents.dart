@@ -94,6 +94,7 @@ Talent _talent({
 // - Polearm Style Master: mounted attackers keep their +1.
 // - Archery Style Master: a crossbow does not ask for Rapid Reload.
 // - Mounted Combat Style Expert: no full Speed with an attack.
+// - Linguistics Expert and Master: only the new languages are given.
 final List<Talent> talentData = [
   // Scouting
   _talent(
@@ -285,11 +286,12 @@ final List<Talent> talentData = [
     prerequisites: _attribute('COMMUNICATION', 2),
   ),
 
-  // TODO: Novice and Expert give one new language, Master two. Let the
-  // player choose them from the talent list when gaining the rank and add
-  // them with a talent language source.
   // Linguistics
-  _talent(id: 'linguistics', classIds: _allClasses),
+  _talent(
+    id: 'linguistics',
+    classIds: _allClasses,
+    implementedLevels: {TalentLevel.novice},
+  ),
 
   // TODO: Expert and Master give a new Creation spell. Let the player
   // choose it when gaining the rank and add it to the grimoire.

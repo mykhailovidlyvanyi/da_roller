@@ -138,6 +138,19 @@
   "@powerOptionsSelected": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "talentLanguagesTitle": "{count, plural, =1{New language} other{New languages}}",
+  "@talentLanguagesTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "chooseLanguagesToContinue": "Choose {count, plural, =1{1 language} other{{count} languages}} to continue ({selected}/{count} selected).",
+  "@chooseLanguagesToContinue": {
+    "placeholders": { "count": { "type": "int" }, "selected": { "type": "int" } }
+  },
+  "languagesSelected": "{count, plural, =1{Language selected.} other{Languages selected.}}",
+  "@languagesSelected": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "languageKnown": "You already know this language.",
   "grimoire": "Grimoire",
   "chooseSpellsToContinue": "Add {count, plural, =1{1 spell} other{{count} spells}} to the grimoire to continue ({selected}/{count} added).",
   "@chooseSpellsToContinue": {
@@ -804,6 +817,10 @@
   "levelUpTodoPower": "choose {power}",
   "@levelUpTodoPower": {
     "placeholders": { "power": { "type": "String" } }
+  },
+  "levelUpTodoLanguages": "{count, plural, =1{choose a language} other{choose {count} languages}}",
+  "@levelUpTodoLanguages": {
+    "placeholders": { "count": { "type": "int" } }
   },
   "levelUpTodoHealth": "roll Health",
   "levelUpTodoMana": "roll Mana",

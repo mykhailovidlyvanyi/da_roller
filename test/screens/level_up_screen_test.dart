@@ -10,11 +10,13 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_language_source.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/level_up_screen.dart';
+import 'package:da_roller/services/character_language_service.dart';
 import 'package:da_roller/widgets/character/common/talent_chips.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
@@ -800,6 +802,77 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(popResult!.talents.single.talentId, 'armor_training');
+  });
+
+  testWidgets('Linguistics gives the language chosen for it', (tester) async {
+    await openScreen(
+      tester,
+      CharacterLanguageService.addLanguage(
+        warrior(level: 2),
+        'elven',
+        const CharacterLanguageSource(
+          type: CharacterLanguageSourceType.background,
+          id: 'test',
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await pickFocus(tester, 'cunning_heraldry');
+    await rollHealth(tester);
+
+    Finder language(String id) => find.byKey(ValueKey('talent-language-$id'));
+    final choose = find.byKey(
+      const ValueKey('level-up-choose-warrior_level_3_talent'),
+    );
+
+    Future<void> chooseLinguistics() async {
+      await tester.ensureVisible(choose);
+      await tester.pumpAndSettle();
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('level-up-option-linguistics')),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> chooseLanguage(String id) async {
+      await tester.ensureVisible(language(id));
+      await tester.pumpAndSettle();
+      await tester.tap(language(id));
+      await tester.pumpAndSettle();
+    }
+
+    await chooseLinguistics();
+
+    expect(button(tester, 'Level up').onPressed, isNull);
+    expect(find.text('Still to do: choose a language.'), findsOne);
+    expect(tester.widget<FilterChip>(language('elven')).onSelected, isNull);
+
+    await chooseLanguage('qunlat');
+    expect(button(tester, 'Level up').onPressed, isNotNull);
+
+    // Returning the talent returns its language.
+    final giveBack = find.byKey(
+      const ValueKey('level-up-return-warrior_level_3_talent'),
+    );
+    await tester.ensureVisible(giveBack);
+    await tester.pumpAndSettle();
+    await tester.tap(giveBack);
+    await tester.pumpAndSettle();
+    await chooseLinguistics();
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await chooseLanguage('ander');
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.languages.map((language) => language.languageId), [
+      'elven',
+      'ander',
+    ]);
   });
 
   testWidgets('a rogue gets the stunt bonus of level 2', (tester) async {
