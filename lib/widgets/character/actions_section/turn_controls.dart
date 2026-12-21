@@ -1,5 +1,7 @@
 //lib/widgets/character/actions_section/turn_controls.dart
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
@@ -16,7 +18,7 @@ import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 // Follows the encounter of the hero: the initiative roll that starts it, then
 // the buttons for a new turn, the end of the round and of the encounter, with
-// the actions taken this turn. The same block is on the sheet and on the
+// the actions left in this turn. The same block is on the sheet and on the
 // battle map.
 class TurnControls extends StatelessWidget {
   // Attributes as rolls use them, the armour penalty included.
@@ -24,6 +26,10 @@ class TurnControls extends StatelessWidget {
 
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
+
+  // The metres paid for this turn and how many of them are left. Null before
+  // the hero moves.
+  final ({int left, int paid})? meters;
 
   // What the actions and spells in effect add to a roll.
   final List<RollEffect> Function(DiceRoll roll) effectsOn;
@@ -42,6 +48,7 @@ class TurnControls extends StatelessWidget {
     required this.attributes,
     required this.combat,
     required this.onCombatChanged,
+    this.meters,
     required this.effectsOn,
     required this.onRollInitiative,
     required this.onTurnReset,
@@ -151,46 +158,56 @@ class TurnControls extends StatelessWidget {
     );
   }
 
-  // Actions taken out of those of a turn: a major and a minor one, or two
-  // minor ones. Both ways show while both are open.
+  // What is left of the turn: a major and a minor action, or two minor ones,
+  // and the metres of the move that is not over. Both ways show while both are
+  // open.
   Widget _buildActionCounter(AppLocalizations l10n) {
     final major = combat.majorActionsUsed;
     final minor = combat.minorActionsUsed;
 
-    final withMajor = [
-      (text: l10n.majorActionCount(major), isUsed: major >= 1),
-      (text: l10n.minorActionCount(minor), isUsed: minor >= 1),
-    ];
-    final twoMinor = (
-      text: l10n.twoMinorActionCount(minor),
-      isUsed: minor >= 2,
-    );
-
-    TextSpan count(({String text, bool isUsed}) count) => TextSpan(
-      text: count.text,
+    TextSpan count(String text, int left) => TextSpan(
+      text: text,
       style: TextStyle(
-        color: count.isUsed ? AppColors.warning : AppColors.foreground,
+        color: left <= 0 ? AppColors.warning : AppColors.foreground,
         fontWeight: FontWeight.w500,
       ),
     );
 
+    final majorLeft = max(0, 1 - major);
+    final minorLeft = max(0, 1 - minor);
+    final twoMinorLeft = max(0, 2 - minor);
+    const separator = TextSpan(text: ' · ');
+    final walk = [
+      if (meters case (:final left, :final paid)) ...[
+        separator,
+        count(l10n.metersLeftCount(left, paid), left),
+      ],
+    ];
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Text.rich(
-        key: const ValueKey('action-counter'),
-        TextSpan(
-          children: [
-            if (major > 0 || minor < 2) ...[
-              count(withMajor.first),
-              const TextSpan(text: ' · '),
-              count(withMajor.last),
+      child: Tooltip(
+        message: l10n.actionCounterTooltip,
+        child: Text.rich(
+          key: const ValueKey('action-counter'),
+          TextSpan(
+            children: [
+              if (major > 0 || minor < 2) ...[
+                count(l10n.majorActionCount(majorLeft), majorLeft),
+                separator,
+                count(l10n.minorActionCount(minorLeft), minorLeft),
+                ...walk,
+              ],
+              if (major == 0 && minor < 2)
+                TextSpan(text: ' ${l10n.actionCountOr} '),
+              if (major == 0) ...[
+                count(l10n.twoMinorActionCount(twoMinorLeft), twoMinorLeft),
+                ...walk,
+              ],
             ],
-            if (major == 0 && minor < 2)
-              TextSpan(text: ' ${l10n.actionCountOr} '),
-            if (major == 0) count(twoMinor),
-          ],
+          ),
+          style: const TextStyle(color: AppColors.muted, fontSize: 13),
         ),
-        style: const TextStyle(color: AppColors.muted, fontSize: 13),
       ),
     );
   }

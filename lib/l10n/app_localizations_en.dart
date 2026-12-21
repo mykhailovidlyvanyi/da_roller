@@ -2891,19 +2891,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String majorActionCount(int used) {
-    return '$used/1 major';
+  String majorActionCount(int left) {
+    return '$left/1 major';
   }
 
   @override
-  String minorActionCount(int used) {
-    return '$used/1 minor';
+  String minorActionCount(int left) {
+    return '$left/1 minor';
   }
 
   @override
-  String twoMinorActionCount(int used) {
-    return '$used/2 minor';
+  String twoMinorActionCount(int left) {
+    return '$left/2 minor';
   }
+
+  @override
+  String metersLeftCount(int left, int total) {
+    return '$left/$total yd';
+  }
+
+  @override
+  String get oneMajorAction => '1 Major Action';
+
+  @override
+  String get oneMinorAction => '1 Minor\nAction';
+
+  @override
+  String get actionCounterTooltip => 'What is left of the turn';
 
   @override
   String get actionCountOr => 'or';
@@ -3058,17 +3072,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get moveCostNone => 'the move goes on';
+  String get moveCostRunGoesOn => 'the run goes on';
 
   @override
-  String get moveCostMinor => '1 minor action';
+  String get moveCostMoveGoesOn => 'the move goes on';
+
+  @override
+  String get moveCostMinor => 'minor action';
 
   @override
   String get moveCostRunInstead => 'major action instead of the minor';
 
   @override
-  String get moveCostMajor => '1 major action';
+  String get moveCostMajor => 'major action';
 
   @override
-  String get moveCostTooFar => 'too far for one action';
+  String get moveCostMajorAndMinor => 'major and minor actions';
+
+  @override
+  String get moveCostOver => 'over major and minor actions';
 }

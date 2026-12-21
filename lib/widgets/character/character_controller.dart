@@ -61,6 +61,7 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // walk, null out of an encounter, and what to do once they walked.
 typedef HeroTurn = ({
   Character character,
+  ValueChanged<CharacterCombat> onCombatChanged,
   Widget controls,
   MoveAllowance? moveAllowance,
   ValueChanged<int> onWalked,
@@ -393,12 +394,18 @@ class _CharacterControllerState extends State<CharacterController> {
       combat.useAction(action.cost);
     }
     // Walked on the battle map afterwards. Half of a Move is counted by itself.
-    if (combat.isInEncounter && action.movePart != MovePart.half) {
-      if (action.distance case final distance?) combat.metersLeft += distance;
+    if (action.movePart != MovePart.half) {
+      if (action.distance case final distance?) {
+        combat.payMeters(distance, action.cost);
+      }
     }
     if (action.reloads case final weapon?) combat.reloadWeapon(weapon.id);
     if (action.mounts case final isMounted?) combat.isMounted = isMounted;
     if (action.dropsProne case final isProne?) combat.isProne = isProne;
+    if (CharacterActionsService.moveAllowance(_character)
+        case final allowance?) {
+      combat.settleMove(allowance);
+    }
     if (effect != null) combat.addEffect(effect);
     if (effect?.kind == CombatEffectKind.prepare) combat.endTurn();
     _updateCharacter(
@@ -871,6 +878,7 @@ class _CharacterControllerState extends State<CharacterController> {
 
     return layoutBuilder(sheet, (
       character: _character,
+      onCombatChanged: _updateCombat,
       controls: _buildTurnControls(WrapAlignment.end),
       moveAllowance: CharacterActionsService.moveAllowance(_character),
       onWalked: _walk,
@@ -884,6 +892,7 @@ class _CharacterControllerState extends State<CharacterController> {
         dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
       ),
       combat: _character.combat,
+      meters: CharacterActionsService.metersThisTurn(_character),
       onCombatChanged: _updateCombat,
       effectsOn: _effectsOn,
       onRollInitiative: _rollInitiative,

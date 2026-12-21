@@ -251,6 +251,9 @@ class CharacterJsonCodec {
     'minorActionsUsed': combat.minorActionsUsed,
     'hasHalfMoveLeft': combat.hasHalfMoveLeft,
     'metersLeft': combat.metersLeft,
+    'runMetersLeft': combat.runMetersLeft,
+    'metersPaid': combat.metersPaid,
+    'runMetersPaid': combat.runMetersPaid,
     'canMoveBecomeRun': combat.canMoveBecomeRun,
     'unloadedWeaponIds': combat.unloadedWeaponIds.toList(),
     'customValues': {
@@ -595,6 +598,9 @@ class CharacterJsonCodec {
       minorActionsUsed: json['minorActionsUsed'] as int? ?? 0,
       hasHalfMoveLeft: json['hasHalfMoveLeft'] as bool? ?? false,
       metersLeft: json['metersLeft'] as int? ?? 0,
+      runMetersLeft: json['runMetersLeft'] as int? ?? 0,
+      metersPaid: json['metersPaid'] as int? ?? 0,
+      runMetersPaid: json['runMetersPaid'] as int? ?? 0,
       canMoveBecomeRun: json['canMoveBecomeRun'] as bool? ?? false,
       unloadedWeaponIds: {
         ...(json['unloadedWeaponIds'] as List? ?? const []).cast<String>(),

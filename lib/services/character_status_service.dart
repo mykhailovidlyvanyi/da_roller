@@ -16,6 +16,11 @@ import 'package:da_roller/services/shield_defence_service.dart';
 typedef BarShares = ({double current, double bonus});
 typedef TurnShares = ({double major, double minor});
 
+// The metres each action gave this turn and how many of them are left. Null for
+// an action that gave none.
+typedef ActionMeters = ({int left, int paid});
+typedef TurnMeters = ({ActionMeters? major, ActionMeters? minor});
+
 // What the status card of a character on the battle map shows.
 class CharacterStatusService {
   CharacterStatusService._();
@@ -23,14 +28,14 @@ class CharacterStatusService {
   static const double _majorShare = 2 / 3;
   static const double _minorShare = 1 / 3;
 
-  // Of a Health or Mana bar. With a bonus the two of them fill it whole, and
-  // nothing shows as lost.
+  // Of a Health or Mana bar. The whole of it is the maximum with the bonus, so
+  // what is lost shows with a bonus too.
   static BarShares shares({
     required int current,
     required int bonus,
     required int max,
   }) {
-    final full = bonus > 0 ? current + bonus : max;
+    final full = max + bonus;
     if (full <= 0) return (current: 0, bonus: 0);
 
     return (current: current / full, bonus: bonus / full);
@@ -38,24 +43,49 @@ class CharacterStatusService {
 
   // What is left of the turn: a major action is two thirds of it and a minor
   // one a third, but two minor ones are a whole turn. Metres paid for but not
-  // walked yet count as their part of a Move, with the minor action. Whole out
-  // of an encounter.
+  // walked yet are left of the action that paid for them. Whole out of an
+  // encounter.
   static TurnShares turnLeft(Character character) {
     final allowance = CharacterActionsService.moveAllowance(character);
     if (allowance == null) return (major: _majorShare, minor: _minorShare);
 
     final combat = character.combat;
-    final major = combat.majorActionsUsed == 0 && combat.minorActionsUsed < 2
-        ? _majorShare
-        : 0.0;
-    final minor = combat.minorActionsUsed == 0 && combat.majorActionsUsed < 2
-        ? _minorShare
-        : 0.0;
-    final walk = allowance.move > 0
-        ? allowance.left / allowance.move * _minorShare
-        : 0.0;
+    final majorUsed = combat.majorActionsUsed;
+    final minorUsed = combat.minorActionsUsed;
 
-    return (major: major, minor: min(1 - major, minor + walk));
+    final ofRun = allowance.leftOfRun;
+    final ofMove = allowance.left - ofRun;
+    double share(int meters) =>
+        allowance.move > 0 ? meters / allowance.move * _minorShare : 0;
+
+    return (
+      major: majorUsed > 0
+          ? min(_majorShare, share(ofRun))
+          : minorUsed < 2
+          ? _majorShare
+          : 0,
+      minor: min(
+        _minorShare,
+        (minorUsed == 0 ? _minorShare : 0) + share(ofMove),
+      ),
+    );
+  }
+
+  static TurnMeters turnMeters(Character character) {
+    final all = CharacterActionsService.metersThisTurn(character);
+    if (all == null) return (major: null, minor: null);
+
+    final combat = character.combat;
+    ActionMeters? given(int left, int paid) =>
+        paid > 0 ? (left: left, paid: paid) : null;
+
+    return (
+      major: given(combat.runMetersLeft, combat.runMetersPaid),
+      minor: given(
+        all.left - combat.runMetersLeft,
+        all.paid - combat.runMetersPaid,
+      ),
+    );
   }
 
   // The same Defence as in the combat block.

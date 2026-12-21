@@ -51,6 +51,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_button.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_switcher.dart';
 import 'package:da_roller/widgets/battle_map/character_status_card.dart';
+import 'package:da_roller/widgets/battle_map/status_test_buttons.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -701,7 +702,18 @@ class _GameScreenState extends State<GameScreen> {
                       onClose: _closeBattleMap,
                       characterId: _character.id,
                       characterName: _character.info.name,
-                      status: CharacterStatusCard.of(turn.character),
+                      status: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
+                        children: [
+                          CharacterStatusCard.of(turn.character),
+                          StatusTestButtons(
+                            combat: turn.character.combat,
+                            onChanged: turn.onCombatChanged,
+                          ),
+                        ],
+                      ),
                       turnControls: turn.controls,
                       moveAllowance: turn.moveAllowance,
                       onWalked: turn.onWalked,

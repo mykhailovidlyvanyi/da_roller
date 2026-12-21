@@ -99,6 +99,21 @@ abstract final class AppColors {
   /// What is lost or spent on a bar.
   static const statusLost = Colors.black;
 
+  /// Flash of what a bar has just lost.
+  static const statusHit = Color(0xFFFF6A3D);
+
+  // The iron and bronze frame of the status card.
+
+  static const frameIronLight = Color(0xFF45403B);
+  static const frameIron = Color(0xFF2B2724);
+
+  /// The bottom of the frame and the empty groove of a bar.
+  static const frameGroove = Color(0xFF1B1816);
+
+  static const frameBronzeLight = Color(0xFFE8C78A);
+  static const frameBronze = Color(0xFF9A7440);
+  static const frameBronzeDark = Color(0xFF4E381D);
+
   /// The dying state and its rounds.
   static const dying = Colors.redAccent;
 

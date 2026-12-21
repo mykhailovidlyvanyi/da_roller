@@ -277,6 +277,11 @@ void main() {
 
   testWidgets('a hero who joined from their sheet is on the map of the game '
       'master', (tester) async {
+    // The liquid of the status card never comes to rest.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
     tester.view.physicalSize = const Size(1280, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

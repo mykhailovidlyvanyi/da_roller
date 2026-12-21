@@ -2906,19 +2906,33 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String majorActionCount(int used) {
-    return '$used/1 основна';
+  String majorActionCount(int left) {
+    return '$left/1 основна';
   }
 
   @override
-  String minorActionCount(int used) {
-    return '$used/1 другорядна';
+  String minorActionCount(int left) {
+    return '$left/1 другорядна';
   }
 
   @override
-  String twoMinorActionCount(int used) {
-    return '$used/2 другорядні';
+  String twoMinorActionCount(int left) {
+    return '$left/2 другорядні';
   }
+
+  @override
+  String metersLeftCount(int left, int total) {
+    return '$left/$total м';
+  }
+
+  @override
+  String get oneMajorAction => '1 основна дія';
+
+  @override
+  String get oneMinorAction => '1 другорядна\nдія';
+
+  @override
+  String get actionCounterTooltip => 'Скільки лишилося від ходу';
 
   @override
   String get actionCountOr => 'або';
@@ -3071,17 +3085,23 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get moveCostNone => 'рух триває';
+  String get moveCostRunGoesOn => 'біг триває';
 
   @override
-  String get moveCostMinor => '1 другорядна дія';
+  String get moveCostMoveGoesOn => 'рух триває';
+
+  @override
+  String get moveCostMinor => 'другорядна дія';
 
   @override
   String get moveCostRunInstead => 'основна дія замість другорядної';
 
   @override
-  String get moveCostMajor => '1 основна дія';
+  String get moveCostMajor => 'основна дія';
 
   @override
-  String get moveCostTooFar => 'задалеко для однієї дії';
+  String get moveCostMajorAndMinor => 'основна й другорядна дії';
+
+  @override
+  String get moveCostOver => 'понад основну й другорядну дії';
 }

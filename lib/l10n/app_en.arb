@@ -1275,24 +1275,32 @@
       "cunning": { "type": "int" }
     }
   },
-  "majorActionCount": "{used}/1 major",
+  "majorActionCount": "{left}/1 major",
   "@majorActionCount": {
     "placeholders": {
-      "used": { "type": "int" }
+      "left": { "type": "int" }
     }
   },
-  "minorActionCount": "{used}/1 minor",
+  "minorActionCount": "{left}/1 minor",
   "@minorActionCount": {
     "placeholders": {
-      "used": { "type": "int" }
+      "left": { "type": "int" }
     }
   },
-  "twoMinorActionCount": "{used}/2 minor",
+  "twoMinorActionCount": "{left}/2 minor",
   "@twoMinorActionCount": {
     "placeholders": {
-      "used": { "type": "int" }
+      "left": { "type": "int" }
     }
   },
+  "metersLeftCount": "{left}/{total} yd",
+  "@metersLeftCount": {
+    "description": "The same number is yards in English and metres in Ukrainian.",
+    "placeholders": { "left": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "oneMajorAction": "1 Major Action",
+  "oneMinorAction": "1 Minor\nAction",
+  "actionCounterTooltip": "What is left of the turn",
   "actionCountOr": "or",
   "combatSourceBase": "Base value",
   "combatSourceStatBlock": "Stat block",
@@ -1344,9 +1352,11 @@
     "description": "The same number is yards in English and metres in Ukrainian.",
     "placeholders": { "distance": { "type": "int" } }
   },
-  "moveCostNone": "the move goes on",
-  "moveCostMinor": "1 minor action",
+  "moveCostRunGoesOn": "the run goes on",
+  "moveCostMoveGoesOn": "the move goes on",
+  "moveCostMinor": "minor action",
   "moveCostRunInstead": "major action instead of the minor",
-  "moveCostMajor": "1 major action",
-  "moveCostTooFar": "too far for one action"
+  "moveCostMajor": "major action",
+  "moveCostMajorAndMinor": "major and minor actions",
+  "moveCostOver": "over major and minor actions"
 }

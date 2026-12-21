@@ -99,7 +99,8 @@ void main() {
         expect(after(10), (major: 0, minor: 1, left: 0));
         expect(after(12), (major: 1, minor: 0, left: 8));
         expect(after(20), (major: 1, minor: 0, left: 0));
-        expect(after(30), (major: 1, minor: 0, left: 0));
+        expect(after(26), (major: 1, minor: 1, left: 4));
+        expect(after(40), (major: 1, minor: 1, left: 0));
       });
 
       test('uses what is left of the last one first', () {

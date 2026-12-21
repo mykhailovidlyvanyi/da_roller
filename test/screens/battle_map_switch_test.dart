@@ -22,6 +22,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/battle_map/character_status_card.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
+import 'package:da_roller/widgets/battle_map/status_bar.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
@@ -44,6 +45,11 @@ void main() {
     tester.view.physicalSize = const Size(1280, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+
+    // The liquid of the status card never comes to rest.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   }
 
   Future<void> pumpHero(WidgetTester tester) async {
@@ -163,15 +169,12 @@ void main() {
   testWidgets('the status of the hero is in the top left corner of the map and '
       'follows the turn', (tester) async {
     // Of the major and the minor action.
-    List<double> actionWidths() => [
+    List<double> actionShares() => [
       for (final part
-          in find
-              .descendant(
-                of: find.byKey(const ValueKey('status-actions')),
-                matching: find.byType(AnimatedContainer),
-              )
-              .evaluate())
-        part.size!.width,
+          in tester
+              .widget<StatusBar>(find.byKey(const ValueKey('status-actions')))
+              .parts)
+        part.share,
     ];
 
     await pumpHero(tester);
@@ -180,8 +183,8 @@ void main() {
     final card = tester.getRect(find.byType(CharacterStatusCard));
     final field = tester.getRect(find.byType(BattleMapView));
     expect(card.topLeft, field.topLeft + const Offset(12, 8));
-    final [major, minor] = actionWidths();
-    expect(major, moreOrLessEquals(minor * 2, epsilon: 0.01));
+    final [major, minor] = actionShares();
+    expect(major, closeTo(minor * 2, 0.001));
 
     await tester.tap(find.byKey(const ValueKey('roll-initiative')));
     await tester.pumpAndSettle();
@@ -193,7 +196,7 @@ void main() {
     await tester.pumpAndSettle();
     await openMap(tester);
 
-    expect(actionWidths(), [0, minor]);
+    expect(actionShares(), [0, minor]);
   });
 
   group('walking on the map', () {
@@ -266,7 +269,7 @@ void main() {
       await drop(tester, gesture);
 
       await tap(tester, find.byKey(const ValueKey('roll-initiative')));
-      expect(counter(tester), startsWith('0/1 major · 0/1 minor'));
+      expect(counter(tester), startsWith('1/1 major · 1/1 minor or'));
     });
 
     testWidgets('takes a minor action, then what is left of it, then a major '
@@ -276,21 +279,27 @@ void main() {
 
       var gesture = await pull(tester, meters: 8);
       expect(find.text('8 yd'), findsOneWidget);
-      expect(find.text('1 minor action'), findsOneWidget);
+      expect(find.text('minor action'), findsOneWidget);
       expect(colors(tester), [AppColors.mapMove]);
       await drop(tester, gesture);
-      expect(counter(tester), startsWith('0/1 major · 1/1 minor'));
+      expect(
+        counter(tester),
+        '1/1 major · 0/1 minor · 2/10 yd or 1/2 minor · 2/10 yd',
+      );
 
       gesture = await pull(tester, meters: 2);
       expect(find.text('the move goes on'), findsOneWidget);
       await drop(tester, gesture);
-      expect(counter(tester), startsWith('0/1 major · 1/1 minor'));
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 0/10 yd'));
 
       gesture = await pull(tester, meters: 14);
-      expect(find.text('1 major action'), findsOneWidget);
-      expect(colors(tester), [AppColors.mapRun]);
+      expect(
+        find.text('major action instead of the minor + minor action'),
+        findsOneWidget,
+      );
+      expect(colors(tester), [AppColors.mapRun, AppColors.mapMove]);
       await drop(tester, gesture);
-      expect(counter(tester), '1/1 major · 1/1 minor');
+      expect(counter(tester), '0/1 major · 0/1 minor · 6/30 yd');
     });
 
     testWidgets('three Moves in a row are a Run and a Move, as in the other '
@@ -299,19 +308,26 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('roll-initiative')));
 
       await drop(tester, await pull(tester, meters: 10));
-      expect(counter(tester), startsWith('0/1 major · 1/1 minor'));
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 0/10 yd'));
 
       var gesture = await pull(tester, meters: 10);
       expect(find.text('major action instead of the minor'), findsOneWidget);
       expect(colors(tester), [AppColors.mapRun]);
       await drop(tester, gesture);
-      expect(counter(tester), '1/1 major · 0/1 minor');
+      expect(counter(tester), '0/1 major · 1/1 minor · 0/20 yd');
 
       gesture = await pull(tester, meters: 10);
-      expect(find.text('1 minor action'), findsOneWidget);
+      expect(find.text('minor action'), findsOneWidget);
       expect(colors(tester), [AppColors.mapMove]);
       await drop(tester, gesture);
-      expect(counter(tester), '1/1 major · 1/1 minor');
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/30 yd');
+
+      // The GM lets the hero go on: that gives nothing more to walk.
+      gesture = await pull(tester, meters: 4);
+      expect(find.text('over major and minor actions'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapTooFar]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/30 yd');
     });
 
     testWidgets('goes on after another action without a new one', (
@@ -326,30 +342,91 @@ void main() {
       await tester.ensureVisible(defend);
       await tap(tester, defend);
       await openMap(tester);
-      expect(counter(tester), '1/1 major · 1/1 minor');
+      expect(counter(tester), '0/1 major · 0/1 minor · 6/10 yd');
 
       final gesture = await pull(tester, meters: 6);
       expect(find.text('the move goes on'), findsOneWidget);
       expect(colors(tester), [AppColors.mapMove]);
       await drop(tester, gesture);
-      expect(counter(tester), '1/1 major · 1/1 minor');
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/10 yd');
     });
 
-    testWidgets('further than a run is red but allowed', (tester) async {
+    testWidgets('takes the major action next to another minor one, in either '
+        'order', (tester) async {
+      Future<void> guardUp() async {
+        await tap(tester, find.byType(BackButton));
+        final button = find.byKey(
+          const ValueKey('action-perform-guard_up-guardUp-1'),
+        );
+        await tester.ensureVisible(button);
+        await tap(tester, button);
+        await openMap(tester);
+      }
+
       await joinMap(tester);
       await tap(tester, find.byKey(const ValueKey('roll-initiative')));
-      final from = map.map.tokens.single.cell;
 
-      final gesture = await pull(tester, meters: 26);
-      expect(find.text('too far for one action'), findsOneWidget);
-      expect(colors(tester), [
-        AppColors.mapMove,
-        AppColors.mapRun,
-        AppColors.mapTooFar,
-      ]);
+      await guardUp();
+      var gesture = await pull(tester, meters: 4);
+      expect(find.text('major action'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun]);
       await drop(tester, gesture);
-      expect(map.map.tokens.single.cell.distanceTo(from), 13);
-      expect(counter(tester), startsWith('1/1 major'));
+      expect(counter(tester), '0/1 major · 0/1 minor · 16/20 yd');
+
+      await tap(tester, find.byKey(const ValueKey('new-turn')));
+      await drop(tester, await pull(tester, meters: 4));
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 6/10 yd'));
+      await guardUp();
+      expect(counter(tester), '0/1 major · 0/1 minor · 16/20 yd');
+
+      // The rest of the Run.
+      gesture = await pull(tester, meters: 16);
+      expect(find.text('the run goes on'), findsOneWidget);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/20 yd');
+    });
+
+    testWidgets('a long way takes both actions, and further is red but '
+        'allowed', (tester) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+
+      var gesture = await pull(tester, meters: 26);
+      expect(find.text('major and minor actions'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun, AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 4/30 yd');
+
+      final from = map.map.tokens.single.cell;
+      gesture = await pull(tester, meters: 10);
+      expect(find.text('over major and minor actions'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapMove, AppColors.mapTooFar]);
+      await drop(tester, gesture);
+      expect(map.map.tokens.single.cell.distanceTo(from), 5);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/30 yd');
+    });
+
+    testWidgets('names the Run that goes on and the action after it', (
+      tester,
+    ) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+      await drop(tester, await pull(tester, meters: 12));
+
+      var gesture = await pull(tester, meters: 8);
+      expect(find.text('the run goes on'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun]);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const ValueKey('new-turn')));
+      await drop(tester, await pull(tester, meters: -12));
+
+      gesture = await pull(tester, meters: 14);
+      expect(find.text('the run goes on + minor action'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun, AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 4/30 yd');
     });
 
     testWidgets('a token that goes back takes no action', (tester) async {
@@ -357,7 +434,7 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('roll-initiative')));
 
       await drop(tester, await pull(tester, meters: -20));
-      expect(counter(tester), startsWith('0/1 major · 0/1 minor'));
+      expect(counter(tester), startsWith('1/1 major · 1/1 minor or'));
     });
 
     testWidgets('a Move taken on the sheet pays for the way', (tester) async {
@@ -370,7 +447,7 @@ void main() {
       await openMap(tester);
 
       await drop(tester, await pull(tester, meters: 10));
-      expect(counter(tester), startsWith('0/1 major · 1/1 minor'));
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 0/10 yd'));
     });
   });
 

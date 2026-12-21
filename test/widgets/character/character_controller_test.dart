@@ -2170,15 +2170,21 @@ void main() {
             .textSpan!
             .toPlainText();
 
-        expect(counter(), '0/1 major · 0/1 minor or 0/2 minor');
+        expect(counter(), '1/1 major · 1/1 minor or 2/2 minor');
         await tapAction(tester, 'action-perform-aim');
-        expect(counter(), '0/1 major · 1/1 minor or 1/2 minor');
+        expect(counter(), '1/1 major · 0/1 minor or 1/2 minor');
+        await tapAction(tester, 'action-perform-draw');
+        expect(counter(), '0/2 minor');
+
+        // Next to another minor action a Move takes the major one.
+        await tapAction(tester, 'new-turn');
+        await tapAction(tester, 'action-perform-aim');
         await tapAction(tester, 'action-perform-move');
-        expect(counter(), '2/2 minor');
+        expect(counter(), '0/1 major · 0/1 minor · 20/20 yd');
 
         await tapAction(tester, 'new-turn');
         await tapAction(tester, 'action-perform-run');
-        expect(counter(), '1/1 major · 0/1 minor');
+        expect(counter(), '0/1 major · 1/1 minor · 20/20 yd');
       });
 
       testWidgets('Heal tells what the ally regains until the next turn', (

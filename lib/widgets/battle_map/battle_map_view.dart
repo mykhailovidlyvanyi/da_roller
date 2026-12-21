@@ -45,7 +45,7 @@ class BattleMapView extends StatefulWidget {
 
 class _BattleMapViewState extends State<BattleMapView> {
   static const _tokenSize = 44.0;
-  static const _labelWidth = 240.0;
+  static const _labelWidth = 420.0;
 
   // Empty space around the field it can be moved into.
   static const _margin = 600.0;
@@ -167,29 +167,54 @@ class _BattleMapViewState extends State<BattleMapView> {
     return BattleMap.contains(to) && (other == null || other.id == token.id);
   }
 
-  static Color _colorOf(MoveCost cost) => switch (cost) {
-    MoveCost.none || MoveCost.minor => AppColors.mapMove,
-    MoveCost.runInstead || MoveCost.major => AppColors.mapRun,
-    MoveCost.tooFar => AppColors.mapTooFar,
-  };
+  static Color _colorOf(MoveStep step) => step == MoveStep.over
+      ? AppColors.mapTooFar
+      : step.isRun
+      ? AppColors.mapRun
+      : AppColors.mapMove;
 
-  // The way in the colours of the actions its parts take.
+  // The way in the colours of the actions that pay for its parts.
   List<WayStretch> _stretches(int meters) {
-    final allowance = widget.moveAllowance;
-    if (allowance == null || meters == 0) {
-      return const [(end: 1, color: AppColors.mapMove)];
-    }
-
-    final minorLimit = allowance.minorLimit;
-    final majorLimit = allowance.majorLimit;
+    final stretches = widget.moveAllowance?.stretchesOf(meters) ?? const [];
+    if (stretches.isEmpty) return const [(end: 1, color: AppColors.mapMove)];
 
     return [
-      if (minorLimit > 0)
-        (end: min(1, minorLimit / meters), color: AppColors.mapMove),
-      if (meters > minorLimit && majorLimit > minorLimit)
-        (end: min(1, majorLimit / meters), color: AppColors.mapRun),
-      if (meters > majorLimit) (end: 1, color: AppColors.mapTooFar),
+      for (final (:step, :end) in stretches)
+        (end: min(1, end / meters), color: _colorOf(step)),
     ];
+  }
+
+  // What the way takes out of the turn, each action in its own colour.
+  static TextSpan _costOf(AppLocalizations l10n, List<MoveStretch> stretches) {
+    final steps = [for (final stretch in stretches) stretch.step];
+
+    TextSpan part(MoveStep step, String text) => TextSpan(
+      text: text,
+      style: TextStyle(color: _colorOf(step)),
+    );
+
+    if (steps.last == MoveStep.over) {
+      return part(MoveStep.over, l10n.moveCostOver);
+    }
+    if (steps case [MoveStep.major, MoveStep.minor]) {
+      return part(MoveStep.minor, l10n.moveCostMajorAndMinor);
+    }
+
+    return TextSpan(
+      children: [
+        for (final (index, step) in steps.indexed) ...[
+          if (index > 0) const TextSpan(text: ' + '),
+          part(step, switch (step) {
+            MoveStep.runGoesOn => l10n.moveCostRunGoesOn,
+            MoveStep.moveGoesOn => l10n.moveCostMoveGoesOn,
+            MoveStep.runInstead => l10n.moveCostRunInstead,
+            MoveStep.major => l10n.moveCostMajor,
+            MoveStep.minor => l10n.moveCostMinor,
+            MoveStep.over => l10n.moveCostOver,
+          }),
+        ],
+      ],
+    );
   }
 
   Widget _buildMove(BattleMap map, BattleMapToken token, Offset center) {
@@ -253,9 +278,9 @@ class _BattleMapViewState extends State<BattleMapView> {
     final l10n = context.l10n;
     final to = HexLayout.cellAt(center);
     final meters = BattleMap.metersBetween(token.cell, to);
-    final cost = meters == 0 || !_canStand(map, token, to)
-        ? null
-        : widget.moveAllowance?.costOf(meters);
+    final stretches = _canStand(map, token, to)
+        ? widget.moveAllowance?.stretchesOf(meters) ?? const <MoveStretch>[]
+        : const <MoveStretch>[];
 
     // As large on the screen at any zoom.
     final zoom = _transformation?.value.getMaxScaleOnAxis() ?? 1;
@@ -289,17 +314,14 @@ class _BattleMapViewState extends State<BattleMapView> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    if (cost != null)
-                      Text(
-                        switch (cost) {
-                          MoveCost.none => l10n.moveCostNone,
-                          MoveCost.minor => l10n.moveCostMinor,
-                          MoveCost.runInstead => l10n.moveCostRunInstead,
-                          MoveCost.major => l10n.moveCostMajor,
-                          MoveCost.tooFar => l10n.moveCostTooFar,
-                        },
+                    if (stretches.isNotEmpty)
+                      Text.rich(
+                        _costOf(l10n, stretches),
                         maxLines: 1,
-                        style: TextStyle(color: _colorOf(cost), fontSize: 12),
+                        style: const TextStyle(
+                          color: AppColors.foreground,
+                          fontSize: 12,
+                        ),
                       ),
                   ],
                 ),

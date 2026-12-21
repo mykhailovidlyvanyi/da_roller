@@ -50,7 +50,14 @@ class _BattleMapSwitcherState extends State<BattleMapSwitcher> {
         children: [
           _buildSide(isShown: !showsMap, child: widget.sheet),
           if (_wasMapOpened)
-            _buildSide(isShown: showsMap, child: widget.mapBuilder(context)),
+            _buildSide(
+              isShown: showsMap,
+              // Nothing moves on a map nobody sees.
+              child: TickerMode(
+                enabled: showsMap,
+                child: widget.mapBuilder(context),
+              ),
+            ),
         ],
       ),
     );
