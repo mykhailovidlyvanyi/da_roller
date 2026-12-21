@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
@@ -22,10 +24,19 @@ class BattleMapView extends StatefulWidget {
   final BattleMapController controller;
   final BattleMapActor actor;
 
+  // How far the hero can walk now. Null while nobody counts: the way shows
+  // only its length then.
+  final MoveAllowance? moveAllowance;
+
+  // Called with the metres of every move the map took.
+  final ValueChanged<int>? onWalked;
+
   const BattleMapView({
     super.key,
     required this.controller,
     required this.actor,
+    this.moveAllowance,
+    this.onWalked,
   });
 
   @override
@@ -34,7 +45,7 @@ class BattleMapView extends StatefulWidget {
 
 class _BattleMapViewState extends State<BattleMapView> {
   static const _tokenSize = 44.0;
-  static const _labelSize = Size(80, 26);
+  static const _labelWidth = 240.0;
 
   // Empty space around the field it can be moved into.
   static const _margin = 600.0;
@@ -85,14 +96,18 @@ class _BattleMapViewState extends State<BattleMapView> {
     final drag = _drag;
     if (drag == null) return;
 
+    final from = widget.controller.map.tokenById(drag.tokenId)?.cell;
+    final to = HexLayout.cellAt(drag.center);
+
     setState(() => _drag = null);
-    widget.controller.perform(
-      MoveBattleMapToken(
-        tokenId: drag.tokenId,
-        to: HexLayout.cellAt(drag.center),
-      ),
+    final isMoved = widget.controller.perform(
+      MoveBattleMapToken(tokenId: drag.tokenId, to: to),
       by: widget.actor,
     );
+
+    if (isMoved && from != null) {
+      widget.onWalked?.call(BattleMap.metersBetween(from, to));
+    }
   }
 
   @override
@@ -139,23 +154,55 @@ class _BattleMapViewState extends State<BattleMapView> {
         // On top of the others.
         if (drag != null && dragged != null) ...[
           _buildToken(dragged, drag.center, isDragged: true),
-          _buildDistance(context, dragged, drag.center),
+          _buildDistance(context, map, dragged, drag.center),
         ],
       ],
     );
   }
 
+  // Whether the token can be put down on [to]. Its own hexagon is fine: it
+  // just stays.
+  static bool _canStand(BattleMap map, BattleMapToken token, HexCell to) {
+    final other = map.tokenAt(to);
+    return BattleMap.contains(to) && (other == null || other.id == token.id);
+  }
+
+  static Color _colorOf(MoveCost cost) => switch (cost) {
+    MoveCost.none || MoveCost.minor => AppColors.mapMove,
+    MoveCost.runInstead || MoveCost.major => AppColors.mapRun,
+    MoveCost.tooFar => AppColors.mapTooFar,
+  };
+
+  // The way in the colours of the actions its parts take.
+  List<WayStretch> _stretches(int meters) {
+    final allowance = widget.moveAllowance;
+    if (allowance == null || meters == 0) {
+      return const [(end: 1, color: AppColors.mapMove)];
+    }
+
+    final minorLimit = allowance.minorLimit;
+    final majorLimit = allowance.majorLimit;
+
+    return [
+      if (minorLimit > 0)
+        (end: min(1, minorLimit / meters), color: AppColors.mapMove),
+      if (meters > minorLimit && majorLimit > minorLimit)
+        (end: min(1, majorLimit / meters), color: AppColors.mapRun),
+      if (meters > majorLimit) (end: 1, color: AppColors.mapTooFar),
+    ];
+  }
+
   Widget _buildMove(BattleMap map, BattleMapToken token, Offset center) {
     final to = HexLayout.cellAt(center);
-    final other = map.tokenAt(to);
 
     return IgnorePointer(
       child: CustomPaint(
         painter: BattleMapMovePainter(
           from: token.cell,
           to: to,
-          isAllowed:
-              BattleMap.contains(to) && (other == null || other.id == token.id),
+          stretches: _canStand(map, token, to)
+              ? _stretches(BattleMap.metersBetween(token.cell, to))
+              : const [(end: 1, color: AppColors.mapTooFar)],
         ),
       ),
     );
@@ -196,29 +243,33 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
+  // The length of the way, and under it the action it takes.
   Widget _buildDistance(
     BuildContext context,
+    BattleMap map,
     BattleMapToken token,
     Offset center,
   ) {
-    final distance = BattleMap.metersBetween(
-      token.cell,
-      HexLayout.cellAt(center),
-    );
+    final l10n = context.l10n;
+    final to = HexLayout.cellAt(center);
+    final meters = BattleMap.metersBetween(token.cell, to);
+    final cost = meters == 0 || !_canStand(map, token, to)
+        ? null
+        : widget.moveAllowance?.costOf(meters);
 
     // As large on the screen at any zoom.
     final zoom = _transformation?.value.getMaxScaleOnAxis() ?? 1;
 
     return Positioned(
-      left: center.dx - _labelSize.width / 2,
-      top: center.dy - _tokenSize / 2 - _labelSize.height - 6,
-      width: _labelSize.width,
-      height: _labelSize.height,
+      left: center.dx - _labelWidth / 2,
+      bottom: HexLayout.mapSize.height - center.dy + _tokenSize / 2 + 6,
+      width: _labelWidth,
       child: IgnorePointer(
         child: Transform.scale(
           scale: 1 / zoom,
           alignment: Alignment.bottomCenter,
           child: Center(
+            heightFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: AppColors.overlay,
@@ -226,14 +277,31 @@ class _BattleMapViewState extends State<BattleMapView> {
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                child: Text(
-                  context.l10n.battleMapDistance(distance),
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: AppColors.foreground,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.battleMapDistance(meters),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: AppColors.foreground,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (cost != null)
+                      Text(
+                        switch (cost) {
+                          MoveCost.none => l10n.moveCostNone,
+                          MoveCost.minor => l10n.moveCostMinor,
+                          MoveCost.runInstead => l10n.moveCostRunInstead,
+                          MoveCost.major => l10n.moveCostMajor,
+                          MoveCost.tooFar => l10n.moveCostTooFar,
+                        },
+                        maxLines: 1,
+                        style: TextStyle(color: _colorOf(cost), fontSize: 12),
+                      ),
+                  ],
                 ),
               ),
             ),

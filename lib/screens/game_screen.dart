@@ -50,6 +50,7 @@ import 'package:da_roller/widgets/table/game_table_button.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_button.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_switcher.dart';
+import 'package:da_roller/widgets/battle_map/character_status_card.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -686,7 +687,7 @@ class _GameScreenState extends State<GameScreen> {
                 onAttributesFoldedChanged: (folded) =>
                     setState(() => _attributesFolded = folded),
                 coveredHeight: _dicePanelHeight,
-                layoutBuilder: (sheet, turnControls) => BattleMapSwitcher(
+                layoutBuilder: (sheet, turn) => BattleMapSwitcher(
                   showsMap: _showsBattleMap,
                   onCloseMap: _closeBattleMap,
                   sheet: Padding(
@@ -700,7 +701,10 @@ class _GameScreenState extends State<GameScreen> {
                       onClose: _closeBattleMap,
                       characterId: _character.id,
                       characterName: _character.info.name,
-                      turnControls: turnControls(WrapAlignment.end),
+                      status: CharacterStatusCard.of(turn.character),
+                      turnControls: turn.controls,
+                      moveAllowance: turn.moveAllowance,
+                      onWalked: turn.onWalked,
                     ),
                   ),
                 ),

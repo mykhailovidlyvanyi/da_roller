@@ -3069,4 +3069,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String battleMapDistance(int distance) {
     return '$distance м';
   }
+
+  @override
+  String get moveCostNone => 'рух триває';
+
+  @override
+  String get moveCostMinor => '1 другорядна дія';
+
+  @override
+  String get moveCostRunInstead => 'основна дія замість другорядної';
+
+  @override
+  String get moveCostMajor => '1 основна дія';
+
+  @override
+  String get moveCostTooFar => 'задалеко для однієї дії';
 }

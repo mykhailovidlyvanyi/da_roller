@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
@@ -26,9 +27,18 @@ class BattleMapBoard extends StatelessWidget {
   final String? characterId;
   final String characterName;
 
+  // How the hero is doing, in the top left corner of the field. Null for the
+  // game master, who has no character of their own.
+  final Widget? status;
+
   // The buttons of the turn of the hero, under the field on the right. Null
   // for the game master, as NPCs do not follow turns.
   final Widget? turnControls;
+
+  // How far the hero can walk, and what to call with the metres they walked.
+  // Null while nobody counts: out of an encounter and for the game master.
+  final MoveAllowance? moveAllowance;
+  final ValueChanged<int>? onWalked;
 
   // The NPCs the game master can add; null for a hero.
   final NpcRosterController? roster;
@@ -39,7 +49,10 @@ class BattleMapBoard extends StatelessWidget {
     required this.onClose,
     required String this.characterId,
     required this.characterName,
+    this.status,
     this.turnControls,
+    this.moveAllowance,
+    this.onWalked,
   }) : roster = null;
 
   const BattleMapBoard.gameMaster({
@@ -49,7 +62,10 @@ class BattleMapBoard extends StatelessWidget {
     required NpcRosterController this.roster,
   }) : characterId = null,
        characterName = '',
-       turnControls = null;
+       status = null,
+       turnControls = null,
+       moveAllowance = null,
+       onWalked = null;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +103,19 @@ class BattleMapBoard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: BattleMapView(controller: controller, actor: actor),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      BattleMapView(
+                        controller: controller,
+                        actor: actor,
+                        moveAllowance: moveAllowance,
+                        onWalked: onWalked,
+                      ),
+                      if (status case final status?)
+                        Positioned(left: 12, top: 8, child: status),
+                    ],
+                  ),
                 ),
                 // Beside the field and not over it, so no token is covered.
                 if (turnControls case final turnControls?)

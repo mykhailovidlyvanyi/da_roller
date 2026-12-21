@@ -566,6 +566,8 @@ class CharacterLevelService {
       majorActionsUsed: combat.majorActionsUsed,
       minorActionsUsed: combat.minorActionsUsed,
       hasHalfMoveLeft: combat.hasHalfMoveLeft,
+      metersLeft: combat.metersLeft,
+      canMoveBecomeRun: combat.canMoveBecomeRun,
       unloadedWeaponIds: combat.unloadedWeaponIds,
       customValues: combat.customValues,
     );

@@ -1,5 +1,6 @@
 //lib/widgets/battle_map/battle_map_painters.dart
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/battle_map/battle_map.dart';
@@ -43,24 +44,28 @@ class BattleMapGridPainter extends CustomPainter {
   bool shouldRepaint(BattleMapGridPainter oldDelegate) => false;
 }
 
+// A stretch of the way of a token, up to [end]: 0 is where the token stood, 1
+// where it would land.
+typedef WayStretch = ({double end, Color color});
+
 // The way of a token being dragged: from where it stood to the hexagon it
 // would land on.
 class BattleMapMovePainter extends CustomPainter {
   final HexCell from;
   final HexCell to;
 
-  // False when the token would go back.
-  final bool isAllowed;
+  // From the start of the way to its end.
+  final List<WayStretch> stretches;
 
   const BattleMapMovePainter({
     required this.from,
     required this.to,
-    required this.isAllowed,
+    required this.stretches,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final color = isAllowed ? AppColors.action : AppColors.error;
+    final color = stretches.last.color;
 
     if (BattleMap.contains(to)) {
       final path = HexLayout.pathOf(to);
@@ -75,18 +80,25 @@ class BattleMapMovePainter extends CustomPainter {
         );
     }
 
-    canvas.drawLine(
-      HexLayout.centerOf(from),
-      HexLayout.centerOf(to),
-      Paint()
-        ..strokeWidth = 2.5
-        ..color = color.withValues(alpha: 0.7),
-    );
+    final start = HexLayout.centerOf(from);
+    final way = HexLayout.centerOf(to) - start;
+    var done = 0.0;
+
+    for (final stretch in stretches) {
+      canvas.drawLine(
+        start + way * done,
+        start + way * stretch.end,
+        Paint()
+          ..strokeWidth = 3
+          ..color = stretch.color,
+      );
+      done = stretch.end;
+    }
   }
 
   @override
   bool shouldRepaint(BattleMapMovePainter oldDelegate) =>
       oldDelegate.from != from ||
       oldDelegate.to != to ||
-      oldDelegate.isAllowed != isAllowed;
+      !listEquals(oldDelegate.stretches, stretches);
 }

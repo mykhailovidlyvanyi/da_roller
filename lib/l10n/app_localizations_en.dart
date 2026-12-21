@@ -3056,4 +3056,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String battleMapDistance(int distance) {
     return '$distance yd';
   }
+
+  @override
+  String get moveCostNone => 'the move goes on';
+
+  @override
+  String get moveCostMinor => '1 minor action';
+
+  @override
+  String get moveCostRunInstead => 'major action instead of the minor';
+
+  @override
+  String get moveCostMajor => '1 major action';
+
+  @override
+  String get moveCostTooFar => 'too far for one action';
 }

@@ -1343,5 +1343,10 @@
   "@battleMapDistance": {
     "description": "The same number is yards in English and metres in Ukrainian.",
     "placeholders": { "distance": { "type": "int" } }
-  }
+  },
+  "moveCostNone": "the move goes on",
+  "moveCostMinor": "1 minor action",
+  "moveCostRunInstead": "major action instead of the minor",
+  "moveCostMajor": "1 major action",
+  "moveCostTooFar": "too far for one action"
 }

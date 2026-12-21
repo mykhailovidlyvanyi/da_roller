@@ -5011,6 +5011,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{distance} yd'**
   String battleMapDistance(int distance);
+
+  /// No description provided for @moveCostNone.
+  ///
+  /// In en, this message translates to:
+  /// **'the move goes on'**
+  String get moveCostNone;
+
+  /// No description provided for @moveCostMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'1 minor action'**
+  String get moveCostMinor;
+
+  /// No description provided for @moveCostRunInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'major action instead of the minor'**
+  String get moveCostRunInstead;
+
+  /// No description provided for @moveCostMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'1 major action'**
+  String get moveCostMajor;
+
+  /// No description provided for @moveCostTooFar.
+  ///
+  /// In en, this message translates to:
+  /// **'too far for one action'**
+  String get moveCostTooFar;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 
 void main() {
@@ -55,17 +56,14 @@ void main() {
         expect((combat.minorActionsUsed, combat.hasHalfMoveLeft), (2, false));
       });
 
-      test('ends with another action or the turn, not with a free one', () {
+      test('ends with the turn, not with another action', () {
         CharacterCombat halfMoved() =>
             CharacterCombat(isInEncounter: true)..useMove(MovePart.half);
 
-        expect(
-          (halfMoved()..useAction(ActionCost.free)).hasHalfMoveLeft,
-          isTrue,
-        );
+        for (final cost in ActionCost.values) {
+          expect((halfMoved()..useAction(cost)).hasHalfMoveLeft, isTrue);
+        }
         for (final combat in [
-          halfMoved()..useAction(ActionCost.major),
-          halfMoved()..useAction(ActionCost.minor),
           halfMoved()..endTurn(),
           halfMoved()..startTurn(),
           halfMoved()..endEncounter(),
@@ -77,6 +75,127 @@ void main() {
       test('is not halved out of an encounter', () {
         final combat = CharacterCombat()..useMove(MovePart.half);
         expect(combat.hasHalfMoveLeft, isFalse);
+      });
+    });
+
+    group('a walk', () {
+      const fresh = MoveAllowance(move: 10, run: 20);
+
+      ({int major, int minor, int left}) after(
+        int meters, [
+        MoveAllowance allowance = fresh,
+      ]) {
+        final combat = CharacterCombat(isInEncounter: true)
+          ..walk(meters, allowance);
+        return (
+          major: combat.majorActionsUsed,
+          minor: combat.minorActionsUsed,
+          left: combat.metersLeft,
+        );
+      }
+
+      test('takes a minor action up to the Speed, then a major one', () {
+        expect(after(4), (major: 0, minor: 1, left: 6));
+        expect(after(10), (major: 0, minor: 1, left: 0));
+        expect(after(12), (major: 1, minor: 0, left: 8));
+        expect(after(20), (major: 1, minor: 0, left: 0));
+        expect(after(30), (major: 1, minor: 0, left: 0));
+      });
+
+      test('uses what is left of the last one first', () {
+        const some = MoveAllowance(left: 6, move: 10, run: 20);
+
+        expect(after(6, some), (major: 0, minor: 0, left: 0));
+        expect(after(8, some), (major: 0, minor: 1, left: 8));
+        expect(after(18, some), (major: 1, minor: 0, left: 8));
+      });
+
+      test('makes a Run of a Move that goes on', () {
+        ({int major, int minor, int left}) then(int meters) {
+          final combat = CharacterCombat(isInEncounter: true)..walk(4, fresh);
+          expect(combat.canMoveBecomeRun, isTrue);
+
+          combat.walk(
+            meters,
+            const MoveAllowance(left: 6, move: 10, run: 20, runInstead: 10),
+          );
+          return (
+            major: combat.majorActionsUsed,
+            minor: combat.minorActionsUsed,
+            left: combat.metersLeft,
+          );
+        }
+
+        expect(then(6), (major: 0, minor: 1, left: 0));
+        expect(then(8), (major: 1, minor: 0, left: 8));
+        expect(then(16), (major: 1, minor: 0, left: 0));
+        expect(then(26), (major: 1, minor: 1, left: 0));
+      });
+
+      test('makes a Run of a whole Move, even after another action', () {
+        CharacterCombat moved(MovePart part) =>
+            CharacterCombat(isInEncounter: true)..useMove(part);
+
+        for (final combat in [
+          moved(MovePart.whole),
+          moved(MovePart.whole)..useAction(ActionCost.minor),
+          moved(MovePart.whole)..useMove(MovePart.half),
+        ]) {
+          expect(combat.canMoveBecomeRun, isTrue);
+        }
+        for (final combat in [
+          moved(MovePart.half),
+          moved(MovePart.half)..useMove(MovePart.whole),
+          moved(MovePart.whole)..startTurn(),
+        ]) {
+          expect(combat.canMoveBecomeRun, isFalse);
+        }
+      });
+
+      test('further than the half of a Move left takes one more action', () {
+        final combat = CharacterCombat(isInEncounter: true)
+          ..useMove(MovePart.half)
+          ..walk(12, const MoveAllowance(left: 5, move: 10, run: 20));
+
+        expect(
+          (combat.minorActionsUsed, combat.metersLeft, combat.hasHalfMoveLeft),
+          (2, 3, false),
+        );
+      });
+
+      test('takes no major action from who cannot run, nor any from who cannot '
+          'move', () {
+        expect(after(14, const MoveAllowance(move: 10, run: 0)), (
+          major: 0,
+          minor: 1,
+          left: 0,
+        ));
+        expect(after(14, const MoveAllowance(move: 0, run: 0)), (
+          major: 0,
+          minor: 0,
+          left: 0,
+        ));
+      });
+
+      test('is free out of an encounter', () {
+        final combat = CharacterCombat()..walk(30, fresh);
+        expect((combat.majorActionsUsed, combat.minorActionsUsed), (0, 0));
+      });
+
+      test('goes on after another action, until the turn ends', () {
+        CharacterCombat walked() =>
+            CharacterCombat(isInEncounter: true)..walk(4, fresh);
+
+        for (final cost in ActionCost.values) {
+          expect((walked()..useAction(cost)).metersLeft, 6);
+        }
+        for (final combat in [
+          walked()..endTurn(),
+          walked()..startTurn(),
+          walked()..endEncounter(),
+        ]) {
+          expect(combat.metersLeft, 0);
+        }
       });
     });
 

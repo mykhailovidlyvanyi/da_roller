@@ -1,9 +1,12 @@
 //lib/services/character_actions_service.dart
 
+import 'dart:math';
+
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -295,6 +298,27 @@ class CharacterActionsService {
       if (!_dropsFreely(character)) _dropOrStand(character),
       if (!_mountsFreely(character)) _mountOrDismount(character),
     ];
+  }
+
+  // How far the character can walk on the battle map now. Null out of an
+  // encounter, where nobody counts.
+  static MoveAllowance? moveAllowance(Character character) {
+    final combat = character.combat;
+    if (!combat.isInEncounter) return null;
+    if (combat.isDying) return const MoveAllowance(move: 0, run: 0);
+
+    final speed = max(0, _speed(character));
+    final run = combat.isProne ? 0 : max(0, combat.calculateRun(speed));
+
+    return MoveAllowance(
+      left:
+          combat.metersLeft + (combat.hasHalfMoveLeft ? speed - speed ~/ 2 : 0),
+      move: speed,
+      run: run,
+      runInstead: combat.canMoveBecomeRun && combat.majorActionsUsed == 0
+          ? max(0, run - speed)
+          : 0,
+    );
   }
 
   static int _halfMove(Character character) => _speed(character) ~/ 2;

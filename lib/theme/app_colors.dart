@@ -81,8 +81,23 @@ abstract final class AppColors {
   /// Health and its recovery.
   static const health = Colors.greenAccent;
 
+  /// Bonus Health next to [health] on a bar.
+  static const bonusHealth = Color(0xFF00963F);
+
   /// Mana and its recovery.
   static const mana = Colors.lightBlueAccent;
+
+  /// Bonus Mana next to [mana] on a bar.
+  static const bonusMana = Color(0xFF2962FF);
+
+  /// The major action left in the turn, on a bar.
+  static const majorAction = Color(0xFFC0C0C0);
+
+  /// The minor action left in the turn and the rest of a move, on a bar.
+  static const minorAction = Color(0xFF7D868F);
+
+  /// What is lost or spent on a bar.
+  static const statusLost = Colors.black;
 
   /// The dying state and its rounds.
   static const dying = Colors.redAccent;
@@ -135,6 +150,16 @@ abstract final class AppColors {
 
   /// The zone heroes appear in.
   static const mapHeroZone = Color(0xFF1E88E5);
+
+  /// The way of a token within a Move, a minor action.
+  static const mapMove = Colors.greenAccent;
+
+  /// The way further than a Move, as far as a Run goes: a major action.
+  static const mapRun = Colors.lightBlueAccent;
+
+  /// The way further than any one action goes, or to where a token cannot
+  /// stand.
+  static const mapTooFar = Colors.redAccent;
 
   /// Heroes on the map, one color each. None is close to [mapNpc].
   static const mapHeroes = [

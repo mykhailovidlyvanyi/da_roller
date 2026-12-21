@@ -11,6 +11,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -56,6 +57,15 @@ import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
+// The hero as they are now and their turn for the battle map: its buttons, how far the hero can
+// walk, null out of an encounter, and what to do once they walked.
+typedef HeroTurn = ({
+  Character character,
+  Widget controls,
+  MoveAllowance? moveAllowance,
+  ValueChanged<int> onWalked,
+});
+
 class CharacterController extends StatefulWidget {
   final Character character;
   final ValueChanged<Character> onCharacterChanged;
@@ -73,13 +83,9 @@ class CharacterController extends StatefulWidget {
   // grimoire stays above it.
   final double coveredHeight;
 
-  // Lays the sheet out together with other things that need the turn
-  // controls of the hero, such as the battle map. Only the sheet when null.
-  final Widget Function(
-    Widget sheet,
-    Widget Function(WrapAlignment alignment) turnControls,
-  )?
-  layoutBuilder;
+  // Lays the sheet out together with the battle map, which needs the turn of
+  // the hero. Only the sheet when null.
+  final Widget Function(Widget sheet, HeroTurn turn)? layoutBuilder;
 
   const CharacterController({
     super.key,
@@ -386,6 +392,10 @@ class _CharacterControllerState extends State<CharacterController> {
     } else {
       combat.useAction(action.cost);
     }
+    // Walked on the battle map afterwards. Half of a Move is counted by itself.
+    if (combat.isInEncounter && action.movePart != MovePart.half) {
+      if (action.distance case final distance?) combat.metersLeft += distance;
+    }
     if (action.reloads case final weapon?) combat.reloadWeapon(weapon.id);
     if (action.mounts case final isMounted?) combat.isMounted = isMounted;
     if (action.dropsProne case final isProne?) combat.isProne = isProne;
@@ -490,6 +500,14 @@ class _CharacterControllerState extends State<CharacterController> {
 
     _resetTurnRolls();
     _updateCombat(_character.combat..startEncounter());
+  }
+
+  // The hero walked on the battle map.
+  void _walk(int meters) {
+    final allowance = CharacterActionsService.moveAllowance(_character);
+    if (allowance == null) return;
+
+    _updateCombat(_character.combat..walk(meters, allowance));
   }
 
   void _openGrimoire(String? spellId) {
@@ -848,7 +866,15 @@ class _CharacterControllerState extends State<CharacterController> {
       ),
     );
 
-    return widget.layoutBuilder?.call(sheet, _buildTurnControls) ?? sheet;
+    final layoutBuilder = widget.layoutBuilder;
+    if (layoutBuilder == null) return sheet;
+
+    return layoutBuilder(sheet, (
+      character: _character,
+      controls: _buildTurnControls(WrapAlignment.end),
+      moveAllowance: CharacterActionsService.moveAllowance(_character),
+      onWalked: _walk,
+    ));
   }
 
   Widget _buildTurnControls([WrapAlignment alignment = WrapAlignment.start]) {

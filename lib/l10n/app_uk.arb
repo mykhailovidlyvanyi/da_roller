@@ -831,5 +831,10 @@
   "battleMapAddNpc": "Додати на поле: {name}",
   "battleMapRemoveToken": "Прибрати з поля: {name}",
   "battleMapNoNpcs": "NPC ще немає. Додайте їх на екрані NPC.",
-  "battleMapDistance": "{distance} м"
+  "battleMapDistance": "{distance} м",
+  "moveCostNone": "рух триває",
+  "moveCostMinor": "1 другорядна дія",
+  "moveCostRunInstead": "основна дія замість другорядної",
+  "moveCostMajor": "1 основна дія",
+  "moveCostTooFar": "задалеко для однієї дії"
 }

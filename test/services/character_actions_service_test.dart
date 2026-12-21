@@ -126,6 +126,63 @@ void main() {
     expect(find(hero, 'run')!.distance, 20);
   });
 
+  group('moveAllowance', () {
+    (int, int, int)? allowance(CharacterCombat combat) {
+      final found = CharacterActionsService.moveAllowance(
+        character(combat: combat),
+      );
+      return found == null ? null : (found.left, found.move, found.run);
+    }
+
+    test('is the Speed and a Run, only in an encounter', () {
+      expect(allowance(CharacterCombat()), isNull);
+      expect(allowance(CharacterCombat(isInEncounter: true)), (0, 10, 20));
+    });
+
+    test('has what is left of the last move', () {
+      expect(allowance(CharacterCombat(isInEncounter: true, metersLeft: 6)), (
+        6,
+        10,
+        20,
+      ));
+      expect(
+        allowance(CharacterCombat(isInEncounter: true, hasHalfMoveLeft: true)),
+        (5, 10, 20),
+      );
+    });
+
+    test('lets a Move become a Run while the major action is there', () {
+      int? runInstead({int majorActionsUsed = 0, bool isProne = false}) =>
+          CharacterActionsService.moveAllowance(
+            character(
+              combat: CharacterCombat(
+                isInEncounter: true,
+                majorActionsUsed: majorActionsUsed,
+                minorActionsUsed: 1,
+                isProne: isProne,
+                canMoveBecomeRun: true,
+              ),
+            ),
+          )?.runInstead;
+
+      expect(runInstead(), 10);
+      expect(runInstead(majorActionsUsed: 1), 0);
+      expect(runInstead(isProne: true), 0);
+    });
+
+    test('has no Run while prone and nothing while dying', () {
+      expect(allowance(CharacterCombat(isInEncounter: true, isProne: true)), (
+        0,
+        10,
+        0,
+      ));
+      expect(
+        allowance(CharacterCombat(isInEncounter: true, currentHealth: 0)),
+        (0, 0, 0),
+      );
+    });
+  });
+
   group('Two-Handed Style', () {
     const rankId = 'talent.two_handed_style.novice';
     const talents = {'two_handed_style': TalentLevel.novice};
