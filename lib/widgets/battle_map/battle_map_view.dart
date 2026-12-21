@@ -19,7 +19,9 @@ import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 
 // The field with its tokens. The wheel zooms, dragging the field moves it
-// and dragging a token of [actor] moves the token.
+// and dragging a token of [actor] moves the token. A tap on any token, of
+// [actor] or not, makes it active; a tap on it again or on the field makes
+// none active.
 class BattleMapView extends StatefulWidget {
   final BattleMapController controller;
   final BattleMapActor actor;
@@ -56,6 +58,9 @@ class _BattleMapViewState extends State<BattleMapView> {
   // The token being dragged and where its middle is now.
   ({String tokenId, Offset center})? _drag;
 
+  // Seen only on this screen: everyone at the table chooses their own.
+  String? _activeTokenId;
+
   @override
   void dispose() {
     _transformation?.dispose();
@@ -76,8 +81,21 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
+  void _toggleActive(BattleMapToken token) {
+    setState(() {
+      _activeTokenId = _activeTokenId == token.id ? null : token.id;
+    });
+  }
+
+  void _clearActive() {
+    if (_activeTokenId == null) return;
+    setState(() => _activeTokenId = null);
+  }
+
+  // The token taken in hand becomes the active one.
   void _startDrag(BattleMapToken token) {
     setState(() {
+      _activeTokenId = token.id;
       _drag = (tokenId: token.id, center: HexLayout.centerOf(token.cell));
     });
   }
@@ -141,9 +159,12 @@ class _BattleMapViewState extends State<BattleMapView> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Positioned.fill(
-          child: RepaintBoundary(
-            child: CustomPaint(painter: BattleMapGridPainter()),
+        Positioned.fill(
+          child: GestureDetector(
+            onTap: _clearActive,
+            child: const RepaintBoundary(
+              child: CustomPaint(painter: BattleMapGridPainter()),
+            ),
           ),
         ),
         if (drag != null && dragged != null)
@@ -238,7 +259,11 @@ class _BattleMapViewState extends State<BattleMapView> {
     Offset center, {
     bool isDragged = false,
   }) {
-    final view = BattleMapTokenView(token: token, size: _tokenSize);
+    final view = BattleMapTokenView(
+      token: token,
+      size: _tokenSize,
+      isActive: token.id == _activeTokenId,
+    );
 
     return AnimatedPositioned(
       key: ValueKey(token.id),
@@ -260,10 +285,17 @@ class _BattleMapViewState extends State<BattleMapView> {
                   onPanStart: (_) => _startDrag(token),
                   onPanUpdate: _updateDrag,
                   onPanEnd: (_) => _endDrag(),
+                  onTap: () => _toggleActive(token),
                   child: view,
                 ),
               )
-            : view,
+            : MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () => _toggleActive(token),
+                  child: view,
+                ),
+              ),
       ),
     );
   }

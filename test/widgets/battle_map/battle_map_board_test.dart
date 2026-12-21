@@ -17,6 +17,7 @@ import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 
 const _gm = BattleMapActor.gameMaster();
@@ -235,6 +236,71 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(cellOf('morrigan'), from);
+  });
+
+  // Ids of the tokens shown with the ring of the active one.
+  List<String> activeTokens(WidgetTester tester) => [
+    for (final view in tester.widgetList<BattleMapTokenView>(
+      find.byType(BattleMapTokenView),
+    ))
+      if (view.isActive) view.token.id,
+  ];
+
+  testWidgets('a hero makes their own token or another one active with a '
+      'tap and none with a tap on it again or on the field', (tester) async {
+    addHero('alistair');
+    addHero('morrigan');
+    await pump(tester, heroScreen());
+    expect(activeTokens(tester), isEmpty);
+
+    await tester.tapAt(onScreen(tester, cellOf('morrigan')));
+    await tester.pumpAndSettle();
+    expect(activeTokens(tester), ['morrigan']);
+
+    await tester.tapAt(onScreen(tester, cellOf('alistair')));
+    await tester.pumpAndSettle();
+    expect(activeTokens(tester), ['alistair']);
+
+    await tester.tapAt(onScreen(tester, cellOf('alistair')));
+    await tester.pumpAndSettle();
+    expect(activeTokens(tester), isEmpty);
+
+    await tester.tapAt(onScreen(tester, cellOf('morrigan')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(onScreen(tester, const HexCell(15, 10)));
+    await tester.pumpAndSettle();
+    expect(activeTokens(tester), isEmpty);
+    expect(cellOf('morrigan'), isNot(const HexCell(15, 10)));
+  });
+
+  testWidgets('a dragged token becomes the active one', (tester) async {
+    addHero('alistair');
+    addHero('morrigan');
+    await pump(tester, heroScreen());
+    await tester.tapAt(onScreen(tester, cellOf('morrigan')));
+    await tester.pumpAndSettle();
+
+    await (await dragTo(
+      tester,
+      cellOf('alistair'),
+      const HexCell(10, 10),
+    )).up();
+    await tester.pumpAndSettle();
+
+    expect(activeTokens(tester), ['alistair']);
+  });
+
+  testWidgets('the game master makes an NPC active', (tester) async {
+    roster.addAll([Npc().withName('Genlock')]);
+    await pump(tester, gmScreen());
+    await tester.tap(find.byTooltip('Add to the map: Genlock'));
+    await tester.pumpAndSettle();
+    final genlock = map.map.tokens.single;
+
+    await tester.tapAt(onScreen(tester, genlock.cell));
+    await tester.pumpAndSettle();
+
+    expect(activeTokens(tester), [genlock.id]);
   });
 
   testWidgets('the game master adds copies of an NPC, removes one, clears '

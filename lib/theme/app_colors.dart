@@ -176,6 +176,9 @@ abstract final class AppColors {
   /// stand.
   static const mapTooFar = Colors.redAccent;
 
+  /// Ring around the token chosen on the map.
+  static const mapActive = Colors.amberAccent;
+
   /// Heroes on the map, one color each. None is close to [mapNpc].
   static const mapHeroes = [
     Color(0xFF1E88E5),
