@@ -199,6 +199,30 @@ void main() {
     expect(actionShares(), [0, minor]);
   });
 
+  testWidgets('a tab under the map raises the list of the sheet, which rolls '
+      'for the hero', (tester) async {
+    await pumpHero(tester);
+    await openMap(tester);
+    final onMap = find.descendant(
+      of: find.byType(BattleMapBoard),
+      matching: find.byKey(const ValueKey('actions-major')),
+    );
+    expect(onMap, findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+    await tester.pumpAndSettle();
+    expect(onMap.hitTestable(), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: onMap,
+        matching: find.byKey(const ValueKey('action-attack-melee_attack')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(history.records.single.characterName, 'Aria');
+  });
+
   group('walking on the map', () {
     Offset onScreen(WidgetTester tester, HexCell cell) => tester
         .renderObject<RenderBox>(

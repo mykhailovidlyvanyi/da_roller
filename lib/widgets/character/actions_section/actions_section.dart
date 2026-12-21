@@ -109,6 +109,10 @@ class ActionsSection extends StatefulWidget {
   // The buttons above the lists, see TurnControls.
   final Widget turnControls;
 
+  // Shows only the list of this cost, without the buttons and the effects
+  // above, the same as on the sheet. The battle map raises it in a panel.
+  final ActionCost? only;
+
   // Changes when a turn or an encounter starts or ends: what was rolled
   // before no longer counts.
   final int turnNumber;
@@ -134,12 +138,21 @@ class ActionsSection extends StatefulWidget {
     required this.turnNumber,
     this.onRollDamage,
     this.damageStages = const {},
+    this.only,
   });
 
   // The same action can be made with another weapon after the sets in the
   // hands change over.
   static String attackKey(GameAction action) =>
       '${action.id}-${action.attack?.weapon.id}';
+
+  // The title of the list of [cost].
+  static String titleOf(AppLocalizations l10n, ActionCost cost) =>
+      switch (cost) {
+        ActionCost.major => l10n.majorActions,
+        ActionCost.minor => l10n.minorActions,
+        ActionCost.free => l10n.freeActions,
+      };
 
   @override
   State<ActionsSection> createState() => _ActionsSectionState();
@@ -176,10 +189,13 @@ class _ActionsSectionState extends State<ActionsSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (widget.only case final cost?) {
+      return _buildList(cost, ActionsSection.titleOf(l10n, cost));
+    }
+
     final lists = [
-      _buildList(ActionCost.major, l10n.majorActions),
-      _buildList(ActionCost.minor, l10n.minorActions),
-      _buildList(ActionCost.free, l10n.freeActions),
+      for (final cost in ActionCost.values)
+        _buildList(cost, ActionsSection.titleOf(l10n, cost)),
     ];
 
     return Column(

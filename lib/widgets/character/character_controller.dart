@@ -57,12 +57,14 @@ import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
-// The hero as they are now and their turn for the battle map: its buttons, how far the hero can
-// walk, null out of an encounter, and what to do once they walked.
+// The hero as they are now and their turn for the battle map: its buttons, the
+// lists of the actions as they are on the sheet, how far the hero can walk,
+// null out of an encounter, and what to do once they walked.
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
   Widget controls,
+  Widget Function(ActionCost cost) actionList,
   MoveAllowance? moveAllowance,
   ValueChanged<int> onWalked,
 });
@@ -846,6 +848,8 @@ class _CharacterControllerState extends State<CharacterController> {
       ...widget.extraSpells,
     ];
 
+    final characterSheet = _buildSheet(spells: spells, casting: casting);
+
     // Back closes an open grimoire before it leaves the screen.
     final sheet = PopScope(
       canPop: grimoire == null,
@@ -855,10 +859,7 @@ class _CharacterControllerState extends State<CharacterController> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ExcludeFocus(
-            excluding: grimoire != null,
-            child: _buildSheet(spells: spells, casting: casting),
-          ),
+          ExcludeFocus(excluding: grimoire != null, child: characterSheet),
           if (grimoire != null)
             Positioned.fill(
               bottom: widget.coveredHeight,
@@ -880,6 +881,9 @@ class _CharacterControllerState extends State<CharacterController> {
       character: _character,
       onCombatChanged: _updateCombat,
       controls: _buildTurnControls(WrapAlignment.end),
+      actionList: (cost) => Builder(
+        builder: (context) => characterSheet.actionList(context, cost),
+      ),
       moveAllowance: CharacterActionsService.moveAllowance(_character),
       onWalked: _walk,
     ));
@@ -901,7 +905,7 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
-  Widget _buildSheet({
+  CharacterSheet _buildSheet({
     required List<Spell> spells,
     required SpellCasting casting,
   }) {

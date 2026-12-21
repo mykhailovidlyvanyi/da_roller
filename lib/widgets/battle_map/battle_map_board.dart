@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 
@@ -17,7 +19,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 // NPCs of the game master, above the dice panel of the screen. A hero puts
 // their own token on it and moves it; the game master adds NPCs and moves
 // everyone.
-class BattleMapBoard extends StatelessWidget {
+class BattleMapBoard extends StatefulWidget {
   final BattleMapController controller;
 
   // Goes back to the sheet.
@@ -35,6 +37,10 @@ class BattleMapBoard extends StatelessWidget {
   // for the game master, as NPCs do not follow turns.
   final Widget? turnControls;
 
+  // What the panels of the major, minor and free actions show, in the row of
+  // [turnControls]. Null for the game master.
+  final Widget Function(ActionCost cost)? actionPanelOf;
+
   // How far the hero can walk, and what to call with the metres they walked.
   // Null while nobody counts: out of an encounter and for the game master.
   final MoveAllowance? moveAllowance;
@@ -51,6 +57,7 @@ class BattleMapBoard extends StatelessWidget {
     required this.characterName,
     this.status,
     this.turnControls,
+    this.actionPanelOf,
     this.moveAllowance,
     this.onWalked,
   }) : roster = null;
@@ -64,13 +71,38 @@ class BattleMapBoard extends StatelessWidget {
        characterName = '',
        status = null,
        turnControls = null,
+       actionPanelOf = null,
        moveAllowance = null,
        onWalked = null;
 
   @override
+  State<BattleMapBoard> createState() => _BattleMapBoardState();
+}
+
+class _BattleMapBoardState extends State<BattleMapBoard> {
+  // The share of the width three action panels would take side by side, as
+  // the lists on a wide sheet.
+  static const _panelsShare = 0.6;
+  static const _panelMinWidth = 120.0;
+  static const _panelMaxWidth = 360.0;
+  static const _side = 12.0;
+
+  // The action panel that is raised.
+  ActionCost? _opened;
+
+  BattleMapController get controller => widget.controller;
+
+  void _toggle(ActionCost cost) {
+    setState(() => _opened = _opened == cost ? null : cost);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final characterId = this.characterId;
-    final roster = this.roster;
+    final characterId = widget.characterId;
+    final roster = widget.roster;
+    final status = widget.status;
+    final turnControls = widget.turnControls;
+    final actionPanelOf = widget.actionPanelOf;
     final actor = characterId == null
         ? const BattleMapActor.gameMaster()
         : BattleMapActor.hero(characterId);
@@ -79,7 +111,7 @@ class BattleMapBoard extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         centerTitle: false,
-        leading: BackButton(onPressed: onClose),
+        leading: BackButton(onPressed: widget.onClose),
         title: Text(context.l10n.battleMap),
         actions: [
           ListenableBuilder(
@@ -99,34 +131,78 @@ class BattleMapBoard extends StatelessWidget {
           if (roster != null)
             BattleMapGmPanel(controller: controller, roster: roster),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      BattleMapView(
-                        controller: controller,
-                        actor: actor,
-                        moveAllowance: moveAllowance,
-                        onWalked: onWalked,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final panelWidth =
+                    ((constraints.maxWidth * _panelsShare -
+                                _side -
+                                BattleMapActionTabs.spacing * 2) /
+                            BattleMapActionTabs.costs.length)
+                        .clamp(_panelMinWidth, _panelMaxWidth);
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          BattleMapView(
+                            controller: controller,
+                            actor: actor,
+                            moveAllowance: widget.moveAllowance,
+                            onWalked: widget.onWalked,
+                          ),
+                          if (status != null)
+                            Positioned(left: _side, top: 8, child: status),
+                          // Over the field, as they rise out of the tabs.
+                          if (actionPanelOf != null)
+                            Positioned(
+                              left: _side,
+                              right: _side,
+                              top: 8,
+                              bottom: 0,
+                              child: BattleMapActionPanels(
+                                width: panelWidth,
+                                opened: _opened,
+                                panelOf: actionPanelOf,
+                              ),
+                            ),
+                        ],
                       ),
-                      if (status case final status?)
-                        Positioned(left: 12, top: 8, child: status),
-                    ],
-                  ),
-                ),
-                // Beside the field and not over it, so no token is covered.
-                if (turnControls case final turnControls?)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
                     ),
-                    child: turnControls,
-                  ),
-              ],
+                    // Beside the field and not over it, so no token is
+                    // covered.
+                    if (turnControls != null || actionPanelOf != null)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Close under the field, where the panels rise.
+                          if (actionPanelOf != null)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: _side,
+                                bottom: 8,
+                              ),
+                              child: BattleMapActionTabRow(
+                                opened: _opened,
+                                onToggle: _toggle,
+                              ),
+                            ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: _side,
+                                vertical: 8,
+                              ),
+                              child: turnControls ?? const SizedBox.shrink(),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -150,7 +226,7 @@ class BattleMapBoard extends StatelessWidget {
       );
     }
 
-    final name = characterName.trim();
+    final name = widget.characterName.trim();
 
     return FilledButton(
       onPressed: () => controller.perform(

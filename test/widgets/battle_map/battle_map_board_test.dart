@@ -10,6 +10,7 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/main.dart';
+import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
@@ -70,12 +71,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Widget heroScreen() => BattleMapBoard.hero(
-    controller: map,
-    onClose: () {},
-    characterId: 'alistair',
-    characterName: 'Alistair',
-  );
+  Widget heroScreen({Widget Function(ActionCost cost)? actionPanelOf}) =>
+      BattleMapBoard.hero(
+        controller: map,
+        onClose: () {},
+        characterId: 'alistair',
+        characterName: 'Alistair',
+        actionPanelOf: actionPanelOf,
+      );
 
   Widget gmScreen() => BattleMapBoard.gameMaster(
     controller: map,
@@ -371,5 +374,138 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Remove from the map: Character 1'), findsOneWidget);
+  });
+
+  group('action panels', () {
+    Widget panelOf(ActionCost cost) =>
+        SizedBox(height: 120, child: Text('panel ${cost.name}'));
+
+    double heightOf(WidgetTester tester, ActionCost cost) => tester
+        .getSize(find.byKey(ValueKey('map-actions-panel-${cost.name}')))
+        .height;
+
+    double turnsOf(WidgetTester tester, ActionCost cost) => tester
+        .widget<AnimatedRotation>(
+          find.descendant(
+            of: find.byKey(ValueKey('map-actions-tab-${cost.name}')),
+            matching: find.byType(AnimatedRotation),
+          ),
+        )
+        .turns;
+
+    Future<void> tapTab(WidgetTester tester, ActionCost cost) =>
+        tester.tap(find.byKey(ValueKey('map-actions-tab-${cost.name}')));
+
+    testWidgets('a tab raises its panel step by step and lowers it back', (
+      tester,
+    ) async {
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
+
+      expect(find.text('MAJOR ACTIONS'), findsOneWidget);
+      expect(find.text('MINOR ACTIONS'), findsOneWidget);
+      expect(find.text('FREE ACTIONS'), findsOneWidget);
+      expect(heightOf(tester, ActionCost.minor), 0);
+      expect(turnsOf(tester, ActionCost.minor), 0);
+      expect(find.text('panel minor'), findsNothing);
+
+      await tapTab(tester, ActionCost.minor);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      final halfway = heightOf(tester, ActionCost.minor);
+      expect(halfway, inExclusiveRange(0, 120));
+
+      await tester.pumpAndSettle();
+      expect(heightOf(tester, ActionCost.minor), 120);
+      expect(turnsOf(tester, ActionCost.minor), 0.5);
+      expect(find.text('panel minor'), findsOneWidget);
+      expect(heightOf(tester, ActionCost.major), 0);
+      expect(heightOf(tester, ActionCost.free), 0);
+
+      await tapTab(tester, ActionCost.minor);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(heightOf(tester, ActionCost.minor), inExclusiveRange(0, 120));
+
+      await tester.pumpAndSettle();
+      expect(heightOf(tester, ActionCost.minor), 0);
+      expect(turnsOf(tester, ActionCost.minor), 0);
+      expect(find.text('panel minor'), findsNothing);
+    });
+
+    testWidgets('a raised panel is wider than its tab and stands on it with '
+        'the same left edge', (tester) async {
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
+
+      final widths = <double>{};
+      for (final cost in ActionCost.values) {
+        await tapTab(tester, cost);
+        await tester.pumpAndSettle();
+
+        final panel = tester.getRect(
+          find.byKey(ValueKey('map-actions-panel-${cost.name}')),
+        );
+        final tab = tester.getRect(
+          find.byKey(ValueKey('map-actions-tab-${cost.name}')),
+        );
+        expect(panel.height, 120);
+        expect(panel.left, tab.left);
+        expect(panel.width, greaterThan(tab.width));
+        expect(panel.bottom, tab.top);
+        widths.add(panel.width);
+      }
+      expect(widths, hasLength(1));
+    });
+
+    testWidgets('raising a panel lowers the one that was up', (tester) async {
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
+
+      await tapTab(tester, ActionCost.major);
+      await tester.pumpAndSettle();
+      await tapTab(tester, ActionCost.free);
+      await tester.pumpAndSettle();
+
+      expect(heightOf(tester, ActionCost.major), 0);
+      expect(turnsOf(tester, ActionCost.major), 0);
+      expect(find.text('panel major'), findsNothing);
+      expect(heightOf(tester, ActionCost.free), 120);
+      expect(turnsOf(tester, ActionCost.free), 0.5);
+    });
+
+    testWidgets('a lowered panel lets the field take a tap', (tester) async {
+      addHero('alistair');
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
+
+      await tapTab(tester, ActionCost.major);
+      await tester.pumpAndSettle();
+      await tapTab(tester, ActionCost.major);
+      await tester.pumpAndSettle();
+
+      final panel = tester.renderObject(
+        find.byKey(const ValueKey('map-actions-panel-major')),
+      );
+      final tab = tester.getRect(
+        find.byKey(const ValueKey('map-actions-tab-major')),
+      );
+      final path = tester.hitTestOnBinding(tab.topCenter - const Offset(0, 20));
+      expect(path.path.map((entry) => entry.target), isNot(contains(panel)));
+      expect(
+        path.path.map((entry) => entry.target),
+        contains(
+          tester.renderObject(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint &&
+                  widget.painter is BattleMapGridPainter,
+            ),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('the game master has no action tabs', (tester) async {
+      await pump(tester, gmScreen());
+
+      expect(find.byKey(const ValueKey('map-actions-tab-major')), findsNothing);
+    });
   });
 }
