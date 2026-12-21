@@ -12,7 +12,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
-import 'package:da_roller/models/actions/reach_zone.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -28,6 +28,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
@@ -62,14 +63,14 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // The hero as they are now and their turn for the battle map: its buttons, the
 // lists of the actions as they are on the sheet, which tell the zones their
 // highlighted action reaches, see ActionReachService and
-// ActionsSection.onHighlight, the turn they are in, how far the hero can walk,
+// ActionsSection.onHighlight, and take only the actions that reach the
+// target, the turn they are in, how far the hero can walk,
 // null out of an encounter, and what to do once they walked.
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
   Widget controls,
-  Widget Function(ActionCost cost, ValueChanged<List<ReachZone>> onReach)
-  actionList,
+  ActionPanelBuilder actionList,
   int turnNumber,
   MoveAllowance? moveAllowance,
   ValueChanged<int> onWalked,
@@ -139,6 +140,11 @@ class _CharacterControllerState extends State<CharacterController> {
   // ActionsSection.damageStages.
   final Map<String, EffectRollStage> _spellStages = {};
   final Map<String, EffectRollStage> _damageStages = {};
+
+  // Who the last attack or cast of the turn was made against, by the keys of
+  // the stages: its damage or healing is rolled against the same one.
+  final Map<String, RollTarget> _spellTargets = {};
+  final Map<String, RollTarget> _attackTargets = {};
 
   // Grows with every turn, see ActionsSection.
   int _turnNumber = 0;
@@ -391,7 +397,9 @@ class _CharacterControllerState extends State<CharacterController> {
 
       if (result == null || !mounted) return result;
       if (action.attack != null) {
-        _damageStages[ActionsSection.attackKey(action)] = EffectRollStage.ready;
+        final key = ActionsSection.attackKey(action);
+        _damageStages[key] = EffectRollStage.ready;
+        _setTarget(_attackTargets, key, roll.target);
       }
     }
 
@@ -428,23 +436,26 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The only way a spell is cast, whichever block it was made from. A failed
   // cast spends the Mana and the action too.
-  Future<void> _cast(Spell spell) async {
+  Future<void> _cast(Spell spell, {RollTarget? target}) async {
     final l10n = context.l10n;
     final casting = _casting;
     if (casting.blockOf(spell) != null) return;
 
     final manaCost = casting.costOf(spell);
     final result = await _roll(
-      casting.castingRoll(
-        spell,
-        attributeLabel: l10n.attribute,
-        focusLabel: l10n.focus,
-      ),
+      casting
+          .castingRoll(
+            spell,
+            attributeLabel: l10n.attribute,
+            focusLabel: l10n.focus,
+          )
+          .withTarget(target),
     );
 
     // Nothing was cast while other dice were still rolling.
     if (result == null || !mounted) return;
 
+    _setTarget(_spellTargets, spell.id, target);
     _spellStages[spell.id] = result.isSuccess ?? true
         ? EffectRollStage.ready
         : EffectRollStage.failed;
@@ -461,11 +472,31 @@ class _CharacterControllerState extends State<CharacterController> {
       bonusLabel: l10n.spellBonus,
     );
 
-    if (roll != null) _rollEffect(roll, _spellStages, spell.id);
+    if (roll != null) {
+      _rollEffect(
+        roll.withTarget(_spellTargets[spell.id]),
+        _spellStages,
+        spell.id,
+      );
+    }
   }
 
-  void _rollDamage(GameAction action, DiceRoll roll) =>
-      _rollEffect(roll, _damageStages, ActionsSection.attackKey(action));
+  void _rollDamage(GameAction action, DiceRoll roll) {
+    final key = ActionsSection.attackKey(action);
+    _rollEffect(roll.withTarget(_attackTargets[key]), _damageStages, key);
+  }
+
+  static void _setTarget(
+    Map<String, RollTarget> targets,
+    String key,
+    RollTarget? target,
+  ) {
+    if (target == null) {
+      targets.remove(key);
+    } else {
+      targets[key] = target;
+    }
+  }
 
   // Rolls damage or healing and marks it as done. One rolled before its attack
   // or cast still waits for it.
@@ -504,6 +535,8 @@ class _CharacterControllerState extends State<CharacterController> {
     setState(() {
       _spellStages.clear();
       _damageStages.clear();
+      _spellTargets.clear();
+      _attackTargets.clear();
       _turnNumber++;
     });
   }
@@ -887,7 +920,7 @@ class _CharacterControllerState extends State<CharacterController> {
       character: _character,
       onCombatChanged: _updateCombat,
       controls: _buildTurnControls(WrapAlignment.end),
-      actionList: (cost, onReach) => Builder(
+      actionList: (cost, onReach, target) => Builder(
         builder: (context) => characterSheet.actionList(
           context,
           cost,
@@ -896,6 +929,15 @@ class _CharacterControllerState extends State<CharacterController> {
                 ? const []
                 : ActionReachService.reachOf(action, _character),
           ),
+          target: target == null
+              ? null
+              : (
+                  token: target.rollTarget,
+                  meters: target.meters,
+                  reachOf: (action) => target.reachOf(
+                    ActionReachService.reachOf(action, _character),
+                  ),
+                ),
         ),
       ),
       turnNumber: _turnNumber,

@@ -245,6 +245,11 @@ class RollHistoryRow extends StatelessWidget {
               ),
             ],
             TextSpan(text: ' - $subject'),
+            if (record.target case final target?)
+              TextSpan(
+                text: ' → ${target.name}',
+                style: const TextStyle(color: AppColors.foreground),
+              ),
             if (record.reroll case final reroll?)
               TextSpan(
                 text: switch (reroll.talentId) {

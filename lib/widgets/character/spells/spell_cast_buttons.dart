@@ -9,6 +9,7 @@ import 'package:da_roller/data/l10n/character_focus/character_focus_name_transla
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
@@ -103,6 +104,13 @@ class SpellCastButtons extends StatelessWidget {
   // Keeps the room of a missing roll button, so the buttons line up in a table.
   final bool keepsRollRoom;
 
+  // Why the spell cannot be cast on the target of the battle map, see
+  // ActionsSection.target. The cast button does not work then.
+  final String? targetNote;
+
+  // Who the spell is cast against, when it reaches a token of the battle map.
+  final RollTarget? target;
+
   const SpellCastButtons({
     super.key,
     required this.spell,
@@ -110,14 +118,18 @@ class SpellCastButtons extends StatelessWidget {
     required this.keyPrefix,
     this.style = SpellCastButtonStyle.icon,
     this.keepsRollRoom = false,
+    this.targetNote,
+    this.target,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cost = casting.costOf(spell);
-    final isBlocked = casting.blockOf(spell) != null;
-    final note = spellCastNote(l10n, casting, spell);
+    final isBlocked = casting.blockOf(spell) != null || targetNote != null;
+    final note = casting.blockOf(spell) == null
+        ? targetNote ?? spellCastNote(l10n, casting, spell)
+        : spellCastNote(l10n, casting, spell);
     final effect = casting.effectOf(spell);
     final isHealing = effect?.kind == SpellRollKind.healing;
     final rollLabel = isHealing ? l10n.spellRollHealing : l10n.rollDamage;
@@ -135,8 +147,10 @@ class SpellCastButtons extends StatelessWidget {
         ),
         icon: Icons.auto_fix_high,
         color: AppColors.mana,
-        looksDisabled: casting.isActionUsed(spell),
-        onPressed: isBlocked ? null : () => casting.onCast(spell),
+        looksDisabled: casting.isActionUsed(spell) || targetNote != null,
+        onPressed: isBlocked
+            ? null
+            : () => casting.onCast(spell, target: target),
       ),
       if (effect != null)
         _button(

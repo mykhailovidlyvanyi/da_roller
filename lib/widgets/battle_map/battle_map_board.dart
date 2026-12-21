@@ -10,11 +10,19 @@ import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+
+typedef ActionPanelBuilder = Widget Function(
+  ActionCost cost,
+  ValueChanged<List<ReachZone>> onReach,
+  BattleMapTarget? target,
+);
 
 // The battle map with its top bar, shown in place of the hero sheet or of the
 // NPCs of the game master, above the dice panel of the screen. A hero puts
@@ -40,11 +48,12 @@ class BattleMapBoard extends StatefulWidget {
 
   // What the panels of the major, minor and free actions show, in the row of
   // [turnControls], given what to call with the zones of the action they
-  // highlight, see BattleMapView. Null for the game master.
-  final Widget Function(ActionCost cost, ValueChanged<List<ReachZone>> onReach)?
-  actionPanelOf;
+  // highlight, see BattleMapView, and the token the hero acts against, see
+  // BattleMapTarget. Null for the game master.
+  final ActionPanelBuilder? actionPanelOf;
 
-  // The turn of the hero, see BattleMapView. 0 for the game master.
+  // Changes when a turn of the hero starts or ends: the hexagon their token
+  // stands on then is the start of the turn. 0 for the game master.
   final int turnNumber;
 
   // How far the hero can walk, and what to call with the metres they walked.
@@ -102,6 +111,18 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   // lowered one starts with none.
   final _reach = ValueNotifier<List<ReachZone>>(const []);
 
+  String? _activeTokenId;
+
+  // Where the token of the hero stood when the turn started, or when it came
+  // on the map later. Null while it is off the map.
+  HexCell? _turnStart;
+
+  @override
+  void didUpdateWidget(covariant BattleMapBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.turnNumber != widget.turnNumber) _turnStart = null;
+  }
+
   @override
   void dispose() {
     _reach.dispose();
@@ -113,6 +134,28 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   void _toggle(ActionCost cost) {
     setState(() => _opened = _opened == cost ? null : cost);
     _reach.value = const [];
+  }
+
+  // Kept as it is while the token moves: the start of the turn stays.
+  HexCell? _turnStartOf(BattleMapToken? hero) =>
+      hero == null ? _turnStart = null : _turnStart ??= hero.cell;
+
+  // The active token, unless it is the hero's own, while the hero is on the
+  // map.
+  BattleMapTarget? _targetOf(BattleMapToken? hero, HexCell? turnStart) {
+    final activeId = _activeTokenId;
+    if (hero == null || turnStart == null || activeId == hero.id) return null;
+
+    final token = activeId == null ? null : controller.map.tokenById(activeId);
+    if (token == null) return null;
+
+    return BattleMapTarget(
+      tokenId: token.id,
+      name: token.label,
+      cell: token.cell,
+      hero: hero.cell,
+      turnStart: turnStart,
+    );
   }
 
   @override
@@ -163,38 +206,55 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          BattleMapView(
-                            controller: controller,
-                            actor: actor,
-                            moveAllowance: widget.moveAllowance,
-                            onWalked: widget.onWalked,
-                            // Gone with the panel, even if the mouse never
-                            // left the action.
-                            reach: _opened == null ? null : _reach,
-                            turnNumber: widget.turnNumber,
-                          ),
-                          if (status != null)
-                            Positioned(left: _side, top: 8, child: status),
-                          // Over the field, as they rise out of the tabs.
-                          if (actionPanelOf != null)
-                            Positioned(
-                              left: _side,
-                              right: _side,
-                              top: 8,
-                              bottom: 0,
-                              child: BattleMapActionPanels(
-                                width: panelWidth,
-                                opened: _opened,
-                                // A panel on its way down is not heard.
-                                panelOf: (cost) => actionPanelOf(cost, (zones) {
-                                  if (_opened == cost) _reach.value = zones;
-                                }),
+                      child: ListenableBuilder(
+                        listenable: controller,
+                        builder: (context, _) {
+                          final hero = characterId == null
+                              ? null
+                              : controller.map.heroToken(characterId);
+                          final turnStart = _turnStartOf(hero);
+                          final target = _targetOf(hero, turnStart);
+
+                          return Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              BattleMapView(
+                                controller: controller,
+                                actor: actor,
+                                activeTokenId: _activeTokenId,
+                                onActiveChanged: (id) =>
+                                    setState(() => _activeTokenId = id),
+                                moveAllowance: widget.moveAllowance,
+                                onWalked: widget.onWalked,
+                                // Gone with the panel, even if the mouse never
+                                // left the action.
+                                reach: _opened == null ? null : _reach,
+                                turnStart: turnStart,
                               ),
-                            ),
-                        ],
+                              if (status != null)
+                                Positioned(left: _side, top: 8, child: status),
+                              // Over the field, as they rise out of the tabs.
+                              if (actionPanelOf != null)
+                                Positioned(
+                                  left: _side,
+                                  right: _side,
+                                  top: 8,
+                                  bottom: 0,
+                                  child: BattleMapActionPanels(
+                                    width: panelWidth,
+                                    opened: _opened,
+                                    // A panel on its way down is not heard.
+                                    panelOf: (cost) =>
+                                        actionPanelOf(cost, (zones) {
+                                          if (_opened == cost) {
+                                            _reach.value = zones;
+                                          }
+                                        }, target),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                     // Beside the field and not over it, so no token is

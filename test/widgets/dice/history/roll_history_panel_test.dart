@@ -8,6 +8,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 
 RollRecord _record(
@@ -18,12 +19,14 @@ RollRecord _record(
   int? targetNumber,
   RollOrigin origin = RollOrigin.local,
   bool isGmOnly = false,
+  RollTarget? target,
 }) {
   return RollRecord(
     characterId: name,
     characterName: name,
     origin: origin,
     subject: subject,
+    target: target,
     diceResults: dice,
     totalModifier: modifier,
     targetNumber: targetNumber,
@@ -156,6 +159,33 @@ void main() {
 
       expect(
         find.text('Aria - Axes (Strength) - 3, 5, 6, +3 = 17'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows who a roll was made against after what it was for', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            records: [
+              _record(
+                const AttackRollSubject(weaponName: 'Longsword'),
+                modifier: 4,
+                target: const RollTarget(name: 'Genlock 2', tokenId: 'g2'),
+              ),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'Aria - Attack (Longsword) → Genlock 2 - 3, 5, 6, +4 = 18',
+          findRichText: true,
+        ),
         findsOneWidget,
       );
     });

@@ -16,10 +16,12 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
@@ -53,6 +55,15 @@ typedef PerformAction = Future<DiceRollResult?> Function(
   int manaCost,
 });
 
+// The token the hero acts against on the battle map, as the rolls against it
+// name it, how far it is and whether an action reaches it, null for one made
+// on no one. See BattleMapTarget.
+typedef ActionTarget = ({
+  RollTarget token,
+  int meters,
+  TargetReach? Function(GameAction action) reachOf,
+});
+
 // Everything the hero can do on their turn, in three lists by what it costs. A
 // tap on an action shows its description, the buttons roll it or take it.
 //
@@ -63,7 +74,7 @@ typedef PerformAction = Future<DiceRollResult?> Function(
 // tells why.
 //
 // A minor action whose effect still lasts is grey too: taken again it gives
-// nothing more.
+// nothing more. One that does not reach the target cannot be taken at all.
 class ActionsSection extends StatefulWidget {
   final List<GameAction> actions;
 
@@ -119,6 +130,10 @@ class ActionsSection extends StatefulWidget {
   // one under the mouse. The mouse changes nothing while one is open.
   final ValueChanged<GameAction?>? onHighlight;
 
+  // The token the hero acts against on the battle map. Null when none is.
+  // The rolls of the actions that reach it are made against it.
+  final ActionTarget? target;
+
   // Changes when a turn or an encounter starts or ends: what was rolled
   // before no longer counts.
   final int turnNumber;
@@ -146,6 +161,7 @@ class ActionsSection extends StatefulWidget {
     this.damageStages = const {},
     this.only,
     this.onHighlight,
+    this.target,
   });
 
   // The same action can be made with another weapon after the sets in the
@@ -385,6 +401,37 @@ class _ActionsSectionState extends State<ActionsSection> {
   bool _isTooLate(GameAction action) =>
       action.isBeforeMajorAction && widget.combat.majorActionsUsed > 0;
 
+  // Why [action] cannot be made on the target, or null when it can or is
+  // made on no one.
+  String? _targetNote(GameAction action) {
+    final target = widget.target;
+    if (target == null) return null;
+
+    final l10n = context.l10n;
+
+    return switch (target.reachOf(action)) {
+      TargetReach.tooFar => l10n.actionTargetTooFar(
+        target.token.name,
+        target.meters,
+      ),
+      TargetReach.tooClose => l10n.actionTargetTooClose(target.token.name),
+      TargetReach.inReach || null => null,
+    };
+  }
+
+  // Who the rolls of [action] are made against: the target, when the action
+  // reaches it.
+  RollTarget? _rollTargetOf(GameAction action) {
+    final target = widget.target;
+
+    return target != null && target.reachOf(action) == TargetReach.inReach
+        ? target.token
+        : null;
+  }
+
+  bool _canTake(GameAction action) =>
+      !action.isBlocked && _targetNote(action) == null;
+
   // The same effect of a minor action still lasts. Guard Up counts with either
   // bonus, while Dual Weapon Style may switch to its other one.
   bool _isInEffect(GameAction action, CombatEffect effect) =>
@@ -461,6 +508,7 @@ class _ActionsSectionState extends State<ActionsSection> {
     final spell = action.spell;
     final summary = _summary(action);
     final isTooLate = _isTooLate(action);
+    final targetNote = _targetNote(action);
     final healing = action.test?.healingMultiplier == null ? null : _healing;
 
     // What takes half of a Move stands under it in the same block.
@@ -494,6 +542,7 @@ class _ActionsSectionState extends State<ActionsSection> {
                         isAvailable:
                             block == null &&
                             !isTooLate &&
+                            targetNote == null &&
                             (action.effects.isEmpty ||
                                 !action.effects.every(
                                   (effect) => _isInEffect(action, effect),
@@ -517,6 +566,12 @@ class _ActionsSectionState extends State<ActionsSection> {
                         _inRoomOf(
                           _roomySummary(action, summary),
                           _weaponBlockText(action, block),
+                        ),
+                      if (block == null && targetNote != null)
+                        Text(
+                          targetNote,
+                          key: ValueKey('action-target-${action.id}'),
+                          style: _warningStyle,
                         ),
                       if (block == null && isTooLate)
                         Text(
@@ -596,10 +651,10 @@ class _ActionsSectionState extends State<ActionsSection> {
         '${l10n.effectDefence(formatSignedModifier(effect.amount))}, '
         '${l10n.effectTests(formatSignedModifier(-effect.amount))}',
         reasons: reasons,
-        stillWorks: !action.isBlocked,
+        stillWorks: _canTake(action),
       ),
       looksDisabled: reasons.isNotEmpty,
-      onPressed: action.isBlocked
+      onPressed: !_canTake(action)
           ? null
           : () => widget.onPerform(action, effect: effect),
     );
@@ -845,7 +900,10 @@ class _ActionsSectionState extends State<ActionsSection> {
     final heals = test.healingMultiplier != null;
     if (heals) setState(() => _healing = null);
 
-    final result = await widget.onPerform(action, roll: _testRoll(test));
+    final result = await widget.onPerform(
+      action,
+      roll: _testRoll(test).withTarget(_rollTargetOf(action)),
+    );
     if (!heals || result == null || !mounted) return;
 
     setState(
@@ -885,7 +943,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           icon: Icons.sports_martial_arts,
           color: AppColors.attackRoll,
           reasons: _reasons(action),
-          onPressed: action.isBlocked ? null : () => _attack(action, attack),
+          onPressed: _canTake(action) ? () => _attack(action, attack) : null,
         ),
         if (damage != null)
           _button(
@@ -934,7 +992,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           icon: Icons.casino_outlined,
           color: AppColors.action,
           reasons: _reasons(action),
-          onPressed: action.isBlocked ? null : () => _test(action, test),
+          onPressed: _canTake(action) ? () => _test(action, test) : null,
         ),
       ];
     }
@@ -946,6 +1004,8 @@ class _ActionsSectionState extends State<ActionsSection> {
           casting: _casting,
           keyPrefix: 'action',
           style: SpellCastButtonStyle.captioned,
+          targetNote: _targetNote(action),
+          target: _rollTargetOf(action),
         ),
       ];
     }
@@ -979,9 +1039,9 @@ class _ActionsSectionState extends State<ActionsSection> {
         icon: icon,
         color: AppColors.action,
         reasons: _reasons(action, effect: effect),
-        onPressed: action.isBlocked
-            ? null
-            : () => widget.onPerform(action, effect: effect),
+        onPressed: _canTake(action)
+            ? () => widget.onPerform(action, effect: effect)
+            : null,
       );
     }
 
@@ -1014,6 +1074,7 @@ class _ActionsSectionState extends State<ActionsSection> {
   List<String> _reasons(GameAction action, {CombatEffect? effect}) {
     final l10n = context.l10n;
     if (action.block case final block?) return [_blockText(block)];
+    if (_targetNote(action) case final note?) return [note];
     if (effect != null && _isInEffect(action, effect)) {
       return [
         l10n.effectAlreadyActive(
@@ -1063,7 +1124,7 @@ class _ActionsSectionState extends State<ActionsSection> {
   void _attack(GameAction action, ActionAttack attack) {
     widget.onPerform(
       action,
-      roll: _attackRoll(action, attack),
+      roll: _attackRoll(action, attack).withTarget(_rollTargetOf(action)),
       effect: action.effects.firstOrNull,
       manaCost: attack.manaCost,
     );

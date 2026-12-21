@@ -1,6 +1,7 @@
 //lib/models/dice/dice_roll.dart
 
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 
 enum DiceRollType {
   attribute,
@@ -78,6 +79,10 @@ class DiceRoll {
   // dice panel itself.
   final DiceRollSubject? subject;
 
+  // Who the roll is made against on the battle map. Null for a roll against
+  // no one.
+  final RollTarget? target;
+
   const DiceRoll({
     required this.type,
     required this.diceCount,
@@ -94,6 +99,7 @@ class DiceRoll {
     this.stuntPointBonuses = const [],
     this.reroll,
     this.subject,
+    this.target,
   }) : assert(diceCount > 0),
        assert(diceSides == 6 || diceSides == 3),
        assert(
@@ -151,12 +157,23 @@ class DiceRoll {
     reroll: (talentId: talentId),
   );
 
+  // This roll made against [target]. Unchanged for null.
+  DiceRoll withTarget(RollTarget? target) => target == null
+      ? this
+      : _copy(
+          diceCount: diceCount,
+          bonusModifier: bonusModifier,
+          bonusModifierLabel: bonusModifierLabel,
+          target: target,
+        );
+
   DiceRoll _copy({
     required int diceCount,
     required int? bonusModifier,
     required String? bonusModifierLabel,
     List<StuntPointBonus>? stuntPointBonuses,
     DiceReroll? reroll,
+    RollTarget? target,
   }) {
     return DiceRoll(
       type: type,
@@ -174,6 +191,7 @@ class DiceRoll {
       stuntPointBonuses: stuntPointBonuses ?? this.stuntPointBonuses,
       reroll: reroll ?? this.reroll,
       subject: subject,
+      target: target ?? this.target,
     );
   }
 }

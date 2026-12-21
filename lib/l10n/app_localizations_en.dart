@@ -2881,6 +2881,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBeforeMajor => 'only before the major action';
 
   @override
+  String actionTargetTooFar(String name, int meters) {
+    return '$name is out of reach: $meters yd';
+  }
+
+  @override
+  String actionTargetTooClose(String name) {
+    return '$name is too close';
+  }
+
+  @override
   String healingAlly(int health) {
     return 'The ally regains $health Health';
   }

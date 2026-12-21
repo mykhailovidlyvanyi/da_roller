@@ -8,6 +8,7 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/own_bonus_service.dart';
@@ -46,8 +47,9 @@ class SpellCasting {
   final Map<String, EffectRollStage> effectStages;
   final void Function(Spell spell, int step) onStepChanged;
 
-  // Makes the casting roll, then spends the Mana and the action.
-  final ValueChanged<Spell> onCast;
+  // Makes the casting roll, against [target] when it is cast on a token of
+  // the battle map, then spends the Mana and the action.
+  final void Function(Spell spell, {RollTarget? target}) onCast;
 
   // Rolls the damage or healing of the spell.
   final ValueChanged<Spell> onRollEffect;
