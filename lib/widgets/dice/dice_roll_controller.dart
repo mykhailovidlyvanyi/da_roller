@@ -157,14 +157,11 @@ class DiceRollController extends ChangeNotifier {
     _notify();
   }
 
-  // Switches the dice skin and clears the shown roll.
+  // Switches the dice skin. The shown roll stays.
   void changeSkin(DiceSetSkin skin) {
     if (skin.id == _skin.id) return;
 
     _skin = skin;
-    _results = _emptyResults();
-    _currentResult = null;
-    _stuntResult = null;
     _notify();
   }
 

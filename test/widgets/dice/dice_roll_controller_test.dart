@@ -235,12 +235,16 @@ void main() {
       expect(controller.isRolling, isFalse);
     });
 
-    test('changing the skin clears the shown roll', () async {
-      final controller = _controller((_) async => [1, 2, 3]);
-      await controller.roll(
-        const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
+    test('changing the skin keeps the shown roll', () async {
+      final controller = _controller((_) async => [4, 4, 5]);
+      final result = await controller.roll(
+        const DiceRoll(
+          type: DiceRollType.spellcasting,
+          diceCount: 3,
+          targetNumber: 12,
+        ),
       );
-      controller.onResultsChanged([1, 2, 3]);
+      controller.onResultsChanged([4, 4, 5]);
 
       var notifications = 0;
       controller.addListener(() => notifications++);
@@ -248,8 +252,10 @@ void main() {
       controller.changeSkin(DiceSetSkin.dragon);
 
       expect(controller.skin.id, DiceSetSkin.dragon.id);
-      expect(controller.results, [null, null, null]);
-      expect(controller.currentResult, isNull);
+      expect(controller.results, [4, 4, 5]);
+      expect(controller.currentResult, same(result));
+      expect(controller.targetNumber, 12);
+      expect(controller.stuntPoints, 5);
       expect(notifications, 1);
 
       controller.changeSkin(DiceSetSkin.dragon);
