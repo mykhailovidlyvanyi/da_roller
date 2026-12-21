@@ -66,6 +66,7 @@ import 'package:da_roller/widgets/character/languages_section/languages_section.
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/services/own_bonus_service.dart';
+import 'package:da_roller/widgets/character/talents_section/talent_focuses.dart';
 import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
 
 import 'package:da_roller/models/character/background_resistance.dart';
@@ -162,6 +163,9 @@ class CharacterSheet extends StatelessWidget {
   final List<WeaponGroup> weaponProficiencies;
 
   final List<CharacterTalent> talents;
+
+  // Gets the character with the focuses chosen for a talent.
+  final ValueChanged<Character>? onTalentFocusesChanged;
 
   final List<CharacterLanguage> languages;
 
@@ -298,6 +302,7 @@ class CharacterSheet extends StatelessWidget {
     this.onRestManaHour,
     required this.weaponProficiencies,
     required this.talents,
+    this.onTalentFocusesChanged,
     required this.languages,
     this.classPowers = const [],
     this.classSelection,
@@ -865,6 +870,11 @@ class CharacterSheet extends StatelessWidget {
                       ],
                       if (!_isHero || classPowers.isEmpty || talents.isNotEmpty)
                         TalentsSection(talents: talents),
+                      if (TalentFocuses.isNeededFor(character))
+                        TalentFocuses(
+                          character: character,
+                          onChanged: onTalentFocusesChanged,
+                        ),
                     ],
                   ),
                 ),

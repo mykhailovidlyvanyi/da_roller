@@ -154,6 +154,27 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "languageKnown": "You already know this language.",
+  "talentFocusesTitle": "{count, plural, =1{Focus to reroll failed tests with} other{Focuses to reroll failed tests with}}",
+  "@talentFocusesTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "chooseTalentFocusesToContinue": "Choose {count, plural, =1{1 focus} other{{count} focuses}} to continue ({selected}/{count} selected).",
+  "@chooseTalentFocusesToContinue": {
+    "placeholders": { "count": { "type": "int" }, "selected": { "type": "int" } }
+  },
+  "talentFocusesSelected": "{count, plural, =1{Focus selected.} other{Focuses selected.}}",
+  "@talentFocusesSelected": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "talentFocusTaken": "This focus is already chosen for the talent.",
+  "talentFocusesChosen": "{talent} - rerolls failed tests: {focuses}",
+  "@talentFocusesChosen": {
+    "placeholders": { "talent": { "type": "String" }, "focuses": { "type": "String" } }
+  },
+  "talentFocusesMissing": "{talent}: {count, plural, =1{choose a focus} other{choose {count} focuses}}",
+  "@talentFocusesMissing": {
+    "placeholders": { "count": { "type": "int" }, "talent": { "type": "String" } }
+  },
   "grimoire": "Grimoire",
   "chooseSpellsToContinue": "Add {count, plural, =1{1 spell} other{{count} spells}} to the grimoire to continue ({selected}/{count} added).",
   "@chooseSpellsToContinue": {

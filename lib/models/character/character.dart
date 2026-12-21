@@ -59,6 +59,10 @@ class Character {
   // Each entry represents one acquired talent level.
   final List<CharacterTalent> talents;
 
+  // Ids of the focuses the player chose for a talent to reroll failed tests
+  // with, by talent id, see TalentFocusService.
+  final Map<String, List<String>> talentFocusIds;
+
   // Ids of the spells in the mage's grimoire, in the order they were added.
   // Empty for characters who know no spells.
   final List<String> spellIds;
@@ -103,6 +107,7 @@ class Character {
     List<CharacterLanguage>? languages,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
     List<CharacterTalent>? talents,
+    Map<String, List<String>>? talentFocusIds,
     List<String>? spellIds,
     List<String>? favoriteStuntIds,
     this.startingMoneyRoll,
@@ -120,6 +125,7 @@ class Character {
        weaponProficiencies = List.unmodifiable(weaponProficiencies ?? const []),
        languages = List.unmodifiable(languages ?? const []),
        talents = List.unmodifiable(talents ?? const []),
+       talentFocusIds = Map.unmodifiable(talentFocusIds ?? const {}),
        spellIds = List.unmodifiable(spellIds ?? const []),
        favoriteStuntIds = List.unmodifiable(favoriteStuntIds ?? const []),
        startingWeaponIds = List.unmodifiable(startingWeaponIds ?? const []),
@@ -313,6 +319,7 @@ class Character {
     List<CharacterWeaponProficiency>? weaponProficiencies,
     List<CharacterLanguage>? languages,
     List<CharacterTalent>? talents,
+    Map<String, List<String>>? talentFocusIds,
     List<String>? spellIds,
     List<String>? favoriteStuntIds,
     List<CharacterRollBackgroundBonus>? rollBackgroundBonuses,
@@ -342,6 +349,7 @@ class Character {
       weaponProficiencies: weaponProficiencies ?? this.weaponProficiencies,
       languages: languages ?? this.languages,
       talents: talents ?? this.talents,
+      talentFocusIds: talentFocusIds ?? this.talentFocusIds,
       spellIds: spellIds ?? this.spellIds,
       favoriteStuntIds: favoriteStuntIds ?? this.favoriteStuntIds,
       rollBackgroundBonuses:

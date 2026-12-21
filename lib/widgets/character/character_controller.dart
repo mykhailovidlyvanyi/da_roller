@@ -895,6 +895,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onRestManaHour: _restManaForHour,
       weaponProficiencies: _character.weaponGroups,
       talents: _character.talents,
+      onTalentFocusesChanged: _updateCharacter,
       languages: _character.languages,
       classPowers: ClassLevelPowerService.sheetPowers(_character),
       classSelection: _character.classSelection,

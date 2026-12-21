@@ -365,6 +365,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageKnown => 'You already know this language.';
 
   @override
+  String talentFocusesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Focuses to reroll failed tests with',
+      one: 'Focus to reroll failed tests with',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chooseTalentFocusesToContinue(int count, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count focuses',
+      one: '1 focus',
+    );
+    return 'Choose $_temp0 to continue ($selected/$count selected).';
+  }
+
+  @override
+  String talentFocusesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Focuses selected.',
+      one: 'Focus selected.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get talentFocusTaken => 'This focus is already chosen for the talent.';
+
+  @override
+  String talentFocusesChosen(String talent, String focuses) {
+    return '$talent - rerolls failed tests: $focuses';
+  }
+
+  @override
+  String talentFocusesMissing(int count, String talent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'choose $count focuses',
+      one: 'choose a focus',
+    );
+    return '$talent: $_temp0';
+  }
+
+  @override
   String get grimoire => 'Grimoire';
 
   @override

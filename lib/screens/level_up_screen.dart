@@ -24,6 +24,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 import 'package:da_roller/services/character_level_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
+import 'package:da_roller/services/talents/talent_focus_service.dart';
 import 'package:da_roller/services/talents/talent_language_service.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attributes_section.dart';
@@ -31,6 +32,7 @@ import 'package:da_roller/widgets/character/creation/steps/creation_blocks.dart'
 import 'package:da_roller/widgets/character/creation/steps/creation_status.dart';
 import 'package:da_roller/widgets/character/common/weapon_group_chips.dart';
 import 'package:da_roller/widgets/character/common/talent_chips.dart';
+import 'package:da_roller/widgets/character/common/talent_focus_picker.dart';
 import 'package:da_roller/widgets/character/common/talent_language_picker.dart';
 import 'package:da_roller/widgets/character/level_up/level_up_focus_table.dart';
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
@@ -81,6 +83,7 @@ class _PendingLevel {
   final String? focusId;
   final Map<String, String> powerChoices;
   final List<String> languages;
+  final Map<String, List<String>> talentFocuses;
   final int? healthRoll;
   final int? manaRoll;
 
@@ -90,6 +93,7 @@ class _PendingLevel {
     required this.focusId,
     required this.powerChoices,
     required this.languages,
+    required this.talentFocuses,
     required this.healthRoll,
     required this.manaRoll,
   });
@@ -173,6 +177,9 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
   // The languages chosen for a talent that gives them.
   List<String> _languages = const [];
+
+  // The focuses chosen for a talent that rerolls failed tests, by talent id.
+  Map<String, List<String>> _talentFocuses = const {};
 
   int? _healthRoll;
   int? _manaRoll;
@@ -269,6 +276,26 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
     _powerChoices = kept;
     if (_requiredLanguageCount == 0) _languages = const [];
+    _dropInvalidTalentFocuses();
+  }
+
+  // Drops the focuses of a returned talent and the returned lore focuses.
+  void _dropInvalidTalentFocuses() {
+    final preview = _preview();
+    final talentIds = CharacterLevelService.chosenTalents(
+      _character,
+      _level,
+      _powerChoices,
+    );
+
+    _talentFocuses = {
+      for (final MapEntry(key: talentId, value: focusIds)
+          in _talentFocuses.entries)
+        if (talentIds.contains(talentId))
+          talentId: focusIds
+              .where(TalentFocusService.options(preview, talentId).contains)
+              .toList(),
+    };
   }
 
   int get _requiredLanguageCount => CharacterLevelService.requiredLanguageCount(
@@ -440,6 +467,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     focusId: _focusId,
     powerChoices: _powerChoices,
     languages: _languages,
+    talentFocuses: _talentFocuses,
     healthRoll: _healthRoll,
     manaRoll: _manaRoll,
   );
@@ -515,6 +543,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
       focusId: _focusId,
       powerChoices: _powerChoices,
       languages: _languages,
+      talentFocuses: _talentFocuses,
       healthRoll: _healthRoll,
       manaRoll: _manaRoll,
     );
@@ -539,6 +568,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
           focusId: _focusId,
           powerChoices: _powerChoices,
           languages: _languages,
+          talentFocuses: _talentFocuses,
           healthRoll: _healthRoll,
           manaRoll: _manaRoll,
         ),
@@ -548,6 +578,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
       _focusId = null;
       _powerChoices = const {};
       _languages = const [];
+      _talentFocuses = const {};
       _focusTabs.index = _newFocusTab;
       _healthRoll = null;
       _manaRoll = null;
@@ -575,6 +606,7 @@ class _LevelUpScreenState extends State<LevelUpScreen>
       _focusId = previous.focusId;
       _powerChoices = previous.powerChoices;
       _languages = previous.languages;
+      _talentFocuses = previous.talentFocuses;
       _showChosenFocusTab();
       _healthRoll = previous.healthRoll;
       _manaRoll = previous.manaRoll;
@@ -1094,6 +1126,25 @@ class _LevelUpScreenState extends State<LevelUpScreen>
                   disabledTooltip: l10n.levelUpDiceRollingTooltip,
                 ),
               ],
+              if (power.type == ClassPowerType.talent &&
+                  choice != null &&
+                  TalentFocusService.missingCount(_preview(), choice) > 0) ...[
+                const SizedBox(height: 16),
+                TalentFocusPicker(
+                  character: _preview(),
+                  talentId: choice,
+                  selectedFocusIds: _talentFocuses[choice] ?? const [],
+                  onChanged: _dice.isRolling
+                      ? null
+                      : (focusIds) => setState(
+                          () => _talentFocuses = {
+                            ..._talentFocuses,
+                            choice: focusIds,
+                          },
+                        ),
+                  disabledTooltip: l10n.levelUpDiceRollingTooltip,
+                ),
+              ],
             ],
           ],
         ),
@@ -1341,6 +1392,25 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
     if (_languages.length < languageCount) {
       missing.add(l10n.levelUpTodoLanguages(languageCount));
+    }
+
+    final preview = _preview();
+
+    for (final talentId in CharacterLevelService.chosenTalents(
+      _character,
+      _level,
+      _powerChoices,
+    )) {
+      final count = TalentFocusService.missingCount(preview, talentId);
+
+      if ((_talentFocuses[talentId]?.length ?? 0) < count) {
+        missing.add(
+          l10n.talentFocusesMissing(
+            count,
+            getTalentName('talent.$talentId.name', languageCode),
+          ),
+        );
+      }
     }
 
     if (CharacterLevelService.hasHealthRoll(_level) && _healthRoll == null) {
