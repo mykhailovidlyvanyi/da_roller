@@ -1,5 +1,6 @@
 //lib/widgets/battle_map/battle_map_board.dart
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
@@ -7,6 +8,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
@@ -41,6 +43,11 @@ class BattleMapBoard extends StatefulWidget {
   // [turnControls]. Null for the game master.
   final Widget Function(ActionCost cost)? actionPanelOf;
 
+  // The zones of the action under the mouse in a raised panel, and the turn
+  // of the hero, see BattleMapView. Null and 0 for the game master.
+  final ValueListenable<List<ReachZone>>? reach;
+  final int turnNumber;
+
   // How far the hero can walk, and what to call with the metres they walked.
   // Null while nobody counts: out of an encounter and for the game master.
   final MoveAllowance? moveAllowance;
@@ -58,6 +65,8 @@ class BattleMapBoard extends StatefulWidget {
     this.status,
     this.turnControls,
     this.actionPanelOf,
+    this.reach,
+    this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
   }) : roster = null;
@@ -72,6 +81,8 @@ class BattleMapBoard extends StatefulWidget {
        status = null,
        turnControls = null,
        actionPanelOf = null,
+       reach = null,
+       turnNumber = 0,
        moveAllowance = null,
        onWalked = null;
 
@@ -152,6 +163,10 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                             actor: actor,
                             moveAllowance: widget.moveAllowance,
                             onWalked: widget.onWalked,
+                            // Gone with the panel, even if the mouse never
+                            // left the action.
+                            reach: _opened == null ? null : widget.reach,
+                            turnNumber: widget.turnNumber,
                           ),
                           if (status != null)
                             Positioned(left: _side, top: 8, child: status),

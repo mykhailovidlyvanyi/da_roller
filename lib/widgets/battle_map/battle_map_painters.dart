@@ -1,8 +1,10 @@
 //lib/widgets/battle_map/battle_map_painters.dart
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
@@ -42,6 +44,76 @@ class BattleMapGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BattleMapGridPainter oldDelegate) => false;
+}
+
+// The zones of an action around [hero], the cell of the token of the hero:
+// red where it cannot be made, then where the hero gets to on the way, then
+// what it reaches, the nearer range brighter. The hexagon of the hero is left
+// as it is.
+class BattleMapReachPainter extends CustomPainter {
+  final HexCell hero;
+
+  // Where the hero stood at the start of the turn, for the zones that count
+  // from there.
+  final HexCell turnStart;
+
+  // See ActionReachService.reachOf.
+  final List<ReachZone> zones;
+
+  const BattleMapReachPainter({
+    required this.hero,
+    required this.turnStart,
+    required this.zones,
+  });
+
+  static Color colorOf(ReachKind kind) => switch (kind) {
+    ReachKind.forbidden => AppColors.mapTooFar.withValues(alpha: 0.3),
+    ReachKind.move => AppColors.mapMove.withValues(alpha: 0.16),
+    ReachKind.attack => AppColors.mapReach.withValues(alpha: 0.28),
+    ReachKind.farAttack => AppColors.mapReach.withValues(alpha: 0.12),
+  };
+
+  // What [cell] is for the action, or null when it is out of all the zones.
+  // A forbidden zone wins over the others, the nearest of them over the rest.
+  ReachKind? kindOf(HexCell cell) {
+    if (cell == hero) return null;
+
+    bool covers(ReachZone zone) =>
+        BattleMap.metersBetween(zone.fromTurnStart ? turnStart : hero, cell) <=
+        zone.meters;
+
+    final forbidden = zones.any(
+      (zone) => zone.kind == ReachKind.forbidden && covers(zone),
+    );
+    if (forbidden) return ReachKind.forbidden;
+
+    return zones
+        .where((zone) => zone.kind != ReachKind.forbidden && covers(zone))
+        .map((zone) => zone.kind)
+        .firstOrNull;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paints = {
+      for (final kind in ReachKind.values) kind: Paint()..color = colorOf(kind),
+    };
+
+    for (var row = 0; row < BattleMap.rows; row++) {
+      for (var column = 0; column < BattleMap.columns; column++) {
+        final cell = HexCell(column, row);
+        if (kindOf(cell) case final kind?) {
+          canvas.drawPath(HexLayout.pathOf(cell), paints[kind]!);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(BattleMapReachPainter oldDelegate) =>
+      oldDelegate.hero != hero ||
+      oldDelegate.turnStart != turnStart ||
+      !listEquals(oldDelegate.zones, zones);
 }
 
 // A stretch of the way of a token, up to [end]: 0 is where the token stood, 1

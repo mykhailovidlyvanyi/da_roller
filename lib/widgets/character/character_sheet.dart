@@ -545,14 +545,22 @@ class CharacterSheet extends StatelessWidget {
 
   // The list of the actions of [cost] as it is on the sheet, alone. The
   // battle map shows it in a panel.
-  Widget actionList(BuildContext context, ActionCost cost) =>
-      _actionsSection(context, only: cost);
+  Widget actionList(
+    BuildContext context,
+    ActionCost cost, {
+    ValueChanged<GameAction?>? onHover,
+  }) => _actionsSection(context, only: cost, onHover: onHover);
 
-  Widget _actionsSection(BuildContext context, {ActionCost? only}) {
+  Widget _actionsSection(
+    BuildContext context, {
+    ActionCost? only,
+    ValueChanged<GameAction?>? onHover,
+  }) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return ActionsSection(
       only: only,
+      onHover: onHover,
       actions: actions,
       casting: casting,
       onOpenGrimoire: spells.isEmpty ? null : () => onOpenGrimoire(null),

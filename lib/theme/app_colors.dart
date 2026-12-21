@@ -176,6 +176,11 @@ abstract final class AppColors {
   /// stand.
   static const mapTooFar = Colors.redAccent;
 
+  /// The hexagons an action reaches from the hero, brighter for the nearer
+  /// range. Where the hero gets to on the way is in [mapMove], where the
+  /// action cannot be made in [mapTooFar].
+  static const mapReach = Colors.white;
+
   /// Ring around the token chosen on the map.
   static const mapActive = Colors.amberAccent;
 

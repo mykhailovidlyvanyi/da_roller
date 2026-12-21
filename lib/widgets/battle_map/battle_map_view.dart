@@ -2,12 +2,15 @@
 
 import 'dart:math';
 
+import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
@@ -33,12 +36,22 @@ class BattleMapView extends StatefulWidget {
   // Called with the metres of every move the map took.
   final ValueChanged<int>? onWalked;
 
+  // The zones of an action around the token of [actor], see
+  // ActionReachService, shown as lit hexagons. Null or empty shows none.
+  final ValueListenable<List<ReachZone>>? reach;
+
+  // Changes when a turn of the hero starts or ends: the hexagon their token
+  // stands on then is the start of the turn.
+  final int turnNumber;
+
   const BattleMapView({
     super.key,
     required this.controller,
     required this.actor,
     this.moveAllowance,
     this.onWalked,
+    this.reach,
+    this.turnNumber = 0,
   });
 
   @override
@@ -60,6 +73,16 @@ class _BattleMapViewState extends State<BattleMapView> {
 
   // Seen only on this screen: everyone at the table chooses their own.
   String? _activeTokenId;
+
+  // Where the token of the hero stood when the turn started, or when it came
+  // on the map later. Null while it is off the map.
+  HexCell? _turnStart;
+
+  @override
+  void didUpdateWidget(covariant BattleMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.turnNumber != widget.turnNumber) _turnStart = null;
+  }
 
   @override
   void dispose() {
@@ -155,6 +178,11 @@ class _BattleMapViewState extends State<BattleMapView> {
     final drag = _drag;
     // Null too when the dragged token has just been taken off the map.
     final dragged = drag == null ? null : map.tokenById(drag.tokenId);
+    final hero = map.tokens.firstWhereOrNull(_isOwnHero);
+    // Kept as it is while the token moves: the start of the turn stays.
+    final turnStart = hero == null
+        ? _turnStart = null
+        : _turnStart ??= hero.cell;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -167,6 +195,8 @@ class _BattleMapViewState extends State<BattleMapView> {
             ),
           ),
         ),
+        if ((widget.reach, hero) case (final reach?, final hero?))
+          Positioned.fill(child: _buildReach(reach, hero, turnStart!)),
         if (drag != null && dragged != null)
           Positioned.fill(child: _buildMove(map, dragged, drag.center)),
         for (final token in map.tokens)
@@ -178,6 +208,34 @@ class _BattleMapViewState extends State<BattleMapView> {
           _buildDistance(context, map, dragged, drag.center),
         ],
       ],
+    );
+  }
+
+  // The game master has no hero of their own.
+  bool _isOwnHero(BattleMapToken token) =>
+      !widget.actor.isGameMaster &&
+      token.kind == BattleMapTokenKind.hero &&
+      widget.actor.controls(token);
+
+  Widget _buildReach(
+    ValueListenable<List<ReachZone>> reach,
+    BattleMapToken hero,
+    HexCell turnStart,
+  ) {
+    return IgnorePointer(
+      child: ValueListenableBuilder(
+        valueListenable: reach,
+        builder: (context, zones, _) => zones.isEmpty
+            ? const SizedBox.shrink()
+            : CustomPaint(
+                key: const ValueKey('map-reach'),
+                painter: BattleMapReachPainter(
+                  hero: hero.cell,
+                  turnStart: turnStart,
+                  zones: zones,
+                ),
+              ),
+      ),
     );
   }
 

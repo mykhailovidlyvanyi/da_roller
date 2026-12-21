@@ -113,6 +113,9 @@ class ActionsSection extends StatefulWidget {
   // above, the same as on the sheet. The battle map raises it in a panel.
   final ActionCost? only;
 
+  // Called with the action under the mouse, and with null once it leaves.
+  final ValueChanged<GameAction?>? onHover;
+
   // Changes when a turn or an encounter starts or ends: what was rolled
   // before no longer counts.
   final int turnNumber;
@@ -139,6 +142,7 @@ class ActionsSection extends StatefulWidget {
     this.onRollDamage,
     this.damageStages = const {},
     this.only,
+    this.onHover,
   });
 
   // The same action can be made with another weapon after the sets in the
@@ -289,7 +293,7 @@ class _ActionsSectionState extends State<ActionsSection> {
               ),
             ),
           for (final action in actions)
-            if (action.spell == null) _buildAction(action),
+            if (action.spell == null) _hoverable(action),
           if (spells.isEmpty &&
               cost == ActionCost.major &&
               widget.onOpenGrimoire != null)
@@ -337,7 +341,7 @@ class _ActionsSectionState extends State<ActionsSection> {
               ),
             ),
             if (_showsSpells)
-              for (final action in spells) _buildAction(action),
+              for (final action in spells) _hoverable(action),
           ],
         ],
       ),
@@ -398,6 +402,17 @@ class _ActionsSectionState extends State<ActionsSection> {
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: child,
+    );
+  }
+
+  Widget _hoverable(GameAction action) {
+    final onHover = widget.onHover;
+    if (onHover == null) return _buildAction(action);
+
+    return MouseRegion(
+      onEnter: (_) => onHover(action),
+      onExit: (_) => onHover(null),
+      child: _buildAction(action),
     );
   }
 

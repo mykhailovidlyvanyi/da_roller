@@ -19,7 +19,7 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.all_out_attack.name': 'All-Out Attack',
     'action.all_out_attack.description': 'You attack an adjacent enemy in melee with all your might: +1 damage on a hit. Hit or miss, you take -1 Defence until your next turn.',
     'action.charge.name': 'Charge',
-    'action.charge.description': 'You move up to half your Speed and attack an adjacent enemy in melee with +1 to the attack roll.',
+    'action.charge.description': 'You move up to half your Speed and attack an adjacent enemy in melee with +1 to the attack roll. You must move toward the enemy first, so you cannot charge one who is already adjacent.',
     'action.run.name': 'Run',
     'action.run.description': 'You move up to double your Speed.',
     'action.defend.name': 'Defend',
@@ -89,7 +89,7 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.all_out_attack.name': 'Тотальна атака',
     'action.all_out_attack.description': 'Ви щосили атакуєте суміжного ворога в ближньому бою: +1 до шкоди при влучанні. Навіть якщо схибите, отримуєте -1 до Захисту до свого наступного ходу.',
     'action.charge.name': 'Натиск',
-    'action.charge.description': 'Ви рухаєтеся на відстань до половини Швидкості й атакуєте суміжного ворога в ближньому бою з +1 до кидка атаки.',
+    'action.charge.description': 'Ви рухаєтеся на відстань до половини Швидкості й атакуєте суміжного ворога в ближньому бою з +1 до кидка атаки. Спершу треба рухатися до ворога, тож на того, хто вже стоїть поруч, Натиском напасти не можна.',
     'action.run.name': 'Біг',
     'action.run.description':
         'Ви рухаєтеся на відстань до подвоєної Швидкості.',

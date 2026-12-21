@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -221,6 +222,39 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(history.records.single.characterName, 'Aria');
+  });
+
+  testWidgets('the mouse over an attack in a panel lights the hexagons it '
+      'reaches', (tester) async {
+    await pumpHero(tester);
+    await openMap(tester);
+    await tester.tap(find.text('Join the map'));
+    await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+    await tester.pumpAndSettle();
+    final reach = find.byKey(const ValueKey('map-reach'));
+    expect(reach, findsNothing);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(
+      tester.getCenter(
+        find.descendant(
+          of: find.byType(BattleMapBoard),
+          matching: find.byKey(const ValueKey('action-melee_attack')),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      (tester.widget<CustomPaint>(reach).painter! as BattleMapReachPainter)
+          .zones,
+      [const ReachZone(ReachKind.attack, 2)],
+    );
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(reach, findsNothing);
   });
 
   group('walking on the map', () {

@@ -138,12 +138,17 @@ class BattleMapActionPanels extends StatelessWidget {
             Positioned(
               left: BattleMapActionTabs.leftOf(cost)
                   .clamp(0, max(0, constraints.maxWidth - width)),
+              top: 0,
               bottom: 0,
               width: width,
-              child: _Panel(
-                key: ValueKey('map-actions-panel-${cost.name}'),
-                isOpened: opened == cost,
-                child: panelOf(cost),
+              // No higher than the space, so a long list scrolls.
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _Panel(
+                  key: ValueKey('map-actions-panel-${cost.name}'),
+                  isOpened: opened == cost,
+                  child: panelOf(cost),
+                ),
               ),
             ),
         ],

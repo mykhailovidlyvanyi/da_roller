@@ -1,5 +1,6 @@
 //lib/widgets/character/character_controller.dart
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
@@ -12,6 +13,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -34,6 +36,7 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/services/action_reach_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
@@ -58,13 +61,17 @@ import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
 // The hero as they are now and their turn for the battle map: its buttons, the
-// lists of the actions as they are on the sheet, how far the hero can walk,
-// null out of an encounter, and what to do once they walked.
+// lists of the actions as they are on the sheet, the zones the action under
+// the mouse in them reaches, see ActionReachService, the turn they are in,
+// how far the hero can walk, null out of an encounter, and what to do once
+// they walked.
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
   Widget controls,
   Widget Function(ActionCost cost) actionList,
+  ValueListenable<List<ReachZone>> reach,
+  int turnNumber,
   MoveAllowance? moveAllowance,
   ValueChanged<int> onWalked,
 });
@@ -127,6 +134,15 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The power steps of the spells, see SpellCasting.
   final Map<String, int> _spellSteps = {};
+
+  // The metres the action under the mouse in a list of the battle map reaches.
+  final _reach = ValueNotifier<List<ReachZone>>(const []);
+
+  @override
+  void dispose() {
+    _reach.dispose();
+    super.dispose();
+  }
 
   // What was rolled this turn, so the damage and healing buttons know whether
   // it is their time: see SpellCasting.effectStages and
@@ -882,8 +898,16 @@ class _CharacterControllerState extends State<CharacterController> {
       onCombatChanged: _updateCombat,
       controls: _buildTurnControls(WrapAlignment.end),
       actionList: (cost) => Builder(
-        builder: (context) => characterSheet.actionList(context, cost),
+        builder: (context) => characterSheet.actionList(
+          context,
+          cost,
+          onHover: (action) => _reach.value = action == null
+              ? const []
+              : ActionReachService.reachOf(action, _character),
+        ),
       ),
+      reach: _reach,
+      turnNumber: _turnNumber,
       moveAllowance: CharacterActionsService.moveAllowance(_character),
       onWalked: _walk,
     ));

@@ -2,6 +2,7 @@
 
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/main.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
@@ -71,14 +73,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Widget heroScreen({Widget Function(ActionCost cost)? actionPanelOf}) =>
-      BattleMapBoard.hero(
-        controller: map,
-        onClose: () {},
-        characterId: 'alistair',
-        characterName: 'Alistair',
-        actionPanelOf: actionPanelOf,
-      );
+  Widget heroScreen({
+    Widget Function(ActionCost cost)? actionPanelOf,
+    ValueListenable<List<ReachZone>>? reach,
+    int turnNumber = 0,
+  }) => BattleMapBoard.hero(
+    controller: map,
+    onClose: () {},
+    characterId: 'alistair',
+    characterName: 'Alistair',
+    actionPanelOf: actionPanelOf,
+    reach: reach,
+    turnNumber: turnNumber,
+  );
 
   Widget gmScreen() => BattleMapBoard.gameMaster(
     controller: map,
@@ -502,10 +509,161 @@ void main() {
       );
     });
 
+    testWidgets('a list higher than the field scrolls in its panel', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        heroScreen(
+          actionPanelOf: (cost) =>
+              SizedBox(height: 2000, child: Text('panel ${cost.name}')),
+        ),
+      );
+      await tapTab(tester, ActionCost.major);
+      await tester.pumpAndSettle();
+
+      final panel = find.byKey(const ValueKey('map-actions-panel-major'));
+      final tab = find.byKey(const ValueKey('map-actions-tab-major'));
+      expect(tester.getRect(panel).top, greaterThan(0));
+      expect(tester.getRect(panel).bottom, tester.getRect(tab).top);
+
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(of: panel, matching: find.byType(Scrollable)),
+      );
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      await tester.drag(panel, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(scroll.position.pixels, greaterThan(0));
+    });
+
     testWidgets('the game master has no action tabs', (tester) async {
       await pump(tester, gmScreen());
 
       expect(find.byKey(const ValueKey('map-actions-tab-major')), findsNothing);
+    });
+  });
+
+  group('reach of an action', () {
+    late ValueNotifier<List<ReachZone>> reach;
+
+    setUp(() => reach = ValueNotifier(const []));
+    tearDown(() => reach.dispose());
+
+    Widget panelOf(ActionCost cost) => const SizedBox(height: 80);
+
+    const melee = [ReachZone(ReachKind.attack, 2)];
+    const backstab = [
+      ReachZone(ReachKind.forbidden, 2, fromTurnStart: true),
+      ReachZone(ReachKind.move, 8),
+      ReachZone(ReachKind.attack, 10),
+    ];
+
+    BattleMapReachPainter? painter(WidgetTester tester) {
+      final found = find.byKey(const ValueKey('map-reach'));
+      if (found.evaluate().isEmpty) return null;
+      return tester.widget<CustomPaint>(found).painter as BattleMapReachPainter;
+    }
+
+    Future<void> raiseMajor(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('lights the hexagons around the hero while a panel is up', (
+      tester,
+    ) async {
+      addHero('alistair');
+      await pump(tester, heroScreen(actionPanelOf: panelOf, reach: reach));
+
+      reach.value = melee;
+      await tester.pump();
+      expect(painter(tester), isNull);
+
+      await raiseMajor(tester);
+      expect(painter(tester)!.hero, cellOf('alistair'));
+      expect(painter(tester)!.zones, melee);
+
+      reach.value = const [];
+      await tester.pump();
+      expect(painter(tester), isNull);
+
+      reach.value = backstab;
+      await tester.pump();
+      expect(painter(tester)!.zones, backstab);
+
+      await raiseMajor(tester);
+      expect(painter(tester), isNull);
+    });
+
+    testWidgets('lights nothing for a hero off the map', (tester) async {
+      reach.value = melee;
+      await pump(tester, heroScreen(actionPanelOf: panelOf, reach: reach));
+
+      await raiseMajor(tester);
+      expect(painter(tester), isNull);
+    });
+
+    testWidgets('keeps where the hero stood when the turn started until the '
+        'next one', (tester) async {
+      addHero('alistair');
+      final start = cellOf('alistair');
+      reach.value = backstab;
+      await pump(
+        tester,
+        heroScreen(actionPanelOf: panelOf, reach: reach, turnNumber: 1),
+      );
+      await raiseMajor(tester);
+      expect(painter(tester)!.turnStart, start);
+
+      final to = HexCell(start.column + 3, start.row);
+      map.perform(
+        MoveBattleMapToken(tokenId: 'alistair', to: to),
+        by: _gm,
+      );
+      await tester.pump();
+      expect(painter(tester)!.hero, to);
+      expect(painter(tester)!.turnStart, start);
+
+      await pump(
+        tester,
+        heroScreen(actionPanelOf: panelOf, reach: reach, turnNumber: 2),
+      );
+      expect(painter(tester)!.turnStart, to);
+    });
+
+    group('a hexagon', () {
+      const hero = HexCell(10, 10);
+      const start = HexCell(6, 10);
+
+      test('is in the nearest zone that reaches it', () {
+        const painter = BattleMapReachPainter(
+          hero: hero,
+          turnStart: hero,
+          zones: [
+            ReachZone(ReachKind.attack, 2),
+            ReachZone(ReachKind.farAttack, 6),
+          ],
+        );
+
+        expect(painter.kindOf(hero), isNull);
+        expect(painter.kindOf(const HexCell(11, 10)), ReachKind.attack);
+        expect(painter.kindOf(const HexCell(12, 10)), ReachKind.farAttack);
+        expect(painter.kindOf(const HexCell(13, 10)), ReachKind.farAttack);
+        expect(painter.kindOf(const HexCell(14, 10)), isNull);
+      });
+
+      test('is forbidden next to where the turn started, over the rest', () {
+        const painter = BattleMapReachPainter(
+          hero: hero,
+          turnStart: start,
+          zones: backstab,
+        );
+
+        expect(painter.kindOf(const HexCell(5, 10)), ReachKind.forbidden);
+        expect(painter.kindOf(const HexCell(11, 10)), ReachKind.move);
+        expect(painter.kindOf(const HexCell(15, 10)), ReachKind.attack);
+        expect(painter.kindOf(const HexCell(16, 10)), isNull);
+      });
     });
   });
 }
