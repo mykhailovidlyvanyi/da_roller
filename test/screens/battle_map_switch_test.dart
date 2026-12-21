@@ -257,6 +257,61 @@ void main() {
     expect(reach, findsNothing);
   });
 
+  testWidgets('an opened action keeps its hexagons lit and the mouse lights '
+      'no other until it is closed', (tester) async {
+    await pumpHero(tester);
+    await openMap(tester);
+    await tester.tap(find.text('Join the map'));
+    await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+    await tester.pumpAndSettle();
+
+    Finder onMap(String key) => find.descendant(
+      of: find.byType(BattleMapBoard),
+      matching: find.byKey(ValueKey(key)),
+    );
+    List<ReachZone>? zones() {
+      final reach = find.byKey(const ValueKey('map-reach'));
+      if (reach.evaluate().isEmpty) return null;
+      return (tester.widget<CustomPaint>(reach).painter!
+              as BattleMapReachPainter)
+          .zones;
+    }
+
+    Future<void> toggle(String key) async {
+      await tester.tap(
+        find.descendant(of: onMap(key), matching: find.byType(InkWell)).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    const melee = [ReachZone(ReachKind.attack, 2)];
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+
+    await toggle('action-melee_attack');
+    expect(zones(), melee);
+
+    await mouse.moveTo(tester.getCenter(onMap('action-charge')));
+    await tester.pump();
+    expect(zones(), melee);
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(zones(), melee);
+
+    // The rows below move up once the description closes.
+    await toggle('action-melee_attack');
+    expect(zones(), isNull);
+    await mouse.moveTo(tester.getCenter(onMap('action-charge')));
+    await tester.pump();
+    expect(zones()!.first, const ReachZone(ReachKind.forbidden, 2));
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(zones(), isNull);
+  });
+
   group('walking on the map', () {
     Offset onScreen(WidgetTester tester, HexCell cell) => tester
         .renderObject<RenderBox>(

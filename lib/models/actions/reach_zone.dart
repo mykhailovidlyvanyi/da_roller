@@ -11,8 +11,15 @@ enum ReachKind {
   // What the action reaches: a strike, or the short range of a shot.
   attack,
 
-  // The long range of a shot.
+  // The long range of a shot, or how far the blast of an area spell reaches
+  // past where it can be centred.
   farAttack,
+
+  // What a helpful action reaches, such as a healing or protecting spell.
+  support,
+
+  // How far a helpful area reaches past where it can be centred.
+  farSupport,
 }
 
 // The hexagons within [meters] of the hero, or of where they stood at the

@@ -1,5 +1,6 @@
 //lib/widgets/character/actions_section/actions_section.dart
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
@@ -113,8 +114,10 @@ class ActionsSection extends StatefulWidget {
   // above, the same as on the sheet. The battle map raises it in a panel.
   final ActionCost? only;
 
-  // Called with the action under the mouse, and with null once it leaves.
-  final ValueChanged<GameAction?>? onHover;
+  // Called with the action whose reach the battle map shows, or null: the
+  // last one whose description was opened while any is open, otherwise the
+  // one under the mouse. The mouse changes nothing while one is open.
+  final ValueChanged<GameAction?>? onHighlight;
 
   // Changes when a turn or an encounter starts or ends: what was rolled
   // before no longer counts.
@@ -142,7 +145,7 @@ class ActionsSection extends StatefulWidget {
     this.onRollDamage,
     this.damageStages = const {},
     this.only,
-    this.onHover,
+    this.onHighlight,
   });
 
   // The same action can be made with another weapon after the sets in the
@@ -167,8 +170,12 @@ class _ActionsSectionState extends State<ActionsSection> {
   static const double _columnsMinWidth = 840;
   static const double _gap = 12;
 
-  // Keys of the actions whose description is shown, see [_openedKey].
+  // Keys of the actions whose description is shown, see [_openedKey], in the
+  // order they were opened.
   final Set<String> _opened = {};
+
+  // The key of the action under the mouse.
+  String? _hoveredKey;
 
   bool _showsSpells = false;
 
@@ -179,6 +186,15 @@ class _ActionsSectionState extends State<ActionsSection> {
   void didUpdateWidget(covariant ActionsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.turnNumber != widget.turnNumber) _healing = null;
+
+    // The actions may have changed, such as the metres left of a Move. Not
+    // now: the map listens and is being built too.
+    if (widget.onHighlight != null &&
+        (_opened.isNotEmpty || _hoveredKey != null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reportHighlight();
+      });
+    }
   }
 
   SpellCasting get _casting => widget.casting;
@@ -405,13 +421,35 @@ class _ActionsSectionState extends State<ActionsSection> {
     );
   }
 
+  // See [ActionsSection.onHighlight]. Looked up by key, so a changed action,
+  // such as a Move after a walk, is shown as it is now.
+  GameAction? get _highlighted {
+    final key = _opened.isNotEmpty ? _opened.last : _hoveredKey;
+    if (key == null) return null;
+
+    return widget.actions.firstWhereOrNull(
+      (action) =>
+          _openedKey(action) == key &&
+          (widget.only == null || action.cost == widget.only),
+    );
+  }
+
+  void _reportHighlight() => widget.onHighlight?.call(_highlighted);
+
   Widget _hoverable(GameAction action) {
-    final onHover = widget.onHover;
-    if (onHover == null) return _buildAction(action);
+    if (widget.onHighlight == null) return _buildAction(action);
+
+    final key = _openedKey(action);
 
     return MouseRegion(
-      onEnter: (_) => onHover(action),
-      onExit: (_) => onHover(null),
+      onEnter: (_) {
+        _hoveredKey = key;
+        _reportHighlight();
+      },
+      onExit: (_) {
+        if (_hoveredKey == key) _hoveredKey = null;
+        _reportHighlight();
+      },
       child: _buildAction(action),
     );
   }
@@ -436,11 +474,14 @@ class _ActionsSectionState extends State<ActionsSection> {
           children: [
             Expanded(
               child: InkWell(
-                onTap: () => setState(
-                  () => isOpened
-                      ? _opened.remove(openedKey)
-                      : _opened.add(openedKey),
-                ),
+                onTap: () {
+                  setState(
+                    () => isOpened
+                        ? _opened.remove(openedKey)
+                        : _opened.add(openedKey),
+                  );
+                  _reportHighlight();
+                },
                 child: Padding(
                   padding: isInMove
                       ? const EdgeInsets.fromLTRB(28, 8, 4, 8)

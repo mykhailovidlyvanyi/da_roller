@@ -16,10 +16,9 @@ abstract final class ActionReachService {
   static const int meleeReach = BattleMap.metersPerCell;
 
   // The zones of [action] of [character]. The forbidden ones come first, the
-  // others nearest first. Empty for an action that reaches nowhere, such as
-  // a spell, whose range is only in its text.
+  // others nearest first. Empty for an action that reaches nowhere.
   static List<ReachZone> reachOf(GameAction action, Character character) {
-    if (action.spell != null) return const [];
+    if (action.spell case final spell?) return spell.reach;
 
     final distance = action.distance;
     final weapon = action.attack?.weapon;

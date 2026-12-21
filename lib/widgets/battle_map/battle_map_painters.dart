@@ -48,7 +48,7 @@ class BattleMapGridPainter extends CustomPainter {
 
 // The zones of an action around [hero], the cell of the token of the hero:
 // red where it cannot be made, then where the hero gets to on the way, then
-// what it reaches, the nearer range brighter. The hexagon of the hero is left
+// what it reaches, blue for a helpful one, the nearer range brighter. The hexagon of the hero is left
 // as it is.
 class BattleMapReachPainter extends CustomPainter {
   final HexCell hero;
@@ -71,6 +71,8 @@ class BattleMapReachPainter extends CustomPainter {
     ReachKind.move => AppColors.mapMove.withValues(alpha: 0.16),
     ReachKind.attack => AppColors.mapReach.withValues(alpha: 0.28),
     ReachKind.farAttack => AppColors.mapReach.withValues(alpha: 0.12),
+    ReachKind.support => AppColors.mapSupport.withValues(alpha: 0.28),
+    ReachKind.farSupport => AppColors.mapSupport.withValues(alpha: 0.12),
   };
 
   // What [cell] is for the action, or null when it is out of all the zones.

@@ -1,6 +1,5 @@
 //lib/widgets/battle_map/battle_map_board.dart
 
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
@@ -40,12 +39,12 @@ class BattleMapBoard extends StatefulWidget {
   final Widget? turnControls;
 
   // What the panels of the major, minor and free actions show, in the row of
-  // [turnControls]. Null for the game master.
-  final Widget Function(ActionCost cost)? actionPanelOf;
+  // [turnControls], given what to call with the zones of the action they
+  // highlight, see BattleMapView. Null for the game master.
+  final Widget Function(ActionCost cost, ValueChanged<List<ReachZone>> onReach)?
+  actionPanelOf;
 
-  // The zones of the action under the mouse in a raised panel, and the turn
-  // of the hero, see BattleMapView. Null and 0 for the game master.
-  final ValueListenable<List<ReachZone>>? reach;
+  // The turn of the hero, see BattleMapView. 0 for the game master.
   final int turnNumber;
 
   // How far the hero can walk, and what to call with the metres they walked.
@@ -65,7 +64,6 @@ class BattleMapBoard extends StatefulWidget {
     this.status,
     this.turnControls,
     this.actionPanelOf,
-    this.reach,
     this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
@@ -81,7 +79,6 @@ class BattleMapBoard extends StatefulWidget {
        status = null,
        turnControls = null,
        actionPanelOf = null,
-       reach = null,
        turnNumber = 0,
        moveAllowance = null,
        onWalked = null;
@@ -101,10 +98,21 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   // The action panel that is raised.
   ActionCost? _opened;
 
+  // The zones of the action the raised panel highlights. Another panel or a
+  // lowered one starts with none.
+  final _reach = ValueNotifier<List<ReachZone>>(const []);
+
+  @override
+  void dispose() {
+    _reach.dispose();
+    super.dispose();
+  }
+
   BattleMapController get controller => widget.controller;
 
   void _toggle(ActionCost cost) {
     setState(() => _opened = _opened == cost ? null : cost);
+    _reach.value = const [];
   }
 
   @override
@@ -165,7 +173,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                             onWalked: widget.onWalked,
                             // Gone with the panel, even if the mouse never
                             // left the action.
-                            reach: _opened == null ? null : widget.reach,
+                            reach: _opened == null ? null : _reach,
                             turnNumber: widget.turnNumber,
                           ),
                           if (status != null)
@@ -180,7 +188,10 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                               child: BattleMapActionPanels(
                                 width: panelWidth,
                                 opened: _opened,
-                                panelOf: actionPanelOf,
+                                // A panel on its way down is not heard.
+                                panelOf: (cost) => actionPanelOf(cost, (zones) {
+                                  if (_opened == cost) _reach.value = zones;
+                                }),
                               ),
                             ),
                         ],

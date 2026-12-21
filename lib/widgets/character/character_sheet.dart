@@ -548,19 +548,19 @@ class CharacterSheet extends StatelessWidget {
   Widget actionList(
     BuildContext context,
     ActionCost cost, {
-    ValueChanged<GameAction?>? onHover,
-  }) => _actionsSection(context, only: cost, onHover: onHover);
+    ValueChanged<GameAction?>? onHighlight,
+  }) => _actionsSection(context, only: cost, onHighlight: onHighlight);
 
   Widget _actionsSection(
     BuildContext context, {
     ActionCost? only,
-    ValueChanged<GameAction?>? onHover,
+    ValueChanged<GameAction?>? onHighlight,
   }) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return ActionsSection(
       only: only,
-      onHover: onHover,
+      onHighlight: onHighlight,
       actions: actions,
       casting: casting,
       onOpenGrimoire: spells.isEmpty ? null : () => onOpenGrimoire(null),

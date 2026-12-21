@@ -181,6 +181,10 @@ abstract final class AppColors {
   /// action cannot be made in [mapTooFar].
   static const mapReach = Colors.white;
 
+  /// The hexagons a helpful action reaches, such as a healing spell. Bluer
+  /// than [mapRun], so the two are not mixed up.
+  static const mapSupport = Color(0xFF8C9EFF);
+
   /// Ring around the token chosen on the map.
   static const mapActive = Colors.amberAccent;
 

@@ -2,7 +2,6 @@
 
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,17 +72,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // What each panel calls with the zones of the action it highlights.
+  final reporters = <ActionCost, ValueChanged<List<ReachZone>>>{};
+
   Widget heroScreen({
     Widget Function(ActionCost cost)? actionPanelOf,
-    ValueListenable<List<ReachZone>>? reach,
     int turnNumber = 0,
   }) => BattleMapBoard.hero(
     controller: map,
     onClose: () {},
     characterId: 'alistair',
     characterName: 'Alistair',
-    actionPanelOf: actionPanelOf,
-    reach: reach,
+    actionPanelOf: actionPanelOf == null
+        ? null
+        : (cost, onReach) {
+            reporters[cost] = onReach;
+            return actionPanelOf(cost);
+          },
     turnNumber: turnNumber,
   );
 
@@ -544,10 +549,16 @@ void main() {
   });
 
   group('reach of an action', () {
-    late ValueNotifier<List<ReachZone>> reach;
+    setUp(reporters.clear);
 
-    setUp(() => reach = ValueNotifier(const []));
-    tearDown(() => reach.dispose());
+    Future<void> report(
+      WidgetTester tester,
+      ActionCost cost,
+      List<ReachZone> zones,
+    ) async {
+      reporters[cost]!(zones);
+      await tester.pump();
+    }
 
     Widget panelOf(ActionCost cost) => const SizedBox(height: 80);
 
@@ -569,37 +580,53 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('lights the hexagons around the hero while a panel is up', (
-      tester,
-    ) async {
+    testWidgets('lights the hexagons around the hero that the raised panel '
+        'tells', (tester) async {
       addHero('alistair');
-      await pump(tester, heroScreen(actionPanelOf: panelOf, reach: reach));
-
-      reach.value = melee;
-      await tester.pump();
-      expect(painter(tester), isNull);
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
 
       await raiseMajor(tester);
+      expect(painter(tester), isNull);
+
+      await report(tester, ActionCost.major, melee);
       expect(painter(tester)!.hero, cellOf('alistair'));
       expect(painter(tester)!.zones, melee);
 
-      reach.value = const [];
-      await tester.pump();
+      await report(tester, ActionCost.major, const []);
       expect(painter(tester), isNull);
 
-      reach.value = backstab;
-      await tester.pump();
+      await report(tester, ActionCost.major, backstab);
       expect(painter(tester)!.zones, backstab);
 
       await raiseMajor(tester);
       expect(painter(tester), isNull);
     });
 
+    testWidgets('a new panel starts with none and a lowered one is not heard', (
+      tester,
+    ) async {
+      addHero('alistair');
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
+      await raiseMajor(tester);
+      await report(tester, ActionCost.major, melee);
+
+      await tester.tap(find.byKey(const ValueKey('map-actions-tab-minor')));
+      await tester.pump();
+      expect(painter(tester), isNull);
+
+      await report(tester, ActionCost.major, backstab);
+      expect(painter(tester), isNull);
+
+      await tester.pumpAndSettle();
+      await report(tester, ActionCost.minor, melee);
+      expect(painter(tester)!.zones, melee);
+    });
+
     testWidgets('lights nothing for a hero off the map', (tester) async {
-      reach.value = melee;
-      await pump(tester, heroScreen(actionPanelOf: panelOf, reach: reach));
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
 
       await raiseMajor(tester);
+      await report(tester, ActionCost.major, melee);
       expect(painter(tester), isNull);
     });
 
@@ -607,12 +634,9 @@ void main() {
         'next one', (tester) async {
       addHero('alistair');
       final start = cellOf('alistair');
-      reach.value = backstab;
-      await pump(
-        tester,
-        heroScreen(actionPanelOf: panelOf, reach: reach, turnNumber: 1),
-      );
+      await pump(tester, heroScreen(actionPanelOf: panelOf, turnNumber: 1));
       await raiseMajor(tester);
+      await report(tester, ActionCost.major, backstab);
       expect(painter(tester)!.turnStart, start);
 
       final to = HexCell(start.column + 3, start.row);
@@ -624,10 +648,7 @@ void main() {
       expect(painter(tester)!.hero, to);
       expect(painter(tester)!.turnStart, start);
 
-      await pump(
-        tester,
-        heroScreen(actionPanelOf: panelOf, reach: reach, turnNumber: 2),
-      );
+      await pump(tester, heroScreen(actionPanelOf: panelOf, turnNumber: 2));
       expect(painter(tester)!.turnStart, to);
     });
 
