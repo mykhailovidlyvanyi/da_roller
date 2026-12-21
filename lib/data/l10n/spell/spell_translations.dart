@@ -24,13 +24,13 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.stones_embrace.name': "Stone's Embrace",
     'spell.stones_embrace.description':
         'The earth swallows and traps the feet of a number of enemies up to '
-        'your Magic within 30 meters, unless they succeed on a Strength '
+        'your Magic within 30 yards, unless they succeed on a Strength '
         '(Might) test against your spellpower. A trapped enemy can spend a '
         'minor action on their turn to retry the test.',
     'spell.shelter.name': 'Shelter',
     'spell.shelter.description':
-        'This spell creates a shimmering dome up to 6 meters across and 3 '
-        'meters high at the center. Inside the dome it is cool, dry and '
+        'This spell creates a shimmering dome up to 6 yards across and 3 '
+        'yards high at the center. Inside the dome it is cool, dry and '
         'comfortable, whatever the weather outside. The dome keeps out '
         'precipitation and small debris, but not attacks. You control the '
         'light inside, from dim (slightly darker than outside) to lantern '
@@ -39,8 +39,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.hallucination.name': 'Hallucination',
     'spell.hallucination.description':
         'You conjure a visual, auditory or olfactory hallucination in the '
-        'mind of a target within 30 meters, with a height and width of up to '
-        'your Magic in meters. You can add more targets for 5 MP each. '
+        'mind of a target within 30 yards, with a height and width of up to '
+        'your Magic in yards. You can add more targets for 5 MP each. '
         'Targets must succeed on a Perception (Hearing, Seeing or Smelling) '
         'test against your spellpower to see through the illusion. '
         '"Touching" the hallucination reveals the trick automatically. The '
@@ -64,7 +64,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'from this spell. You can cast this spell only on yourself.',
     'spell.frost_weapons.name': 'Frost Weapons',
     'spell.frost_weapons.description':
-        'The readied melee weapons of all allies within 10 meters of you '
+        'The readied melee weapons of all allies within 10 yards of you '
         'give off freezing cold and deal +2 penetrating damage. The cold '
         'lasts one minute. You can extend the spell when you cast it by '
         'spending 3 MP per extra minute. The spell does not damage the '
@@ -83,7 +83,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'stunt bonuses, to reduce the stunt cost to 0 SP).',
     'spell.daze.name': 'Daze',
     'spell.daze.description':
-        'You bewitch a visible target within 10 meters. If they succeed on a '
+        'You bewitch a visible target within 10 yards. If they succeed on a '
         'Willpower (Self-Discipline) test against your spellpower, they are '
         'slightly confused and take a -1 penalty to all ability tests until '
         'the start of your next turn. If they fail, they take the same '
@@ -94,39 +94,39 @@ const Map<String, Map<String, String>> spellTranslations = {
         'one minute.',
     'spell.heroic_aura.name': 'Heroic Aura',
     'spell.heroic_aura.description':
-        'This spell surrounds a target within 30 meters with an aura that '
+        'This spell surrounds a target within 30 yards with an aura that '
         'deflects attacks. The target gets +2 Defense for the rest of the '
         'encounter. It does not stack with spells that set Defense from your '
         'spellpower, such as Arcane Shield and Fade Shield.',
     'spell.fireball.name': 'Fireball',
     'spell.fireball.description':
-        'You throw a spark up to 50 meters, which bursts into a ball of fire '
-        'with a 4 meter radius. Anyone caught in the blast takes 3d6 + Magic '
+        'You throw a spark up to 50 yards, which bursts into a ball of fire '
+        'with a 4 yard radius. Anyone caught in the blast takes 3d6 + Magic '
         'damage and must succeed on a Dexterity (Acrobatics) test against '
         'your spellpower or be knocked prone.',
     'spell.walking_bomb.name': 'Walking Bomb',
     'spell.walking_bomb.description':
-        "You fill an opponent's blood within 10 meters with corrosive "
+        "You fill an opponent's blood within 10 yards with corrosive "
         'poison. When you cast the spell, it deals 1d6+1 penetrating damage. '
         'At the start of each of their turns, the victim makes a '
         'Constitution (Stamina) test against your spellpower. On a success, '
         'the spell ends. On a failure, they take another 1d6+1 penetrating '
         "damage. If the spell's damage reduces the target's Health to 0, "
         'they explode in a shower of blood, flesh and bone. Anyone within 4 '
-        'meters of the victim takes 2d6 damage.',
+        'yards of the victim takes 2d6 damage.',
     'spell.virulent_walking_bomb.name': 'Virulent Walking Bomb',
     'spell.virulent_walking_bomb.description':
         'As Walking Bomb, but the initial damage is 2d6 + Magic (the damage '
         'each turn is still 1d6+1). In addition, if the victim dies while '
         'Virulent Walking Bomb is in effect, they explode in a shower of '
-        'blood, dealing 2d6 damage to everyone within 4 meters. Victims '
+        'blood, dealing 2d6 damage to everyone within 4 yards. Victims '
         'caught in this blast must succeed on a Constitution (Stamina) test '
         'against your spellpower -2 or become secondary targets of the '
         'spell, taking 1d6 + Magic penetrating damage each turn until they '
         'pass the test. Secondary targets do not infect further targets.',
     'spell.force_field.name': 'Force Field',
     'spell.force_field.description':
-        'You surround a target within 25 meters with a protective field. The '
+        'You surround a target within 25 yards with a protective field. The '
         'target is immune to damage, but cannot move (the force field does '
         'not move), attack, or give or receive any items. Spells and other '
         'effects that do not deal direct damage, such as Daze, Mana Drain or '
@@ -138,21 +138,21 @@ const Map<String, Map<String, String>> spellTranslations = {
         'This spell surrounds you with an energy field that pushes enemies '
         'away. At the end of your turn, and at the end of each of the next '
         'two turns, a wave of energy bursts from you. Enemies within 6 '
-        'meters must succeed on a Strength (Might) test against your '
-        'spellpower or be pushed 4 meters away from you and knocked prone. '
+        'yards must succeed on a Strength (Might) test against your '
+        'spellpower or be pushed 4 yards away from you and knocked prone. '
         'To keep the spell going, you must spend 1 MP at the start of each '
         'of your turns, even in rounds with no wave. You cannot cast this '
         'spell twice to get a wave every round.',
     'spell.shock.name': 'Shock',
     'spell.shock.description':
-        'Electricity arcs from your hands or staff, striking a 6 by 6 meter '
+        'Electricity arcs from your hands or staff, striking a 6 by 6 yard '
         'area. Enemies in the area take 1d6 + Magic penetrating damage. '
         'Targets who succeed on a Constitution (Stamina) test against your '
         'spellpower take only 1d6 penetrating damage.',
     'spell.mana_clash.name': 'Mana Clash',
     'spell.mana_clash.description':
         "You sacrifice your own magical reserves to wipe out an enemy's mana "
-        'within 30 meters. The victim takes 1d6 + Magic penetrating damage. '
+        'within 30 yards. The victim takes 1d6 + Magic penetrating damage. '
         'In addition, for every 2 MP you spend beyond the base cost, the '
         'target takes 1 more penetrating damage and loses 2 MP. If the '
         'target succeeds on a Magic (Spirit) test against your spellpower, '
@@ -161,7 +161,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'effect on targets without mana.',
     'spell.cone_of_cold.name': 'Cone of Cold',
     'spell.cone_of_cold.description':
-        'You fire a blast of cold air 8 meters long and 2 meters wide. '
+        'You fire a blast of cold air 8 yards long and 2 yards wide. '
         'Anyone caught in the blast takes 2d6 + Magic penetrating damage and '
         'a -10 Speed penalty for a number of rounds equal to half your '
         'Magic. Targets who succeed on a Constitution (Stamina) test against '
@@ -181,8 +181,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'TN 13.',
     'spell.chain_lightning.name': 'Chain Lightning',
     'spell.chain_lightning.description':
-        'Lightning strikes a target of your choice within 30 meters, then '
-        'arcs to up to 5 secondary targets of your choice within 10 meters '
+        'Lightning strikes a target of your choice within 30 yards, then '
+        'arcs to up to 5 secondary targets of your choice within 10 yards '
         'of the primary target. You pay 3 MP for each target after the '
         'first. The primary target takes 3d6 + Magic penetrating damage, and '
         'secondary targets take 2d6 + Magic. A target who succeeds on a '
@@ -195,7 +195,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'spell on yourself.',
     'spell.group_heal.name': 'Group Heal',
     'spell.group_heal.description':
-        'A number of targets equal to twice your Magic within 10 meters of '
+        'A number of targets equal to twice your Magic within 10 yards of '
         'you regain 1d6 Health for every 3 MP spent (up to 3d6 for 9 MP).',
     'spell.decompose.name': 'Decompose',
     'spell.decompose.description':
@@ -208,7 +208,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'Preservation.',
     'spell.heroic_defense.name': 'Heroic Defense',
     'spell.heroic_defense.description':
-        'You surround a target within 30 meters with bands of protective '
+        'You surround a target within 30 yards with bands of protective '
         'force. The target gets +5 Defense and +2 Armor for a number of '
         'rounds equal to half your Magic. You can extend the duration for 4 '
         'MP per extra round, paid at the start of your following turns as a '
@@ -217,7 +217,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.dispel_magic.name': 'Dispel Magic',
     'spell.dispel_magic.description':
         'You try to remove the spells affecting a visible target within 25 '
-        'meters. Make a Magic (Spirit) test against the spellpower of each '
+        'yards. Make a Magic (Spirit) test against the spellpower of each '
         'spell affecting the target. On a success, you remove that spell. '
         'The GM may decide that magical effects that do not come from spells '
         'can be dispelled too. In that case, the effect gets a spellpower '
@@ -230,7 +230,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'can extend it when you cast it by spending 4 MP per extra minute.',
     'spell.sleep.name': 'Sleep',
     'spell.sleep.description':
-        'Enemies within 10 meters of a point up to 30 meters away fall '
+        'Enemies within 10 yards of a point up to 30 yards away fall '
         'asleep unless they succeed on a Willpower (Self-Discipline) test '
         'against your spellpower. Affected targets can retry the test each '
         'turn until they wake up. A sleeping target has Defense 10, but is '
@@ -238,13 +238,13 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.mana_drain.name': 'Mana Drain',
     'spell.mana_drain.description':
         'You create a parasitic link with a visible spellcaster within 30 '
-        'meters, unless the target succeeds on a Magic (Spirit) test against '
+        'yards, unless the target succeeds on a Magic (Spirit) test against '
         'your spellpower. Until the end of the encounter, an affected target '
         'must spend 1 extra mana point each time they cast a spell. Each '
         'time this happens, you gain 1 mana point.',
     'spell.drain_life.name': 'Drain Life',
     'spell.drain_life.description':
-        'You drain the life energy of a visible target within 10 meters. The '
+        'You drain the life energy of a visible target within 10 yards. The '
         'target takes 1d6 + Magic penetrating damage, and you regain the '
         'same amount of Health. This only heals damage you have taken; it '
         'does not raise your Health above normal. If the target succeeds on '
@@ -264,13 +264,13 @@ const Map<String, Map<String, String>> spellTranslations = {
         'such as dwarves or the Tranquil.',
     'spell.stinging_swarm.name': 'Stinging Swarm',
     'spell.stinging_swarm.description':
-        'A swarm of insects appears around an enemy within 30 meters. At '
+        'A swarm of insects appears around an enemy within 30 yards. At '
         'the start of each turn the target takes 2d6 + Magic penetrating '
         'damage and must succeed on a Constitution (Stamina) test against '
         'your spellpower or take a -2 penalty to attacks and spellcasting '
         'tests. The swarm lasts a number of rounds equal to half your Magic. '
         'If the target dies before the swarm fades, the swarm moves to '
-        'another enemy within 20 meters.',
+        'another enemy within 20 yards.',
     'spell.arcane_shield.name': 'Arcane Shield',
     'spell.arcane_shield.description':
         'You conjure an arcane aura that deflects attacks. Your Defense '
@@ -300,7 +300,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.anti_magic_burst.name': 'Anti-Magic Burst',
     'spell.anti_magic_burst.description':
         'You try to remove all spells, harmful and helpful alike, within a '
-        '20 meter radius. Make a Magic (Spirit) test and compare the result '
+        '20 yard radius. Make a Magic (Spirit) test and compare the result '
         'with the spellpower of every spell in the area. On a success, you '
         'remove that spell. The GM may decide that magical effects that do '
         'not come from spells can be affected by Anti-Magic Burst too. In '
@@ -308,15 +308,15 @@ const Map<String, Map<String, String>> spellTranslations = {
         'resistance.',
     'spell.mind_blast.name': 'Mind Blast',
     'spell.mind_blast.description':
-        'You create a burst of force with a 2 meter radius centered anywhere '
-        'you can see within 50 meters. Creatures in the area are knocked '
+        'You create a burst of force with a 2 yard radius centered anywhere '
+        'you can see within 50 yards. Creatures in the area are knocked '
         'prone and cannot take a major action on their next turn. Targets '
         'who succeed on a Strength (Might) test against your spellpower are '
         'only knocked prone. Either way, any prepared actions are lost.',
     'spell.telekinetic_burst.name': 'Telekinetic Burst',
     'spell.telekinetic_burst.description':
-        'You create a burst of force with a 4 meter radius centered anywhere '
-        'you can see within 20 meters. Creatures in the area make a Strength '
+        'You create a burst of force with a 4 yard radius centered anywhere '
+        'you can see within 20 yards. Creatures in the area make a Strength '
         '(Might) test against your spellpower. On a failure, they are thrown '
         'to the nearest edge of the burst and knocked prone. Creatures can '
         'take damage if they hit an obstacle or fall into a hole or onto a '
@@ -336,8 +336,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'to your Magic, but you can stop its flow at any time.',
     'spell.spellbloom.name': 'Spellbloom',
     'spell.spellbloom.description':
-        'You conjure a font of magical energy with a 4 meter radius, '
-        'centered anywhere you can see within 50 meters, that lasts a number '
+        'You conjure a font of magical energy with a 4 yard radius, '
+        'centered anywhere you can see within 50 yards, that lasts a number '
         'of rounds equal to your Magic. Every mage, ally or enemy, inside '
         'the spellbloom at the start of their turn regains 1d6 MP. As a free '
         'action on your turn, you can dismiss the spell to gain stunt points '
@@ -372,13 +372,13 @@ const Map<String, Map<String, String>> spellTranslations = {
         'extra minute.',
     'spell.pit.name': 'Pit',
     'spell.pit.description':
-        'You open a hole in earth or stone up to 4 meters wide, long and '
+        'You open a hole in earth or stone up to 4 yards wide, long and '
         'deep. Targets standing on the affected ground must succeed on a '
         'Dexterity (Acrobatics) test against your spellpower or fall into '
         'the hole. Climbing out of the hole takes a minor action.',
     'spell.weakness.name': 'Weakness',
     'spell.weakness.description':
-        'Your magic drains the energy of a visible enemy within 20 meters, '
+        'Your magic drains the energy of a visible enemy within 20 yards, '
         'making them weaker and slower. The target takes a -1 penalty to '
         'Strength and Dexterity and a -5 penalty to Speed for a number of '
         'rounds equal to the Dragon Die of your casting roll. If the target '
@@ -387,14 +387,14 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.wrath_of_the_elvhen.name': 'Wrath of the Elvhen',
     'spell.wrath_of_the_elvhen.description':
         'Earth, plant, wood and stone lash out at your enemies. While this '
-        'spell is active, any enemy who starts their turn within 4 meters of '
+        'spell is active, any enemy who starts their turn within 4 yards of '
         'you must succeed on a Constitution (Stamina) test against your '
         'spellpower or take penetrating damage equal to half your Magic. '
         'Spend 2 MP as a free action at the start of your turn each round to '
         'keep the spell going.',
     'spell.winters_grasp.name': "Winter's Grasp",
     'spell.winters_grasp.description':
-        'You wrap a visible target within 20 meters in a cloud of cold, '
+        'You wrap a visible target within 20 yards in a cloud of cold, '
         'dealing 1d6 penetrating damage. At the start of each of their '
         'turns, the target makes a Constitution (Stamina) test against your '
         'spellpower. On a failure, they take another 1d6 penetrating damage '
@@ -405,8 +405,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.glyph_of_neutralization.description':
         "The bane of mages, this glyph draws mana out of its target and "
         'keeps them from casting spells. The first enemy to come within 2 '
-        'meters of the glyph triggers it. When that happens, everyone within '
-        '10 meters loses 3d6 + Magic MP and must make a Magic (Creation) '
+        'yards of the glyph triggers it. When that happens, everyone within '
+        '10 yards loses 3d6 + Magic MP and must make a Magic (Creation) '
         'test against your spellpower. On a failure, they lose the ability '
         'to cast spells for 1d3 rounds. You can keep a number of glyphs of '
         'neutralization equal to your Magic. Each glyph works only once.',
@@ -422,7 +422,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.glyph_of_paralysis.name': 'Glyph of Paralysis',
     'spell.glyph_of_paralysis.description':
         'You draw an invisible glyph on the ground. The first enemy to come '
-        'within 2 meters of the glyph triggers it. When the glyph triggers, '
+        'within 2 yards of the glyph triggers it. When the glyph triggers, '
         'the target must succeed on a Constitution (Stamina) test against '
         'your spellpower or be paralyzed for 1d3 rounds. A paralyzed '
         'character cannot take actions and has Defense 7. You can keep a '
@@ -432,8 +432,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.glyph_of_repulsion.description':
         'You quickly trace an arcane symbol on the ground in front of you '
         'and strike it with all your power, sending out a wave of force that '
-        'throws back enemies within 10 meters. These enemies are pushed 10 '
-        'meters and must succeed on a Constitution (Stamina) or Dexterity '
+        'throws back enemies within 10 yards. These enemies are pushed 10 '
+        'yards and must succeed on a Constitution (Stamina) or Dexterity '
         '(Acrobatics) test against your spellpower or fall to the ground.',
     'spell.glyph_of_sealing.name': 'Glyph of Sealing',
     'spell.glyph_of_sealing.description':
@@ -447,7 +447,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'seal the object once more.',
     'spell.glyph_of_warding.name': 'Glyph of Warding',
     'spell.glyph_of_warding.description':
-        'You trace a glyph on the ground. Allies within 3 meters of the '
+        'You trace a glyph on the ground. Allies within 3 yards of the '
         'glyph of warding get +2 on Willpower tests and to Defense against '
         'ranged attacks as long as they stay inside the area of the glyph. '
         'The glyph lasts until the end of the encounter. You can keep a '
@@ -456,7 +456,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.grease.name': 'Grease',
     'spell.grease.description':
         'You create a pool of slippery grease covering an area up to 10 '
-        'meters across anywhere within 30 meters of you. Anyone inside the '
+        'yards across anywhere within 30 yards of you. Anyone inside the '
         'area when the spell is cast, who enters it or who moves within it '
         'must succeed on a Dexterity (Acrobatics) test against your '
         'spellpower or fall to the ground. The grease is flammable: contact '
@@ -468,7 +468,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'washed away.',
     'spell.horror.name': 'Horror',
     'spell.horror.description':
-        'You overwhelm a visible target within 20 meters with a wave of '
+        'You overwhelm a visible target within 20 yards with a wave of '
         'utter terror. The target makes a Willpower (Self-Discipline or '
         'Courage) test against your spellpower. On a failure, they can do '
         'nothing but cower in fear. A target who fails can try again at the '
@@ -476,8 +476,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.inferno.name': 'Inferno',
     'spell.inferno.description':
         'Calling on the pure elements of creation, you set ablaze a column '
-        'of air with a 6 meter radius and 12 meters high anywhere within 50 '
-        'meters. Any ally or enemy who enters the inferno or starts their '
+        'of air with a 6 yard radius and 12 yards high anywhere within 50 '
+        'yards. Any ally or enemy who enters the inferno or starts their '
         'turn in it takes 3d6 + Magic damage. Targets who succeed on a '
         'Dexterity (Acrobatics) test against your spellpower take only 2d6 '
         'damage, but fall prone. In addition, any target who leaves the '
@@ -515,15 +515,15 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.death_magic.name': 'Death Magic',
     'spell.death_magic.description':
         'You use the lingering life force of dying creatures to restore your '
-        'own. Any living creature that dies within 6 meters of you restores '
+        'own. Any living creature that dies within 6 yards of you restores '
         "Health to you equal to the creature's Constitution (minimum 1). You "
         'cannot go above your maximum Health. The spell lasts a number of '
         'rounds equal to your Magic. This spell and Death Syphon cannot be '
         'kept up at the same time (casting one cancels the other).',
     'spell.affliction_hex.name': 'Affliction Hex',
     'spell.affliction_hex.description':
-        'You curse a visible target within 30 meters and every other enemy '
-        'within 10 meters of the target. Until the end of the encounter, '
+        'You curse a visible target within 30 yards and every other enemy '
+        'within 10 yards of the target. Until the end of the encounter, '
         'those affected by Affliction Hex take a -2 penalty to all tests '
         'against spellpower. A primary target who succeeds on a Magic '
         '(Entropy) test against your spellpower takes only a -1 penalty and '
@@ -532,7 +532,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'affects themselves.',
     'spell.misdirection_hex.name': 'Misdirection Hex',
     'spell.misdirection_hex.description':
-        'An enemy within 30 meters is struck by terrible luck that makes '
+        'An enemy within 30 yards is struck by terrible luck that makes '
         'their attacks fruitless. The victim takes a -2 penalty to attack '
         'rolls and cannot generate stunt points. The target can make a Magic '
         '(Entropy) or Willpower (Courage) test against your spellpower as a '
@@ -549,7 +549,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'when the spell is cast, they can regain Health normally.',
     'spell.death_hex.name': 'Death Hex',
     'spell.death_hex.description':
-        'You curse an enemy within 30 meters to feel the full force of every '
+        'You curse an enemy within 30 yards to feel the full force of every '
         'blow they take. Until the end of the encounter, all attacks against '
         'the target get +3, deal +3 damage and automatically generate +2 SP '
         'on a hit, even if no doubles are rolled. The target can make a '
@@ -558,7 +558,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'spell ends after a number of rounds equal to your Magic.',
     'spell.vulnerability_hex.name': 'Vulnerability Hex',
     'spell.vulnerability_hex.description':
-        'You curse a visible target within 20 meters, making them more '
+        'You curse a visible target within 20 yards, making them more '
         'vulnerable to attacks and spells. Until the end of the encounter, '
         'they take a -1 penalty to Defense and a -2 penalty to ability tests '
         'against spellpower. A target who succeeds on a Magic (Entropy) test '
@@ -566,7 +566,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'can suffer only one Vulnerability Hex at a time.',
     'spell.spirit_mark.name': 'Spirit Mark',
     'spell.spirit_mark.description':
-        'You mark an enemy within 30 meters for spirits to attack. Until the '
+        'You mark an enemy within 30 yards for spirits to attack. Until the '
         'end of the encounter, they take 1d6 + Willpower penetrating damage '
         'each turn. The target can make a Magic (Entropy) or Willpower '
         '(Morale) test against your spellpower to resist the spell. '
@@ -577,7 +577,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'only magical attacks can harm it.',
     'spell.lasting_mark.name': 'Lasting Mark',
     'spell.lasting_mark.description':
-        'As Spirit Mark, but it marks an enemy within 40 meters, and the '
+        'As Spirit Mark, but it marks an enemy within 40 yards, and the '
         'target takes 2d6 + Willpower penetrating damage each turn. In '
         'addition, if the target dies while marked, the spirit is much '
         'stronger and fights for the caster for much longer. The spirit gets '
@@ -596,7 +596,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'single incident or experience lasting at most your Magic in hours.',
     'spell.miasma.name': 'Miasma',
     'spell.miasma.description':
-        'A sickly green mist rises from your feet and spreads in a 10 meter '
+        'A sickly green mist rises from your feet and spreads in a 10 yard '
         'radius around you. All enemies who enter the miasma or start their '
         'turn in it must make a Constitution (Stamina) test against your '
         'spellpower or take a -2 penalty to attacks and Defense. The spell '
@@ -605,7 +605,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.weather_weaving.name': 'Weather Weaving',
     'spell.weather_weaving.description':
         'You command the weather in an area with a radius equal to your '
-        'Magic in kilometers. You can raise or lower the temperature by '
+        'Magic in miles. You can raise or lower the temperature by '
         'about 10 degrees, make it rain or snow (or stop it), or make the '
         'sky cloudy or clear, but you cannot create weather impossible for '
         'the area or season (no snow in midsummer or rain in the desert, for '
@@ -615,7 +615,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.shape_earth.name': 'Shape Earth',
     'spell.shape_earth.description':
         'You can shape and move a mass of sand, earth or even stone within 6 '
-        'meters. The spell lets you move earthen materials with an effective '
+        'yards. The spell lets you move earthen materials with an effective '
         'Strength equal to twice your Magic. The materials do not levitate; '
         'they are pushed or pulled along the ground. The GM decides how fast '
         'they can be moved, based on their mass and the effective Strength. '
@@ -636,8 +636,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'could cause trouble.',
     'spell.blizzard.name': 'Blizzard',
     'spell.blizzard.description':
-        'This spell conjures a blizzard with a 5 meter radius centered '
-        'anywhere within 50 meters. Anyone inside the howling wind takes '
+        'This spell conjures a blizzard with a 5 yard radius centered '
+        'anywhere within 50 yards. Anyone inside the howling wind takes '
         '2d6 + Magic penetrating damage and must succeed on a Dexterity '
         '(Acrobatics) test against your spellpower or slip and fall on the '
         'built-up ice. Targets who start their turn inside the blizzard take '
@@ -648,8 +648,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'following turns.',
     'spell.death_cloud.name': 'Death Cloud',
     'spell.death_cloud.description':
-        'You release a cloud of entropic energy with a 5 meter radius '
-        'centered anywhere within 50 meters. Any ally or enemy who enters '
+        'You release a cloud of entropic energy with a 5 yard radius '
+        'centered anywhere within 50 yards. Any ally or enemy who enters '
         'the cloud or starts their turn in it takes 3d6 + Magic penetrating '
         'damage. Targets who succeed on a Constitution (Stamina) test '
         'against your spellpower take only 2d6 penetrating damage. The spell '
@@ -657,7 +657,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'round, paid as a free action at the start of each turn.',
     'spell.entropic_cloud.name': 'Entropic Cloud',
     'spell.entropic_cloud.description':
-        'You spread a cloud of entropic energy in a 20 meter radius from '
+        'You spread a cloud of entropic energy in a 20 yard radius from '
         'your own body and command the chaos of battle. Allies inside the '
         'cloud get +2 on all attacks and +1 SP on every roll that generates '
         'stunt points. Enemies inside the cloud take a -2 penalty on all '
@@ -670,7 +670,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'Strength until the end of the encounter.',
     'spell.paralyze.name': 'Paralyze',
     'spell.paralyze.description':
-        'Strands of entropic energy wrap an opponent within 30 meters. The '
+        'Strands of entropic energy wrap an opponent within 30 yards. The '
         'target makes a Constitution (Stamina) test against your spellpower. '
         'On a failure, they are paralyzed - their Speed drops to 0, they '
         'lose their Dexterity bonus to Defense and cannot take actions (but '
@@ -680,7 +680,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'test at the start of their turn each round.',
     'spell.mass_paralysis.name': 'Mass Paralysis',
     'spell.mass_paralysis.description':
-        'Strands of entropic energy wrap every enemy within 30 meters. Each '
+        'Strands of entropic energy wrap every enemy within 30 yards. Each '
         'target makes a Constitution (Stamina) test against your spellpower. '
         'On a failure, they are all but paralyzed - their Speed drops to 2, '
         'they lose their Dexterity bonus to Defense and cannot take actions '
@@ -691,14 +691,14 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.stone_step.name': 'Stone Step',
     'spell.stone_step.description':
         'You sink into the earth or stone under your feet and come back up '
-        'anywhere within 24 meters, rising from below without warning. This '
+        'anywhere within 24 yards, rising from below without warning. This '
         'is not teleportation: you travel under the ground. There can be no '
         'break in the earth or stone between the start and end points (you '
         'could not get from one clay roof to another with this spell, for '
         'example), but mortar generally works as well as stone.',
     'spell.waking_nightmare.name': 'Waking Nightmare',
     'spell.waking_nightmare.description':
-        'You trap an enemy within 20 meters in a waking nightmare. The '
+        'You trap an enemy within 20 yards in a waking nightmare. The '
         'target makes a Willpower (Self-Discipline) test against your '
         'spellpower. On a failure, they fall into a trance and attack their '
         'enemies as best they can, but can retry the test each following '
@@ -706,7 +706,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'first test.',
     'spell.petrify.name': 'Petrify',
     'spell.petrify.description':
-        'A target within 30 meters makes a Constitution (Stamina) test '
+        'A target within 30 yards makes a Constitution (Stamina) test '
         'against your spellpower. On a failure, they are turned to stone. A '
         'petrified character has their Defense reduced to 7, but gets +5 '
         'Armor and is not subject to coup de grace. The only action they can '
@@ -715,14 +715,14 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.ensnare.description':
         'You cast out tendrils of pure nature magic that pull enemies toward '
         'you. You can target up to a number of enemies equal to your Magic '
-        'within 8 meters. Each target must succeed on a Strength (Might) '
+        'within 8 yards. Each target must succeed on a Strength (Might) '
         'test against your spellpower or be pulled next to you (or as close '
         'as terrain and other obstacles allow). Targets who fail the roll '
         'with a 1, 2 or 3 on the Dragon Die also take penetrating damage '
         'equal to half your Magic as the tendrils lash and squeeze.',
     'spell.crushing_prison.name': 'Crushing Prison',
     'spell.crushing_prison.description':
-        'You wrap an enemy within 20 meters in a shrinking prison of force. '
+        'You wrap an enemy within 20 yards in a shrinking prison of force. '
         'The spell deals 1d6 + Magic damage, and the target must succeed on '
         'a Constitution (Stamina) test against your spellpower or be held in '
         'place. Held targets cannot move, though they can attack and cast '
@@ -738,13 +738,13 @@ const Map<String, Map<String, String>> spellTranslations = {
         'encounter, giving them +5 on all tests made to resist spellpower.',
     'spell.life_ward.name': 'Life Ward',
     'spell.life_ward.description':
-        'You conjure a protective aura around an ally within 10 meters. The '
+        'You conjure a protective aura around an ally within 10 yards. The '
         "first time the target's Health drops below 10, they regain 2d6 "
         'Health. Life Ward fades once it triggers (or at the end of the '
         'encounter).',
     'spell.stonefist.name': 'Stonefist',
     'spell.stonefist.description':
-        'You hurl a magical rock at a visible enemy within 20 meters. The '
+        'You hurl a magical rock at a visible enemy within 20 yards. The '
         'rock deals 1d6 + Magic penetrating damage and knocks the target '
         'prone. If the target succeeds on a Constitution (Stamina) test '
         'against your spellpower, they take only 1d6 penetrating damage and '
@@ -752,24 +752,24 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.fist_of_the_maker.name': 'Fist of the Maker',
     'spell.fist_of_the_maker.description':
         'You slam your enemies to the ground with magical force. You create '
-        'a blast with a 4 meter radius centered anywhere visible within 24 '
-        'meters. Targets caught in the blast take 1d6 penetrating damage and '
+        'a blast with a 4 yard radius centered anywhere visible within 24 '
+        'yards. Targets caught in the blast take 1d6 penetrating damage and '
         'are knocked prone. Targets who succeed on a Constitution (Stamina) '
         'test against your spellpower are only knocked prone.',
     'spell.mana_cleanse.name': 'Mana Cleanse',
     'spell.mana_cleanse.description':
         'You use your mana to block the mana of other mages. For the rest of '
-        'the encounter, if anyone spends mana points within 16 meters of '
+        'the encounter, if anyone spends mana points within 16 yards of '
         'you, you can spend your own mana points to cancel the spell, one '
         'for one. For example, if a mage spends 4 MP to cast a spell within '
-        '16 meters of you, you can spend 4 MP to cancel it. This spell does '
+        '16 yards of you, you can spend 4 MP to cancel it. This spell does '
         'not reveal what the other mage is trying to cast, only how many MP '
         'are being spent.',
     'spell.pull_of_the_abyss.name': 'Pull of the Abyss',
     'spell.pull_of_the_abyss.description':
         'You use telekinetic force to bunch your enemies together and slow '
-        'them down. You create an area of force with a 6 meter radius '
-        'centered anywhere within 30 meters. Those caught inside must '
+        'them down. You create an area of force with a 6 yard radius '
+        'centered anywhere within 30 yards. Those caught inside must '
         'succeed on a Strength (Might) test against your spellpower or be '
         'pulled to the center of the area (or as close as terrain and '
         'obstacles allow). Affected enemies cannot run and take a -6 penalty '
@@ -779,14 +779,14 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.arcane_bolt.name': 'Arcane Bolt',
     'spell.arcane_bolt.description':
         'A bolt of magical energy flies from your hand or staff and strikes '
-        'a visible target within 30 meters, dealing 2d6 damage plus the '
+        'a visible target within 30 yards, dealing 2d6 damage plus the '
         'Dragon Die of your casting roll. If the target succeeds on a '
         'Dexterity (Acrobatics) test against your spellpower, they take only '
         '1d6 damage.',
     'spell.flame_blast.name': 'Flame Blast',
     'spell.flame_blast.description':
         'Flames burst from your hands, burning every creature in an area 2 '
-        'meters wide and 8 meters long. The creatures take 2d6+1 damage, or '
+        'yards wide and 8 yards long. The creatures take 2d6+1 damage, or '
         'only 1d6+1 damage if they succeed on a Dexterity (Acrobatics) test '
         'against your spellpower.',
     'spell.animate_dead.name': 'Animate Dead',
@@ -808,7 +808,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'symptoms.',
     'spell.rejuvenate.name': 'Rejuvenate',
     'spell.rejuvenate.description':
-        'You channel regenerative energy into an ally within 10 meters. The '
+        'You channel regenerative energy into an ally within 10 yards. The '
         'target regains 1d6 Health right away, and 1d6 more Health at the '
         'start of their turn each round, for a number of rounds equal to '
         'your Magic.',
@@ -819,14 +819,14 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.lightning.name': 'Lightning',
     'spell.lightning.description':
         'A bolt of electricity leaps from your outstretched hand or staff, '
-        'striking a target within 30 meters. The bolt deals 2d6 + Magic '
+        'striking a target within 30 yards. The bolt deals 2d6 + Magic '
         'penetrating damage. If the target succeeds on a Constitution '
         '(Stamina) test against your spellpower, they take 1d6 + Magic '
         'penetrating damage.',
     'spell.invigorate.name': 'Invigorate',
     'spell.invigorate.description':
         'You send out waves of mana that rouse your allies. Allies within 10 '
-        'meters of you get +1 SP whenever they generate stunt points. The '
+        'yards of you get +1 SP whenever they generate stunt points. The '
         'spell lasts one round, but you can extend it by spending 1 MP per '
         'extra round, paid as a free action at the start of each turn.',
     'spell.revival.name': 'Revival',
@@ -838,7 +838,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.death_syphon.name': 'Death Syphon',
     'spell.death_syphon.description':
         'You use the entropic energy around you to regain mana. Any living '
-        'creature that dies within 6 meters of you while this spell is '
+        'creature that dies within 6 yards of you while this spell is '
         "active restores mana points equal to the creature's Magic (minimum "
         '1). You cannot go above your maximum mana points. Death Syphon '
         'lasts a number of rounds equal to your Magic. This spell and Death '
@@ -846,8 +846,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'other).',
     'spell.tempest.name': 'Tempest',
     'spell.tempest.description':
-        'You create a small electrical storm with a 4 meter radius centered '
-        'anywhere within 40 meters. Anyone in the storm area takes 2d6 + '
+        'You create a small electrical storm with a 4 yard radius centered '
+        'anywhere within 40 yards. Anyone in the storm area takes 2d6 + '
         'Magic penetrating damage from the lightning. Targets who succeed on '
         'a Constitution (Stamina) test against your spellpower take only 1d6 '
         'penetrating damage. The spell lasts one round, but you can extend '
@@ -855,15 +855,15 @@ const Map<String, Map<String, String>> spellTranslations = {
         'start of each turn.',
     'spell.earthquake.name': 'Earthquake',
     'spell.earthquake.description':
-        'The ground shakes in an area with a 6 meter radius centered '
-        'anywhere within 30 meters. Anyone in the area takes a -2 penalty to '
+        'The ground shakes in an area with a 6 yard radius centered '
+        'anywhere within 30 yards. Anyone in the area takes a -2 penalty to '
         'Defense and a -5 penalty to Speed. Targets must also succeed on a '
         'Dexterity (Acrobatics) test against your spellpower or fall. The '
         'spell lasts one round, but you can extend it by spending 5 MP per '
         'extra round, paid as a free action at the start of each turn.',
     'spell.dowse.name': 'Dowse',
     'spell.dowse.description':
-        'You extend your senses in a 100 meter radius to find an object. The '
+        'You extend your senses in a 100 yard radius to find an object. The '
         'spell can find a generic item (for example, a source of clean water '
         'or the nearest gem) or a specific one (for example, Cauld Creek or '
         "your uncle's lost signet ring). You must know any specific item "

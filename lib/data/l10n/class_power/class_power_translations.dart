@@ -92,7 +92,7 @@ const Map<String, Map<String, String>> classPowerDescriptionTranslations = {
     'rogue_armor': 'You are comfortable wearing leather armor. Leather armor does not reduce your Speed or Dexterity.',
     'rogue_initial_talent':
         'You become a Novice in one of the following talents.',
-    'arcane_lance': 'While holding a staff, you can make a special ranged attack called Arcane Lance. Resolve it like a normal ranged attack, including the possibility of Stunts. The attack uses Magic (Arcane Lance), has a range of 16 metres, and deals 1d6 + Magic damage. It has no mana cost.',
+    'arcane_lance': 'While holding a staff, you can make a special ranged attack called Arcane Lance. Resolve it like a normal ranged attack, including the possibility of Stunts. The attack uses Magic (Arcane Lance), has a range of 16 yards, and deals 1d6 + Magic damage. It has no mana cost.',
     'mana_points': 'You start with 10 + Magic + 1d6 Mana Points. Each time you gain a level, you gain an additional 1d6 + Magic Mana Points. Mana can be recovered through rest and meditation.',
     'mage_initial_talent':
         'You become a Novice in one of the following talents.',
@@ -123,7 +123,7 @@ const Map<String, Map<String, String>> classPowerDescriptionTranslations = {
     'mage_new_spell': 'You learn a new spell.',
     'mage_spell_lance': 'You can cast a spell after you hit an enemy with an Arcane Lance. This is a stunt that costs 3 stunt points, and the spell you cast cannot cost more than 3 mana points. You still have to make a spell roll as normal.',
     'mage_long_lance':
-        'The range of your Arcane Lance attack becomes 24 metres.',
+        'The range of your Arcane Lance attack becomes 24 yards.',
     'mage_mighty_lance': 'You can increase the damage of an Arcane Lance attack by 1d6 by spending 2 mana points. You must spend the mana points before you make the attack roll, and you cannot do this more than once per attack.',
     'mage_lightning_attack_bonus': 'You attack faster than lesser mages. When you attack with an Arcane Lance, you can perform the Lightning Attack stunt for 2 stunt points instead of the usual 3.',
     'mage_epic_mage': 'Choose a stunt type: combat, exploration, roleplaying or spell. You gain +1 when you generate stunt points of that type.',

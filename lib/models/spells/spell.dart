@@ -1,5 +1,6 @@
 //lib/models/spells/spell.dart
 
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
 
 // The four schools of magic. Every spell belongs to exactly one of them.
@@ -167,6 +168,11 @@ class Spell {
   // one way only.
   final SpellScaling? scaling;
 
+  // How far the spell reaches from the caster, as the battle map shows it,
+  // see ActionReachService. Empty for a spell on the caster only, one out of
+  // combat, or one whose range the rulebook text does not give.
+  final List<ReachZone> reach;
+
   // The name and description of a custom spell. Null for a catalog spell,
   // whose texts are translated.
   final String? customName;
@@ -185,6 +191,7 @@ class Spell {
     this.prerequisites = const [],
     this.roll,
     this.scaling,
+    this.reach = const [],
     this.customName,
     this.customDescription,
   });

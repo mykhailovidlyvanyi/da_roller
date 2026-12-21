@@ -524,6 +524,69 @@ class CharacterSheet extends StatelessWidget {
   static int _sum(List<RollEffect> bonuses) =>
       bonuses.fold(0, (sum, bonus) => sum + bonus.bonus);
 
+  // The bonuses of talents and class powers, by their names.
+  static List<RollEffect> _named(List<OwnBonus> bonuses, String languageCode) =>
+      [
+        for (final bonus in bonuses)
+          (
+            name: bonus.isClassPower
+                ? getClassPowerName(bonus.sourceId, languageCode)
+                : getTalentName('talent.${bonus.sourceId}.name', languageCode),
+            bonus: bonus.bonus,
+            extraDice: 0,
+          ),
+      ];
+
+  List<RollEffect> _attackBonusesOf(Weapon weapon, String languageCode) =>
+      _named(OwnBonusService.attackBonuses(character, weapon), languageCode);
+
+  List<RollEffect> _damageBonusesOf(Weapon weapon, String languageCode) =>
+      _named(OwnBonusService.damageBonuses(character, weapon), languageCode);
+
+  // The list of the actions of [cost] as it is on the sheet, alone. The
+  // battle map shows it in a panel.
+  Widget actionList(
+    BuildContext context,
+    ActionCost cost, {
+    ValueChanged<GameAction?>? onHighlight,
+  }) => _actionsSection(context, only: cost, onHighlight: onHighlight);
+
+  Widget _actionsSection(
+    BuildContext context, {
+    ActionCost? only,
+    ValueChanged<GameAction?>? onHighlight,
+  }) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return ActionsSection(
+      only: only,
+      onHighlight: onHighlight,
+      actions: actions,
+      casting: casting,
+      onOpenGrimoire: spells.isEmpty ? null : () => onOpenGrimoire(null),
+      attributes: CharacterSheet.rollAttributes(
+        attributes,
+        dexterityPenalty: dexterityPenalty,
+      ),
+      combat: combat,
+      onCombatChanged: onCombatChanged,
+      attackBonusesOf: (weapon) => _attackBonusesOf(weapon, languageCode),
+      damageBonusesOf: (weapon) => _damageBonusesOf(weapon, languageCode),
+      activeEffects: activeEffects,
+      spellsInEffect: spellsInEffect,
+      onRollDamage: onRollDamage,
+      damageStages: damageStages,
+      turnControls: turnControls,
+      turnNumber: turnNumber,
+      expertStrike: expertStrike,
+      onExpertStrikeChanged: onExpertStrikeChanged,
+      onRoll: onRoll,
+      effectsOn: effectsOn ?? (_) => const [],
+      onPerform:
+          onPerformAction ?? (_, {roll, effect, manaCost = 0}) async => null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final rollAttributes = CharacterSheet.rollAttributes(
@@ -542,20 +605,10 @@ class CharacterSheet extends StatelessWidget {
     final l10n = context.l10n;
     final weaponSwitches = _weaponSwitches(context);
     final languageCode = Localizations.localeOf(context).languageCode;
-    List<RollEffect> named(List<OwnBonus> bonuses) => [
-      for (final bonus in bonuses)
-        (
-          name: bonus.isClassPower
-              ? getClassPowerName(bonus.sourceId, languageCode)
-              : getTalentName('talent.${bonus.sourceId}.name', languageCode),
-          bonus: bonus.bonus,
-          extraDice: 0,
-        ),
-    ];
     List<RollEffect> attackBonusesOf(Weapon weapon) =>
-        named(OwnBonusService.attackBonuses(character, weapon));
+        _attackBonusesOf(weapon, languageCode);
     List<RollEffect> damageBonusesOf(Weapon weapon) =>
-        named(OwnBonusService.damageBonuses(character, weapon));
+        _damageBonusesOf(weapon, languageCode);
     final testEffects = [
       ?resistanceEffect,
       for (final active in activeEffects)
@@ -674,31 +727,7 @@ class CharacterSheet extends StatelessWidget {
                     key: const ValueKey('section_actions'),
                     title: l10n.actions.toUpperCase(),
                     subtitle: l10n.actionsSubtitle,
-                    child: ActionsSection(
-                      actions: actions,
-                      casting: casting,
-                      onOpenGrimoire: spells.isEmpty
-                          ? null
-                          : () => onOpenGrimoire(null),
-                      attributes: rollAttributes,
-                      combat: combat,
-                      onCombatChanged: onCombatChanged,
-                      attackBonusesOf: attackBonusesOf,
-                      damageBonusesOf: damageBonusesOf,
-                      activeEffects: activeEffects,
-                      spellsInEffect: spellsInEffect,
-                      onRollDamage: onRollDamage,
-                      damageStages: damageStages,
-                      turnControls: turnControls,
-                      turnNumber: turnNumber,
-                      expertStrike: expertStrike,
-                      onExpertStrikeChanged: onExpertStrikeChanged,
-                      onRoll: onRoll,
-                      effectsOn: effectsOn ?? (_) => const [],
-                      onPerform:
-                          onPerformAction ??
-                          (_, {roll, effect, manaCost = 0}) async => null,
-                    ),
+                    child: _actionsSection(context),
                   ),
                   const SizedBox(height: 24),
                   CollapsibleSection(

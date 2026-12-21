@@ -2626,17 +2626,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String actionDistance(int meters) {
-    return '$meters m';
+    return '$meters yd';
   }
 
   @override
   String actionPush(int meters) {
-    return 'push $meters m';
+    return 'push $meters yd';
   }
 
   @override
   String actionRange(int shortRange, int longRange) {
-    return '$shortRange/$longRange m';
+    return '$shortRange/$longRange yd';
   }
 
   @override

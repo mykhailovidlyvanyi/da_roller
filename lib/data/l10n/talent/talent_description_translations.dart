@@ -146,7 +146,7 @@ const Map<String, Map<String, String>> talentDescriptionTranslations = {
     // Creation Magic
     'talent.creation_magic.description':
         'You have delved into the secrets of Creation magic.',
-    'talent.creation_magic.novice': 'You can summon an orb of light without spending mana points. The orb floats near your shoulder until dismissed, illuminating a 10-meter radius around you with the brightness of a lantern. Summoning and dismissing the orb are free actions.',
+    'talent.creation_magic.novice': 'You can summon an orb of light without spending mana points. The orb floats near your shoulder until dismissed, illuminating a 10-yard radius around you with the brightness of a lantern. Summoning and dismissing the orb are free actions.',
     'talent.creation_magic.expert': 'Your knowledge of Creation magic is deep. When you cast a Creation spell, its mana point cost is reduced by 1, to a minimum of 1. You also gain a new Creation spell.',
     'talent.creation_magic.master': 'Creation magic flows through you, granting you a +1 bonus to Defense. You also gain a new Creation spell.',
 
@@ -160,7 +160,7 @@ const Map<String, Map<String, String>> talentDescriptionTranslations = {
     // Spirit Magic
     'talent.spirit_magic.description':
         'You have delved into the secrets of Spirit magic.',
-    'talent.spirit_magic.novice': 'You can sense the general emotional state of an intelligent creature (angry, confused, or happy, for example) within 6 meters as a minor action.',
+    'talent.spirit_magic.novice': 'You can sense the general emotional state of an intelligent creature (angry, confused, or happy, for example) within 6 yards as a minor action.',
     'talent.spirit_magic.expert': 'Your knowledge of Spirit magic is deep. When you cast a Spirit spell, its mana point cost is reduced by 1, to a minimum of 1. You also gain a new Spirit spell.',
     'talent.spirit_magic.master': 'Mana flows through you like a river. When you roll to recover mana points, you can reroll the result, but must accept the new result. You also gain a new Spirit spell.',
 

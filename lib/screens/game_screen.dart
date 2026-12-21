@@ -715,6 +715,8 @@ class _GameScreenState extends State<GameScreen> {
                         ],
                       ),
                       turnControls: turn.controls,
+                      actionPanelOf: turn.actionList,
+                      turnNumber: turn.turnNumber,
                       moveAllowance: turn.moveAllowance,
                       onWalked: turn.onWalked,
                     ),

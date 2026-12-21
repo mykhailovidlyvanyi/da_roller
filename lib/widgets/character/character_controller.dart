@@ -12,6 +12,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -34,6 +35,7 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
+import 'package:da_roller/services/action_reach_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 
 import 'package:da_roller/screens/level_up_screen.dart';
@@ -57,12 +59,18 @@ import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
-// The hero as they are now and their turn for the battle map: its buttons, how far the hero can
-// walk, null out of an encounter, and what to do once they walked.
+// The hero as they are now and their turn for the battle map: its buttons, the
+// lists of the actions as they are on the sheet, which tell the zones their
+// highlighted action reaches, see ActionReachService and
+// ActionsSection.onHighlight, the turn they are in, how far the hero can walk,
+// null out of an encounter, and what to do once they walked.
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
   Widget controls,
+  Widget Function(ActionCost cost, ValueChanged<List<ReachZone>> onReach)
+  actionList,
+  int turnNumber,
   MoveAllowance? moveAllowance,
   ValueChanged<int> onWalked,
 });
@@ -846,6 +854,8 @@ class _CharacterControllerState extends State<CharacterController> {
       ...widget.extraSpells,
     ];
 
+    final characterSheet = _buildSheet(spells: spells, casting: casting);
+
     // Back closes an open grimoire before it leaves the screen.
     final sheet = PopScope(
       canPop: grimoire == null,
@@ -855,10 +865,7 @@ class _CharacterControllerState extends State<CharacterController> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ExcludeFocus(
-            excluding: grimoire != null,
-            child: _buildSheet(spells: spells, casting: casting),
-          ),
+          ExcludeFocus(excluding: grimoire != null, child: characterSheet),
           if (grimoire != null)
             Positioned.fill(
               bottom: widget.coveredHeight,
@@ -880,6 +887,18 @@ class _CharacterControllerState extends State<CharacterController> {
       character: _character,
       onCombatChanged: _updateCombat,
       controls: _buildTurnControls(WrapAlignment.end),
+      actionList: (cost, onReach) => Builder(
+        builder: (context) => characterSheet.actionList(
+          context,
+          cost,
+          onHighlight: (action) => onReach(
+            action == null
+                ? const []
+                : ActionReachService.reachOf(action, _character),
+          ),
+        ),
+      ),
+      turnNumber: _turnNumber,
       moveAllowance: CharacterActionsService.moveAllowance(_character),
       onWalked: _walk,
     ));
@@ -901,7 +920,7 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
-  Widget _buildSheet({
+  CharacterSheet _buildSheet({
     required List<Spell> spells,
     required SpellCasting casting,
   }) {

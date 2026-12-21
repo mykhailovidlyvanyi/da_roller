@@ -1,5 +1,6 @@
 //lib/widgets/character/actions_section/actions_section.dart
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/equipment_catalog.dart';
@@ -109,6 +110,15 @@ class ActionsSection extends StatefulWidget {
   // The buttons above the lists, see TurnControls.
   final Widget turnControls;
 
+  // Shows only the list of this cost, without the buttons and the effects
+  // above, the same as on the sheet. The battle map raises it in a panel.
+  final ActionCost? only;
+
+  // Called with the action whose reach the battle map shows, or null: the
+  // last one whose description was opened while any is open, otherwise the
+  // one under the mouse. The mouse changes nothing while one is open.
+  final ValueChanged<GameAction?>? onHighlight;
+
   // Changes when a turn or an encounter starts or ends: what was rolled
   // before no longer counts.
   final int turnNumber;
@@ -134,12 +144,22 @@ class ActionsSection extends StatefulWidget {
     required this.turnNumber,
     this.onRollDamage,
     this.damageStages = const {},
+    this.only,
+    this.onHighlight,
   });
 
   // The same action can be made with another weapon after the sets in the
   // hands change over.
   static String attackKey(GameAction action) =>
       '${action.id}-${action.attack?.weapon.id}';
+
+  // The title of the list of [cost].
+  static String titleOf(AppLocalizations l10n, ActionCost cost) =>
+      switch (cost) {
+        ActionCost.major => l10n.majorActions,
+        ActionCost.minor => l10n.minorActions,
+        ActionCost.free => l10n.freeActions,
+      };
 
   @override
   State<ActionsSection> createState() => _ActionsSectionState();
@@ -150,8 +170,12 @@ class _ActionsSectionState extends State<ActionsSection> {
   static const double _columnsMinWidth = 840;
   static const double _gap = 12;
 
-  // Keys of the actions whose description is shown, see [_openedKey].
+  // Keys of the actions whose description is shown, see [_openedKey], in the
+  // order they were opened.
   final Set<String> _opened = {};
+
+  // The key of the action under the mouse.
+  String? _hoveredKey;
 
   bool _showsSpells = false;
 
@@ -162,6 +186,15 @@ class _ActionsSectionState extends State<ActionsSection> {
   void didUpdateWidget(covariant ActionsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.turnNumber != widget.turnNumber) _healing = null;
+
+    // The actions may have changed, such as the metres left of a Move. Not
+    // now: the map listens and is being built too.
+    if (widget.onHighlight != null &&
+        (_opened.isNotEmpty || _hoveredKey != null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reportHighlight();
+      });
+    }
   }
 
   SpellCasting get _casting => widget.casting;
@@ -176,10 +209,13 @@ class _ActionsSectionState extends State<ActionsSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (widget.only case final cost?) {
+      return _buildList(cost, ActionsSection.titleOf(l10n, cost));
+    }
+
     final lists = [
-      _buildList(ActionCost.major, l10n.majorActions),
-      _buildList(ActionCost.minor, l10n.minorActions),
-      _buildList(ActionCost.free, l10n.freeActions),
+      for (final cost in ActionCost.values)
+        _buildList(cost, ActionsSection.titleOf(l10n, cost)),
     ];
 
     return Column(
@@ -273,7 +309,7 @@ class _ActionsSectionState extends State<ActionsSection> {
               ),
             ),
           for (final action in actions)
-            if (action.spell == null) _buildAction(action),
+            if (action.spell == null) _hoverable(action),
           if (spells.isEmpty &&
               cost == ActionCost.major &&
               widget.onOpenGrimoire != null)
@@ -321,7 +357,7 @@ class _ActionsSectionState extends State<ActionsSection> {
               ),
             ),
             if (_showsSpells)
-              for (final action in spells) _buildAction(action),
+              for (final action in spells) _hoverable(action),
           ],
         ],
       ),
@@ -385,6 +421,39 @@ class _ActionsSectionState extends State<ActionsSection> {
     );
   }
 
+  // See [ActionsSection.onHighlight]. Looked up by key, so a changed action,
+  // such as a Move after a walk, is shown as it is now.
+  GameAction? get _highlighted {
+    final key = _opened.isNotEmpty ? _opened.last : _hoveredKey;
+    if (key == null) return null;
+
+    return widget.actions.firstWhereOrNull(
+      (action) =>
+          _openedKey(action) == key &&
+          (widget.only == null || action.cost == widget.only),
+    );
+  }
+
+  void _reportHighlight() => widget.onHighlight?.call(_highlighted);
+
+  Widget _hoverable(GameAction action) {
+    if (widget.onHighlight == null) return _buildAction(action);
+
+    final key = _openedKey(action);
+
+    return MouseRegion(
+      onEnter: (_) {
+        _hoveredKey = key;
+        _reportHighlight();
+      },
+      onExit: (_) {
+        if (_hoveredKey == key) _hoveredKey = null;
+        _reportHighlight();
+      },
+      child: _buildAction(action),
+    );
+  }
+
   Widget _buildAction(GameAction action) {
     final openedKey = _openedKey(action);
     final isOpened = _opened.contains(openedKey);
@@ -405,11 +474,14 @@ class _ActionsSectionState extends State<ActionsSection> {
           children: [
             Expanded(
               child: InkWell(
-                onTap: () => setState(
-                  () => isOpened
-                      ? _opened.remove(openedKey)
-                      : _opened.add(openedKey),
-                ),
+                onTap: () {
+                  setState(
+                    () => isOpened
+                        ? _opened.remove(openedKey)
+                        : _opened.add(openedKey),
+                  );
+                  _reportHighlight();
+                },
                 child: Padding(
                   padding: isInMove
                       ? const EdgeInsets.fromLTRB(28, 8, 4, 8)

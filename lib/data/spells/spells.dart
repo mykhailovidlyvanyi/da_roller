@@ -1,5 +1,6 @@
 //lib/data/spells/spells.dart
 
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -15,6 +16,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['strength_might'],
     prerequisites: [SpellPrerequisiteSpell('pit')],
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'shelter',
@@ -44,7 +46,10 @@ const List<Spell> spells = [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.expert),
     ],
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.target),
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'haste',
     school: SpellSchool.creation,
@@ -80,6 +85,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('winters_grasp')],
     scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'flaming_weapons',
@@ -91,6 +97,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('flame_blast')],
     scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'telekinetic_weapons',
@@ -102,6 +109,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('force_field')],
     scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'daze',
@@ -111,6 +119,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
     testFocusIds: ['willpower_self_discipline'],
+    reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
     id: 'aura_of_might',
@@ -131,6 +140,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('heroic_offense')],
+    reach: [ReachZone(ReachKind.support, 30)],
   ),
   Spell(
     id: 'fireball',
@@ -142,6 +152,10 @@ const List<Spell> spells = [
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('flaming_weapons')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC'),
+    reach: [
+      ReachZone(ReachKind.attack, 50),
+      ReachZone(ReachKind.farAttack, 54),
+    ],
   ),
   Spell(
     id: 'walking_bomb',
@@ -152,6 +166,10 @@ const List<Spell> spells = [
     targetNumber: 13,
     testFocusIds: ['constitution_stamina'],
     roll: SpellRoll.damage(1, bonus: 1, isPenetrating: true),
+    reach: [
+      ReachZone(ReachKind.attack, 10),
+      ReachZone(ReachKind.farAttack, 14),
+    ],
   ),
   Spell(
     id: 'virulent_walking_bomb',
@@ -163,6 +181,10 @@ const List<Spell> spells = [
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('death_syphon')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    reach: [
+      ReachZone(ReachKind.attack, 10),
+      ReachZone(ReachKind.farAttack, 14),
+    ],
   ),
   Spell(
     id: 'force_field',
@@ -174,6 +196,7 @@ const List<Spell> spells = [
     targetNumber: 18,
     prerequisites: [SpellPrerequisiteSpell('mind_blast')],
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.round),
+    reach: [ReachZone(ReachKind.support, 25)],
   ),
   Spell(
     id: 'repulsion_field',
@@ -184,7 +207,10 @@ const List<Spell> spells = [
     targetNumber: 16,
     testFocusIds: ['strength_might'],
     prerequisites: [SpellPrerequisiteSpell('force_field')],
+    reach: [ReachZone(ReachKind.attack, 6)],
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'shock',
     school: SpellSchool.primal,
@@ -207,6 +233,7 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('spell_might')],
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 2, bonusPerStep: 1),
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'cone_of_cold',
@@ -218,6 +245,7 @@ const List<Spell> spells = [
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('frost_weapons')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 8)],
   ),
   Spell(
     id: 'summon_beast',
@@ -246,6 +274,10 @@ const List<Spell> spells = [
       maxSteps: 5,
       unit: SpellScalingUnit.target,
     ),
+    reach: [
+      ReachZone(ReachKind.attack, 30),
+      ReachZone(ReachKind.farAttack, 40),
+    ],
   ),
   Spell(
     id: 'heal',
@@ -257,6 +289,7 @@ const List<Spell> spells = [
     targetNumber: 10,
     roll: SpellRoll.healing(1),
     scaling: SpellScaling(stepCost: 1, maxSteps: 2, dicePerStep: 1),
+    reach: [ReachZone(ReachKind.support, 2)],
   ),
   Spell(
     id: 'group_heal',
@@ -271,6 +304,7 @@ const List<Spell> spells = [
     ],
     roll: SpellRoll.healing(1),
     scaling: SpellScaling(stepCost: 3, maxSteps: 2, dicePerStep: 1),
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'decompose',
@@ -297,6 +331,7 @@ const List<Spell> spells = [
       unit: SpellScalingUnit.round,
       baseAmount: null,
     ),
+    reach: [ReachZone(ReachKind.support, 30)],
   ),
   Spell(
     id: 'dispel_magic',
@@ -306,6 +341,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('spell_shield')],
+    reach: [ReachZone(ReachKind.attack, 25)],
   ),
   Spell(
     id: 'elemental_mastery',
@@ -329,6 +365,10 @@ const List<Spell> spells = [
     targetNumber: 19,
     testFocusIds: ['willpower_self_discipline'],
     prerequisites: [SpellPrerequisiteSpell('horror')],
+    reach: [
+      ReachZone(ReachKind.attack, 30),
+      ReachZone(ReachKind.farAttack, 40),
+    ],
   ),
   Spell(
     id: 'mana_drain',
@@ -338,6 +378,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
     testFocusIds: ['magic_spirit'],
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'drain_life',
@@ -348,6 +389,7 @@ const List<Spell> spells = [
     targetNumber: 12,
     testFocusIds: ['constitution_stamina'],
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
     id: 'dream_sending',
@@ -370,6 +412,10 @@ const List<Spell> spells = [
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('spellbloom')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    reach: [
+      ReachZone(ReachKind.attack, 30),
+      ReachZone(ReachKind.farAttack, 50),
+    ],
   ),
   Spell(
     id: 'arcane_shield',
@@ -409,6 +455,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 20,
     prerequisites: [SpellPrerequisiteSpell('anti_magic_ward')],
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
     id: 'mind_blast',
@@ -418,6 +465,10 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
     testFocusIds: ['strength_might'],
+    reach: [
+      ReachZone(ReachKind.attack, 50),
+      ReachZone(ReachKind.farAttack, 52),
+    ],
   ),
   Spell(
     id: 'telekinetic_burst',
@@ -428,6 +479,10 @@ const List<Spell> spells = [
     targetNumber: 15,
     testFocusIds: ['strength_might'],
     prerequisites: [SpellPrerequisiteSpell('fist_of_the_maker')],
+    reach: [
+      ReachZone(ReachKind.attack, 20),
+      ReachZone(ReachKind.farAttack, 24),
+    ],
   ),
   Spell(
     id: 'spring',
@@ -448,6 +503,10 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('grease')],
+    reach: [
+      ReachZone(ReachKind.support, 50),
+      ReachZone(ReachKind.farSupport, 54),
+    ],
   ),
   Spell(
     id: 'spell_might',
@@ -501,6 +560,8 @@ const List<Spell> spells = [
       baseAmount: null,
     ),
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'pit',
     school: SpellSchool.primal,
@@ -521,6 +582,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
     testFocusIds: ['magic_spirit'],
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
     id: 'wrath_of_the_elvhen',
@@ -533,6 +595,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('keeper', TalentLevel.novice),
     ],
+    reach: [ReachZone(ReachKind.attack, 4)],
   ),
   Spell(
     id: 'winters_grasp',
@@ -543,7 +606,10 @@ const List<Spell> spells = [
     targetNumber: 12,
     testFocusIds: ['constitution_stamina'],
     roll: SpellRoll.damage(1, isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'glyph_of_neutralization',
     school: SpellSchool.creation,
@@ -562,6 +628,8 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.fiveMinutes,
     targetNumber: 10,
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'glyph_of_paralysis',
     school: SpellSchool.creation,
@@ -580,6 +648,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     testFocusIds: ['constitution_stamina', 'dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('glyph_of_warding')],
+    reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
     id: 'glyph_of_sealing',
@@ -589,6 +658,8 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 11,
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'glyph_of_warding',
     school: SpellSchool.creation,
@@ -608,6 +679,10 @@ const List<Spell> spells = [
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('spell_wisp')],
     roll: SpellRoll.damage(1, isPenetrating: true),
+    reach: [
+      ReachZone(ReachKind.attack, 30),
+      ReachZone(ReachKind.farAttack, 35),
+    ],
   ),
   Spell(
     id: 'horror',
@@ -618,6 +693,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['willpower_self_discipline', 'willpower_courage'],
     prerequisites: [SpellPrerequisiteSpell('daze')],
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
     id: 'inferno',
@@ -634,7 +710,13 @@ const List<Spell> spells = [
       maxSteps: 1,
       unit: SpellScalingUnit.round,
     ),
+    reach: [
+      ReachZone(ReachKind.attack, 50),
+      ReachZone(ReachKind.farAttack, 56),
+    ],
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'levitate',
     school: SpellSchool.spirit,
@@ -661,6 +743,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('drain_life')],
+    reach: [ReachZone(ReachKind.support, 6)],
   ),
   Spell(
     id: 'affliction_hex',
@@ -671,6 +754,10 @@ const List<Spell> spells = [
     targetNumber: 14,
     testFocusIds: ['magic_entropy'],
     prerequisites: [SpellPrerequisiteSpell('vulnerability_hex')],
+    reach: [
+      ReachZone(ReachKind.attack, 30),
+      ReachZone(ReachKind.farAttack, 40),
+    ],
   ),
   Spell(
     id: 'misdirection_hex',
@@ -681,7 +768,10 @@ const List<Spell> spells = [
     targetNumber: 15,
     testFocusIds: ['magic_entropy', 'willpower_courage'],
     prerequisites: [SpellPrerequisiteSpell('affliction_hex')],
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'curse_of_mortality',
     school: SpellSchool.entropy,
@@ -702,6 +792,7 @@ const List<Spell> spells = [
     targetNumber: 19,
     testFocusIds: ['magic_entropy', 'willpower_morale'],
     prerequisites: [SpellPrerequisiteSpell('misdirection_hex')],
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'vulnerability_hex',
@@ -711,6 +802,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
     testFocusIds: ['magic_entropy'],
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
     id: 'spirit_mark',
@@ -724,6 +816,7 @@ const List<Spell> spells = [
       SpellPrerequisiteSpecialization('necromancer', TalentLevel.novice),
     ],
     roll: SpellRoll.damage(1, attribute: 'WILLPOWER', isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'lasting_mark',
@@ -739,6 +832,7 @@ const List<Spell> spells = [
       SpellPrerequisiteSpell('spirit_mark'),
     ],
     roll: SpellRoll.damage(2, attribute: 'WILLPOWER', isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 40)],
   ),
   Spell(
     id: 'memory',
@@ -749,6 +843,7 @@ const List<Spell> spells = [
     targetNumber: 16,
     testFocusIds: ['willpower_self_discipline'],
     prerequisites: [SpellPrerequisiteSpell('mind_blast')],
+    reach: [ReachZone(ReachKind.attack, 2)],
   ),
   Spell(
     id: 'miasma',
@@ -759,6 +854,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('paralyze')],
+    reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
     id: 'weather_weaving',
@@ -781,6 +877,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteTalent('creation_magic', TalentLevel.expert),
     ],
+    reach: [ReachZone(ReachKind.attack, 6)],
   ),
   Spell(
     id: 'wind_weaving',
@@ -805,6 +902,10 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('cone_of_cold')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
+    reach: [
+      ReachZone(ReachKind.attack, 50),
+      ReachZone(ReachKind.farAttack, 55),
+    ],
   ),
   Spell(
     id: 'death_cloud',
@@ -818,6 +919,10 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('curse_of_mortality')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
+    reach: [
+      ReachZone(ReachKind.attack, 50),
+      ReachZone(ReachKind.farAttack, 55),
+    ],
   ),
   Spell(
     id: 'entropic_cloud',
@@ -830,6 +935,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.master),
     ],
+    reach: [ReachZone(ReachKind.support, 20)],
   ),
   Spell(
     id: 'heroic_offense',
@@ -838,6 +944,7 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
+    reach: [ReachZone(ReachKind.support, 2)],
   ),
   Spell(
     id: 'paralyze',
@@ -848,6 +955,7 @@ const List<Spell> spells = [
     targetNumber: 16,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('weakness')],
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'mass_paralysis',
@@ -858,6 +966,7 @@ const List<Spell> spells = [
     targetNumber: 21,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('miasma')],
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'stone_step',
@@ -867,6 +976,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 13,
     prerequisites: [SpellPrerequisiteSpell('ensnare')],
+    reach: [ReachZone(ReachKind.move, 24)],
   ),
   Spell(
     id: 'waking_nightmare',
@@ -877,6 +987,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     testFocusIds: ['willpower_self_discipline'],
     prerequisites: [SpellPrerequisiteSpell('sleep')],
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
     id: 'petrify',
@@ -887,6 +998,7 @@ const List<Spell> spells = [
     targetNumber: 19,
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('earthquake')],
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'ensnare',
@@ -899,6 +1011,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('keeper', TalentLevel.expert),
     ],
+    reach: [ReachZone(ReachKind.attack, 8)],
   ),
   Spell(
     id: 'crushing_prison',
@@ -910,7 +1023,10 @@ const List<Spell> spells = [
     testFocusIds: ['constitution_stamina', 'strength_might'],
     prerequisites: [SpellPrerequisiteSpell('telekinetic_weapons')],
     roll: SpellRoll.damage(1, attribute: 'MAGIC'),
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
+  // TODO: find the range of the spell in the rulebook, its text gives
+  // none, and fill its reach.
   Spell(
     id: 'anti_magic_ward',
     school: SpellSchool.spirit,
@@ -931,6 +1047,7 @@ const List<Spell> spells = [
       SpellPrerequisiteSpecialization('spirit_healer', TalentLevel.master),
     ],
     roll: SpellRoll.healing(2),
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'stonefist',
@@ -941,6 +1058,7 @@ const List<Spell> spells = [
     targetNumber: 11,
     testFocusIds: ['constitution_stamina'],
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
     id: 'fist_of_the_maker',
@@ -954,6 +1072,10 @@ const List<Spell> spells = [
       SpellPrerequisiteSpecialization('force_mage', TalentLevel.novice),
     ],
     roll: SpellRoll.damage(1, isPenetrating: true),
+    reach: [
+      ReachZone(ReachKind.attack, 24),
+      ReachZone(ReachKind.farAttack, 28),
+    ],
   ),
   Spell(
     id: 'mana_cleanse',
@@ -963,6 +1085,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('mana_drain')],
+    reach: [ReachZone(ReachKind.support, 16)],
   ),
   Spell(
     id: 'pull_of_the_abyss',
@@ -976,6 +1099,10 @@ const List<Spell> spells = [
       SpellPrerequisiteSpecialization('force_mage', TalentLevel.novice),
       SpellPrerequisiteSpell('telekinetic_burst'),
     ],
+    reach: [
+      ReachZone(ReachKind.attack, 30),
+      ReachZone(ReachKind.farAttack, 36),
+    ],
   ),
   Spell(
     id: 'arcane_bolt',
@@ -986,6 +1113,7 @@ const List<Spell> spells = [
     targetNumber: 10,
     testFocusIds: ['dexterity_acrobatics'],
     roll: SpellRoll.damage(2),
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'flame_blast',
@@ -996,6 +1124,7 @@ const List<Spell> spells = [
     targetNumber: 12,
     testFocusIds: ['dexterity_acrobatics'],
     roll: SpellRoll.damage(2, bonus: 1),
+    reach: [ReachZone(ReachKind.attack, 8)],
   ),
   Spell(
     id: 'animate_dead',
@@ -1005,6 +1134,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('virulent_walking_bomb')],
+    reach: [ReachZone(ReachKind.attack, 2)],
   ),
   Spell(
     id: 'regeneration',
@@ -1027,6 +1157,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('heal')],
     roll: SpellRoll.healing(1),
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'mass_rejuvenation',
@@ -1039,6 +1170,7 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('rejuvenate')],
     roll: SpellRoll.healing(1),
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.target),
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'lightning',
@@ -1050,6 +1182,7 @@ const List<Spell> spells = [
     testFocusIds: ['constitution_stamina'],
     prerequisites: [SpellPrerequisiteSpell('shock')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'invigorate',
@@ -1059,6 +1192,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 14,
     prerequisites: [SpellPrerequisiteSpell('mana_drain')],
+    reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
     id: 'revival',
@@ -1070,6 +1204,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('spirit_healer', TalentLevel.expert),
     ],
+    reach: [ReachZone(ReachKind.support, 2)],
   ),
   Spell(
     id: 'death_syphon',
@@ -1079,6 +1214,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('walking_bomb')],
+    reach: [ReachZone(ReachKind.support, 6)],
   ),
   Spell(
     id: 'tempest',
@@ -1092,6 +1228,10 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('lightning')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
+    reach: [
+      ReachZone(ReachKind.attack, 40),
+      ReachZone(ReachKind.farAttack, 44),
+    ],
   ),
   Spell(
     id: 'earthquake',
@@ -1104,6 +1244,10 @@ const List<Spell> spells = [
     testFocusIds: ['dexterity_acrobatics'],
     prerequisites: [SpellPrerequisiteSpell('stonefist')],
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.round),
+    reach: [
+      ReachZone(ReachKind.attack, 30),
+      ReachZone(ReachKind.farAttack, 36),
+    ],
   ),
   Spell(
     id: 'dowse',

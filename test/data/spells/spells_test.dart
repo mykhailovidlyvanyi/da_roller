@@ -6,6 +6,7 @@ import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/data/talents/talents.dart';
+import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -267,6 +268,54 @@ void main() {
       expect(lightning.manaCostAt(0), 6);
       expect(lightning.rollAt(0)!.isPenetrating, isTrue);
       expect(lightning.amountAt(0), isNull);
+    });
+  });
+
+  group('Reach of spells', () {
+    Spell spell(String id) => spells.firstWhere((spell) => spell.id == id);
+
+    test('goes further with every zone and forbids nothing', () {
+      for (final spell in spells) {
+        var last = 0;
+        for (final zone in spell.reach) {
+          expect(zone.kind, isNot(ReachKind.forbidden), reason: spell.id);
+          expect(zone.meters, greaterThan(last), reason: spell.id);
+          last = zone.meters;
+        }
+      }
+    });
+
+    test('of an area is where it is centred, then the edge of the area', () {
+      expect(spell('fireball').reach, const [
+        ReachZone(ReachKind.attack, 50),
+        ReachZone(ReachKind.farAttack, 54),
+      ]);
+      expect(spell('spellbloom').reach, const [
+        ReachZone(ReachKind.support, 50),
+        ReachZone(ReachKind.farSupport, 54),
+      ]);
+    });
+
+    test('of a spell that spreads from its target goes on past it', () {
+      expect(spell('chain_lightning').reach, const [
+        ReachZone(ReachKind.attack, 30),
+        ReachZone(ReachKind.farAttack, 40),
+      ]);
+    });
+
+    test('of a helpful spell is blue, of a touch next to the caster', () {
+      expect(spell('heroic_defense').reach, const [
+        ReachZone(ReachKind.support, 30),
+      ]);
+      expect(spell('heal').reach, const [ReachZone(ReachKind.support, 2)]);
+    });
+
+    test('of Stone Step is where the caster goes', () {
+      expect(spell('stone_step').reach, const [ReachZone(ReachKind.move, 24)]);
+    });
+
+    test('is none for a spell on the caster only', () {
+      expect(spell('arcane_shield').reach, isEmpty);
     });
   });
 }

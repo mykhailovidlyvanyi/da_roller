@@ -1061,7 +1061,7 @@ void main() {
       expect(modifiers, contains('Attack: +3 (+3 Dexterity)'));
       expect(
         modifiers,
-        contains('Range: ${bow.shortRange}/${bow.longRange} m'),
+        contains('Range: ${bow.shortRange}/${bow.longRange} yd'),
       );
       expect(
         find.byKey(const ValueKey('action-weapon-ranged_attack')),
@@ -1438,23 +1438,23 @@ void main() {
       double height() => tester.getSize(find.byType(ActionsSection)).height;
       final startHeight = height();
 
-      expect(distance('move'), '10 m');
-      expect(distance('drop_prone'), '5 m');
-      expect(distance('mount'), '5 m');
+      expect(distance('move'), '10 yd');
+      expect(distance('drop_prone'), '5 yd');
+      expect(distance('mount'), '5 yd');
 
       await tapAction(tester, move);
       await tapAction(tester, 'action-perform-drop_prone');
       expect(current().combat.isProne, isTrue);
       expect(current().combat.minorActionsUsed, 2);
-      expect(distance('move'), '5 m');
-      expect(distance('stand_up'), '5 m');
+      expect(distance('move'), '5 yd');
+      expect(distance('stand_up'), '5 yd');
       // Both actions are used, yet the rest of the Move is still open.
       expect(colorOf(tester, move), AppColors.action);
       expect(height(), startHeight);
 
       await tapAction(tester, move);
       expect(current().combat.minorActionsUsed, 2);
-      expect(distance('move'), '10 m');
+      expect(distance('move'), '10 yd');
       expect(colorOf(tester, move), AppColors.disabled);
     });
 
@@ -2070,7 +2070,7 @@ void main() {
           rollDice: roll,
         );
 
-        expect(actionText(tester, 'melee_attack'), contains('· push 2 m'));
+        expect(actionText(tester, 'melee_attack'), contains('· push 2 yd'));
         expect(
           actionText(tester, 'improvised_attack'),
           isNot(contains('push')),
