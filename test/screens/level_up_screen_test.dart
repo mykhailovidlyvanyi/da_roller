@@ -1044,6 +1044,32 @@ void main() {
     });
   });
 
+  testWidgets('the talent popup shows the unavailable talents switched off', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior(level: 2));
+
+    final choose = find.byKey(
+      const ValueKey('level-up-choose-warrior_level_3_talent'),
+    );
+    await tester.ensureVisible(choose);
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+
+    ActionChip chip(String talentId) => tester.widget<ActionChip>(
+      find.descendant(
+        of: find.byKey(ValueKey('level-up-option-$talentId')),
+        matching: find.byType(ActionChip),
+      ),
+    );
+
+    expect(find.text('Unavailable'), findsOne);
+    expect(chip('armor_training').onPressed, isNotNull);
+    // Needs Perception 3.
+    expect(chip('observation').onPressed, isNull);
+    expect(find.text('Observation: Novice'), findsOne);
+  });
+
   testWidgets('a rogue new talent offers the rogue talents', (tester) async {
     await openScreen(tester, warrior(level: 2, classId: 'rogue'));
 

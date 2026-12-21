@@ -2539,9 +2539,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'застосунок ще не враховує цей рівень або враховує лише частково';
 
   @override
-  String talentRequires(String requirements) {
-    return 'Потрібно: $requirements';
-  }
+  String get talentRequirements => 'Вимоги:';
+
+  @override
+  String get availableTalents => 'Доступні';
+
+  @override
+  String get unavailableTalents => 'Недоступні';
 
   @override
   String get requirementOr => 'або';

@@ -495,7 +495,15 @@ void main() {
         isNull,
       );
 
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+
+      expect(top('Archery Style: Novice'), greaterThan(top('Unavailable')));
+
       await selectClassOption(tester, 'Bows');
+
+      // The talent moves to the available ones.
+      expect(top('Archery Style: Novice'), lessThan(top('Unavailable')));
+
       await selectClassOption(tester, 'Archery Style: Novice');
       await selectClassOption(tester, 'Dual Weapon Style: Novice');
 

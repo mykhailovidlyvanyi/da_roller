@@ -4155,11 +4155,23 @@ abstract class AppLocalizations {
   /// **'the app does not apply this rank yet, or only in part'**
   String get talentLevelNotImplemented;
 
-  /// No description provided for @talentRequires.
+  /// No description provided for @talentRequirements.
   ///
   /// In en, this message translates to:
-  /// **'Requires: {requirements}'**
-  String talentRequires(String requirements);
+  /// **'Requirements:'**
+  String get talentRequirements;
+
+  /// No description provided for @availableTalents.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get availableTalents;
+
+  /// No description provided for @unavailableTalents.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get unavailableTalents;
 
   /// No description provided for @requirementOr.
   ///

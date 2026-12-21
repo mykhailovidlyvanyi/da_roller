@@ -151,6 +151,12 @@ abstract final class AppColors {
   /// A talent the character can take now.
   static const gainable = Colors.greenAccent;
 
+  /// A talent requirement the character meets.
+  static const requirementMet = Colors.greenAccent;
+
+  /// A talent requirement the character does not meet.
+  static const requirementMissing = Colors.redAccent;
+
   /// Points still to spend on level up.
   static const levelUpPoints = Colors.amberAccent;
 

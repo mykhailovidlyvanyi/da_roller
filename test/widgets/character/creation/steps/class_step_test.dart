@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
@@ -34,6 +35,7 @@ void main() {
               availableClasses: availableClasses,
               selectedClass: selectedClass,
               classSelection: currentSelection,
+              character: Character(),
               availableOptionsOf: (power) => power.selectionOptions,
               requiredOptionCountOf: (power) => power.selectionCount,
               onSelectClass: onSelectClass ?? (_) {},

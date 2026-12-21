@@ -720,6 +720,7 @@ class _CharacterCreationWizardState extends State<CharacterCreationWizard> {
           ),
           selectedClass: _character.info.characterClassId,
           classSelection: _character.classSelection,
+          character: _character,
           availableOptionsOf: (power) =>
               CharacterClassService.availableOptions(_character, power),
           requiredOptionCountOf: (power) =>
