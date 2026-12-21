@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -35,8 +36,12 @@ class CharacterSelectionScreen extends StatefulWidget {
   // Imports a character from a file.
   final CharacterFileService fileService;
 
+  // The battle map this device shares. Without it there is no button to it.
+  final BattleMapController? battleMap;
+
   const CharacterSelectionScreen({
     super.key,
+    this.battleMap,
     this.fileService = const CharacterFileService(),
   });
 
@@ -233,6 +238,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           onBackToCharacters: _returnToCharacterSelection,
           rollHistory: _rollHistory,
           gameTable: _gameTable,
+          battleMap: widget.battleMap,
         ),
       ),
     );

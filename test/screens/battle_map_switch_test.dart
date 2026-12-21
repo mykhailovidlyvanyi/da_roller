@@ -1,0 +1,527 @@
+//test/screens/battle_map_switch_test.dart
+
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/screens/dm_screen.dart';
+import 'package:da_roller/screens/game_screen.dart';
+import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+import 'package:da_roller/widgets/battle_map/character_status_card.dart';
+import 'package:da_roller/widgets/battle_map/hex_layout.dart';
+import 'package:da_roller/widgets/battle_map/status_bar.dart';
+import 'package:da_roller/widgets/character/character_sheet.dart';
+import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
+import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
+
+void main() {
+  late BattleMapController map;
+  late RollHistoryController history;
+
+  setUp(() {
+    map = BattleMapController();
+    history = RollHistoryController();
+  });
+  tearDown(() {
+    map.dispose();
+    history.dispose();
+  });
+
+  void useDesktop(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1280, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // The liquid of the status card never comes to rest.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
+
+  Future<void> pumpHero(WidgetTester tester) async {
+    useDesktop(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: Character(info: const CharacterInfo(name: 'Aria')),
+          onBackToCharacters: () {},
+          rollHistory: history,
+          battleMap: map,
+          diceRoller: (roll) async => [3, 3, 5].take(roll.diceCount).toList(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openMap(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Battle map'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the dice panel under the map rolls for the hero', (
+    tester,
+  ) async {
+    await pumpHero(tester);
+    await openMap(tester);
+
+    // The map ends where the panel starts.
+    expect(
+      tester.getRect(find.byType(BattleMapBoard)).bottom,
+      tester.getRect(find.byType(DicePanel)).top,
+    );
+
+    await tester.tap(find.byTooltip('Roll all'));
+    await tester.pumpAndSettle();
+    expect(history.records.single.characterName, 'Aria');
+
+    await tester.tap(find.byTooltip('Roll history'));
+    await tester.pumpAndSettle();
+    final record = find.descendant(
+      of: find.byType(RollHistoryPanel),
+      matching: find.textContaining('Aria', findRichText: true),
+    );
+    expect(record.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the stunts of an attack rolled on the sheet open over the map', (
+    tester,
+  ) async {
+    await pumpHero(tester);
+    final attack = find.byTooltip('Roll attack').first;
+    await tester.ensureVisible(attack);
+    await tester.tap(attack);
+    await tester.pumpAndSettle();
+    await openMap(tester);
+
+    await tester.tap(find.byTooltip('Show stunts'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('stunt_skirmish')).hitTestable(),
+      findsOneWidget,
+    );
+    // In the middle: the map has no attributes column to stay clear of.
+    expect(
+      tester.getCenter(find.byType(StuntsTable)).dx,
+      moreOrLessEquals(640, epsilon: 1),
+    );
+  });
+
+  testWidgets('the turn buttons are on the map too, on the right above the '
+      'dice panel', (tester) async {
+    Finder key(String value) => find.byKey(ValueKey(value));
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await pumpHero(tester);
+    await openMap(tester);
+
+    final button = tester.getRect(key('roll-initiative'));
+    final panel = tester.getRect(find.byType(DicePanel));
+    expect(button.right, moreOrLessEquals(panel.right - 12));
+    expect(button.bottom, lessThanOrEqualTo(panel.top));
+    expect(
+      button.top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(BattleMapView)).bottom),
+    );
+
+    await tap(key('roll-initiative'));
+    expect(history.records.single.subject, isA<InitiativeRollSubject>());
+    expect(key('roll-initiative'), findsNothing);
+    expect(key('action-counter'), findsOneWidget);
+    expect(key('end-round'), findsNothing);
+
+    // An action taken on the sheet shows on the map.
+    await tap(find.byType(BackButton));
+    await tap(key('action-perform-guard_up-guardUp-1'));
+    await openMap(tester);
+    await tap(key('end-round'));
+    expect(key('end-round'), findsNothing);
+
+    await tap(key('new-turn'));
+    await tap(key('end-encounter'));
+    expect(key('roll-initiative'), findsOneWidget);
+
+    // And the encounter ended on the map is over on the sheet.
+    await tap(find.byType(BackButton));
+    expect(key('roll-initiative'), findsOneWidget);
+    expect(key('new-turn'), findsNothing);
+  });
+
+  testWidgets('the status of the hero is in the top left corner of the map and '
+      'follows the turn', (tester) async {
+    // Of the major and the minor action.
+    List<double> actionShares() => [
+      for (final part
+          in tester
+              .widget<StatusBar>(find.byKey(const ValueKey('status-actions')))
+              .parts)
+        part.share,
+    ];
+
+    await pumpHero(tester);
+    await openMap(tester);
+
+    final card = tester.getRect(find.byType(CharacterStatusCard));
+    final field = tester.getRect(find.byType(BattleMapView));
+    expect(card.topLeft, field.topLeft + const Offset(12, 8));
+    final [major, minor] = actionShares();
+    expect(major, closeTo(minor * 2, 0.001));
+
+    await tester.tap(find.byKey(const ValueKey('roll-initiative')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    final defend = find.byKey(const ValueKey('action-perform-defend'));
+    await tester.ensureVisible(defend);
+    await tester.tap(defend);
+    await tester.pumpAndSettle();
+    await openMap(tester);
+
+    expect(actionShares(), [0, minor]);
+  });
+
+  group('walking on the map', () {
+    Offset onScreen(WidgetTester tester, HexCell cell) => tester
+        .renderObject<RenderBox>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.painter is BattleMapGridPainter,
+          ),
+        )
+        .localToGlobal(HexLayout.centerOf(cell));
+
+    // Pulls the token of the hero along its row and holds it there.
+    Future<TestGesture> pull(WidgetTester tester, {required int meters}) async {
+      final from = map.map.tokens.single.cell;
+      final to = HexCell(from.column + meters ~/ 2, from.row);
+      final gesture = await tester.startGesture(
+        onScreen(tester, from),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(onScreen(tester, to));
+      await tester.pump();
+      return gesture;
+    }
+
+    List<Color> colors(WidgetTester tester) => [
+      for (final stretch
+          in (tester
+                      .widget<CustomPaint>(
+                        find.byWidgetPredicate(
+                          (widget) =>
+                              widget is CustomPaint &&
+                              widget.painter is BattleMapMovePainter,
+                        ),
+                      )
+                      .painter!
+                  as BattleMapMovePainter)
+              .stretches)
+        stretch.color,
+    ];
+
+    String counter(WidgetTester tester) => tester
+        .widget<Text>(find.byKey(const ValueKey('action-counter')))
+        .textSpan!
+        .toPlainText();
+
+    Future<void> drop(WidgetTester tester, TestGesture gesture) async {
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> joinMap(WidgetTester tester) async {
+      await pumpHero(tester);
+      await openMap(tester);
+      await tap(tester, find.text('Join the map'));
+    }
+
+    testWidgets('is free out of an encounter', (tester) async {
+      await joinMap(tester);
+
+      final gesture = await pull(tester, meters: 40);
+      expect(find.text('40 yd'), findsOneWidget);
+      expect(find.textContaining('action'), findsNothing);
+      expect(colors(tester), [AppColors.mapMove]);
+      await drop(tester, gesture);
+
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+      expect(counter(tester), startsWith('1/1 major · 1/1 minor or'));
+    });
+
+    testWidgets('takes a minor action, then what is left of it, then a major '
+        'one', (tester) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+
+      var gesture = await pull(tester, meters: 8);
+      expect(find.text('8 yd'), findsOneWidget);
+      expect(find.text('minor action'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(
+        counter(tester),
+        '1/1 major · 0/1 minor · 2/10 yd or 1/2 minor · 2/10 yd',
+      );
+
+      gesture = await pull(tester, meters: 2);
+      expect(find.text('the move goes on'), findsOneWidget);
+      await drop(tester, gesture);
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 0/10 yd'));
+
+      gesture = await pull(tester, meters: 14);
+      expect(
+        find.text('major action instead of the minor + minor action'),
+        findsOneWidget,
+      );
+      expect(colors(tester), [AppColors.mapRun, AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 6/30 yd');
+    });
+
+    testWidgets('three Moves in a row are a Run and a Move, as in the other '
+        'order', (tester) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+
+      await drop(tester, await pull(tester, meters: 10));
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 0/10 yd'));
+
+      var gesture = await pull(tester, meters: 10);
+      expect(find.text('major action instead of the minor'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 1/1 minor · 0/20 yd');
+
+      gesture = await pull(tester, meters: 10);
+      expect(find.text('minor action'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/30 yd');
+
+      // The GM lets the hero go on: that gives nothing more to walk.
+      gesture = await pull(tester, meters: 4);
+      expect(find.text('over major and minor actions'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapTooFar]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/30 yd');
+    });
+
+    testWidgets('goes on after another action without a new one', (
+      tester,
+    ) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+      await drop(tester, await pull(tester, meters: 4));
+
+      await tap(tester, find.byType(BackButton));
+      final defend = find.byKey(const ValueKey('action-perform-defend'));
+      await tester.ensureVisible(defend);
+      await tap(tester, defend);
+      await openMap(tester);
+      expect(counter(tester), '0/1 major · 0/1 minor · 6/10 yd');
+
+      final gesture = await pull(tester, meters: 6);
+      expect(find.text('the move goes on'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/10 yd');
+    });
+
+    testWidgets('takes the major action next to another minor one, in either '
+        'order', (tester) async {
+      Future<void> guardUp() async {
+        await tap(tester, find.byType(BackButton));
+        final button = find.byKey(
+          const ValueKey('action-perform-guard_up-guardUp-1'),
+        );
+        await tester.ensureVisible(button);
+        await tap(tester, button);
+        await openMap(tester);
+      }
+
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+
+      await guardUp();
+      var gesture = await pull(tester, meters: 4);
+      expect(find.text('major action'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 16/20 yd');
+
+      await tap(tester, find.byKey(const ValueKey('new-turn')));
+      await drop(tester, await pull(tester, meters: 4));
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 6/10 yd'));
+      await guardUp();
+      expect(counter(tester), '0/1 major · 0/1 minor · 16/20 yd');
+
+      // The rest of the Run.
+      gesture = await pull(tester, meters: 16);
+      expect(find.text('the run goes on'), findsOneWidget);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/20 yd');
+    });
+
+    testWidgets('a long way takes both actions, and further is red but '
+        'allowed', (tester) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+
+      var gesture = await pull(tester, meters: 26);
+      expect(find.text('major and minor actions'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun, AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 4/30 yd');
+
+      final from = map.map.tokens.single.cell;
+      gesture = await pull(tester, meters: 10);
+      expect(find.text('over major and minor actions'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapMove, AppColors.mapTooFar]);
+      await drop(tester, gesture);
+      expect(map.map.tokens.single.cell.distanceTo(from), 5);
+      expect(counter(tester), '0/1 major · 0/1 minor · 0/30 yd');
+    });
+
+    testWidgets('names the Run that goes on and the action after it', (
+      tester,
+    ) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+      await drop(tester, await pull(tester, meters: 12));
+
+      var gesture = await pull(tester, meters: 8);
+      expect(find.text('the run goes on'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun]);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const ValueKey('new-turn')));
+      await drop(tester, await pull(tester, meters: -12));
+
+      gesture = await pull(tester, meters: 14);
+      expect(find.text('the run goes on + minor action'), findsOneWidget);
+      expect(colors(tester), [AppColors.mapRun, AppColors.mapMove]);
+      await drop(tester, gesture);
+      expect(counter(tester), '0/1 major · 0/1 minor · 4/30 yd');
+    });
+
+    testWidgets('a token that goes back takes no action', (tester) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+
+      await drop(tester, await pull(tester, meters: -20));
+      expect(counter(tester), startsWith('1/1 major · 1/1 minor or'));
+    });
+
+    testWidgets('a Move taken on the sheet pays for the way', (tester) async {
+      await joinMap(tester);
+      await tap(tester, find.byKey(const ValueKey('roll-initiative')));
+      await tap(tester, find.byType(BackButton));
+      final move = find.byKey(const ValueKey('action-perform-move'));
+      await tester.ensureVisible(move);
+      await tap(tester, move);
+      await openMap(tester);
+
+      await drop(tester, await pull(tester, meters: 10));
+      expect(counter(tester), startsWith('1/1 major · 0/1 minor · 0/10 yd'));
+    });
+  });
+
+  testWidgets('the sheet and the map stay as they were left', (tester) async {
+    await pumpHero(tester);
+    final sheet = tester
+        .stateList<ScrollableState>(
+          find.descendant(
+            of: find.byType(CharacterSheet),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .firstWhere((state) => state.position.maxScrollExtent > 120);
+    sheet.position.jumpTo(120);
+    await openMap(tester);
+    expect(find.byType(CharacterSheet), findsNothing);
+
+    final field = tester.widget<InteractiveViewer>(
+      find.descendant(
+        of: find.byType(BattleMapView),
+        matching: find.byType(InteractiveViewer),
+      ),
+    );
+    final zoomed = Matrix4.diagonal3Values(2, 2, 2);
+    field.transformationController!.value = zoomed;
+
+    // The back of the system returns to the sheet, not to the characters.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(CharacterSheet), findsOneWidget);
+    expect(find.byType(BattleMapBoard), findsNothing);
+    expect(sheet.mounted, isTrue);
+    expect(sheet.position.pixels, 120);
+
+    await openMap(tester);
+    expect(field.transformationController!.value, zoomed);
+  });
+
+  testWidgets('the game master rolls on the map for the NPC they choose', (
+    tester,
+  ) async {
+    useDesktop(tester);
+    final roster = NpcRosterController()
+      ..addAll([Npc().withName('Genlock'), Npc().withName('Ogre')]);
+    addTearDown(roster.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DmScreen(
+          roster: roster,
+          rollHistory: history,
+          battleMap: map,
+          diceRoller: (roll) async => [1, 2, 4].take(roll.diceCount).toList(),
+        ),
+      ),
+    );
+    await openMap(tester);
+
+    await tester.tap(find.text('Ogre'));
+    await tester.pumpAndSettle();
+    expect(roster.selected!.name, 'Ogre');
+    // Choosing an NPC puts nothing on the map.
+    expect(map.map.tokens, isEmpty);
+
+    await tester.tap(find.byTooltip('Roll all'));
+    await tester.pumpAndSettle();
+    expect(history.records.single.characterName, 'GM (Ogre)');
+
+    await tester.tap(find.byTooltip('Add to the map: Ogre'));
+    await tester.pumpAndSettle();
+    expect(map.map.tokens.single.kind, BattleMapTokenKind.npc);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(BattleMapBoard), findsNothing);
+    expect(find.widgetWithText(InputChip, 'Ogre'), findsOneWidget);
+  });
+}

@@ -1,9 +1,12 @@
 //lib/services/character_actions_service.dart
 
+import 'dart:math';
+
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -295,6 +298,55 @@ class CharacterActionsService {
       if (!_dropsFreely(character)) _dropOrStand(character),
       if (!_mountsFreely(character)) _mountOrDismount(character),
     ];
+  }
+
+  // How far the character can walk on the battle map now. Null out of an
+  // encounter, where nobody counts.
+  static MoveAllowance? moveAllowance(Character character) {
+    final combat = character.combat;
+    if (!combat.isInEncounter) return null;
+    if (combat.isDying) return const MoveAllowance(move: 0, run: 0);
+
+    final speed = max(0, _speed(character));
+    final run = combat.isProne ? 0 : max(0, combat.calculateRun(speed));
+
+    final runInstead = combat.canMoveBecomeRun && combat.majorActionsUsed == 0
+        ? max(0, run - speed)
+        : 0;
+
+    return MoveAllowance(
+      left: combat.metersLeft + _restOfHalfMove(character),
+      leftOfRun: combat.runMetersLeft,
+      move: speed,
+      run: run,
+      // The minor action comes back from a Move that becomes a Run. Once it
+      // went on something else, walking takes the major one first.
+      canMove: runInstead > 0
+          ? combat.minorActionsUsed <= 1
+          : combat.hasMinorAction &&
+                (run == 0 ||
+                    combat.minorActionsUsed == 0 ||
+                    combat.majorActionsUsed > 0),
+      canRun: combat.hasMajorAction,
+      runInstead: runInstead,
+    );
+  }
+
+  // The metres paid for this turn and how many of them are left to walk. Null
+  // before any are, and out of an encounter.
+  static ({int left, int paid})? metersThisTurn(Character character) {
+    final combat = character.combat;
+    final rest = _restOfHalfMove(character);
+    final paid = combat.metersPaid + rest;
+    if (!combat.isInEncounter || paid <= 0) return null;
+
+    return (left: combat.metersLeft + rest, paid: paid);
+  }
+
+  // The other half went on standing up, mounting and the like.
+  static int _restOfHalfMove(Character character) {
+    if (!character.combat.hasHalfMoveLeft) return 0;
+    return max(0, _speed(character) - _halfMove(character));
   }
 
   static int _halfMove(Character character) => _speed(character) ~/ 2;

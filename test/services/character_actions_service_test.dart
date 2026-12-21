@@ -6,6 +6,7 @@ import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/ammunition/ammunition.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -124,6 +125,110 @@ void main() {
     expect(find(hero, 'move')!.distance, 10);
     expect(find(hero, 'charge')!.distance, 5);
     expect(find(hero, 'run')!.distance, 20);
+  });
+
+  group('moveAllowance', () {
+    (int, int, int)? allowance(CharacterCombat combat) {
+      final found = CharacterActionsService.moveAllowance(
+        character(combat: combat),
+      );
+      return found == null ? null : (found.left, found.move, found.run);
+    }
+
+    test('is the Speed and a Run, only in an encounter', () {
+      expect(allowance(CharacterCombat()), isNull);
+      expect(allowance(CharacterCombat(isInEncounter: true)), (0, 10, 20));
+    });
+
+    test('has what is left of the last move', () {
+      expect(allowance(CharacterCombat(isInEncounter: true, metersLeft: 6)), (
+        6,
+        10,
+        20,
+      ));
+      expect(
+        allowance(CharacterCombat(isInEncounter: true, hasHalfMoveLeft: true)),
+        (5, 10, 20),
+      );
+    });
+
+    test('lets a Move become a Run while the major action is there', () {
+      int? runInstead({int majorActionsUsed = 0, bool isProne = false}) =>
+          CharacterActionsService.moveAllowance(
+            character(
+              combat: CharacterCombat(
+                isInEncounter: true,
+                majorActionsUsed: majorActionsUsed,
+                minorActionsUsed: 1,
+                isProne: isProne,
+                canMoveBecomeRun: true,
+              ),
+            ),
+          )?.runInstead;
+
+      expect(runInstead(), 10);
+      expect(runInstead(majorActionsUsed: 1), 0);
+      expect(runInstead(isProne: true), 0);
+    });
+
+    test('the rest of a half Move is among the metres of the turn', () {
+      ({int left, int paid})? meters(CharacterCombat combat) =>
+          CharacterActionsService.metersThisTurn(character(combat: combat));
+
+      expect(meters(CharacterCombat(isInEncounter: true)), isNull);
+      expect(
+        meters(CharacterCombat(isInEncounter: true, hasHalfMoveLeft: true)),
+        (left: 5, paid: 5),
+      );
+      expect(
+        meters(
+          CharacterCombat(isInEncounter: true, hasHalfMoveLeft: true)
+            ..walk(2, const MoveAllowance(left: 5, move: 10, run: 20)),
+        ),
+        (left: 3, paid: 5),
+      );
+    });
+
+    test('has only the actions left of the turn', () {
+      ({bool move, bool run}) can({
+        int major = 0,
+        int minor = 0,
+        bool canMoveBecomeRun = false,
+      }) {
+        final found = CharacterActionsService.moveAllowance(
+          character(
+            combat: CharacterCombat(
+              isInEncounter: true,
+              majorActionsUsed: major,
+              minorActionsUsed: minor,
+              canMoveBecomeRun: canMoveBecomeRun,
+            ),
+          ),
+        )!;
+        return (move: found.canMove, run: found.canRun);
+      }
+
+      expect(can(), (move: true, run: true));
+      expect(can(major: 1), (move: true, run: false));
+      expect(can(major: 1, minor: 1), (move: false, run: false));
+      expect(can(minor: 2), (move: false, run: false));
+      // The minor action went on something else: only a Run is left.
+      expect(can(minor: 1), (move: false, run: true));
+      // A Run gives the minor action of the Move back.
+      expect(can(minor: 1, canMoveBecomeRun: true).move, isTrue);
+    });
+
+    test('has no Run while prone and nothing while dying', () {
+      expect(allowance(CharacterCombat(isInEncounter: true, isProne: true)), (
+        0,
+        10,
+        0,
+      ));
+      expect(
+        allowance(CharacterCombat(isInEncounter: true, currentHealth: 0)),
+        (0, 0, 0),
+      );
+    });
   });
 
   group('Two-Handed Style', () {

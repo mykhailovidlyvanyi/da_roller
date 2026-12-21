@@ -2891,19 +2891,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String majorActionCount(int used) {
-    return '$used/1 major';
+  String majorActionCount(int left) {
+    return '$left/1 major';
   }
 
   @override
-  String minorActionCount(int used) {
-    return '$used/1 minor';
+  String minorActionCount(int left) {
+    return '$left/1 minor';
   }
 
   @override
-  String twoMinorActionCount(int used) {
-    return '$used/2 minor';
+  String twoMinorActionCount(int left) {
+    return '$left/2 minor';
   }
+
+  @override
+  String metersLeftCount(int left, int total) {
+    return '$left/$total yd';
+  }
+
+  @override
+  String get oneMajorAction => '1 Major Action';
+
+  @override
+  String get oneMinorAction => '1 Minor\nAction';
+
+  @override
+  String get actionCounterTooltip => 'What is left of the turn';
 
   @override
   String get actionCountOr => 'or';
@@ -3020,4 +3034,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expertStrikeLimit => 'This is the most that can be traded';
+
+  @override
+  String get battleMap => 'Battle map';
+
+  @override
+  String get battleMapEnter => 'Join the map';
+
+  @override
+  String get battleMapLeave => 'Leave the map';
+
+  @override
+  String get battleMapUndo => 'Undo the last change';
+
+  @override
+  String get battleMapClear => 'Clear the map';
+
+  @override
+  String get battleMapTokens => 'On the map';
+
+  @override
+  String battleMapAddNpc(String name) {
+    return 'Add to the map: $name';
+  }
+
+  @override
+  String battleMapRemoveToken(String name) {
+    return 'Remove from the map: $name';
+  }
+
+  @override
+  String get battleMapNoNpcs => 'No NPCs yet. Add them on the NPCs screen.';
+
+  @override
+  String battleMapDistance(int distance) {
+    return '$distance yd';
+  }
+
+  @override
+  String get moveCostRunGoesOn => 'the run goes on';
+
+  @override
+  String get moveCostMoveGoesOn => 'the move goes on';
+
+  @override
+  String get moveCostMinor => 'minor action';
+
+  @override
+  String get moveCostRunInstead => 'major action instead of the minor';
+
+  @override
+  String get moveCostMajor => 'major action';
+
+  @override
+  String get moveCostMajorAndMinor => 'major and minor actions';
+
+  @override
+  String get moveCostOver => 'over major and minor actions';
 }

@@ -4746,20 +4746,44 @@ abstract class AppLocalizations {
   /// No description provided for @majorActionCount.
   ///
   /// In en, this message translates to:
-  /// **'{used}/1 major'**
-  String majorActionCount(int used);
+  /// **'{left}/1 major'**
+  String majorActionCount(int left);
 
   /// No description provided for @minorActionCount.
   ///
   /// In en, this message translates to:
-  /// **'{used}/1 minor'**
-  String minorActionCount(int used);
+  /// **'{left}/1 minor'**
+  String minorActionCount(int left);
 
   /// No description provided for @twoMinorActionCount.
   ///
   /// In en, this message translates to:
-  /// **'{used}/2 minor'**
-  String twoMinorActionCount(int used);
+  /// **'{left}/2 minor'**
+  String twoMinorActionCount(int left);
+
+  /// The same number is yards in English and metres in Ukrainian.
+  ///
+  /// In en, this message translates to:
+  /// **'{left}/{total} yd'**
+  String metersLeftCount(int left, int total);
+
+  /// No description provided for @oneMajorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'1 Major Action'**
+  String get oneMajorAction;
+
+  /// No description provided for @oneMinorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'1 Minor\nAction'**
+  String get oneMinorAction;
+
+  /// No description provided for @actionCounterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left of the turn'**
+  String get actionCounterTooltip;
 
   /// No description provided for @actionCountOr.
   ///
@@ -4951,6 +4975,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is the most that can be traded'**
   String get expertStrikeLimit;
+
+  /// No description provided for @battleMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle map'**
+  String get battleMap;
+
+  /// No description provided for @battleMapEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the map'**
+  String get battleMapEnter;
+
+  /// No description provided for @battleMapLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the map'**
+  String get battleMapLeave;
+
+  /// No description provided for @battleMapUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last change'**
+  String get battleMapUndo;
+
+  /// No description provided for @battleMapClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the map'**
+  String get battleMapClear;
+
+  /// No description provided for @battleMapTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'On the map'**
+  String get battleMapTokens;
+
+  /// No description provided for @battleMapAddNpc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the map: {name}'**
+  String battleMapAddNpc(String name);
+
+  /// No description provided for @battleMapRemoveToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the map: {name}'**
+  String battleMapRemoveToken(String name);
+
+  /// No description provided for @battleMapNoNpcs.
+  ///
+  /// In en, this message translates to:
+  /// **'No NPCs yet. Add them on the NPCs screen.'**
+  String get battleMapNoNpcs;
+
+  /// The same number is yards in English and metres in Ukrainian.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} yd'**
+  String battleMapDistance(int distance);
+
+  /// No description provided for @moveCostRunGoesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'the run goes on'**
+  String get moveCostRunGoesOn;
+
+  /// No description provided for @moveCostMoveGoesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'the move goes on'**
+  String get moveCostMoveGoesOn;
+
+  /// No description provided for @moveCostMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'minor action'**
+  String get moveCostMinor;
+
+  /// No description provided for @moveCostRunInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'major action instead of the minor'**
+  String get moveCostRunInstead;
+
+  /// No description provided for @moveCostMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'major action'**
+  String get moveCostMajor;
+
+  /// No description provided for @moveCostMajorAndMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'major and minor actions'**
+  String get moveCostMajorAndMinor;
+
+  /// No description provided for @moveCostOver.
+  ///
+  /// In en, this message translates to:
+  /// **'over major and minor actions'**
+  String get moveCostOver;
 }
 
 class _AppLocalizationsDelegate

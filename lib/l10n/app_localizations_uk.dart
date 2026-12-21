@@ -2906,19 +2906,33 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String majorActionCount(int used) {
-    return '$used/1 основна';
+  String majorActionCount(int left) {
+    return '$left/1 основна';
   }
 
   @override
-  String minorActionCount(int used) {
-    return '$used/1 другорядна';
+  String minorActionCount(int left) {
+    return '$left/1 другорядна';
   }
 
   @override
-  String twoMinorActionCount(int used) {
-    return '$used/2 другорядні';
+  String twoMinorActionCount(int left) {
+    return '$left/2 другорядні';
   }
+
+  @override
+  String metersLeftCount(int left, int total) {
+    return '$left/$total м';
+  }
+
+  @override
+  String get oneMajorAction => '1 основна дія';
+
+  @override
+  String get oneMinorAction => '1 другорядна\nдія';
+
+  @override
+  String get actionCounterTooltip => 'Скільки лишилося від ходу';
 
   @override
   String get actionCountOr => 'або';
@@ -3033,4 +3047,61 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get expertStrikeLimit => 'Це найбільший можливий обмін';
+
+  @override
+  String get battleMap => 'Поле бою';
+
+  @override
+  String get battleMapEnter => 'На поле';
+
+  @override
+  String get battleMapLeave => 'Прибрати з поля';
+
+  @override
+  String get battleMapUndo => 'Скасувати останню дію';
+
+  @override
+  String get battleMapClear => 'Очистити поле';
+
+  @override
+  String get battleMapTokens => 'На полі';
+
+  @override
+  String battleMapAddNpc(String name) {
+    return 'Додати на поле: $name';
+  }
+
+  @override
+  String battleMapRemoveToken(String name) {
+    return 'Прибрати з поля: $name';
+  }
+
+  @override
+  String get battleMapNoNpcs => 'NPC ще немає. Додайте їх на екрані NPC.';
+
+  @override
+  String battleMapDistance(int distance) {
+    return '$distance м';
+  }
+
+  @override
+  String get moveCostRunGoesOn => 'біг триває';
+
+  @override
+  String get moveCostMoveGoesOn => 'рух триває';
+
+  @override
+  String get moveCostMinor => 'другорядна дія';
+
+  @override
+  String get moveCostRunInstead => 'основна дія замість другорядної';
+
+  @override
+  String get moveCostMajor => 'основна дія';
+
+  @override
+  String get moveCostMajorAndMinor => 'основна й другорядна дії';
+
+  @override
+  String get moveCostOver => 'понад основну й другорядну дії';
 }

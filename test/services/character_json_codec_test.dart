@@ -134,6 +134,11 @@ Character _fullCharacter() {
       majorActionsUsed: 1,
       minorActionsUsed: 1,
       hasHalfMoveLeft: true,
+      metersLeft: 6,
+      runMetersLeft: 2,
+      metersPaid: 10,
+      runMetersPaid: 4,
+      canMoveBecomeRun: true,
       unloadedWeaponIds: const {'bow'},
       customValues: const {CombatStat.speed: 2, CombatStat.armorRating: -1},
     ),
@@ -345,6 +350,11 @@ void main() {
       expect(character.combat.majorActionsUsed, 1);
       expect(character.combat.minorActionsUsed, 1);
       expect(character.combat.hasHalfMoveLeft, isTrue);
+      expect(character.combat.metersLeft, 6);
+      expect(character.combat.runMetersLeft, 2);
+      expect(character.combat.metersPaid, 10);
+      expect(character.combat.runMetersPaid, 4);
+      expect(character.combat.canMoveBecomeRun, isTrue);
       expect(character.combat.unloadedWeaponIds, {'bow'});
       expect(character.equippedMeleeWeapon.name, 'Staff');
       expect(character.rangedWeaponInHands?.name, 'My bow');

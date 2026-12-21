@@ -1,0 +1,167 @@
+//lib/models/battle_map/battle_map.dart
+
+import 'dart:math';
+
+import 'package:collection/collection.dart';
+
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
+
+// A field of hexagons with tokens on it, at most one on each hexagon. It
+// never changes: every action gives a new map.
+class BattleMap {
+  static const int columns = 30;
+  static const int rows = 20;
+
+  // Metres from the middle of one hexagon to the next. English shows the
+  // same numbers as yards.
+  static const int metersPerCell = 2;
+
+  // Heroes appear in the first columns, NPCs in the last ones.
+  static const int spawnZoneColumns = 3;
+
+  final List<BattleMapToken> tokens;
+
+  const BattleMap() : tokens = const [];
+
+  BattleMap._(Iterable<BattleMapToken> tokens)
+    : tokens = List.unmodifiable(tokens);
+
+  static bool contains(HexCell cell) =>
+      cell.column >= 0 &&
+      cell.column < columns &&
+      cell.row >= 0 &&
+      cell.row < rows;
+
+  static bool isInSpawnZone(HexCell cell, BattleMapTokenKind kind) =>
+      contains(cell) && _columnsToSpawnZone(cell, kind) == 0;
+
+  static int metersBetween(HexCell from, HexCell to) =>
+      from.distanceTo(to) * metersPerCell;
+
+  BattleMapToken? tokenById(String id) =>
+      tokens.firstWhereOrNull((token) => token.id == id);
+
+  BattleMapToken? tokenAt(HexCell cell) =>
+      tokens.firstWhereOrNull((token) => token.cell == cell);
+
+  BattleMapToken? heroToken(String characterId) => tokens.firstWhereOrNull(
+    (token) =>
+        token.kind == BattleMapTokenKind.hero && token.sourceId == characterId,
+  );
+
+  // The map after [action], or null when [by] may not do it or it changes
+  // nothing, like a move to a taken hexagon.
+  BattleMap? apply(BattleMapAction action, {required BattleMapActor by}) =>
+      switch (action) {
+        AddBattleMapToken() => _add(action, by),
+        MoveBattleMapToken() => _move(action, by),
+        RemoveBattleMapToken() => _remove(action, by),
+        ClearBattleMap() =>
+          by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
+      };
+
+  BattleMap? _add(AddBattleMapToken action, BattleMapActor by) {
+    if (!by.controlsSource(action.kind, action.sourceId)) return null;
+    if (tokenById(action.tokenId) != null) return null;
+
+    final isHero = action.kind == BattleMapTokenKind.hero;
+    if (isHero && heroToken(action.sourceId) != null) return null;
+
+    final cell = _freeSpawnCell(action.kind);
+    if (cell == null) return null;
+
+    return BattleMap._([
+      ...tokens,
+      BattleMapToken(
+        id: action.tokenId,
+        kind: action.kind,
+        sourceId: action.sourceId,
+        name: action.name,
+        number: isHero ? _freeHeroNumber() : _nextNpcNumber(action.name),
+        cell: cell,
+      ),
+    ]);
+  }
+
+  BattleMap? _move(MoveBattleMapToken action, BattleMapActor by) {
+    final token = tokenById(action.tokenId);
+    if (token == null || !by.controls(token)) return null;
+    if (!contains(action.to) || tokenAt(action.to) != null) return null;
+
+    return BattleMap._([
+      for (final other in tokens)
+        other.id == token.id ? token.movedTo(action.to) : other,
+    ]);
+  }
+
+  BattleMap? _remove(RemoveBattleMapToken action, BattleMapActor by) {
+    final token = tokenById(action.tokenId);
+    if (token == null || !by.controls(token)) return null;
+
+    return BattleMap._(tokens.where((other) => other.id != token.id));
+  }
+
+  int _freeHeroNumber() {
+    final taken = {
+      for (final token in tokens)
+        if (token.kind == BattleMapTokenKind.hero) token.number,
+    };
+
+    var number = 1;
+    while (taken.contains(number)) {
+      number++;
+    }
+    return number;
+  }
+
+  // Goes on from the highest number on the map, so no two NPCs share a
+  // label and nobody is renumbered when one of them is gone.
+  int _nextNpcNumber(String name) => tokens
+      .where(
+        (token) => token.kind == BattleMapTokenKind.npc && token.name == name,
+      )
+      .fold(1, (next, token) => max(next, token.number + 1));
+
+  // The free hexagon closest to the middle of the spawn zone. When the zone
+  // is full, the closest one next to it. Null when the whole map is taken.
+  HexCell? _freeSpawnCell(BattleMapTokenKind kind) {
+    final taken = {for (final token in tokens) token.cell};
+    final middle = HexCell(switch (kind) {
+      BattleMapTokenKind.hero => spawnZoneColumns ~/ 2,
+      BattleMapTokenKind.npc => columns - 1 - spawnZoneColumns ~/ 2,
+    }, rows ~/ 2);
+
+    HexCell? best;
+    var bestRank = (0, 0);
+
+    for (var row = 0; row < rows; row++) {
+      for (var column = 0; column < columns; column++) {
+        final cell = HexCell(column, row);
+        if (taken.contains(cell)) continue;
+
+        final rank = (_columnsToSpawnZone(cell, kind), cell.distanceTo(middle));
+        if (best == null ||
+            rank.$1 < bestRank.$1 ||
+            (rank.$1 == bestRank.$1 && rank.$2 < bestRank.$2)) {
+          best = cell;
+          bestRank = rank;
+        }
+      }
+    }
+
+    return best;
+  }
+
+  // 0 inside the zone.
+  static int _columnsToSpawnZone(HexCell cell, BattleMapTokenKind kind) =>
+      switch (kind) {
+        BattleMapTokenKind.hero => max(0, cell.column - spawnZoneColumns + 1),
+        BattleMapTokenKind.npc => max(
+          0,
+          columns - spawnZoneColumns - cell.column,
+        ),
+      };
+}

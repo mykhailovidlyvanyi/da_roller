@@ -81,8 +81,38 @@ abstract final class AppColors {
   /// Health and its recovery.
   static const health = Colors.greenAccent;
 
+  /// Bonus Health next to [health] on a bar.
+  static const bonusHealth = Color(0xFF00963F);
+
   /// Mana and its recovery.
   static const mana = Colors.lightBlueAccent;
+
+  /// Bonus Mana next to [mana] on a bar.
+  static const bonusMana = Color(0xFF2962FF);
+
+  /// The major action left in the turn, on a bar.
+  static const majorAction = Color(0xFFC0C0C0);
+
+  /// The minor action left in the turn and the rest of a move, on a bar.
+  static const minorAction = Color(0xFF7D868F);
+
+  /// What is lost or spent on a bar.
+  static const statusLost = Colors.black;
+
+  /// Flash of what a bar has just lost.
+  static const statusHit = Color(0xFFFF6A3D);
+
+  // The iron and bronze frame of the status card.
+
+  static const frameIronLight = Color(0xFF45403B);
+  static const frameIron = Color(0xFF2B2724);
+
+  /// The bottom of the frame and the empty groove of a bar.
+  static const frameGroove = Color(0xFF1B1816);
+
+  static const frameBronzeLight = Color(0xFFE8C78A);
+  static const frameBronze = Color(0xFF9A7440);
+  static const frameBronzeDark = Color(0xFF4E381D);
 
   /// The dying state and its rounds.
   static const dying = Colors.redAccent;
@@ -124,6 +154,39 @@ abstract final class AppColors {
 
   /// Name of another player's character in the roll history.
   static const otherPlayer = Colors.lightBlueAccent;
+
+  // Battle map.
+
+  /// Outline of the hexagons.
+  static const mapGrid = Colors.white12;
+
+  /// An NPC on the map and the zone NPCs appear in.
+  static const mapNpc = Color(0xFFC62828);
+
+  /// The zone heroes appear in.
+  static const mapHeroZone = Color(0xFF1E88E5);
+
+  /// The way of a token within a Move, a minor action.
+  static const mapMove = Colors.greenAccent;
+
+  /// The way further than a Move, as far as a Run goes: a major action.
+  static const mapRun = Colors.lightBlueAccent;
+
+  /// The way further than any one action goes, or to where a token cannot
+  /// stand.
+  static const mapTooFar = Colors.redAccent;
+
+  /// Heroes on the map, one color each. None is close to [mapNpc].
+  static const mapHeroes = [
+    Color(0xFF1E88E5),
+    Color(0xFF2E7D32),
+    Color(0xFF8E24AA),
+    Color(0xFF00838F),
+    Color(0xFFB26A00),
+    Color(0xFF5C6BC0),
+    Color(0xFF6D4C41),
+    Color(0xFF546E7A),
+  ];
 
   // Attributes.
 

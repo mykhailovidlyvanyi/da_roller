@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
@@ -33,6 +34,9 @@ import 'package:da_roller/widgets/dm/npc_edit_form.dart';
 import 'package:da_roller/widgets/dm/npc_hero_sheet.dart';
 import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 import 'package:da_roller/widgets/table/game_table_button.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_button.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_switcher.dart';
 
 // The game master's screen: NPCs as tabs, each with its stat block, and a
 // dice panel that rolls for the open NPC. The app has no link to it yet; it
@@ -61,6 +65,9 @@ class DmScreen extends StatefulWidget {
   // is given.
   final GameTableController? gameTable;
 
+  // The battle map this device shares. Without it there is no button to it.
+  final BattleMapController? battleMap;
+
   // Tests roll set dice with it; the dice panel rolls otherwise.
   final DiceRoller? diceRoller;
 
@@ -70,6 +77,7 @@ class DmScreen extends StatefulWidget {
     this.fileService = const NpcFileService(),
     this.rollHistory,
     this.gameTable,
+    this.battleMap,
     this.diceRoller,
   });
 
@@ -119,6 +127,9 @@ class _DmScreenState extends State<DmScreen> {
   int? _confettiStunts;
 
   double _dicePanelHeight = 0;
+
+  // Whether the battle map takes the place of the NPCs.
+  bool _showsBattleMap = false;
 
   // Whether the attributes column of a saved NPC's sheet is folded.
   bool _attributesFolded = false;
@@ -253,6 +264,21 @@ class _DmScreenState extends State<DmScreen> {
 
   void _closeRollHistory() => setState(() => _showRollHistory = false);
 
+  // Room beside the panels that slide over the sheet. The battle map has no
+  // attributes column, so there they are in the middle.
+  EdgeInsets _sectionInsets(double maxWidth) {
+    final insets = CharacterSheet.sectionInsets(
+      maxWidth,
+      attributesFolded: _attributesFolded,
+    );
+
+    return _showsBattleMap ? insets.copyWith(left: insets.right) : insets;
+  }
+
+  void _openBattleMap() => setState(() => _showsBattleMap = true);
+
+  void _closeBattleMap() => setState(() => _showsBattleMap = false);
+
   void _onDicePanelSizeChanged(Size size) {
     if (!mounted || size.height == _dicePanelHeight) return;
 
@@ -341,74 +367,97 @@ class _DmScreenState extends State<DmScreen> {
 
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: AppBar(
-            backgroundColor: AppColors.background,
-            // Or it jumps to the middle on Apple devices with no NPC open.
-            centerTitle: false,
-            title: Text(l10n.dmTitle),
-            actions: [
-              GameTableButton(
-                controller: _gameTable,
-                characterName: DmScreen.gmName,
-              ),
-              if (selected != null)
-                PopupMenuButton<bool>(
-                  tooltip: l10n.npcExport,
-                  icon: const Icon(Icons.download),
-                  color: AppColors.surfaceRaised,
-                  // True exports every NPC, false only the open one.
-                  onSelected: (all) => _export(all ? _roster.npcs : [selected]),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: false, child: Text(l10n.npcExportOne)),
-                    PopupMenuItem(value: true, child: Text(l10n.npcExportAll)),
+          // The battle map has its own top bar.
+          appBar: _showsBattleMap
+              ? null
+              : AppBar(
+                  backgroundColor: AppColors.background,
+                  // Or it jumps to the middle on Apple devices with no NPC open.
+                  centerTitle: false,
+                  title: Text(l10n.dmTitle),
+                  actions: [
+                    if (widget.battleMap != null)
+                      BattleMapButton(onPressed: _openBattleMap),
+                    GameTableButton(
+                      controller: _gameTable,
+                      characterName: DmScreen.gmName,
+                    ),
+                    if (selected != null)
+                      PopupMenuButton<bool>(
+                        tooltip: l10n.npcExport,
+                        icon: const Icon(Icons.download),
+                        color: AppColors.surfaceRaised,
+                        // True exports every NPC, false only the open one.
+                        onSelected: (all) =>
+                            _export(all ? _roster.npcs : [selected]),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: false,
+                            child: Text(l10n.npcExportOne),
+                          ),
+                          PopupMenuItem(
+                            value: true,
+                            child: Text(l10n.npcExportAll),
+                          ),
+                        ],
+                      ),
+                    if (selected != null)
+                      IconButton(
+                        tooltip: l10n.npcDelete,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _confirmDelete(selected),
+                      ),
                   ],
                 ),
-              if (selected != null)
-                IconButton(
-                  tooltip: l10n.npcDelete,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _confirmDelete(selected),
-                ),
-            ],
-          ),
           body: Stack(
             children: [
+              // The NPCs, or the battle map in their place.
               Positioned.fill(
                 bottom: _dicePanelHeight,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _NpcTabs(
-                      roster: _roster,
-                      onDelete: _confirmDelete,
-                      onImport: _import,
-                    ),
-                    const Divider(height: 1, color: AppColors.divider),
-                    Expanded(
-                      child: switch (selected) {
-                        null => _EmptyRoster(
-                          onAdd: _roster.add,
-                          onImport: _import,
-                        ),
-                        final npc when npc.isSaved => NpcHeroSheet(
-                          key: ValueKey('sheet-${npc.id}'),
-                          npc: npc,
-                          onChanged: _roster.update,
-                          onRoll: (roll) => _roll(npc, roll),
-                          attributesFolded: _attributesFolded,
-                          onAttributesFoldedChanged: (folded) =>
-                              setState(() => _attributesFolded = folded),
-                          onEdit: () => _roster.setSaved(npc.id, saved: false),
-                        ),
-                        final npc => NpcEditForm(
-                          key: ValueKey('form-${npc.id}'),
-                          npc: npc,
-                          onChanged: _roster.update,
-                          onSave: () => _roster.setSaved(npc.id, saved: true),
-                        ),
-                      },
-                    ),
-                  ],
+                child: BattleMapSwitcher(
+                  showsMap: _showsBattleMap,
+                  onCloseMap: _closeBattleMap,
+                  mapBuilder: (_) => BattleMapBoard.gameMaster(
+                    controller: widget.battleMap!,
+                    onClose: _closeBattleMap,
+                    roster: _roster,
+                  ),
+                  sheet: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _NpcTabs(
+                        roster: _roster,
+                        onDelete: _confirmDelete,
+                        onImport: _import,
+                      ),
+                      const Divider(height: 1, color: AppColors.divider),
+                      Expanded(
+                        child: switch (selected) {
+                          null => _EmptyRoster(
+                            onAdd: _roster.add,
+                            onImport: _import,
+                          ),
+                          final npc when npc.isSaved => NpcHeroSheet(
+                            key: ValueKey('sheet-${npc.id}'),
+                            npc: npc,
+                            onChanged: _roster.update,
+                            onRoll: (roll) => _roll(npc, roll),
+                            attributesFolded: _attributesFolded,
+                            onAttributesFoldedChanged: (folded) =>
+                                setState(() => _attributesFolded = folded),
+                            onEdit: () =>
+                                _roster.setSaved(npc.id, saved: false),
+                          ),
+                          final npc => NpcEditForm(
+                            key: ValueKey('form-${npc.id}'),
+                            npc: npc,
+                            onChanged: _roster.update,
+                            onSave: () => _roster.setSaved(npc.id, saved: true),
+                          ),
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
@@ -483,10 +532,7 @@ class _DmScreenState extends State<DmScreen> {
             (constraints.maxWidth - _sheetMaxWidth) / 2,
           );
           final insets = isSheet
-              ? CharacterSheet.sectionInsets(
-                  constraints.maxWidth,
-                  attributesFolded: _attributesFolded,
-                )
+              ? _sectionInsets(constraints.maxWidth)
               : EdgeInsets.only(left: side, right: side);
 
           return StuntsDrawer(

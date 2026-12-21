@@ -1,7 +1,10 @@
 //lib/models/character/character_combat.dart
 
+import 'dart:math';
+
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
 
@@ -50,8 +53,26 @@ class CharacterCombat {
   int minorActionsUsed;
 
   /// Whether a Move of this turn has half the Speed left: the other half went
-  /// on dropping prone, standing up, mounting or dismounting.
+  /// on dropping prone, standing up, mounting or dismounting. Other actions
+  /// may come in between.
   bool hasHalfMoveLeft;
+
+  /// Metres left to walk of the Moves, Runs and Charges of this turn. Other
+  /// actions may come in between, only the turn ends it.
+  int metersLeft;
+
+  /// How many of them are of a Run or a Charge. These are walked first.
+  int runMetersLeft;
+
+  /// All the metres they gave this turn, the walked ones included.
+  int metersPaid;
+
+  /// How many of these a Run or a Charge gave.
+  int runMetersPaid;
+
+  /// Whether a whole Move was taken this turn, which becomes a Run when the
+  /// character walks on.
+  bool canMoveBecomeRun;
 
   CharacterCombat({
     this.shieldActive = true,
@@ -73,6 +94,11 @@ class CharacterCombat {
     this.majorActionsUsed = 0,
     this.minorActionsUsed = 0,
     this.hasHalfMoveLeft = false,
+    this.metersLeft = 0,
+    this.runMetersLeft = 0,
+    this.metersPaid = 0,
+    this.runMetersPaid = 0,
+    this.canMoveBecomeRun = false,
     Set<String> unloadedWeaponIds = const {},
     Map<CombatStat, int> customValues = const {},
   }) : _isMounted = isMounted,
@@ -290,8 +316,6 @@ class CharacterCombat {
   /// Takes an action of [cost] out of the turn. A free one takes nothing, and
   /// out of an encounter there is no turn to take it from.
   void useAction(ActionCost cost) {
-    // Any other action ends the Move.
-    if (cost != ActionCost.free) hasHalfMoveLeft = false;
     switch (cost) {
       case ActionCost.major:
         if (isInEncounter) majorActionsUsed++;
@@ -314,13 +338,93 @@ class CharacterCombat {
     }
 
     useAction(ActionCost.minor);
-    hasHalfMoveLeft = isInEncounter && part == MovePart.half;
+    if (!isInEncounter || !_isWithinTurn(ActionCost.minor)) return;
+
+    hasHalfMoveLeft = part == MovePart.half;
+    if (part == MovePart.whole) canMoveBecomeRun = true;
+  }
+
+  /// Whether the turn had the last action of [cost]. The GM may allow more.
+  bool _isWithinTurn(ActionCost cost) => switch (cost) {
+    ActionCost.major => majorActionsUsed <= 1 && minorActionsUsed <= 1,
+    ActionCost.minor => minorActionsUsed <= (majorActionsUsed > 0 ? 1 : 2),
+    ActionCost.free => true,
+  };
+
+  /// Gives [meters] to walk, from an action of [cost] that was just taken. One
+  /// beyond the turn gives nothing: how far it goes is up to the GM.
+  void payMeters(int meters, ActionCost cost) {
+    if (!isInEncounter || !_isWithinTurn(cost)) return;
+    metersLeft += meters;
+    metersPaid += meters;
+    if (cost == ActionCost.major) {
+      runMetersLeft += meters;
+      runMetersPaid += meters;
+    }
+  }
+
+  /// Takes a walk of [meters] out of the turn: first out of what is left of its
+  /// Moves and Runs, then with the actions it still has. Further than that is
+  /// up to the GM and takes nothing more. Out of an encounter walking is free.
+  void walk(int meters, MoveAllowance allowance) {
+    if (!isInEncounter || meters <= 0) return;
+
+    // It is in what is left already.
+    hasHalfMoveLeft = false;
+
+    var limit = allowance.left;
+    var runLimit = 0;
+    var start = 0;
+
+    for (final (:step, :end) in allowance.stretchesOf(meters)) {
+      switch (step) {
+        case MoveStep.runGoesOn || MoveStep.moveGoesOn || MoveStep.over:
+          break;
+        case MoveStep.runInstead:
+          minorActionsUsed--;
+          canMoveBecomeRun = false;
+          useAction(ActionCost.major);
+          // With what the Move gave before.
+          runMetersPaid = metersPaid + end - metersLeft;
+        case MoveStep.major:
+          useAction(ActionCost.major);
+          runMetersPaid += end - start;
+        case MoveStep.minor:
+          useMove(MovePart.whole);
+      }
+      if (step != MoveStep.over) limit = max(limit, end);
+      if (step.isRun) runLimit = end;
+      start = end;
+    }
+
+    metersPaid += max(0, limit - metersLeft);
+    metersLeft = max(0, limit - meters);
+    runMetersLeft = max(0, runLimit - meters);
+  }
+
+  /// Makes a Run of the Move of this turn once another minor action is taken,
+  /// before or after it: the character walked with the major action then.
+  void settleMove(MoveAllowance allowance) {
+    if (minorActionsUsed < 2 || allowance.runInstead == 0) return;
+
+    // Not a new action, so no effect ends.
+    minorActionsUsed--;
+    majorActionsUsed++;
+    canMoveBecomeRun = false;
+    payMeters(allowance.runInstead, ActionCost.major);
+    runMetersLeft = metersLeft;
+    runMetersPaid = metersPaid;
   }
 
   /// Ends the turn with actions left, as Prepare does.
   void endTurn() {
     if (!isInEncounter) return;
     hasHalfMoveLeft = false;
+    metersLeft = 0;
+    runMetersLeft = 0;
+    metersPaid = 0;
+    runMetersPaid = 0;
+    canMoveBecomeRun = false;
     if (majorActionsUsed == 0) majorActionsUsed = 1;
     if (minorActionsUsed == 0) minorActionsUsed = 1;
   }
@@ -430,6 +534,11 @@ class CharacterCombat {
     majorActionsUsed = 0;
     minorActionsUsed = 0;
     hasHalfMoveLeft = false;
+    metersLeft = 0;
+    runMetersLeft = 0;
+    metersPaid = 0;
+    runMetersPaid = 0;
+    canMoveBecomeRun = false;
   }
 
   void _endEffects(Set<EffectDuration> durations) =>

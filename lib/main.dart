@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
@@ -33,6 +34,10 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // screen does not lose them.
   final _npcRoster = NpcRosterController();
 
+  // One battle map for the heroes and the game master of this device, kept
+  // while the app runs.
+  final _battleMap = BattleMapController();
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +50,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   @override
   void dispose() {
     _npcRoster.dispose();
+    _battleMap.dispose();
     if (_ownsPreferences) _preferences.dispose();
     super.dispose();
   }
@@ -71,10 +77,13 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               AppLocalizations.delegate,
               ...GlobalMaterialLocalizations.delegates,
             ],
-            home: const CharacterSelectionScreen(),
+            home: CharacterSelectionScreen(battleMap: _battleMap),
             // Opened by the hidden button of the character selection screen, or
             // by its address: "#/dm" on the web.
-            routes: {DmScreen.routeName: (_) => DmScreen(roster: _npcRoster)},
+            routes: {
+              DmScreen.routeName: (_) =>
+                  DmScreen(roster: _npcRoster, battleMap: _battleMap),
+            },
           );
         },
       ),
