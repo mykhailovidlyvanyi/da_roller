@@ -8,7 +8,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/reroll_offer.dart';
 import 'package:da_roller/services/reroll_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
-import 'package:da_roller/widgets/dice/dismissible_dice_button.dart';
+import 'package:da_roller/widgets/dice/dice_block.dart';
 
 // Rolls the shown roll again, as a talent allows. The tooltip tells which one
 // and when.
@@ -45,7 +45,7 @@ class DiceRerollButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    return DismissibleDiceButton(
+    return DiceBlock(
       label: l10n.reroll,
       color: AppColors.diceSum,
       tooltip: [

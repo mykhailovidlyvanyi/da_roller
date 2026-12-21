@@ -374,6 +374,19 @@ void main() {
       expect(wentBack, isFalse);
     });
 
+    testWidgets('the x puts away only the block of the mishap', (tester) async {
+      await castGrease(tester, [
+        [2, 3, 1],
+      ]);
+
+      await tester.tap(find.byTooltip('Dismiss mishap badge'));
+      await tester.pumpAndSettle();
+
+      expect(badge, findsNothing);
+      expect(find.text('Failure'), findsNothing);
+      expect(panel, findsOne);
+    });
+
     testWidgets('Guard Up lowers the tests of the mishap', (tester) async {
       final rolls = <DiceRoll>[];
       await castGrease(
@@ -668,16 +681,20 @@ void main() {
 
     final reminder = find.byKey(const ValueKey('talent-reminder'));
 
-    tester
-        .widget<CharacterSheet>(find.byType(CharacterSheet))
-        .onRoll(
-          const DiceRoll(
-            type: DiceRollType.attribute,
-            diceCount: 3,
-            subject: AttributeRollSubject('COMMUNICATION'),
-          ),
-        );
-    await tester.pumpAndSettle();
+    Future<void> roll() async {
+      tester
+          .widget<CharacterSheet>(find.byType(CharacterSheet))
+          .onRoll(
+            const DiceRoll(
+              type: DiceRollType.attribute,
+              diceCount: 3,
+              subject: AttributeRollSubject('COMMUNICATION'),
+            ),
+          );
+      await tester.pumpAndSettle();
+    }
+
+    await roll();
     expect(reminder, findsOneWidget);
 
     await tester.tap(reminder);
@@ -688,6 +705,12 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('Roll all'));
+    await tester.pumpAndSettle();
+    expect(reminder, findsNothing);
+
+    await roll();
+    expect(reminder, findsOneWidget);
+    await tester.tap(find.byTooltip('Dismiss reminder'));
     await tester.pumpAndSettle();
     expect(reminder, findsNothing);
   });

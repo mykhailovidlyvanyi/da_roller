@@ -4407,6 +4407,24 @@ abstract class AppLocalizations {
   /// **'Dismiss reroll'**
   String get dismissReroll;
 
+  /// No description provided for @dismissOutcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss outcome'**
+  String get dismissOutcome;
+
+  /// No description provided for @dismissMagicMishapBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss mishap badge'**
+  String get dismissMagicMishapBadge;
+
+  /// No description provided for @dismissTalentReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss reminder'**
+  String get dismissTalentReminder;
+
   /// No description provided for @talentReminderLore.
   ///
   /// In en, this message translates to:

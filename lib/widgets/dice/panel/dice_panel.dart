@@ -9,6 +9,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/reroll_offer.dart';
 import 'package:da_roller/models/dice/talent_reminder.dart';
+import 'package:da_roller/widgets/dice/dice_block.dart';
 import 'package:da_roller/widgets/dice/dice_reroll_button.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_badge.dart';
@@ -44,6 +45,11 @@ class DicePanel extends StatelessWidget {
   // the failure; after other rolls it stands beside their outcome.
   final DiceRollResult? magicMishapRoll;
 
+  // False hides the mishap block once the player put it away. The failure
+  // does not come back in its place.
+  final bool showsMagicMishap;
+  final VoidCallback? onDismissMagicMishap;
+
   // Lets the player reroll a result. The button shows only while that result
   // does.
   final RerollOffer? rerollOffer;
@@ -52,6 +58,7 @@ class DicePanel extends StatelessWidget {
 
   // Reminds of a talent after a test. Shows only while that result does.
   final TalentReminder? talentReminder;
+  final VoidCallback? onDismissTalentReminder;
 
   const DicePanel({
     super.key,
@@ -62,10 +69,13 @@ class DicePanel extends StatelessWidget {
     this.showsStunts = true,
     this.onOpenHistory,
     this.magicMishapRoll,
+    this.showsMagicMishap = true,
+    this.onDismissMagicMishap,
     this.rerollOffer,
     this.onReroll,
     this.onDismissReroll,
     this.talentReminder,
+    this.onDismissTalentReminder,
   });
 
   Future<void> _roll(BuildContext context, DiceRoll roll) async {
@@ -133,7 +143,7 @@ class DicePanel extends StatelessWidget {
         );
 
         final stunts = SizedBox(
-          width: 72,
+          width: DiceBlock.width,
           child: DiceStunts(
             stuntPoints: showsStunts ? controller.stuntPoints : null,
             isOpen: isStuntsOpen,
@@ -151,16 +161,20 @@ class DicePanel extends StatelessWidget {
 
         // Success or failure against the target number, such as that of a
         // spell. Takes no room for a roll without one.
-        final outcome = targetNumber == null || showsMishapRoll
+        final outcome =
+            targetNumber == null ||
+                showsMishapRoll ||
+                controller.isOutcomeDismissed
             ? null
             : DiceOutcome(
                 targetNumber: targetNumber,
                 isSuccess: isRolling ? null : rollResult?.isSuccess,
+                onDismiss: controller.dismissOutcome,
               );
 
-        final mishap = magicMishapRoll == null
+        final mishap = magicMishapRoll == null || !showsMagicMishap
             ? null
-            : const MagicMishapBadge();
+            : MagicMishapBadge(onDismiss: onDismissMagicMishap);
 
         final rerollOffer = this.rerollOffer;
         final reroll =
@@ -168,13 +182,10 @@ class DicePanel extends StatelessWidget {
                 isRolling ||
                 !identical(rollResult, rerollOffer.result)
             ? null
-            : SizedBox(
-                width: 72,
-                child: DiceRerollButton(
-                  offer: rerollOffer,
-                  onPressed: onReroll,
-                  onDismiss: onDismissReroll,
-                ),
+            : DiceRerollButton(
+                offer: rerollOffer,
+                onPressed: onReroll,
+                onDismiss: onDismissReroll,
               );
 
         final talentReminder = this.talentReminder;
@@ -183,7 +194,12 @@ class DicePanel extends StatelessWidget {
                 isRolling ||
                 !identical(rollResult, talentReminder.result)
             ? null
-            : TalentReminderBadge(reminder: talentReminder);
+            : TalentReminderBadge(
+                reminder: talentReminder,
+                onDismiss: onDismissTalentReminder,
+              );
+
+        final blocks = [?outcome, ?mishap, ?reminder, ?reroll, stunts];
 
         final actions = DicePanelActions(
           isRolling: isRolling,
@@ -213,30 +229,11 @@ class DicePanel extends StatelessWidget {
                     SizedBox(height: 40, child: diceResults),
                     SizedBox(height: spacing),
                     SizedBox(
-                      // Room for the stunts button and the x over its
-                      // corner.
-                      height: 40,
+                      height: DiceBlock.height,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (outcome != null) ...[
-                            outcome,
-                            SizedBox(width: spacing),
-                          ],
-                          if (mishap != null) ...[
-                            mishap,
-                            SizedBox(width: spacing),
-                          ],
-                          if (reminder != null) ...[
-                            reminder,
-                            SizedBox(width: spacing),
-                          ],
-                          if (reroll != null) ...[
-                            reroll,
-                            SizedBox(width: spacing),
-                          ],
-                          stunts,
-                        ],
+                        spacing: spacing,
+                        children: blocks,
                       ),
                     ),
                     SizedBox(height: spacing),
@@ -251,36 +248,10 @@ class DicePanel extends StatelessWidget {
                       SizedBox(width: spacing),
                       Expanded(flex: 5, child: diceResults),
                       SizedBox(width: spacing),
-                      if (outcome != null) ...[
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 44),
-                            child: outcome,
-                          ),
-                        ),
+                      for (final block in blocks) ...[
+                        block,
                         SizedBox(width: spacing),
                       ],
-                      if (mishap != null) ...[
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 44),
-                            child: mishap,
-                          ),
-                        ),
-                        SizedBox(width: spacing),
-                      ],
-                      if (reminder != null) ...[
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 44),
-                            child: reminder,
-                          ),
-                        ),
-                        SizedBox(width: spacing),
-                      ],
-                      if (reroll != null) ...[reroll, SizedBox(width: spacing)],
-                      stunts,
-                      SizedBox(width: spacing),
                       SizedBox(
                         width: onOpenHistory == null ? 88 : 128,
                         child: actions,
