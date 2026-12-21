@@ -159,6 +159,7 @@ class CharacterJsonCodec {
         .map(_rollBackgroundBonus)
         .toList(),
     'talents': character.talents.map(_talent).toList(),
+    'talentFocusIds': character.talentFocusIds,
     'spellIds': character.spellIds,
     'favoriteStuntIds': character.favoriteStuntIds,
     'startingMoneyRoll': character.startingMoneyRoll,
@@ -443,6 +444,12 @@ class CharacterJsonCodec {
         _readRollBackgroundBonus,
       ),
       talents: _list(json['talents'], _readTalent),
+      // Missing in files exported before the choice of talent focuses.
+      talentFocusIds: {
+        if (json['talentFocusIds'] case final Map<String, dynamic> chosen)
+          for (final MapEntry(:key, :value) in chosen.entries)
+            key: _strings(value),
+      },
       spellIds: _strings(json['spellIds']),
       // Missing in files exported before favourite stunts.
       favoriteStuntIds: _strings(json['favoriteStuntIds']),

@@ -9,14 +9,12 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/talents/character_talent_service.dart';
+import 'package:da_roller/services/talents/talent_focus_service.dart';
 
 typedef _TestRule = ({String focusId, String talentId, TalentLevel level});
 
 // The rolls a talent lets the hero make again. The second result stands, so a
 // reroll is never rerolled.
-//
-// TODO: Add the talents whose focus the player chooses: Observation, Intrigue,
-// Carousing and Lore.
 class RerollService {
   RerollService._();
 
@@ -58,6 +56,18 @@ class RerollService {
       talentId: oratoryId,
       level: TalentLevel.novice,
     ),
+  ];
+
+  // The rules of every hero and those of the focuses the player chose.
+  static Iterable<_TestRule> _failedTestsOf(Character character) => [
+    ..._failedTests,
+    for (final talentId in TalentFocusService.talentIds(character))
+      for (final focusId in TalentFocusService.chosen(character, talentId))
+        (
+          focusId: focusId,
+          talentId: talentId,
+          level: TalentFocusService.levelOf(talentId),
+        ),
   ];
 
   // Null when nothing lets [character] reroll [result].
@@ -104,7 +114,7 @@ class RerollService {
         return anyResult('two_handed_style');
       case FocusRollSubject(:final focusId):
         return failedTest(
-          _failedTests.where((rule) => rule.focusId == focusId),
+          _failedTestsOf(character).where((rule) => rule.focusId == focusId),
         );
       case AttributeRollSubject(:final attributeName):
         // With the focus the hero would have rolled it instead.
@@ -114,7 +124,7 @@ class RerollService {
         };
 
         return failedTest(
-          _failedTests.where(
+          _failedTestsOf(character).where(
             (rule) =>
                 !owned.contains(rule.focusId) &&
                 ClassLevelPowerService.focusAttribute(rule.focusId) ==

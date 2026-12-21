@@ -288,6 +288,9 @@ Character _fullCharacter() {
         ),
       ),
     ],
+    talentFocusIds: const {
+      'knowledge': ['cunning_cultural_lore', 'cunning_arcane_lore'],
+    },
     spellIds: const ['stones_embrace', 'shelter'],
     favoriteStuntIds: const ['mighty_blow', 'fast_casting'],
     startingMoneyRoll: 11,

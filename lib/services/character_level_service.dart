@@ -12,6 +12,7 @@ import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
+import 'package:da_roller/services/talents/talent_focus_service.dart';
 import 'package:da_roller/services/talents/talent_language_service.dart';
 
 // Level up rules.
@@ -313,7 +314,8 @@ class CharacterLevelService {
   // The character with the advance, the focus and the class powers of
   // the level, or null when a choice does not suit the level.
   // powerChoices holds the choice of each class power by its id, languages
-  // the ones chosen for a talent that gives them.
+  // the ones chosen for a talent that gives them and talentFocuses the focuses
+  // chosen for a talent, by its id.
   static Character? _applyChoices(
     Character character, {
     required int level,
@@ -321,6 +323,7 @@ class CharacterLevelService {
     required String? focusId,
     required Map<String, String> powerChoices,
     required List<String> languages,
+    required Map<String, List<String>> talentFocuses,
   }) {
     final powers = ClassLevelPowerService.powersAt(character, level);
     final powerIds = powers.map((power) => power.id).toSet();
@@ -353,10 +356,33 @@ class CharacterLevelService {
       requiredLanguageCount(character, level, powerChoices),
     );
 
-    return isLanguagesDone
-        ? TalentLanguageService.addLanguages(result, languages)
-        : null;
+    if (!isLanguagesDone) return null;
+
+    final talentIds = chosenTalents(character, level, powerChoices);
+    if (!talentFocuses.keys.every(talentIds.contains)) return null;
+
+    for (final talentId in talentIds) {
+      final focusIds = talentFocuses[talentId] ?? const [];
+
+      if (!TalentFocusService.isChoiceValid(result, talentId, focusIds)) {
+        return null;
+      }
+
+      result = TalentFocusService.addFocuses(result, talentId, focusIds);
+    }
+
+    return TalentLanguageService.addLanguages(result, languages);
   }
+
+  // The talents chosen at this level.
+  static Set<String> chosenTalents(
+    Character character,
+    int level,
+    Map<String, String> powerChoices,
+  ) => {
+    for (final power in ClassLevelPowerService.powersAt(character, level))
+      if (power.type == ClassPowerType.talent) ?powerChoices[power.id],
+  };
 
   // How many languages the talents chosen at this level give.
   static int requiredLanguageCount(
@@ -432,6 +458,7 @@ class CharacterLevelService {
     required String? focusId,
     Map<String, String> powerChoices = const {},
     List<String> languages = const [],
+    Map<String, List<String>> talentFocuses = const {},
     required int? healthRoll,
     required int? manaRoll,
   }) {
@@ -456,6 +483,7 @@ class CharacterLevelService {
           focusId: focusId,
           powerChoices: powerChoices,
           languages: languages,
+          talentFocuses: talentFocuses,
         ) !=
         null;
 
@@ -474,6 +502,7 @@ class CharacterLevelService {
     required String? focusId,
     Map<String, String> powerChoices = const {},
     List<String> languages = const [],
+    Map<String, List<String>> talentFocuses = const {},
     int? healthRoll,
     int? manaRoll,
   }) {
@@ -496,6 +525,7 @@ class CharacterLevelService {
       focusId: focusId,
       powerChoices: powerChoices,
       languages: languages,
+      talentFocuses: talentFocuses,
       healthRoll: healthRoll,
       manaRoll: manaRoll,
     )) {
@@ -547,6 +577,7 @@ class CharacterLevelService {
       focusId: focusId,
       powerChoices: powerChoices,
       languages: languages,
+      talentFocuses: talentFocuses,
     )!;
 
     return chosen.copyWith(

@@ -370,6 +370,60 @@ class AppLocalizationsUk extends AppLocalizations {
   String get languageKnown => 'Ви вже знаєте цю мову.';
 
   @override
+  String talentFocusesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Фокуси для перекидання провалених перевірок',
+      one: 'Фокус для перекидання провалених перевірок',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chooseTalentFocusesToContinue(int count, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count фокусів',
+      few: '$count фокуси',
+      one: '$count фокус',
+    );
+    return 'Оберіть $_temp0, щоб продовжити (обрано $selected/$count).';
+  }
+
+  @override
+  String talentFocusesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Фокуси обрано.',
+      one: 'Фокус обрано.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get talentFocusTaken => 'Цей фокус уже обрано для таланту.';
+
+  @override
+  String talentFocusesChosen(String talent, String focuses) {
+    return '$talent - перекидання провалених перевірок: $focuses';
+  }
+
+  @override
+  String talentFocusesMissing(int count, String talent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'обрати $count фокусів',
+      few: 'обрати $count фокуси',
+      one: 'обрати фокус',
+    );
+    return '$talent: $_temp0';
+  }
+
+  @override
   String get grimoire => 'Ґримуар';
 
   @override

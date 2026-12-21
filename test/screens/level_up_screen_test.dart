@@ -875,6 +875,50 @@ void main() {
     ]);
   });
 
+  testWidgets('Intrigue keeps the focus chosen to reroll tests with', (
+    tester,
+  ) async {
+    await openScreen(tester, warrior(level: 2));
+
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-CUNNING')));
+    await tester.pump();
+    await pickFocus(tester, 'cunning_heraldry');
+    await rollHealth(tester);
+
+    Future<void> tapKey(String key) async {
+      final finder = find.byKey(ValueKey(key));
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    const deception = 'talent-focus-communication_deception';
+    const etiquette = 'talent-focus-communication_etiquette';
+
+    await tapKey('level-up-choose-warrior_level_3_talent');
+    await tapKey('level-up-option-intrigue');
+    expect(button(tester, 'Level up').onPressed, isNull);
+    expect(find.text('Still to do: Intrigue: choose a focus.'), findsOne);
+
+    await tapKey(deception);
+    expect(button(tester, 'Level up').onPressed, isNotNull);
+
+    // Returning the talent returns its focus.
+    await tapKey('level-up-return-warrior_level_3_talent');
+    await tapKey('level-up-choose-warrior_level_3_talent');
+    await tapKey('level-up-option-intrigue');
+    expect(button(tester, 'Level up').onPressed, isNull);
+
+    await tapKey(etiquette);
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+
+    expect(popResult!.talentFocusIds, {
+      'intrigue': ['communication_etiquette'],
+    });
+  });
+
   testWidgets('a rogue gets the stunt bonus of level 2', (tester) async {
     await openScreen(tester, warrior(classId: 'rogue'));
 

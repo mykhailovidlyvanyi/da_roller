@@ -596,6 +596,42 @@ abstract class AppLocalizations {
   /// **'You already know this language.'**
   String get languageKnown;
 
+  /// No description provided for @talentFocusesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Focus to reroll failed tests with} other{Focuses to reroll failed tests with}}'**
+  String talentFocusesTitle(int count);
+
+  /// No description provided for @chooseTalentFocusesToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {count, plural, =1{1 focus} other{{count} focuses}} to continue ({selected}/{count} selected).'**
+  String chooseTalentFocusesToContinue(int count, int selected);
+
+  /// No description provided for @talentFocusesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Focus selected.} other{Focuses selected.}}'**
+  String talentFocusesSelected(int count);
+
+  /// No description provided for @talentFocusTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This focus is already chosen for the talent.'**
+  String get talentFocusTaken;
+
+  /// No description provided for @talentFocusesChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{talent} - rerolls failed tests: {focuses}'**
+  String talentFocusesChosen(String talent, String focuses);
+
+  /// No description provided for @talentFocusesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{talent}: {count, plural, =1{choose a focus} other{choose {count} focuses}}'**
+  String talentFocusesMissing(int count, String talent);
+
   /// No description provided for @grimoire.
   ///
   /// In en, this message translates to:

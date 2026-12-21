@@ -221,6 +221,7 @@ class Npc {
       talents: character.talents
           .where((talent) => talent.talentId != talentId)
           .toList(),
+      talentFocusIds: {...character.talentFocusIds}..remove(talentId),
     ),
   );
 

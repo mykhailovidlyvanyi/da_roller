@@ -119,13 +119,11 @@ final List<Talent> talentData = [
     prerequisites: _attribute('COMMUNICATION', 2),
   ),
 
-  // TODO: Master lets the player choose two lore focuses to reroll
-  // failed tests with. Keep the choice and show it on the sheet.
   // Lore (id stays 'knowledge' so saved characters keep loading)
   _talent(
     id: 'knowledge',
     classIds: _allClasses,
-    implementedLevels: {TalentLevel.novice},
+    implementedLevels: {TalentLevel.novice, TalentLevel.master},
     prerequisites: _attribute('CUNNING', 2),
   ),
 
@@ -251,12 +249,11 @@ final List<Talent> talentData = [
     prerequisites: _focus('cunning_poison_lore'),
   ),
 
-  // TODO: Expert lets the player choose Gambling or Seduction to reroll
-  // failed tests with. Keep the choice and show it on the sheet.
   // Carousing
   _talent(
     id: 'carousing',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.expert},
     prerequisites: _and([
       _attribute('COMMUNICATION', 1),
       _attribute('CONSTITUTION', 1),
@@ -279,12 +276,11 @@ final List<Talent> talentData = [
     prerequisites: _focus('dexterity_riding'),
   ),
 
-  // TODO: Novice lets the player choose Etiquette, Deception or Seduction
-  // to reroll failed tests with. Keep the choice and show it on the sheet.
   // Intrigue
   _talent(
     id: 'intrigue',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _attribute('COMMUNICATION', 2),
   ),
 
@@ -344,12 +340,11 @@ final List<Talent> talentData = [
     ]),
   ),
 
-  // TODO: Novice lets the player choose Empathy or Seeing to reroll failed
-  // tests with. Keep the choice and show it on the sheet.
   // Observation
   _talent(
     id: 'observation',
     classIds: _allClasses,
+    implementedLevels: {TalentLevel.novice},
     prerequisites: _attribute('PERCEPTION', 3),
   ),
 
