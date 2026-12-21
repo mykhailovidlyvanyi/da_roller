@@ -13,7 +13,8 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 
 // Beside the field of the game master: the NPCs to add, each as many times
-// as needed, and the tokens on the map to take off.
+// as needed, and the tokens on the map to take off. The dice panel rolls for
+// the open NPC, so it is marked here and a tap opens another one.
 class BattleMapGmPanel extends StatelessWidget {
   static const double width = 260;
 
@@ -51,7 +52,8 @@ class BattleMapGmPanel extends StatelessWidget {
                     style: const TextStyle(color: AppColors.muted),
                   ),
                 ),
-              for (final npc in roster.npcs) _npcRow(l10n, npc),
+              for (final (index, npc) in roster.npcs.indexed)
+                _npcRow(l10n, npc, index),
               if (controller.map.tokens.isNotEmpty) ...[
                 const Divider(color: AppColors.divider),
                 _Title(l10n.battleMapTokens),
@@ -65,11 +67,14 @@ class BattleMapGmPanel extends StatelessWidget {
     );
   }
 
-  Widget _npcRow(AppLocalizations l10n, Npc npc) {
+  Widget _npcRow(AppLocalizations l10n, Npc npc, int index) {
     final name = npc.name.trim().isEmpty ? l10n.npcUnnamed : npc.name.trim();
 
     return ListTile(
       dense: true,
+      selected: index == roster.selectedIndex,
+      selectedColor: AppColors.selected,
+      onTap: () => roster.select(index),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: IconButton(
         tooltip: l10n.battleMapAddNpc(name),

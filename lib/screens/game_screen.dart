@@ -47,9 +47,10 @@ import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/export_character_button.dart';
 import 'package:da_roller/widgets/table/game_table_button.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_button.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_switcher.dart';
 
-import 'package:da_roller/screens/battle_map_screen.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
 typedef _RolledStunts = ({int stuntPoints, DiceRoll roll, List<Stunt> stunts});
@@ -129,6 +130,9 @@ class _GameScreenState extends State<GameScreen> {
 
   // Whether the attributes column of the sheet is folded to the side.
   bool _attributesFolded = false;
+
+  // Whether the battle map takes the place of the sheet.
+  bool _showsBattleMap = false;
 
   // Height of the dice panel, so the stunts panel slides out of its top
   // edge and the roll history stays above it.
@@ -468,6 +472,21 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
+  // Room beside the panels that slide over the sheet. The battle map has no
+  // attributes column, so there they are in the middle.
+  EdgeInsets _sectionInsets(double maxWidth) {
+    final insets = CharacterSheet.sectionInsets(
+      maxWidth,
+      attributesFolded: _attributesFolded,
+    );
+
+    return _showsBattleMap ? insets.copyWith(left: insets.right) : insets;
+  }
+
+  void _openBattleMap() => setState(() => _showsBattleMap = true);
+
+  void _closeBattleMap() => setState(() => _showsBattleMap = false);
+
   void _onDicePanelSizeChanged(Size size) {
     if (!mounted || size.height == _dicePanelHeight) return;
 
@@ -490,10 +509,7 @@ class _GameScreenState extends State<GameScreen> {
       alignment: Alignment.bottomCenter,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final insets = CharacterSheet.sectionInsets(
-            constraints.maxWidth,
-            attributesFolded: _attributesFolded,
-          );
+          final insets = _sectionInsets(constraints.maxWidth);
 
           return StuntsDrawer(
             left: insets.left,
@@ -547,10 +563,7 @@ class _GameScreenState extends State<GameScreen> {
       alignment: Alignment.bottomCenter,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final insets = CharacterSheet.sectionInsets(
-            constraints.maxWidth,
-            attributesFolded: _attributesFolded,
-          );
+          final insets = _sectionInsets(constraints.maxWidth);
 
           return StuntsDrawer(
             left: insets.left,
@@ -606,10 +619,12 @@ class _GameScreenState extends State<GameScreen> {
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final left = CharacterSheet.attributesColumnWidth(
-          constraints.maxWidth,
-          attributesFolded: _attributesFolded,
-        );
+        final left = _showsBattleMap
+            ? 0.0
+            : CharacterSheet.attributesColumnWidth(
+                constraints.maxWidth,
+                attributesFolded: _attributesFolded,
+              );
 
         return Stack(
           children: [
@@ -660,49 +675,59 @@ class _GameScreenState extends State<GameScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            // Character sheet
+            // Character sheet, or the battle map in its place
             Positioned.fill(
-              top: sheetTop,
-              child: CharacterController(
-                character: _character,
-                onCharacterChanged: _onCharacterChanged,
-                onRoll: _executeRoll,
-                onLeveledUp: _onLeveledUp,
-                attributesFolded: _attributesFolded,
-                onAttributesFoldedChanged: (folded) =>
-                    setState(() => _attributesFolded = folded),
-                coveredHeight: _dicePanelHeight,
+              child: BattleMapSwitcher(
+                showsMap: _showsBattleMap,
+                onCloseMap: _closeBattleMap,
+                sheet: Padding(
+                  padding: const EdgeInsets.only(top: sheetTop),
+                  child: CharacterController(
+                    character: _character,
+                    onCharacterChanged: _onCharacterChanged,
+                    onRoll: _executeRoll,
+                    onLeveledUp: _onLeveledUp,
+                    attributesFolded: _attributesFolded,
+                    onAttributesFoldedChanged: (folded) =>
+                        setState(() => _attributesFolded = folded),
+                    coveredHeight: _dicePanelHeight,
+                  ),
+                ),
+                mapBuilder: (_) => Padding(
+                  padding: EdgeInsets.only(bottom: _dicePanelHeight),
+                  child: BattleMapBoard.hero(
+                    controller: widget.battleMap!,
+                    onClose: _closeBattleMap,
+                    characterId: _character.id,
+                    characterName: _character.info.name,
+                  ),
+                ),
               ),
             ),
 
-            // Back to character selection
-            Positioned(
-              top: 4,
-              left: 8,
-              child: IconButton(
-                onPressed: widget.onBackToCharacters,
-                icon: const Icon(Icons.arrow_back),
-                tooltip: context.l10n.backToCharacters,
+            // Back to character selection. The battle map has its own top bar.
+            if (!_showsBattleMap)
+              Positioned(
+                top: 4,
+                left: 8,
+                child: IconButton(
+                  onPressed: widget.onBackToCharacters,
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: context.l10n.backToCharacters,
+                ),
               ),
-            ),
 
             // The table of players and export of the character to a file.
             // The dice roller has no character for either.
-            if (widget.character != null)
+            if (widget.character != null && !_showsBattleMap)
               Positioned(
                 top: 4,
                 right: 8,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (widget.battleMap case final battleMap?)
-                      BattleMapButton(
-                        builder: (_) => BattleMapScreen.hero(
-                          controller: battleMap,
-                          characterId: _character.id,
-                          characterName: _character.info.name,
-                        ),
-                      ),
+                    if (widget.battleMap != null)
+                      BattleMapButton(onPressed: _openBattleMap),
                     if (widget.gameTable case final gameTable?)
                       GameTableButton(
                         controller: gameTable,

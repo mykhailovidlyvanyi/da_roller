@@ -1,4 +1,4 @@
-//lib/screens/battle_map_screen.dart
+//lib/widgets/battle_map/battle_map_board.dart
 
 import 'package:material_ui/material_ui.dart';
 
@@ -12,11 +12,14 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 
-// The battle map, opened over the hero sheet or the game master's screen. A
-// hero puts their own token on it and moves it; the game master adds NPCs
+// The battle map with its top bar, shown in place of the hero sheet or of the
+// NPCs of the game master, above the dice panel of the screen. A hero puts their own token on it and moves it; the game master adds NPCs
 // and moves everyone.
-class BattleMapScreen extends StatelessWidget {
+class BattleMapBoard extends StatelessWidget {
   final BattleMapController controller;
+
+  // Goes back to the sheet.
+  final VoidCallback onClose;
 
   // The hero who opened the map; null for the game master.
   final String? characterId;
@@ -25,16 +28,18 @@ class BattleMapScreen extends StatelessWidget {
   // The NPCs the game master can add; null for a hero.
   final NpcRosterController? roster;
 
-  const BattleMapScreen.hero({
+  const BattleMapBoard.hero({
     super.key,
     required this.controller,
+    required this.onClose,
     required String this.characterId,
     required this.characterName,
   }) : roster = null;
 
-  const BattleMapScreen.gameMaster({
+  const BattleMapBoard.gameMaster({
     super.key,
     required this.controller,
+    required this.onClose,
     required NpcRosterController this.roster,
   }) : characterId = null,
        characterName = '';
@@ -51,6 +56,7 @@ class BattleMapScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         centerTitle: false,
+        leading: BackButton(onPressed: onClose),
         title: Text(context.l10n.battleMap),
         actions: [
           ListenableBuilder(

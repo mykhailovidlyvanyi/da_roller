@@ -1,4 +1,4 @@
-//test/screens/battle_map_screen_test.dart
+//test/widgets/battle_map/battle_map_board_test.dart
 
 import 'dart:ui' show PointerDeviceKind;
 
@@ -15,7 +15,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/dm/npc.dart';
-import 'package:da_roller/screens/battle_map_screen.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 
@@ -69,14 +69,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Widget heroScreen() => BattleMapScreen.hero(
+  Widget heroScreen() => BattleMapBoard.hero(
     controller: map,
+    onClose: () {},
     characterId: 'alistair',
     characterName: 'Alistair',
   );
 
-  Widget gmScreen() =>
-      BattleMapScreen.gameMaster(controller: map, roster: roster);
+  Widget gmScreen() => BattleMapBoard.gameMaster(
+    controller: map,
+    onClose: () {},
+    roster: roster,
+  );
 
   // Where the middle of [cell] is on the screen, whatever the zoom.
   Offset onScreen(WidgetTester tester, HexCell cell) {
