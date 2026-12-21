@@ -106,11 +106,12 @@ class ActionsSection extends StatefulWidget {
   // [attackKey].
   final Map<String, EffectRollStage> damageStages;
 
-  // Rolls initiative, which starts the encounter.
-  final ValueChanged<DiceRoll> onRollInitiative;
+  // The buttons above the lists, see TurnControls.
+  final Widget turnControls;
 
-  // The turn or the encounter is over: what was rolled no longer counts.
-  final VoidCallback? onTurnReset;
+  // Changes when a turn or an encounter starts or ends: what was rolled
+  // before no longer counts.
+  final int turnNumber;
 
   const ActionsSection({
     super.key,
@@ -129,10 +130,10 @@ class ActionsSection extends StatefulWidget {
     required this.onRoll,
     required this.onPerform,
     required this.effectsOn,
-    required this.onRollInitiative,
+    required this.turnControls,
+    required this.turnNumber,
     this.onRollDamage,
     this.damageStages = const {},
-    this.onTurnReset,
   });
 
   // The same action can be made with another weapon after the sets in the
@@ -157,6 +158,12 @@ class _ActionsSectionState extends State<ActionsSection> {
   // What the last Heal of the turn gives an ally, or null when it failed.
   ({int dragonDie, int multiplier, int cunning, int total})? _healing;
 
+  @override
+  void didUpdateWidget(covariant ActionsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.turnNumber != widget.turnNumber) _healing = null;
+  }
+
   SpellCasting get _casting => widget.casting;
 
   ActionBlock? _blockOf(GameAction action) => switch (action.spell) {
@@ -179,7 +186,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: _gap,
       children: [
-        _buildTurnButtons(),
+        widget.turnControls,
         if (widget.activeEffects.isNotEmpty || widget.spellsInEffect.isNotEmpty)
           ActiveEffects(
             effects: widget.activeEffects,
@@ -196,165 +203,6 @@ class _ActionsSectionState extends State<ActionsSection> {
           ),
         _buildLists(lists),
       ],
-    );
-  }
-
-  void _changeCombat(void Function(CharacterCombat combat) change) {
-    change(widget.combat);
-    widget.onCombatChanged(widget.combat);
-  }
-
-  // Starts the encounter. The tooltip tells what is rolled.
-  Widget _buildInitiativeButton() {
-    final l10n = context.l10n;
-    final roll = ActionRollService.initiativeRoll(
-      attributes: widget.attributes,
-      attributeLabel: l10n.attribute,
-      focusLabel: l10n.focus,
-    );
-    final modifier = roll.withEffects(widget.effectsOn(roll)).totalModifier;
-    final hasFocus = roll.extraModifier != null;
-    final name = hasFocus
-        ? getCharacterFocusName(
-            ActionRollService.initiativeFocusId,
-            _languageCode,
-          )
-        : getAttributeName('DEXTERITY', _languageCode);
-
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Tooltip(
-        message:
-            '$name ${formatSignedModifier(modifier)}\n'
-            '${l10n.rollInitiativeTooltip}',
-        child: OutlinedButton.icon(
-          key: const ValueKey('roll-initiative'),
-          onPressed: () {
-            _healing = null;
-            widget.onRollInitiative(roll);
-          },
-          icon: const Icon(Icons.casino_outlined, size: 16),
-          label: Text(l10n.rollInitiative),
-          style: _turnButtonStyle,
-        ),
-      ),
-    );
-  }
-
-  static final ButtonStyle _turnButtonStyle = OutlinedButton.styleFrom(
-    foregroundColor: AppColors.action,
-    side: const BorderSide(color: AppColors.border),
-  );
-
-  Widget _buildTurnButtons() {
-    if (!widget.combat.isInEncounter) return _buildInitiativeButton();
-
-    final l10n = context.l10n;
-    final hasRoundEffect = widget.activeEffects.any(
-      (active) => active.effect.kind.duration == EffectDuration.round,
-    );
-
-    Widget button({
-      required String key,
-      required String label,
-      required IconData icon,
-      required void Function(CharacterCombat combat) change,
-      required String tooltip,
-    }) {
-      final button = OutlinedButton.icon(
-        key: ValueKey(key),
-        onPressed: () => _changeCombat(change),
-        icon: Icon(icon, size: 16),
-        label: Text(label),
-        style: _turnButtonStyle,
-      );
-
-      return Tooltip(message: tooltip, child: button);
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        button(
-          key: 'new-turn',
-          label: l10n.newTurn,
-          icon: Icons.replay,
-          tooltip: l10n.newTurnTooltip,
-          change: (combat) {
-            _healing = null;
-            widget.onTurnReset?.call();
-            combat.startTurn();
-          },
-        ),
-        // A round can end before the next turn of the hero starts.
-        if (hasRoundEffect)
-          button(
-            key: 'end-round',
-            label: l10n.endRound,
-            tooltip: l10n.endRoundTooltip,
-            icon: Icons.hourglass_bottom,
-            change: (combat) => combat.endRound(),
-          ),
-        button(
-          key: 'end-encounter',
-          label: l10n.endEncounter,
-          icon: Icons.flag_outlined,
-          tooltip: l10n.endEncounterTooltip,
-          change: (combat) {
-            _healing = null;
-            widget.onTurnReset?.call();
-            combat.endEncounter();
-          },
-        ),
-        _buildActionCounter(),
-      ],
-    );
-  }
-
-  // Actions taken out of those of a turn: a major and a minor one, or two
-  // minor ones. Both ways show while both are open.
-  Widget _buildActionCounter() {
-    final l10n = context.l10n;
-    final major = widget.combat.majorActionsUsed;
-    final minor = widget.combat.minorActionsUsed;
-
-    final withMajor = [
-      (text: l10n.majorActionCount(major), isUsed: major >= 1),
-      (text: l10n.minorActionCount(minor), isUsed: minor >= 1),
-    ];
-    final twoMinor = (
-      text: l10n.twoMinorActionCount(minor),
-      isUsed: minor >= 2,
-    );
-
-    TextSpan count(({String text, bool isUsed}) count) => TextSpan(
-      text: count.text,
-      style: TextStyle(
-        color: count.isUsed ? AppColors.warning : AppColors.foreground,
-        fontWeight: FontWeight.w500,
-      ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Text.rich(
-        key: const ValueKey('action-counter'),
-        TextSpan(
-          children: [
-            if (major > 0 || minor < 2) ...[
-              count(withMajor.first),
-              const TextSpan(text: ' · '),
-              count(withMajor.last),
-            ],
-            if (major == 0 && minor < 2)
-              TextSpan(text: ' ${l10n.actionCountOr} '),
-            if (major == 0) count(twoMinor),
-          ],
-        ),
-        style: const TextStyle(color: AppColors.muted, fontSize: 13),
-      ),
     );
   }
 

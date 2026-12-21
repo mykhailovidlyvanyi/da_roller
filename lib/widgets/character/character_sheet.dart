@@ -239,12 +239,12 @@ class CharacterSheet extends StatelessWidget {
   // What the effects add to a roll made from the sheet.
   final List<RollEffect> Function(DiceRoll roll)? effectsOn;
 
-  /// Rolls the damage of an attack, what became of the attacks of this turn and
-  /// what to do when the turn is over, see ActionsSection.
+  /// Rolls the damage of an attack, what became of the attacks of this turn
+  /// and the buttons that follow the turn, see ActionsSection.
   final void Function(GameAction action, DiceRoll roll)? onRollDamage;
   final Map<String, EffectRollStage> damageStages;
-  final VoidCallback? onTurnReset;
-  final ValueChanged<DiceRoll>? onRollInitiative;
+  final Widget turnControls;
+  final int turnNumber;
 
   /// The trade of Expert Strike, for melee attacks of the actions block, or
   /// of the weapon table of an NPC. Null without the power.
@@ -329,8 +329,8 @@ class CharacterSheet extends StatelessWidget {
     this.effectsOn,
     this.onRollDamage,
     this.damageStages = const {},
-    this.onTurnReset,
-    this.onRollInitiative,
+    this.turnControls = const SizedBox.shrink(),
+    this.turnNumber = 0,
     this.expertStrike,
     this.onExpertStrikeChanged,
     this.attributesFolded = false,
@@ -405,7 +405,10 @@ class CharacterSheet extends StatelessWidget {
 
   // Attributes as rolls and attacks use them: Dexterity less the armour
   // penalty. The attributes column shows and edits the stored values.
-  List<CharacterAttribute> get _rollAttributes {
+  static List<CharacterAttribute> rollAttributes(
+    List<CharacterAttribute> attributes, {
+    required int dexterityPenalty,
+  }) {
     if (dexterityPenalty == 0) return attributes;
 
     return [
@@ -523,7 +526,10 @@ class CharacterSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rollAttributes = _rollAttributes;
+    final rollAttributes = CharacterSheet.rollAttributes(
+      attributes,
+      dexterityPenalty: dexterityPenalty,
+    );
     final dexterity = attributes
         .firstWhere((attribute) => attribute.name == 'DEXTERITY')
         .value;
@@ -683,8 +689,8 @@ class CharacterSheet extends StatelessWidget {
                       spellsInEffect: spellsInEffect,
                       onRollDamage: onRollDamage,
                       damageStages: damageStages,
-                      onTurnReset: onTurnReset,
-                      onRollInitiative: onRollInitiative ?? (_) {},
+                      turnControls: turnControls,
+                      turnNumber: turnNumber,
                       expertStrike: expertStrike,
                       onExpertStrikeChanged: onExpertStrikeChanged,
                       onRoll: onRoll,

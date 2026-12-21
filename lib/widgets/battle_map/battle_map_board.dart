@@ -13,8 +13,9 @@ import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 
 // The battle map with its top bar, shown in place of the hero sheet or of the
-// NPCs of the game master, above the dice panel of the screen. A hero puts their own token on it and moves it; the game master adds NPCs
-// and moves everyone.
+// NPCs of the game master, above the dice panel of the screen. A hero puts
+// their own token on it and moves it; the game master adds NPCs and moves
+// everyone.
 class BattleMapBoard extends StatelessWidget {
   final BattleMapController controller;
 
@@ -25,6 +26,10 @@ class BattleMapBoard extends StatelessWidget {
   final String? characterId;
   final String characterName;
 
+  // The buttons of the turn of the hero, under the field on the right. Null
+  // for the game master, as NPCs do not follow turns.
+  final Widget? turnControls;
+
   // The NPCs the game master can add; null for a hero.
   final NpcRosterController? roster;
 
@@ -34,6 +39,7 @@ class BattleMapBoard extends StatelessWidget {
     required this.onClose,
     required String this.characterId,
     required this.characterName,
+    this.turnControls,
   }) : roster = null;
 
   const BattleMapBoard.gameMaster({
@@ -42,7 +48,8 @@ class BattleMapBoard extends StatelessWidget {
     required this.onClose,
     required NpcRosterController this.roster,
   }) : characterId = null,
-       characterName = '';
+       characterName = '',
+       turnControls = null;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +83,23 @@ class BattleMapBoard extends StatelessWidget {
           if (roster != null)
             BattleMapGmPanel(controller: controller, roster: roster),
           Expanded(
-            child: BattleMapView(controller: controller, actor: actor),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: BattleMapView(controller: controller, actor: actor),
+                ),
+                // Beside the field and not over it, so no token is covered.
+                if (turnControls case final turnControls?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: turnControls,
+                  ),
+              ],
+            ),
           ),
         ],
       ),

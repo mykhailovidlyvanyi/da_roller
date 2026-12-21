@@ -677,29 +677,31 @@ class _GameScreenState extends State<GameScreen> {
           children: [
             // Character sheet, or the battle map in its place
             Positioned.fill(
-              child: BattleMapSwitcher(
-                showsMap: _showsBattleMap,
-                onCloseMap: _closeBattleMap,
-                sheet: Padding(
-                  padding: const EdgeInsets.only(top: sheetTop),
-                  child: CharacterController(
-                    character: _character,
-                    onCharacterChanged: _onCharacterChanged,
-                    onRoll: _executeRoll,
-                    onLeveledUp: _onLeveledUp,
-                    attributesFolded: _attributesFolded,
-                    onAttributesFoldedChanged: (folded) =>
-                        setState(() => _attributesFolded = folded),
-                    coveredHeight: _dicePanelHeight,
+              child: CharacterController(
+                character: _character,
+                onCharacterChanged: _onCharacterChanged,
+                onRoll: _executeRoll,
+                onLeveledUp: _onLeveledUp,
+                attributesFolded: _attributesFolded,
+                onAttributesFoldedChanged: (folded) =>
+                    setState(() => _attributesFolded = folded),
+                coveredHeight: _dicePanelHeight,
+                layoutBuilder: (sheet, turnControls) => BattleMapSwitcher(
+                  showsMap: _showsBattleMap,
+                  onCloseMap: _closeBattleMap,
+                  sheet: Padding(
+                    padding: const EdgeInsets.only(top: sheetTop),
+                    child: sheet,
                   ),
-                ),
-                mapBuilder: (_) => Padding(
-                  padding: EdgeInsets.only(bottom: _dicePanelHeight),
-                  child: BattleMapBoard.hero(
-                    controller: widget.battleMap!,
-                    onClose: _closeBattleMap,
-                    characterId: _character.id,
-                    characterName: _character.info.name,
+                  mapBuilder: (_) => Padding(
+                    padding: EdgeInsets.only(bottom: _dicePanelHeight),
+                    child: BattleMapBoard.hero(
+                      controller: widget.battleMap!,
+                      onClose: _closeBattleMap,
+                      characterId: _character.id,
+                      characterName: _character.info.name,
+                      turnControls: turnControls(WrapAlignment.end),
+                    ),
                   ),
                 ),
               ),

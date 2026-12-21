@@ -9,6 +9,7 @@ import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
@@ -106,6 +107,50 @@ void main() {
       tester.getCenter(find.byType(StuntsTable)).dx,
       moreOrLessEquals(640, epsilon: 1),
     );
+  });
+
+  testWidgets('the turn buttons are on the map too, on the right above the '
+      'dice panel', (tester) async {
+    Finder key(String value) => find.byKey(ValueKey(value));
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await pumpHero(tester);
+    await openMap(tester);
+
+    final button = tester.getRect(key('roll-initiative'));
+    final panel = tester.getRect(find.byType(DicePanel));
+    expect(button.right, moreOrLessEquals(panel.right - 12));
+    expect(button.bottom, lessThanOrEqualTo(panel.top));
+    expect(
+      button.top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(BattleMapView)).bottom),
+    );
+
+    await tap(key('roll-initiative'));
+    expect(history.records.single.subject, isA<InitiativeRollSubject>());
+    expect(key('roll-initiative'), findsNothing);
+    expect(key('action-counter'), findsOneWidget);
+    expect(key('end-round'), findsNothing);
+
+    // An action taken on the sheet shows on the map.
+    await tap(find.byType(BackButton));
+    await tap(key('action-perform-guard_up-guardUp-1'));
+    await openMap(tester);
+    await tap(key('end-round'));
+    expect(key('end-round'), findsNothing);
+
+    await tap(key('new-turn'));
+    await tap(key('end-encounter'));
+    expect(key('roll-initiative'), findsOneWidget);
+
+    // And the encounter ended on the map is over on the sheet.
+    await tap(find.byType(BackButton));
+    expect(key('roll-initiative'), findsOneWidget);
+    expect(key('new-turn'), findsNothing);
   });
 
   testWidgets('the sheet and the map stay as they were left', (tester) async {

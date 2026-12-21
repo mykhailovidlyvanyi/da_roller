@@ -51,6 +51,7 @@ import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
+import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
@@ -72,6 +73,14 @@ class CharacterController extends StatefulWidget {
   // grimoire stays above it.
   final double coveredHeight;
 
+  // Lays the sheet out together with other things that need the turn
+  // controls of the hero, such as the battle map. Only the sheet when null.
+  final Widget Function(
+    Widget sheet,
+    Widget Function(WrapAlignment alignment) turnControls,
+  )?
+  layoutBuilder;
+
   const CharacterController({
     super.key,
     required this.character,
@@ -81,6 +90,7 @@ class CharacterController extends StatefulWidget {
     this.attributesFolded = false,
     this.onAttributesFoldedChanged,
     this.coveredHeight = 0,
+    this.layoutBuilder,
     this.header,
     this.abilitiesExtra,
     this.extraSpells = const [],
@@ -114,6 +124,9 @@ class _CharacterControllerState extends State<CharacterController> {
   // ActionsSection.damageStages.
   final Map<String, EffectRollStage> _spellStages = {};
   final Map<String, EffectRollStage> _damageStages = {};
+
+  // Grows with every turn, see ActionsSection.
+  int _turnNumber = 0;
 
   // The open grimoire and the spell it opened on, null for the first one.
   ({String? spellId})? _grimoire;
@@ -466,6 +479,7 @@ class _CharacterControllerState extends State<CharacterController> {
     setState(() {
       _spellStages.clear();
       _damageStages.clear();
+      _turnNumber++;
     });
   }
 
@@ -808,7 +822,7 @@ class _CharacterControllerState extends State<CharacterController> {
     ];
 
     // Back closes an open grimoire before it leaves the screen.
-    return PopScope(
+    final sheet = PopScope(
       canPop: grimoire == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _closeGrimoire();
@@ -832,6 +846,23 @@ class _CharacterControllerState extends State<CharacterController> {
             ),
         ],
       ),
+    );
+
+    return widget.layoutBuilder?.call(sheet, _buildTurnControls) ?? sheet;
+  }
+
+  Widget _buildTurnControls([WrapAlignment alignment = WrapAlignment.start]) {
+    return TurnControls(
+      attributes: CharacterSheet.rollAttributes(
+        _character.attributes,
+        dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
+      ),
+      combat: _character.combat,
+      onCombatChanged: _updateCombat,
+      effectsOn: _effectsOn,
+      onRollInitiative: _rollInitiative,
+      onTurnReset: _resetTurnRolls,
+      alignment: alignment,
     );
   }
 
@@ -930,8 +961,8 @@ class _CharacterControllerState extends State<CharacterController> {
       onPerformAction: _performAction,
       onRollDamage: _rollDamage,
       damageStages: _damageStages,
-      onTurnReset: _resetTurnRolls,
-      onRollInitiative: _rollInitiative,
+      turnControls: _buildTurnControls(),
+      turnNumber: _turnNumber,
       expertStrike: ExpertStrikeService.isAvailable(_character)
           ? _expertStrike
           : null,
