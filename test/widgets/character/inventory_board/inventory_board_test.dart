@@ -643,7 +643,7 @@ void main() {
       find.descendant(
         of: table,
         matching: find.textContaining(
-          '${crossbow.shortRange}/${crossbow.longRange} m',
+          '${crossbow.shortRange}/${crossbow.longRange} yd',
         ),
       ),
       findsOne,

@@ -1095,19 +1095,19 @@
   "@switchToWeapon": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "actionDistance": "{meters} m",
+  "actionDistance": "{meters} yd",
   "@actionDistance": {
     "placeholders": {
       "meters": {"type": "int"}
     }
   },
-  "actionPush": "push {meters} m",
+  "actionPush": "push {meters} yd",
   "@actionPush": {
     "placeholders": {
       "meters": {"type": "int"}
     }
   },
-  "actionRange": "{shortRange}/{longRange} m",
+  "actionRange": "{shortRange}/{longRange} yd",
   "@actionRange": {
     "placeholders": {
       "shortRange": {"type": "int"},

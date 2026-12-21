@@ -7,7 +7,7 @@ const Map<String, Map<String, String>> actionTranslations = {
   'en': {
     'action.melee_attack.name': 'Melee Attack',
     'action.melee_attack.description':
-        'You attack an adjacent enemy, up to 2 meters away.',
+        'You attack an adjacent enemy, up to 2 yards away.',
     'action.improvised_attack.name': 'Improvised Attack',
     'action.improvised_attack.description': 'You hit an adjacent enemy with whatever is at hand: a chair, a bottle or the bow you are holding.',
     'action.ranged_attack.name': 'Ranged Attack',

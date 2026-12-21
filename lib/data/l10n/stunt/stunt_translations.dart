@@ -8,7 +8,7 @@ const Map<String, Map<String, String>> stuntTranslations = {
   'en': {
     'stunt.skirmish.name': 'Skirmish',
     'stunt.skirmish.description':
-        'You can move yourself or the target of your attack 2 meters in any '
+        'You can move yourself or the target of your attack 2 yards in any '
         'direction for each stunt point you spend.',
     'stunt.rapid_reload.name': 'Rapid Reload',
     'stunt.rapid_reload.description':
@@ -35,7 +35,7 @@ const Map<String, Map<String, String>> stuntTranslations = {
     'stunt.disarm.description':
         'You and your opponent make an opposed attack roll. These rolls do '
         'not generate stunt points. If you win, you knock your opponent\'s '
-        'weapon away 1d6 + Strength meters in the direction of your choice.',
+        'weapon away 1d6 + Strength yards in the direction of your choice.',
     'stunt.mighty_blow.name': 'Mighty Blow',
     'stunt.mighty_blow.description': 'You inflict an extra 1d6 damage.',
     'stunt.pierce_armor.name': 'Pierce Armor',
@@ -44,14 +44,14 @@ const Map<String, Map<String, String>> stuntTranslations = {
         'halved (rounded down) against this attack.',
     'stunt.taunt.name': 'Taunt',
     'stunt.taunt.description':
-        'You insult or distract an opponent of your choice within 10 meters. '
+        'You insult or distract an opponent of your choice within 10 yards. '
         'Make an opposed Communication (Deception) vs. Willpower '
         '(Self-Discipline) test. If you win, the target gets -1 on attack '
         'rolls and spellcasting rolls on their next turn.',
     'stunt.threaten.name': 'Threaten',
     'stunt.threaten.description':
         'You strike a threatening pose, challenging an opponent of your '
-        'choice within 10 meters. Make an opposed Strength (Intimidation) '
+        'choice within 10 yards. Make an opposed Strength (Intimidation) '
         'vs. Willpower (Self-Discipline) test. If you win, they must attack '
         'you in some way (melee, missile, spell, etc.) on their next turn.',
     'stunt.lightning_attack.name': 'Lightning Attack',
@@ -62,7 +62,7 @@ const Map<String, Map<String, String>> stuntTranslations = {
     'stunt.dual_strike.name': 'Dual Strike',
     'stunt.dual_strike.description':
         'Your attack is so strong it affects two targets. Choose a secondary '
-        'target adjacent to you with a melee weapon, or within 6 meters of '
+        'target adjacent to you with a melee weapon, or within 6 yards of '
         'the primary target with a missile weapon. Apply your original '
         'attack roll to the secondary target. If you hit, you inflict your '
         'normal damage on it.',
