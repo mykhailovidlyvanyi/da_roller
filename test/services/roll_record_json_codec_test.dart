@@ -7,18 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/services/roll_record_json_codec.dart';
 
 RollRecord _record({
   DiceRollSubject? subject,
   int? targetNumber,
   DiceReroll? reroll,
+  RollTarget? target,
 }) {
   return RollRecord(
     characterId: 'aria-id',
     characterName: 'Aria',
     origin: RollOrigin.local,
     subject: subject,
+    target: target,
     diceResults: const [4, 5, 2],
     totalModifier: 3,
     targetNumber: targetNumber,
@@ -62,6 +65,23 @@ void main() {
         talentId: null,
       ));
       expect(_sendAndRead(_record())!.reroll, isNull);
+    });
+
+    test('keeps who a roll was made against', () {
+      const target = RollTarget(name: 'Genlock 2', tokenId: 'genlock-2');
+
+      expect(_sendAndRead(_record(target: target))!.target, target);
+      expect(_sendAndRead(_record())!.target, isNull);
+    });
+
+    test('keeps a roll whose target it cannot read, without it', () {
+      final json = const RollRecordJsonCodec().encode(_record())
+        ..['target'] = {'name': 'Genlock'};
+
+      final read = const RollRecordJsonCodec().decode(json)!;
+
+      expect(read.target, isNull);
+      expect(read.diceResults, [4, 5, 2]);
     });
 
     test('keeps the name of a custom spell', () {

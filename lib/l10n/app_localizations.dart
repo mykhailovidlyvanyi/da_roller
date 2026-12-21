@@ -4731,6 +4731,18 @@ abstract class AppLocalizations {
   /// **'only before the major action'**
   String get actionBeforeMajor;
 
+  /// The target of the action on the battle map is farther than the action reaches. The same number is yards in English and metres in Ukrainian.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is out of reach: {meters} yd'**
+  String actionTargetTooFar(String name, int meters);
+
+  /// The target of the action on the battle map is too close for it, such as a foe already next to a charging hero.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is too close'**
+  String actionTargetTooClose(String name);
+
   /// No description provided for @healingAlly.
   ///
   /// In en, this message translates to:

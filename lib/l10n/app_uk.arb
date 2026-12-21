@@ -786,6 +786,8 @@
   "spellTargetTooltip": "Змінити, на кому заклинання",
   "extraManaTooltip": "Обладунок і чинні заклинання додають {mana} мани до кожного заклинання",
   "actionBeforeMajor": "лише до основної дії",
+  "actionTargetTooFar": "{name} поза досяжністю: {meters} м",
+  "actionTargetTooClose": "{name} надто близько",
   "healingAlly": "Союзник відновлює {health} Здоров'я",
   "healingDetails": "(кубик дракона {die} + Хитрість {cunning})",
   "majorActionCount": "{left}/1 основна",

@@ -1262,6 +1262,16 @@
     }
   },
   "actionBeforeMajor": "only before the major action",
+  "actionTargetTooFar": "{name} is out of reach: {meters} yd",
+  "@actionTargetTooFar": {
+    "description": "The target of the action on the battle map is farther than the action reaches. The same number is yards in English and metres in Ukrainian.",
+    "placeholders": { "name": { "type": "String" }, "meters": { "type": "int" } }
+  },
+  "actionTargetTooClose": "{name} is too close",
+  "@actionTargetTooClose": {
+    "description": "The target of the action on the battle map is too close for it, such as a foe already next to a charging hero.",
+    "placeholders": { "name": { "type": "String" } }
+  },
   "healingAlly": "The ally regains {health} Health",
   "@healingAlly": {
     "placeholders": {

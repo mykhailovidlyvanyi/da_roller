@@ -22,7 +22,7 @@ void main() {
     countsActions: countsActions,
     steps: steps,
     onStepChanged: (_, _) {},
-    onCast: (_) {},
+    onCast: (_, {target}) {},
     onRollEffect: (_) {},
   );
 

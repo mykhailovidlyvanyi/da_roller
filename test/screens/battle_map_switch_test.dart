@@ -9,11 +9,15 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
+import 'package:da_roller/models/battle_map/battle_map.dart';
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
@@ -310,6 +314,83 @@ void main() {
     await mouse.moveTo(Offset.zero);
     await tester.pump();
     expect(zones(), isNull);
+  });
+
+  testWidgets('an action is taken against the token made active only while '
+      'it reaches it', (tester) async {
+    await pumpHero(tester);
+    await openMap(tester);
+    await tester.tap(find.text('Join the map'));
+    await tester.pumpAndSettle();
+    map.perform(
+      AddBattleMapToken(
+        tokenId: 'genlock',
+        kind: BattleMapTokenKind.npc,
+        sourceId: 'genlock',
+        name: 'Genlock',
+      ),
+      by: const BattleMapActor.gameMaster(),
+    );
+    await tester.pumpAndSettle();
+    final hero = map.map.tokens.firstWhere((token) => token.id != 'genlock');
+    final meters = BattleMap.metersBetween(
+      hero.cell,
+      map.map.tokenById('genlock')!.cell,
+    );
+
+    await tester.tap(find.byTooltip('Genlock'));
+    await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+    await tester.pumpAndSettle();
+
+    Finder onMap(String key) => find.descendant(
+      of: find.byType(BattleMapBoard),
+      matching: find.byKey(ValueKey(key)),
+    );
+    String? note(String id) {
+      final found = onMap('action-target-$id');
+      return found.evaluate().isEmpty ? null : tester.widget<Text>(found).data;
+    }
+
+    expect(note('melee_attack'), 'Genlock is out of reach: $meters yd');
+    await tester.tap(onMap('action-attack-melee_attack'));
+    await tester.pumpAndSettle();
+    expect(history.records, isEmpty);
+
+    map.perform(
+      MoveBattleMapToken(
+        tokenId: 'genlock',
+        to: HexCell(hero.cell.column + 1, hero.cell.row),
+      ),
+      by: const BattleMapActor.gameMaster(),
+    );
+    await tester.pumpAndSettle();
+    expect(note('melee_attack'), isNull);
+    expect(note('charge'), 'Genlock is too close');
+
+    await tester.tap(onMap('action-attack-melee_attack'));
+    await tester.pumpAndSettle();
+    const genlock = RollTarget(name: 'Genlock', tokenId: 'genlock');
+    expect(history.records.single.target, genlock);
+
+    // The damage goes to the one the attack hit, even with none active. The
+    // panel is lowered first, as it lies over the hexagons next to the hero.
+    final majorTab = find.byKey(const ValueKey('map-actions-tab-major'));
+    await tester.tap(majorTab);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Genlock'));
+    await tester.tap(majorTab);
+    await tester.pumpAndSettle();
+    expect(note('charge'), isNull);
+    await tester.tap(onMap('action-damage-melee_attack'));
+    await tester.pumpAndSettle();
+    expect(history.records.last.subject, isA<DamageRollSubject>());
+    expect(history.records.last.target, genlock);
+
+    // With none active, it is made against no one.
+    await tester.tap(onMap('action-attack-melee_attack'));
+    await tester.pumpAndSettle();
+    expect(history.records.last.subject, isA<AttackRollSubject>());
+    expect(history.records.last.target, isNull);
   });
 
   group('walking on the map', () {

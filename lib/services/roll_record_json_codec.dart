@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 
 /// Turns a roll of the roll history into JSON that other players at the
 /// table read, and back.
@@ -24,6 +25,8 @@ class RollRecordJsonCodec {
       'characterId': record.characterId,
       'characterName': record.characterName,
       'subject': ?_subjectOrNull(record.subject),
+      if (record.target case final target?)
+        'target': {'name': target.name, 'tokenId': target.tokenId},
       'dice': record.diceResults,
       'totalModifier': record.totalModifier,
       'targetNumber': ?record.targetNumber,
@@ -35,7 +38,7 @@ class RollRecordJsonCodec {
   /// Reads a roll another player sent. Returns null for anything that is not
   /// a roll of a version this app can read, so a broken message never
   /// reaches the history. A subject this app does not know is left out and
-  /// the roll is kept.
+  /// the roll is kept, and so is one with a broken target, without it.
   RollRecord? decode(Object? json, {RollOrigin origin = RollOrigin.remote}) {
     if (json is! Map) return null;
 
@@ -58,6 +61,7 @@ class RollRecordJsonCodec {
         characterName: characterName,
         origin: origin,
         subject: _readSubject(json['subject']),
+        target: _readTarget(json['target']),
         diceResults: dice.cast<int>(),
         totalModifier: totalModifier,
         targetNumber: targetNumber as int?,
@@ -66,6 +70,16 @@ class RollRecordJsonCodec {
     } on ArgumentError {
       return null;
     }
+  }
+
+  RollTarget? _readTarget(Object? json) {
+    if (json is! Map) return null;
+
+    final name = json['name'];
+    final tokenId = json['tokenId'];
+    if (name is! String || tokenId is! String) return null;
+
+    return RollTarget(name: name, tokenId: tokenId);
   }
 
   DiceReroll? _readReroll(Object? json) {

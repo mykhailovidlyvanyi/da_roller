@@ -14,6 +14,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/dm/npc.dart';
@@ -75,6 +76,9 @@ void main() {
   // What each panel calls with the zones of the action it highlights.
   final reporters = <ActionCost, ValueChanged<List<ReachZone>>>{};
 
+  // The target each panel was last built with.
+  final targets = <ActionCost, BattleMapTarget?>{};
+
   Widget heroScreen({
     Widget Function(ActionCost cost)? actionPanelOf,
     int turnNumber = 0,
@@ -85,8 +89,9 @@ void main() {
     characterName: 'Alistair',
     actionPanelOf: actionPanelOf == null
         ? null
-        : (cost, onReach) {
+        : (cost, onReach, target) {
             reporters[cost] = onReach;
+            targets[cost] = target;
             return actionPanelOf(cost);
           },
     turnNumber: turnNumber,
@@ -620,6 +625,63 @@ void main() {
       await tester.pumpAndSettle();
       await report(tester, ActionCost.minor, melee);
       expect(painter(tester)!.zones, melee);
+    });
+
+    testWidgets('gives the panels the other token made active as the target, '
+        'and follows it', (tester) async {
+      addHero('alistair');
+      addHero('morrigan');
+      await pump(tester, heroScreen(actionPanelOf: panelOf, turnNumber: 1));
+      await raiseMajor(tester);
+      expect(targets[ActionCost.major], isNull);
+
+      final start = cellOf('alistair');
+      await tester.tapAt(onScreen(tester, cellOf('morrigan')));
+      await tester.pumpAndSettle();
+      expect(
+        targets[ActionCost.major],
+        BattleMapTarget(
+          tokenId: 'morrigan',
+          name: 'morrigan',
+          cell: cellOf('morrigan'),
+          hero: start,
+          turnStart: start,
+        ),
+      );
+
+      final to = HexCell(start.column + 4, start.row);
+      map.perform(
+        MoveBattleMapToken(tokenId: 'alistair', to: to),
+        by: _gm,
+      );
+      await tester.pump();
+      expect(targets[ActionCost.major]!.hero, to);
+      expect(targets[ActionCost.major]!.turnStart, start);
+
+      map.perform(const RemoveBattleMapToken('morrigan'), by: _gm);
+      await tester.pump();
+      expect(targets[ActionCost.major], isNull);
+    });
+
+    testWidgets('gives no target for the own token or a hero off the map', (
+      tester,
+    ) async {
+      addHero('alistair');
+      addHero('morrigan');
+      await pump(tester, heroScreen(actionPanelOf: panelOf));
+      await raiseMajor(tester);
+
+      await tester.tapAt(onScreen(tester, cellOf('alistair')));
+      await tester.pumpAndSettle();
+      expect(activeTokens(tester), ['alistair']);
+      expect(targets[ActionCost.major], isNull);
+
+      await tester.tapAt(onScreen(tester, cellOf('morrigan')));
+      await tester.pumpAndSettle();
+      map.perform(const RemoveBattleMapToken('alistair'), by: _gm);
+      await tester.pump();
+      expect(activeTokens(tester), ['morrigan']);
+      expect(targets[ActionCost.major], isNull);
     });
 
     testWidgets('lights nothing for a hero off the map', (tester) async {

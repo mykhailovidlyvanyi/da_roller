@@ -2896,6 +2896,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get actionBeforeMajor => 'лише до основної дії';
 
   @override
+  String actionTargetTooFar(String name, int meters) {
+    return '$name поза досяжністю: $meters м';
+  }
+
+  @override
+  String actionTargetTooClose(String name) {
+    return '$name надто близько';
+  }
+
+  @override
   String healingAlly(int health) {
     return 'Союзник відновлює $health Здоров\'я';
   }

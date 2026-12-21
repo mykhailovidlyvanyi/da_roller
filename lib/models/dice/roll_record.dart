@@ -3,6 +3,7 @@
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 
 // Where a roll was made: on this device, or by another player at the table
 // and received from them.
@@ -20,6 +21,9 @@ class RollRecord {
 
   // What the roll was for; null for a roll of the dice panel itself.
   final DiceRollSubject? subject;
+
+  // Who the roll was made against on the battle map; null for no one.
+  final RollTarget? target;
 
   final List<int> diceResults;
 
@@ -42,6 +46,7 @@ class RollRecord {
     required this.characterName,
     required this.origin,
     this.subject,
+    this.target,
     required List<int> diceResults,
     required this.totalModifier,
     this.targetNumber,
@@ -69,6 +74,7 @@ class RollRecord {
       characterName: characterName,
       origin: RollOrigin.local,
       subject: result.roll.subject,
+      target: result.roll.target,
       diceResults: result.diceResults,
       totalModifier: result.roll.totalModifier,
       targetNumber: result.roll.targetNumber,

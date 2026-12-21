@@ -24,7 +24,7 @@ import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 // The field with its tokens. The wheel zooms, dragging the field moves it
 // and dragging a token of [actor] moves the token. A tap on any token, of
 // [actor] or not, makes it active; a tap on it again or on the field makes
-// none active.
+// none active. The token taken in hand becomes the active one.
 class BattleMapView extends StatefulWidget {
   final BattleMapController controller;
   final BattleMapActor actor;
@@ -40,18 +40,24 @@ class BattleMapView extends StatefulWidget {
   // ActionReachService, shown as lit hexagons. Null or empty shows none.
   final ValueListenable<List<ReachZone>>? reach;
 
-  // Changes when a turn of the hero starts or ends: the hexagon their token
-  // stands on then is the start of the turn.
-  final int turnNumber;
+  // Where the token of the hero stood when the turn started, for the zones
+  // that count from there. The zones show only with it.
+  final HexCell? turnStart;
+
+  // Seen only on this screen: everyone at the table chooses their own.
+  final String? activeTokenId;
+  final ValueChanged<String?> onActiveChanged;
 
   const BattleMapView({
     super.key,
     required this.controller,
     required this.actor,
+    required this.activeTokenId,
+    required this.onActiveChanged,
     this.moveAllowance,
     this.onWalked,
     this.reach,
-    this.turnNumber = 0,
+    this.turnStart,
   });
 
   @override
@@ -70,19 +76,6 @@ class _BattleMapViewState extends State<BattleMapView> {
 
   // The token being dragged and where its middle is now.
   ({String tokenId, Offset center})? _drag;
-
-  // Seen only on this screen: everyone at the table chooses their own.
-  String? _activeTokenId;
-
-  // Where the token of the hero stood when the turn started, or when it came
-  // on the map later. Null while it is off the map.
-  HexCell? _turnStart;
-
-  @override
-  void didUpdateWidget(covariant BattleMapView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.turnNumber != widget.turnNumber) _turnStart = null;
-  }
 
   @override
   void dispose() {
@@ -104,21 +97,17 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
-  void _toggleActive(BattleMapToken token) {
-    setState(() {
-      _activeTokenId = _activeTokenId == token.id ? null : token.id;
-    });
-  }
+  void _toggleActive(BattleMapToken token) => widget.onActiveChanged(
+    widget.activeTokenId == token.id ? null : token.id,
+  );
 
   void _clearActive() {
-    if (_activeTokenId == null) return;
-    setState(() => _activeTokenId = null);
+    if (widget.activeTokenId != null) widget.onActiveChanged(null);
   }
 
-  // The token taken in hand becomes the active one.
   void _startDrag(BattleMapToken token) {
+    if (widget.activeTokenId != token.id) widget.onActiveChanged(token.id);
     setState(() {
-      _activeTokenId = token.id;
       _drag = (tokenId: token.id, center: HexLayout.centerOf(token.cell));
     });
   }
@@ -179,10 +168,6 @@ class _BattleMapViewState extends State<BattleMapView> {
     // Null too when the dragged token has just been taken off the map.
     final dragged = drag == null ? null : map.tokenById(drag.tokenId);
     final hero = map.tokens.firstWhereOrNull(_isOwnHero);
-    // Kept as it is while the token moves: the start of the turn stays.
-    final turnStart = hero == null
-        ? _turnStart = null
-        : _turnStart ??= hero.cell;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -195,8 +180,12 @@ class _BattleMapViewState extends State<BattleMapView> {
             ),
           ),
         ),
-        if ((widget.reach, hero) case (final reach?, final hero?))
-          Positioned.fill(child: _buildReach(reach, hero, turnStart!)),
+        if ((widget.reach, hero, widget.turnStart) case (
+          final reach?,
+          final hero?,
+          final turnStart?,
+        ))
+          Positioned.fill(child: _buildReach(reach, hero, turnStart)),
         if (drag != null && dragged != null)
           Positioned.fill(child: _buildMove(map, dragged, drag.center)),
         for (final token in map.tokens)
@@ -320,7 +309,7 @@ class _BattleMapViewState extends State<BattleMapView> {
     final view = BattleMapTokenView(
       token: token,
       size: _tokenSize,
-      isActive: token.id == _activeTokenId,
+      isActive: token.id == widget.activeTokenId,
     );
 
     return AnimatedPositioned(

@@ -1,5 +1,10 @@
 //lib/models/actions/reach_zone.dart
 
+import 'package:collection/collection.dart';
+
+import 'package:da_roller/models/battle_map/battle_map.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
+
 // What the hexagons of a zone around the hero mean for an action.
 enum ReachKind {
   // The action cannot be made on what stands here.
@@ -19,7 +24,14 @@ enum ReachKind {
   support,
 
   // How far a helpful area reaches past where it can be centred.
-  farSupport,
+  farSupport;
+
+  // Whether the action can be made on what stands here. A move only leads
+  // the hero closer.
+  bool get reachesTarget => switch (this) {
+    forbidden || move => false,
+    attack || farAttack || support || farSupport => true,
+  };
 }
 
 // The hexagons within [meters] of the hero, or of where they stood at the
@@ -30,6 +42,41 @@ class ReachZone {
   final bool fromTurnStart;
 
   const ReachZone(this.kind, this.meters, {this.fromTurnStart = false});
+
+  // What [cell] is for an action of [zones] made by the hero on [hero], who
+  // stood on [turnStart] when the turn started, or null when it is out of all
+  // of them. A forbidden zone wins over the others, the nearest of them over
+  // the rest. The hexagon of the hero is in none.
+  static ReachKind? kindAt(
+    List<ReachZone> zones, {
+    required HexCell hero,
+    required HexCell turnStart,
+    required HexCell cell,
+  }) {
+    if (cell == hero) return null;
+
+    bool covers(ReachZone zone) =>
+        zone.covers(cell, hero: hero, turnStart: turnStart);
+
+    final forbidden = zones.any(
+      (zone) => zone.kind == ReachKind.forbidden && covers(zone),
+    );
+    if (forbidden) return ReachKind.forbidden;
+
+    return zones
+        .where((zone) => zone.kind != ReachKind.forbidden && covers(zone))
+        .map((zone) => zone.kind)
+        .firstOrNull;
+  }
+
+  // Whether [cell] is within the zone, for the hero on [hero] who stood on
+  // [turnStart] when the turn started.
+  bool covers(
+    HexCell cell, {
+    required HexCell hero,
+    required HexCell turnStart,
+  }) =>
+      BattleMap.metersBetween(fromTurnStart ? turnStart : hero, cell) <= meters;
 
   @override
   bool operator ==(Object other) =>

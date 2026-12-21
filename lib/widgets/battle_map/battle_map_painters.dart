@@ -1,7 +1,6 @@
 //lib/widgets/battle_map/battle_map_painters.dart
 
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/actions/reach_zone.dart';
@@ -75,25 +74,9 @@ class BattleMapReachPainter extends CustomPainter {
     ReachKind.farSupport => AppColors.mapSupport.withValues(alpha: 0.12),
   };
 
-  // What [cell] is for the action, or null when it is out of all the zones.
-  // A forbidden zone wins over the others, the nearest of them over the rest.
-  ReachKind? kindOf(HexCell cell) {
-    if (cell == hero) return null;
-
-    bool covers(ReachZone zone) =>
-        BattleMap.metersBetween(zone.fromTurnStart ? turnStart : hero, cell) <=
-        zone.meters;
-
-    final forbidden = zones.any(
-      (zone) => zone.kind == ReachKind.forbidden && covers(zone),
-    );
-    if (forbidden) return ReachKind.forbidden;
-
-    return zones
-        .where((zone) => zone.kind != ReachKind.forbidden && covers(zone))
-        .map((zone) => zone.kind)
-        .firstOrNull;
-  }
+  // What [cell] is for the action, see ReachZone.kindAt.
+  ReachKind? kindOf(HexCell cell) =>
+      ReachZone.kindAt(zones, hero: hero, turnStart: turnStart, cell: cell);
 
   @override
   void paint(Canvas canvas, Size size) {
