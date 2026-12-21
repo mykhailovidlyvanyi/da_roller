@@ -11,6 +11,7 @@ import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/character/class_power.dart';
+import 'package:da_roller/models/talents/talent.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/character_spell_service.dart';
 import 'package:da_roller/services/talents/talent_prerequisite_evaluator.dart';
@@ -93,6 +94,21 @@ class ClassLevelPowerService {
       ),
       _ => const [],
     };
+  }
+
+  // Talents the power would offer if the character met their requirements.
+  static List<String> unavailableTalents(
+    Character character,
+    ClassPower power,
+  ) {
+    if (power.type != ClassPowerType.talent || !hasChoice(power)) {
+      return const [];
+    }
+
+    return _openTalents(character, power)
+        .where((talent) => !_evaluator.isAvailable(talent, character))
+        .map((talent) => talent.id)
+        .toList();
   }
 
   static bool canChoose(Character character, ClassPower power, String option) {
@@ -210,9 +226,16 @@ class ClassLevelPowerService {
         .toList();
   }
 
-  // Talents of the class the character meets the requirements of and has
-  // not mastered yet, or the power's own options when it lists any.
   static List<String> _talentOptions(Character character, ClassPower power) {
+    return _openTalents(character, power)
+        .where((talent) => _evaluator.isAvailable(talent, character))
+        .map((talent) => talent.id)
+        .toList();
+  }
+
+  // Talents of the class the character has not mastered yet, or the power's
+  // own options when it lists any, with or without their requirements met.
+  static Iterable<Talent> _openTalents(Character character, ClassPower power) {
     final classId = character.info.characterClassId;
 
     return talentData
@@ -223,10 +246,7 @@ class ClassLevelPowerService {
 
           return talent.classIds?.contains(classId) ?? true;
         })
-        .where((talent) => _evaluator.isAvailable(talent, character))
-        .where((talent) => nextTalentLevel(character, talent.id) != null)
-        .map((talent) => talent.id)
-        .toList();
+        .where((talent) => nextTalentLevel(character, talent.id) != null);
   }
 
   static Character _addFocus(

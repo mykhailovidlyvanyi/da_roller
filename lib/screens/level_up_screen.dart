@@ -16,7 +16,6 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
-import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/class_power.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -360,6 +359,10 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
     final base = _preview(beforePowerId: power.id);
     final options = ClassLevelPowerService.options(base, power);
+    final unavailableTalents = ClassLevelPowerService.unavailableTalents(
+      base,
+      power,
+    );
     final languageCode = Localizations.localeOf(context).languageCode;
 
     final choice = await showDialog<String>(
@@ -377,12 +380,11 @@ class _LevelUpScreenState extends State<LevelUpScreen>
                   option: _optionLabel(base, power, option, languageCode),
               },
               // Talents show as chips with a tooltip of their ranks.
-              talents: power.type == ClassPowerType.talent
-                  ? base.talents
-                  : null,
+              character: power.type == ClassPowerType.talent ? base : null,
+              unavailableTalentIds: unavailableTalents,
               gainableLevels: {
                 if (power.type == ClassPowerType.talent)
-                  for (final option in options)
+                  for (final option in [...options, ...unavailableTalents])
                     option: ?ClassLevelPowerService.nextTalentLevel(
                       base,
                       option,
@@ -1507,30 +1509,33 @@ class _OptionDialog extends StatelessWidget {
   // Labels by option.
   final Map<String, String> options;
 
-  // With talents the options are talents and show as chips: the talents
-  // the character has and the rank each option gains.
-  final List<CharacterTalent>? talents;
+  // With a character the options are talents and show as chips, along with
+  // the talents whose requirements the character does not meet. Each shows
+  // the rank it gains.
+  final Character? character;
+  final List<String> unavailableTalentIds;
   final Map<String, TalentLevel> gainableLevels;
 
   const _OptionDialog({
     required this.title,
     required this.options,
-    this.talents,
+    this.character,
+    this.unavailableTalentIds = const [],
     this.gainableLevels = const {},
   });
 
   @override
   Widget build(BuildContext context) {
-    final talents = this.talents;
+    final character = this.character;
 
     return AlertDialog(
       title: Text(title),
-      contentPadding: talents == null
+      contentPadding: character == null
           ? const EdgeInsets.symmetric(vertical: 8)
           : const EdgeInsets.fromLTRB(24, 16, 24, 8),
       content: SizedBox(
         width: 420,
-        child: talents == null
+        child: character == null
             ? ListView(
                 shrinkWrap: true,
                 children: [
@@ -1545,8 +1550,10 @@ class _OptionDialog extends StatelessWidget {
               )
             : SingleChildScrollView(
                 child: TalentChips(
-                  talents: talents,
-                  talentIds: options.keys.toList(),
+                  character: character,
+                  talents: character.talents,
+                  talentIds: [...options.keys, ...unavailableTalentIds],
+                  unavailableIds: unavailableTalentIds.toSet(),
                   gainableLevels: gainableLevels,
                   onSelected: (talentId) => Navigator.of(context).pop(talentId),
                   keyPrefix: 'level-up-option-',

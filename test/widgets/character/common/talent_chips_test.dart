@@ -5,10 +5,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
+import 'package:da_roller/models/character/character_weapon_proficiency.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/common/talent_chips.dart';
 import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
 
@@ -238,42 +243,137 @@ void main() {
     matching: find.byIcon(Icons.priority_high),
   );
 
-  testWidgets('an unavailable talent is off and tells its requirements', (
-    tester,
-  ) async {
-    await pump(
+  group('for a character who chooses', () {
+    final character = Character(
+      attributes: const [
+        CharacterAttribute(name: 'DEXTERITY', baseValue: 2),
+        CharacterAttribute(name: 'STRENGTH', baseValue: 3),
+      ],
+    );
+    final axeman = character.addWeaponProficiency(
+      WeaponGroup.axes,
+      const CharacterWeaponProficiencySource(
+        type: CharacterWeaponProficiencySourceType.characterClass,
+        id: 'warrior',
+      ),
+    );
+
+    InlineSpan tooltip(WidgetTester tester, String id) =>
+        tester.widget<Tooltip>(find.byKey(ValueKey('talent-$id'))).richMessage!;
+
+    // The color the text of the tooltip is painted with.
+    Color? colorOf(InlineSpan tooltip, String text) {
+      Color? result;
+
+      void visit(InlineSpan span, Color? inherited) {
+        if (span is! TextSpan) return;
+
+        final color = span.style?.color ?? inherited;
+        if (span.text == text) result = color;
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          visit(child, color);
+        }
+      }
+
+      visit(tooltip, null);
+
+      return result;
+    }
+
+    testWidgets('the unavailable talents stand apart and are off', (
       tester,
-      TalentChips(
-        talents: const [],
-        talentIds: const ['thievery', 'two_handed_style', 'rune_crafting'],
-        unavailableIds: const {'thievery', 'two_handed_style', 'rune_crafting'},
-        selectedIds: const {},
-        onSelected: (_) {},
-      ),
-    );
+    ) async {
+      await pump(
+        tester,
+        TalentChips(
+          character: character,
+          talents: const [],
+          talentIds: const ['thievery', 'scouting'],
+          unavailableIds: const {'thievery'},
+          selectedIds: const {},
+          onSelected: (_) {},
+        ),
+      );
 
-    String tooltip(String id) => tester
-        .widget<Tooltip>(find.byKey(ValueKey('talent-$id')))
-        .richMessage!
-        .toPlainText();
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final scouting = find.widgetWithText(FilterChip, 'Scouting');
+      final thievery = find.widgetWithText(FilterChip, 'Thievery');
 
-    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+      expect(top(find.text('Available')), lessThan(top(scouting)));
+      expect(top(scouting), lessThan(top(find.text('Unavailable'))));
+      expect(top(find.text('Unavailable')), lessThan(top(thievery)));
+      expect(tester.widget<FilterChip>(scouting).onSelected, isNotNull);
+      expect(tester.widget<FilterChip>(thievery).onSelected, isNull);
+    });
 
-    expect(chips.every((chip) => chip.onSelected == null), isTrue);
-    expect(tooltip('thievery'), contains('\n\nRequires: Dexterity 3\n'));
-    expect(
-      tooltip('two_handed_style'),
-      contains(
-        'Requires: Strength 3, '
-        'Bludgeoning Weapons or Heavy Blades or Spears or Axes\n',
-      ),
-    );
-    expect(
-      tooltip('rune_crafting'),
-      contains(
-        'Requires: Dwarf or Tranquil, Cunning 3, Cunning (Enchantment)\n',
-      ),
-    );
+    testWidgets('a group without talents has no title', (tester) async {
+      await pump(
+        tester,
+        TalentChips(
+          character: character,
+          talents: const [],
+          talentIds: const ['scouting'],
+          onSelected: (_) {},
+        ),
+      );
+
+      expect(find.text('Available'), findsOne);
+      expect(find.text('Unavailable'), findsNothing);
+    });
+
+    testWidgets('met requirements are green and the others red', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        TalentChips(
+          character: character,
+          talents: const [],
+          talentIds: const ['scouting', 'two_handed_style', 'linguistics'],
+          unavailableIds: const {'two_handed_style'},
+          onSelected: (_) {},
+        ),
+      );
+
+      final twoHanded = tooltip(tester, 'two_handed_style');
+
+      expect(
+        twoHanded.toPlainText(),
+        contains(
+          '\n\nRequirements:\nStrength 3\n'
+          'Bludgeoning Weapons or Heavy Blades or Spears or Axes\n',
+        ),
+      );
+      expect(colorOf(twoHanded, 'Strength 3'), AppColors.requirementMet);
+      expect(colorOf(twoHanded, 'Axes'), AppColors.requirementMissing);
+      expect(
+        colorOf(tooltip(tester, 'scouting'), 'Dexterity 2'),
+        AppColors.requirementMet,
+      );
+      expect(
+        tooltip(tester, 'linguistics').toPlainText(),
+        isNot(contains('Requirements:')),
+      );
+    });
+
+    testWidgets('one met option of an "or" turns the others grey', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        TalentChips(
+          character: axeman,
+          talents: const [],
+          talentIds: const ['two_handed_style'],
+          onSelected: (_) {},
+        ),
+      );
+
+      final twoHanded = tooltip(tester, 'two_handed_style');
+
+      expect(colorOf(twoHanded, 'Axes'), AppColors.requirementMet);
+      expect(colorOf(twoHanded, 'Spears'), AppColors.faint);
+    });
   });
 
   testWidgets('the chip has an "!" when its rank or one below is not applied', (

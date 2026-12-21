@@ -10,6 +10,7 @@ import 'package:da_roller/data/l10n/talent/talent_description_translations.dart'
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 import 'package:da_roller/data/talents/talents.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/talents/talent.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -24,6 +25,10 @@ import 'package:da_roller/widgets/character/common/talent_requirements_text.dart
 // with the talent name, its description and all three ranks: white the
 // ranks the character has, green the rank it gains and grey the ranks out
 // of reach.
+//
+// With a character to choose for, the talents split into the available and
+// the unavailable ones, and the tooltip tells the requirements of a talent:
+// green the met ones and red the others.
 //
 // In the tooltip an "!" marks every rank the app does not apply in full. The
 // chip has an "!" when the rank it shows, or any rank below it, is one.
@@ -42,8 +47,12 @@ class TalentChips extends StatelessWidget {
   // The rank each talent can gain, shown green.
   final Map<String, TalentLevel> gainableLevels;
 
-  // The talents whose requirements are not met. Their chips cannot be tapped,
-  // and the tooltip tells the requirements.
+  // The character who chooses a talent and has to meet the requirements. Null
+  // when requirements do not matter.
+  final Character? character;
+
+  // The talents whose requirements the character does not meet. Their chips
+  // stand apart and cannot be tapped.
   final Set<String> unavailableIds;
 
   // A tap on a chip. Null leaves the chips without a tap.
@@ -64,6 +73,7 @@ class TalentChips extends StatelessWidget {
     required this.talents,
     this.talentIds,
     this.gainableLevels = const {},
+    this.character,
     this.unavailableIds = const {},
     this.onSelected,
     this.selectedIds,
@@ -71,6 +81,7 @@ class TalentChips extends StatelessWidget {
     this.deleteTooltip,
     this.keyPrefix = 'talent-',
   }) : assert(onSelected == null || onDeleted == null),
+       assert(character != null || unavailableIds.length == 0),
        assert(selectedIds == null || onSelected != null);
 
   static final Map<String, Talent> _talentsById = {
@@ -112,24 +123,56 @@ class TalentChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, constraints) => _buildChips(
-        context,
-        constraints.maxWidth -
+      builder: (context, constraints) {
+        final maxLabelWidth =
+            constraints.maxWidth -
             _paddingWidth -
-            (selectedIds != null || onDeleted != null ? _iconWidth : 0),
-      ),
+            (selectedIds != null || onDeleted != null ? _iconWidth : 0);
+        final levels = highestLevels(talents);
+        final ids = talentIds ?? levels.keys;
+
+        if (character == null) {
+          return _buildChips(context, ids, levels, maxLabelWidth);
+        }
+
+        final l10n = context.l10n;
+        final groups = {
+          l10n.availableTalents: ids.where(
+            (talentId) => !unavailableIds.contains(talentId),
+          ),
+          l10n.unavailableTalents: ids.where(unavailableIds.contains),
+        }..removeWhere((_, groupIds) => groupIds.isEmpty);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (index, MapEntry(key: title, value: groupIds))
+                in groups.entries.indexed) ...[
+              if (index > 0) const SizedBox(height: 16),
+              Text(title, style: const TextStyle(color: AppColors.muted)),
+              const SizedBox(height: 8),
+              _buildChips(context, groupIds, levels, maxLabelWidth),
+            ],
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildChips(BuildContext context, double maxLabelWidth) {
+  Widget _buildChips(
+    BuildContext context,
+    Iterable<String> ids,
+    Map<String, TalentLevel> levels,
+    double maxLabelWidth,
+  ) {
     final languageCode = Localizations.localeOf(context).languageCode;
     final colors = Theme.of(context).colorScheme;
-    final levels = highestLevels(talents);
 
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: (talentIds ?? levels.keys).map((talentId) {
+      children: ids.map((talentId) {
         final level = levels[talentId];
         final gainable = gainableLevels[talentId];
         final shownLevel = gainable ?? level;
@@ -264,10 +307,7 @@ class TalentChips extends StatelessWidget {
     );
 
     final prerequisites = _talentsById[talentId]?.prerequisites;
-    final requirements =
-        prerequisites == null || !unavailableIds.contains(talentId)
-        ? null
-        : talentRequirementsText(prerequisites, languageCode, l10n);
+    final character = this.character;
 
     return TextSpan(
       style: const TextStyle(color: gainedColor),
@@ -277,11 +317,13 @@ class TalentChips extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
         if (description != null) TextSpan(text: '\n$description'),
-        if (requirements != null)
+        if (prerequisites != null && character != null) ...[
           TextSpan(
-            text: '\n\n${l10n.talentRequires(requirements)}',
-            style: const TextStyle(color: AppColors.warning),
+            text: '\n\n${l10n.talentRequirements}\n',
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
+          talentRequirementsText(prerequisites, character, languageCode, l10n),
+        ],
         for (final rank in TalentLevel.values)
           ?_rankText(
             talentId,

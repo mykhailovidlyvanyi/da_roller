@@ -2524,9 +2524,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'the app does not apply this rank yet, or only in part';
 
   @override
-  String talentRequires(String requirements) {
-    return 'Requires: $requirements';
-  }
+  String get talentRequirements => 'Requirements:';
+
+  @override
+  String get availableTalents => 'Available';
+
+  @override
+  String get unavailableTalents => 'Unavailable';
 
   @override
   String get requirementOr => 'or';

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/classes.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_class.dart';
 import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
@@ -33,6 +34,9 @@ class ClassStep extends StatelessWidget {
   final List<String> availableClasses;
   final String selectedClass;
   final CharacterClassSelection classSelection;
+
+  // The character the requirements of the talents are checked for.
+  final Character character;
 
   // The options of a power the character may take, the others are shown
   // disabled, and how many of them have to be taken.
@@ -63,6 +67,7 @@ class ClassStep extends StatelessWidget {
     required this.availableClasses,
     required this.selectedClass,
     required this.classSelection,
+    required this.character,
     required this.availableOptionsOf,
     required this.requiredOptionCountOf,
     this.requiredLanguageCount = 0,
@@ -498,6 +503,7 @@ class ClassStep extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               TalentChips(
+                character: character,
                 talents: const [],
                 talentIds: power.selectionOptions,
                 gainableLevels: {

@@ -339,6 +339,21 @@ void main() {
       expect(options, isNot(contains('two_handed_style')));
     });
 
+    test('lists the talents of the class with unmet requirements apart', () {
+      final character = warrior(strength: 2);
+      final talentPower = power('warrior_level_3_talent');
+      final unavailable = ClassLevelPowerService.unavailableTalents(
+        character,
+        talentPower,
+      );
+
+      // Needs Strength 3.
+      expect(unavailable, contains('two_handed_style'));
+      expect(unavailable, isNot(contains('armor_training')));
+      // Mage talent.
+      expect(unavailable, isNot(contains('creation_magic')));
+    });
+
     test('raises a talent the character has to the next rank', () {
       final character = warrior(
         talents: [talent('armor_training', TalentLevel.novice)],
