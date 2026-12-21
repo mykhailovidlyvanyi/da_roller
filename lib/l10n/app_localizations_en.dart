@@ -2674,6 +2674,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dismissReroll => 'Dismiss reroll';
 
   @override
+  String get dismissOutcome => 'Dismiss outcome';
+
+  @override
+  String get dismissMagicMishapBadge => 'Dismiss mishap badge';
+
+  @override
+  String get dismissTalentReminder => 'Dismiss reminder';
+
+  @override
   String get talentReminderLore =>
       'If the test succeeded, the Game Master must tell you one more thing about the subject';
 

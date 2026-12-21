@@ -2688,6 +2688,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get dismissReroll => 'Прибрати перекидання';
 
   @override
+  String get dismissOutcome => 'Прибрати результат перевірки';
+
+  @override
+  String get dismissMagicMishapBadge => 'Прибрати позначку випадку';
+
+  @override
+  String get dismissTalentReminder => 'Прибрати нагадування';
+
+  @override
   String get talentReminderLore =>
       'Якщо перевірка успішна, Майстер гри має розповісти вам ще одну річ про предмет розпитувань';
 

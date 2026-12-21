@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
-import 'package:da_roller/widgets/dice/dismissible_dice_button.dart';
+import 'package:da_roller/widgets/dice/dice_block.dart';
 
 // Stunt points of the last roll that could generate them, kept through
 // later rolls that cannot, such as damage. Tapping it opens the stunts
@@ -41,11 +41,15 @@ class DiceStunts extends StatelessWidget {
     const color = AppColors.stunt;
     final l10n = context.l10n;
 
-    return DismissibleDiceButton(
+    return DiceBlock(
       label: l10n.stunts,
       color: color,
       isOpen: isOpen,
-      tooltip: isOpen ? l10n.closeStunts : l10n.showStunts,
+      tooltip: switch (isOpen) {
+        _ when onPressed == null => null,
+        true => l10n.closeStunts,
+        false => l10n.showStunts,
+      },
       onPressed: onPressed,
       dismissTooltip: l10n.dismissStunts,
       onDismiss: onDismiss,

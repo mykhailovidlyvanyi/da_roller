@@ -117,6 +117,9 @@ class _GameScreenState extends State<GameScreen> {
   // dice panel, is dimmed and cannot be tapped.
   ({MagicMishap mishap, DiceRollResult castingRoll})? _magicMishap;
 
+  // Whether the player put away the mishap block of the dice panel.
+  bool _isMishapBadgeDismissed = false;
+
   // Whether the attributes column of the sheet is folded to the side.
   bool _attributesFolded = false;
 
@@ -265,6 +268,7 @@ class _GameScreenState extends State<GameScreen> {
 
       setState(() {
         _magicMishap = (mishap: mishap, castingRoll: castingRoll);
+        _isMishapBadgeDismissed = false;
         _stunts = null;
         _showRollHistory = false;
       });
@@ -322,6 +326,18 @@ class _GameScreenState extends State<GameScreen> {
   void _dismissReroll() {
     setState(() {
       _reroll = null;
+    });
+  }
+
+  void _dismissTalentReminder() {
+    setState(() {
+      _talentReminder = null;
+    });
+  }
+
+  void _dismissMishapBadge() {
+    setState(() {
+      _isMishapBadgeDismissed = true;
     });
   }
 
@@ -754,10 +770,13 @@ class _GameScreenState extends State<GameScreen> {
                   isStuntsOpen: _stunts != null,
                   onOpenHistory: _hasCharacter ? _openRollHistory : null,
                   magicMishapRoll: _magicMishap?.castingRoll,
+                  showsMagicMishap: !_isMishapBadgeDismissed,
+                  onDismissMagicMishap: _dismissMishapBadge,
                   rerollOffer: _reroll?.offer,
                   onReroll: _rollAgain,
                   onDismissReroll: _dismissReroll,
                   talentReminder: _talentReminder,
+                  onDismissTalentReminder: _dismissTalentReminder,
                 ),
               ),
             ),

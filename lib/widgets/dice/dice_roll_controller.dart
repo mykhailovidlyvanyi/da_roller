@@ -43,6 +43,9 @@ class DiceRollController extends ChangeNotifier {
   String _bonusModifierLabel = '';
   int? _selectedSingleDieIndex;
 
+  // Whether the player put away the outcome of the current roll.
+  bool _isOutcomeDismissed = false;
+
   DiceSetSkin _skin = DiceSetSkin.classic;
 
   bool _isDisposed = false;
@@ -86,6 +89,8 @@ class DiceRollController extends ChangeNotifier {
   // The target number of the current roll, or null without one.
   int? get targetNumber => _currentRoll?.targetNumber;
 
+  bool get isOutcomeDismissed => _isOutcomeDismissed;
+
   // Rolls the dice and returns the result.
   // Returns null when a roll is already in progress or the controller was
   // disposed during the roll. Rethrows errors after resetting the panel.
@@ -94,6 +99,7 @@ class DiceRollController extends ChangeNotifier {
 
     _currentRoll = roll;
     _currentResult = null;
+    _isOutcomeDismissed = false;
     if (roll.canGenerateStunts) _stuntResult = null;
     _diceCount = roll.diceCount;
     _modifier = roll.modifierLabel == null ? null : roll.modifier;
@@ -157,14 +163,19 @@ class DiceRollController extends ChangeNotifier {
     _notify();
   }
 
-  // Switches the dice skin and clears the shown roll.
+  // Puts away the outcome of the current roll. The next roll shows its own.
+  void dismissOutcome() {
+    if (_isOutcomeDismissed) return;
+
+    _isOutcomeDismissed = true;
+    _notify();
+  }
+
+  // Switches the dice skin. The shown roll stays.
   void changeSkin(DiceSetSkin skin) {
     if (skin.id == _skin.id) return;
 
     _skin = skin;
-    _results = _emptyResults();
-    _currentResult = null;
-    _stuntResult = null;
     _notify();
   }
 

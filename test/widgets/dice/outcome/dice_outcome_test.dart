@@ -92,5 +92,24 @@ void main() {
     // 2 + 3 + 1 + 3 = 9, short of 12.
     expect(find.text('TN 12'), findsOne);
     expect(find.text('Failure'), findsOne);
+
+    await tester.tap(find.byKey(const ValueKey('dice-outcome')));
+    await tester.pumpAndSettle();
+    expect(find.text('The total fell short of the target number 12'), findsOne);
+
+    await tester.tap(find.byTooltip('Dismiss outcome'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dice-outcome')), findsNothing);
+
+    // The next roll shows its own.
+    await dice.roll(
+      const DiceRoll(
+        type: DiceRollType.spellcasting,
+        diceCount: 3,
+        targetNumber: 5,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Success'), findsOne);
   });
 }
