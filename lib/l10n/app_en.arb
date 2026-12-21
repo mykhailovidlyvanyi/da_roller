@@ -1327,5 +1327,21 @@
   "healingShort": "Healing",
   "endRoundTooltip": "The round is over: effects until the end of the round are over too",
   "spellExtendTooltip": "Pay the Mana to keep the spell for one more round",
-  "expertStrikeLimit": "This is the most that can be traded"
+  "expertStrikeLimit": "This is the most that can be traded",
+  "battleMap": "Battle map",
+  "battleMapEnter": "Join the map",
+  "battleMapLeave": "Leave the map",
+  "battleMapUndo": "Undo the last change",
+  "battleMapClear": "Clear the map",
+  "battleMapTokens": "On the map",
+  "battleMapAddNpc": "Add to the map: {name}",
+  "@battleMapAddNpc": { "placeholders": { "name": { "type": "String" } } },
+  "battleMapRemoveToken": "Remove from the map: {name}",
+  "@battleMapRemoveToken": { "placeholders": { "name": { "type": "String" } } },
+  "battleMapNoNpcs": "No NPCs yet. Add them on the NPCs screen.",
+  "battleMapDistance": "{distance} yd",
+  "@battleMapDistance": {
+    "description": "The same number is yards in English and metres in Ukrainian.",
+    "placeholders": { "distance": { "type": "int" } }
+  }
 }

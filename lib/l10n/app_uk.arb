@@ -821,5 +821,15 @@
   "healingShort": "Лікування",
   "endRoundTooltip": "Раунд завершується: ефекти до кінця раунду минають",
   "spellExtendTooltip": "Сплатити ману, щоб заклинання тривало ще один раунд",
-  "expertStrikeLimit": "Це найбільший можливий обмін"
+  "expertStrikeLimit": "Це найбільший можливий обмін",
+  "battleMap": "Поле бою",
+  "battleMapEnter": "На поле",
+  "battleMapLeave": "Прибрати з поля",
+  "battleMapUndo": "Скасувати останню дію",
+  "battleMapClear": "Очистити поле",
+  "battleMapTokens": "На полі",
+  "battleMapAddNpc": "Додати на поле: {name}",
+  "battleMapRemoveToken": "Прибрати з поля: {name}",
+  "battleMapNoNpcs": "NPC ще немає. Додайте їх на екрані NPC.",
+  "battleMapDistance": "{distance} м"
 }

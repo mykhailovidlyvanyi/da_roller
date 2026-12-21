@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
@@ -46,7 +47,9 @@ import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/export_character_button.dart';
 import 'package:da_roller/widgets/table/game_table_button.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_button.dart';
 
+import 'package:da_roller/screens/battle_map_screen.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
 typedef _RolledStunts = ({int stuntPoints, DiceRoll roll, List<Stunt> stunts});
@@ -65,6 +68,9 @@ class GameScreen extends StatefulWidget {
   // the other players there. Without a character there is no table.
   final GameTableController? gameTable;
 
+  // The battle map this device shares. Without it there is no button to it.
+  final BattleMapController? battleMap;
+
   // Rolls the dice in place of the dice animation, so tests choose them.
   @visibleForTesting
   final DiceRoller? diceRoller;
@@ -76,6 +82,7 @@ class GameScreen extends StatefulWidget {
     required this.onBackToCharacters,
     this.rollHistory,
     this.gameTable,
+    this.battleMap,
     this.diceRoller,
   });
 
@@ -688,6 +695,14 @@ class _GameScreenState extends State<GameScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (widget.battleMap case final battleMap?)
+                      BattleMapButton(
+                        builder: (_) => BattleMapScreen.hero(
+                          controller: battleMap,
+                          characterId: _character.id,
+                          characterName: _character.info.name,
+                        ),
+                      ),
                     if (widget.gameTable case final gameTable?)
                       GameTableButton(
                         controller: gameTable,

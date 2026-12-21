@@ -125,6 +125,29 @@ abstract final class AppColors {
   /// Name of another player's character in the roll history.
   static const otherPlayer = Colors.lightBlueAccent;
 
+  // Battle map.
+
+  /// Outline of the hexagons.
+  static const mapGrid = Colors.white12;
+
+  /// An NPC on the map and the zone NPCs appear in.
+  static const mapNpc = Color(0xFFC62828);
+
+  /// The zone heroes appear in.
+  static const mapHeroZone = Color(0xFF1E88E5);
+
+  /// Heroes on the map, one color each. None is close to [mapNpc].
+  static const mapHeroes = [
+    Color(0xFF1E88E5),
+    Color(0xFF2E7D32),
+    Color(0xFF8E24AA),
+    Color(0xFF00838F),
+    Color(0xFFB26A00),
+    Color(0xFF5C6BC0),
+    Color(0xFF6D4C41),
+    Color(0xFF546E7A),
+  ];
+
   // Attributes.
 
   /// A value or focus the character has just gained.

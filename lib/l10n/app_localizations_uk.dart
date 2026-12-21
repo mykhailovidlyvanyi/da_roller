@@ -3033,4 +3033,40 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get expertStrikeLimit => 'Це найбільший можливий обмін';
+
+  @override
+  String get battleMap => 'Поле бою';
+
+  @override
+  String get battleMapEnter => 'На поле';
+
+  @override
+  String get battleMapLeave => 'Прибрати з поля';
+
+  @override
+  String get battleMapUndo => 'Скасувати останню дію';
+
+  @override
+  String get battleMapClear => 'Очистити поле';
+
+  @override
+  String get battleMapTokens => 'На полі';
+
+  @override
+  String battleMapAddNpc(String name) {
+    return 'Додати на поле: $name';
+  }
+
+  @override
+  String battleMapRemoveToken(String name) {
+    return 'Прибрати з поля: $name';
+  }
+
+  @override
+  String get battleMapNoNpcs => 'NPC ще немає. Додайте їх на екрані NPC.';
+
+  @override
+  String battleMapDistance(int distance) {
+    return '$distance м';
+  }
 }

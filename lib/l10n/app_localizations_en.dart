@@ -3020,4 +3020,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expertStrikeLimit => 'This is the most that can be traded';
+
+  @override
+  String get battleMap => 'Battle map';
+
+  @override
+  String get battleMapEnter => 'Join the map';
+
+  @override
+  String get battleMapLeave => 'Leave the map';
+
+  @override
+  String get battleMapUndo => 'Undo the last change';
+
+  @override
+  String get battleMapClear => 'Clear the map';
+
+  @override
+  String get battleMapTokens => 'On the map';
+
+  @override
+  String battleMapAddNpc(String name) {
+    return 'Add to the map: $name';
+  }
+
+  @override
+  String battleMapRemoveToken(String name) {
+    return 'Remove from the map: $name';
+  }
+
+  @override
+  String get battleMapNoNpcs => 'No NPCs yet. Add them on the NPCs screen.';
+
+  @override
+  String battleMapDistance(int distance) {
+    return '$distance yd';
+  }
 }

@@ -4951,6 +4951,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is the most that can be traded'**
   String get expertStrikeLimit;
+
+  /// No description provided for @battleMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle map'**
+  String get battleMap;
+
+  /// No description provided for @battleMapEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the map'**
+  String get battleMapEnter;
+
+  /// No description provided for @battleMapLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the map'**
+  String get battleMapLeave;
+
+  /// No description provided for @battleMapUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last change'**
+  String get battleMapUndo;
+
+  /// No description provided for @battleMapClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the map'**
+  String get battleMapClear;
+
+  /// No description provided for @battleMapTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'On the map'**
+  String get battleMapTokens;
+
+  /// No description provided for @battleMapAddNpc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the map: {name}'**
+  String battleMapAddNpc(String name);
+
+  /// No description provided for @battleMapRemoveToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the map: {name}'**
+  String battleMapRemoveToken(String name);
+
+  /// No description provided for @battleMapNoNpcs.
+  ///
+  /// In en, this message translates to:
+  /// **'No NPCs yet. Add them on the NPCs screen.'**
+  String get battleMapNoNpcs;
+
+  /// The same number is yards in English and metres in Ukrainian.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} yd'**
+  String battleMapDistance(int distance);
 }
 
 class _AppLocalizationsDelegate

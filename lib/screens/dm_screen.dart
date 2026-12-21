@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
@@ -20,6 +21,7 @@ import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/services/npc_file_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
+import 'package:da_roller/screens/battle_map_screen.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
 import 'package:da_roller/widgets/common/measure_size.dart';
@@ -33,6 +35,7 @@ import 'package:da_roller/widgets/dm/npc_edit_form.dart';
 import 'package:da_roller/widgets/dm/npc_hero_sheet.dart';
 import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 import 'package:da_roller/widgets/table/game_table_button.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_button.dart';
 
 // The game master's screen: NPCs as tabs, each with its stat block, and a
 // dice panel that rolls for the open NPC. The app has no link to it yet; it
@@ -61,6 +64,9 @@ class DmScreen extends StatefulWidget {
   // is given.
   final GameTableController? gameTable;
 
+  // The battle map this device shares. Without it there is no button to it.
+  final BattleMapController? battleMap;
+
   // Tests roll set dice with it; the dice panel rolls otherwise.
   final DiceRoller? diceRoller;
 
@@ -70,6 +76,7 @@ class DmScreen extends StatefulWidget {
     this.fileService = const NpcFileService(),
     this.rollHistory,
     this.gameTable,
+    this.battleMap,
     this.diceRoller,
   });
 
@@ -347,6 +354,13 @@ class _DmScreenState extends State<DmScreen> {
             centerTitle: false,
             title: Text(l10n.dmTitle),
             actions: [
+              if (widget.battleMap case final battleMap?)
+                BattleMapButton(
+                  builder: (_) => BattleMapScreen.gameMaster(
+                    controller: battleMap,
+                    roster: _roster,
+                  ),
+                ),
               GameTableButton(
                 controller: _gameTable,
                 characterName: DmScreen.gmName,
