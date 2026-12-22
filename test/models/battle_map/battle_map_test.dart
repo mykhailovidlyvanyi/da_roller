@@ -103,7 +103,10 @@ void main() {
         expect(
           map.tokens.last.cell.column,
           kind == BattleMapTokenKind.hero
-              ? BattleMap.spawnZoneColumns
+              ? anyOf(
+                  BattleMap.heroZoneFirstColumn - 1,
+                  BattleMap.heroZoneFirstColumn + BattleMap.spawnZoneColumns,
+                )
               : BattleMap.columns - BattleMap.spawnZoneColumns - 1,
         );
       });

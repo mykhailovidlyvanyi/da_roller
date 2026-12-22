@@ -35,6 +35,7 @@ void main() {
     WidgetTester tester, {
     bool canRoll = true,
     int dexterityPenalty = 0,
+    bool canUnfold = true,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -47,7 +48,7 @@ void main() {
               onRoll: rolls.add,
               canRoll: canRoll,
               dexterityPenalty: dexterityPenalty,
-              onUnfold: () => unfolds++,
+              onUnfold: canUnfold ? () => unfolds++ : null,
             ),
           ),
         ),
@@ -154,6 +155,18 @@ void main() {
     await tester.tap(find.byIcon(Icons.keyboard_arrow_right));
 
     expect(unfolds, 1);
+  });
+
+  testWidgets('without a way to unfold there is no arrow, and the attributes '
+      'still roll', (tester) async {
+    await pumpPanel(tester, canUnfold: false);
+
+    expect(find.byIcon(Icons.keyboard_arrow_right), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('compact-value-STRENGTH')));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(rolls.single.modifier, 2);
   });
 
   test('a folded column leaves room only for the narrow panel', () {

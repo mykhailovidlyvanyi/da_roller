@@ -19,8 +19,12 @@ class BattleMap {
   // same numbers as yards.
   static const int metersPerCell = 2;
 
-  // Heroes appear in the first columns, NPCs in the last ones.
+  // Heroes appear in columns near the left edge, NPCs in the last ones.
   static const int spawnZoneColumns = 3;
+
+  // The first column of the zone of the heroes. The columns before it lie
+  // under the status and the attributes of the hero on the screen of the map.
+  static const int heroZoneFirstColumn = 3;
 
   final List<BattleMapToken> tokens;
 
@@ -145,7 +149,7 @@ class BattleMap {
   HexCell? _freeSpawnCell(BattleMapTokenKind kind) {
     final taken = {for (final token in tokens) token.cell};
     final middle = HexCell(switch (kind) {
-      BattleMapTokenKind.hero => spawnZoneColumns ~/ 2,
+      BattleMapTokenKind.hero => heroZoneFirstColumn + spawnZoneColumns ~/ 2,
       BattleMapTokenKind.npc => columns - 1 - spawnZoneColumns ~/ 2,
     }, rows ~/ 2);
 
@@ -173,7 +177,10 @@ class BattleMap {
   // 0 inside the zone.
   static int _columnsToSpawnZone(HexCell cell, BattleMapTokenKind kind) =>
       switch (kind) {
-        BattleMapTokenKind.hero => max(0, cell.column - spawnZoneColumns + 1),
+        BattleMapTokenKind.hero => max(
+          heroZoneFirstColumn - cell.column,
+          cell.column - (heroZoneFirstColumn + spawnZoneColumns - 1),
+        ).clamp(0, columns),
         BattleMapTokenKind.npc => max(
           0,
           columns - spawnZoneColumns - cell.column,

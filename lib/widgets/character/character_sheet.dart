@@ -401,6 +401,26 @@ class CharacterSheet extends StatelessWidget {
     );
   }
 
+  // What the turned on resistance and the effects of actions add to every
+  // test, as the attribute panels show it.
+  static List<RollEffect> testEffects({
+    required RollEffect? resistanceEffect,
+    required List<ActiveEffect> activeEffects,
+    required String languageCode,
+  }) => [
+    ?resistanceEffect,
+    for (final active in activeEffects)
+      if (active.modifiers.tests != 0 &&
+          // It does not stack with other bonuses.
+          (active.effect.kind != CombatEffectKind.stayAware ||
+              (resistanceEffect?.bonus ?? 0) <= 0))
+        (
+          name: getCombatEffectName(active.effect.kind, languageCode),
+          bonus: active.modifiers.tests,
+          extraDice: 0,
+        ),
+  ];
+
   static const String _armorPenaltyBonusKey = 'armor_penalty';
 
   // Attributes as rolls and attacks use them: Dexterity less the armour
@@ -617,19 +637,11 @@ class CharacterSheet extends StatelessWidget {
         _attackBonusesOf(weapon, languageCode);
     List<RollEffect> damageBonusesOf(Weapon weapon) =>
         _damageBonusesOf(weapon, languageCode);
-    final testEffects = [
-      ?resistanceEffect,
-      for (final active in activeEffects)
-        if (active.modifiers.tests != 0 &&
-            // It does not stack with other bonuses.
-            (active.effect.kind != CombatEffectKind.stayAware ||
-                (resistanceEffect?.bonus ?? 0) <= 0))
-          (
-            name: getCombatEffectName(active.effect.kind, languageCode),
-            bonus: active.modifiers.tests,
-            extraDice: 0,
-          ),
-    ];
+    final testEffects = CharacterSheet.testEffects(
+      resistanceEffect: resistanceEffect,
+      activeEffects: activeEffects,
+      languageCode: languageCode,
+    );
     final talentDamageBonus = MountedCombatService.damageBonus(
       isMounted: combat.isMounted,
       talents: talents,
