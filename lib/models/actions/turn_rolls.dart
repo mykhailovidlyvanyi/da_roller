@@ -11,6 +11,9 @@ class TurnRolls {
   // The power steps of the spells, see SpellCasting. A new turn keeps them.
   final Map<String, int> spellSteps = {};
 
+  // The trade of Expert Strike, see ExpertStrikeService. A new turn keeps it.
+  int expertStrike = 0;
+
   // See SpellCasting.effectStages and ActionsSection.damageStages.
   final Map<String, EffectRollStage> spellStages = {};
   final Map<String, EffectRollStage> damageStages = {};

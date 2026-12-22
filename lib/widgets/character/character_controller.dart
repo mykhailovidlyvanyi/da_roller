@@ -214,9 +214,6 @@ class _CharacterControllerState extends State<CharacterController> {
   // The open grimoire and the spell it opened on, null for the first one.
   ({String? spellId})? _grimoire;
 
-  // The trade of Expert Strike, kept until the player changes it.
-  int _expertStrike = 0;
-
   // The resistance the player turned on for the next test, by its id.
   String? _activeResistanceId;
 
@@ -527,7 +524,13 @@ class _CharacterControllerState extends State<CharacterController> {
     final casting = _casting;
     if (casting.blockOf(spell) != null) return;
 
+    // What the cast pays for. The targets may change while the dice roll.
     final manaCost = casting.costOf(spell);
+    final hasSecondaries =
+        spell.secondaryTargets != null && casting.stepOf(spell) > 0;
+    final arcs = hasSecondaries
+        ? secondaries.take(casting.stepOf(spell)).toList()
+        : const <RollTarget>[];
     final result = await _roll(
       casting
           .castingRoll(
@@ -553,12 +556,6 @@ class _CharacterControllerState extends State<CharacterController> {
         ? EffectRollStage.ready
         : EffectRollStage.failed;
 
-    // The power step pays for the secondary targets, see Spell.scaling.
-    final hasSecondaries =
-        spell.secondaryTargets != null && casting.stepOf(spell) > 0;
-    final arcs = hasSecondaries
-        ? secondaries.take(casting.stepOf(spell)).toList()
-        : const <RollTarget>[];
     if (hasSecondaries) {
       _rolls.spellSecondaries[spell.id] = arcs;
     } else {
@@ -1337,9 +1334,10 @@ class _CharacterControllerState extends State<CharacterController> {
       turnControls: _buildTurnControls(),
       turnNumber: _rolls.turnNumber,
       expertStrike: ExpertStrikeService.isAvailable(_character)
-          ? _expertStrike
+          ? _rolls.expertStrike
           : null,
-      onExpertStrikeChanged: (value) => setState(() => _expertStrike = value),
+      onExpertStrikeChanged: (value) =>
+          setState(() => _rolls.expertStrike = value),
       header: widget.header,
       abilitiesExtra: widget.abilitiesExtra,
       defenceOverride: widget.defenceOverride,

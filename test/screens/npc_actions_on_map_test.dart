@@ -32,6 +32,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
 import '../helpers/npcs.dart';
@@ -369,6 +370,69 @@ void main() {
       tester.widget<BattleMapView>(find.byType(BattleMapView)).targetTokenId,
       'w2',
     );
+  });
+
+  testWidgets('another target chosen while the dice roll does not change who '
+      'the cast is on', (tester) async {
+    roster.update(
+      roster.npcs.single.withHealthAndMana(maxHealth: 60, maxMana: 60),
+    );
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    final pick = onMap('action-pick-secondary-chain_lightning');
+    await tester.ensureVisible(pick);
+    await tester.pumpAndSettle();
+    await tap(tester, pick);
+    await tap(tester, token('w2'));
+    await tap(tester, pick);
+
+    final landed = Completer<void>();
+    rolling = landed.future;
+    await tap(tester, onMap('action-cast-chain_lightning'));
+    await choose(tester, 'w2', 'Target');
+    landed.complete();
+    await tester.pumpAndSettle();
+
+    expect([
+      for (final request in tests.askedByNpcs) request.target.tokenId,
+    ], unorderedEquals([map.map.heroToken(aria.id)!.id, 'w2']));
+  });
+
+  testWidgets('the trade of Expert Strike stays while another copy acts', (
+    tester,
+  ) async {
+    final npc = roster.npcs.single.withClass('warrior');
+    roster.update(
+      npc.copyWith(
+        customSpells: const [],
+        character: npc.character.copyWith(level: 9, spellIds: const []),
+      ),
+    );
+    // The font of the tests is too wide for the rows of the sheet.
+    tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openMap(tester);
+
+    // The trade is on the sheet, which shows the copy chosen on the map.
+    Future<int> tradeOf(String id) async {
+      await choose(tester, id, 'Select');
+      await tap(tester, find.byType(BackButton));
+      final picker = find.byType(ExpertStrikePicker).first;
+      await tester.ensureVisible(picker);
+      await tester.pumpAndSettle();
+      return tester.widget<ExpertStrikePicker>(picker).value;
+    }
+
+    Future<void> backToMap() => tap(tester, find.byTooltip('Battle map'));
+
+    expect(await tradeOf('w1'), 0);
+    await tap(tester, find.byKey(const ValueKey('expert-strike-damage')).first);
+    await backToMap();
+    expect(await tradeOf('w2'), 0);
+    await backToMap();
+    expect(await tradeOf('w1'), 1);
   });
 
   testWidgets('the turn of a copy starts where it did after the screen was '
