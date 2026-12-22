@@ -2109,12 +2109,6 @@ abstract class AppLocalizations {
   /// **'W'**
   String get weaponShort;
 
-  /// No description provided for @talent.
-  ///
-  /// In en, this message translates to:
-  /// **'Talent'**
-  String get talent;
-
   /// No description provided for @talentShort.
   ///
   /// In en, this message translates to:
@@ -3957,6 +3951,18 @@ abstract class AppLocalizations {
   /// **'NPC sheet'**
   String get npcSheet;
 
+  /// No description provided for @npcTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Template'**
+  String get npcTemplate;
+
+  /// No description provided for @npcCopiesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each copy on the map has its own Health, Mana, ammunition, effects and turn. New copies start from the template.'**
+  String get npcCopiesHint;
+
   /// No description provided for @npcClassNone.
   ///
   /// In en, this message translates to:
@@ -4302,7 +4308,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'What the hero can do on their turn'**
+  /// **'What can be done on a turn'**
   String get actionsSubtitle;
 
   /// No description provided for @majorActions.
@@ -5137,6 +5143,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On the map'**
   String get battleMapTokens;
+
+  /// No description provided for @battleMapSelectToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get battleMapSelectToken;
+
+  /// No description provided for @battleMapTargetToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get battleMapTargetToken;
 
   /// No description provided for @battleMapHideList.
   ///

@@ -196,6 +196,9 @@ abstract final class AppColors {
   static const mapActiveNpc = Color(0xFFFF6B6B);
   static const mapActiveHero = Color(0xFF82C4FF);
 
+  /// The mark of the token the game master acts against.
+  static const mapTarget = Colors.redAccent;
+
   /// Heroes on the map, one color each. None is close to [mapNpc].
   static const mapHeroes = [
     Color(0xFF1E88E5),

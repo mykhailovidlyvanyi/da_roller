@@ -256,6 +256,18 @@ void main() {
       expect(healed.tokenById('n1')!.isDefeated, isFalse);
     });
 
+    test('is set with its maximum by the game master only', () {
+      final map = _mapWith([_hero('alistair'), wounded('n1')]);
+      SetBattleMapTokenHealth set(String id, int health, int max) =>
+          SetBattleMapTokenHealth(tokenId: id, health: health, maxHealth: max);
+
+      final token = map.apply(set('n1', 25, 30), by: _gm)!.tokenById('n1')!;
+      expect((token.health, token.maxHealth), (25, 30));
+      expect(map.apply(set('n1', 25, 30), by: _alistair), isNull);
+      expect(map.apply(set('n1', 20, 20), by: _gm), isNull);
+      expect(map.apply(set('alistair', 5, 5), by: _gm), isNull);
+    });
+
     test('is kept by a move', () {
       final map = _mapWith([wounded('n1', health: 8)]);
       final moved = map.apply(

@@ -8,6 +8,8 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
@@ -36,13 +38,23 @@ class CharacterActionsService {
   static const int mightyLanceMana = 2;
   static const int twoHandedPushDistance = 2;
 
-  static List<GameAction> actions(Character character) {
+  // [extraSpells] are those of an NPC the grimoire does not have, and
+  // [speedOverride], here and below, the Speed its stat block sets.
+  static List<GameAction> actions(
+    Character character, {
+    List<Spell> extraSpells = const [],
+    int? speedOverride,
+  }) {
+    final speed = _speed(character, speedOverride);
     final actions = [
-      ..._attacks(character),
-      ..._majorActions(character),
-      ..._minorActions(character),
-      ..._freeActions(character),
-      for (final spell in CharacterSpellService.knownSpells(character))
+      ..._attacks(character, speed),
+      ..._majorActions(character, speed),
+      ..._minorActions(character, speed),
+      ..._freeActions(character, speed),
+      for (final spell in [
+        ...CharacterSpellService.knownSpells(character),
+        ...extraSpells,
+      ])
         if (spell.castingTime == SpellCastingTime.majorAction) _spell(spell),
     ];
 
@@ -51,7 +63,7 @@ class CharacterActionsService {
     return [for (final action in actions) _blocked(action, ActionBlock.dying)];
   }
 
-  static List<GameAction> _attacks(Character character) {
+  static List<GameAction> _attacks(Character character, int speed) {
     final melee = _meleeWeapon(character);
     final meleeBlock = _meleeBlock(character);
     final mainHandRanged = character.mainHandRangedWeapon;
@@ -103,7 +115,7 @@ class CharacterActionsService {
           attackBonus: 1,
           pushDistance: pushDistance,
         ),
-        distance: character.combat.calculateCharge(_speed(character)),
+        distance: character.combat.calculateCharge(speed),
       ),
       if (_hasPower(character, 'backstab'))
         GameAction(
@@ -156,13 +168,13 @@ class CharacterActionsService {
     ];
   }
 
-  static List<GameAction> _majorActions(Character character) {
+  static List<GameAction> _majorActions(Character character, int speed) {
     return [
       GameAction(
         id: 'run',
         cost: ActionCost.major,
         block: character.combat.isProne ? ActionBlock.prone : null,
-        distance: character.combat.calculateRun(_speed(character)),
+        distance: character.combat.calculateRun(speed),
       ),
       const GameAction(
         id: 'defend',
@@ -180,7 +192,7 @@ class CharacterActionsService {
     ];
   }
 
-  static List<GameAction> _minorActions(Character character) {
+  static List<GameAction> _minorActions(Character character, int speed) {
     final melee = _meleeWeapon(character);
     final meleeBlock = _meleeBlock(character);
     final pushDistance = _pushDistance(character, melee);
@@ -198,7 +210,7 @@ class CharacterActionsService {
             _rankId('archery_style', TalentLevel.novice),
         ],
       ),
-      ..._move(character),
+      ..._move(character, speed),
       if (_hasPower(character, 'warrior_quick_strike'))
         GameAction(
           id: 'warrior_quick_strike',
@@ -283,31 +295,32 @@ class CharacterActionsService {
 
   // The Move and what can be done in place of half of it, unless a talent makes
   // that a free action.
-  static List<GameAction> _move(Character character) {
-    final speed = _speed(character);
-
+  static List<GameAction> _move(Character character, int speed) {
     return [
       GameAction(
         id: 'move',
         cost: ActionCost.minor,
         movePart: MovePart.whole,
         distance: character.combat.hasHalfMoveLeft
-            ? speed - _halfMove(character)
+            ? speed - _halfMove(speed)
             : speed,
       ),
-      if (!_dropsFreely(character)) _dropOrStand(character),
-      if (!_mountsFreely(character)) _mountOrDismount(character),
+      if (!_dropsFreely(character)) _dropOrStand(character, speed),
+      if (!_mountsFreely(character)) _mountOrDismount(character, speed),
     ];
   }
 
   // How far the character can walk on the battle map now. Null out of an
   // encounter, where nobody counts.
-  static MoveAllowance? moveAllowance(Character character) {
+  static MoveAllowance? moveAllowance(
+    Character character, {
+    int? speedOverride,
+  }) {
     final combat = character.combat;
     if (!combat.isInEncounter) return null;
     if (combat.isDying) return const MoveAllowance(move: 0, run: 0);
 
-    final speed = max(0, _speed(character));
+    final speed = max(0, _speed(character, speedOverride));
     final run = combat.isProne ? 0 : max(0, combat.calculateRun(speed));
 
     final runInstead = combat.canMoveBecomeRun && combat.majorActionsUsed == 0
@@ -315,7 +328,7 @@ class CharacterActionsService {
         : 0;
 
     return MoveAllowance(
-      left: combat.metersLeft + _restOfHalfMove(character),
+      left: combat.metersLeft + _restOfHalfMove(combat, speed),
       leftOfRun: combat.runMetersLeft,
       move: speed,
       run: run,
@@ -334,9 +347,12 @@ class CharacterActionsService {
 
   // The metres paid for this turn and how many of them are left to walk. Null
   // before any are, and out of an encounter.
-  static ({int left, int paid})? metersThisTurn(Character character) {
+  static ({int left, int paid})? metersThisTurn(
+    Character character, {
+    int? speedOverride,
+  }) {
     final combat = character.combat;
-    final rest = _restOfHalfMove(character);
+    final rest = _restOfHalfMove(combat, _speed(character, speedOverride));
     final paid = combat.metersPaid + rest;
     if (!combat.isInEncounter || paid <= 0) return null;
 
@@ -344,12 +360,10 @@ class CharacterActionsService {
   }
 
   // The other half went on standing up, mounting and the like.
-  static int _restOfHalfMove(Character character) {
-    if (!character.combat.hasHalfMoveLeft) return 0;
-    return max(0, _speed(character) - _halfMove(character));
-  }
+  static int _restOfHalfMove(CharacterCombat combat, int speed) =>
+      combat.hasHalfMoveLeft ? max(0, speed - _halfMove(speed)) : 0;
 
-  static int _halfMove(Character character) => _speed(character) ~/ 2;
+  static int _halfMove(int speed) => speed ~/ 2;
 
   static bool _dropsFreely(Character character) =>
       _hasTalent(character, 'quick_reflexes', TalentLevel.expert);
@@ -358,7 +372,7 @@ class CharacterActionsService {
       _hasTalent(character, 'riding', TalentLevel.novice);
 
   // The two take turns, as drawing the bow and putting it away do.
-  static GameAction _dropOrStand(Character character) {
+  static GameAction _dropOrStand(Character character, int speed) {
     final isFree = _dropsFreely(character);
     final isProne = character.combat.isProne;
 
@@ -368,7 +382,7 @@ class CharacterActionsService {
       block: character.combat.isMounted ? ActionBlock.mounted : null,
       dropsProne: !isProne,
       movePart: isFree ? null : MovePart.half,
-      distance: isFree ? null : _halfMove(character),
+      distance: isFree ? null : _halfMove(speed),
       talentDescriptionIds: [
         if (isFree) _rankId('quick_reflexes', TalentLevel.expert),
       ],
@@ -377,7 +391,7 @@ class CharacterActionsService {
 
   // The two take turns too. The rulebook gives no cost for dismounting, so it
   // is that of mounting.
-  static GameAction _mountOrDismount(Character character) {
+  static GameAction _mountOrDismount(Character character, int speed) {
     final isFree = _mountsFreely(character);
     final isMounted = character.combat.isMounted;
 
@@ -387,14 +401,14 @@ class CharacterActionsService {
       block: character.combat.isProne ? ActionBlock.prone : null,
       mounts: !isMounted,
       movePart: isFree ? null : MovePart.half,
-      distance: isFree ? null : _halfMove(character),
+      distance: isFree ? null : _halfMove(speed),
       talentDescriptionIds: [
         if (isFree && !isMounted) _rankId('riding', TalentLevel.novice),
       ],
     );
   }
 
-  static List<GameAction> _freeActions(Character character) {
+  static List<GameAction> _freeActions(Character character, int speed) {
     GameAction talentAction(String id, String talentId, TalentLevel level) {
       return GameAction(
         id: id,
@@ -405,8 +419,8 @@ class CharacterActionsService {
 
     return [
       ..._offHandStuntAttack(character),
-      if (_dropsFreely(character)) _dropOrStand(character),
-      if (_mountsFreely(character)) _mountOrDismount(character),
+      if (_dropsFreely(character)) _dropOrStand(character, speed),
+      if (_mountsFreely(character)) _mountOrDismount(character, speed),
       if (_hasTalent(character, 'creation_magic', TalentLevel.novice))
         talentAction('light_orb', 'creation_magic', TalentLevel.novice),
       if (_hasTalent(character, 'primal_magic', TalentLevel.novice))
@@ -689,14 +703,19 @@ class CharacterActionsService {
   }
 
   // The same Speed as in the combat block.
-  static int _speed(Character character) {
-    return character.combat.calculateSpeed(
-          race: character.info.race,
-          dexterity: character.attributes
-              .firstWhere((attribute) => attribute.name == 'DEXTERITY')
-              .value,
-          armorPenalty: ArmorPenaltyService.speedPenalty(character),
-        ) +
+  static int _speed(Character character, int? override) {
+    final combat = character.combat;
+    final speed = override != null
+        ? override + combat.customValue(CombatStat.speed)
+        : combat.calculateSpeed(
+            race: character.info.race,
+            dexterity: character.attributes
+                .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+                .value,
+            armorPenalty: ArmorPenaltyService.speedPenalty(character),
+          );
+
+    return speed +
         ActiveSpellService.spellsInEffect(character).total((m) => m.speed);
   }
 

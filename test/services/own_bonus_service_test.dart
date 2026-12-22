@@ -12,6 +12,7 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -119,6 +120,27 @@ void main() {
     });
     expect(OwnBonusService.defenceBonus(mage(TalentLevel.expert).talents), 0);
     expect(OwnBonusService.defenceBonus(mage(TalentLevel.master).talents), 1);
+  });
+
+  test('the typed cost of a custom spell stays as it is', () {
+    int discount(Spell spell) =>
+        OwnBonusService.manaDiscount(spell, 0, {SpellSchool.primal});
+
+    expect(discount(findSpellById('lightning')!), 1);
+    expect(
+      discount(
+        const Spell(
+          id: 'custom_spark',
+          customName: 'Spark',
+          school: SpellSchool.primal,
+          type: SpellType.attack,
+          manaCost: 6,
+          castingTime: SpellCastingTime.majorAction,
+          targetNumber: 10,
+        ),
+      ),
+      0,
+    );
   });
 
   group('stunt points', () {

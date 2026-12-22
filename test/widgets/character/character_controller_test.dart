@@ -757,7 +757,7 @@ void main() {
       );
 
       expect(rolls.single.bonusModifier, 1);
-      expect(rolls.single.bonusModifierLabel, 'Talent');
+      expect(rolls.single.bonusModifierLabel, 'Mounted Combat Style');
     });
   });
 

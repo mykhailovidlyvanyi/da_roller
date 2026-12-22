@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
@@ -57,12 +58,16 @@ class CharacterSelectionScreen extends StatefulWidget {
   // is taken off their sheets here.
   final TargetTestsController? targetTests;
 
+  // Lets the screen of the game master find the heroes of this device.
+  final DeviceHeroes? heroes;
+
   const CharacterSelectionScreen({
     super.key,
     this.battleMap,
     this.npcs,
     this.rollHistory,
     this.targetTests,
+    this.heroes,
     this.fileService = const CharacterFileService(),
   });
 
@@ -99,6 +104,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
   @override
   void dispose() {
+    widget.heroes?.source = null;
     unawaited(_damageSubscription?.cancel());
     _gameTable.dispose();
     if (widget.rollHistory == null) _rollHistory.dispose();
@@ -108,6 +114,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   @override
   void initState() {
     super.initState();
+    widget.heroes?.source = _characterById;
     _damageSubscription = widget.targetTests?.damageDealt.listen(_takeDamage);
 
     _characters = [

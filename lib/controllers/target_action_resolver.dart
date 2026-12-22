@@ -1,0 +1,418 @@
+//lib/controllers/target_action_resolver.dart
+
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
+import 'package:da_roller/models/table/cast_test.dart';
+import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/services/target_stats_service.dart';
+import 'package:da_roller/services/target_test_service.dart';
+
+// What the attacks and spells of one character do to the tokens they are made
+// against on the battle map: what protects a target, the Health a hit takes,
+// and the tests of spells. The same for a hero and for the NPCs of the game
+// master.
+class TargetActionResolver {
+  final BattleMapController? battleMap;
+  final NpcRosterController? npcs;
+
+  // The heroes of this device. What a hit changes of one goes to
+  // [onHeroChanged] when there are no [tests] to send the damage through.
+  final Character? Function(String characterId)? heroById;
+  final ValueChanged<Character>? onHeroChanged;
+
+  final TargetTestsController? tests;
+  final RollHistoryController rollHistory;
+
+  // Who acts now, see TestParty.actorId. Null while nobody does.
+  final String? Function() actorId;
+  final bool isGameMaster;
+
+  TargetActionResolver({
+    required this.battleMap,
+    required this.npcs,
+    required this.heroById,
+    this.onHeroChanged,
+    required this.tests,
+    required this.rollHistory,
+    required this.actorId,
+    this.isGameMaster = false,
+  });
+
+  // The last damage that took Health off a token of the battle map, so a
+  // reroll of it can replace it.
+  ({
+    DiceRollResult damage,
+    bool isPenetrating,
+    int healthLost,
+    int bonusLost,
+    int healthBefore,
+  })?
+  _lastHit;
+
+  // The last damage sent to a hero, so a reroll of it can replace it.
+  ({DiceRollResult damage, bool isPenetrating, String id})? _lastHeroHit;
+
+  BattleMapToken? get _actorToken {
+    final id = actorId();
+    final map = battleMap?.map;
+
+    return id == null || map == null
+        ? null
+        : isGameMaster
+        ? map.tokenById(id)
+        : map.heroToken(id);
+  }
+
+  // Asks [target], a hero or an NPC, for the test of [spell], from the token
+  // of the one who acts, and returns the id of the request. The game master
+  // rolls for an NPC. Null when the one who acts has no token or there is no
+  // table of tests.
+  String? requestSpellTest(
+    Spell spell,
+    RollTarget target,
+    int spellpower,
+    int? castDragonDie, {
+    bool isSecondary = false,
+  }) {
+    final tests = this.tests;
+    final test = spell.test;
+    final token = _actorToken;
+    if (tests == null || test == null || token == null) return null;
+
+    return tests.request(
+      initiator: TestParty(
+        characterId: token.kind == BattleMapTokenKind.hero
+            ? token.sourceId
+            : null,
+        name: token.label,
+        tokenId: token.id,
+      ),
+      target: TestParty(
+        characterId: target.characterId,
+        name: target.name,
+        tokenId: target.tokenId,
+      ),
+      focusIds: test.focusIds,
+      difficulty: switch (test.difficulty) {
+        AgainstSpellpower() => TestAgainst(spellpower),
+        OpposedSpellTest(:final casterFocusIds) => TestOpposed(casterFocusIds),
+      },
+      source: SpellTestSource(
+        spell.id,
+        spellName: spell.customName,
+        castDragonDie: castDragonDie,
+        isSecondary: isSecondary,
+      ),
+    );
+  }
+
+  // The open tests of the casts of the spell [spellId], oldest first: those
+  // of its first target ([secondary] false), of the ones it went on to (true),
+  // or all of them (null).
+  List<TestRequest> _spellTestsOf(String spellId, {bool? secondary}) {
+    final id = actorId();
+
+    return [
+      if (id != null)
+        for (final request in tests?.involving(id) ?? const <TestRequest>[])
+          if (request.source
+              case SpellTestSource(spellId: final castId, :final isSecondary)
+              when castId == spellId &&
+                  (secondary == null || isSecondary == secondary) &&
+                  request.initiator.actorId == id)
+            request,
+    ];
+  }
+
+  CastTest? castTestOf(String spellId) {
+    final request = _spellTestsOf(spellId, secondary: false).lastOrNull;
+    return request == null ? null : _castTestFrom(request);
+  }
+
+  List<CastTest> castSecondaryTestsOf(String spellId) => [
+    for (final request in _spellTestsOf(spellId, secondary: true))
+      _castTestFrom(request),
+  ];
+
+  CastTest _castTestFrom(TestRequest request) {
+    return (
+      target: request.target.rollTarget,
+      stage: switch (tests!.outcomeOf(request.id)) {
+        TestWon(winner: TestSide.target) => TargetTestStage.passed,
+        TestWon(winner: TestSide.initiator) => TargetTestStage.failed,
+        _ => TargetTestStage.awaited,
+      },
+      castDragonDie: switch (request.source) {
+        SpellTestSource(:final castDragonDie) => castDragonDie,
+      },
+    );
+  }
+
+  void closeSpellTests(String spellId, {bool? secondary}) {
+    for (final request in _spellTestsOf(spellId, secondary: secondary)) {
+      tests?.cancel(request.id);
+    }
+  }
+
+  // A new turn, or the end of the encounter: the tests are given up.
+  void cancelTests() {
+    if (actorId() case final id?) tests?.cancelAllBy(id);
+  }
+
+  // Of a token on the battle map. Null for a hero or an NPC this device no
+  // longer has and for a token that has left the map.
+  TargetStats? statsOf(RollTarget target) {
+    final token = battleMap?.map.tokenById(target.tokenId);
+    if (token == null) return null;
+
+    switch (token.kind) {
+      case BattleMapTokenKind.hero:
+        final hero = _heroOf(token);
+        return hero == null ? null : TargetStatsService.ofHero(hero);
+      case BattleMapTokenKind.npc:
+        final npc = npcs?.copyOf(token);
+        return npc == null ? null : TargetStatsService.ofNpc(npc);
+    }
+  }
+
+  // A hero of this device. Nobody acts against their own token.
+  Character? _heroOf(BattleMapToken token) => heroById?.call(token.sourceId);
+
+  // Takes the damage of a hit, less the armour of the target, off its Health,
+  // and notes it in the history of this device.
+  void hitTarget(DiceRollResult damage, {required bool isPenetrating}) {
+    if (_sendHeroHit(damage, isPenetrating: isPenetrating)) return;
+
+    final target = damage.roll.target;
+    final stats = target == null ? null : statsOf(target);
+    if (target == null || stats == null) return;
+
+    final healthLost = stats.healthLost(
+      damage.total,
+      isPenetrating: isPenetrating,
+    );
+    final health = _changeHealth(target, -healthLost);
+    if (health == null) return;
+
+    _lastHit = (
+      damage: damage,
+      isPenetrating: isPenetrating,
+      healthLost: healthLost,
+      bonusLost: health.bonusLost,
+      healthBefore: health.before,
+    );
+    _noteHealth(
+      target,
+      before: health.before,
+      damage: damage.total,
+      armor: stats.armorAgainst(isPenetrating: isPenetrating),
+      after: health.after,
+    );
+  }
+
+  // The damage each target takes from one roll, as the secondary targets of
+  // a spell share one. A hero gets it on their own sheet, an NPC on its
+  // token. A reroll of the shared roll changes none of them.
+  void hitTargets(List<TargetHit> hits, {required bool isPenetrating}) {
+    for (final (:target, :damage) in hits) {
+      if (target.characterId != null) {
+        tests?.dealDamage(
+          target: target,
+          damage: damage,
+          isPenetrating: isPenetrating,
+        );
+        continue;
+      }
+
+      final stats = statsOf(target);
+      if (stats == null) continue;
+
+      final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
+      final health = _changeHealth(target, -healthLost);
+      if (health == null) continue;
+
+      _noteHealth(
+        target,
+        before: health.before,
+        damage: damage,
+        armor: stats.armorAgainst(isPenetrating: isPenetrating),
+        after: health.after,
+      );
+    }
+  }
+
+  // A reroll of the damage of the last hit replaces it: the target gets back
+  // what the first roll took, then loses what the new one deals. The note
+  // counts from the Health before the first roll.
+  void rerollHit(DiceRollResult first, DiceRollResult reroll) {
+    final heroHit = _lastHeroHit;
+    if (heroHit != null && identical(heroHit.damage, first)) {
+      _sendHeroHit(
+        reroll,
+        isPenetrating: heroHit.isPenetrating,
+        replacesId: heroHit.id,
+      );
+      return;
+    }
+
+    final hit = _lastHit;
+    final target = reroll.roll.target;
+    if (hit == null || !identical(hit.damage, first) || target == null) return;
+
+    final stats = statsOf(target);
+    if (stats == null) return;
+
+    final healthLost = stats.healthLost(
+      reroll.total,
+      isPenetrating: hit.isPenetrating,
+    );
+    final health = _changeHealth(
+      target,
+      hit.healthLost - healthLost,
+      replaced: (healthLost: hit.healthLost, bonusLost: hit.bonusLost),
+    );
+    if (health == null) return;
+
+    _lastHit = (
+      damage: reroll,
+      isPenetrating: hit.isPenetrating,
+      healthLost: healthLost,
+      bonusLost: hit.bonusLost + health.bonusLost,
+      healthBefore: hit.healthBefore,
+    );
+    _noteHealth(
+      target,
+      before: hit.healthBefore,
+      damage: reroll.total,
+      armor: stats.armorAgainst(isPenetrating: hit.isPenetrating),
+      after: health.after,
+    );
+  }
+
+  // Sends the damage of a hit on a hero to the device that holds their sheet,
+  // which takes their armour off it. False when it is not sent: the target is
+  // an NPC, or there is no table of tests.
+  bool _sendHeroHit(
+    DiceRollResult damage, {
+    required bool isPenetrating,
+    String? replacesId,
+  }) {
+    final tests = this.tests;
+    final target = damage.roll.target;
+    if (tests == null || target == null || target.characterId == null) {
+      return false;
+    }
+
+    final id = tests.dealDamage(
+      target: target,
+      damage: damage.total,
+      isPenetrating: isPenetrating,
+      replacesId: replacesId,
+    );
+    _lastHeroHit = (damage: damage, isPenetrating: isPenetrating, id: id);
+    return true;
+  }
+
+  // A hero's Health is on their sheet, as they have only one token; that of
+  // an NPC copy is on its token, its bonus Health with the copy. Returns the
+  // Health before and after, with any bonus Health, and how much of the bonus
+  // of an NPC went, below 0 when it came back. Null for a target that has no
+  // Health this device can change.
+  ({int before, int after, int bonusLost})? _changeHealth(
+    RollTarget target,
+    int change, {
+    ({int healthLost, int bonusLost})? replaced,
+  }) {
+    final battleMap = this.battleMap;
+    final actor = isGameMaster
+        ? const BattleMapActor.gameMaster()
+        : BattleMapActor.hero(actorId() ?? '');
+    final token = battleMap?.map.tokenById(target.tokenId);
+    if (battleMap == null || token == null) return null;
+
+    if (token.kind == BattleMapTokenKind.npc) {
+      final health = token.health;
+      if (health == null) return null;
+
+      // The bonus goes first, so a smaller reroll gives it back last.
+      final bonus = npcs?.copyOf(token)?.character.combat.bonusHealth ?? 0;
+      final bonusLost = change < 0
+          ? min(-change, bonus)
+          : replaced == null
+          ? 0
+          : -(change - (replaced.healthLost - replaced.bonusLost)).clamp(
+              0,
+              replaced.bonusLost,
+            );
+      battleMap.perform(
+        ChangeBattleMapTokenHealth(
+          tokenId: token.id,
+          change: change + bonusLost,
+        ),
+        by: actor,
+      );
+      final hit = battleMap.map.tokenById(token.id) ?? token;
+      final npc = bonusLost == 0 ? null : npcs?.copyOf(hit);
+      if (npc != null) {
+        npc.character.combat.bonusHealth = bonus - bonusLost;
+        npcs?.updateCopy(token.id, npc);
+      }
+
+      return (
+        before: health + bonus,
+        after: (hit.health ?? health) + bonus - bonusLost,
+        bonusLost: bonusLost,
+      );
+    }
+
+    final hero = _heroOf(token);
+    if (hero == null) return null;
+
+    final combat = hero.combat;
+    int total() => combat.currentHealth + combat.bonusHealth;
+    final before = total();
+    if (change < 0) combat.takeDamage(-change);
+    if (change > 0) combat.heal(change);
+    final after = total();
+    if (after != before) {
+      onHeroChanged?.call(hero.copyWith(combat: combat));
+    }
+
+    return (before: before, after: after, bonusLost: 0);
+  }
+
+  void _noteHealth(
+    RollTarget target, {
+    required int before,
+    required int damage,
+    required int armor,
+    required int after,
+  }) {
+    rollHistory.add(
+      HealthNote(
+        name: target.name,
+        characterId: target.characterId,
+        before: before,
+        damage: damage,
+        armor: armor,
+        after: after,
+      ),
+    );
+  }
+}

@@ -17,6 +17,7 @@ import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/common/side_drawer.dart';
 
@@ -40,31 +41,39 @@ class BattleMapBoard extends StatefulWidget {
   final String? characterId;
   final String characterName;
 
-  // How the hero is doing, in the top left corner of the field, no higher
-  // than it. Null for the game master, who has no character of their own.
+  // How the one who acts, the hero or the active NPC of the game master, is
+  // doing, in the top left corner of the field, no higher than it. This and
+  // the rest of the turn below are null while no NPC of the game master acts.
   final Widget? status;
 
-  // The buttons of the turn of the hero, under the field on the right. Null
-  // for the game master, as NPCs do not follow turns.
+  // The buttons of the turn, under the field on the right.
   final Widget? turnControls;
 
   // What the panels of the major, minor and free actions show, in the row of
   // [turnControls], given what to call with the zones of the action they
-  // highlight, see BattleMapView, and the token the hero acts against, see
-  // BattleMapTarget. Null for the game master.
+  // highlight, see BattleMapView, and the token the action is made against, see
+  // BattleMapTarget.
   final ActionPanelBuilder? actionPanelOf;
 
-  // Changes when a turn of the hero starts or ends: the hexagon their token
-  // stands on then is the start of the turn. 0 for the game master.
+  // Changes when a turn of the one who acts starts or ends: the hexagon their
+  // token stands on then is the start of the turn.
   final int turnNumber;
 
-  // How far the hero can walk, and what to call with the metres they walked.
-  // Null while nobody counts: out of an encounter and for the game master.
+  // How far the one who acts can walk, and what to call with the metres they
+  // walked. Null while nobody counts, as out of an encounter.
   final MoveAllowance? moveAllowance;
   final ValueChanged<int>? onWalked;
 
   // The NPCs the game master can add; null for a hero.
   final NpcRosterController? roster;
+
+  // The id of the active token, when the screen of the game master shares it
+  // with the sheet. The board keeps its own when null.
+  final ValueNotifier<String?>? activeToken;
+
+  // Whether another NPC may act now: not while the dice of this one roll. It
+  // always may when null.
+  final bool Function()? canChangeActive;
 
   const BattleMapBoard.hero({
     super.key,
@@ -78,21 +87,25 @@ class BattleMapBoard extends StatefulWidget {
     this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
-  }) : roster = null;
+  }) : roster = null,
+       activeToken = null,
+       canChangeActive = null;
 
   const BattleMapBoard.gameMaster({
     super.key,
     required this.controller,
     required this.onClose,
     required NpcRosterController this.roster,
+    this.activeToken,
+    this.canChangeActive,
+    this.status,
+    this.turnControls,
+    this.actionPanelOf,
+    this.moveAllowance,
+    this.onWalked,
   }) : characterId = null,
        characterName = '',
-       status = null,
-       turnControls = null,
-       actionPanelOf = null,
-       turnNumber = 0,
-       moveAllowance = null,
-       onWalked = null;
+       turnNumber = 0;
 
   @override
   State<BattleMapBoard> createState() => _BattleMapBoardState();
@@ -115,11 +128,18 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   bool _isGmPanelOpen = true;
 
-  String? _activeTokenId;
+  late final ValueNotifier<String?> _activeToken =
+      widget.activeToken ?? ValueNotifier(null);
 
-  // The tokens picked as targets after the active one, in order, see
+  String? get _activeTokenId => _activeToken.value;
+
+  // The token the active NPC of the game master acts against. It stays when
+  // another NPC becomes the active one, see [_gmTargetId].
+  String? _targetTokenId;
+
+  // The tokens picked as targets after the first one, in order, see
   // SecondaryTargetPicking, who they were picked for, and whether the picking
-  // goes on. They go with the active token: [_picks] hears every change of
+  // goes on. They go with the first target and with the one who acts: [_picks] hears every change of
   // their number, as the power step it pays with follows it.
   final List<String> _secondaryIds = [];
   ({String pickerId, int meters, int max, ValueChanged<int> onCount})? _picks;
@@ -129,20 +149,20 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   ({String pickerId, int meters, int max, ValueChanged<int> onCount})?
   get _picker => _isPicking ? _picks : null;
 
-  // Where the token of the hero stood when the turn started, or when it came
-  // on the map later. Null while it is off the map.
-  HexCell? _turnStart;
+  // Where the hero stood when their turn started, or when they came on the map
+  // later, and which turn that was. That of an NPC is in its TurnRolls.
+  ({int turnNumber, HexCell cell})? _heroTurnStart;
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_dropGoneTargets);
+    _activeToken.addListener(_onActiveChanged);
   }
 
   @override
   void didUpdateWidget(covariant BattleMapBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.turnNumber != widget.turnNumber) _turnStart = null;
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_dropGoneTargets);
       widget.controller.addListener(_dropGoneTargets);
@@ -152,23 +172,27 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   @override
   void dispose() {
     widget.controller.removeListener(_dropGoneTargets);
+    _activeToken.removeListener(_onActiveChanged);
+    if (widget.activeToken == null) _activeToken.dispose();
     _reach.dispose();
     super.dispose();
   }
 
   // A picked token that left the map, or is no longer near enough to the
-  // active one, is a target no more, so it is not paid for.
+  // first target, is a target no more, so it is not paid for.
   void _dropGoneTargets() {
     final picks = _picks;
-    if (picks == null || _secondaryIds.isEmpty) return;
+    if (picks == null) return;
 
-    final activeId = _activeTokenId;
-    final active = activeId == null ? null : controller.map.tokenById(activeId);
+    final first = _firstTarget;
+    // There is nothing to pick from any more.
+    if (first == null || _actingToken == null) return _clearPicks();
+    if (_secondaryIds.isEmpty) return;
+
     final kept = [
       for (final id in _secondaryIds)
-        if ((active, controller.map.tokenById(id))
-            case (final active?, final token?)
-            when BattleMap.metersBetween(active.cell, token.cell) <=
+        if (controller.map.tokenById(id) case final token?
+            when BattleMap.metersBetween(first.cell, token.cell) <=
                 picks.meters)
           id,
     ];
@@ -189,19 +213,143 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     _reach.value = const [];
   }
 
-  void _setActive(String? id) {
-    if (id == _activeTokenId) return;
+  // From here or from the sheet of the game master.
+  void _onActiveChanged() {
+    // The zones of the one who acted before.
+    if (widget.roster != null) _reach.value = const [];
+    _clearPicks();
+    setState(_dropWrongTarget);
+  }
 
+  // Only an NPC acts against a target, and never against itself.
+  void _dropWrongTarget() {
+    if (_activeTokenId == _targetTokenId || !_isNpc(_activeTokenId)) {
+      _targetTokenId = null;
+    }
+  }
+
+  bool get _canChangeActive => widget.canChangeActive?.call() ?? true;
+
+  void _setActive(String? id) {
+    if (id == _activeTokenId && (id != null || _targetTokenId == null)) return;
+    if (!_canChangeActive) return;
+
+    if (id == _activeTokenId) {
+      _onActiveChanged();
+    } else {
+      _activeToken.value = id;
+    }
+    _openNpcOf(id);
+  }
+
+  void _setTarget(String id) {
+    if (id == _targetTokenId) return;
+
+    _clearPicks();
+    setState(() => _targetTokenId = id);
+  }
+
+  void _clearPicks() {
     final picks = _picks;
     final hadTargets = _secondaryIds.isNotEmpty;
     setState(() {
-      _activeTokenId = id;
       _secondaryIds.clear();
       _picks = null;
       _isPicking = false;
     });
     if (hadTargets) picks?.onCount(0);
-    _openNpcOf(id);
+  }
+
+  // The token the one who acts is against: the active one for a hero.
+  BattleMapToken? get _firstTarget {
+    final id = widget.roster == null ? _activeTokenId : _gmTargetId;
+
+    return id == null ? null : controller.map.tokenById(id);
+  }
+
+  // The token of the hero, or of the NPC the game master acts with.
+  BattleMapToken? get _actingToken {
+    if (widget.characterId case final characterId?) {
+      return controller.map.heroToken(characterId);
+    }
+
+    final activeId = _activeTokenId;
+    return _isNpc(activeId) ? controller.map.tokenById(activeId!) : null;
+  }
+
+  bool _isNpc(String? tokenId) =>
+      tokenId != null &&
+      controller.map.tokenById(tokenId)?.kind == BattleMapTokenKind.npc;
+
+  // Null while the target is off the map.
+  String? get _gmTargetId {
+    final targetId = _targetTokenId;
+
+    return targetId != null && controller.map.tokenById(targetId) != null
+        ? targetId
+        : null;
+  }
+
+  // The first token tapped becomes active. While an NPC is active, a hero can
+  // only be its target, as their player rolls for them; for an NPC, a marked
+  // one too, a menu at [at] asks whether it acts or is the target. Only a tap
+  // on the field takes the marks back.
+  Future<void> _tapAsGameMaster(BattleMapToken token, Offset at) async {
+    final targetId = _gmTargetId;
+    final hasActor = _isNpc(_activeTokenId);
+    final BattleMapTokenMark? mark;
+
+    if (token.kind == BattleMapTokenKind.hero) {
+      if (!hasActor && targetId == null) return _setActive(token.id);
+      mark = BattleMapTokenMark.target;
+    } else {
+      if (!hasActor && token.id != targetId) return _setActive(token.id);
+      mark = await _askMark(at);
+    }
+    // It may have left the map while the menu was open.
+    if (!mounted || controller.map.tokenById(token.id) == null) return;
+
+    switch (mark) {
+      case BattleMapTokenMark.roller:
+        _setActive(token.id);
+      case BattleMapTokenMark.target:
+        // Nobody acts then, until another NPC is chosen.
+        if (token.id == _activeTokenId) _setActive(null);
+        if (token.id != _activeTokenId) _setTarget(token.id);
+      case null:
+        break;
+    }
+  }
+
+  Future<BattleMapTokenMark?> _askMark(Offset at) {
+    final l10n = context.l10n;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+
+    return showMenu(
+      context: context,
+      color: AppColors.surfaceRaised,
+      position: RelativeRect.fromRect(
+        overlay.globalToLocal(at) & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (final (mark, text) in [
+          (BattleMapTokenMark.roller, l10n.battleMapSelectToken),
+          (BattleMapTokenMark.target, l10n.battleMapTargetToken),
+        ])
+          PopupMenuItem(
+            value: mark,
+            child: Row(
+              spacing: 12,
+              children: [
+                Icon(mark.icon, size: 20, color: mark.color),
+                Text(text),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   // The dice of the game master roll for the open NPC, so it follows the
@@ -217,6 +365,8 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   // The active token stays only while it is a copy of the open NPC.
   void _openNpc(NpcRosterController roster, int index) {
+    if (!_canChangeActive) return;
+
     final activeId = _activeTokenId;
     final active = activeId == null ? null : controller.map.tokenById(activeId);
 
@@ -245,21 +395,19 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   void _stopPicking() => setState(() => _isPicking = false);
 
   // Adds the token as the next secondary target, or takes it out. Only one
-  // near enough to the active token counts, and not the hero or the active
-  // token itself.
-  void _pick(BattleMapToken token, BattleMapToken? hero) {
+  // near enough to the first target counts, and not the one who acts or the
+  // first target itself.
+  void _pick(BattleMapToken token, BattleMapToken? acting) {
     final picker = _picker;
-    final active = _activeTokenId == null
-        ? null
-        : controller.map.tokenById(_activeTokenId!);
-    if (picker == null || active == null) return;
-    if (token.id == active.id || token.id == hero?.id) return;
+    final first = _firstTarget;
+    if (picker == null || first == null) return;
+    if (token.id == first.id || token.id == acting?.id) return;
 
     if (_secondaryIds.contains(token.id)) {
       setState(() => _secondaryIds.remove(token.id));
     } else {
       final isNear =
-          BattleMap.metersBetween(active.cell, token.cell) <= picker.meters;
+          BattleMap.metersBetween(first.cell, token.cell) <= picker.meters;
       if (!isNear || _secondaryIds.length >= picker.max) return;
 
       setState(() => _secondaryIds.add(token.id));
@@ -269,7 +417,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   BattleMapTarget _targetFrom(
     BattleMapToken token,
-    BattleMapToken hero,
+    BattleMapToken acting,
     HexCell turnStart, {
     List<BattleMapTarget> secondaries = const [],
     SecondaryTargetPicking? picking,
@@ -278,33 +426,45 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     name: token.label,
     characterId: token.kind == BattleMapTokenKind.hero ? token.sourceId : null,
     cell: token.cell,
-    hero: hero.cell,
+    hero: acting.cell,
     turnStart: turnStart,
     secondaries: secondaries,
     picking: picking,
   );
 
-  // Kept as it is while the token moves: the start of the turn stays.
-  HexCell? _turnStartOf(BattleMapToken? hero) =>
-      hero == null ? _turnStart = null : _turnStart ??= hero.cell;
+  // Kept as it is while the token moves, and while another NPC acts.
+  HexCell? _turnStartOf(BattleMapToken? acting) {
+    if (acting == null) {
+      _heroTurnStart = null;
+      return null;
+    }
+    if (widget.roster case final roster?) {
+      return roster.turnRollsOf(acting.id).turnStart ??= acting.cell;
+    }
 
-  // The active token, unless it is the hero's own, while the hero is on the
+    final turnNumber = widget.turnNumber;
+    final known = _heroTurnStart;
+    if (known != null && known.turnNumber == turnNumber) return known.cell;
+
+    _heroTurnStart = (turnNumber: turnNumber, cell: acting.cell);
+    return acting.cell;
+  }
+
+  // The first target, unless it is the one who acts, while they are on the
   // map.
-  BattleMapTarget? _targetOf(BattleMapToken? hero, HexCell? turnStart) {
-    final activeId = _activeTokenId;
-    if (hero == null || turnStart == null || activeId == hero.id) return null;
-
-    final token = activeId == null ? null : controller.map.tokenById(activeId);
-    if (token == null) return null;
+  BattleMapTarget? _targetOf(BattleMapToken? acting, HexCell? turnStart) {
+    final token = _firstTarget;
+    if (acting == null || turnStart == null || token == null) return null;
+    if (token.id == acting.id) return null;
 
     return _targetFrom(
       token,
-      hero,
+      acting,
       turnStart,
       secondaries: [
         for (final id in _secondaryIds)
           if (controller.map.tokenById(id) case final secondary?)
-            _targetFrom(secondary, hero, turnStart),
+            _targetFrom(secondary, acting, turnStart),
       ],
       picking: SecondaryTargetPicking(
         pickerId: _picker?.pickerId,
@@ -363,11 +523,9 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                     child: ListenableBuilder(
                       listenable: controller,
                       builder: (context, _) {
-                        final hero = characterId == null
-                            ? null
-                            : controller.map.heroToken(characterId);
-                        final turnStart = _turnStartOf(hero);
-                        final target = _targetOf(hero, turnStart);
+                        final acting = _actingToken;
+                        final turnStart = _turnStartOf(acting);
+                        final target = _targetOf(acting, turnStart);
 
                         return Stack(
                           fit: StackFit.expand,
@@ -377,13 +535,17 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                               actor: actor,
                               activeTokenId: _activeTokenId,
                               onActiveChanged: _setActive,
+                              onTokenTap: roster == null
+                                  ? null
+                                  : _tapAsGameMaster,
+                              targetTokenId: _gmTargetId,
                               targetNumbers: {
                                 for (final (index, id) in _secondaryIds.indexed)
                                   id: index + 2,
                               },
                               onPick: _picker == null
                                   ? null
-                                  : (token) => _pick(token, hero),
+                                  : (token) => _pick(token, acting),
                               pickZone: switch ((_picker, target)) {
                                 (final picker?, final target?) => (
                                   center: target.cell,
@@ -391,6 +553,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                                 ),
                                 _ => null,
                               },
+                              actingTokenId: acting?.id,
                               moveAllowance: widget.moveAllowance,
                               onWalked: widget.onWalked,
                               // Gone with the panel, even if the mouse never
@@ -405,7 +568,10 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                             // can scroll.
                             if (status != null)
                               Positioned(
-                                left: _side,
+                                // Beside the handle of the hidden list.
+                                left: roster == null
+                                    ? _side
+                                    : SideDrawer.handleSize.width + 8,
                                 top: 8,
                                 bottom: 8,
                                 child: Align(
@@ -492,7 +658,8 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                   roster: roster,
                   activeTokenId: _activeTokenId,
                   onSelect: (index) => _openNpc(roster, index),
-                  onActiveChanged: _setActive,
+                  targetTokenId: _gmTargetId,
+                  onTokenTap: _tapAsGameMaster,
                 ),
               ),
             ),

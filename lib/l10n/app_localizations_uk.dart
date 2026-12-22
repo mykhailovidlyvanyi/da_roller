@@ -1345,9 +1345,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get weaponShort => 'З';
 
   @override
-  String get talent => 'Талант';
-
-  @override
   String get talentShort => 'Т';
 
   @override
@@ -2451,6 +2448,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get npcSheet => 'Лист NPC';
 
   @override
+  String get npcTemplate => 'Шаблон';
+
+  @override
+  String get npcCopiesHint =>
+      'Кожна копія на полі має власні здоров\'я, ману, набої, ефекти й хід. Нові копії починають із шаблону.';
+
+  @override
   String get npcClassNone => 'Немає';
 
   @override
@@ -2639,7 +2643,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get actionsSubtitle => 'Що герой може зробити у свій хід';
+  String get actionsSubtitle => 'Що можна зробити за хід';
 
   @override
   String get majorActions => 'Основні дії';
@@ -3158,6 +3162,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get battleMapTokens => 'На полі';
+
+  @override
+  String get battleMapSelectToken => 'Вибрати';
+
+  @override
+  String get battleMapTargetToken => 'Ціль';
 
   @override
   String get battleMapHideList => 'Сховати список NPC та персонажів';

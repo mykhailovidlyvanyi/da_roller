@@ -41,18 +41,37 @@ class CharacterStatusCard extends StatefulWidget {
     required this.armor,
   });
 
-  CharacterStatusCard.of(Character character, {Key? key})
-    : this(
-        key: key,
-        name: character.info.name,
-        avatarBytes: character.info.avatarBytes,
-        combat: character.combat,
-        hasMana: character.info.isMage || character.combat.maxMana != null,
-        turnLeft: CharacterStatusService.turnLeft(character),
-        turnMeters: CharacterStatusService.turnMeters(character),
-        defence: CharacterStatusService.defence(character),
-        armor: CharacterStatusService.armor(character),
-      );
+  // The overrides are the ratings the stat block of an NPC sets.
+  CharacterStatusCard.of(
+    Character character, {
+    Key? key,
+    String? name,
+    int? speedOverride,
+    int? defenceOverride,
+    int? armorOverride,
+  }) : this(
+         key: key,
+         name: name ?? character.info.name,
+         avatarBytes: character.info.avatarBytes,
+         combat: character.combat,
+         hasMana: character.info.isMage || character.combat.maxMana != null,
+         turnLeft: CharacterStatusService.turnLeft(
+           character,
+           speedOverride: speedOverride,
+         ),
+         turnMeters: CharacterStatusService.turnMeters(
+           character,
+           speedOverride: speedOverride,
+         ),
+         defence: CharacterStatusService.defence(
+           character,
+           override: defenceOverride,
+         ),
+         armor: CharacterStatusService.armor(
+           character,
+           override: armorOverride,
+         ),
+       );
 
   @override
   State<CharacterStatusCard> createState() => _CharacterStatusCardState();

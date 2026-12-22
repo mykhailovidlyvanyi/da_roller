@@ -73,19 +73,29 @@ class BattleMap {
 
   // The map after [action], or null when [by] may not do it or it changes
   // nothing, like a move to a taken hexagon.
-  BattleMap? apply(BattleMapAction action, {required BattleMapActor by}) =>
-      switch (action) {
-        AddBattleMapToken() => _add(action, by),
-        MoveBattleMapToken() => _move(action, by),
-        ChangeBattleMapTokenHealth() => _changeHealth(action),
-        RemoveBattleMapToken() => _remove(action, by),
-        RemoveNpcFromBattleMap(:final npcId) =>
-          by.isGameMaster && copiesOf(npcId).isNotEmpty
-              ? withoutNpc(npcId)
-              : null,
-        ClearBattleMap() =>
-          by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
-      };
+  BattleMap? apply(
+    BattleMapAction action, {
+    required BattleMapActor by,
+  }) => switch (action) {
+    AddBattleMapToken() => _add(action, by),
+    MoveBattleMapToken() => _move(action, by),
+    ChangeBattleMapTokenHealth(:final tokenId, :final change) => _withHealthOf(
+      tokenId,
+      (token) => token.withHealthChangedBy(change),
+    ),
+    SetBattleMapTokenHealth(:final tokenId, :final health, :final maxHealth) =>
+      by.isGameMaster
+          ? _withHealthOf(
+              tokenId,
+              (token) => token.withHealth(health, maxHealth: maxHealth),
+            )
+          : null,
+    RemoveBattleMapToken() => _remove(action, by),
+    RemoveNpcFromBattleMap(:final npcId) =>
+      by.isGameMaster && copiesOf(npcId).isNotEmpty ? withoutNpc(npcId) : null,
+    ClearBattleMap() =>
+      by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
+  };
 
   BattleMap? _add(AddBattleMapToken action, BattleMapActor by) {
     if (!by.controlsSource(action.kind, action.sourceId)) return null;
@@ -123,10 +133,16 @@ class BattleMap {
     ]);
   }
 
-  BattleMap? _changeHealth(ChangeBattleMapTokenHealth action) {
-    final token = tokenById(action.tokenId);
-    final changed = token?.withHealthChangedBy(action.change);
-    if (token == null || changed == null || changed.health == token.health) {
+  BattleMap? _withHealthOf(
+    String tokenId,
+    BattleMapToken? Function(BattleMapToken token) change,
+  ) {
+    final token = tokenById(tokenId);
+    final changed = token == null ? null : change(token);
+    if (token == null ||
+        changed == null ||
+        (changed.health == token.health &&
+            changed.maxHealth == token.maxHealth)) {
       return null;
     }
 

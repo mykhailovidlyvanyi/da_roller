@@ -14,6 +14,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -31,11 +32,13 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
+import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/services/magic_mishap_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
@@ -74,16 +77,6 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
 // null out of an encounter, and what to do once they walked.
-// The test the [target] of a cast was asked for, and how it stands.
-typedef CastTest = ({
-  RollTarget target,
-  TargetTestStage stage,
-  int? castDragonDie,
-});
-
-// The damage one of the targets of a roll takes from it.
-typedef TargetHit = ({RollTarget target, int damage});
-
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
@@ -141,7 +134,12 @@ class CharacterController extends StatefulWidget {
     this.onSpellTestsClosed,
     this.onTargetsHit,
     this.onTurnReset,
+    this.turnRolls,
   });
+
+  // What was rolled this turn, when it outlives this sheet, as for the copies
+  // of an NPC. The sheet keeps its own when null.
+  final TurnRolls? turnRolls;
 
   // What the tests against the hero ask them to roll, lit in the folded
   // attributes column.
@@ -211,39 +209,10 @@ class CharacterController extends StatefulWidget {
 class _CharacterControllerState extends State<CharacterController> {
   late Character _character;
 
-  // The power steps of the spells, see SpellCasting.
-  final Map<String, int> _spellSteps = {};
-
-  // What was rolled this turn, so the damage and healing buttons know whether
-  // it is their time: see SpellCasting.effectStages and
-  // ActionsSection.damageStages.
-  final Map<String, EffectRollStage> _spellStages = {};
-
-  // Who the last cast of a spell went on to after its first target, by spell
-  // id, see Spell.secondaryTargets.
-  final Map<String, List<RollTarget>> _spellSecondaries = {};
-
-  // The Dragon Die of the last cast of a spell, by spell id, for the damage
-  // that adds it.
-  final Map<String, int> _castDragonDice = {};
-  final Map<String, EffectRollStage> _damageStages = {};
-
-  // Who the last attack or cast of the turn was made against, by the keys of
-  // the stages: its damage or healing is rolled against the same one.
-  final Map<String, RollTarget> _spellTargets = {};
-  final Map<String, RollTarget> _attackTargets = {};
-
-  // Grows with every turn, see ActionsSection.
-  int _turnNumber = 0;
+  late final TurnRolls _rolls = widget.turnRolls ?? TurnRolls();
 
   // The open grimoire and the spell it opened on, null for the first one.
   ({String? spellId})? _grimoire;
-
-  // Only the sheet of a hero follows turns: an NPC has its own header.
-  bool get _countsActions => widget.header == null;
-
-  // The trade of Expert Strike, kept until the player changes it.
-  int _expertStrike = 0;
 
   // The resistance the player turned on for the next test, by its id.
   String? _activeResistanceId;
@@ -454,9 +423,7 @@ class _CharacterControllerState extends State<CharacterController> {
     if (CombatEffectService.isTest(roll)) {
       final combat = _character.combat..endNextTestEffects();
       if (CombatEffectService.isAction(roll)) combat.endNextActionEffects();
-      final cast = _countsActions
-          ? ActiveSpellService.fromCastingRoll(result, _character)
-          : null;
+      final cast = ActiveSpellService.fromCastingRoll(result, _character);
 
       if (cast != null) ActiveSpellService.start(cast, _character);
       _updateCombat(combat);
@@ -495,10 +462,10 @@ class _CharacterControllerState extends State<CharacterController> {
       if (result == null || !mounted) return result;
       if (attack != null) {
         final key = ActionsSection.attackKey(action);
-        _damageStages[key] = result.isSuccess ?? true
+        _rolls.damageStages[key] = result.isSuccess ?? true
             ? EffectRollStage.ready
             : EffectRollStage.failed;
-        _setTarget(_attackTargets, key, roll.target);
+        _setTarget(_rolls.attackTargets, key, roll.target);
       }
     }
 
@@ -517,7 +484,10 @@ class _CharacterControllerState extends State<CharacterController> {
     if (action.reloads case final weapon?) combat.reloadWeapon(weapon.id);
     if (action.mounts case final isMounted?) combat.isMounted = isMounted;
     if (action.dropsProne case final isProne?) combat.isProne = isProne;
-    if (CharacterActionsService.moveAllowance(_character)
+    if (CharacterActionsService.moveAllowance(
+          _character,
+          speedOverride: widget.speedOverride,
+        )
         case final allowance?) {
       combat.settleMove(allowance);
     }
@@ -546,7 +516,7 @@ class _CharacterControllerState extends State<CharacterController> {
     // there, no more, see Spell.secondaryTargets.
     if (spell.secondaryTargets != null && target != null) {
       final maxStep = spell.maxStep;
-      _spellSteps[spell.id] = maxStep == null
+      _rolls.spellSteps[spell.id] = maxStep == null
           ? secondaries.length
           : min(secondaries.length, maxStep);
     }
@@ -554,7 +524,13 @@ class _CharacterControllerState extends State<CharacterController> {
     final casting = _casting;
     if (casting.blockOf(spell) != null) return;
 
+    // What the cast pays for. The targets may change while the dice roll.
     final manaCost = casting.costOf(spell);
+    final hasSecondaries =
+        spell.secondaryTargets != null && casting.stepOf(spell) > 0;
+    final arcs = hasSecondaries
+        ? secondaries.take(casting.stepOf(spell)).toList()
+        : const <RollTarget>[];
     final result = await _roll(
       casting
           .castingRoll(
@@ -568,35 +544,29 @@ class _CharacterControllerState extends State<CharacterController> {
     // Nothing was cast while other dice were still rolling.
     if (result == null || !mounted) return;
 
-    _setTarget(_spellTargets, spell.id, target);
+    _setTarget(_rolls.spellTargets, spell.id, target);
     final isCast = result.isSuccess ?? true;
     final dragonDie = MagicMishapService.dragonDieOf(result);
     if (isCast && dragonDie != null) {
-      _castDragonDice[spell.id] = dragonDie;
+      _rolls.castDragonDice[spell.id] = dragonDie;
     } else {
-      _castDragonDice.remove(spell.id);
+      _rolls.castDragonDice.remove(spell.id);
     }
-    _spellStages[spell.id] = isCast
+    _rolls.spellStages[spell.id] = isCast
         ? EffectRollStage.ready
         : EffectRollStage.failed;
 
-    // The power step pays for the secondary targets, see Spell.scaling.
-    final hasSecondaries =
-        spell.secondaryTargets != null && casting.stepOf(spell) > 0;
-    final arcs = hasSecondaries
-        ? secondaries.take(casting.stepOf(spell)).toList()
-        : const <RollTarget>[];
     if (hasSecondaries) {
-      _spellSecondaries[spell.id] = arcs;
+      _rolls.spellSecondaries[spell.id] = arcs;
     } else {
-      _spellSecondaries.remove(spell.id);
+      _rolls.spellSecondaries.remove(spell.id);
     }
 
     widget.onSpellTestsClosed?.call(spell.id);
     if (isCast && spell.test?.isAskedOnCast == true) {
       final spellpower =
           casting.spellpower(spell) + spell.test!.spellpowerModifier;
-      final dragonDie = _castDragonDice[spell.id];
+      final dragonDie = _rolls.castDragonDice[spell.id];
       if (target != null) {
         widget.onRequestTest?.call(spell, target, spellpower, dragonDie);
       }
@@ -626,10 +596,10 @@ class _CharacterControllerState extends State<CharacterController> {
     final secondaryTests =
         widget.castSecondaryTestsOf?.call(spell.id) ?? const <CastTest>[];
     if ((castTest != null || secondaryTests.isNotEmpty) &&
-        _spellStages[spell.id] == null) {
-      _spellStages[spell.id] = EffectRollStage.ready;
-      _setTarget(_spellTargets, spell.id, castTest?.target);
-      _spellSecondaries[spell.id] = [
+        _rolls.spellStages[spell.id] == null) {
+      _rolls.spellStages[spell.id] = EffectRollStage.ready;
+      _setTarget(_rolls.spellTargets, spell.id, castTest?.target);
+      _rolls.spellSecondaries[spell.id] = [
         for (final test in secondaryTests) test.target,
       ];
     }
@@ -647,8 +617,8 @@ class _CharacterControllerState extends State<CharacterController> {
     final isPenetrating = spellRoll?.isPenetrating ?? false;
     final secondary = spell.secondaryTargets;
     final result = await _rollEffect(
-      roll.withTarget(_spellTargets[spell.id]),
-      _spellStages,
+      roll.withTarget(_rolls.spellTargets[spell.id]),
+      _rolls.spellStages,
       spell.id,
       // The targets of a spell with secondary targets take their share of
       // the roll below.
@@ -663,7 +633,7 @@ class _CharacterControllerState extends State<CharacterController> {
         spell,
         result,
         first: castTest,
-        firstTarget: _spellTargets[spell.id],
+        firstTarget: _rolls.spellTargets[spell.id],
         secondaryTests: secondaryTests,
         isPenetrating: isPenetrating,
       );
@@ -705,7 +675,8 @@ class _CharacterControllerState extends State<CharacterController> {
 
     final hits = [
       if (firstTarget != null) hit(firstTarget, result.diceResults.length),
-      for (final target in _spellSecondaries[spell.id] ?? const <RollTarget>[])
+      for (final target
+          in _rolls.spellSecondaries[spell.id] ?? const <RollTarget>[])
         hit(target, secondaryDice),
     ];
     if (hits.isNotEmpty) {
@@ -716,8 +687,8 @@ class _CharacterControllerState extends State<CharacterController> {
   void _rollDamage(GameAction action, DiceRoll roll) {
     final key = ActionsSection.attackKey(action);
     _rollEffect(
-      roll.withTarget(_attackTargets[key]),
-      _damageStages,
+      roll.withTarget(_rolls.attackTargets[key]),
+      _rolls.damageStages,
       key,
       damage: (isPenetrating: false),
     );
@@ -765,40 +736,32 @@ class _CharacterControllerState extends State<CharacterController> {
     attributes: _character.attributes,
     combat: _character.combat,
     armorStrain: _character.armorStrain,
-    // The stat block of an NPC already has its talents in the numbers.
-    cheaperSchools: _countsActions
-        ? OwnBonusService.cheaperSchools(_character)
-        : const {},
+    cheaperSchools: OwnBonusService.cheaperSchools(_character),
     spellsInEffect: ActiveSpellService.spellsInEffect(_character),
     effectsOn: _effectsOn,
-    countsActions: _countsActions,
-    steps: _spellSteps,
-    effectStages: _spellStages,
+    steps: _rolls.spellSteps,
+    effectStages: _rolls.spellStages,
     secondaryTestsOf: (spell) => [
       for (final test
           in widget.castSecondaryTestsOf?.call(spell.id) ?? const <CastTest>[])
         test.stage,
     ],
     castDragonDieOf: (spell) =>
-        _castDragonDice[spell.id] ??
+        _rolls.castDragonDice[spell.id] ??
         widget.castTestOf?.call(spell.id)?.castDragonDie,
     targetTestOf: (spell) => widget.castTestOf?.call(spell.id)?.stage,
-    onStepChanged: (spell, step) =>
-        setState(() => _spellSteps[spell.id] = step),
+    onStepChanged: (spell, step) {
+      _rolls.spellSteps[spell.id] = step;
+      // The battle map tells the picked targets even after this copy of an
+      // NPC has left it.
+      if (mounted) setState(() {});
+    },
     onCast: _cast,
     onRollEffect: _rollSpellEffect,
   );
 
   void _resetTurnRolls() {
-    setState(() {
-      _spellStages.clear();
-      _spellSecondaries.clear();
-      _castDragonDice.clear();
-      _damageStages.clear();
-      _spellTargets.clear();
-      _attackTargets.clear();
-      _turnNumber++;
-    });
+    setState(_rolls.startTurn);
     widget.onTurnReset?.call();
   }
 
@@ -813,7 +776,10 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The hero walked on the battle map.
   void _walk(int meters) {
-    final allowance = CharacterActionsService.moveAllowance(_character);
+    final allowance = CharacterActionsService.moveAllowance(
+      _character,
+      speedOverride: widget.speedOverride,
+    );
     if (allowance == null) return;
 
     _updateCombat(_character.combat..walk(meters, allowance));
@@ -832,9 +798,7 @@ class _CharacterControllerState extends State<CharacterController> {
 
     if (weapon == null) return null;
 
-    // Only the sheet of a hero has the actions block that reloads weapons.
-    final needsReload =
-        widget.header == null && weapon.reload != ReloadAction.none;
+    final needsReload = weapon.reload != ReloadAction.none;
     if (needsReload && !weapon.isLoaded(_character.combat.unloadedWeaponIds)) {
       return null;
     }
@@ -1204,16 +1168,27 @@ class _CharacterControllerState extends State<CharacterController> {
           onHighlight: (action) => onReach(
             action == null
                 ? const []
-                : ActionReachService.reachOf(action, _character),
+                : ActionReachService.reachOf(
+                    action,
+                    _character,
+                    speedOverride: widget.speedOverride,
+                  ),
           ),
           target: target == null
               ? null
               : (
                   token: target.rollTarget,
                   meters: target.meters,
-                  reachOf: (action) => target.reachOf(
-                    ActionReachService.reachOf(action, _character),
-                  ),
+                  reachOf: (action) =>
+                      ActionReachService.hasUnknownReach(action)
+                      ? TargetReach.inReach
+                      : target.reachOf(
+                          ActionReachService.reachOf(
+                            action,
+                            _character,
+                            speedOverride: widget.speedOverride,
+                          ),
+                        ),
                   secondaries: [
                     for (final secondary in target.secondaries)
                       (
@@ -1228,8 +1203,11 @@ class _CharacterControllerState extends State<CharacterController> {
                 ),
         ),
       ),
-      turnNumber: _turnNumber,
-      moveAllowance: CharacterActionsService.moveAllowance(_character),
+      turnNumber: _rolls.turnNumber,
+      moveAllowance: CharacterActionsService.moveAllowance(
+        _character,
+        speedOverride: widget.speedOverride,
+      ),
       onWalked: _walk,
     ));
   }
@@ -1241,7 +1219,10 @@ class _CharacterControllerState extends State<CharacterController> {
         dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
       ),
       combat: _character.combat,
-      meters: CharacterActionsService.metersThisTurn(_character),
+      meters: CharacterActionsService.metersThisTurn(
+        _character,
+        speedOverride: widget.speedOverride,
+      ),
       onCombatChanged: _updateCombat,
       effectsOn: _effectsOn,
       onRollInitiative: _rollInitiative,
@@ -1338,20 +1319,25 @@ class _CharacterControllerState extends State<CharacterController> {
       armorPenalty: ArmorPenaltyService.speedPenalty(_character),
       dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
       spells: spells,
-      actions: CharacterActionsService.actions(_character),
+      actions: CharacterActionsService.actions(
+        _character,
+        extraSpells: widget.extraSpells,
+        speedOverride: widget.speedOverride,
+      ),
       activeEffects: CombatEffectService.activeEffects(_character),
       spellsInEffect: casting.spellsInEffect,
       effectsOn: _effectsOn,
       onPerformAction: _performAction,
       onRollDamage: _rollDamage,
-      damageStages: _damageStages,
+      damageStages: _rolls.damageStages,
       testHighlight: widget.testHighlight,
       turnControls: _buildTurnControls(),
-      turnNumber: _turnNumber,
+      turnNumber: _rolls.turnNumber,
       expertStrike: ExpertStrikeService.isAvailable(_character)
-          ? _expertStrike
+          ? _rolls.expertStrike
           : null,
-      onExpertStrikeChanged: (value) => setState(() => _expertStrike = value),
+      onExpertStrikeChanged: (value) =>
+          setState(() => _rolls.expertStrike = value),
       header: widget.header,
       abilitiesExtra: widget.abilitiesExtra,
       defenceOverride: widget.defenceOverride,

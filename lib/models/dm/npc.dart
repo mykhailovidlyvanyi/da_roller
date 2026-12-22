@@ -7,7 +7,6 @@ import 'package:uuid/uuid.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
-import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
@@ -252,7 +251,8 @@ class Npc {
   ).withFavoriteStunt(stuntId, isFavorite: false);
 
   // Sets the most Health, and Mana with null for an NPC without it. An NPC
-  // that was unhurt stays unhurt; a hurt one keeps its wounds.
+  // that was unhurt stays unhurt; a hurt one keeps its wounds. The turn and
+  // the effects of an encounter go on.
   Npc withHealthAndMana({required int maxHealth, required int? maxMana}) {
     final combat = character.combat;
 
@@ -261,23 +261,19 @@ class Npc {
 
     return copyWith(
       character: character.copyWith(
-        combat: CharacterCombat(
-          shieldActive: combat.shieldActive,
+        combat: combat.copyWith(
           maxHealth: maxHealth,
           currentHealth: current(
             combat.currentHealth,
             combat.maxHealth,
             maxHealth,
           ),
-          maxMana: maxMana,
-          currentMana: maxMana == null
-              ? null
-              : current(combat.currentMana, combat.maxMana, maxMana),
-          includeArmor: combat.includeArmor,
-          penetratingDamage: combat.penetratingDamage,
-          isMounted: combat.isMounted,
-          isProne: combat.isProne,
-          customValues: combat.customValues,
+          mana: (
+            max: maxMana,
+            current: maxMana == null
+                ? null
+                : current(combat.currentMana, combat.maxMana, maxMana),
+          ),
         ),
       ),
     );

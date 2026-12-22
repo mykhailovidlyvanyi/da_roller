@@ -1,13 +1,22 @@
 //lib/controllers/npc_roster_controller.dart
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/actions/turn_rolls.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/models/dm/npc_copy.dart';
 
 // The game master's NPCs, one tab each, kept while the app runs.
 class NpcRosterController extends ChangeNotifier {
   final List<Npc> _npcs = [];
   int _selectedIndex = 0;
+
+  // How the copies on the battle map are doing, by the ids of their tokens.
+  // One stays after its token leaves the map, as an undo may bring it back.
+  final Map<String, NpcCopy> _copies = {};
+  final Map<String, TurnRolls> _turnRolls = {};
 
   List<Npc> get npcs => List.unmodifiable(_npcs);
 
@@ -15,6 +24,36 @@ class NpcRosterController extends ChangeNotifier {
   int get selectedIndex => _selectedIndex;
 
   Npc? get selected => _npcs.isEmpty ? null : _npcs[_selectedIndex];
+
+  Npc? npcById(String id) => _npcs.firstWhereOrNull((npc) => npc.id == id);
+
+  // Starts the copy [tokenId] with what the NPC has now. Later changes of its
+  // sheet, such as spent Mana, are not those of the copy.
+  void startCopy(String tokenId, Npc npc) => _copies[tokenId] = NpcCopy.of(npc);
+
+  // The NPC as the copy that [token] is, or null when it is not here.
+  Npc? copyOf(BattleMapToken token) {
+    final npc = npcById(token.sourceId);
+    if (npc == null) return null;
+
+    return (_copies[token.id] ??= NpcCopy.of(npc)).applyTo(npc, token);
+  }
+
+  // Keeps [changed], what [copyOf] gave for the token and the sheet changed:
+  // the state for this copy alone, the rest for the NPC. The Health is that of
+  // the token, so the caller sets it there.
+  void updateCopy(String tokenId, Npc changed) {
+    final npc = npcById(changed.id);
+    if (npc == null) return;
+
+    final split = NpcCopy.split(changed, npc: npc);
+    _copies[tokenId] = split.copy;
+    update(split.npc);
+  }
+
+  // What the copy [tokenId] rolled this turn. It stays while another one acts.
+  TurnRolls turnRollsOf(String tokenId) =>
+      _turnRolls.putIfAbsent(tokenId, TurnRolls.new);
 
   // Adds a blank NPC as the last tab and opens it.
   void add() {
@@ -74,6 +113,8 @@ class NpcRosterController extends ChangeNotifier {
     final index = _npcs.indexWhere((n) => n.id == id);
     if (index == -1) return;
     _npcs.removeAt(index);
+    _turnRolls.removeWhere((tokenId, _) => _copies[tokenId]?.npcId == id);
+    _copies.removeWhere((_, copy) => copy.npcId == id);
 
     if (_selectedIndex > index || _selectedIndex >= _npcs.length) {
       _selectedIndex = _npcs.isEmpty ? 0 : _selectedIndex - 1;

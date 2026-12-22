@@ -118,6 +118,42 @@ class CharacterCombat {
     this.dyingRoundsPassed = dyingRoundsPassed;
   }
 
+  /// The same state in an object of its own: this one is changed in place.
+  /// [mana] replaces both numbers of the Mana, null in it for none.
+  CharacterCombat copyWith({
+    int? maxHealth,
+    int? currentHealth,
+    ({int? max, int? current})? mana,
+    Map<CombatStat, int>? customValues,
+  }) => CharacterCombat(
+    maxHealth: maxHealth ?? this.maxHealth,
+    currentHealth: currentHealth ?? this.currentHealth,
+    maxMana: mana == null ? maxMana : mana.max,
+    currentMana: mana == null ? currentMana : mana.current,
+    customValues: customValues ?? this.customValues,
+    shieldActive: shieldActive,
+    bonusHealth: bonusHealth,
+    bonusMana: bonusMana,
+    damageTaken: damageTaken,
+    includeArmor: includeArmor,
+    penetratingDamage: penetratingDamage,
+    isMounted: isMounted,
+    isProne: isProne,
+    dyingRoundsPassed: dyingRoundsPassed,
+    effects: effects,
+    spells: spells,
+    isInEncounter: isInEncounter,
+    majorActionsUsed: majorActionsUsed,
+    minorActionsUsed: minorActionsUsed,
+    hasHalfMoveLeft: hasHalfMoveLeft,
+    metersLeft: metersLeft,
+    runMetersLeft: runMetersLeft,
+    metersPaid: metersPaid,
+    runMetersPaid: runMetersPaid,
+    canMoveBecomeRun: canMoveBecomeRun,
+    unloadedWeaponIds: unloadedWeaponIds,
+  );
+
   /// Whether the character rides a horse or another mount. Nobody is mounted
   /// and prone at once, so either ends the other.
   bool get isMounted => _isMounted;

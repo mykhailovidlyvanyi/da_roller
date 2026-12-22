@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
@@ -20,6 +21,7 @@ import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -736,5 +738,37 @@ void main() {
       expect(roll.targetNumber, 11);
       expect(roll.totalModifier, 1);
     });
+  });
+
+  test('the Speed of a stat block sets how far an NPC goes', () {
+    final npc = Character();
+    npc.combat
+      ..setCustomValue(CombatStat.speed, 1)
+      ..startEncounter();
+    final distances = {
+      for (final action in CharacterActionsService.actions(
+        npc,
+        speedOverride: 14,
+      ))
+        action.id: action.distance,
+    };
+
+    expect(distances['move'], 15);
+    expect(distances['run'], 30);
+    expect(distances['charge'], 7);
+    expect(distances['drop_prone'], 7);
+
+    final allowance = CharacterActionsService.moveAllowance(
+      npc,
+      speedOverride: 14,
+    )!;
+    expect((allowance.move, allowance.run), (15, 30));
+
+    // Haste adds to it, as it does to the Speed of a hero.
+    npc.combat.addSpell(const ActiveSpell(spellId: 'haste', roundsLeft: 1));
+    expect(
+      CharacterActionsService.moveAllowance(npc, speedOverride: 14)!.move,
+      25,
+    );
   });
 }

@@ -12,11 +12,9 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
-import 'package:da_roller/models/actions/effect_roll_stage.dart';
-import 'package:da_roller/models/spells/spell.dart';
-import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
@@ -26,12 +24,8 @@ import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/reroll_offer.dart';
-import 'package:da_roller/models/battle_map/battle_map_action.dart';
-import 'package:da_roller/models/battle_map/battle_map_actor.dart';
-import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
-import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dice/talent_reminder.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
@@ -42,7 +36,6 @@ import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/reroll_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
-import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/talents/talent_reminder_service.dart';
 
 import 'package:da_roller/models/actions/combat_effect.dart';
@@ -64,6 +57,7 @@ import 'package:da_roller/widgets/character/export_character_button.dart';
 import 'package:da_roller/widgets/table/game_table_button.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_button.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_status.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_switcher.dart';
 import 'package:da_roller/widgets/battle_map/character_status_card.dart';
 import 'package:da_roller/widgets/battle_map/status_test_buttons.dart';
@@ -141,18 +135,15 @@ class _GameScreenState extends State<GameScreen> {
 
   bool _showConfetti = false;
 
-  // The last damage that took Health off a token of the battle map, so a
-  // reroll of it can replace it.
-  ({
-    DiceRollResult damage,
-    bool isPenetrating,
-    int healthLost,
-    int healthBefore,
-  })?
-  _lastHit;
-
-  // The last damage sent to a hero, so a reroll of it can replace it.
-  ({DiceRollResult damage, bool isPenetrating, String id})? _lastHeroHit;
+  late final _targets = TargetActionResolver(
+    battleMap: widget.battleMap,
+    npcs: widget.npcs,
+    heroById: widget.heroById,
+    onHeroChanged: (hero) => widget.onCharacterChanged?.call(hero),
+    tests: widget.targetTests,
+    rollHistory: _rollHistory,
+    actorId: () => _hasCharacter ? _character.id : null,
+  );
 
   // The stunt points the stunts panel shows and the table they buy from.
   // Null while the panel is closed. It follows the stunt points of the dice
@@ -250,100 +241,6 @@ class _GameScreenState extends State<GameScreen> {
         SnackBar(content: Text(context.l10n.targetTestRollFirst(other.name))),
       );
     return false;
-  }
-
-  // Asks [target], a hero or an NPC, for the test of [spell], from the token
-  // of this hero. The game master rolls for an NPC. Null when this hero has no token or there is no table of tests.
-  String? _requestSpellTest(
-    Spell spell,
-    RollTarget target,
-    int spellpower,
-    int? castDragonDie, {
-    bool isSecondary = false,
-  }) {
-    final tests = widget.targetTests;
-    final test = spell.test;
-    final token = widget.battleMap?.map.tokens.firstWhereOrNull(
-      (token) =>
-          token.kind == BattleMapTokenKind.hero &&
-          token.sourceId == _character.id,
-    );
-    if (tests == null || test == null || token == null) {
-      return null;
-    }
-
-    return tests.request(
-      initiator: TestParty(
-        characterId: _character.id,
-        name: token.label,
-        tokenId: token.id,
-      ),
-      target: TestParty(
-        characterId: target.characterId,
-        name: target.name,
-        tokenId: target.tokenId,
-      ),
-      focusIds: test.focusIds,
-      difficulty: switch (test.difficulty) {
-        AgainstSpellpower() => TestAgainst(spellpower),
-        OpposedSpellTest(:final casterFocusIds) => TestOpposed(casterFocusIds),
-      },
-      source: SpellTestSource(
-        spell.id,
-        spellName: spell.customName,
-        castDragonDie: castDragonDie,
-        isSecondary: isSecondary,
-      ),
-    );
-  }
-
-  // The open tests of the casts of the spell [spellId] by this hero, oldest
-  // first: those of its first target ([secondary] false), of the ones it went
-  // on to (true), or all of them (null).
-  List<TestRequest> _spellTestsOf(String spellId, {bool? secondary}) => [
-    if (_hasCharacter)
-      for (final request
-          in widget.targetTests?.involving(_character.id) ?? const [])
-        if (request.source
-            case SpellTestSource(spellId: final id, :final isSecondary)
-            when id == spellId &&
-                (secondary == null || isSecondary == secondary) &&
-                request.initiator.characterId == _character.id)
-          request,
-  ];
-
-  CastTest? _castTestOf(String spellId) {
-    final request = _spellTestsOf(spellId, secondary: false).lastOrNull;
-    return request == null ? null : _castTestFrom(request);
-  }
-
-  List<CastTest> _castSecondaryTestsOf(String spellId) => [
-    for (final request in _spellTestsOf(spellId, secondary: true))
-      _castTestFrom(request),
-  ];
-
-  CastTest _castTestFrom(TestRequest request) {
-    return (
-      target: request.target.rollTarget,
-      stage: switch (widget.targetTests!.outcomeOf(request.id)) {
-        TestWon(winner: TestSide.target) => TargetTestStage.passed,
-        TestWon(winner: TestSide.initiator) => TargetTestStage.failed,
-        _ => TargetTestStage.awaited,
-      },
-      castDragonDie: switch (request.source) {
-        SpellTestSource(:final castDragonDie) => castDragonDie,
-      },
-    );
-  }
-
-  void _closeSpellTests(String spellId, {bool? secondary}) {
-    for (final request in _spellTestsOf(spellId, secondary: secondary)) {
-      widget.targetTests?.cancel(request.id);
-    }
-  }
-
-  void _cancelOwnTests() {
-    if (_hasCharacter) widget.targetTests?.cancelAllBy(_character.id);
   }
 
   bool get _hasCharacter => widget.character != null;
@@ -521,7 +418,7 @@ class _GameScreenState extends State<GameScreen> {
     );
 
     if (result == null || !mounted) return;
-    _rerollHit(offer.result, result);
+    _targets.rerollHit(offer.result, result);
     if (result.roll.subject is RestManaRollSubject) {
       _replaceRestMana(
         before: manaBefore,
@@ -667,216 +564,6 @@ class _GameScreenState extends State<GameScreen> {
     if (!combat.spendMana(amount)) return;
 
     _onCharacterChanged(_character.copyWith(combat: combat));
-  }
-
-  // Of a token on the battle map. Null for a hero or an NPC this device no
-  // longer has and for a token that has left the map.
-  TargetStats? _targetStatsOf(RollTarget target) {
-    final token = widget.battleMap?.map.tokenById(target.tokenId);
-    if (token == null) return null;
-
-    switch (token.kind) {
-      case BattleMapTokenKind.hero:
-        final hero = _heroOf(token);
-        return hero == null ? null : TargetStatsService.ofHero(hero);
-      case BattleMapTokenKind.npc:
-        final npc = widget.npcs?.npcs.firstWhereOrNull(
-          (npc) => npc.id == token.sourceId,
-        );
-        return npc == null ? null : TargetStatsService.ofNpc(npc);
-    }
-  }
-
-  // Another hero of the device: a hero never acts against their own token.
-  Character? _heroOf(BattleMapToken token) =>
-      widget.heroById?.call(token.sourceId);
-
-  // Takes the damage of a hit, less the armour of the target, off its Health,
-  // and notes it in the history of this device.
-  void _hitTarget(DiceRollResult damage, {required bool isPenetrating}) {
-    if (_sendHeroHit(damage, isPenetrating: isPenetrating)) return;
-
-    final target = damage.roll.target;
-    final stats = target == null ? null : _targetStatsOf(target);
-    if (target == null || stats == null) return;
-
-    final healthLost = stats.healthLost(
-      damage.total,
-      isPenetrating: isPenetrating,
-    );
-    final health = _changeHealth(target, -healthLost);
-    if (health == null) return;
-
-    _lastHit = (
-      damage: damage,
-      isPenetrating: isPenetrating,
-      healthLost: healthLost,
-      healthBefore: health.before,
-    );
-    _noteHealth(
-      target,
-      before: health.before,
-      damage: damage.total,
-      armor: stats.armorAgainst(isPenetrating: isPenetrating),
-      after: health.after,
-    );
-  }
-
-  // The damage each target takes from one roll, as the secondary targets of
-  // a spell share one. A hero gets it on their own sheet, an NPC on its
-  // token. A reroll of the shared roll changes none of them.
-  void _hitTargets(List<TargetHit> hits, {required bool isPenetrating}) {
-    for (final (:target, :damage) in hits) {
-      final tests = widget.targetTests;
-      if (target.characterId != null) {
-        tests?.dealDamage(
-          target: target,
-          damage: damage,
-          isPenetrating: isPenetrating,
-        );
-        continue;
-      }
-
-      final stats = _targetStatsOf(target);
-      if (stats == null) continue;
-
-      final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
-      final health = _changeHealth(target, -healthLost);
-      if (health == null) continue;
-
-      _noteHealth(
-        target,
-        before: health.before,
-        damage: damage,
-        armor: stats.armorAgainst(isPenetrating: isPenetrating),
-        after: health.after,
-      );
-    }
-  }
-
-  // A reroll of the damage of the last hit replaces it: the target gets back
-  // what the first roll took, then loses what the new one deals. The note
-  // counts from the Health before the first roll.
-  void _rerollHit(DiceRollResult first, DiceRollResult reroll) {
-    final heroHit = _lastHeroHit;
-    if (heroHit != null && identical(heroHit.damage, first)) {
-      _sendHeroHit(
-        reroll,
-        isPenetrating: heroHit.isPenetrating,
-        replacesId: heroHit.id,
-      );
-      return;
-    }
-
-    final hit = _lastHit;
-    final target = reroll.roll.target;
-    if (hit == null || !identical(hit.damage, first) || target == null) return;
-
-    final stats = _targetStatsOf(target);
-    if (stats == null) return;
-
-    final healthLost = stats.healthLost(
-      reroll.total,
-      isPenetrating: hit.isPenetrating,
-    );
-    final health = _changeHealth(target, hit.healthLost - healthLost);
-    if (health == null) return;
-
-    _lastHit = (
-      damage: reroll,
-      isPenetrating: hit.isPenetrating,
-      healthLost: healthLost,
-      healthBefore: hit.healthBefore,
-    );
-    _noteHealth(
-      target,
-      before: hit.healthBefore,
-      damage: reroll.total,
-      armor: stats.armorAgainst(isPenetrating: hit.isPenetrating),
-      after: health.after,
-    );
-  }
-
-  // Sends the damage of a hit on a hero to the device that holds their sheet,
-  // which takes their armour off it. False when it is not sent: the target is
-  // an NPC, or there is no table of tests.
-  bool _sendHeroHit(
-    DiceRollResult damage, {
-    required bool isPenetrating,
-    String? replacesId,
-  }) {
-    final tests = widget.targetTests;
-    final target = damage.roll.target;
-    if (tests == null || target == null || target.characterId == null) {
-      return false;
-    }
-
-    final id = tests.dealDamage(
-      target: target,
-      damage: damage.total,
-      isPenetrating: isPenetrating,
-      replacesId: replacesId,
-    );
-    _lastHeroHit = (damage: damage, isPenetrating: isPenetrating, id: id);
-    return true;
-  }
-
-  // A hero's Health is on their sheet, as they have only one token; that of
-  // an NPC copy is on its token. Returns the Health before and after, with
-  // any bonus Health, or null for a target that has none this screen can
-  // change.
-  ({int before, int after})? _changeHealth(RollTarget target, int change) {
-    final battleMap = widget.battleMap;
-    final token = battleMap?.map.tokenById(target.tokenId);
-    if (battleMap == null || token == null) return null;
-
-    if (token.kind == BattleMapTokenKind.npc) {
-      final before = token.health;
-      if (before == null) return null;
-
-      battleMap.perform(
-        ChangeBattleMapTokenHealth(tokenId: token.id, change: change),
-        by: BattleMapActor.hero(_character.id),
-      );
-      return (
-        before: before,
-        after: battleMap.map.tokenById(token.id)?.health ?? before,
-      );
-    }
-
-    final hero = _heroOf(token);
-    if (hero == null) return null;
-
-    final combat = hero.combat;
-    int total() => combat.currentHealth + combat.bonusHealth;
-    final before = total();
-    if (change < 0) combat.takeDamage(-change);
-    if (change > 0) combat.heal(change);
-    final after = total();
-    if (after != before) {
-      widget.onCharacterChanged?.call(hero.copyWith(combat: combat));
-    }
-
-    return (before: before, after: after);
-  }
-
-  void _noteHealth(
-    RollTarget target, {
-    required int before,
-    required int damage,
-    required int armor,
-    required int after,
-  }) {
-    _rollHistory.add(
-      HealthNote(
-        name: target.name,
-        characterId: target.characterId,
-        before: before,
-        damage: damage,
-        armor: armor,
-        after: after,
-      ),
-    );
   }
 
   void _loseMishapHealth(int amount) {
@@ -1078,21 +765,7 @@ class _GameScreenState extends State<GameScreen> {
     ];
 
     return [
-      for (final note in notes)
-        Container(
-          key: ValueKey(note.key),
-          constraints: const BoxConstraints(maxWidth: 260),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.testRequest),
-          ),
-          child: Text(
-            note.text,
-            style: const TextStyle(color: AppColors.foreground, fontSize: 12),
-          ),
-        ),
+      for (final note in notes) TestNote(note.text, key: ValueKey(note.key)),
     ];
   }
 
@@ -1125,19 +798,23 @@ class _GameScreenState extends State<GameScreen> {
                 onAttributesFoldedChanged: (folded) =>
                     setState(() => _attributesFolded = folded),
                 coveredHeight: _dicePanelHeight,
-                statsOf: widget.resolvesAttacks ? _targetStatsOf : null,
-                onTargetHit: widget.resolvesAttacks ? _hitTarget : null,
+                statsOf: widget.resolvesAttacks ? _targets.statsOf : null,
+                onTargetHit: widget.resolvesAttacks ? _targets.hitTarget : null,
                 testHighlight: _testHighlight,
                 onRequestTest: widget.targetTests == null
                     ? null
-                    : _requestSpellTest,
-                castTestOf: widget.targetTests == null ? null : _castTestOf,
+                    : _targets.requestSpellTest,
+                castTestOf: widget.targetTests == null
+                    ? null
+                    : _targets.castTestOf,
                 castSecondaryTestsOf: widget.targetTests == null
                     ? null
-                    : _castSecondaryTestsOf,
-                onSpellTestsClosed: _closeSpellTests,
-                onTargetsHit: widget.resolvesAttacks ? _hitTargets : null,
-                onTurnReset: _cancelOwnTests,
+                    : _targets.castSecondaryTestsOf,
+                onSpellTestsClosed: _targets.closeSpellTests,
+                onTargetsHit: widget.resolvesAttacks
+                    ? _targets.hitTargets
+                    : null,
+                onTurnReset: _targets.cancelTests,
                 layoutBuilder: (sheet, turn) => BattleMapSwitcher(
                   showsMap: _showsBattleMap,
                   onCloseMap: _closeBattleMap,
@@ -1152,34 +829,14 @@ class _GameScreenState extends State<GameScreen> {
                       onClose: _closeBattleMap,
                       characterId: _character.id,
                       characterName: _character.info.name,
-                      status: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 8,
-                        children: [
-                          CharacterStatusCard.of(turn.character),
-                          // The folded attributes column of the sheet, under
-                          // the card, and the notes of the tests beside it.
-                          Flexible(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 8,
-                              children: [
-                                turn.attributes,
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  spacing: 8,
-                                  children: [
-                                    ..._buildTestNotes(context),
-                                    StatusTestButtons(
-                                      combat: turn.character.combat,
-                                      onChanged: turn.onCombatChanged,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                      status: BattleMapStatus(
+                        card: CharacterStatusCard.of(turn.character),
+                        attributes: turn.attributes,
+                        notes: [
+                          ..._buildTestNotes(context),
+                          StatusTestButtons(
+                            combat: turn.character.combat,
+                            onChanged: turn.onCombatChanged,
                           ),
                         ],
                       ),

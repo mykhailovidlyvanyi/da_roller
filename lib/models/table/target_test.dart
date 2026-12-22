@@ -22,6 +22,9 @@ class TestParty {
 
   bool get isNpc => characterId == null;
 
+  // Tells the characters apart: a hero stays the same with another token.
+  String get actorId => characterId ?? tokenId;
+
   RollTarget get rollTarget =>
       RollTarget(name: name, tokenId: tokenId, characterId: characterId);
 

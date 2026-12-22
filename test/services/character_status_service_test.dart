@@ -48,6 +48,21 @@ void main() {
   });
 
   group('turnLeft', () {
+    test('and the metres follow the Speed a stat block sets', () {
+      final hero = Character(combat: CharacterCombat(isInEncounter: true));
+      hero.combat.useAction(ActionCost.minor);
+      hero.combat.payMeters(12, ActionCost.minor);
+
+      expect(
+        CharacterStatusService.turnLeft(hero, speedOverride: 12).minor,
+        closeTo(1 / 3, 1e-9),
+      );
+      expect(
+        CharacterStatusService.turnLeft(hero, speedOverride: 24).minor,
+        closeTo(1 / 6, 1e-9),
+      );
+    });
+
     // Speed 10.
     double left(void Function(CharacterCombat combat, Character hero) act) {
       final combat = CharacterCombat(isInEncounter: true);

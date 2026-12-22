@@ -1336,9 +1336,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weaponShort => 'W';
 
   @override
-  String get talent => 'Talent';
-
-  @override
   String get talentShort => 'T';
 
   @override
@@ -2437,6 +2434,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get npcSheet => 'NPC sheet';
 
   @override
+  String get npcTemplate => 'Template';
+
+  @override
+  String get npcCopiesHint =>
+      'Each copy on the map has its own Health, Mana, ammunition, effects and turn. New copies start from the template.';
+
+  @override
   String get npcClassNone => 'None';
 
   @override
@@ -2625,7 +2629,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get actionsSubtitle => 'What the hero can do on their turn';
+  String get actionsSubtitle => 'What can be done on a turn';
 
   @override
   String get majorActions => 'Major actions';
@@ -3146,6 +3150,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get battleMapTokens => 'On the map';
+
+  @override
+  String get battleMapSelectToken => 'Select';
+
+  @override
+  String get battleMapTargetToken => 'Target';
 
   @override
   String get battleMapHideList => 'Hide the list of NPCs and characters';

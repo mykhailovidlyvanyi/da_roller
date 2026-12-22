@@ -52,6 +52,20 @@ class ChangeBattleMapTokenHealth extends BattleMapAction {
   });
 }
 
+// Sets the Health of a copy of an NPC and the most of it, as its sheet does.
+// Only the game master may.
+class SetBattleMapTokenHealth extends BattleMapAction {
+  final String tokenId;
+  final int health;
+  final int maxHealth;
+
+  const SetBattleMapTokenHealth({
+    required this.tokenId,
+    required this.health,
+    required this.maxHealth,
+  });
+}
+
 class RemoveBattleMapToken extends BattleMapAction {
   final String tokenId;
 
