@@ -714,7 +714,7 @@
   "requirementOr": "або",
   "noTalentMeetsRequirements": "Персонаж не відповідає вимогам жодного з цих талантів. Можна продовжити без таланту.",
   "stuntSourceClassPower": "{className}, рівень {level}",
-  "actionsSubtitle": "Що герой може зробити у свій хід",
+  "actionsSubtitle": "Що можна зробити за хід",
   "majorActions": "Основні дії",
   "minorActions": "Другорядні дії",
   "freeActions": "Вільні дії",

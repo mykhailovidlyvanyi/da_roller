@@ -17,14 +17,18 @@ abstract final class ActionReachService {
 
   // The zones of [action] of [character]. The forbidden ones come first, the
   // others nearest first. Empty for an action that reaches nowhere.
-  static List<ReachZone> reachOf(GameAction action, Character character) {
+  static List<ReachZone> reachOf(
+    GameAction action,
+    Character character, {
+    int? speedOverride,
+  }) {
     if (action.spell case final spell?) return spell.reach;
 
     final distance = action.distance;
     final weapon = action.attack?.weapon;
 
     if (action.id == 'charge') return _charge(distance ?? 0);
-    if (action.id == 'backstab') return _backstab(character);
+    if (action.id == 'backstab') return _backstab(character, speedOverride);
 
     if (weapon is RangedWeapon) {
       return [
@@ -48,7 +52,7 @@ abstract final class ActionReachService {
 
   // The hero first comes up with a Move, and not to a foe that stood next to
   // them at the start of the turn, unless Feint fools that one.
-  static List<ReachZone> _backstab(Character character) {
+  static List<ReachZone> _backstab(Character character, int? speedOverride) {
     final combat = character.combat;
     final hasFeint = ClassLevelPowerService.sheetPowers(character)
         .any((power) => power.id == 'rogue_feint');
@@ -57,7 +61,7 @@ abstract final class ActionReachService {
     final approach = combat.metersPaid > 0
         ? combat.metersLeft
         : combat.hasMinorAction
-        ? _moveDistance(character)
+        ? _moveDistance(character, speedOverride)
         : 0;
 
     return [
@@ -73,9 +77,10 @@ abstract final class ActionReachService {
     ];
   }
 
-  static int _moveDistance(Character character) =>
-      CharacterActionsService.actions(character)
-          .firstWhereOrNull((action) => action.id == 'move')
-          ?.distance ??
+  static int _moveDistance(Character character, int? speedOverride) =>
+      CharacterActionsService.actions(
+        character,
+        speedOverride: speedOverride,
+      ).firstWhereOrNull((action) => action.id == 'move')?.distance ??
       0;
 }

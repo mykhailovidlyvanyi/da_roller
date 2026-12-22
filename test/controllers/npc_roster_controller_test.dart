@@ -2,6 +2,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/dm/npc.dart';
@@ -142,6 +144,25 @@ void main() {
 
       expect(npc.character.talents.single.level, TalentLevel.master);
       expect(npc.withoutTalent('unarmed_style').character.talents, isEmpty);
+    });
+
+    test('new Health and Mana keep the turn and what is in effect', () {
+      final npc = Npc();
+      npc.character.combat
+        ..startEncounter()
+        ..useAction(ActionCost.major)
+        ..addEffect(const CombatEffect(CombatEffectKind.defend))
+        ..unloadWeapon('crossbow');
+
+      final combat = npc
+          .withHealthAndMana(maxHealth: 70, maxMana: 10)
+          .character
+          .combat;
+
+      expect(combat.isInEncounter, isTrue);
+      expect(combat.majorActionsUsed, 1);
+      expect(combat.effects.single.kind, CombatEffectKind.defend);
+      expect(combat.unloadedWeaponIds, {'crossbow'});
     });
 
     test('new Health keeps an unhurt NPC unhurt and a hurt one hurt', () {

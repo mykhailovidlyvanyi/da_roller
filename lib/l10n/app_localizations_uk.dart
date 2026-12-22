@@ -2639,7 +2639,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get actionsSubtitle => 'Що герой може зробити у свій хід';
+  String get actionsSubtitle => 'Що можна зробити за хід';
 
   @override
   String get majorActions => 'Основні дії';

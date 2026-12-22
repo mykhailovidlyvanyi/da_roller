@@ -749,14 +749,14 @@ class CharacterSheet extends StatelessWidget {
                     spellsInEffect: spellsInEffect,
                   ),
                 ),
+                const SizedBox(height: 24),
+                CollapsibleSection(
+                  key: const ValueKey('section_actions'),
+                  title: l10n.actions.toUpperCase(),
+                  subtitle: l10n.actionsSubtitle,
+                  child: _actionsSection(context),
+                ),
                 if (_isHero) ...[
-                  const SizedBox(height: 24),
-                  CollapsibleSection(
-                    key: const ValueKey('section_actions'),
-                    title: l10n.actions.toUpperCase(),
-                    subtitle: l10n.actionsSubtitle,
-                    child: _actionsSection(context),
-                  ),
                   const SizedBox(height: 24),
                   CollapsibleSection(
                     key: const ValueKey('section_inventory_board'),
@@ -793,7 +793,8 @@ class CharacterSheet extends StatelessWidget {
                     ),
                   ),
                 ] else ...[
-                  // A hero attacks and casts from the actions block instead.
+                  // Where an NPC equips its weapons. A hero does it in the
+                  // inventory instead.
                   const SizedBox(height: 24),
                   CollapsibleSection(
                     key: const ValueKey('section_melee_weapons'),

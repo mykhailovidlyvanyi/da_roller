@@ -14,7 +14,6 @@ void main() {
     int mana = 30,
     CharacterCombat? combat,
     int armorStrain = 0,
-    bool countsActions = true,
     Map<String, int> steps = const {},
     TargetTestStage? targetTest,
     List<TargetTestStage> secondaryTests = const [],
@@ -22,7 +21,6 @@ void main() {
     attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
     combat: combat ?? CharacterCombat(maxMana: 30, currentMana: mana),
     armorStrain: armorStrain,
-    countsActions: countsActions,
     steps: steps,
     targetTestOf: (_) => targetTest,
     secondaryTestsOf: (_) => secondaryTests,
@@ -92,10 +90,9 @@ void main() {
     );
   });
 
-  test('only a spell of a major action takes it, and only from a hero', () {
+  test('only a spell of a major action takes it', () {
     expect(casting().takesMajorAction(lightning), isTrue);
     expect(casting().takesMajorAction(rockArmor), isFalse);
-    expect(casting(countsActions: false).takesMajorAction(lightning), isFalse);
   });
 
   test('a used action is told but does not block the spell', () {

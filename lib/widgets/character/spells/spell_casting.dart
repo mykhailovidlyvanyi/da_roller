@@ -35,9 +35,6 @@ class SpellCasting {
   // What the actions and spells in effect add to a roll.
   final List<RollEffect> Function(DiceRoll roll) effectsOn;
 
-  // False for an NPC, whose sheet does not count the actions of a turn.
-  final bool countsActions;
-
   // The power step of each spell, by spell id. A spell not here is at its
   // weakest version. A step stays after the Mana is spent: the damage of the
   // cast is rolled next.
@@ -80,7 +77,6 @@ class SpellCasting {
     this.cheaperSchools = const {},
     this.spellsInEffect = const [],
     this.effectsOn = _noEffects,
-    this.countsActions = true,
     this.steps = const {},
     this.effectStages = const {},
     this.targetTestOf = _noTest,
@@ -156,10 +152,9 @@ class SpellCasting {
   bool get canRollEffect => !combat.isDying;
 
   // The damage or healing counts once after a successful cast. It still can be
-  // rolled, as the GM may allow it. The sheet of an NPC does not follow turns,
-  // so there it is never too early.
+  // rolled, as the GM may allow it.
   bool isEffectReady(Spell spell) =>
-      !countsActions || effectStageOf(spell) == EffectRollStage.ready;
+      effectStageOf(spell) == EffectRollStage.ready;
 
   // A spell whose target was asked for a test was cast, even when the cast
   // was made before this sheet was opened again.
@@ -201,7 +196,7 @@ class SpellCasting {
   // A spell that takes a minute or longer is cast out of combat, so it takes
   // no action of the turn.
   bool takesMajorAction(Spell spell) =>
-      countsActions && spell.castingTime == SpellCastingTime.majorAction;
+      spell.castingTime == SpellCastingTime.majorAction;
 
   // The action the spell takes is already used. The spell still can be cast, as
   // the GM may allow more.

@@ -2625,7 +2625,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get actionsSubtitle => 'What the hero can do on their turn';
+  String get actionsSubtitle => 'What can be done on a turn';
 
   @override
   String get majorActions => 'Major actions';

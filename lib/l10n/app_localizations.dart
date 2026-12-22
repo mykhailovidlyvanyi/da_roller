@@ -4302,7 +4302,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'What the hero can do on their turn'**
+  /// **'What can be done on a turn'**
   String get actionsSubtitle;
 
   /// No description provided for @majorActions.

@@ -239,8 +239,8 @@ class _CharacterControllerState extends State<CharacterController> {
   // The open grimoire and the spell it opened on, null for the first one.
   ({String? spellId})? _grimoire;
 
-  // Only the sheet of a hero follows turns: an NPC has its own header.
-  bool get _countsActions => widget.header == null;
+  // An NPC has its own header.
+  bool get _isNpc => widget.header != null;
 
   // The trade of Expert Strike, kept until the player changes it.
   int _expertStrike = 0;
@@ -454,9 +454,7 @@ class _CharacterControllerState extends State<CharacterController> {
     if (CombatEffectService.isTest(roll)) {
       final combat = _character.combat..endNextTestEffects();
       if (CombatEffectService.isAction(roll)) combat.endNextActionEffects();
-      final cast = _countsActions
-          ? ActiveSpellService.fromCastingRoll(result, _character)
-          : null;
+      final cast = ActiveSpellService.fromCastingRoll(result, _character);
 
       if (cast != null) ActiveSpellService.start(cast, _character);
       _updateCombat(combat);
@@ -517,7 +515,10 @@ class _CharacterControllerState extends State<CharacterController> {
     if (action.reloads case final weapon?) combat.reloadWeapon(weapon.id);
     if (action.mounts case final isMounted?) combat.isMounted = isMounted;
     if (action.dropsProne case final isProne?) combat.isProne = isProne;
-    if (CharacterActionsService.moveAllowance(_character)
+    if (CharacterActionsService.moveAllowance(
+          _character,
+          speedOverride: widget.speedOverride,
+        )
         case final allowance?) {
       combat.settleMove(allowance);
     }
@@ -766,12 +767,11 @@ class _CharacterControllerState extends State<CharacterController> {
     combat: _character.combat,
     armorStrain: _character.armorStrain,
     // The stat block of an NPC already has its talents in the numbers.
-    cheaperSchools: _countsActions
-        ? OwnBonusService.cheaperSchools(_character)
-        : const {},
+    cheaperSchools: _isNpc
+        ? const {}
+        : OwnBonusService.cheaperSchools(_character),
     spellsInEffect: ActiveSpellService.spellsInEffect(_character),
     effectsOn: _effectsOn,
-    countsActions: _countsActions,
     steps: _spellSteps,
     effectStages: _spellStages,
     secondaryTestsOf: (spell) => [
@@ -813,7 +813,10 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The hero walked on the battle map.
   void _walk(int meters) {
-    final allowance = CharacterActionsService.moveAllowance(_character);
+    final allowance = CharacterActionsService.moveAllowance(
+      _character,
+      speedOverride: widget.speedOverride,
+    );
     if (allowance == null) return;
 
     _updateCombat(_character.combat..walk(meters, allowance));
@@ -832,9 +835,7 @@ class _CharacterControllerState extends State<CharacterController> {
 
     if (weapon == null) return null;
 
-    // Only the sheet of a hero has the actions block that reloads weapons.
-    final needsReload =
-        widget.header == null && weapon.reload != ReloadAction.none;
+    final needsReload = weapon.reload != ReloadAction.none;
     if (needsReload && !weapon.isLoaded(_character.combat.unloadedWeaponIds)) {
       return null;
     }
@@ -1204,7 +1205,11 @@ class _CharacterControllerState extends State<CharacterController> {
           onHighlight: (action) => onReach(
             action == null
                 ? const []
-                : ActionReachService.reachOf(action, _character),
+                : ActionReachService.reachOf(
+                    action,
+                    _character,
+                    speedOverride: widget.speedOverride,
+                  ),
           ),
           target: target == null
               ? null
@@ -1212,7 +1217,11 @@ class _CharacterControllerState extends State<CharacterController> {
                   token: target.rollTarget,
                   meters: target.meters,
                   reachOf: (action) => target.reachOf(
-                    ActionReachService.reachOf(action, _character),
+                    ActionReachService.reachOf(
+                      action,
+                      _character,
+                      speedOverride: widget.speedOverride,
+                    ),
                   ),
                   secondaries: [
                     for (final secondary in target.secondaries)
@@ -1229,7 +1238,10 @@ class _CharacterControllerState extends State<CharacterController> {
         ),
       ),
       turnNumber: _turnNumber,
-      moveAllowance: CharacterActionsService.moveAllowance(_character),
+      moveAllowance: CharacterActionsService.moveAllowance(
+        _character,
+        speedOverride: widget.speedOverride,
+      ),
       onWalked: _walk,
     ));
   }
@@ -1241,7 +1253,10 @@ class _CharacterControllerState extends State<CharacterController> {
         dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
       ),
       combat: _character.combat,
-      meters: CharacterActionsService.metersThisTurn(_character),
+      meters: CharacterActionsService.metersThisTurn(
+        _character,
+        speedOverride: widget.speedOverride,
+      ),
       onCombatChanged: _updateCombat,
       effectsOn: _effectsOn,
       onRollInitiative: _rollInitiative,
@@ -1338,7 +1353,11 @@ class _CharacterControllerState extends State<CharacterController> {
       armorPenalty: ArmorPenaltyService.speedPenalty(_character),
       dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
       spells: spells,
-      actions: CharacterActionsService.actions(_character),
+      actions: CharacterActionsService.actions(
+        _character,
+        extraSpells: widget.extraSpells,
+        speedOverride: widget.speedOverride,
+      ),
       activeEffects: CombatEffectService.activeEffects(_character),
       spellsInEffect: casting.spellsInEffect,
       effectsOn: _effectsOn,

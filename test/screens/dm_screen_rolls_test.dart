@@ -138,32 +138,78 @@ void main() {
       expect(find.text('SPELL STUNTS'), findsOneWidget);
     });
 
-    testWidgets('an NPC casts from the grimoire, which takes no action', (
-      tester,
-    ) async {
+    testWidgets(
+      'an NPC casts from the grimoire, which takes no action out of an '
+      'encounter',
+      (tester) async {
+        addWarden();
+        dice = [2, 3, 4];
+        await pumpScreen(tester);
+        final mana = roster.npcs.single.character.combat.availableMana;
+
+        final open = find.byKey(const ValueKey('open-grimoire'));
+        await tester.ensureVisible(open);
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('spell_option_custom_ember_lash')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('grimoire-cast-custom_ember_lash')),
+        );
+        await tester.pumpAndSettle();
+
+        final combat = roster.npcs.single.character.combat;
+        expect(history.records, hasLength(1));
+        expect(combat.availableMana, lessThan(mana));
+        expect(combat.majorActionsUsed, 0);
+        expect(find.byKey(const ValueKey('grimoire-panel')), findsOne);
+      },
+    );
+
+    testWidgets('an NPC takes the actions of its turn, its own spells '
+        'included', (tester) async {
       addWarden();
       dice = [2, 3, 4];
       await pumpScreen(tester);
-      final mana = roster.npcs.single.character.combat.availableMana;
-
-      final open = find.byKey(const ValueKey('open-grimoire'));
-      await tester.ensureVisible(open);
-      await tester.tap(open);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('spell_option_custom_ember_lash')),
+      Finder inActions(Finder finder) => find.descendant(
+        of: find.byKey(const ValueKey('section_actions')),
+        matching: finder,
       );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('grimoire-cast-custom_ember_lash')),
-      );
-      await tester.pumpAndSettle();
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
 
-      final combat = roster.npcs.single.character.combat;
-      expect(history.records, hasLength(1));
-      expect(combat.availableMana, lessThan(mana));
-      expect(combat.majorActionsUsed, 0);
-      expect(find.byKey(const ValueKey('grimoire-panel')), findsOne);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tap(inActions(find.text(l10n.rollInitiative)));
+      expect(roster.selected!.character.combat.isInEncounter, isTrue);
+
+      await tap(inActions(find.byKey(const ValueKey('actions-spells'))));
+      await tap(
+        inActions(find.byKey(const ValueKey('action-cast-custom_ember_lash'))),
+      );
+      expect(roster.selected!.character.combat.majorActionsUsed, 1);
+      expect(
+        inActions(find.byKey(const ValueKey('actions-used-major'))),
+        findsOne,
+      );
+
+      // Its turn goes on when the game master comes back to it.
+      roster.addAll([sampleNpc().withName('Bandit')]);
+      await tester.pumpAndSettle();
+      expect(
+        inActions(find.byKey(const ValueKey('actions-used-major'))),
+        findsNothing,
+      );
+      roster.select(0);
+      await tester.pumpAndSettle();
+      expect(
+        inActions(find.byKey(const ValueKey('actions-used-major'))),
+        findsOne,
+      );
     });
 
     testWidgets('a custom stunt stays with the NPC that rolled', (

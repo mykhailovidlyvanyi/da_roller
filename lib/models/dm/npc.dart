@@ -252,7 +252,8 @@ class Npc {
   ).withFavoriteStunt(stuntId, isFavorite: false);
 
   // Sets the most Health, and Mana with null for an NPC without it. An NPC
-  // that was unhurt stays unhurt; a hurt one keeps its wounds.
+  // that was unhurt stays unhurt; a hurt one keeps its wounds. The turn and
+  // the effects of an encounter go on.
   Npc withHealthAndMana({required int maxHealth, required int? maxMana}) {
     final combat = character.combat;
 
@@ -278,6 +279,21 @@ class Npc {
           isMounted: combat.isMounted,
           isProne: combat.isProne,
           customValues: combat.customValues,
+          bonusHealth: combat.bonusHealth,
+          bonusMana: combat.bonusMana,
+          dyingRoundsPassed: combat.dyingRoundsPassed,
+          effects: combat.effects,
+          spells: combat.spells,
+          unloadedWeaponIds: combat.unloadedWeaponIds,
+          isInEncounter: combat.isInEncounter,
+          majorActionsUsed: combat.majorActionsUsed,
+          minorActionsUsed: combat.minorActionsUsed,
+          hasHalfMoveLeft: combat.hasHalfMoveLeft,
+          metersLeft: combat.metersLeft,
+          runMetersLeft: combat.runMetersLeft,
+          metersPaid: combat.metersPaid,
+          runMetersPaid: combat.runMetersPaid,
+          canMoveBecomeRun: combat.canMoveBecomeRun,
         ),
       ),
     );
