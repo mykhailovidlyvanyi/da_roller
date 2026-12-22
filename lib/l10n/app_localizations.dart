@@ -3861,6 +3861,12 @@ abstract class AppLocalizations {
   /// **'Delete {name}? It cannot be brought back.'**
   String npcDeleteConfirm(String name);
 
+  /// No description provided for @npcDeleteTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its token leaves the battle map too.} other{Its {count} tokens leave the battle map too.}}'**
+  String npcDeleteTokens(int count);
+
   /// No description provided for @npcDeleteAction.
   ///
   /// In en, this message translates to:

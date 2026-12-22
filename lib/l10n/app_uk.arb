@@ -641,6 +641,7 @@
   "npcTalents": "Таланти",
   "npcDelete": "Видалити NPC",
   "npcDeleteConfirm": "Видалити {name}? Повернути не вийде.",
+  "npcDeleteTokens": "{count, plural, =1{Його токен теж зникне з карти.} other{Його токени теж зникнуть із карти: {count}.}}",
   "npcDeleteAction": "Видалити",
   "npcImport": "Імпортувати NPC",
   "npcExport": "Експорт",

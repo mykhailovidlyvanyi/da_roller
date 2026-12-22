@@ -19,6 +19,8 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/npc_file_service.dart';
@@ -427,13 +429,19 @@ class _DmScreenState extends State<DmScreen> {
   Future<void> _confirmDelete(Npc npc) async {
     final l10n = context.l10n;
     final name = _displayName(npc);
+    final copies = widget.battleMap?.map.copiesOf(npc.id).length ?? 0;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surfaceRaised,
         title: Text(l10n.npcDelete),
-        content: Text(l10n.npcDeleteConfirm(name)),
+        content: Text(
+          [
+            l10n.npcDeleteConfirm(name),
+            if (copies > 0) l10n.npcDeleteTokens(copies),
+          ].join('\n\n'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -448,7 +456,13 @@ class _DmScreenState extends State<DmScreen> {
       ),
     );
 
-    if (confirmed == true) _roster.remove(npc.id);
+    if (confirmed != true) return;
+
+    _roster.remove(npc.id);
+    widget.battleMap?.perform(
+      RemoveNpcFromBattleMap(npc.id),
+      by: const BattleMapActor.gameMaster(),
+    );
   }
 
   void _showMessage(String message) {

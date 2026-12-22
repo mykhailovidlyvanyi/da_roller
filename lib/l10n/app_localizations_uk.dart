@@ -2394,6 +2394,17 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String npcDeleteTokens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Його токени теж зникнуть із карти: $count.',
+      one: 'Його токен теж зникне з карти.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get npcDeleteAction => 'Видалити';
 
   @override

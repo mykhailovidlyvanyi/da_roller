@@ -235,6 +235,27 @@ void main() {
       expect(_mapWith([wounded('n2')]).apply(change('n2', 3), by: _gm), isNull);
     });
 
+    test('at 0 defeats the token, but not one that has none', () {
+      final map = _mapWith([
+        _hero('alistair'),
+        wounded('n1', health: 1),
+        AddBattleMapToken(
+          tokenId: 'n2',
+          kind: BattleMapTokenKind.npc,
+          sourceId: 'Statue',
+          name: 'Statue',
+          health: 0,
+          maxHealth: 0,
+        ),
+      ]);
+      expect(map.tokens.where((token) => token.isDefeated), isEmpty);
+
+      final hit = map.apply(change('n1', -1), by: _gm)!;
+      expect(hit.tokenById('n1')!.isDefeated, isTrue);
+      final healed = hit.apply(change('n1', 2), by: _gm)!;
+      expect(healed.tokenById('n1')!.isDefeated, isFalse);
+    });
+
     test('is kept by a move', () {
       final map = _mapWith([wounded('n1', health: 8)]);
       final moved = map.apply(

@@ -1009,6 +1009,8 @@
   "@npcDeleteConfirm": {
     "placeholders": { "name": { "type": "String" } }
   },
+  "npcDeleteTokens": "{count, plural, =1{Its token leaves the battle map too.} other{Its {count} tokens leave the battle map too.}}",
+  "@npcDeleteTokens": { "placeholders": { "count": { "type": "int" } } },
   "npcDeleteAction": "Delete",
   "npcImport": "Import NPCs",
   "npcExport": "Export",

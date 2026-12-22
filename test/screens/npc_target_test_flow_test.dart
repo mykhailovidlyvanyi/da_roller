@@ -224,6 +224,25 @@ void main() {
     expect(find.byType(NpcTestsPanel), findsNothing);
   });
 
+  testWidgets('a deleted NPC takes its tokens and its test with it', (
+    tester,
+  ) async {
+    final request = await castOnGenlock(tester, 'lightning');
+
+    await openGameMaster(tester);
+    await tester.tap(find.byTooltip('Delete NPC').first);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Its 2 tokens leave the battle map too.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(map.map.tokens.single.kind, BattleMapTokenKind.hero);
+    expect(tests.requestById(request.id), isNull);
+  });
+
   testWidgets('the caster does not wait for an NPC that left the map', (
     tester,
   ) async {

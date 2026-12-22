@@ -2380,6 +2380,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String npcDeleteTokens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count tokens leave the battle map too.',
+      one: 'Its token leaves the battle map too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get npcDeleteAction => 'Delete';
 
   @override

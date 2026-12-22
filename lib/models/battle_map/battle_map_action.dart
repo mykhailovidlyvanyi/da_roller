@@ -58,6 +58,14 @@ class RemoveBattleMapToken extends BattleMapAction {
   const RemoveBattleMapToken(this.tokenId);
 }
 
+// Takes every copy of a deleted NPC off the map. Nothing brings them back, see
+// BattleMapController.
+class RemoveNpcFromBattleMap extends BattleMapAction {
+  final String npcId;
+
+  const RemoveNpcFromBattleMap(this.npcId);
+}
+
 // Takes every token off the map.
 class ClearBattleMap extends BattleMapAction {
   const ClearBattleMap();

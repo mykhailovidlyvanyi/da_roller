@@ -198,6 +198,27 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
       _isPicking = false;
     });
     if (hadTargets) picks?.onCount(0);
+    _openNpcOf(id);
+  }
+
+  // The dice of the game master roll for the open NPC, so it follows the
+  // active token.
+  void _openNpcOf(String? tokenId) {
+    final roster = widget.roster;
+    final token = tokenId == null ? null : controller.map.tokenById(tokenId);
+    if (roster == null || token?.kind != BattleMapTokenKind.npc) return;
+
+    // Refused for an NPC the roster does not have.
+    roster.select(roster.npcs.indexWhere((npc) => npc.id == token?.sourceId));
+  }
+
+  // The active token stays only while it is a copy of the open NPC.
+  void _openNpc(NpcRosterController roster, int index) {
+    final activeId = _activeTokenId;
+    final active = activeId == null ? null : controller.map.tokenById(activeId);
+
+    roster.select(index);
+    if (active?.sourceId != roster.selected?.id) _setActive(null);
   }
 
   void _startPicking(
@@ -324,7 +345,13 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (roster != null)
-            BattleMapGmPanel(controller: controller, roster: roster),
+            BattleMapGmPanel(
+              controller: controller,
+              roster: roster,
+              activeTokenId: _activeTokenId,
+              onSelect: (index) => _openNpc(roster, index),
+              onActiveChanged: _setActive,
+            ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {

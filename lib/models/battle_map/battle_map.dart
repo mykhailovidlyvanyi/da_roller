@@ -56,6 +56,21 @@ class BattleMap {
         token.kind == BattleMapTokenKind.hero && token.sourceId == characterId,
   );
 
+  // The tokens of one NPC.
+  List<BattleMapToken> copiesOf(String npcId) => [
+    for (final token in tokens)
+      if (token.kind == BattleMapTokenKind.npc && token.sourceId == npcId)
+        token,
+  ];
+
+  BattleMap withoutNpc(String npcId) {
+    final copies = copiesOf(npcId);
+
+    return copies.isEmpty
+        ? this
+        : BattleMap._(tokens.where((token) => !copies.contains(token)));
+  }
+
   // The map after [action], or null when [by] may not do it or it changes
   // nothing, like a move to a taken hexagon.
   BattleMap? apply(BattleMapAction action, {required BattleMapActor by}) =>
@@ -64,6 +79,10 @@ class BattleMap {
         MoveBattleMapToken() => _move(action, by),
         ChangeBattleMapTokenHealth() => _changeHealth(action),
         RemoveBattleMapToken() => _remove(action, by),
+        RemoveNpcFromBattleMap(:final npcId) =>
+          by.isGameMaster && copiesOf(npcId).isNotEmpty
+              ? withoutNpc(npcId)
+              : null,
         ClearBattleMap() =>
           by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
       };
