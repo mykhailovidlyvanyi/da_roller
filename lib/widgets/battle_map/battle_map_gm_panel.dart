@@ -1,5 +1,6 @@
 //lib/widgets/battle_map/battle_map_gm_panel.dart
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
@@ -46,6 +47,11 @@ class BattleMapGmPanel extends StatelessWidget {
   static Color _markOf(BattleMapTokenKind kind) =>
       BattleMapTokenView.gmActiveColorOf(kind).withValues(alpha: _markAlpha);
 
+  // Tokens of one character stand together, in the order they were added. The
+  // character whose token has been on the map the longest goes first.
+  static Iterable<BattleMapToken> _grouped(List<BattleMapToken> tokens) =>
+      groupBy(tokens, (token) => (token.kind, token.sourceId)).values.flattened;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -74,7 +80,7 @@ class BattleMapGmPanel extends StatelessWidget {
               if (controller.map.tokens.isNotEmpty) ...[
                 const Divider(color: AppColors.divider),
                 _Title(l10n.battleMapTokens),
-                for (final token in controller.map.tokens)
+                for (final token in _grouped(controller.map.tokens))
                   _tokenRow(l10n, token),
               ],
             ],

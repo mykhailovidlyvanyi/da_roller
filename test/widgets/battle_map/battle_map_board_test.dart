@@ -383,6 +383,54 @@ void main() {
     expect(activeTokens(tester), ['alistair']);
   });
 
+  testWidgets('the list keeps the tokens of one character together', (
+    tester,
+  ) async {
+    void addNpc(String id, String sourceId, {String name = 'Genlock'}) =>
+        map.perform(
+          AddBattleMapToken(
+            tokenId: id,
+            kind: BattleMapTokenKind.npc,
+            sourceId: sourceId,
+            name: name,
+          ),
+          by: _gm,
+        );
+
+    // The ids of the tokens in the list, from the top.
+    List<String> listed() => [
+      for (final row in tester.widgetList<ListTile>(
+        find.descendant(
+          of: find.byType(BattleMapGmPanel),
+          matching: find.byType(ListTile),
+        ),
+      ))
+        if (row.key case ValueKey<String>(:final value)) value,
+    ];
+
+    addNpc('a1', 'a');
+    // Another NPC of the same name.
+    addNpc('b1', 'b');
+    addHero('alistair');
+    addNpc('a2', 'a');
+    addNpc('b2', 'b');
+    await pump(tester, gmScreen());
+    expect(listed(), ['a1', 'a2', 'b1', 'b2', 'alistair']);
+
+    // Renamed since its first copies were added.
+    addNpc('a3', 'a', name: 'Alpha');
+    await tester.pumpAndSettle();
+    expect(listed(), ['a1', 'a2', 'a3', 'b1', 'b2', 'alistair']);
+
+    map.perform(const RemoveBattleMapToken('a1'), by: _gm);
+    await tester.pumpAndSettle();
+    expect(listed(), ['b1', 'b2', 'alistair', 'a2', 'a3']);
+
+    map.undo(by: _gm);
+    await tester.pumpAndSettle();
+    expect(listed(), ['a1', 'a2', 'a3', 'b1', 'b2', 'alistair']);
+  });
+
   testWidgets('the active token is red for an NPC and blue for a hero, for the '
       'game master only', (tester) async {
     addHero('alistair');
