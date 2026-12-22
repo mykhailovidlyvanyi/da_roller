@@ -4,16 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 
 RollRecord _record(
   String characterId,
   List<int> dice, {
   RollOrigin origin = RollOrigin.local,
+  RollTarget? target,
 }) {
   return RollRecord(
     characterId: characterId,
     characterName: characterId,
     origin: origin,
+    target: target,
     diceResults: dice,
     totalModifier: 0,
   );
@@ -50,6 +53,44 @@ void main() {
         'remote',
         'b',
       ]);
+    });
+
+    test('shows a character the rolls of this device made against them', () {
+      final history = RollHistoryController();
+      const b = RollTarget(name: 'B', tokenId: 'token-b', characterId: 'b');
+      const npc = RollTarget(name: 'Genlock', tokenId: 'genlock');
+
+      history.add(_record('a', [1, 2, 3], target: b));
+      history.add(_record('a', [4, 4, 4], target: npc));
+
+      expect(history.recordsFor('b').single.diceResults, [1, 2, 3]);
+      expect(history.records, hasLength(2));
+    });
+
+    test('shows a note of lost Health to the hero who lost it and the GM', () {
+      final history = RollHistoryController();
+      const bran = HealthNote(
+        name: 'Bran',
+        characterId: 'b',
+        before: 20,
+        damage: 8,
+        armor: 3,
+        after: 15,
+      );
+      const genlock = HealthNote(
+        name: 'Genlock',
+        before: 20,
+        damage: 8,
+        armor: 3,
+        after: 15,
+      );
+
+      history.add(bran);
+      history.add(genlock);
+
+      expect(history.entriesFor('b'), [bran]);
+      expect(history.entriesFor('a'), isEmpty);
+      expect(history.entries, [bran, genlock]);
     });
 
     test('tells listeners about a new roll', () {

@@ -961,7 +961,8 @@ class _ActionsSectionState extends State<ActionsSection> {
                 )]) {
                   EffectRollStage.ready => null,
                   EffectRollStage.done => l10n.damageAlreadyRolled,
-                  EffectRollStage.failed || null => l10n.damageNeedsAttack,
+                  EffectRollStage.failed => l10n.damageAttackMissed,
+                  null => l10n.damageNeedsAttack,
                 },
             ],
             onPressed: action.canRollEffect

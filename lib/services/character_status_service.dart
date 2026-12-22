@@ -88,27 +88,30 @@ class CharacterStatusService {
     );
   }
 
-  // The same Defence as in the combat block.
-  static int defence(Character character) {
+  // The same Defence as in the combat block. [override] is the Defence an
+  // NPC's stat block sets in place of the one of the attributes.
+  static int defence(Character character, {int? override}) {
     final combat = character.combat;
     final talents = character.talents;
     final spells = ActiveSpellService.spellsInEffect(character);
 
-    final base = combat.calculateDefence(
-      character.attributes
-              .firstWhere((attribute) => attribute.name == 'DEXTERITY')
-              .value -
-          ArmorPenaltyService.dexterityPenalty(character),
-      shieldBonus: ShieldDefenceService.bonus(
-        shield: character.shieldInHands,
-        talents: talents,
-      ),
-      mountedBonus: MountedCombatService.defenceBonus(
-        isMounted: combat.isMounted,
-        talents: talents,
-      ),
-      talentBonus: OwnBonusService.defenceBonus(talents),
-    );
+    final base =
+        override ??
+        combat.calculateDefence(
+          character.attributes
+                  .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+                  .value -
+              ArmorPenaltyService.dexterityPenalty(character),
+          shieldBonus: ShieldDefenceService.bonus(
+            shield: character.shieldInHands,
+            talents: talents,
+          ),
+          mountedBonus: MountedCombatService.defenceBonus(
+            isMounted: combat.isMounted,
+            talents: talents,
+          ),
+          talentBonus: OwnBonusService.defenceBonus(talents),
+        );
 
     // A spell that sets Defence does not stack with the ones that add to it.
     final withSpells = max(
@@ -121,10 +124,11 @@ class CharacterStatusService {
     return withSpells + effects + combat.customValue(CombatStat.defence);
   }
 
-  // The same Armor Rating as in the combat block.
-  static int armor(Character character) => max(
+  // The same Armor Rating as in the combat block. [override] is the rating
+  // an NPC's stat block sets in place of the one of the armour.
+  static int armor(Character character, {int? override}) => max(
     0,
-    ArmorPenaltyService.armorRating(character) +
+    (override ?? ArmorPenaltyService.armorRating(character)) +
         ActiveSpellService.spellsInEffect(character).total((m) => m.armor) +
         character.combat.customValue(CombatStat.armorRating),
   );

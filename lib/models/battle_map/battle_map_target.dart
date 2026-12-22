@@ -20,6 +20,9 @@ enum TargetReach {
 class BattleMapTarget {
   final String tokenId;
   final String name;
+
+  // The character of a hero token; null for an NPC.
+  final String? characterId;
   final HexCell cell;
   final HexCell hero;
   final HexCell turnStart;
@@ -27,6 +30,7 @@ class BattleMapTarget {
   const BattleMapTarget({
     required this.tokenId,
     required this.name,
+    this.characterId,
     required this.cell,
     required this.hero,
     required this.turnStart,
@@ -35,7 +39,8 @@ class BattleMapTarget {
   int get meters => BattleMap.metersBetween(hero, cell);
 
   // Who the rolls of an action against the target are made against.
-  RollTarget get rollTarget => RollTarget(name: name, tokenId: tokenId);
+  RollTarget get rollTarget =>
+      RollTarget(name: name, tokenId: tokenId, characterId: characterId);
 
   // Whether an action with [zones], see ActionReachService, reaches the
   // target. Null for an action that is made on no one, such as a Move. A
@@ -62,10 +67,12 @@ class BattleMapTarget {
       other is BattleMapTarget &&
       other.tokenId == tokenId &&
       other.name == name &&
+      other.characterId == characterId &&
       other.cell == cell &&
       other.hero == hero &&
       other.turnStart == turnStart;
 
   @override
-  int get hashCode => Object.hash(tokenId, name, cell, hero, turnStart);
+  int get hashCode =>
+      Object.hash(tokenId, name, characterId, cell, hero, turnStart);
 }

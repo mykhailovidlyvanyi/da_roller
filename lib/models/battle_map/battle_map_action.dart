@@ -18,11 +18,17 @@ class AddBattleMapToken extends BattleMapAction {
   final String sourceId;
   final String name;
 
+  // The Health of an NPC copy, see BattleMapToken. Null for a hero.
+  final int? health;
+  final int? maxHealth;
+
   AddBattleMapToken({
     String? tokenId,
     required this.kind,
     required this.sourceId,
     required this.name,
+    this.health,
+    this.maxHealth,
   }) : tokenId = tokenId ?? const Uuid().v4();
 }
 
@@ -31,6 +37,19 @@ class MoveBattleMapToken extends BattleMapAction {
   final HexCell to;
 
   const MoveBattleMapToken({required this.tokenId, required this.to});
+}
+
+// Changes the Health of a token that has its own: takes it off for the damage
+// of a hit, below 0, and gives it back above 0, as when a reroll deals less.
+// Anyone may, as anyone may attack the token.
+class ChangeBattleMapTokenHealth extends BattleMapAction {
+  final String tokenId;
+  final int change;
+
+  const ChangeBattleMapTokenHealth({
+    required this.tokenId,
+    required this.change,
+  });
 }
 
 class RemoveBattleMapToken extends BattleMapAction {

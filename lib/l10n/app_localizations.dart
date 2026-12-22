@@ -914,6 +914,24 @@ abstract class AppLocalizations {
   /// **'TN {target}'**
   String diceTargetNumber(int target);
 
+  /// No description provided for @diceHitTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The total reached the Defence of the target'**
+  String get diceHitTooltip;
+
+  /// No description provided for @diceMissTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The total fell short of the Defence of the target'**
+  String get diceMissTooltip;
+
+  /// No description provided for @healthNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get healthNoteLabel;
+
   /// No description provided for @diceSuccess.
   ///
   /// In en, this message translates to:
@@ -4910,6 +4928,12 @@ abstract class AppLocalizations {
   /// **'Roll the attack first: damage is dealt only on a hit'**
   String get damageNeedsAttack;
 
+  /// No description provided for @damageAttackMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'The attack missed: damage is dealt only on a hit'**
+  String get damageAttackMissed;
+
   /// No description provided for @damageAlreadyRolled.
   ///
   /// In en, this message translates to:
@@ -5023,6 +5047,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On the map'**
   String get battleMapTokens;
+
+  /// No description provided for @battleMapTokenHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} - Health {health}/{maxHealth}'**
+  String battleMapTokenHealth(String name, int health, int maxHealth);
 
   /// No description provided for @battleMapAddNpc.
   ///

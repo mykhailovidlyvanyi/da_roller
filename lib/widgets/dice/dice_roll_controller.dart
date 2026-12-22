@@ -89,6 +89,9 @@ class DiceRollController extends ChangeNotifier {
   // The target number of the current roll, or null without one.
   int? get targetNumber => _currentRoll?.targetNumber;
 
+  // See DiceRoll.hidesTargetNumber.
+  bool get hidesTargetNumber => _currentRoll?.hidesTargetNumber ?? false;
+
   bool get isOutcomeDismissed => _isOutcomeDismissed;
 
   // Rolls the dice and returns the result.

@@ -6,6 +6,7 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -38,6 +39,11 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // while the app runs.
   final _battleMap = BattleMapController();
 
+  // One feed of rolls for the heroes and the game master of this device, so
+  // the game master sees the rolls of the heroes, and a hero those made
+  // against them.
+  final _rollHistory = RollHistoryController();
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +57,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   void dispose() {
     _npcRoster.dispose();
     _battleMap.dispose();
+    _rollHistory.dispose();
     if (_ownsPreferences) _preferences.dispose();
     super.dispose();
   }
@@ -77,12 +84,19 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               AppLocalizations.delegate,
               ...GlobalMaterialLocalizations.delegates,
             ],
-            home: CharacterSelectionScreen(battleMap: _battleMap),
+            home: CharacterSelectionScreen(
+              battleMap: _battleMap,
+              npcs: _npcRoster,
+              rollHistory: _rollHistory,
+            ),
             // Opened by the hidden button of the character selection screen, or
             // by its address: "#/dm" on the web.
             routes: {
-              DmScreen.routeName: (_) =>
-                  DmScreen(roster: _npcRoster, battleMap: _battleMap),
+              DmScreen.routeName: (_) => DmScreen(
+                roster: _npcRoster,
+                battleMap: _battleMap,
+                rollHistory: _rollHistory,
+              ),
             },
           );
         },

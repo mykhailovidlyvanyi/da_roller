@@ -310,6 +310,7 @@ class _BattleMapViewState extends State<BattleMapView> {
       token: token,
       size: _tokenSize,
       isActive: token.id == widget.activeTokenId,
+      showsHealth: widget.actor.isGameMaster,
     );
 
     return AnimatedPositioned(
@@ -319,7 +320,11 @@ class _BattleMapViewState extends State<BattleMapView> {
       left: center.dx - _tokenSize / 2,
       top: center.dy - _tokenSize / 2,
       child: Tooltip(
-        message: token.label,
+        message: switch ((token.health, token.maxHealth)) {
+          (final health?, final maxHealth?) when widget.actor.isGameMaster =>
+            context.l10n.battleMapTokenHealth(token.label, health, maxHealth),
+          _ => token.label,
+        },
         child: widget.actor.controls(token)
             ? MouseRegion(
                 cursor: isDragged

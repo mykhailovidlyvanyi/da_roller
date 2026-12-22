@@ -6,17 +6,21 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 // A coloured circle with the initials of the hero or the NPC. The active
-// one has a glowing ring.
+// one has a glowing ring. A token with Health of its own, see BattleMapToken,
+// shows it as a bar along the bottom of the circle, with [showsHealth] only:
+// the game master sees it, the players do not.
 class BattleMapTokenView extends StatelessWidget {
   final BattleMapToken token;
   final double size;
   final bool isActive;
+  final bool showsHealth;
 
   const BattleMapTokenView({
     super.key,
     required this.token,
     this.size = 44,
     this.isActive = false,
+    this.showsHealth = false,
   });
 
   static Color colorOf(BattleMapToken token) => switch (token.kind) {
@@ -40,6 +44,39 @@ class BattleMapTokenView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final circle = _circle();
+    final health = token.health;
+    final maxHealth = token.maxHealth;
+    if (!showsHealth || health == null || maxHealth == null || maxHealth <= 0) {
+      return circle;
+    }
+
+    final barHeight = size * 0.12;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        circle,
+        Positioned(
+          left: size * 0.12,
+          right: size * 0.12,
+          bottom: -barHeight / 2,
+          height: barHeight,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(barHeight / 2),
+            child: LinearProgressIndicator(
+              key: ValueKey('token-health-${token.id}'),
+              value: (health / maxHealth).clamp(0.0, 1.0),
+              color: AppColors.health,
+              backgroundColor: AppColors.background,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _circle() {
     return Container(
       width: size,
       height: size,

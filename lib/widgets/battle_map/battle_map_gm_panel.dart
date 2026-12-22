@@ -84,6 +84,8 @@ class BattleMapGmPanel extends StatelessWidget {
             kind: BattleMapTokenKind.npc,
             sourceId: npc.id,
             name: name,
+            health: npc.character.combat.currentHealth,
+            maxHealth: npc.character.combat.maxHealth,
           ),
           by: _gameMaster,
         ),

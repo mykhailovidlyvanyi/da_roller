@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -39,9 +40,18 @@ class CharacterSelectionScreen extends StatefulWidget {
   // The battle map this device shares. Without it there is no button to it.
   final BattleMapController? battleMap;
 
+  // The NPCs of the game master of this device, see GameScreen.npcs.
+  final NpcRosterController? npcs;
+
+  // Rolls of every character of this device, shared with the game master's
+  // screen. The screen keeps its own when none is given.
+  final RollHistoryController? rollHistory;
+
   const CharacterSelectionScreen({
     super.key,
     this.battleMap,
+    this.npcs,
+    this.rollHistory,
     this.fileService = const CharacterFileService(),
   });
 
@@ -65,7 +75,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   late final List<Character> _characters;
 
   // Rolls of every character, kept while the app runs.
-  final _rollHistory = RollHistoryController();
+  late final _rollHistory = widget.rollHistory ?? RollHistoryController();
 
   // The table of players this device sits at, kept while the app runs.
   late final _gameTable = GameTableController(rollHistory: _rollHistory);
@@ -73,7 +83,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   @override
   void dispose() {
     _gameTable.dispose();
-    _rollHistory.dispose();
+    if (widget.rollHistory == null) _rollHistory.dispose();
     super.dispose();
   }
 
@@ -239,6 +249,8 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           rollHistory: _rollHistory,
           gameTable: _gameTable,
           battleMap: widget.battleMap,
+          npcs: widget.npcs,
+          heroById: _characterById,
         ),
       ),
     );
@@ -272,6 +284,9 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       }
     });
   }
+
+  Character? _characterById(String id) =>
+      _characters.where((character) => character.id == id).firstOrNull;
 
   void _updateCharacter(Character updatedCharacter) {
     final index = _characters.indexWhere(

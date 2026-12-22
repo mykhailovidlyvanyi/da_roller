@@ -621,6 +621,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get diceHitTooltip => 'The total reached the Defence of the target';
+
+  @override
+  String get diceMissTooltip =>
+      'The total fell short of the Defence of the target';
+
+  @override
+  String get healthNoteLabel => 'Health';
+
+  @override
   String get diceSuccess => 'Success';
 
   @override
@@ -3000,6 +3010,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Roll the attack first: damage is dealt only on a hit';
 
   @override
+  String get damageAttackMissed =>
+      'The attack missed: damage is dealt only on a hit';
+
+  @override
   String get damageAlreadyRolled =>
       'The damage of this attack is already rolled: make another attack first';
 
@@ -3062,6 +3076,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get battleMapTokens => 'On the map';
+
+  @override
+  String battleMapTokenHealth(String name, int health, int maxHealth) {
+    return '$name - Health $health/$maxHealth';
+  }
 
   @override
   String battleMapAddNpc(String name) {

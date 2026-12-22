@@ -58,6 +58,7 @@ class BattleMap {
       switch (action) {
         AddBattleMapToken() => _add(action, by),
         MoveBattleMapToken() => _move(action, by),
+        ChangeBattleMapTokenHealth() => _changeHealth(action),
         RemoveBattleMapToken() => _remove(action, by),
         ClearBattleMap() =>
           by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
@@ -82,6 +83,8 @@ class BattleMap {
         name: action.name,
         number: isHero ? _freeHeroNumber() : _nextNpcNumber(action.name),
         cell: cell,
+        health: isHero ? null : action.health,
+        maxHealth: isHero ? null : action.maxHealth,
       ),
     ]);
   }
@@ -94,6 +97,18 @@ class BattleMap {
     return BattleMap._([
       for (final other in tokens)
         other.id == token.id ? token.movedTo(action.to) : other,
+    ]);
+  }
+
+  BattleMap? _changeHealth(ChangeBattleMapTokenHealth action) {
+    final token = tokenById(action.tokenId);
+    final changed = token?.withHealthChangedBy(action.change);
+    if (token == null || changed == null || changed.health == token.health) {
+      return null;
+    }
+
+    return BattleMap._([
+      for (final other in tokens) other.id == token.id ? changed : other,
     ]);
   }
 

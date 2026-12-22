@@ -109,21 +109,29 @@ String _spellName(String spellId, String languageCode) =>
 // roll with a target number, such as casting a spell, ends with
 // "- Success (TN 13)" or "- Failure (TN 13)". Characters of other players
 // have their names in another color.
+//
+// A note of the Health a token lost reads
+// "Name - Health: 25 - (8 - 3) = 20".
 class RollHistoryPanel extends StatelessWidget {
   // Oldest first, as the history keeps them.
-  final List<RollRecord> records;
+  final List<HistoryEntry> entries;
   final VoidCallback onClose;
+
+  // True for the game master, who may know the Defence of every target: it
+  // shows as a number, as other target numbers do.
+  final bool showsHiddenTargetNumbers;
 
   const RollHistoryPanel({
     super.key,
-    required this.records,
+    required this.entries,
     required this.onClose,
+    this.showsHiddenTargetNumbers = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final latestFirst = records.reversed.toList();
+    final latestFirst = entries.reversed.toList();
 
     return Material(
       color: AppColors.surface,
@@ -177,7 +185,13 @@ class RollHistoryPanel extends StatelessWidget {
                     separatorBuilder: (_, _) =>
                         const Divider(height: 1, color: AppColors.divider),
                     itemBuilder: (context, index) =>
-                        RollHistoryRow(record: latestFirst[index]),
+                        switch (latestFirst[index]) {
+                          final RollRecord record => RollHistoryRow(
+                            record: record,
+                            showsHiddenTargetNumber: showsHiddenTargetNumbers,
+                          ),
+                          final HealthNote note => HealthNoteRow(note: note),
+                        },
                   ),
           ),
         ],
@@ -191,8 +205,13 @@ class RollHistoryRow extends StatelessWidget {
   static const int _dragonDieIndex = 2;
 
   final RollRecord record;
+  final bool showsHiddenTargetNumber;
 
-  const RollHistoryRow({super.key, required this.record});
+  const RollHistoryRow({
+    super.key,
+    required this.record,
+    this.showsHiddenTargetNumber = false,
+  });
 
   static String _signed(int value) => value < 0 ? '$value' : '+$value';
 
@@ -286,8 +305,54 @@ class RollHistoryRow extends StatelessWidget {
                   color: isSuccess ? AppColors.success : AppColors.error,
                 ),
               ),
-              TextSpan(text: ' (${l10n.diceTargetNumber(targetNumber)})'),
+              TextSpan(
+                text: record.hidesTargetNumber && !showsHiddenTargetNumber
+                    ? ' (${l10n.defence})'
+                    : ' (${l10n.diceTargetNumber(targetNumber)})',
+              ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class HealthNoteRow extends StatelessWidget {
+  final HealthNote note;
+
+  const HealthNoteRow({super.key, required this.note});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    const valueStyle = TextStyle(
+      color: AppColors.foreground,
+      fontWeight: FontWeight.bold,
+    );
+
+    return Padding(
+      key: const ValueKey('health-note'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text.rich(
+        TextSpan(
+          style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+          children: [
+            TextSpan(
+              text: note.name,
+              style: const TextStyle(
+                color: AppColors.foreground,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            TextSpan(text: ' - ${l10n.healthNoteLabel}: '),
+            TextSpan(
+              text: '${note.before} - (${note.damage} - ${note.armor}) = ',
+            ),
+            TextSpan(
+              text: '${note.after}',
+              style: valueStyle.copyWith(color: AppColors.health),
+            ),
           ],
         ),
       ),
