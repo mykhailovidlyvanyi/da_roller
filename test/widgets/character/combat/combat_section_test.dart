@@ -96,6 +96,7 @@ void main() {
     List<ActiveEffect> activeEffects = const [],
     List<SpellInEffect> spellsInEffect = const [],
     int? defenceOverride,
+    int? speedOverride,
   }) {
     final combat = initialCombat ?? CharacterCombat();
 
@@ -126,6 +127,7 @@ void main() {
                 activeEffects: activeEffects,
                 spellsInEffect: spellsInEffect,
                 defenceOverride: defenceOverride,
+                speedOverride: speedOverride,
                 onChanged: (_) {
                   setState(() {});
                 },
@@ -1448,6 +1450,21 @@ void main() {
         await open(tester, 'combat_defence');
 
         expect(sourceRow('Stat block', '14'), findsOneWidget);
+      });
+
+      testWidgets('spells add to the set Speed of an NPC', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            speedOverride: 10,
+            spellsInEffect: [spell('haste', const SpellModifiers(speed: 10))],
+          ),
+        );
+        expect(valueOf(tester, 'combat_speed'), 20);
+
+        await open(tester, 'combat_speed');
+
+        expect(sourceRow('Stat block', '10'), findsOneWidget);
+        expect(sourceRow('Haste', '10'), findsOneWidget);
       });
 
       testWidgets('a change by hand warns and stays on top of the sources', (

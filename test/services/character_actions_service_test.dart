@@ -21,6 +21,7 @@ import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -762,5 +763,12 @@ void main() {
       speedOverride: 14,
     )!;
     expect((allowance.move, allowance.run), (15, 30));
+
+    // Haste adds to it, as it does to the Speed of a hero.
+    npc.combat.addSpell(const ActiveSpell(spellId: 'haste', roundsLeft: 1));
+    expect(
+      CharacterActionsService.moveAllowance(npc, speedOverride: 14)!.move,
+      25,
+    );
   });
 }

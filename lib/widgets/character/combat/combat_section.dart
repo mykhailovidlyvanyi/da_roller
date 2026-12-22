@@ -373,7 +373,10 @@ class CombatSection extends StatelessWidget {
   ) {
     final override = speedOverride;
     if (override != null) {
-      return [(label: l10n.combatSourceStatBlock, value: override)];
+      return [
+        (label: l10n.combatSourceStatBlock, value: override),
+        ..._spellSources(languageCode, (m) => m.speed),
+      ];
     }
 
     return [
@@ -638,9 +641,7 @@ class CombatSection extends StatelessWidget {
                   stat: CombatStat.speed,
                   title: l10n.speed,
                   sources: speedSources,
-                  change: speedOverride != null
-                      ? 0
-                      : spellsInEffect.total((m) => m.speed),
+                  change: spellsInEffect.total((m) => m.speed),
                 ),
                 _calculated(
                   context,

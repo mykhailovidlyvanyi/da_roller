@@ -1,5 +1,7 @@
 //lib/controllers/target_action_resolver.dart
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
@@ -58,6 +60,7 @@ class TargetActionResolver {
     DiceRollResult damage,
     bool isPenetrating,
     int healthLost,
+    int bonusLost,
     int healthBefore,
   })?
   _lastHit;
@@ -211,6 +214,7 @@ class TargetActionResolver {
       damage: damage,
       isPenetrating: isPenetrating,
       healthLost: healthLost,
+      bonusLost: health.bonusLost,
       healthBefore: health.before,
     );
     _noteHealth(
@@ -278,13 +282,18 @@ class TargetActionResolver {
       reroll.total,
       isPenetrating: hit.isPenetrating,
     );
-    final health = _changeHealth(target, hit.healthLost - healthLost);
+    final health = _changeHealth(
+      target,
+      hit.healthLost - healthLost,
+      replaced: (healthLost: hit.healthLost, bonusLost: hit.bonusLost),
+    );
     if (health == null) return;
 
     _lastHit = (
       damage: reroll,
       isPenetrating: hit.isPenetrating,
       healthLost: healthLost,
+      bonusLost: hit.bonusLost + health.bonusLost,
       healthBefore: hit.healthBefore,
     );
     _noteHealth(
@@ -321,10 +330,15 @@ class TargetActionResolver {
   }
 
   // A hero's Health is on their sheet, as they have only one token; that of
-  // an NPC copy is on its token. Returns the Health before and after, with
-  // any bonus Health, or null for a target that has none this device can
-  // change.
-  ({int before, int after})? _changeHealth(RollTarget target, int change) {
+  // an NPC copy is on its token, its bonus Health with the copy. Returns the
+  // Health before and after, with any bonus Health, and how much of the bonus
+  // of an NPC went, below 0 when it came back. Null for a target that has no
+  // Health this device can change.
+  ({int before, int after, int bonusLost})? _changeHealth(
+    RollTarget target,
+    int change, {
+    ({int healthLost, int bonusLost})? replaced,
+  }) {
     final battleMap = this.battleMap;
     final actor = isGameMaster
         ? const BattleMapActor.gameMaster()
@@ -333,16 +347,37 @@ class TargetActionResolver {
     if (battleMap == null || token == null) return null;
 
     if (token.kind == BattleMapTokenKind.npc) {
-      final before = token.health;
-      if (before == null) return null;
+      final health = token.health;
+      if (health == null) return null;
 
+      // The bonus goes first, so a smaller reroll gives it back last.
+      final bonus = npcs?.copyOf(token)?.character.combat.bonusHealth ?? 0;
+      final bonusLost = change < 0
+          ? min(-change, bonus)
+          : replaced == null
+          ? 0
+          : -(change - (replaced.healthLost - replaced.bonusLost)).clamp(
+              0,
+              replaced.bonusLost,
+            );
       battleMap.perform(
-        ChangeBattleMapTokenHealth(tokenId: token.id, change: change),
+        ChangeBattleMapTokenHealth(
+          tokenId: token.id,
+          change: change + bonusLost,
+        ),
         by: actor,
       );
+      final hit = battleMap.map.tokenById(token.id) ?? token;
+      final npc = bonusLost == 0 ? null : npcs?.copyOf(hit);
+      if (npc != null) {
+        npc.character.combat.bonusHealth = bonus - bonusLost;
+        npcs?.updateCopy(token.id, npc);
+      }
+
       return (
-        before: before,
-        after: battleMap.map.tokenById(token.id)?.health ?? before,
+        before: health + bonus,
+        after: (hit.health ?? health) + bonus - bonusLost,
+        bonusLost: bonusLost,
       );
     }
 
@@ -359,7 +394,7 @@ class TargetActionResolver {
       onHeroChanged?.call(hero.copyWith(combat: combat));
     }
 
-    return (before: before, after: after);
+    return (before: before, after: after, bonusLost: 0);
   }
 
   void _noteHealth(

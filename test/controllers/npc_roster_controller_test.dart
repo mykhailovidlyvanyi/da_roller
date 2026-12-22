@@ -290,6 +290,43 @@ void main() {
       expect(combat.effects, isEmpty);
     });
 
+    test('get the new most Mana of the NPC and keep what they spent', () {
+      final changed = roster.copyOf(token('a'))!;
+      changed.character.combat.spendMana(5);
+      roster.updateCopy('a', changed);
+
+      (int?, int?) manaOf(String id) {
+        final combat = roster.copyOf(token(id))!.character.combat;
+        return (combat.currentMana, combat.maxMana);
+      }
+
+      void setMana(int? maxMana) => roster.update(
+        roster.npcs.single.withHealthAndMana(maxHealth: 60, maxMana: maxMana),
+      );
+
+      expect(manaOf('b'), (20, 20));
+      // As it is typed, digit by digit.
+      setMana(3);
+      setMana(30);
+      expect(manaOf('a'), (25, 30));
+      expect(manaOf('b'), (30, 30));
+
+      setMana(null);
+      expect(manaOf('a'), (null, null));
+    });
+
+    test('of an NPC that had no Mana get all of its new one', () {
+      final npc = Npc(id: 'warden')
+          .withHealthAndMana(maxHealth: 60, maxMana: null);
+      roster
+        ..update(npc)
+        ..startCopy('a', npc)
+        ..update(npc.withHealthAndMana(maxHealth: 60, maxMana: 20));
+
+      final combat = roster.copyOf(token('a'))!.character.combat;
+      expect((combat.currentMana, combat.maxMana), (20, 20));
+    });
+
     test('a changed copy changes nothing until it is kept', () {
       roster.copyOf(token('a'))!.character.combat.spendMana(5);
 

@@ -704,17 +704,18 @@ class CharacterActionsService {
 
   // The same Speed as in the combat block.
   static int _speed(Character character, int? override) {
-    if (override != null) {
-      return override + character.combat.customValue(CombatStat.speed);
-    }
+    final combat = character.combat;
+    final speed = override != null
+        ? override + combat.customValue(CombatStat.speed)
+        : combat.calculateSpeed(
+            race: character.info.race,
+            dexterity: character.attributes
+                .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+                .value,
+            armorPenalty: ArmorPenaltyService.speedPenalty(character),
+          );
 
-    return character.combat.calculateSpeed(
-          race: character.info.race,
-          dexterity: character.attributes
-              .firstWhere((attribute) => attribute.name == 'DEXTERITY')
-              .value,
-          armorPenalty: ArmorPenaltyService.speedPenalty(character),
-        ) +
+    return speed +
         ActiveSpellService.spellsInEffect(character).total((m) => m.speed);
   }
 
