@@ -665,6 +665,131 @@ void main() {
       expect(targets[ActionCost.major], isNull);
     });
 
+    testWidgets('picks the secondary targets of a spell near the active '
+        'token, and drops them when another token is made active', (
+      tester,
+    ) async {
+      addHero('alistair');
+      addHero('morrigan');
+      addHero('leliana');
+      addHero('zevran');
+      final start = cellOf('alistair');
+      final primary = HexCell(start.column + 4, start.row);
+      for (final (id, cell) in [
+        ('morrigan', primary),
+        ('leliana', HexCell(primary.column + 2, primary.row)),
+        ('zevran', HexCell(primary.column + 8, primary.row)),
+      ]) {
+        map.perform(
+          MoveBattleMapToken(tokenId: id, to: cell),
+          by: _gm,
+        );
+      }
+      await pump(tester, heroScreen(actionPanelOf: panelOf, turnNumber: 1));
+      await raiseMajor(tester);
+      await tester.tapAt(onScreen(tester, cellOf('morrigan')));
+      await tester.pumpAndSettle();
+
+      final counts = <int>[];
+      targets[ActionCost.major]!.picking!.start(
+        'chain',
+        meters: 10,
+        max: 1,
+        onCount: counts.add,
+      );
+      await tester.pumpAndSettle();
+      expect(targets[ActionCost.major]!.picking!.pickerId, 'chain');
+
+      // Too far from the active token, then the hero and the active token.
+      for (final id in ['zevran', 'alistair', 'morrigan']) {
+        await tester.tapAt(onScreen(tester, cellOf(id)));
+        await tester.pumpAndSettle();
+      }
+      expect(targets[ActionCost.major]!.secondaries, isEmpty);
+      expect(activeTokens(tester), ['morrigan']);
+
+      await tester.tapAt(onScreen(tester, cellOf('leliana')));
+      await tester.pumpAndSettle();
+      expect(
+        targets[ActionCost.major]!.secondaries.map((target) => target.tokenId),
+        ['leliana'],
+      );
+      expect(
+        find.byKey(const ValueKey('token-target-number-leliana')),
+        findsOneWidget,
+      );
+      expect(counts, [0, 1]);
+
+      targets[ActionCost.major]!.picking!.stop();
+      await tester.pumpAndSettle();
+      expect(targets[ActionCost.major]!.picking!.pickerId, isNull);
+      expect(targets[ActionCost.major]!.secondaries, hasLength(1));
+
+      // The spell pays for them no more, even once the picking is done.
+      await tester.tapAt(onScreen(tester, cellOf('zevran')));
+      await tester.pumpAndSettle();
+      expect(activeTokens(tester), ['zevran']);
+      expect(targets[ActionCost.major]!.secondaries, isEmpty);
+      expect(counts, [0, 1, 0]);
+    });
+
+    testWidgets('drops a picked target that moves too far from the active '
+        'token or leaves the map', (tester) async {
+      addHero('alistair');
+      addHero('morrigan');
+      addHero('leliana');
+      addHero('zevran');
+      final start = cellOf('alistair');
+      final primary = HexCell(start.column + 4, start.row);
+      for (final (id, cell) in [
+        ('morrigan', primary),
+        ('leliana', HexCell(primary.column + 2, primary.row)),
+        ('zevran', HexCell(primary.column + 3, primary.row)),
+      ]) {
+        map.perform(
+          MoveBattleMapToken(tokenId: id, to: cell),
+          by: _gm,
+        );
+      }
+      await pump(tester, heroScreen(actionPanelOf: panelOf, turnNumber: 1));
+      await raiseMajor(tester);
+      await tester.tapAt(onScreen(tester, cellOf('morrigan')));
+      await tester.pumpAndSettle();
+
+      final counts = <int>[];
+      targets[ActionCost.major]!.picking!.start(
+        'chain',
+        meters: 10,
+        max: 5,
+        onCount: counts.add,
+      );
+      await tester.pumpAndSettle();
+      for (final id in ['leliana', 'zevran']) {
+        await tester.tapAt(onScreen(tester, cellOf(id)));
+        await tester.pumpAndSettle();
+      }
+      expect(counts.last, 2);
+
+      map.perform(
+        MoveBattleMapToken(
+          tokenId: 'leliana',
+          to: HexCell(primary.column + 8, primary.row),
+        ),
+        by: _gm,
+      );
+      await tester.pumpAndSettle();
+      expect(counts.last, 1);
+      expect(
+        targets[ActionCost.major]!.secondaries.map((target) => target.tokenId),
+        ['zevran'],
+      );
+
+      map.perform(const RemoveBattleMapToken('zevran'), by: _gm);
+      await tester.pumpAndSettle();
+      expect(counts.last, 0);
+      expect(targets[ActionCost.major]!.secondaries, isEmpty);
+    });
+
     testWidgets('gives no target for the own token or a hero off the map', (
       tester,
     ) async {

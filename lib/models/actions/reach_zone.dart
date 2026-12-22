@@ -43,6 +43,16 @@ class ReachZone {
 
   const ReachZone(this.kind, this.meters, {this.fromTurnStart = false});
 
+  // A zone of a spell whose range is what the caster can see, such as
+  // Levitate: every hexagon of the map. Whether the target is in sight is
+  // left to the players.
+  const ReachZone.inSight(this.kind)
+    : meters = inSightMeters,
+      fromTurnStart = false;
+
+  // Farther than any two hexagons of the map are apart.
+  static const int inSightMeters = 1 << 30;
+
   // What [cell] is for an action of [zones] made by the hero on [hero], who
   // stood on [turnStart] when the turn started, or null when it is out of all
   // of them. A forbidden zone wins over the others, the nearest of them over
@@ -89,6 +99,7 @@ class ReachZone {
   int get hashCode => Object.hash(kind, meters, fromTurnStart);
 
   @override
-  String toString() =>
-      'ReachZone(${kind.name}, $meters${fromTurnStart ? ', turn start' : ''})';
+  String toString() => meters == inSightMeters
+      ? 'ReachZone(${kind.name}, in sight)'
+      : 'ReachZone(${kind.name}, $meters${fromTurnStart ? ', turn start' : ''})';
 }

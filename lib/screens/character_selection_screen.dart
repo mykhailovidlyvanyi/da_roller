@@ -1,5 +1,7 @@
 //lib/screens/character_selection_screen.dart
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
@@ -8,6 +10,7 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -30,6 +33,8 @@ import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
 
 import 'package:da_roller/services/character_file_service.dart';
+import 'package:da_roller/services/hero_damage_service.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 
 import 'package:da_roller/widgets/settings/language_menu_button.dart';
 
@@ -47,11 +52,17 @@ class CharacterSelectionScreen extends StatefulWidget {
   // screen. The screen keeps its own when none is given.
   final RollHistoryController? rollHistory;
 
+  // The tests between the heroes at the table, see GameScreen.targetTests. The
+  // damage other heroes deal to the heroes of this device comes from it and
+  // is taken off their sheets here.
+  final TargetTestsController? targetTests;
+
   const CharacterSelectionScreen({
     super.key,
     this.battleMap,
     this.npcs,
     this.rollHistory,
+    this.targetTests,
     this.fileService = const CharacterFileService(),
   });
 
@@ -80,8 +91,15 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   // The table of players this device sits at, kept while the app runs.
   late final _gameTable = GameTableController(rollHistory: _rollHistory);
 
+  StreamSubscription<DamageDealt>? _damageSubscription;
+
+  // What the damage dealt to the heroes of this device took, by its id, so a
+  // reroll of it can replace it.
+  final Map<String, HeroHit> _heroHits = {};
+
   @override
   void dispose() {
+    unawaited(_damageSubscription?.cancel());
     _gameTable.dispose();
     if (widget.rollHistory == null) _rollHistory.dispose();
     super.dispose();
@@ -90,6 +108,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   @override
   void initState() {
     super.initState();
+    _damageSubscription = widget.targetTests?.damageDealt.listen(_takeDamage);
 
     _characters = [
       Character(
@@ -251,6 +270,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           battleMap: widget.battleMap,
           npcs: widget.npcs,
           heroById: _characterById,
+          targetTests: widget.targetTests,
         ),
       ),
     );
@@ -298,6 +318,23 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     setState(() {
       _characters[index] = updatedCharacter;
     });
+  }
+
+  // Damage another hero dealt to one of this device. Damage to a hero of
+  // another device is theirs to take.
+  void _takeDamage(DamageDealt event) {
+    final characterId = event.target.characterId;
+    final hero = characterId == null ? null : _characterById(characterId);
+    if (hero == null) return;
+
+    final taken = HeroDamageService.apply(
+      hero,
+      event,
+      replaced: _heroHits[event.replacesId],
+    );
+    _heroHits[event.id] = taken.hit;
+    _updateCharacter(taken.hero);
+    _rollHistory.add(taken.note);
   }
 
   void _returnToCharacterSelection() {

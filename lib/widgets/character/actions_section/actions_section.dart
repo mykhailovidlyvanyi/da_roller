@@ -17,6 +17,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
+import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -58,10 +59,14 @@ typedef PerformAction = Future<DiceRollResult?> Function(
 // The token the hero acts against on the battle map, as the rolls against it
 // name it, how far it is and whether an action reaches it, null for one made
 // on no one. See BattleMapTarget.
+// A spell may go on from it to [secondaries], each [fromTarget] metres away
+// from it, picked with [picking], see BattleMapTarget.
 typedef ActionTarget = ({
   RollTarget token,
   int meters,
   TargetReach? Function(GameAction action) reachOf,
+  List<({RollTarget token, int fromTarget})> secondaries,
+  SecondaryTargetPicking? picking,
 });
 
 // Everything the hero can do on their turn, in three lists by what it costs. A
@@ -430,6 +435,21 @@ class _ActionsSectionState extends State<ActionsSection> {
     return target != null && target.reachOf(action) == TargetReach.inReach
         ? target.token
         : null;
+  }
+
+  // The secondary targets of [spell] that are still near enough to its first
+  // target, when the action reaches that one.
+  List<RollTarget> _secondaryTargetsOf(GameAction action, Spell spell) {
+    final secondary = spell.secondaryTargets;
+    final target = widget.target;
+    if (secondary == null || target == null || _rollTargetOf(action) == null) {
+      return const [];
+    }
+
+    return [
+      for (final (:token, :fromTarget) in target.secondaries)
+        if (fromTarget <= secondary.meters) token,
+    ];
   }
 
   bool _canTake(GameAction action) =>
@@ -1010,6 +1030,8 @@ class _ActionsSectionState extends State<ActionsSection> {
           style: SpellCastButtonStyle.captioned,
           targetNote: _targetNote(action),
           target: _rollTargetOf(action),
+          secondaryTargets: _secondaryTargetsOf(action, spell),
+          picking: widget.target?.picking,
         ),
       ];
     }

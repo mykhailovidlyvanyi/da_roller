@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -15,20 +16,57 @@ void main() {
     int armorStrain = 0,
     bool countsActions = true,
     Map<String, int> steps = const {},
+    TargetTestStage? targetTest,
+    List<TargetTestStage> secondaryTests = const [],
   }) => SpellCasting(
     attributes: [CharacterAttribute(name: 'MAGIC', baseValue: 3)],
     combat: combat ?? CharacterCombat(maxMana: 30, currentMana: mana),
     armorStrain: armorStrain,
     countsActions: countsActions,
     steps: steps,
+    targetTestOf: (_) => targetTest,
+    secondaryTestsOf: (_) => secondaryTests,
     onStepChanged: (_, _) {},
-    onCast: (_, {target}) {},
+    onCast: (_, {target, secondaries = const []}) {},
     onRollEffect: (_) {},
   );
 
   final lightning = findSpellById('lightning')!;
   final rockArmor = findSpellById('rock_armor')!;
   final frostWeapons = findSpellById('frost_weapons')!;
+
+  group('Chain Lightning', () {
+    final chain = findSpellById('chain_lightning')!;
+
+    test('rolls the whole damage once for all its targets, after all of '
+        'them made their tests', () {
+      expect(
+        casting(targetTest: TargetTestStage.passed)
+            .effectRoll(chain)!
+            .diceCount,
+        3,
+      );
+      expect(
+        casting(
+          targetTest: TargetTestStage.failed,
+          secondaryTests: [TargetTestStage.passed, TargetTestStage.awaited],
+        ).effectBlockOf(chain),
+        TargetTestStage.awaited,
+      );
+      final tested = casting(
+        targetTest: TargetTestStage.passed,
+        secondaryTests: [TargetTestStage.failed],
+      );
+      expect(tested.effectBlockOf(chain), isNull);
+      expect(tested.effectStageOf(chain), EffectRollStage.ready);
+    });
+
+    test('pays for no more targets than the Mana', () {
+      // 15 Mana, and 3 for each target after the first.
+      expect(casting(mana: 21).maxAffordableStep(chain), 2);
+      expect(casting(mana: 60).maxAffordableStep(chain), 5);
+    });
+  });
 
   test('the cost adds the power step and the armour strain', () {
     final strong = casting(armorStrain: 2, steps: {'frost_weapons': 2});

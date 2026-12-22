@@ -1,5 +1,7 @@
 //lib/widgets/character/character_controller.dart
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
@@ -28,11 +30,15 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
+import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/services/magic_mishap_service.dart';
+import 'package:da_roller/services/spell_roll_service.dart';
+import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
@@ -68,6 +74,16 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
 // null out of an encounter, and what to do once they walked.
+// The test the hero [target] of a cast was asked for, and how it stands.
+typedef CastTest = ({
+  RollTarget target,
+  TargetTestStage stage,
+  int? castDragonDie,
+});
+
+// The damage one of the targets of a roll takes from it.
+typedef TargetHit = ({RollTarget target, int damage});
+
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
@@ -118,7 +134,55 @@ class CharacterController extends StatefulWidget {
     this.armorRatingOverride,
     this.statsOf,
     this.onTargetHit,
+    this.testHighlight = TestHighlight.none,
+    this.onRequestTest,
+    this.castTestOf,
+    this.castSecondaryTestsOf,
+    this.onSpellTestsClosed,
+    this.onTargetsHit,
+    this.onTurnReset,
   });
+
+  // What the tests against the hero ask them to roll, lit in the folded
+  // attributes column.
+  final TestHighlight testHighlight;
+
+  // Asks the hero [target] for the test of [spell], cast with [spellpower]
+  // and [castDragonDie], and returns the id of the request, or null when none
+  // was made. A secondary target, see Spell.secondaryTargets, is asked apart
+  // from the first one.
+  final String? Function(
+    Spell spell,
+    RollTarget target,
+    int spellpower,
+    int? castDragonDie, {
+    bool isSecondary,
+  })?
+  onRequestTest;
+
+  // The test the target of the last cast of a spell, by its id, was asked
+  // for, or null. It outlives this sheet, which a switch to another hero of
+  // the device closes, so the damage of the cast still waits for the test
+  // when the hero comes back.
+  final CastTest? Function(String spellId)? castTestOf;
+
+  // Like castTestOf, the tests of the heroes among the secondary targets of
+  // the last cast of a spell.
+  final List<CastTest> Function(String spellId)? castSecondaryTestsOf;
+
+  // The tests of the last cast of a spell, by its id, are over: the spell is
+  // cast again (all of them), or the damage of its first target
+  // ([secondary] false) or of the others (true) is rolled.
+  final void Function(String spellId, {bool? secondary})? onSpellTestsClosed;
+
+  // Called with the damage each of [hits] takes from one roll, as the
+  // secondary targets of a spell share one, to take it off their Health.
+  final void Function(List<TargetHit> hits, {required bool isPenetrating})?
+  onTargetsHit;
+
+  // A new turn of the hero, or the end of the encounter: the tests they asked
+  // for are given up.
+  final VoidCallback? onTurnReset;
 
   // What protects the token an attack is made against, see TargetStats. An
   // attack on a target with no stats, such as a hero, is left to the GM: it
@@ -154,6 +218,14 @@ class _CharacterControllerState extends State<CharacterController> {
   // it is their time: see SpellCasting.effectStages and
   // ActionsSection.damageStages.
   final Map<String, EffectRollStage> _spellStages = {};
+
+  // Who the last cast of a spell went on to after its first target, by spell
+  // id, see Spell.secondaryTargets.
+  final Map<String, List<RollTarget>> _spellSecondaries = {};
+
+  // The Dragon Die of the last cast of a spell, by spell id, for the damage
+  // that adds it.
+  final Map<String, int> _castDragonDice = {};
   final Map<String, EffectRollStage> _damageStages = {};
 
   // Who the last attack or cast of the turn was made against, by the keys of
@@ -463,8 +535,22 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The only way a spell is cast, whichever block it was made from. A failed
   // cast spends the Mana and the action too.
-  Future<void> _cast(Spell spell, {RollTarget? target}) async {
+  Future<void> _cast(
+    Spell spell, {
+    RollTarget? target,
+    List<RollTarget> secondaries = const [],
+  }) async {
     final l10n = context.l10n;
+
+    // On the map the power step pays for the secondary targets that are
+    // there, no more, see Spell.secondaryTargets.
+    if (spell.secondaryTargets != null && target != null) {
+      final maxStep = spell.maxStep;
+      _spellSteps[spell.id] = maxStep == null
+          ? secondaries.length
+          : min(secondaries.length, maxStep);
+    }
+
     final casting = _casting;
     if (casting.blockOf(spell) != null) return;
 
@@ -483,32 +569,147 @@ class _CharacterControllerState extends State<CharacterController> {
     if (result == null || !mounted) return;
 
     _setTarget(_spellTargets, spell.id, target);
-    _spellStages[spell.id] = result.isSuccess ?? true
+    final isCast = result.isSuccess ?? true;
+    final dragonDie = MagicMishapService.dragonDieOf(result);
+    if (isCast && dragonDie != null) {
+      _castDragonDice[spell.id] = dragonDie;
+    } else {
+      _castDragonDice.remove(spell.id);
+    }
+    _spellStages[spell.id] = isCast
         ? EffectRollStage.ready
         : EffectRollStage.failed;
+
+    // The power step pays for the secondary targets, see Spell.scaling.
+    final hasSecondaries =
+        spell.secondaryTargets != null && casting.stepOf(spell) > 0;
+    final arcs = hasSecondaries
+        ? secondaries.take(casting.stepOf(spell)).toList()
+        : const <RollTarget>[];
+    if (hasSecondaries) {
+      _spellSecondaries[spell.id] = arcs;
+    } else {
+      _spellSecondaries.remove(spell.id);
+    }
+
+    widget.onSpellTestsClosed?.call(spell.id);
+    if (isCast && spell.test?.isAskedOnCast == true) {
+      final spellpower =
+          casting.spellpower(spell) + spell.test!.spellpowerModifier;
+      final dragonDie = _castDragonDice[spell.id];
+      if (target != null) {
+        widget.onRequestTest?.call(spell, target, spellpower, dragonDie);
+      }
+      for (final arc in arcs) {
+        widget.onRequestTest?.call(
+          spell,
+          arc,
+          spellpower,
+          dragonDie,
+          isSecondary: true,
+        );
+      }
+    }
     final combat = _character.combat..spendMana(manaCost);
     if (casting.takesMajorAction(spell)) combat.useAction(ActionCost.major);
     _updateCombat(combat);
   }
 
-  void _rollSpellEffect(Spell spell) {
+  Future<void> _rollSpellEffect(Spell spell) async {
     final l10n = context.l10n;
-    final roll = _casting.effectRoll(
+    final casting = _casting;
+    if (casting.effectBlockOf(spell) != null) return;
+
+    // A cast made before this sheet was opened again, see castTestOf. Only
+    // the heroes among the secondary targets are known then, by their tests.
+    final castTest = widget.castTestOf?.call(spell.id);
+    final secondaryTests =
+        widget.castSecondaryTestsOf?.call(spell.id) ?? const <CastTest>[];
+    if ((castTest != null || secondaryTests.isNotEmpty) &&
+        _spellStages[spell.id] == null) {
+      _spellStages[spell.id] = EffectRollStage.ready;
+      _setTarget(_spellTargets, spell.id, castTest?.target);
+      _spellSecondaries[spell.id] = [
+        for (final test in secondaryTests) test.target,
+      ];
+    }
+
+    final roll = casting.effectRoll(
       spell,
       attributeLabel: l10n.attribute,
       bonusLabel: l10n.spellBonus,
+      dragonDieLabel: l10n.dragonDie,
+    );
+    if (roll == null) return;
+
+    final spellRoll = casting.effectOf(spell);
+    final isDamage = spellRoll?.kind == SpellRollKind.damage;
+    final isPenetrating = spellRoll?.isPenetrating ?? false;
+    final secondary = spell.secondaryTargets;
+    final result = await _rollEffect(
+      roll.withTarget(_spellTargets[spell.id]),
+      _spellStages,
+      spell.id,
+      // The targets of a spell with secondary targets take their share of
+      // the roll below.
+      damage: isDamage && secondary == null
+          ? (isPenetrating: isPenetrating)
+          : null,
+    );
+    if (result == null) return;
+
+    if (isDamage && secondary != null) {
+      _hitAll(
+        spell,
+        result,
+        first: castTest,
+        firstTarget: _spellTargets[spell.id],
+        secondaryTests: secondaryTests,
+        isPenetrating: isPenetrating,
+      );
+    }
+
+    // The tests are used up with the damage they changed.
+    if (castTest != null || secondaryTests.isNotEmpty) {
+      widget.onSpellTestsClosed?.call(spell.id);
+    }
+  }
+
+  // One roll for every target of a spell with secondary targets, such as
+  // Chain Lightning: the first target takes all its dice, a secondary one as
+  // many as Spell.secondaryTargets rolls, and one who passed the test leaves
+  // out one die more, see OneDieLess.
+  void _hitAll(
+    Spell spell,
+    DiceRollResult result, {
+    required CastTest? first,
+    required RollTarget? firstTarget,
+    required List<CastTest> secondaryTests,
+    required bool isPenetrating,
+  }) {
+    final passed = {
+      if (first?.stage == TargetTestStage.passed) first!.target.tokenId,
+      for (final test in secondaryTests)
+        if (test.stage == TargetTestStage.passed) test.target.tokenId,
+    };
+    final secondaryDice =
+        spell.secondaryTargets?.roll.diceCount ?? result.diceResults.length;
+
+    TargetHit hit(RollTarget target, int dice) => (
+      target: target,
+      damage: SpellRollService.damageOfFirstDice(
+        result,
+        passed.contains(target.tokenId) ? dice - 1 : dice,
+      ),
     );
 
-    if (roll != null) {
-      final spellRoll = spell.roll;
-      _rollEffect(
-        roll.withTarget(_spellTargets[spell.id]),
-        _spellStages,
-        spell.id,
-        damage: spellRoll?.kind == SpellRollKind.damage
-            ? (isPenetrating: spellRoll!.isPenetrating)
-            : null,
-      );
+    final hits = [
+      if (firstTarget != null) hit(firstTarget, result.diceResults.length),
+      for (final target in _spellSecondaries[spell.id] ?? const <RollTarget>[])
+        hit(target, secondaryDice),
+    ];
+    if (hits.isNotEmpty) {
+      widget.onTargetsHit?.call(hits, isPenetrating: isPenetrating);
     }
   }
 
@@ -540,21 +741,24 @@ class _CharacterControllerState extends State<CharacterController> {
   // Rolls damage or healing and marks it as done. One rolled before its attack
   // or cast, or after a miss, still waits for it. [damage] is null for
   // healing; damage goes to [CharacterController.onTargetHit].
-  Future<void> _rollEffect(
+  // The result of the roll, or null when it did not count: nothing rolled,
+  // or it was not the time of the effect.
+  Future<DiceRollResult?> _rollEffect(
     DiceRoll roll,
     Map<String, EffectRollStage> stages,
     String key, {
     ({bool isPenetrating})? damage,
   }) async {
     final result = await _roll(roll);
-    if (result == null || !mounted) return;
-    if (stages[key] != EffectRollStage.ready) return;
+    if (result == null || !mounted) return null;
+    if (stages[key] != EffectRollStage.ready) return null;
 
     setState(() => stages[key] = EffectRollStage.done);
 
     if (damage != null && roll.target != null) {
       widget.onTargetHit?.call(result, isPenetrating: damage.isPenetrating);
     }
+    return result;
   }
 
   SpellCasting get _casting => SpellCasting(
@@ -570,6 +774,15 @@ class _CharacterControllerState extends State<CharacterController> {
     countsActions: _countsActions,
     steps: _spellSteps,
     effectStages: _spellStages,
+    secondaryTestsOf: (spell) => [
+      for (final test
+          in widget.castSecondaryTestsOf?.call(spell.id) ?? const <CastTest>[])
+        test.stage,
+    ],
+    castDragonDieOf: (spell) =>
+        _castDragonDice[spell.id] ??
+        widget.castTestOf?.call(spell.id)?.castDragonDie,
+    targetTestOf: (spell) => widget.castTestOf?.call(spell.id)?.stage,
     onStepChanged: (spell, step) =>
         setState(() => _spellSteps[spell.id] = step),
     onCast: _cast,
@@ -579,11 +792,14 @@ class _CharacterControllerState extends State<CharacterController> {
   void _resetTurnRolls() {
     setState(() {
       _spellStages.clear();
+      _spellSecondaries.clear();
+      _castDragonDice.clear();
       _damageStages.clear();
       _spellTargets.clear();
       _attackTargets.clear();
       _turnNumber++;
     });
+    widget.onTurnReset?.call();
   }
 
   // The encounter starts with its initiative roll.
@@ -971,6 +1187,7 @@ class _CharacterControllerState extends State<CharacterController> {
           onRoll: _roll,
           bottomPadding: 0,
           canRoll: !_character.combat.isDying,
+          testHighlight: widget.testHighlight,
           dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
           testEffects: CharacterSheet.testEffects(
             resistanceEffect: _resistanceEffect,
@@ -997,6 +1214,17 @@ class _CharacterControllerState extends State<CharacterController> {
                   reachOf: (action) => target.reachOf(
                     ActionReachService.reachOf(action, _character),
                   ),
+                  secondaries: [
+                    for (final secondary in target.secondaries)
+                      (
+                        token: secondary.rollTarget,
+                        fromTarget: BattleMap.metersBetween(
+                          target.cell,
+                          secondary.cell,
+                        ),
+                      ),
+                  ],
+                  picking: target.picking,
                 ),
         ),
       ),
@@ -1117,6 +1345,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onPerformAction: _performAction,
       onRollDamage: _rollDamage,
       damageStages: _damageStages,
+      testHighlight: widget.testHighlight,
       turnControls: _buildTurnControls(),
       turnNumber: _turnNumber,
       expertStrike: ExpertStrikeService.isAvailable(_character)

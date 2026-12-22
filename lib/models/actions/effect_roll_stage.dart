@@ -12,3 +12,17 @@ enum EffectRollStage {
   // It is already rolled.
   done,
 }
+
+// How the test of the target of a cast stands, for the button that rolls the
+// damage of the spell: the damage waits for it, and a target who passed it may
+// take less or none.
+enum TargetTestStage {
+  // The target has not made the test yet.
+  awaited,
+
+  // The target passed it.
+  passed,
+
+  // The target failed it.
+  failed,
+}

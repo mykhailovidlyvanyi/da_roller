@@ -208,6 +208,28 @@
   "@spellResistAgainst": {
     "placeholders": { "test": { "type": "String" }, "power": { "type": "int" } }
   },
+  "spellOpposedAgainst": "{test} vs {casterTest}",
+  "@spellOpposedAgainst": {
+    "placeholders": { "test": { "type": "String" }, "casterTest": { "type": "String" } }
+  },
+  "targetTestAwaited": "The target has not made its test yet",
+  "targetTestPassed": "The target passed its test: this spell deals no damage to them",
+  "targetTestRollFirst": "Roll the highlighted test against {name} first",
+  "@targetTestRollFirst": { "placeholders": { "name": { "type": "String" } } },
+  "targetTestRequest": "{name}: {spell} - roll the highlighted test",
+  "@targetTestRequest": {
+    "placeholders": { "name": { "type": "String" }, "spell": { "type": "String" } }
+  },
+  "targetTestWaitingFor": "Waiting for the test of {name}",
+  "@targetTestWaitingFor": { "placeholders": { "name": { "type": "String" } } },
+  "targetTestWon": "{name} wins the opposed test",
+  "@targetTestWon": { "placeholders": { "name": { "type": "String" } } },
+  "targetTestTie": "A tie: both roll again",
+  "spellSecondaryTargets": "Targets ({count})",
+  "@spellSecondaryTargets": { "placeholders": { "count": { "type": "int" } } },
+  "spellPickSecondaryTooltip": "Pick up to {count} more targets within {meters} m of the first one on the map",
+  "@spellPickSecondaryTooltip": { "placeholders": { "count": { "type": "int" }, "meters": { "type": "int" } } },
+  "spellPickSecondaryDone": "Done picking the targets",
   "spellpowerValue": "Spellpower {power}",
   "@spellpowerValue": {
     "placeholders": { "power": { "type": "int" } }

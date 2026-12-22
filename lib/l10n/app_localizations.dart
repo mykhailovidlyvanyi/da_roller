@@ -776,6 +776,72 @@ abstract class AppLocalizations {
   /// **'{test} vs {power}'**
   String spellResistAgainst(String test, int power);
 
+  /// No description provided for @spellOpposedAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'{test} vs {casterTest}'**
+  String spellOpposedAgainst(String test, String casterTest);
+
+  /// No description provided for @targetTestAwaited.
+  ///
+  /// In en, this message translates to:
+  /// **'The target has not made its test yet'**
+  String get targetTestAwaited;
+
+  /// No description provided for @targetTestPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'The target passed its test: this spell deals no damage to them'**
+  String get targetTestPassed;
+
+  /// No description provided for @targetTestRollFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll the highlighted test against {name} first'**
+  String targetTestRollFirst(String name);
+
+  /// No description provided for @targetTestRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {spell} - roll the highlighted test'**
+  String targetTestRequest(String name, String spell);
+
+  /// No description provided for @targetTestWaitingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the test of {name}'**
+  String targetTestWaitingFor(String name);
+
+  /// No description provided for @targetTestWon.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wins the opposed test'**
+  String targetTestWon(String name);
+
+  /// No description provided for @targetTestTie.
+  ///
+  /// In en, this message translates to:
+  /// **'A tie: both roll again'**
+  String get targetTestTie;
+
+  /// No description provided for @spellSecondaryTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets ({count})'**
+  String spellSecondaryTargets(int count);
+
+  /// No description provided for @spellPickSecondaryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to {count} more targets within {meters} m of the first one on the map'**
+  String spellPickSecondaryTooltip(int count, int meters);
+
+  /// No description provided for @spellPickSecondaryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done picking the targets'**
+  String get spellPickSecondaryDone;
+
   /// No description provided for @spellpowerValue.
   ///
   /// In en, this message translates to:

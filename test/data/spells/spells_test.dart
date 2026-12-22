@@ -7,8 +7,11 @@ import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/data/talents/talents.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
+import 'package:da_roller/models/battle_map/battle_map.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 
 void main() {
@@ -25,9 +28,79 @@ void main() {
       final focusIds = focuses.map((focus) => focus.id).toSet();
 
       for (final spell in spells) {
-        for (final focusId in spell.testFocusIds) {
+        final test = spell.test;
+        if (test == null) continue;
+
+        expect(test.focusIds, isNotEmpty, reason: spell.id);
+        for (final focusId in [
+          ...test.focusIds,
+          if (test.difficulty case OpposedSpellTest(:final casterFocusIds))
+            ...casterFocusIds,
+        ]) {
           expect(focusIds, contains(focusId), reason: spell.id);
         }
+      }
+    });
+
+    test('a resisted spell deals no more dice of the same damage', () {
+      for (final spell in spells) {
+        final onSuccess = spell.test?.onSuccess;
+        if (onSuccess is! ReducedDamage) continue;
+
+        final roll = spell.roll!;
+        expect(onSuccess.roll.kind, roll.kind, reason: spell.id);
+        expect(
+          onSuccess.roll.isPenetrating,
+          roll.isPenetrating,
+          reason: spell.id,
+        );
+        expect(
+          onSuccess.roll.diceCount,
+          lessThanOrEqualTo(roll.diceCount),
+          reason: spell.id,
+        );
+      }
+    });
+
+    test('spells tell what a target who resists them takes', () {
+      final lightning = findSpellById('lightning')!.test!;
+      expect(lightning.isAskedOnCast, isTrue);
+      expect((lightning.onSuccess as ReducedDamage).roll.attribute, 'MAGIC');
+      expect(
+        findSpellById('fist_of_the_maker')!.test!.onSuccess,
+        isA<NoDamage>(),
+      );
+      expect(findSpellById('fireball')!.test!.onSuccess, isA<SameDamage>());
+      expect(
+        findSpellById('walking_bomb')!.test!.timing,
+        SpellTestTiming.startOfTargetTurn,
+      );
+      expect(
+        findSpellById('levitate')!.test!.difficulty,
+        isA<OpposedSpellTest>(),
+      );
+    });
+
+    test('Chain Lightning arcs to secondary targets, and a resisting target '
+        'takes one die less', () {
+      final chain = findSpellById('chain_lightning')!;
+
+      expect(chain.test!.onSuccess, isA<OneDieLess>());
+      expect(chain.secondaryTargets!.meters, 10);
+      expect(chain.secondaryTargets!.roll.diceCount, 2);
+      expect(chain.secondaryTargets!.roll.attribute, 'MAGIC');
+      expect(chain.secondaryTargets!.roll.isPenetrating, isTrue);
+      expect(chain.scaling!.unit, SpellScalingUnit.target);
+      expect(chain.scaling!.stepCost, 3);
+      expect(chain.maxStep, 5);
+    });
+
+    test('only a spell with damage changes it for a resisting target', () {
+      for (final spell in spells) {
+        final onSuccess = spell.test?.onSuccess;
+        if (onSuccess == null || onSuccess is SameDamage) continue;
+
+        expect(spell.roll, isNotNull, reason: spell.id);
       }
     });
 
@@ -312,6 +385,21 @@ void main() {
 
     test('of Stone Step is where the caster goes', () {
       expect(spell('stone_step').reach, const [ReachZone(ReachKind.move, 24)]);
+    });
+
+    test('of Levitate is the whole map, as the caster must only see the '
+        'target', () {
+      final reach = spell('levitate').reach;
+
+      expect(
+        ReachZone.kindAt(
+          reach,
+          hero: const HexCell(0, 0),
+          turnStart: const HexCell(0, 0),
+          cell: const HexCell(BattleMap.columns - 1, BattleMap.rows - 1),
+        ),
+        ReachKind.attack,
+      );
     });
 
     test('is none for a spell on the caster only', () {

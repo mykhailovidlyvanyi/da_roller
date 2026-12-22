@@ -1877,6 +1877,37 @@ void main() {
       expect(rolls.last.totalModifier, rolls.first.totalModifier + 2);
     });
 
+    testWidgets('Arcane Bolt adds the Dragon Die of its cast to the damage', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      final dice = [
+        [6, 6, 4],
+        [2, 3],
+      ];
+      await pumpController(
+        tester,
+        Character(
+          level: 1,
+          info: const CharacterInfo(characterClassId: 'mage'),
+          spellIds: const ['arcane_bolt'],
+          combat: CharacterCombat(maxMana: 15, currentMana: 15),
+        ),
+        rollDice: (roll) async {
+          rolls.add(roll);
+          return DiceRollResult(roll: roll, diceResults: dice.removeAt(0));
+        },
+      );
+
+      await tapAction(tester, 'actions-spells');
+      await tapAction(tester, 'action-cast-arcane_bolt');
+      await tapAction(tester, 'action-effect-roll-arcane_bolt');
+
+      expect(rolls.last.diceCount, 2);
+      expect(rolls.last.extraModifier, 4);
+      expect(rolls.last.extraModifierLabel, 'Dragon Die');
+    });
+
     group('Expert Strike', () {
       Character warrior(int level) => Character(
         level: level,

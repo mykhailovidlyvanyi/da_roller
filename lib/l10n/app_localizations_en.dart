@@ -504,6 +504,54 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String spellOpposedAgainst(String test, String casterTest) {
+    return '$test vs $casterTest';
+  }
+
+  @override
+  String get targetTestAwaited => 'The target has not made its test yet';
+
+  @override
+  String get targetTestPassed =>
+      'The target passed its test: this spell deals no damage to them';
+
+  @override
+  String targetTestRollFirst(String name) {
+    return 'Roll the highlighted test against $name first';
+  }
+
+  @override
+  String targetTestRequest(String name, String spell) {
+    return '$name: $spell - roll the highlighted test';
+  }
+
+  @override
+  String targetTestWaitingFor(String name) {
+    return 'Waiting for the test of $name';
+  }
+
+  @override
+  String targetTestWon(String name) {
+    return '$name wins the opposed test';
+  }
+
+  @override
+  String get targetTestTie => 'A tie: both roll again';
+
+  @override
+  String spellSecondaryTargets(int count) {
+    return 'Targets ($count)';
+  }
+
+  @override
+  String spellPickSecondaryTooltip(int count, int meters) {
+    return 'Pick up to $count more targets within $meters m of the first one on the map';
+  }
+
+  @override
+  String get spellPickSecondaryDone => 'Done picking the targets';
+
+  @override
   String spellpowerValue(int power) {
     return 'Spellpower $power';
   }

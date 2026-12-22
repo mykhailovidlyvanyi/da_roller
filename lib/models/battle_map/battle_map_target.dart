@@ -1,5 +1,7 @@
 //lib/models/battle_map/battle_map_target.dart
 
+import 'package:flutter/foundation.dart';
+
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
@@ -14,9 +16,35 @@ enum TargetReach {
   tooClose,
 }
 
+// How the hero picks the targets a spell goes on to after the first one, as
+// the arcs of Chain Lightning. While [pickerId] picks, a tap on another token
+// on the map within [meters] of the first target adds or takes it out, up to
+// [max] of them, and [onCount] hears how many there are.
+class SecondaryTargetPicking {
+  // Who picks now, such as the key of a spell, or null while no one does.
+  final String? pickerId;
+  final int meters;
+
+  final void Function(
+    String pickerId, {
+    required int meters,
+    required int max,
+    required ValueChanged<int> onCount,
+  })
+  start;
+  final VoidCallback stop;
+
+  const SecondaryTargetPicking({
+    required this.pickerId,
+    required this.meters,
+    required this.start,
+    required this.stop,
+  });
+}
+
 // The token the hero acts against: another one made active on the battle
 // map, while the token of the hero stands on [hero] and stood on [turnStart]
-// when the turn started.
+// when the turn started. A spell may go on from it to [secondaries].
 class BattleMapTarget {
   final String tokenId;
   final String name;
@@ -27,6 +55,12 @@ class BattleMapTarget {
   final HexCell hero;
   final HexCell turnStart;
 
+  // The targets picked after this one, in the order they were picked.
+  final List<BattleMapTarget> secondaries;
+
+  // Null where no more targets can be picked, as on a test screen.
+  final SecondaryTargetPicking? picking;
+
   const BattleMapTarget({
     required this.tokenId,
     required this.name,
@@ -34,6 +68,8 @@ class BattleMapTarget {
     required this.cell,
     required this.hero,
     required this.turnStart,
+    this.secondaries = const [],
+    this.picking,
   });
 
   int get meters => BattleMap.metersBetween(hero, cell);
@@ -70,9 +106,17 @@ class BattleMapTarget {
       other.characterId == characterId &&
       other.cell == cell &&
       other.hero == hero &&
-      other.turnStart == turnStart;
+      other.turnStart == turnStart &&
+      listEquals(other.secondaries, secondaries);
 
   @override
-  int get hashCode =>
-      Object.hash(tokenId, name, characterId, cell, hero, turnStart);
+  int get hashCode => Object.hash(
+    tokenId,
+    name,
+    characterId,
+    cell,
+    hero,
+    turnStart,
+    Object.hashAll(secondaries),
+  );
 }

@@ -2,6 +2,7 @@
 
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 
 // The four schools of magic. Every spell belongs to exactly one of them.
 enum SpellSchool {
@@ -57,16 +58,31 @@ class SpellRoll {
   // Penetrating damage ignores armor.
   final bool isPenetrating;
 
+  // The Dragon Die of the casting roll is added, as for Arcane Bolt.
+  final bool addsCastDragonDie;
+
   const SpellRoll.damage(
     this.diceCount, {
     this.bonus = 0,
     this.attribute,
     this.isPenetrating = false,
+    this.addsCastDragonDie = false,
   }) : kind = SpellRollKind.damage;
 
   const SpellRoll.healing(this.diceCount, {this.bonus = 0, this.attribute})
     : kind = SpellRollKind.healing,
-      isPenetrating = false;
+      isPenetrating = false,
+      addsCastDragonDie = false;
+
+  // The same roll with one die less, no fewer than none.
+  SpellRoll get withOneDieLess => SpellRoll._(
+    kind: kind,
+    diceCount: diceCount > 0 ? diceCount - 1 : 0,
+    bonus: bonus,
+    attribute: attribute,
+    isPenetrating: isPenetrating,
+    addsCastDragonDie: addsCastDragonDie,
+  );
 
   SpellRoll _withSteps(int steps, SpellScaling scaling) {
     return SpellRoll._(
@@ -75,6 +91,7 @@ class SpellRoll {
       bonus: bonus + steps * scaling.bonusPerStep,
       attribute: attribute,
       isPenetrating: isPenetrating,
+      addsCastDragonDie: addsCastDragonDie,
     );
   }
 
@@ -84,6 +101,7 @@ class SpellRoll {
     required this.bonus,
     required this.attribute,
     required this.isPenetrating,
+    required this.addsCastDragonDie,
   });
 }
 
@@ -100,6 +118,16 @@ enum SpellScalingUnit {
 // How a spell grows stronger when more mana is spent on the cast: every
 // step costs stepCost more mana and adds one unit, more dice or a bonus.
 // Step 0 is the weakest version, the base cost of the spell.
+// The targets a spell goes on to after its first one, as the arcs of Chain
+// Lightning: as many as the power step of the cast, each no farther than
+// [meters] from the first target. They share one roll of [roll].
+class SpellSecondaryTargets {
+  final int meters;
+  final SpellRoll roll;
+
+  const SpellSecondaryTargets({required this.meters, required this.roll});
+}
+
 class SpellScaling {
   final int stepCost;
 
@@ -152,10 +180,8 @@ class Spell {
   // The spellcasting roll must equal or beat this number.
   final int targetNumber;
 
-  // Focus ids the target can test against your spellpower. Several ids mean
-  // the target picks one of them, as in Perception (Hearing, Seeing or
-  // Smelling). Empty when the spell has no test.
-  final List<String> testFocusIds;
+  // The test the targets make against the spell, or null when they make none.
+  final SpellTest? test;
 
   // All of these are needed to learn the spell. Empty when the spell has no
   // prerequisite.
@@ -167,6 +193,9 @@ class Spell {
   // How the spell grows stronger for more mana, or null for a spell cast
   // one way only.
   final SpellScaling? scaling;
+
+  // The targets after the first one, or null for a spell with one target.
+  final SpellSecondaryTargets? secondaryTargets;
 
   // How far the spell reaches from the caster, as the battle map shows it,
   // see ActionReachService. Empty for a spell on the caster only, one out of
@@ -187,10 +216,11 @@ class Spell {
     this.isScalable = false,
     required this.castingTime,
     required this.targetNumber,
-    this.testFocusIds = const [],
+    this.test,
     this.prerequisites = const [],
     this.roll,
     this.scaling,
+    this.secondaryTargets,
     this.reach = const [],
     this.customName,
     this.customDescription,
@@ -201,7 +231,7 @@ class Spell {
   String get nameId => 'spell.$id.name';
   String get descriptionId => 'spell.$id.description';
 
-  bool get hasTest => testFocusIds.isNotEmpty;
+  bool get hasTest => test != null;
 
   // The highest power step: 0 for a spell cast one way only, null when
   // only the Mana of the caster limits it.

@@ -3,6 +3,7 @@
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 
 // Spells in the alphabetical order of the Portuguese rulebook.
@@ -14,7 +15,7 @@ const List<Spell> spells = [
     manaCost: 15,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['strength_might'],
+    test: SpellTest(focusIds: ['strength_might'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('pit')],
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
@@ -37,11 +38,13 @@ const List<Spell> spells = [
     isScalable: true,
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 15,
-    testFocusIds: [
-      'perception_hearing',
-      'perception_seeing',
-      'perception_smelling',
-    ],
+    test: SpellTest(
+      focusIds: [
+        'perception_hearing',
+        'perception_seeing',
+        'perception_smelling',
+      ],
+    ),
     prerequisites: [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.expert),
     ],
@@ -118,7 +121,7 @@ const List<Spell> spells = [
     manaCost: 2,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
-    testFocusIds: ['willpower_self_discipline'],
+    test: SpellTest(focusIds: ['willpower_self_discipline']),
     reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
@@ -149,7 +152,7 @@ const List<Spell> spells = [
     manaCost: 11,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['dexterity_acrobatics'],
+    test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('flaming_weapons')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC'),
     reach: [
@@ -164,7 +167,11 @@ const List<Spell> spells = [
     manaCost: 4,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 13,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.startOfTargetTurn,
+      repeats: true,
+    ),
     roll: SpellRoll.damage(1, bonus: 1, isPenetrating: true),
     reach: [
       ReachZone(ReachKind.attack, 10),
@@ -178,7 +185,11 @@ const List<Spell> spells = [
     manaCost: 13,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.startOfTargetTurn,
+      repeats: true,
+    ),
     prerequisites: [SpellPrerequisiteSpell('death_syphon')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     reach: [
@@ -205,7 +216,10 @@ const List<Spell> spells = [
     manaCost: 6,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 16,
-    testFocusIds: ['strength_might'],
+    test: SpellTest(
+      focusIds: ['strength_might'],
+      timing: SpellTestTiming.endOfCasterTurn,
+    ),
     prerequisites: [SpellPrerequisiteSpell('force_field')],
     reach: [ReachZone(ReachKind.attack, 6)],
   ),
@@ -218,7 +232,10 @@ const List<Spell> spells = [
     manaCost: 4,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 13,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: ReducedDamage(SpellRoll.damage(1, isPenetrating: true)),
+    ),
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
   ),
   Spell(
@@ -229,7 +246,12 @@ const List<Spell> spells = [
     isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['magic_spirit'],
+    test: SpellTest(
+      focusIds: ['magic_spirit'],
+      onSuccess: ReducedDamage(
+        SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+      ),
+    ),
     prerequisites: [SpellPrerequisiteSpell('spell_might')],
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 2, bonusPerStep: 1),
@@ -242,7 +264,12 @@ const List<Spell> spells = [
     manaCost: 15,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: ReducedDamage(
+        SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+      ),
+    ),
     prerequisites: [SpellPrerequisiteSpell('frost_weapons')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     reach: [ReachZone(ReachKind.attack, 8)],
@@ -266,9 +293,16 @@ const List<Spell> spells = [
     isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: OneDieLess(),
+    ),
     prerequisites: [SpellPrerequisiteSpell('tempest')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC', isPenetrating: true),
+    secondaryTargets: SpellSecondaryTargets(
+      meters: 10,
+      roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    ),
     scaling: SpellScaling(
       stepCost: 3,
       maxSteps: 5,
@@ -363,7 +397,7 @@ const List<Spell> spells = [
     manaCost: 15,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['willpower_self_discipline'],
+    test: SpellTest(focusIds: ['willpower_self_discipline'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('horror')],
     reach: [
       ReachZone(ReachKind.attack, 30),
@@ -377,7 +411,7 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
-    testFocusIds: ['magic_spirit'],
+    test: SpellTest(focusIds: ['magic_spirit']),
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
@@ -387,7 +421,10 @@ const List<Spell> spells = [
     manaCost: 4,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: ReducedDamage(SpellRoll.damage(1, isPenetrating: true)),
+    ),
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
     reach: [ReachZone(ReachKind.attack, 10)],
   ),
@@ -409,7 +446,11 @@ const List<Spell> spells = [
     manaCost: 20,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.startOfTargetTurn,
+      repeats: true,
+    ),
     prerequisites: [SpellPrerequisiteSpell('spellbloom')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     reach: [
@@ -464,7 +505,7 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
-    testFocusIds: ['strength_might'],
+    test: SpellTest(focusIds: ['strength_might']),
     reach: [
       ReachZone(ReachKind.attack, 50),
       ReachZone(ReachKind.farAttack, 52),
@@ -477,7 +518,7 @@ const List<Spell> spells = [
     manaCost: 5,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['strength_might'],
+    test: SpellTest(focusIds: ['strength_might']),
     prerequisites: [SpellPrerequisiteSpell('fist_of_the_maker')],
     reach: [
       ReachZone(ReachKind.attack, 20),
@@ -569,7 +610,7 @@ const List<Spell> spells = [
     manaCost: 14,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['dexterity_acrobatics'],
+    test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [
       SpellPrerequisiteTalent('primal_magic', TalentLevel.expert),
     ],
@@ -581,7 +622,7 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
-    testFocusIds: ['magic_spirit'],
+    test: SpellTest(focusIds: ['magic_spirit']),
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
@@ -591,7 +632,10 @@ const List<Spell> spells = [
     manaCost: 6,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 13,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.inArea,
+    ),
     prerequisites: [
       SpellPrerequisiteSpecialization('keeper', TalentLevel.novice),
     ],
@@ -604,7 +648,11 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.startOfTargetTurn,
+      repeats: true,
+    ),
     roll: SpellRoll.damage(1, isPenetrating: true),
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
@@ -617,7 +665,10 @@ const List<Spell> spells = [
     manaCost: 20,
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 17,
-    testFocusIds: ['magic_creation'],
+    test: SpellTest(
+      focusIds: ['magic_creation'],
+      timing: SpellTestTiming.onTrigger,
+    ),
     prerequisites: [SpellPrerequisiteSpell('glyph_of_repulsion')],
   ),
   Spell(
@@ -637,7 +688,10 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 10,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.onTrigger,
+    ),
   ),
   Spell(
     id: 'glyph_of_repulsion',
@@ -646,7 +700,7 @@ const List<Spell> spells = [
     manaCost: 10,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['constitution_stamina', 'dexterity_acrobatics'],
+    test: SpellTest(focusIds: ['constitution_stamina', 'dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('glyph_of_warding')],
     reach: [ReachZone(ReachKind.attack, 10)],
   ),
@@ -676,7 +730,7 @@ const List<Spell> spells = [
     manaCost: 7,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['dexterity_acrobatics'],
+    test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('spell_wisp')],
     roll: SpellRoll.damage(1, isPenetrating: true),
     reach: [
@@ -691,7 +745,10 @@ const List<Spell> spells = [
     manaCost: 8,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['willpower_self_discipline', 'willpower_courage'],
+    test: SpellTest(
+      focusIds: ['willpower_self_discipline', 'willpower_courage'],
+      repeats: true,
+    ),
     prerequisites: [SpellPrerequisiteSpell('daze')],
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
@@ -702,7 +759,10 @@ const List<Spell> spells = [
     manaCost: 20,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['dexterity_acrobatics'],
+    test: SpellTest(
+      focusIds: ['dexterity_acrobatics'],
+      onSuccess: ReducedDamage(SpellRoll.damage(2)),
+    ),
     prerequisites: [SpellPrerequisiteSpell('fireball')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC'),
     scaling: SpellScaling(
@@ -715,8 +775,7 @@ const List<Spell> spells = [
       ReachZone(ReachKind.farAttack, 56),
     ],
   ),
-  // TODO: find the range of the spell in the rulebook, its text gives
-  // none, and fill its reach.
+  // The rulebook gives no range: the caster must see the object.
   Spell(
     id: 'levitate',
     school: SpellSchool.spirit,
@@ -724,8 +783,12 @@ const List<Spell> spells = [
     manaCost: 5,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['strength_might'],
+    test: SpellTest(
+      focusIds: ['strength_might'],
+      difficulty: OpposedSpellTest(['magic_spirit']),
+    ),
     prerequisites: [SpellPrerequisiteSpell('mind_blast')],
+    reach: [ReachZone.inSight(ReachKind.attack)],
   ),
   Spell(
     id: 'spell_wisp',
@@ -752,7 +815,7 @@ const List<Spell> spells = [
     manaCost: 7,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 14,
-    testFocusIds: ['magic_entropy'],
+    test: SpellTest(focusIds: ['magic_entropy']),
     prerequisites: [SpellPrerequisiteSpell('vulnerability_hex')],
     reach: [
       ReachZone(ReachKind.attack, 30),
@@ -766,7 +829,11 @@ const List<Spell> spells = [
     manaCost: 10,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['magic_entropy', 'willpower_courage'],
+    test: SpellTest(
+      focusIds: ['magic_entropy', 'willpower_courage'],
+      timing: SpellTestTiming.toCancel,
+      repeats: true,
+    ),
     prerequisites: [SpellPrerequisiteSpell('affliction_hex')],
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
@@ -779,7 +846,7 @@ const List<Spell> spells = [
     manaCost: 15,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(focusIds: ['constitution_stamina']),
     prerequisites: [SpellPrerequisiteSpell('death_magic')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   ),
@@ -790,7 +857,11 @@ const List<Spell> spells = [
     manaCost: 17,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['magic_entropy', 'willpower_morale'],
+    test: SpellTest(
+      focusIds: ['magic_entropy', 'willpower_morale'],
+      timing: SpellTestTiming.toCancel,
+      repeats: true,
+    ),
     prerequisites: [SpellPrerequisiteSpell('misdirection_hex')],
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
@@ -801,7 +872,7 @@ const List<Spell> spells = [
     manaCost: 4,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
-    testFocusIds: ['magic_entropy'],
+    test: SpellTest(focusIds: ['magic_entropy']),
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
@@ -811,7 +882,10 @@ const List<Spell> spells = [
     manaCost: 18,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['magic_entropy', 'willpower_morale'],
+    test: SpellTest(
+      focusIds: ['magic_entropy', 'willpower_morale'],
+      onSuccess: NoDamage(),
+    ),
     prerequisites: [
       SpellPrerequisiteSpecialization('necromancer', TalentLevel.novice),
     ],
@@ -825,7 +899,10 @@ const List<Spell> spells = [
     manaCost: 21,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['magic_entropy', 'willpower_morale'],
+    test: SpellTest(
+      focusIds: ['magic_entropy', 'willpower_morale'],
+      onSuccess: NoDamage(),
+    ),
     prerequisites: [
       SpellPrerequisiteSpecialization('necromancer', TalentLevel.novice),
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.expert),
@@ -841,7 +918,7 @@ const List<Spell> spells = [
     manaCost: 6,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 16,
-    testFocusIds: ['willpower_self_discipline'],
+    test: SpellTest(focusIds: ['willpower_self_discipline']),
     prerequisites: [SpellPrerequisiteSpell('mind_blast')],
     reach: [ReachZone(ReachKind.attack, 2)],
   ),
@@ -852,7 +929,10 @@ const List<Spell> spells = [
     manaCost: 8,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.inArea,
+    ),
     prerequisites: [SpellPrerequisiteSpell('paralyze')],
     reach: [ReachZone(ReachKind.attack, 10)],
   ),
@@ -898,7 +978,7 @@ const List<Spell> spells = [
     isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['dexterity_acrobatics'],
+    test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('cone_of_cold')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
@@ -915,7 +995,10 @@ const List<Spell> spells = [
     isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 21,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: ReducedDamage(SpellRoll.damage(2, isPenetrating: true)),
+    ),
     prerequisites: [SpellPrerequisiteSpell('curse_of_mortality')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
@@ -931,7 +1014,7 @@ const List<Spell> spells = [
     manaCost: 20,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['magic_entropy'],
+    test: SpellTest(focusIds: ['magic_entropy']),
     prerequisites: [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.master),
     ],
@@ -953,7 +1036,7 @@ const List<Spell> spells = [
     manaCost: 7,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 16,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(focusIds: ['constitution_stamina'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('weakness')],
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
@@ -964,7 +1047,7 @@ const List<Spell> spells = [
     manaCost: 22,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 21,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(focusIds: ['constitution_stamina'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('miasma')],
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
@@ -985,7 +1068,7 @@ const List<Spell> spells = [
     manaCost: 20,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['willpower_self_discipline'],
+    test: SpellTest(focusIds: ['willpower_self_discipline'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('sleep')],
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
@@ -996,7 +1079,7 @@ const List<Spell> spells = [
     manaCost: 15,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(focusIds: ['constitution_stamina'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('earthquake')],
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
@@ -1007,7 +1090,7 @@ const List<Spell> spells = [
     manaCost: 8,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['strength_might'],
+    test: SpellTest(focusIds: ['strength_might']),
     prerequisites: [
       SpellPrerequisiteSpecialization('keeper', TalentLevel.expert),
     ],
@@ -1020,7 +1103,10 @@ const List<Spell> spells = [
     manaCost: 15,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['constitution_stamina', 'strength_might'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina', 'strength_might'],
+      repeats: true,
+    ),
     prerequisites: [SpellPrerequisiteSpell('telekinetic_weapons')],
     roll: SpellRoll.damage(1, attribute: 'MAGIC'),
     reach: [ReachZone(ReachKind.attack, 20)],
@@ -1056,7 +1142,10 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: ReducedDamage(SpellRoll.damage(1, isPenetrating: true)),
+    ),
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
@@ -1067,7 +1156,7 @@ const List<Spell> spells = [
     manaCost: 5,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(focusIds: ['constitution_stamina'], onSuccess: NoDamage()),
     prerequisites: [
       SpellPrerequisiteSpecialization('force_mage', TalentLevel.novice),
     ],
@@ -1094,7 +1183,7 @@ const List<Spell> spells = [
     manaCost: 8,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['strength_might'],
+    test: SpellTest(focusIds: ['strength_might']),
     prerequisites: [
       SpellPrerequisiteSpecialization('force_mage', TalentLevel.novice),
       SpellPrerequisiteSpell('telekinetic_burst'),
@@ -1111,8 +1200,11 @@ const List<Spell> spells = [
     manaCost: 2,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 10,
-    testFocusIds: ['dexterity_acrobatics'],
-    roll: SpellRoll.damage(2),
+    test: SpellTest(
+      focusIds: ['dexterity_acrobatics'],
+      onSuccess: ReducedDamage(SpellRoll.damage(1)),
+    ),
+    roll: SpellRoll.damage(2, addsCastDragonDie: true),
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
@@ -1122,7 +1214,10 @@ const List<Spell> spells = [
     manaCost: 3,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
-    testFocusIds: ['dexterity_acrobatics'],
+    test: SpellTest(
+      focusIds: ['dexterity_acrobatics'],
+      onSuccess: ReducedDamage(SpellRoll.damage(1, bonus: 1)),
+    ),
     roll: SpellRoll.damage(2, bonus: 1),
     reach: [ReachZone(ReachKind.attack, 8)],
   ),
@@ -1179,7 +1274,12 @@ const List<Spell> spells = [
     manaCost: 6,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 16,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: ReducedDamage(
+        SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+      ),
+    ),
     prerequisites: [SpellPrerequisiteSpell('shock')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     reach: [ReachZone(ReachKind.attack, 30)],
@@ -1224,7 +1324,10 @@ const List<Spell> spells = [
     isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['constitution_stamina'],
+    test: SpellTest(
+      focusIds: ['constitution_stamina'],
+      onSuccess: ReducedDamage(SpellRoll.damage(1, isPenetrating: true)),
+    ),
     prerequisites: [SpellPrerequisiteSpell('lightning')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
@@ -1241,7 +1344,7 @@ const List<Spell> spells = [
     isScalable: true,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
-    testFocusIds: ['dexterity_acrobatics'],
+    test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('stonefist')],
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.round),
     reach: [

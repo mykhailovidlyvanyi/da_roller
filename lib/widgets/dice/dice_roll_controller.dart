@@ -50,6 +50,11 @@ class DiceRollController extends ChangeNotifier {
 
   bool _isDisposed = false;
 
+  // Whether [roll] may be made now, asked before every roll, those of the
+  // panel itself included. A hero with a test to make against them may make
+  // only that one. Null allows every roll.
+  bool Function(DiceRoll roll)? allows;
+
   // roller and waitForPanel default to the mounted DiceGroup; tests replace
   // them to roll without widgets. onRolled gets every finished roll, the
   // rolls of the panel itself included.
@@ -95,10 +100,12 @@ class DiceRollController extends ChangeNotifier {
   bool get isOutcomeDismissed => _isOutcomeDismissed;
 
   // Rolls the dice and returns the result.
-  // Returns null when a roll is already in progress or the controller was
-  // disposed during the roll. Rethrows errors after resetting the panel.
+  // Returns null when a roll is already in progress, [allows] refuses it or
+  // the controller was disposed during the roll. Rethrows errors after
+  // resetting the panel.
   Future<DiceRollResult?> roll(DiceRoll roll) async {
     if (_isRolling) return null;
+    if (allows?.call(roll) == false) return null;
 
     _currentRoll = roll;
     _currentResult = null;

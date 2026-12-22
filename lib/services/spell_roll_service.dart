@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/spells/spell.dart';
 
@@ -89,7 +90,19 @@ class SpellRollService {
 
   // The damage or healing roll at the power step, or null for a spell
   // without one. [subject] replaces the usual one, such as for the effect
-  // of a magic mishap.
+  // of a magic mishap, and [roll] the dice of the step, such as the lesser
+  // damage of a target who resisted the spell.
+  // The damage of the first [dice] dice of [result], with all its modifiers,
+  // as a target takes it who gets only a share of one roll.
+  static int damageOfFirstDice(DiceRollResult result, int dice) {
+    final all = result.diceResults.fold(0, (sum, die) => sum + die);
+    final share = result.diceResults
+        .take(dice < 0 ? 0 : dice)
+        .fold(0, (sum, die) => sum + die);
+
+    return result.total - all + share;
+  }
+
   static DiceRoll? createEffectRoll({
     required Spell spell,
     required int step,
@@ -97,20 +110,28 @@ class SpellRollService {
     required String attributeLabel,
     required String bonusLabel,
     DiceRollSubject? subject,
+    SpellRoll? roll,
+    int? castDragonDie,
+    String dragonDieLabel = '',
   }) {
-    final roll = spell.rollAt(step);
+    roll ??= spell.rollAt(step);
 
     if (roll == null) return null;
 
     final attribute = roll.attribute;
+    // The Dragon Die of the cast, when the roll adds it and it is known.
+    final dragonDie = roll.addsCastDragonDie ? castDragonDie ?? 0 : 0;
+    final extra = roll.bonus + dragonDie;
 
     return DiceRoll(
       type: DiceRollType.damage,
       diceCount: roll.diceCount,
       modifier: attribute == null ? 0 : attributeValue(attributes, attribute),
       modifierLabel: attribute == null ? null : attributeLabel,
-      extraModifier: roll.bonus == 0 ? null : roll.bonus,
-      extraModifierLabel: bonusLabel,
+      extraModifier: extra == 0 ? null : extra,
+      extraModifierLabel: roll.bonus == 0 && dragonDie != 0
+          ? dragonDieLabel
+          : bonusLabel,
       subject:
           subject ??
           SpellEffectRollSubject(

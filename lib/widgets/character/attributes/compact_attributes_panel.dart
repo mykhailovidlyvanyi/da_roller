@@ -9,16 +9,20 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
+import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
+import 'package:da_roller/widgets/common/pulsing_highlight.dart';
 
 // The attributes column folded to the side: the short name and the value of
 // every attribute. A tap on a value rolls the attribute; the focus letter
 // opens the focuses of the attribute, and a tap on one rolls the focus test.
+// What a test against the hero asks them to roll pulses: the value of an
+// attribute rolled alone, or the focus letter and the focus in its menu.
 class CompactAttributesPanel extends StatefulWidget {
   // Width of the panel, without the gap after it.
   static const double width = 92;
@@ -43,6 +47,9 @@ class CompactAttributesPanel extends StatefulWidget {
   // bottom; the battle map ends above that panel and needs none.
   final double bottomPadding;
 
+  // What the tests against the hero ask them to roll.
+  final TestHighlight testHighlight;
+
   const CompactAttributesPanel({
     super.key,
     required this.attributes,
@@ -52,6 +59,7 @@ class CompactAttributesPanel extends StatefulWidget {
     this.canRoll = true,
     this.dexterityPenalty = 0,
     this.testEffects = const [],
+    this.testHighlight = TestHighlight.none,
   });
 
   @override
@@ -160,27 +168,31 @@ class _CompactAttributesPanelState extends State<CompactAttributesPanel> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MouseRegion(
-                  cursor: widget.canRoll
-                      ? SystemMouseCursors.click
-                      : MouseCursor.defer,
-                  child: GestureDetector(
-                    key: ValueKey('compact-value-${attribute.name}'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: widget.canRoll
-                        ? () => _roll(
-                            attribute,
-                            attributeRoll(attribute, l10n, penalty: penalty),
-                          )
-                        : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Text(
-                        '${attribute.value}',
-                        style: const TextStyle(
-                          color: AppColors.foreground,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                PulsingHighlight(
+                  key: ValueKey('compact-highlight-value-${attribute.name}'),
+                  isOn: widget.testHighlight.lightsValueOf(attribute),
+                  child: MouseRegion(
+                    cursor: widget.canRoll
+                        ? SystemMouseCursors.click
+                        : MouseCursor.defer,
+                    child: GestureDetector(
+                      key: ValueKey('compact-value-${attribute.name}'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget.canRoll
+                          ? () => _roll(
+                              attribute,
+                              attributeRoll(attribute, l10n, penalty: penalty),
+                            )
+                          : null,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Text(
+                          '${attribute.value}',
+                          style: const TextStyle(
+                            color: AppColors.foreground,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
@@ -234,34 +246,45 @@ class _CompactAttributesPanelState extends State<CompactAttributesPanel> {
         for (final focus in attribute.focuses)
           PopupMenuItem<CharacterFocusAssignment>(
             value: focus,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    getCharacterFocusName(focus.focusId, languageCode),
-                    style: const TextStyle(
-                      color: AppColors.foreground,
-                      fontSize: 14,
+            child: PulsingHighlight(
+              key: ValueKey('compact-highlight-focus-item-${focus.focusId}'),
+              isOn: widget.testHighlight.lightsFocusOf(focus.focusId),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      getCharacterFocusName(focus.focusId, languageCode),
+                      style: const TextStyle(
+                        color: AppColors.foreground,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '+${focus.bonus}',
-                  style: const TextStyle(color: AppColors.faint, fontSize: 13),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Text(
+                    '+${focus.bonus}',
+                    style: const TextStyle(
+                      color: AppColors.faint,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(2, 2, 4, 6),
-        child: Text(
-          l10n.focusLetter,
-          style: TextStyle(
-            color: widget.canRoll ? AppColors.action : AppColors.disabled,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+      child: PulsingHighlight(
+        key: ValueKey('compact-highlight-focus-${attribute.name}'),
+        isOn: widget.testHighlight.lightsFocusLetterOf(attribute),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(2, 2, 4, 6),
+          child: Text(
+            l10n.focusLetter,
+            style: TextStyle(
+              color: widget.canRoll ? AppColors.action : AppColors.disabled,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),

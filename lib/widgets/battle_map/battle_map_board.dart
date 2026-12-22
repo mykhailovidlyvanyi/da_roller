@@ -8,6 +8,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
+import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
@@ -113,20 +114,69 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   String? _activeTokenId;
 
+  // The tokens picked as targets after the active one, in order, see
+  // SecondaryTargetPicking, who they were picked for, and whether the picking
+  // goes on. They go with the active token: [_picks] hears every change of
+  // their number, as the power step it pays with follows it.
+  final List<String> _secondaryIds = [];
+  ({String pickerId, int meters, int max, ValueChanged<int> onCount})? _picks;
+  bool _isPicking = false;
+
+  // While picking, a tap on a token picks it.
+  ({String pickerId, int meters, int max, ValueChanged<int> onCount})?
+  get _picker => _isPicking ? _picks : null;
+
   // Where the token of the hero stood when the turn started, or when it came
   // on the map later. Null while it is off the map.
   HexCell? _turnStart;
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_dropGoneTargets);
+  }
+
+  @override
   void didUpdateWidget(covariant BattleMapBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.turnNumber != widget.turnNumber) _turnStart = null;
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_dropGoneTargets);
+      widget.controller.addListener(_dropGoneTargets);
+    }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_dropGoneTargets);
     _reach.dispose();
     super.dispose();
+  }
+
+  // A picked token that left the map, or is no longer near enough to the
+  // active one, is a target no more, so it is not paid for.
+  void _dropGoneTargets() {
+    final picks = _picks;
+    if (picks == null || _secondaryIds.isEmpty) return;
+
+    final activeId = _activeTokenId;
+    final active = activeId == null ? null : controller.map.tokenById(activeId);
+    final kept = [
+      for (final id in _secondaryIds)
+        if ((active, controller.map.tokenById(id))
+            case (final active?, final token?)
+            when BattleMap.metersBetween(active.cell, token.cell) <=
+                picks.meters)
+          id,
+    ];
+    if (kept.length == _secondaryIds.length) return;
+
+    setState(() {
+      _secondaryIds
+        ..clear()
+        ..addAll(kept);
+    });
+    picks.onCount(kept.length);
   }
 
   BattleMapController get controller => widget.controller;
@@ -135,6 +185,80 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     setState(() => _opened = _opened == cost ? null : cost);
     _reach.value = const [];
   }
+
+  void _setActive(String? id) {
+    if (id == _activeTokenId) return;
+
+    final picks = _picks;
+    final hadTargets = _secondaryIds.isNotEmpty;
+    setState(() {
+      _activeTokenId = id;
+      _secondaryIds.clear();
+      _picks = null;
+      _isPicking = false;
+    });
+    if (hadTargets) picks?.onCount(0);
+  }
+
+  void _startPicking(
+    String pickerId, {
+    required int meters,
+    required int max,
+    required ValueChanged<int> onCount,
+  }) {
+    final previous = _picks;
+    final hadTargets = _secondaryIds.isNotEmpty;
+    setState(() {
+      _secondaryIds.clear();
+      _picks = (pickerId: pickerId, meters: meters, max: max, onCount: onCount);
+      _isPicking = true;
+    });
+    // The spell they were picked for pays for them no more.
+    if (hadTargets && previous?.pickerId != pickerId) previous?.onCount(0);
+    onCount(0);
+  }
+
+  void _stopPicking() => setState(() => _isPicking = false);
+
+  // Adds the token as the next secondary target, or takes it out. Only one
+  // near enough to the active token counts, and not the hero or the active
+  // token itself.
+  void _pick(BattleMapToken token, BattleMapToken? hero) {
+    final picker = _picker;
+    final active = _activeTokenId == null
+        ? null
+        : controller.map.tokenById(_activeTokenId!);
+    if (picker == null || active == null) return;
+    if (token.id == active.id || token.id == hero?.id) return;
+
+    if (_secondaryIds.contains(token.id)) {
+      setState(() => _secondaryIds.remove(token.id));
+    } else {
+      final isNear =
+          BattleMap.metersBetween(active.cell, token.cell) <= picker.meters;
+      if (!isNear || _secondaryIds.length >= picker.max) return;
+
+      setState(() => _secondaryIds.add(token.id));
+    }
+    picker.onCount(_secondaryIds.length);
+  }
+
+  BattleMapTarget _targetFrom(
+    BattleMapToken token,
+    BattleMapToken hero,
+    HexCell turnStart, {
+    List<BattleMapTarget> secondaries = const [],
+    SecondaryTargetPicking? picking,
+  }) => BattleMapTarget(
+    tokenId: token.id,
+    name: token.label,
+    characterId: token.kind == BattleMapTokenKind.hero ? token.sourceId : null,
+    cell: token.cell,
+    hero: hero.cell,
+    turnStart: turnStart,
+    secondaries: secondaries,
+    picking: picking,
+  );
 
   // Kept as it is while the token moves: the start of the turn stays.
   HexCell? _turnStartOf(BattleMapToken? hero) =>
@@ -149,15 +273,21 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     final token = activeId == null ? null : controller.map.tokenById(activeId);
     if (token == null) return null;
 
-    return BattleMapTarget(
-      tokenId: token.id,
-      name: token.label,
-      characterId: token.kind == BattleMapTokenKind.hero
-          ? token.sourceId
-          : null,
-      cell: token.cell,
-      hero: hero.cell,
-      turnStart: turnStart,
+    return _targetFrom(
+      token,
+      hero,
+      turnStart,
+      secondaries: [
+        for (final id in _secondaryIds)
+          if (controller.map.tokenById(id) case final secondary?)
+            _targetFrom(secondary, hero, turnStart),
+      ],
+      picking: SecondaryTargetPicking(
+        pickerId: _picker?.pickerId,
+        meters: _picker?.meters ?? 0,
+        start: _startPicking,
+        stop: _stopPicking,
+      ),
     );
   }
 
@@ -225,8 +355,22 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                                 controller: controller,
                                 actor: actor,
                                 activeTokenId: _activeTokenId,
-                                onActiveChanged: (id) =>
-                                    setState(() => _activeTokenId = id),
+                                onActiveChanged: _setActive,
+                                targetNumbers: {
+                                  for (final (index, id)
+                                      in _secondaryIds.indexed)
+                                    id: index + 2,
+                                },
+                                onPick: _picker == null
+                                    ? null
+                                    : (token) => _pick(token, hero),
+                                pickZone: switch ((_picker, target)) {
+                                  (final picker?, final target?) => (
+                                    center: target.cell,
+                                    meters: picker.meters,
+                                  ),
+                                  _ => null,
+                                },
                                 moveAllowance: widget.moveAllowance,
                                 onWalked: widget.onWalked,
                                 // Gone with the panel, even if the mouse never

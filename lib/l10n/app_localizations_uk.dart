@@ -512,6 +512,54 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String spellOpposedAgainst(String test, String casterTest) {
+    return '$test проти $casterTest';
+  }
+
+  @override
+  String get targetTestAwaited => 'Ціль ще не пройшла перевірку';
+
+  @override
+  String get targetTestPassed =>
+      'Ціль пройшла перевірку: це заклинання не завдає їй шкоди';
+
+  @override
+  String targetTestRollFirst(String name) {
+    return 'Спершу киньте підсвічену перевірку проти $name';
+  }
+
+  @override
+  String targetTestRequest(String name, String spell) {
+    return '$name: $spell - киньте підсвічену перевірку';
+  }
+
+  @override
+  String targetTestWaitingFor(String name) {
+    return 'Чекаємо на перевірку $name';
+  }
+
+  @override
+  String targetTestWon(String name) {
+    return '$name перемагає в протиставленій перевірці';
+  }
+
+  @override
+  String get targetTestTie => 'Нічия: обидва кидають знову';
+
+  @override
+  String spellSecondaryTargets(int count) {
+    return 'Цілі ($count)';
+  }
+
+  @override
+  String spellPickSecondaryTooltip(int count, int meters) {
+    return 'Обери на мапі до $count цілей у межах $meters м від основної';
+  }
+
+  @override
+  String get spellPickSecondaryDone => 'Завершити вибір цілей';
+
+  @override
   String spellpowerValue(int power) {
     return 'Сила заклинань $power';
   }

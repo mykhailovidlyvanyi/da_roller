@@ -16,6 +16,8 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 
 import 'package:da_roller/data/focuses.dart';
+import 'package:da_roller/services/target_test_service.dart';
+import 'package:da_roller/widgets/common/pulsing_highlight.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_value_dialog.dart';
@@ -44,6 +46,9 @@ class AttributeCard extends StatefulWidget {
   /// What the effects of actions add to every test. Only shown here.
   final List<RollEffect> testEffects;
 
+  // What the tests against the hero ask them to roll.
+  final TestHighlight testHighlight;
+
   const AttributeCard({
     super.key,
     required this.attribute,
@@ -55,6 +60,7 @@ class AttributeCard extends StatefulWidget {
     this.info,
     this.rollPenalty = 0,
     this.testEffects = const [],
+    this.testHighlight = TestHighlight.none,
   });
 
   @override
@@ -472,25 +478,29 @@ class _AttributeCardState extends State<AttributeCard> {
 
     if (isRemoved) return name;
 
-    final row = Row(
-      children: [
-        Flexible(child: name),
-        const SizedBox(width: 4),
-        AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 100),
-          style: TextStyle(
-            color: isHovered
-                ? AppColors.hover
-                : isFlashing
-                ? color
-                : isAdded
-                ? AppColors.added
-                : AppColors.faint,
-            fontSize: 10,
+    final row = PulsingHighlight(
+      key: ValueKey('attribute-highlight-focus-${focus.focusId}'),
+      isOn: widget.testHighlight.lightsFocusOf(focus.focusId),
+      child: Row(
+        children: [
+          Flexible(child: name),
+          const SizedBox(width: 4),
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 100),
+            style: TextStyle(
+              color: isHovered
+                  ? AppColors.hover
+                  : isFlashing
+                  ? color
+                  : isAdded
+                  ? AppColors.added
+                  : AppColors.faint,
+              fontSize: 10,
+            ),
+            child: Text('+${focus.bonus}'),
           ),
-          child: Text('+${focus.bonus}'),
-        ),
-      ],
+        ],
+      ),
     );
 
     if (widget.readOnly || !widget.canRoll) return row;
@@ -538,8 +548,15 @@ class _AttributeCardState extends State<AttributeCard> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                (_displayedValueOverride ?? widget.attribute.value).toString(),
+              PulsingHighlight(
+                key: ValueKey(
+                  'attribute-highlight-value-${widget.attribute.name}',
+                ),
+                isOn: widget.testHighlight.lightsValueOf(widget.attribute),
+                child: Text(
+                  (_displayedValueOverride ?? widget.attribute.value)
+                      .toString(),
+                ),
               ),
               ?_buildTestChange(),
             ],

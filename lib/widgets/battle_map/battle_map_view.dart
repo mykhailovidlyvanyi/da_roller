@@ -48,6 +48,17 @@ class BattleMapView extends StatefulWidget {
   final String? activeTokenId;
   final ValueChanged<String?> onActiveChanged;
 
+  // The place of tokens among the targets of a spell, by token id, shown in
+  // a badge, see BattleMapTokenView.targetNumber.
+  final Map<String, int> targetNumbers;
+
+  // While it is set, a tap on a token picks it for a spell instead of making
+  // it active, see SecondaryTargetPicking.
+  final ValueChanged<BattleMapToken>? onPick;
+
+  // Where the picked tokens can stand, lit as a zone around [center].
+  final ({HexCell center, int meters})? pickZone;
+
   const BattleMapView({
     super.key,
     required this.controller,
@@ -58,6 +69,9 @@ class BattleMapView extends StatefulWidget {
     this.onWalked,
     this.reach,
     this.turnStart,
+    this.targetNumbers = const {},
+    this.onPick,
+    this.pickZone,
   });
 
   @override
@@ -97,9 +111,12 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
-  void _toggleActive(BattleMapToken token) => widget.onActiveChanged(
-    widget.activeTokenId == token.id ? null : token.id,
-  );
+  void _toggleActive(BattleMapToken token) {
+    final onPick = widget.onPick;
+    if (onPick != null) return onPick(token);
+
+    widget.onActiveChanged(widget.activeTokenId == token.id ? null : token.id);
+  }
 
   void _clearActive() {
     if (widget.activeTokenId != null) widget.onActiveChanged(null);
@@ -186,6 +203,19 @@ class _BattleMapViewState extends State<BattleMapView> {
           final turnStart?,
         ))
           Positioned.fill(child: _buildReach(reach, hero, turnStart)),
+        if (widget.pickZone case final zone?)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: const ValueKey('map-pick-zone'),
+                painter: BattleMapReachPainter(
+                  hero: zone.center,
+                  turnStart: zone.center,
+                  zones: [ReachZone(ReachKind.farAttack, zone.meters)],
+                ),
+              ),
+            ),
+          ),
         if (drag != null && dragged != null)
           Positioned.fill(child: _buildMove(map, dragged, drag.center)),
         for (final token in map.tokens)
@@ -311,6 +341,7 @@ class _BattleMapViewState extends State<BattleMapView> {
       size: _tokenSize,
       isActive: token.id == widget.activeTokenId,
       showsHealth: widget.actor.isGameMaster,
+      targetNumber: widget.targetNumbers[token.id],
     );
 
     return AnimatedPositioned(

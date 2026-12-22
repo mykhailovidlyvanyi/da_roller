@@ -23,6 +23,12 @@ class MagicMishapService {
 
   static const int dragonDieIndex = 2;
 
+  // The Dragon Die of a roll of three dice, or null for another roll.
+  static int? dragonDieOf(DiceRollResult result) =>
+      result.diceResults.length > dragonDieIndex
+      ? result.diceResults[dragonDieIndex]
+      : null;
+
   static const String willpowerAttribute = 'WILLPOWER';
   static const String selfDisciplineFocus = 'willpower_self_discipline';
   static const String faithFocus = 'willpower_faith';

@@ -66,6 +66,7 @@ import 'package:da_roller/widgets/character/languages_section/languages_section.
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/services/own_bonus_service.dart';
+import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/character/talents_section/talent_focuses.dart';
 import 'package:da_roller/widgets/character/talents_section/talents_section.dart';
 
@@ -243,6 +244,10 @@ class CharacterSheet extends StatelessWidget {
   /// and the buttons that follow the turn, see ActionsSection.
   final void Function(GameAction action, DiceRoll roll)? onRollDamage;
   final Map<String, EffectRollStage> damageStages;
+
+  // What the tests against the hero ask them to roll, lit in the folded
+  // attributes column.
+  final TestHighlight testHighlight;
   final Widget turnControls;
   final int turnNumber;
 
@@ -329,6 +334,7 @@ class CharacterSheet extends StatelessWidget {
     this.effectsOn,
     this.onRollDamage,
     this.damageStages = const {},
+    this.testHighlight = TestHighlight.none,
     this.turnControls = const SizedBox.shrink(),
     this.turnNumber = 0,
     this.expertStrike,
@@ -656,6 +662,7 @@ class CharacterSheet extends StatelessWidget {
               attributes: attributes,
               dexterityPenalty: dexterityPenalty,
               testEffects: testEffects,
+              testHighlight: testHighlight,
               onRoll: onRoll,
               canRoll: canAct,
               onUnfold: () => onAttributesFoldedChanged?.call(false),
@@ -668,6 +675,7 @@ class CharacterSheet extends StatelessWidget {
               attributes: attributes,
               dexterityPenalty: dexterityPenalty,
               testEffects: testEffects,
+              testHighlight: testHighlight,
               onChanged: onAttributesChanged,
               onRoll: onRoll,
               canRoll: canAct,

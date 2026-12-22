@@ -5,20 +5,19 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/theme/app_colors.dart';
-import 'package:da_roller/data/focuses.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
 import 'package:da_roller/models/spells/spell_tree_entry.dart';
 import 'package:da_roller/services/character_spell_service.dart';
 
-import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
-import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
 
 import 'package:da_roller/widgets/character/creation/steps/creation_list_details_layout.dart';
 import 'package:da_roller/widgets/character/creation/steps/creation_titles.dart';
+import 'package:da_roller/widgets/character/spells/test_label.dart';
 
 // Spells to choose from: the list on the left and the details of the
 // viewed spell on the right, with the action the caller puts under its
@@ -507,18 +506,19 @@ class _SpellDetails extends StatelessWidget {
   });
 
   // "Perception (Hearing / Seeing / Smelling)": the attribute of the test
-  // with the focuses the target can pick from.
-  String _testLabel() {
-    final attribute = focuses
-        .firstWhereOrNull((focus) => focus.id == spell.testFocusIds.first)
-        ?.attribute;
-    final focusNames = spell.testFocusIds
-        .map((id) => getCharacterFocusName(id, languageCode))
-        .join(' / ');
+  // with the focuses the target can pick from, and that of the caster for an
+  // opposed test.
+  String _testLabel(AppLocalizations l10n) {
+    final test = spell.test!;
+    final targetTest = testLabel(test.focusIds, languageCode);
 
-    if (attribute == null) return focusNames;
-
-    return '${getAttributeName(attribute, languageCode)} ($focusNames)';
+    return switch (test.difficulty) {
+      AgainstSpellpower() => targetTest,
+      OpposedSpellTest(:final casterFocusIds) => l10n.spellOpposedAgainst(
+        targetTest,
+        testLabel(casterFocusIds, languageCode),
+      ),
+    };
   }
 
   @override
@@ -540,7 +540,8 @@ class _SpellDetails extends StatelessWidget {
           value: getSpellText(spell.castingTime.nameId, languageCode),
         ),
         _InfoRow(label: l10n.spellTargetNumber, value: '${spell.targetNumber}'),
-        if (spell.hasTest) _InfoRow(label: l10n.spellTest, value: _testLabel()),
+        if (spell.hasTest)
+          _InfoRow(label: l10n.spellTest, value: _testLabel(l10n)),
         if (spell.prerequisites.isNotEmpty)
           _InfoRow(
             label: l10n.spellPrerequisites,

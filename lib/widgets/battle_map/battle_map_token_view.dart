@@ -15,12 +15,17 @@ class BattleMapTokenView extends StatelessWidget {
   final bool isActive;
   final bool showsHealth;
 
+  // The place of a token among the targets of a spell, 2 for the first one
+  // after the active token, shown in a badge. Null shows none.
+  final int? targetNumber;
+
   const BattleMapTokenView({
     super.key,
     required this.token,
     this.size = 44,
     this.isActive = false,
     this.showsHealth = false,
+    this.targetNumber,
   });
 
   static Color colorOf(BattleMapToken token) => switch (token.kind) {
@@ -47,31 +52,60 @@ class BattleMapTokenView extends StatelessWidget {
     final circle = _circle();
     final health = token.health;
     final maxHealth = token.maxHealth;
-    if (!showsHealth || health == null || maxHealth == null || maxHealth <= 0) {
-      return circle;
-    }
+    final showsBar =
+        showsHealth && health != null && maxHealth != null && maxHealth > 0;
+    final number = targetNumber;
+    if (!showsBar && number == null) return circle;
 
     final barHeight = size * 0.12;
+    final badge = size * 0.42;
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
         circle,
-        Positioned(
-          left: size * 0.12,
-          right: size * 0.12,
-          bottom: -barHeight / 2,
-          height: barHeight,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(barHeight / 2),
-            child: LinearProgressIndicator(
-              key: ValueKey('token-health-${token.id}'),
-              value: (health / maxHealth).clamp(0.0, 1.0),
-              color: AppColors.health,
-              backgroundColor: AppColors.background,
+        if (number != null)
+          Positioned(
+            key: ValueKey('token-target-number-${token.id}'),
+            right: -badge * 0.25,
+            top: -badge * 0.25,
+            width: badge,
+            height: badge,
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.mapActive,
+                border: Border.all(color: AppColors.background, width: 1.5),
+              ),
+              child: FittedBox(
+                child: Text(
+                  '$number',
+                  style: TextStyle(
+                    color: AppColors.background,
+                    fontSize: badge * 0.6,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+        if (showsBar)
+          Positioned(
+            left: size * 0.12,
+            right: size * 0.12,
+            bottom: -barHeight / 2,
+            height: barHeight,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(barHeight / 2),
+              child: LinearProgressIndicator(
+                key: ValueKey('token-health-${token.id}'),
+                value: (health / maxHealth).clamp(0.0, 1.0),
+                color: AppColors.health,
+                backgroundColor: AppColors.background,
+              ),
+            ),
+          ),
       ],
     );
   }
