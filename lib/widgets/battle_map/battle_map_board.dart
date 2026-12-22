@@ -101,11 +101,11 @@ class BattleMapBoard extends StatefulWidget {
     this.status,
     this.turnControls,
     this.actionPanelOf,
-    this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
   }) : characterId = null,
-       characterName = '';
+       characterName = '',
+       turnNumber = 0;
 
   @override
   State<BattleMapBoard> createState() => _BattleMapBoardState();
@@ -149,10 +149,9 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   ({String pickerId, int meters, int max, ValueChanged<int> onCount})?
   get _picker => _isPicking ? _picks : null;
 
-  // Where the tokens that acted stood when their turns started, or when they
-  // came on the map or first acted later, by their ids, and which turns those
-  // were. A token off the map has none.
-  final Map<String, ({int turnNumber, HexCell cell})> _turnStarts = {};
+  // Where the hero stood when their turn started, or when they came on the map
+  // later, and which turn that was. That of an NPC is in its TurnRolls.
+  ({int turnNumber, HexCell cell})? _heroTurnStart;
 
   @override
   void initState() {
@@ -183,13 +182,16 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   // first target, is a target no more, so it is not paid for.
   void _dropGoneTargets() {
     final picks = _picks;
-    if (picks == null || _secondaryIds.isEmpty) return;
+    if (picks == null) return;
 
     final first = _firstTarget;
+    // There is nothing to pick from any more.
+    if (first == null || _actingToken == null) return _clearPicks();
+    if (_secondaryIds.isEmpty) return;
+
     final kept = [
       for (final id in _secondaryIds)
-        if ((first, controller.map.tokenById(id))
-            case (final first?, final token?)
+        if (controller.map.tokenById(id) case final token?
             when BattleMap.metersBetween(first.cell, token.cell) <=
                 picks.meters)
           id,
@@ -432,14 +434,19 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   // Kept as it is while the token moves, and while another NPC acts.
   HexCell? _turnStartOf(BattleMapToken? acting) {
-    _turnStarts.removeWhere((id, _) => controller.map.tokenById(id) == null);
-    if (acting == null) return null;
+    if (acting == null) {
+      _heroTurnStart = null;
+      return null;
+    }
+    if (widget.roster case final roster?) {
+      return roster.turnRollsOf(acting.id).turnStart ??= acting.cell;
+    }
 
     final turnNumber = widget.turnNumber;
-    final known = _turnStarts[acting.id];
+    final known = _heroTurnStart;
     if (known != null && known.turnNumber == turnNumber) return known.cell;
 
-    _turnStarts[acting.id] = (turnNumber: turnNumber, cell: acting.cell);
+    _heroTurnStart = (turnNumber: turnNumber, cell: acting.cell);
     return acting.cell;
   }
 

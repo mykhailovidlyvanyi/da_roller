@@ -16,10 +16,15 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
@@ -27,6 +32,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
 
 import '../helpers/npcs.dart';
 
@@ -120,15 +126,8 @@ void main() {
   }
 
   // The map with the list hidden and the first Warden acting, in their turn.
-  Future<void> openMap(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1600, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    // The bars of the status card never stand still.
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-
+  // The screen of the game master with its map, nobody chosen yet.
+  Future<void> openScreen(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: DmScreen(
@@ -146,6 +145,18 @@ void main() {
     );
     await tap(tester, find.byTooltip('Battle map'));
     await tap(tester, find.byTooltip('Hide the list of NPCs and characters'));
+  }
+
+  Future<void> openMap(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // The bars of the status card never stand still.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await openScreen(tester);
     expect(onMap('map-actions-tab-major'), findsNothing);
 
     await tap(tester, token('w1'));
@@ -337,6 +348,114 @@ void main() {
 
     await tap(tester, find.widgetWithText(InputChip, 'Ogre'));
     expect(roster.selected!.name, 'Ogre');
+  });
+
+  testWidgets('the picking of more targets ends when the first one leaves the '
+      'map', (tester) async {
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    final pick = onMap('action-pick-secondary-chain_lightning');
+    await tester.ensureVisible(pick);
+    await tester.pumpAndSettle();
+    await tap(tester, pick);
+
+    map.perform(const RemoveBattleMapToken('aria'), by: gameMaster);
+    await tester.pumpAndSettle();
+    await choose(tester, 'w2', 'Target');
+
+    expect(
+      tester.widget<BattleMapView>(find.byType(BattleMapView)).targetTokenId,
+      'w2',
+    );
+  });
+
+  testWidgets('the turn of a copy starts where it did after the screen was '
+      'closed', (tester) async {
+    HexCell turnStart() =>
+        tester.widget<BattleMapView>(find.byType(BattleMapView)).turnStart!;
+
+    await openMap(tester);
+    final start = map.map.tokenById('w1')!.cell;
+    const moved = HexCell(12, 10);
+    map.perform(
+      const MoveBattleMapToken(tokenId: 'w1', to: moved),
+      by: gameMaster,
+    );
+    await tester.pumpAndSettle();
+    expect(turnStart(), start);
+
+    await tester.pumpWidget(const SizedBox());
+    await openScreen(tester);
+    await tap(tester, token('w1'));
+    expect(turnStart(), start);
+
+    await tap(tester, onMap('new-turn'));
+    expect(turnStart(), moved);
+  });
+
+  testWidgets('a talent of magic makes the spells of the catalog cheaper', (
+    tester,
+  ) async {
+    roster.update(
+      roster.npcs.single.withTalent('primal_magic', TalentLevel.expert),
+    );
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await cast(tester, 'lightning');
+
+    final cost = findSpellById('lightning')!.manaCost;
+    final strain = roster.npcs.single.character.armorStrain;
+    expect(combatOf('w1').currentMana, 20 - (cost - 1) - strain);
+  });
+
+  testWidgets('the weapons of the sheet add the same bonuses as its actions', (
+    tester,
+  ) async {
+    final axe = EquipmentCatalog.rangedWeapons.firstWhere(
+      (weapon) => weapon.catalogId == 'throwing_axe',
+    );
+    final npc = roster.npcs.single.withTalent(
+      'thrown_weapon_style',
+      TalentLevel.novice,
+    );
+    roster.update(
+      npc.copyWith(
+        customSpells: const [],
+        character: npc.character.copyWith(
+          spellIds: const [],
+          inventory: CharacterInventory(rangedWeapons: [axe]),
+          equipment: CharacterEquipment(equippedThrownWeaponId: axe.id),
+        ),
+      ),
+    );
+    // The font of the tests is too wide for the rows of the sheet.
+    tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openScreen(tester);
+    await tap(tester, find.byType(BackButton));
+
+    Future<int> attack(Finder button) async {
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tap(tester, button);
+      return history.records.last.totalModifier;
+    }
+
+    final fromWeapons = await attack(
+      find.descendant(
+        of: find.byType(RangedWeaponsSection),
+        matching: find.byIcon(Icons.sports_martial_arts),
+      ),
+    );
+    final fromActions = await attack(
+      find.byKey(const ValueKey('action-attack-ranged_attack')).first,
+    );
+
+    // Strength 5 and the talent.
+    expect(fromWeapons, 5 + axe.attackBonus + 1);
+    expect(fromActions, fromWeapons);
   });
 
   testWidgets('only the moves of the copy that acts cost it metres', (

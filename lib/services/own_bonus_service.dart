@@ -90,9 +90,13 @@ class OwnBonusService {
   };
 
   // What the talent of its school takes off the cost of [spell]. The spell never
-  // becomes free.
+  // becomes free. The cost of a custom one is typed as it is.
   static int manaDiscount(Spell spell, int step, Set<SpellSchool> schools) =>
-      schools.contains(spell.school) && spell.manaCostAt(step) > 1 ? 1 : 0;
+      !spell.isCustom &&
+          schools.contains(spell.school) &&
+          spell.manaCostAt(step) > 1
+      ? 1
+      : 0;
 
   static String talentOf(SpellSchool school) => '${school.name}_magic';
 

@@ -2109,12 +2109,6 @@ abstract class AppLocalizations {
   /// **'W'**
   String get weaponShort;
 
-  /// No description provided for @talent.
-  ///
-  /// In en, this message translates to:
-  /// **'Talent'**
-  String get talent;
-
   /// No description provided for @talentShort.
   ///
   /// In en, this message translates to:

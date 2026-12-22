@@ -13,6 +13,7 @@ import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
 import 'package:da_roller/services/damage_roll_service.dart';
@@ -78,9 +79,10 @@ class MeleeWeaponsSection extends StatelessWidget {
   /// or damage.
   final bool canAct;
 
-  /// Damage talents add to every attack (see
-  /// MountedCombatService.damageBonus).
-  final int talentDamageBonus;
+  /// What talents and class powers add to the attack and the damage of a
+  /// weapon (see OwnBonusService).
+  final List<RollEffect> Function(Weapon weapon) attackBonusesOf;
+  final List<RollEffect> Function(Weapon weapon) damageBonusesOf;
 
   /// The trade of Expert Strike (see ExpertStrikeService). Null without the
   /// power, when there is nothing to choose.
@@ -115,7 +117,8 @@ class MeleeWeaponsSection extends StatelessWidget {
     this.showMageWeapon = false,
     this.isMounted = false,
     this.canAct = true,
-    this.talentDamageBonus = 0,
+    this.attackBonusesOf = noRollEffects,
+    this.damageBonusesOf = noRollEffects,
     this.expertStrike,
     this.onExpertStrikeChanged,
     this.rangedWeaponInHands,
@@ -193,7 +196,8 @@ class MeleeWeaponsSection extends StatelessWidget {
     final modifiers = WeaponModifiers(
       weapon: weapon,
       attributes: attributes,
-      talentDamageBonus: talentDamageBonus,
+      talentAttackBonus: attackBonusesOf(weapon).totalBonus,
+      talentDamageBonus: damageBonusesOf(weapon).totalBonus,
       expertStrike: expertStrike ?? 0,
     );
     final expertStrikeName = getClassPowerName(
@@ -242,7 +246,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                               focusLabel: l10n.focus,
                               weaponBonusLabel: l10n.attackBonus,
                               givesStuntPoints: !isInOffHand,
-                            ),
+                            ).withEffects(attackBonusesOf(weapon)),
                             expertStrike ?? 0,
                             expertStrikeName,
                           ),
@@ -272,9 +276,7 @@ class MeleeWeaponsSection extends StatelessWidget {
                               attributes: attributes,
                               attributeLabel: l10n.attribute,
                               weaponBonusLabel: l10n.damageModifier,
-                              talentBonus: talentDamageBonus,
-                              talentBonusLabel: l10n.talent,
-                            ),
+                            ).withEffects(damageBonusesOf(weapon)),
                             expertStrike ?? 0,
                             expertStrikeName,
                           ),

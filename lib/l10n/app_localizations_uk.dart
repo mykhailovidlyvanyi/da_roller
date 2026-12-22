@@ -1345,9 +1345,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get weaponShort => 'З';
 
   @override
-  String get talent => 'Талант';
-
-  @override
   String get talentShort => 'Т';
 
   @override

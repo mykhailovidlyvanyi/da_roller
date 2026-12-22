@@ -188,7 +188,7 @@ class _ModifiersCell extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
           child: Text.rich(
             TextSpan(
               children: [
@@ -204,7 +204,8 @@ class _ModifiersCell extends StatelessWidget {
               ],
             ),
             textAlign: TextAlign.center,
-            maxLines: 2,
+            // Room for the talents in a narrow column.
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.foreground,

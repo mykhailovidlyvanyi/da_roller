@@ -1336,9 +1336,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weaponShort => 'W';
 
   @override
-  String get talent => 'Talent';
-
-  @override
   String get talentShort => 'T';
 
   @override

@@ -64,7 +64,6 @@ import 'package:da_roller/models/character/character_language.dart';
 import 'package:da_roller/widgets/character/languages_section/languages_section.dart';
 
 import 'package:da_roller/models/character/character_talent.dart';
-import 'package:da_roller/services/mounted_combat_service.dart';
 import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/character/talents_section/talent_focuses.dart';
@@ -547,9 +546,6 @@ class CharacterSheet extends StatelessWidget {
     );
   }
 
-  static int _sum(List<RollEffect> bonuses) =>
-      bonuses.fold(0, (sum, bonus) => sum + bonus.bonus);
-
   // The bonuses of talents and class powers, by their names.
   static List<RollEffect> _named(List<OwnBonus> bonuses, String languageCode) =>
       [
@@ -647,10 +643,6 @@ class CharacterSheet extends StatelessWidget {
       resistanceEffect: resistanceEffect,
       activeEffects: activeEffects,
       languageCode: languageCode,
-    );
-    final talentDamageBonus = MountedCombatService.damageBonus(
-      isMounted: combat.isMounted,
-      talents: talents,
     );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -772,8 +764,8 @@ class CharacterSheet extends StatelessWidget {
                       modifiersOf: (weapon) => WeaponModifiers(
                         weapon: weapon,
                         attributes: rollAttributes,
-                        talentAttackBonus: _sum(attackBonusesOf(weapon)),
-                        talentDamageBonus: _sum(damageBonusesOf(weapon)),
+                        talentAttackBonus: attackBonusesOf(weapon).totalBonus,
+                        talentDamageBonus: damageBonusesOf(weapon).totalBonus,
                         // For melee attacks only.
                         expertStrike: weapon is MeleeWeapon
                             ? expertStrike ?? 0
@@ -823,7 +815,8 @@ class CharacterSheet extends StatelessWidget {
                           showMageWeapon: info.isMage,
                           isMounted: combat.isMounted,
                           canAct: canAct,
-                          talentDamageBonus: talentDamageBonus,
+                          attackBonusesOf: attackBonusesOf,
+                          damageBonusesOf: damageBonusesOf,
                           hasThrownWeapon:
                               equipment.equippedThrownWeaponId != null,
                           rangedWeaponInHands:
@@ -865,7 +858,8 @@ class CharacterSheet extends StatelessWidget {
                           hasArcaneLance: hasArcaneLance,
                           isMounted: combat.isMounted,
                           canAct: canAct,
-                          talentDamageBonus: talentDamageBonus,
+                          attackBonusesOf: attackBonusesOf,
+                          damageBonusesOf: damageBonusesOf,
                           talents: talents,
                           unloadedWeaponIds: combat.unloadedWeaponIds,
                         ),

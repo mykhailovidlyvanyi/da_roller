@@ -10,7 +10,9 @@ import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/equipment/weapon_description_translations.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/services/attack_roll_service.dart';
@@ -68,9 +70,10 @@ class RangedWeaponsSection extends StatelessWidget {
   /// or damage.
   final bool canAct;
 
-  /// Damage talents add to every attack (see
-  /// MountedCombatService.damageBonus).
-  final int talentDamageBonus;
+  /// What talents and class powers add to the attack and the damage of a
+  /// weapon (see OwnBonusService).
+  final List<RollEffect> Function(Weapon weapon) attackBonusesOf;
+  final List<RollEffect> Function(Weapon weapon) damageBonusesOf;
 
   /// Talents of the character, for the cost of reloading.
   final List<CharacterTalent> talents;
@@ -99,7 +102,8 @@ class RangedWeaponsSection extends StatelessWidget {
     this.hasArcaneLance = false,
     this.isMounted = false,
     this.canAct = true,
-    this.talentDamageBonus = 0,
+    this.attackBonusesOf = noRollEffects,
+    this.damageBonusesOf = noRollEffects,
     this.talents = const [],
     this.unloadedWeaponIds = const {},
   });
@@ -158,7 +162,8 @@ class RangedWeaponsSection extends StatelessWidget {
     final modifiers = WeaponModifiers(
       weapon: weapon,
       attributes: attributes,
-      talentDamageBonus: talentDamageBonus,
+      talentAttackBonus: attackBonusesOf(weapon).totalBonus,
+      talentDamageBonus: damageBonusesOf(weapon).totalBonus,
     );
 
     return EditableItemRow(
@@ -218,7 +223,7 @@ class RangedWeaponsSection extends StatelessWidget {
                             attributeLabel: l10n.attribute,
                             focusLabel: l10n.focus,
                             weaponBonusLabel: l10n.attackBonus,
-                          ),
+                          ).withEffects(attackBonusesOf(weapon)),
                         );
                       }
                     : null,
@@ -244,9 +249,7 @@ class RangedWeaponsSection extends StatelessWidget {
                             attributes: attributes,
                             attributeLabel: l10n.attribute,
                             weaponBonusLabel: l10n.damageModifier,
-                            talentBonus: talentDamageBonus,
-                            talentBonusLabel: l10n.talent,
-                          ),
+                          ).withEffects(damageBonusesOf(weapon)),
                         );
                       }
                     : null,

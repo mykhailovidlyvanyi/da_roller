@@ -214,9 +214,6 @@ class _CharacterControllerState extends State<CharacterController> {
   // The open grimoire and the spell it opened on, null for the first one.
   ({String? spellId})? _grimoire;
 
-  // An NPC has its own header.
-  bool get _isNpc => widget.header != null;
-
   // The trade of Expert Strike, kept until the player changes it.
   int _expertStrike = 0;
 
@@ -742,10 +739,7 @@ class _CharacterControllerState extends State<CharacterController> {
     attributes: _character.attributes,
     combat: _character.combat,
     armorStrain: _character.armorStrain,
-    // The stat block of an NPC already has its talents in the numbers.
-    cheaperSchools: _isNpc
-        ? const {}
-        : OwnBonusService.cheaperSchools(_character),
+    cheaperSchools: OwnBonusService.cheaperSchools(_character),
     spellsInEffect: ActiveSpellService.spellsInEffect(_character),
     effectsOn: _effectsOn,
     steps: _rolls.spellSteps,

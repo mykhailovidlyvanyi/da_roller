@@ -857,7 +857,6 @@ class _DmScreenState extends State<DmScreen> {
                 key: ValueKey('actions-of-${acting?.token.id}'),
                 child: turn.actionList(cost, onReach, target),
               ),
-        turnNumber: turn?.turnNumber ?? 0,
         moveAllowance: turn?.moveAllowance,
         onWalked: turn?.onWalked,
       ),

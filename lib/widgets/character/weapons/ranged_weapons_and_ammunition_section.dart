@@ -5,7 +5,9 @@ import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 
 import 'package:da_roller/widgets/character/weapons/ammunition_storage_section.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
@@ -41,8 +43,10 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
   /// Whether the character can act (a dying one cannot attack).
   final bool canAct;
 
-  /// Damage talents add to every attack.
-  final int talentDamageBonus;
+  /// What talents and class powers add to the attack and the damage of a
+  /// weapon (see OwnBonusService).
+  final List<RollEffect> Function(Weapon weapon) attackBonusesOf;
+  final List<RollEffect> Function(Weapon weapon) damageBonusesOf;
 
   /// Talents of the character, for the cost of reloading.
   final List<CharacterTalent> talents;
@@ -70,7 +74,8 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
     this.hasArcaneLance = false,
     this.isMounted = false,
     this.canAct = true,
-    this.talentDamageBonus = 0,
+    this.attackBonusesOf = noRollEffects,
+    this.damageBonusesOf = noRollEffects,
     this.talents = const [],
     this.unloadedWeaponIds = const {},
   });
@@ -98,7 +103,8 @@ class RangedWeaponsAndAmmunitionSection extends StatelessWidget {
           hasArcaneLance: hasArcaneLance,
           isMounted: isMounted,
           canAct: canAct,
-          talentDamageBonus: talentDamageBonus,
+          attackBonusesOf: attackBonusesOf,
+          damageBonusesOf: damageBonusesOf,
           talents: talents,
           unloadedWeaponIds: unloadedWeaponIds,
           equippedAmmunition: storage.stacks
