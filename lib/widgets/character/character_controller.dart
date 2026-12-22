@@ -33,6 +33,7 @@ import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/reload_action.dart';
@@ -68,6 +69,9 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
 // null out of an encounter, and what to do once they walked.
+// The test the hero [target] of a cast was asked for, and how it stands.
+typedef CastTest = ({RollTarget target, TargetTestStage stage});
+
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
@@ -118,7 +122,35 @@ class CharacterController extends StatefulWidget {
     this.armorRatingOverride,
     this.statsOf,
     this.onTargetHit,
+    this.testHighlight = TestHighlight.none,
+    this.onRequestTest,
+    this.castTestOf,
+    this.onSpellTestsClosed,
+    this.onTurnReset,
   });
+
+  // What the tests against the hero ask them to roll, lit in the folded
+  // attributes column.
+  final TestHighlight testHighlight;
+
+  // Asks the hero [target] for the test of [spell], cast with [spellpower],
+  // and returns the id of the request, or null when none was made.
+  final String? Function(Spell spell, RollTarget target, int spellpower)?
+  onRequestTest;
+
+  // The test the target of the last cast of a spell, by its id, was asked
+  // for, or null. It outlives this sheet, which a switch to another hero of
+  // the device closes, so the damage of the cast still waits for the test
+  // when the hero comes back.
+  final CastTest? Function(String spellId)? castTestOf;
+
+  // The tests of the last cast of a spell, by its id, are over: the spell is
+  // cast again, or its damage is rolled.
+  final ValueChanged<String>? onSpellTestsClosed;
+
+  // A new turn of the hero, or the end of the encounter: the tests they asked
+  // for are given up.
+  final VoidCallback? onTurnReset;
 
   // What protects the token an attack is made against, see TargetStats. An
   // attack on a target with no stats, such as a hero, is left to the GM: it
@@ -483,25 +515,44 @@ class _CharacterControllerState extends State<CharacterController> {
     if (result == null || !mounted) return;
 
     _setTarget(_spellTargets, spell.id, target);
-    _spellStages[spell.id] = result.isSuccess ?? true
+    final isCast = result.isSuccess ?? true;
+    _spellStages[spell.id] = isCast
         ? EffectRollStage.ready
         : EffectRollStage.failed;
+    widget.onSpellTestsClosed?.call(spell.id);
+    if (isCast && target != null && spell.test?.isAskedOnCast == true) {
+      widget.onRequestTest?.call(
+        spell,
+        target,
+        casting.spellpower(spell) + spell.test!.spellpowerModifier,
+      );
+    }
     final combat = _character.combat..spendMana(manaCost);
     if (casting.takesMajorAction(spell)) combat.useAction(ActionCost.major);
     _updateCombat(combat);
   }
 
-  void _rollSpellEffect(Spell spell) {
+  Future<void> _rollSpellEffect(Spell spell) async {
     final l10n = context.l10n;
-    final roll = _casting.effectRoll(
+    final casting = _casting;
+    if (casting.effectBlockOf(spell) != null) return;
+
+    // A cast made before this sheet was opened again, see castTestOf.
+    final castTest = widget.castTestOf?.call(spell.id);
+    if (castTest != null && _spellStages[spell.id] == null) {
+      _spellStages[spell.id] = EffectRollStage.ready;
+      _spellTargets[spell.id] = castTest.target;
+    }
+
+    final roll = casting.effectRoll(
       spell,
       attributeLabel: l10n.attribute,
       bonusLabel: l10n.spellBonus,
     );
 
     if (roll != null) {
-      final spellRoll = spell.roll;
-      _rollEffect(
+      final spellRoll = casting.effectOf(spell);
+      await _rollEffect(
         roll.withTarget(_spellTargets[spell.id]),
         _spellStages,
         spell.id,
@@ -509,6 +560,11 @@ class _CharacterControllerState extends State<CharacterController> {
             ? (isPenetrating: spellRoll!.isPenetrating)
             : null,
       );
+
+      // The test is used up with the damage it changed.
+      if (castTest != null && _spellStages[spell.id] == EffectRollStage.done) {
+        widget.onSpellTestsClosed?.call(spell.id);
+      }
     }
   }
 
@@ -570,6 +626,7 @@ class _CharacterControllerState extends State<CharacterController> {
     countsActions: _countsActions,
     steps: _spellSteps,
     effectStages: _spellStages,
+    targetTestOf: (spell) => widget.castTestOf?.call(spell.id)?.stage,
     onStepChanged: (spell, step) =>
         setState(() => _spellSteps[spell.id] = step),
     onCast: _cast,
@@ -584,6 +641,7 @@ class _CharacterControllerState extends State<CharacterController> {
       _attackTargets.clear();
       _turnNumber++;
     });
+    widget.onTurnReset?.call();
   }
 
   // The encounter starts with its initiative roll.
@@ -971,6 +1029,7 @@ class _CharacterControllerState extends State<CharacterController> {
           onRoll: _roll,
           bottomPadding: 0,
           canRoll: !_character.combat.isDying,
+          testHighlight: widget.testHighlight,
           dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
           testEffects: CharacterSheet.testEffects(
             resistanceEffect: _resistanceEffect,
@@ -1117,6 +1176,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onPerformAction: _performAction,
       onRollDamage: _rollDamage,
       damageStages: _damageStages,
+      testHighlight: widget.testHighlight,
       turnControls: _buildTurnControls(),
       turnNumber: _turnNumber,
       expertStrike: ExpertStrikeService.isAvailable(_character)

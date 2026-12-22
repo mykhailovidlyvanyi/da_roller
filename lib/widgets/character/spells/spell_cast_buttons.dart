@@ -1,20 +1,18 @@
 //lib/widgets/character/spells/spell_cast_buttons.dart
 
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/data/focuses.dart';
-import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
-import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
+import 'package:da_roller/widgets/character/spells/test_label.dart';
 
 // Why the spell cannot be cast, or that its action is already used. Null when
 // there is nothing to tell.
@@ -39,26 +37,29 @@ String? spellCastNote(
 }
 
 // "Constitution (Stamina) vs 17": the test of the targets against the
-// spellpower. Null for a spell without a test.
+// spellpower, or "Strength (Might) vs Magic (Spirit)" for an opposed test.
+// Null for a spell without a test.
 String? spellResistText(
   AppLocalizations l10n,
   String languageCode,
   SpellCasting casting,
   Spell spell,
 ) {
-  if (!spell.hasTest) return null;
+  final test = spell.test;
+  if (test == null) return null;
 
-  final attribute = focuses
-      .firstWhereOrNull((focus) => focus.id == spell.testFocusIds.first)
-      ?.attribute;
-  final focusNames = spell.testFocusIds
-      .map((id) => getCharacterFocusName(id, languageCode))
-      .join(' / ');
-  final test = attribute == null
-      ? focusNames
-      : '${getAttributeShortName(attribute, languageCode)} ($focusNames)';
+  final targetTest = testLabel(test.focusIds, languageCode, short: true);
 
-  return l10n.spellResistAgainst(test, casting.spellpower(spell));
+  return switch (test.difficulty) {
+    AgainstSpellpower() => l10n.spellResistAgainst(
+      targetTest,
+      casting.spellpower(spell),
+    ),
+    OpposedSpellTest(:final casterFocusIds) => l10n.spellOpposedAgainst(
+      targetTest,
+      testLabel(casterFocusIds, languageCode, short: true),
+    ),
+  };
 }
 
 // The damage or healing of the spell as "2d6 + 3 pen.", or null.
@@ -132,6 +133,8 @@ class SpellCastButtons extends StatelessWidget {
         : spellCastNote(l10n, casting, spell);
     final effect = casting.effectOf(spell);
     final isHealing = effect?.kind == SpellRollKind.healing;
+    final testBlock = casting.effectBlockOf(spell);
+    final canRollEffect = casting.canRollEffect && testBlock == null;
     final rollLabel = isHealing ? l10n.spellRollHealing : l10n.rollDamage;
 
     final buttons = [
@@ -163,6 +166,12 @@ class SpellCastButtons extends StatelessWidget {
             reasons: [
               if (!casting.canRollEffect)
                 l10n.actionBlockDying
+              else if (testBlock != null)
+                switch (testBlock) {
+                  TargetTestStage.passed => l10n.targetTestPassed,
+                  TargetTestStage.awaited ||
+                  TargetTestStage.failed => l10n.targetTestAwaited,
+                }
               else if (!casting.isEffectReady(spell))
                 switch (casting.effectStageOf(spell)) {
                   EffectRollStage.failed => l10n.effectCastFailed,
@@ -170,14 +179,12 @@ class SpellCastButtons extends StatelessWidget {
                   EffectRollStage.ready || null => l10n.effectNeedsCast,
                 },
             ],
-            stillWorks: casting.canRollEffect,
+            stillWorks: canRollEffect,
           ),
           icon: isHealing ? Icons.favorite : Icons.heart_broken,
           color: isHealing ? AppColors.health : AppColors.damageRoll,
           looksDisabled: !casting.isEffectReady(spell),
-          onPressed: casting.canRollEffect
-              ? () => casting.onRollEffect(spell)
-              : null,
+          onPressed: canRollEffect ? () => casting.onRollEffect(spell) : null,
         )
       else if (keepsRollRoom)
         const SizedBox.square(dimension: _iconButtonSize),

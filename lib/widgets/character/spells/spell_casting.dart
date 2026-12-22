@@ -10,6 +10,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
@@ -45,6 +46,10 @@ class SpellCasting {
   // What became of the last cast of each spell this turn, by spell id. A spell
   // not here was not cast yet.
   final Map<String, EffectRollStage> effectStages;
+
+  // How the test of the target of the last cast of [spell] stands, or null
+  // when it was cast on no one who tests against it.
+  final TargetTestStage? Function(Spell spell) targetTestOf;
   final void Function(Spell spell, int step) onStepChanged;
 
   // Makes the casting roll, against [target] when it is cast on a token of
@@ -64,12 +69,15 @@ class SpellCasting {
     this.countsActions = true,
     this.steps = const {},
     this.effectStages = const {},
+    this.targetTestOf = _noTest,
     required this.onStepChanged,
     required this.onCast,
     required this.onRollEffect,
   });
 
   static List<RollEffect> _noEffects(DiceRoll roll) => const [];
+
+  static TargetTestStage? _noTest(Spell spell) => null;
 
   int stepOf(Spell spell) => steps[spell.id] ?? 0;
 
@@ -117,7 +125,31 @@ class SpellCasting {
   bool isEffectReady(Spell spell) =>
       !countsActions || effectStageOf(spell) == EffectRollStage.ready;
 
-  EffectRollStage? effectStageOf(Spell spell) => effectStages[spell.id];
+  // A spell whose target was asked for a test was cast, even when the cast
+  // was made before this sheet was opened again.
+  EffectRollStage? effectStageOf(Spell spell) =>
+      effectStages[spell.id] ??
+      (targetTestOf(spell) == null ? null : EffectRollStage.ready);
+
+  // Why the damage cannot be rolled yet or at all: the target has not made
+  // their test, or passed one that leaves them no damage. Null when it can.
+  TargetTestStage? effectBlockOf(Spell spell) => switch (targetTestOf(spell)) {
+    TargetTestStage.awaited => TargetTestStage.awaited,
+    TargetTestStage.passed when spell.test?.onSuccess is NoDamage =>
+      TargetTestStage.passed,
+    _ => null,
+  };
+
+  // The damage or healing of the spell at its step for the target of the last
+  // cast, who may take less for passing their test.
+  SpellRoll? _resultingRoll(Spell spell) {
+    final onSuccess = spell.test?.onSuccess;
+
+    return targetTestOf(spell) == TargetTestStage.passed &&
+            onSuccess is ReducedDamage
+        ? onSuccess.roll
+        : spell.rollAt(stepOf(spell));
+  }
 
   // A spell that takes a minute or longer is cast out of combat, so it takes
   // no action of the turn.
@@ -160,10 +192,12 @@ class SpellCasting {
     attributes: attributes,
     attributeLabel: attributeLabel,
     bonusLabel: bonusLabel,
+    roll: _resultingRoll(spell),
   );
 
-  // The damage or healing at the power step, or null.
-  SpellRoll? effectOf(Spell spell) => spell.rollAt(stepOf(spell));
+  // The damage or healing at the power step, or null. A target who passed
+  // their test may take less, see [effectRoll].
+  SpellRoll? effectOf(Spell spell) => _resultingRoll(spell);
 
   // That damage or healing as "2d6 + 3" with the effects in it, or null.
   String? effectText(Spell spell) {

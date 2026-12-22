@@ -221,6 +221,9 @@ abstract final class AppColors {
   /// Fill of an attribute card while its roll is running.
   static const rollingSurface = Color(0xFF493D24);
 
+  /// What a hero is asked to roll for a test against them pulses in it.
+  static const testRequest = Colors.cyanAccent;
+
   // Progression.
 
   /// A talent the character can take now.

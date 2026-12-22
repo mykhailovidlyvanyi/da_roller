@@ -12,7 +12,9 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_animation_controller.dart';
+import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_card.dart';
+import 'package:da_roller/widgets/common/pulsing_highlight.dart';
 
 void main() {
   Widget createTestWidget({
@@ -24,6 +26,7 @@ void main() {
     bool readOnly = false,
     bool canRoll = true,
     int rollPenalty = 0,
+    TestHighlight testHighlight = TestHighlight.none,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -39,6 +42,7 @@ void main() {
             readOnly: readOnly,
             canRoll: canRoll,
             rollPenalty: rollPenalty,
+            testHighlight: testHighlight,
           ),
         ),
       ),
@@ -55,6 +59,55 @@ void main() {
   }
 
   group('AttributeCard', () {
+    group('a test asked of the hero', () {
+      final constitution = CharacterAttribute(
+        name: 'CONSTITUTION',
+        baseValue: 2,
+        focuses: [CharacterFocusAssignment.manual('constitution_stamina')],
+      );
+
+      bool lit(WidgetTester tester, String key) =>
+          tester.widget<PulsingHighlight>(find.byKey(ValueKey(key))).isOn;
+
+      testWidgets('lights the focus the hero has, not the value', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: constitution,
+            testHighlight: const TestHighlight(
+              focusIds: {'constitution_stamina'},
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          lit(tester, 'attribute-highlight-focus-constitution_stamina'),
+          isTrue,
+        );
+        expect(lit(tester, 'attribute-highlight-value-CONSTITUTION'), isFalse);
+      });
+
+      testWidgets('lights the value when the hero lacks the focus', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: constitution,
+            testHighlight: const TestHighlight(attributes: {'CONSTITUTION'}),
+          ),
+        );
+        await tester.pump();
+
+        expect(lit(tester, 'attribute-highlight-value-CONSTITUTION'), isTrue);
+        expect(
+          lit(tester, 'attribute-highlight-focus-constitution_stamina'),
+          isFalse,
+        );
+      });
+    });
+
     testWidgets('displays attribute name and value', (tester) async {
       const attribute = CharacterAttribute(name: 'STRENGTH', baseValue: 3);
 

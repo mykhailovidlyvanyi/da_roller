@@ -89,7 +89,8 @@ class SpellRollService {
 
   // The damage or healing roll at the power step, or null for a spell
   // without one. [subject] replaces the usual one, such as for the effect
-  // of a magic mishap.
+  // of a magic mishap, and [roll] the dice of the step, such as the lesser
+  // damage of a target who resisted the spell.
   static DiceRoll? createEffectRoll({
     required Spell spell,
     required int step,
@@ -97,8 +98,9 @@ class SpellRollService {
     required String attributeLabel,
     required String bonusLabel,
     DiceRollSubject? subject,
+    SpellRoll? roll,
   }) {
-    final roll = spell.rollAt(step);
+    roll ??= spell.rollAt(step);
 
     if (roll == null) return null;
 

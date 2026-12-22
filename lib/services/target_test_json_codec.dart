@@ -1,0 +1,238 @@
+//lib/services/target_test_json_codec.dart
+
+import 'package:da_roller/models/dice/roll_target.dart';
+import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/roll_record_json_codec.dart';
+
+/// Turns the events of tests between characters into JSON that goes to every
+/// device at the table, and back.
+class TargetTestJsonCodec {
+  // Raise it when the layout changes in a way older versions of the app
+  // cannot read.
+  static const int version = 1;
+
+  static const _rolls = RollRecordJsonCodec();
+
+  const TargetTestJsonCodec();
+
+  Map<String, dynamic> encode(TargetTestEvent event) {
+    return {
+      'v': version,
+      ...switch (event) {
+        TestRequested(:final request) => {
+          'type': 'requested',
+          'request': _encodeRequest(request),
+        },
+        TestRolled(:final requestId, :final side, :final roll) => {
+          'type': 'rolled',
+          'requestId': requestId,
+          'side': side.name,
+          'roll': _rolls.encode(roll.record),
+          'attributeValue': roll.attributeValue,
+          'focusBonus': roll.focusBonus,
+        },
+        TestCancelled(:final requestId) => {
+          'type': 'cancelled',
+          'requestId': requestId,
+        },
+        DamageDealt() => {
+          'type': 'damage',
+          'id': event.id,
+          'target': _encodeTarget(event.target),
+          'damage': event.damage,
+          if (event.isPenetrating) 'isPenetrating': true,
+          'replacesId': ?event.replacesId,
+        },
+      },
+    };
+  }
+
+  /// Reads an event another device sent. Returns null for anything that is
+  /// not an event of a version this app can read.
+  TargetTestEvent? decode(Object? json) {
+    if (json is! Map) return null;
+
+    final version = json['v'];
+    if (version is! int || version > TargetTestJsonCodec.version) return null;
+
+    return switch (json['type']) {
+      'requested' => _decodeRequested(json),
+      'rolled' => _decodeRolled(json),
+      'cancelled' => switch (json['requestId']) {
+        final String requestId => TestCancelled(requestId),
+        _ => null,
+      },
+      'damage' => _decodeDamage(json),
+      _ => null,
+    };
+  }
+
+  Map<String, dynamic> _encodeRequest(TestRequest request) => {
+    'id': request.id,
+    'initiator': _encodeParty(request.initiator),
+    'target': _encodeParty(request.target),
+    'focusIds': request.focusIds,
+    'difficulty': switch (request.difficulty) {
+      TestAgainst(:final targetNumber) => {
+        'type': 'against',
+        'targetNumber': targetNumber,
+      },
+      TestOpposed(:final initiatorFocusIds) => {
+        'type': 'opposed',
+        'initiatorFocusIds': initiatorFocusIds,
+      },
+    },
+    'source': switch (request.source) {
+      SpellTestSource(:final spellId, :final spellName) => {
+        'type': 'spell',
+        'spellId': spellId,
+        'spellName': ?spellName,
+      },
+    },
+  };
+
+  Map<String, dynamic> _encodeParty(TestParty party) => {
+    'characterId': party.characterId,
+    'name': party.name,
+    'tokenId': party.tokenId,
+  };
+
+  Map<String, dynamic> _encodeTarget(RollTarget target) => {
+    'name': target.name,
+    'tokenId': target.tokenId,
+    'characterId': ?target.characterId,
+  };
+
+  TestRequested? _decodeRequested(Map<dynamic, dynamic> json) {
+    final request = json['request'];
+    if (request is! Map) return null;
+
+    final id = request['id'];
+    final initiator = _decodeParty(request['initiator']);
+    final target = _decodeParty(request['target']);
+    final focusIds = _stringList(request['focusIds']);
+    final difficulty = _decodeDifficulty(request['difficulty']);
+    final source = _decodeSource(request['source']);
+
+    if (id is! String ||
+        initiator == null ||
+        target == null ||
+        focusIds == null ||
+        focusIds.isEmpty ||
+        difficulty == null ||
+        source == null) {
+      return null;
+    }
+
+    return TestRequested(
+      TestRequest(
+        id: id,
+        initiator: initiator,
+        target: target,
+        focusIds: focusIds,
+        difficulty: difficulty,
+        source: source,
+      ),
+    );
+  }
+
+  TestParty? _decodeParty(Object? json) {
+    if (json is! Map) return null;
+
+    return switch ((json['characterId'], json['name'], json['tokenId'])) {
+      (final String characterId, final String name, final String tokenId) =>
+        TestParty(characterId: characterId, name: name, tokenId: tokenId),
+      _ => null,
+    };
+  }
+
+  TestDifficulty? _decodeDifficulty(Object? json) {
+    if (json is! Map) return null;
+
+    return switch (json['type']) {
+      'against' => switch (json['targetNumber']) {
+        final int targetNumber => TestAgainst(targetNumber),
+        _ => null,
+      },
+      'opposed' => switch (_stringList(json['initiatorFocusIds'])) {
+        final List<String> ids when ids.isNotEmpty => TestOpposed(ids),
+        _ => null,
+      },
+      _ => null,
+    };
+  }
+
+  TestSource? _decodeSource(Object? json) {
+    if (json is! Map) return null;
+
+    return switch ((json['type'], json['spellId'], json['spellName'])) {
+      ('spell', final String spellId, final String? spellName) =>
+        SpellTestSource(spellId, spellName: spellName),
+      _ => null,
+    };
+  }
+
+  TestRolled? _decodeRolled(Map<dynamic, dynamic> json) {
+    final requestId = json['requestId'];
+    final side = TestSide.values
+        .where((side) => side.name == json['side'])
+        .firstOrNull;
+    final record = _rolls.decode(json['roll']);
+    final attributeValue = json['attributeValue'];
+    final focusBonus = json['focusBonus'] ?? 0;
+
+    if (requestId is! String ||
+        side == null ||
+        record == null ||
+        attributeValue is! int ||
+        focusBonus is! int) {
+      return null;
+    }
+
+    return TestRolled(
+      requestId: requestId,
+      side: side,
+      roll: TestRoll(
+        record: record,
+        attributeValue: attributeValue,
+        focusBonus: focusBonus,
+      ),
+    );
+  }
+
+  DamageDealt? _decodeDamage(Map<dynamic, dynamic> json) {
+    final id = json['id'];
+    final target = json['target'];
+    final damage = json['damage'];
+    final replacesId = json['replacesId'];
+
+    if (id is! String || target is! Map || damage is! int) return null;
+    if (replacesId != null && replacesId is! String) return null;
+
+    final rollTarget = switch ((
+      target['name'],
+      target['tokenId'],
+      target['characterId'],
+    )) {
+      (final String name, final String tokenId, final String? characterId) =>
+        RollTarget(name: name, tokenId: tokenId, characterId: characterId),
+      _ => null,
+    };
+    if (rollTarget == null) return null;
+
+    return DamageDealt(
+      id: id,
+      target: rollTarget,
+      damage: damage,
+      isPenetrating: json['isPenetrating'] == true,
+      replacesId: replacesId as String?,
+    );
+  }
+
+  List<String>? _stringList(Object? json) {
+    if (json is! List || json.any((value) => value is! String)) return null;
+
+    return json.cast<String>();
+  }
+}

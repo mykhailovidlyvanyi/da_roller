@@ -2,6 +2,7 @@
 
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 
 // The four schools of magic. Every spell belongs to exactly one of them.
 enum SpellSchool {
@@ -152,10 +153,8 @@ class Spell {
   // The spellcasting roll must equal or beat this number.
   final int targetNumber;
 
-  // Focus ids the target can test against your spellpower. Several ids mean
-  // the target picks one of them, as in Perception (Hearing, Seeing or
-  // Smelling). Empty when the spell has no test.
-  final List<String> testFocusIds;
+  // The test the targets make against the spell, or null when they make none.
+  final SpellTest? test;
 
   // All of these are needed to learn the spell. Empty when the spell has no
   // prerequisite.
@@ -187,7 +186,7 @@ class Spell {
     this.isScalable = false,
     required this.castingTime,
     required this.targetNumber,
-    this.testFocusIds = const [],
+    this.test,
     this.prerequisites = const [],
     this.roll,
     this.scaling,
@@ -201,7 +200,7 @@ class Spell {
   String get nameId => 'spell.$id.name';
   String get descriptionId => 'spell.$id.description';
 
-  bool get hasTest => testFocusIds.isNotEmpty;
+  bool get hasTest => test != null;
 
   // The highest power step: 0 for a spell cast one way only, null when
   // only the Mana of the caster limits it.
