@@ -20,7 +20,7 @@ void main() {
               isRolling: true,
               onOpenSkinSelection: () {},
               onRollAll: () {},
-              onOpenHistory: () => opened = true,
+              onToggleHistory: () => opened = true,
             ),
           ),
         ),

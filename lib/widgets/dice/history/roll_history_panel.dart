@@ -115,7 +115,6 @@ String _spellName(String spellId, String languageCode) =>
 class RollHistoryPanel extends StatelessWidget {
   // Oldest first, as the history keeps them.
   final List<HistoryEntry> entries;
-  final VoidCallback onClose;
 
   // True for the game master, who may know the Defence of every target: it
   // shows as a number, as other target numbers do.
@@ -124,7 +123,6 @@ class RollHistoryPanel extends StatelessWidget {
   const RollHistoryPanel({
     super.key,
     required this.entries,
-    required this.onClose,
     this.showsHiddenTargetNumbers = false,
   });
 
@@ -135,36 +133,19 @@ class RollHistoryPanel extends StatelessWidget {
 
     return Material(
       color: AppColors.surface,
-      elevation: 12,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.rollHistory.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.foreground,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: onClose,
-                  icon: const Icon(Icons.close, color: AppColors.secondary),
-                  tooltip: l10n.closeRollHistory,
-                ),
-              ],
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              l10n.rollHistory.toUpperCase(),
+              style: const TextStyle(
+                color: AppColors.foreground,
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+              ),
             ),
           ),
           const Divider(height: 1, color: AppColors.border),

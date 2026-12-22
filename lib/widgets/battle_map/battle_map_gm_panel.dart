@@ -12,7 +12,7 @@ import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 
-// Beside the field of the game master: the NPCs to add, each as many times
+// Over the left side of the field of the game master, in a SideDrawer: the NPCs to add, each as many times
 // as needed, and the tokens on the map to take off. The dice panel rolls for
 // the open NPC, so it is marked here and a tap opens another one. The active
 // token is marked too: a tap on a token makes it active, or none when it is.

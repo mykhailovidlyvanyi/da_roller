@@ -20,9 +20,12 @@ import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
+import 'package:da_roller/widgets/common/rising_drawer.dart';
 
 const _gm = BattleMapActor.gameMaster();
 
@@ -359,8 +362,10 @@ void main() {
     await tester.tap(find.byTooltip('Add to the map: Ogre'));
     await tester.pumpAndSettle();
     final ogre = map.map.tokens.last;
-    final row = find.byKey(ValueKey(ogre.id)).first;
-    expect(tester.widget(row), isA<ListTile>());
+    final row = find.descendant(
+      of: find.byType(BattleMapGmPanel),
+      matching: find.byKey(ValueKey(ogre.id)),
+    );
 
     await tester.tap(row);
     await tester.pumpAndSettle();
@@ -457,6 +462,68 @@ void main() {
     await tester.tap(find.byTooltip('Undo the last change'));
     await tester.pumpAndSettle();
     expect(map.map.tokens.single.label, 'Genlock 2');
+  });
+
+  testWidgets('the panel of the game master slides left behind the edge and '
+      'back, and the field stays still', (tester) async {
+    roster.addAll([Npc().withName('Genlock')]);
+    addHero('alistair');
+    await pump(tester, gmScreen());
+
+    final hide = find.byTooltip('Hide the list of NPCs and characters');
+    final row = find.text('Genlock');
+    final field = onScreen(tester, const HexCell(0, 0));
+    final rowLeft = tester.getTopLeft(row).dx;
+    expect(field.dx, greaterThan(BattleMapGmPanel.width));
+    expect(tester.getTopLeft(hide).dx, BattleMapGmPanel.width);
+
+    await tester.tap(hide);
+    await tester.pump();
+    await tester.pump(RisingDrawer.defaultDuration ~/ 2);
+    final show = find.byTooltip('Show the list of NPCs and characters');
+    expect(
+      tester.getTopLeft(show).dx,
+      allOf(greaterThan(0), lessThan(BattleMapGmPanel.width)),
+    );
+    expect(tester.getTopLeft(row).dx, lessThan(rowLeft));
+
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(show).dx, 0);
+    expect(row.hitTestable(), findsNothing);
+    expect(onScreen(tester, const HexCell(0, 0)), field);
+
+    await tester.tap(show);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(row).dx, rowLeft);
+    expect(row.hitTestable(), findsOneWidget);
+    expect(onScreen(tester, const HexCell(0, 0)), field);
+  });
+
+  testWidgets('the field takes a tap where the panel of the game master was', (
+    tester,
+  ) async {
+    addHero('alistair');
+    await pump(tester, gmScreen());
+    await tester.tapAt(onScreen(tester, cellOf('alistair')));
+    await tester.pumpAndSettle();
+
+    String? activeId() =>
+        tester.widget<BattleMapView>(find.byType(BattleMapView)).activeTokenId;
+    expect(activeId(), 'alistair');
+
+    // The field is moved under the panel, which keeps the taps to itself.
+    await tester.dragFrom(const Offset(700, 700), const Offset(-250, 0));
+    await tester.pumpAndSettle();
+    const place = Offset(200, 500);
+    await tester.tapAt(place);
+    await tester.pumpAndSettle();
+    expect(activeId(), 'alistair');
+
+    await tester.tap(find.byTooltip('Hide the list of NPCs and characters'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(place);
+    await tester.pumpAndSettle();
+    expect(activeId(), isNull);
   });
 
   testWidgets('the game master moves a hero', (tester) async {

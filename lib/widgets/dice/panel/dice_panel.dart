@@ -38,7 +38,7 @@ class DicePanel extends StatelessWidget {
   final bool showsStunts;
 
   // Opens the roll history. Null hides its button.
-  final VoidCallback? onOpenHistory;
+  final VoidCallback? onToggleHistory;
 
   // The casting roll of the magic mishap being handled, or null without
   // one. While it is the shown roll the mishap block takes the place of
@@ -67,7 +67,7 @@ class DicePanel extends StatelessWidget {
     this.onToggleStunts,
     this.isStuntsOpen = false,
     this.showsStunts = true,
-    this.onOpenHistory,
+    this.onToggleHistory,
     this.magicMishapRoll,
     this.showsMagicMishap = true,
     this.onDismissMagicMishap,
@@ -205,7 +205,7 @@ class DicePanel extends StatelessWidget {
         final actions = DicePanelActions(
           isRolling: isRolling,
           onOpenSkinSelection: onOpenSkinSelection,
-          onOpenHistory: onOpenHistory,
+          onToggleHistory: onToggleHistory,
           onRollAll: () => _roll(
             context,
             const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
@@ -254,7 +254,7 @@ class DicePanel extends StatelessWidget {
                         SizedBox(width: spacing),
                       ],
                       SizedBox(
-                        width: onOpenHistory == null ? 88 : 128,
+                        width: onToggleHistory == null ? 88 : 128,
                         child: actions,
                       ),
                     ],

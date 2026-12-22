@@ -2871,11 +2871,17 @@ abstract class AppLocalizations {
   /// **'Roll history'**
   String get rollHistory;
 
-  /// No description provided for @closeRollHistory.
+  /// No description provided for @showRollHistory.
   ///
   /// In en, this message translates to:
-  /// **'Close roll history'**
-  String get closeRollHistory;
+  /// **'Show the roll history'**
+  String get showRollHistory;
+
+  /// No description provided for @hideRollHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the roll history'**
+  String get hideRollHistory;
 
   /// No description provided for @rollHistoryEmpty.
   ///
@@ -5131,6 +5137,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On the map'**
   String get battleMapTokens;
+
+  /// No description provided for @battleMapHideList.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the list of NPCs and characters'**
+  String get battleMapHideList;
+
+  /// No description provided for @battleMapShowList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the list of NPCs and characters'**
+  String get battleMapShowList;
 
   /// No description provided for @battleMapTokenHealth.
   ///

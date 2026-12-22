@@ -151,7 +151,10 @@ void main() {
 
     final button = tester.getRect(key('roll-initiative'));
     final panel = tester.getRect(find.byType(DicePanel));
-    expect(button.right, moreOrLessEquals(panel.right - 12));
+    // Beside the handle of the roll history, which is at the edge.
+    final handle = tester.getRect(find.byTooltip('Show the roll history'));
+    expect(handle.right, moreOrLessEquals(panel.right));
+    expect(button.right, moreOrLessEquals(handle.left - 12));
     expect(button.bottom, lessThanOrEqualTo(panel.top));
     expect(
       button.top,
