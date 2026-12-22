@@ -35,14 +35,20 @@ class CompactAttributesPanel extends StatefulWidget {
   /// What the effects of actions add to every test. Only shown here.
   final List<RollEffect> testEffects;
 
-  // Unfolds the full attributes column.
-  final VoidCallback onUnfold;
+  // Unfolds the full attributes column. Null hides the arrow, as on the
+  // battle map, which has no column to unfold.
+  final VoidCallback? onUnfold;
+
+  // Room after the last attribute. On the sheet the dice panel covers its
+  // bottom; the battle map ends above that panel and needs none.
+  final double bottomPadding;
 
   const CompactAttributesPanel({
     super.key,
     required this.attributes,
     required this.onRoll,
-    required this.onUnfold,
+    this.onUnfold,
+    this.bottomPadding = 180,
     this.canRoll = true,
     this.dexterityPenalty = 0,
     this.testEffects = const [],
@@ -78,23 +84,26 @@ class _CompactAttributesPanelState extends State<CompactAttributesPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final onUnfold = widget.onUnfold;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 20, 0, 12),
       child: Column(
         children: [
-          IconButton(
-            onPressed: widget.onUnfold,
-            tooltip: l10n.expand,
-            icon: const Icon(
-              Icons.keyboard_arrow_right,
-              color: AppColors.muted,
+          if (onUnfold != null) ...[
+            IconButton(
+              onPressed: onUnfold,
+              tooltip: l10n.expand,
+              icon: const Icon(
+                Icons.keyboard_arrow_right,
+                color: AppColors.muted,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.only(bottom: 180),
+              padding: EdgeInsets.only(bottom: widget.bottomPadding),
               itemCount: widget.attributes.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) =>

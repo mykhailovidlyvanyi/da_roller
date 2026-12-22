@@ -884,9 +884,20 @@ class _GameScreenState extends State<GameScreen> {
                         spacing: 8,
                         children: [
                           CharacterStatusCard.of(turn.character),
-                          StatusTestButtons(
-                            combat: turn.character.combat,
-                            onChanged: turn.onCombatChanged,
+                          // The folded attributes column of the sheet, under
+                          // the card.
+                          Flexible(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 8,
+                              children: [
+                                turn.attributes,
+                                StatusTestButtons(
+                                  combat: turn.character.combat,
+                                  onChanged: turn.onCombatChanged,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

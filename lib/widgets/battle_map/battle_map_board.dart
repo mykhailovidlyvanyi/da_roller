@@ -38,8 +38,8 @@ class BattleMapBoard extends StatefulWidget {
   final String? characterId;
   final String characterName;
 
-  // How the hero is doing, in the top left corner of the field. Null for the
-  // game master, who has no character of their own.
+  // How the hero is doing, in the top left corner of the field, no higher
+  // than it. Null for the game master, who has no character of their own.
   final Widget? status;
 
   // The buttons of the turn of the hero, under the field on the right. Null
@@ -234,8 +234,18 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                                 reach: _opened == null ? null : _reach,
                                 turnStart: turnStart,
                               ),
+                              // No higher than the field, so what is in it
+                              // can scroll.
                               if (status != null)
-                                Positioned(left: _side, top: 8, child: status),
+                                Positioned(
+                                  left: _side,
+                                  top: 8,
+                                  bottom: 8,
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
+                                    child: status,
+                                  ),
+                                ),
                               // Over the field, as they rise out of the tabs.
                               if (actionPanelOf != null)
                                 Positioned(

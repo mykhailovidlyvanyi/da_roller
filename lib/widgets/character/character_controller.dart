@@ -57,19 +57,21 @@ import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
+import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
-// The hero as they are now and their turn for the battle map: its buttons, the
-// lists of the actions as they are on the sheet, which tell the zones their
-// highlighted action reaches, see ActionReachService and
+// The hero as they are now and their turn for the battle map: the folded
+// attributes column of the sheet, without the arrow, the buttons of the turn, the lists of the actions as they are on the sheet, which tell the
+// zones their highlighted action reaches, see ActionReachService and
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
 // null out of an encounter, and what to do once they walked.
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
+  Widget attributes,
   Widget controls,
   ActionPanelBuilder actionList,
   int turnNumber,
@@ -962,6 +964,21 @@ class _CharacterControllerState extends State<CharacterController> {
     return layoutBuilder(sheet, (
       character: _character,
       onCombatChanged: _updateCombat,
+      attributes: SizedBox(
+        width: CompactAttributesPanel.width,
+        child: CompactAttributesPanel(
+          attributes: _character.attributes,
+          onRoll: _roll,
+          bottomPadding: 0,
+          canRoll: !_character.combat.isDying,
+          dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
+          testEffects: CharacterSheet.testEffects(
+            resistanceEffect: _resistanceEffect,
+            activeEffects: CombatEffectService.activeEffects(_character),
+            languageCode: Localizations.localeOf(context).languageCode,
+          ),
+        ),
+      ),
       controls: _buildTurnControls(WrapAlignment.end),
       actionList: (cost, onReach, target) => Builder(
         builder: (context) => characterSheet.actionList(

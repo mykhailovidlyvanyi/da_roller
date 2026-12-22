@@ -34,6 +34,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/battle_map/character_status_card.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 import 'package:da_roller/widgets/battle_map/status_bar.dart';
+import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/dice/dice_block.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
@@ -211,6 +212,37 @@ void main() {
     await openMap(tester);
 
     expect(actionShares(), [0, minor]);
+  });
+
+  testWidgets('the folded attributes of the sheet are under the status of '
+      'the hero and roll their tests', (tester) async {
+    await pumpHero(tester);
+    await openMap(tester);
+
+    final card = tester.getRect(find.byType(CharacterStatusCard));
+    final panel = tester.getRect(find.byType(CompactAttributesPanel));
+    final field = tester.getRect(find.byType(BattleMapView));
+    expect(panel.left, card.left);
+    expect(panel.top, card.bottom + 8);
+    expect(panel.bottom, lessThanOrEqualTo(field.bottom));
+    // All of them fit on this screen, so there is nothing to scroll.
+    final list = find.descendant(
+      of: find.byType(CompactAttributesPanel),
+      matching: find.byType(Scrollable),
+    );
+    expect(tester.state<ScrollableState>(list).position.maxScrollExtent, 0);
+
+    final strength = find.byKey(const ValueKey('compact-value-STRENGTH'));
+    await tester.dragUntilVisible(
+      strength,
+      find.byType(CompactAttributesPanel),
+      const Offset(0, -50),
+    );
+    await tester.tap(strength);
+    await tester.pumpAndSettle();
+
+    final subject = history.records.single.subject! as AttributeRollSubject;
+    expect(subject.attributeName, 'STRENGTH');
   });
 
   testWidgets('a tab under the map raises the list of the sheet, which rolls '
