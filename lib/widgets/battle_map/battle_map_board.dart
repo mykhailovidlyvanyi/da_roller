@@ -152,6 +152,9 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     return BattleMapTarget(
       tokenId: token.id,
       name: token.label,
+      characterId: token.kind == BattleMapTokenKind.hero
+          ? token.sourceId
+          : null,
       cell: token.cell,
       hero: hero.cell,
       turnStart: turnStart,

@@ -65,6 +65,10 @@ class DiceRoll {
   // spell. Null for a roll without one.
   final int? targetNumber;
 
+  // True when the players must not see [targetNumber], as the Defence of the
+  // target of an attack: only whether the roll reached it shows.
+  final bool hidesTargetNumber;
+
   // False for an attack that gives no stunt points even on doubles, such as
   // one with an off-hand weapon.
   final bool givesStuntPoints;
@@ -95,6 +99,7 @@ class DiceRoll {
     this.bonusModifierLabel,
     this.targetDieIndex,
     this.targetNumber,
+    this.hidesTargetNumber = false,
     this.givesStuntPoints = true,
     this.stuntPointBonuses = const [],
     this.reroll,
@@ -167,6 +172,20 @@ class DiceRoll {
           target: target,
         );
 
+  // This roll against [targetNumber], such as an attack against the Defence
+  // of its target, which [isHidden] keeps from the players. Unchanged for
+  // null.
+  DiceRoll withTargetNumber(int? targetNumber, {bool isHidden = false}) =>
+      targetNumber == null
+      ? this
+      : _copy(
+          diceCount: diceCount,
+          bonusModifier: bonusModifier,
+          bonusModifierLabel: bonusModifierLabel,
+          targetNumber: targetNumber,
+          hidesTargetNumber: isHidden,
+        );
+
   DiceRoll _copy({
     required int diceCount,
     required int? bonusModifier,
@@ -174,6 +193,8 @@ class DiceRoll {
     List<StuntPointBonus>? stuntPointBonuses,
     DiceReroll? reroll,
     RollTarget? target,
+    int? targetNumber,
+    bool? hidesTargetNumber,
   }) {
     return DiceRoll(
       type: type,
@@ -186,7 +207,8 @@ class DiceRoll {
       bonusModifier: bonusModifier,
       bonusModifierLabel: bonusModifierLabel,
       targetDieIndex: targetDieIndex,
-      targetNumber: targetNumber,
+      targetNumber: targetNumber ?? this.targetNumber,
+      hidesTargetNumber: hidesTargetNumber ?? this.hidesTargetNumber,
       givesStuntPoints: givesStuntPoints,
       stuntPointBonuses: stuntPointBonuses ?? this.stuntPointBonuses,
       reroll: reroll ?? this.reroll,

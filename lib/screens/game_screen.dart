@@ -3,12 +3,14 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -17,7 +19,12 @@ import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/reroll_offer.dart';
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dice/talent_reminder.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
@@ -28,6 +35,7 @@ import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/recovery_service.dart';
 import 'package:da_roller/services/reroll_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
+import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/talents/talent_reminder_service.dart';
 
 import 'package:da_roller/models/actions/combat_effect.dart';
@@ -74,6 +82,16 @@ class GameScreen extends StatefulWidget {
   // The battle map this device shares. Without it there is no button to it.
   final BattleMapController? battleMap;
 
+  // The NPCs of the game master and the heroes of this device, by their ids.
+  // Attacks on their tokens hit on their Defence and take their Health;
+  // without them the GM decides. A hero hit goes to [onCharacterChanged].
+  final NpcRosterController? npcs;
+  final Character? Function(String characterId)? heroById;
+
+  // See BattleRules.resolvesAttacks. Off, the NPCs and heroes above are not
+  // looked at.
+  final bool resolvesAttacks;
+
   // Rolls the dice in place of the dice animation, so tests choose them.
   @visibleForTesting
   final DiceRoller? diceRoller;
@@ -86,6 +104,9 @@ class GameScreen extends StatefulWidget {
     this.rollHistory,
     this.gameTable,
     this.battleMap,
+    this.npcs,
+    this.heroById,
+    this.resolvesAttacks = BattleRules.resolvesAttacks,
     this.diceRoller,
   });
 
@@ -105,6 +126,16 @@ class _GameScreenState extends State<GameScreen> {
   late Character _character;
 
   bool _showConfetti = false;
+
+  // The last damage that took Health off a token of the battle map, so a
+  // reroll of it can replace it.
+  ({
+    DiceRollResult damage,
+    bool isPenetrating,
+    int healthLost,
+    int healthBefore,
+  })?
+  _lastHit;
 
   // The stunt points the stunts panel shows and the table they buy from.
   // Null while the panel is closed. It follows the stunt points of the dice
@@ -308,6 +339,7 @@ class _GameScreenState extends State<GameScreen> {
     );
 
     if (result == null || !mounted) return;
+    _rerollHit(offer.result, result);
     if (result.roll.subject is RestManaRollSubject) {
       _replaceRestMana(
         before: manaBefore,
@@ -461,6 +493,148 @@ class _GameScreenState extends State<GameScreen> {
     _onCharacterChanged(_character.copyWith(combat: combat));
   }
 
+  // Of a token on the battle map. Null for a hero or an NPC this device no
+  // longer has and for a token that has left the map.
+  TargetStats? _targetStatsOf(RollTarget target) {
+    final token = widget.battleMap?.map.tokenById(target.tokenId);
+    if (token == null) return null;
+
+    switch (token.kind) {
+      case BattleMapTokenKind.hero:
+        final hero = _heroOf(token);
+        return hero == null ? null : TargetStatsService.ofHero(hero);
+      case BattleMapTokenKind.npc:
+        final npc = widget.npcs?.npcs.firstWhereOrNull(
+          (npc) => npc.id == token.sourceId,
+        );
+        return npc == null ? null : TargetStatsService.ofNpc(npc);
+    }
+  }
+
+  // Another hero of the device: a hero never acts against their own token.
+  Character? _heroOf(BattleMapToken token) =>
+      widget.heroById?.call(token.sourceId);
+
+  // Takes the damage of a hit, less the armour of the target, off its Health,
+  // and notes it in the history of this device.
+  void _hitTarget(DiceRollResult damage, {required bool isPenetrating}) {
+    final target = damage.roll.target;
+    final stats = target == null ? null : _targetStatsOf(target);
+    if (target == null || stats == null) return;
+
+    final healthLost = stats.healthLost(
+      damage.total,
+      isPenetrating: isPenetrating,
+    );
+    final health = _changeHealth(target, -healthLost);
+    if (health == null) return;
+
+    _lastHit = (
+      damage: damage,
+      isPenetrating: isPenetrating,
+      healthLost: healthLost,
+      healthBefore: health.before,
+    );
+    _noteHealth(
+      target,
+      before: health.before,
+      damage: damage.total,
+      armor: stats.armorAgainst(isPenetrating: isPenetrating),
+      after: health.after,
+    );
+  }
+
+  // A reroll of the damage of the last hit replaces it: the target gets back
+  // what the first roll took, then loses what the new one deals. The note
+  // counts from the Health before the first roll.
+  void _rerollHit(DiceRollResult first, DiceRollResult reroll) {
+    final hit = _lastHit;
+    final target = reroll.roll.target;
+    if (hit == null || !identical(hit.damage, first) || target == null) return;
+
+    final stats = _targetStatsOf(target);
+    if (stats == null) return;
+
+    final healthLost = stats.healthLost(
+      reroll.total,
+      isPenetrating: hit.isPenetrating,
+    );
+    final health = _changeHealth(target, hit.healthLost - healthLost);
+    if (health == null) return;
+
+    _lastHit = (
+      damage: reroll,
+      isPenetrating: hit.isPenetrating,
+      healthLost: healthLost,
+      healthBefore: hit.healthBefore,
+    );
+    _noteHealth(
+      target,
+      before: hit.healthBefore,
+      damage: reroll.total,
+      armor: stats.armorAgainst(isPenetrating: hit.isPenetrating),
+      after: health.after,
+    );
+  }
+
+  // A hero's Health is on their sheet, as they have only one token; that of
+  // an NPC copy is on its token. Returns the Health before and after, with
+  // any bonus Health, or null for a target that has none this screen can
+  // change.
+  ({int before, int after})? _changeHealth(RollTarget target, int change) {
+    final battleMap = widget.battleMap;
+    final token = battleMap?.map.tokenById(target.tokenId);
+    if (battleMap == null || token == null) return null;
+
+    if (token.kind == BattleMapTokenKind.npc) {
+      final before = token.health;
+      if (before == null) return null;
+
+      battleMap.perform(
+        ChangeBattleMapTokenHealth(tokenId: token.id, change: change),
+        by: BattleMapActor.hero(_character.id),
+      );
+      return (
+        before: before,
+        after: battleMap.map.tokenById(token.id)?.health ?? before,
+      );
+    }
+
+    final hero = _heroOf(token);
+    if (hero == null) return null;
+
+    final combat = hero.combat;
+    int total() => combat.currentHealth + combat.bonusHealth;
+    final before = total();
+    if (change < 0) combat.takeDamage(-change);
+    if (change > 0) combat.heal(change);
+    final after = total();
+    if (after != before) {
+      widget.onCharacterChanged?.call(hero.copyWith(combat: combat));
+    }
+
+    return (before: before, after: after);
+  }
+
+  void _noteHealth(
+    RollTarget target, {
+    required int before,
+    required int damage,
+    required int armor,
+    required int after,
+  }) {
+    _rollHistory.add(
+      HealthNote(
+        name: target.name,
+        characterId: target.characterId,
+        before: before,
+        damage: damage,
+        armor: armor,
+        after: after,
+      ),
+    );
+  }
+
   void _loseMishapHealth(int amount) {
     final combat = _character.combat;
 
@@ -605,7 +779,7 @@ class _GameScreenState extends State<GameScreen> {
       child: ListenableBuilder(
         listenable: _rollHistory,
         builder: (context, _) => RollHistoryPanel(
-          records: _rollHistory.recordsFor(_character.id),
+          entries: _rollHistory.entriesFor(_character.id),
           onClose: _closeRollHistory,
         ),
       ),
@@ -688,6 +862,8 @@ class _GameScreenState extends State<GameScreen> {
                 onAttributesFoldedChanged: (folded) =>
                     setState(() => _attributesFolded = folded),
                 coveredHeight: _dicePanelHeight,
+                statsOf: widget.resolvesAttacks ? _targetStatsOf : null,
+                onTargetHit: widget.resolvesAttacks ? _hitTarget : null,
                 layoutBuilder: (sheet, turn) => BattleMapSwitcher(
                   showsMap: _showsBattleMap,
                   onCloseMap: _closeBattleMap,

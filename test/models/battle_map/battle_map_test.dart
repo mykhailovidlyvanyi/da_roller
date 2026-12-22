@@ -194,4 +194,53 @@ void main() {
       );
     });
   });
+
+  group('BattleMap Health of a token', () {
+    AddBattleMapToken wounded(String tokenId, {int health = 20}) =>
+        AddBattleMapToken(
+          tokenId: tokenId,
+          kind: BattleMapTokenKind.npc,
+          sourceId: 'Genlock',
+          name: 'Genlock',
+          health: health,
+          maxHealth: 20,
+        );
+    ChangeBattleMapTokenHealth change(String tokenId, int by) =>
+        ChangeBattleMapTokenHealth(tokenId: tokenId, change: by);
+
+    test('is its own for every copy of an NPC', () {
+      final map = _mapWith([wounded('n1'), wounded('n2')])
+          .apply(change('n1', -7), by: _alistair)!;
+
+      expect(map.tokenById('n1')!.health, 13);
+      expect(map.tokenById('n2')!.health, 20);
+    });
+
+    test('stays from 0 to the maximum', () {
+      final map = _mapWith([wounded('n1', health: 5)]);
+
+      expect(map.apply(change('n1', -9), by: _gm)!.tokenById('n1')!.health, 0);
+      expect(map.apply(change('n1', 30), by: _gm)!.tokenById('n1')!.health, 20);
+    });
+
+    test('changes nothing on a hero, nor past 0 or the maximum', () {
+      final map = _mapWith([_hero('alistair'), wounded('n1', health: 0)]);
+
+      expect(map.tokenById('alistair')!.health, isNull);
+      expect(map.apply(change('alistair', -3), by: _gm), isNull);
+      expect(map.apply(change('n1', -3), by: _gm), isNull);
+      expect(_mapWith([wounded('n2')]).apply(change('n2', 3), by: _gm), isNull);
+    });
+
+    test('is kept by a move', () {
+      final map = _mapWith([wounded('n1', health: 8)]);
+      final moved = map.apply(
+        const MoveBattleMapToken(tokenId: 'n1', to: HexCell(10, 10)),
+        by: _gm,
+      )!;
+
+      expect(moved.tokenById('n1')!.health, 8);
+      expect(moved.tokenById('n1')!.maxHealth, 20);
+    });
+  });
 }

@@ -594,7 +594,8 @@ class _DmScreenState extends State<DmScreen> {
               child: ListenableBuilder(
                 listenable: _rollHistory,
                 builder: (context, _) => RollHistoryPanel(
-                  records: _rollHistory.records,
+                  entries: _rollHistory.entries,
+                  showsHiddenTargetNumbers: true,
                   onClose: _closeRollHistory,
                 ),
               ),

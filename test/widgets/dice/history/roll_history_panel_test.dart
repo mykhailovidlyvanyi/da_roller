@@ -17,6 +17,7 @@ RollRecord _record(
   List<int> dice = const [3, 5, 6],
   int modifier = 0,
   int? targetNumber,
+  bool hidesTargetNumber = false,
   RollOrigin origin = RollOrigin.local,
   bool isGmOnly = false,
   RollTarget? target,
@@ -30,6 +31,7 @@ RollRecord _record(
     diceResults: dice,
     totalModifier: modifier,
     targetNumber: targetNumber,
+    hidesTargetNumber: hidesTargetNumber,
     isGmOnly: isGmOnly,
   );
 }
@@ -143,7 +145,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           RollHistoryPanel(
-            records: [
+            entries: [
               _record(
                 const FocusRollSubject(
                   attributeName: 'STRENGTH',
@@ -169,7 +171,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           RollHistoryPanel(
-            records: [
+            entries: [
               _record(
                 const AttackRollSubject(weaponName: 'Longsword'),
                 modifier: 4,
@@ -196,7 +198,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           RollHistoryPanel(
-            records: [
+            entries: [
               _record(null, dice: [1, 1, 1]),
               _record(null, dice: [6, 6, 6], modifier: -2),
             ],
@@ -222,7 +224,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           RollHistoryPanel(
-            records: [
+            entries: [
               _record(casting, modifier: 2, targetNumber: 16),
               _record(casting, modifier: 1, targetNumber: 16),
             ],
@@ -241,13 +243,82 @@ void main() {
       );
     });
 
+    testWidgets('reads a note of lost Health as its sum', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            entries: const [
+              HealthNote(
+                name: 'Bran',
+                before: 25,
+                damage: 8,
+                armor: 3,
+                after: 20,
+              ),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Bran - Health: 25 - (8 - 3) = 20', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the game master the number of a hidden Defence', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            entries: [
+              _record(
+                null,
+                modifier: 2,
+                targetNumber: 12,
+                hidesTargetNumber: true,
+              ),
+            ],
+            onClose: () {},
+            showsHiddenTargetNumbers: true,
+          ),
+        ),
+      );
+
+      expect(find.textContaining('= 16 - Success (TN 12)'), findsOneWidget);
+    });
+
+    testWidgets('names the Defence of a target in place of its number', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            entries: [
+              _record(
+                null,
+                modifier: 2,
+                targetNumber: 12,
+                hidesTargetNumber: true,
+              ),
+            ],
+            onClose: () {},
+          ),
+        ),
+      );
+
+      expect(find.textContaining('= 16 - Success (Defence)'), findsOneWidget);
+    });
+
     testWidgets('colors the names of other players\' characters', (
       tester,
     ) async {
       await tester.pumpWidget(
         wrap(
           RollHistoryPanel(
-            records: [
+            entries: [
               _record(null),
               _record(null, name: 'Bran', origin: RollOrigin.remote),
             ],
@@ -274,7 +345,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           RollHistoryPanel(
-            records: [
+            entries: [
               _record(null, name: 'GM (Warden)', isGmOnly: true),
               _record(null, name: 'GM (Bandit)'),
             ],
@@ -293,7 +364,7 @@ void main() {
 
     testWidgets('says when there are no rolls yet', (tester) async {
       await tester.pumpWidget(
-        wrap(RollHistoryPanel(records: const [], onClose: () {})),
+        wrap(RollHistoryPanel(entries: const [], onClose: () {})),
       );
 
       expect(find.text('No rolls yet'), findsOneWidget);
@@ -303,7 +374,7 @@ void main() {
       var closed = false;
 
       await tester.pumpWidget(
-        wrap(RollHistoryPanel(records: const [], onClose: () => closed = true)),
+        wrap(RollHistoryPanel(entries: const [], onClose: () => closed = true)),
       );
 
       await tester.tap(find.byTooltip('Close roll history'));

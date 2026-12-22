@@ -13,6 +13,7 @@ import 'package:da_roller/services/roll_record_json_codec.dart';
 RollRecord _record({
   DiceRollSubject? subject,
   int? targetNumber,
+  bool hidesTargetNumber = false,
   DiceReroll? reroll,
   RollTarget? target,
 }) {
@@ -25,6 +26,7 @@ RollRecord _record({
     diceResults: const [4, 5, 2],
     totalModifier: 3,
     targetNumber: targetNumber,
+    hidesTargetNumber: hidesTargetNumber,
     reroll: reroll,
   );
 }
@@ -71,7 +73,16 @@ void main() {
       const target = RollTarget(name: 'Genlock 2', tokenId: 'genlock-2');
 
       expect(_sendAndRead(_record(target: target))!.target, target);
+      const hero = RollTarget(name: 'Bran', tokenId: 't1', characterId: 'b1');
+      expect(_sendAndRead(_record(target: hero))!.target, hero);
       expect(_sendAndRead(_record())!.target, isNull);
+    });
+
+    test('keeps that the target number is hidden from the players', () {
+      final hidden = _record(targetNumber: 14, hidesTargetNumber: true);
+
+      expect(_sendAndRead(hidden)!.hidesTargetNumber, isTrue);
+      expect(_sendAndRead(_record(targetNumber: 14))!.hidesTargetNumber, false);
     });
 
     test('keeps a roll whose target it cannot read, without it', () {

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
@@ -15,11 +16,16 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/models/table/pubnub_keys.dart';
+import 'package:da_roller/models/table/table_player.dart';
 import 'package:da_roller/screens/dm_screen.dart';
+import 'package:da_roller/services/character_status_service.dart';
 import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
@@ -29,9 +35,12 @@ import 'package:da_roller/widgets/battle_map/character_status_card.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 import 'package:da_roller/widgets/battle_map/status_bar.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
+import 'package:da_roller/widgets/dice/dice_block.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
+
+import '../repositories/fake_game_table_repository.dart';
 
 void main() {
   late BattleMapController map;
@@ -393,6 +402,276 @@ void main() {
     expect(history.records.last.target, isNull);
   });
 
+  group('an attack on an NPC token', () {
+    late NpcRosterController npcs;
+
+    setUp(() => npcs = NpcRosterController());
+    tearDown(() => npcs.dispose());
+
+    // The hero next to a Genlock with 20 Health, made active.
+    Future<void> faceGenlock(
+      WidgetTester tester, {
+      required int defence,
+      int armor = 0,
+      bool resolvesAttacks = true,
+      GameTableController? gameTable,
+    }) async {
+      final genlock = Npc(
+        id: 'genlock-npc',
+        character: Character(
+          info: const CharacterInfo(name: 'Genlock'),
+          combat: CharacterCombat(maxHealth: 20, currentHealth: 20),
+        ),
+        defenseOverride: defence,
+        armorRatingOverride: armor,
+      );
+      npcs.addAll([genlock]);
+
+      useDesktop(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            character: Character(info: const CharacterInfo(name: 'Aria')),
+            onBackToCharacters: () {},
+            rollHistory: history,
+            battleMap: map,
+            npcs: npcs,
+            resolvesAttacks: resolvesAttacks,
+            gameTable: gameTable,
+            diceRoller: (roll) async => [3, 3, 5].take(roll.diceCount).toList(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openMap(tester);
+      await tester.tap(find.text('Join the map'));
+      await tester.pumpAndSettle();
+
+      final hero = map.map.tokens.single.cell;
+      map.perform(
+        AddBattleMapToken(
+          tokenId: 'genlock',
+          kind: BattleMapTokenKind.npc,
+          sourceId: genlock.id,
+          name: 'Genlock',
+          health: 20,
+          maxHealth: 20,
+        ),
+        by: const BattleMapActor.gameMaster(),
+      );
+      map.perform(
+        MoveBattleMapToken(
+          tokenId: 'genlock',
+          to: HexCell(hero.column + 1, hero.row),
+        ),
+        by: const BattleMapActor.gameMaster(),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Genlock'));
+      await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+      await tester.pumpAndSettle();
+    }
+
+    Finder onMap(String key) => find.descendant(
+      of: find.byType(BattleMapBoard),
+      matching: find.byKey(ValueKey(key)),
+    );
+
+    int? genlockHealth() => map.map.tokenById('genlock')!.health;
+
+    testWidgets('hits on its Defence and takes the damage less the armour '
+        'off its Health', (tester) async {
+      await faceGenlock(tester, defence: 5, armor: 1);
+
+      await tester.tap(onMap('action-attack-melee_attack'));
+      await tester.pumpAndSettle();
+      final attack = history.records.last;
+      expect(attack.targetNumber, 5);
+      expect(attack.isSuccess, isTrue);
+      // The players see only that it hit the Defence, not how high it is.
+      expect(attack.hidesTargetNumber, isTrue);
+      expect(
+        tester
+            .widget<DiceBlock>(find.byKey(const ValueKey('dice-outcome')))
+            .label,
+        'Defence',
+      );
+
+      await tester.tap(onMap('action-damage-melee_attack'));
+      await tester.pumpAndSettle();
+      final damage = history.records.last;
+      expect(damage.subject, isA<DamageRollSubject>());
+      expect(genlockHealth(), 20 - (damage.total - 1));
+      // Only the game master is told of it, in the history of this device.
+      final note = history.entries.last as HealthNote;
+      expect(
+        (note.name, note.before, note.damage, note.armor, note.after),
+        ('Genlock', 20, damage.total, 1, genlockHealth()),
+      );
+      expect(history.entriesFor(map.map.tokens.first.sourceId).last, damage);
+
+      // The players do not see it, on the token nor in its tooltip.
+      expect(find.byKey(const ValueKey('token-health-genlock')), findsNothing);
+      expect(find.byTooltip('Genlock'), findsOneWidget);
+    });
+
+    testWidgets('goes to every player at the table, with the Defence hidden', (
+      tester,
+    ) async {
+      final repository = FakeGameTableRepository(
+        otherPlayers: const [TablePlayer(playerId: 'p2', name: 'Bram')],
+      );
+      final table = GameTableController(
+        rollHistory: history,
+        repository: repository,
+        playerId: 'p1',
+      );
+      addTearDown(table.dispose);
+      await table.join(
+        keys: const PubNubKeys(publishKey: 'pub-c-1', subscribeKey: 'sub-c-1'),
+        pin: '1234',
+        name: 'Aria',
+      );
+
+      await faceGenlock(tester, defence: 5, armor: 1, gameTable: table);
+      await tester.tap(onMap('action-attack-melee_attack'));
+      await tester.pumpAndSettle();
+      await tester.tap(onMap('action-damage-melee_attack'));
+      await tester.pumpAndSettle();
+
+      final sent = repository.session!.published;
+      expect(sent.map((record) => record.subject), [
+        isA<AttackRollSubject>(),
+        isA<DamageRollSubject>(),
+      ]);
+      expect(sent.first.target?.name, 'Genlock');
+      expect(sent.first.isSuccess, isTrue);
+      expect(sent.first.hidesTargetNumber, isTrue);
+      expect(sent.last.target?.name, 'Genlock');
+    });
+
+    testWidgets('is left to the GM while the app does not work attacks out', (
+      tester,
+    ) async {
+      await faceGenlock(tester, defence: 40, resolvesAttacks: false);
+
+      await tester.tap(onMap('action-attack-melee_attack'));
+      await tester.pumpAndSettle();
+      expect(history.records.last.targetNumber, isNull);
+
+      await tester.tap(onMap('action-damage-melee_attack'));
+      await tester.pumpAndSettle();
+      expect(history.records.last.subject, isA<DamageRollSubject>());
+      expect(genlockHealth(), 20);
+    });
+
+    testWidgets('that misses deals no damage', (tester) async {
+      await faceGenlock(tester, defence: 40);
+
+      await tester.tap(onMap('action-attack-melee_attack'));
+      await tester.pumpAndSettle();
+      expect(history.records.last.isSuccess, isFalse);
+
+      // The button still works, if the GM allows it, but takes nothing.
+      await tester.tap(onMap('action-damage-melee_attack'));
+      await tester.pumpAndSettle();
+      expect(history.records.last.subject, isA<DamageRollSubject>());
+      expect(genlockHealth(), 20);
+    });
+  });
+
+  testWidgets('an attack on another hero hits on their Defence and takes '
+      'the damage less the armour off their sheet', (tester) async {
+    final bran = Character(
+      info: const CharacterInfo(name: 'Bran'),
+      combat: CharacterCombat(maxHealth: 20, currentHealth: 20),
+    );
+    final changed = <Character>[];
+
+    useDesktop(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen(
+          character: Character(info: const CharacterInfo(name: 'Aria')),
+          onCharacterChanged: changed.add,
+          onBackToCharacters: () {},
+          rollHistory: history,
+          battleMap: map,
+          heroById: (id) => id == bran.id ? bran : null,
+          diceRoller: (roll) async => [3, 3, 5].take(roll.diceCount).toList(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openMap(tester);
+    await tester.tap(find.text('Join the map'));
+    await tester.pumpAndSettle();
+
+    final aria = map.map.tokens.single.cell;
+    map.perform(
+      AddBattleMapToken(
+        tokenId: 'bran',
+        kind: BattleMapTokenKind.hero,
+        sourceId: bran.id,
+        name: 'Bran',
+      ),
+      by: const BattleMapActor.gameMaster(),
+    );
+    map.perform(
+      MoveBattleMapToken(
+        tokenId: 'bran',
+        to: HexCell(aria.column + 1, aria.row),
+      ),
+      by: const BattleMapActor.gameMaster(),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bran'));
+    await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+    await tester.pumpAndSettle();
+
+    Finder onMap(String key) => find.descendant(
+      of: find.byType(BattleMapBoard),
+      matching: find.byKey(ValueKey(key)),
+    );
+
+    await tester.tap(onMap('action-attack-melee_attack'));
+    await tester.pumpAndSettle();
+    final defence = CharacterStatusService.defence(bran);
+    expect(history.records.last.targetNumber, defence);
+    expect(history.records.last.isSuccess, isTrue);
+
+    changed.clear();
+    await tester.tap(onMap('action-damage-melee_attack'));
+    await tester.pumpAndSettle();
+    final lost =
+        history.records.last.total - CharacterStatusService.armor(bran);
+    expect(lost, greaterThan(0));
+    // The history of Bran shows the attack, its damage and what it took.
+    expect(history.entriesFor(bran.id), [
+      isA<RollRecord>().having(
+        (r) => r.subject,
+        'subject',
+        isA<AttackRollSubject>(),
+      ),
+      isA<RollRecord>().having(
+        (r) => r.subject,
+        'subject',
+        isA<DamageRollSubject>(),
+      ),
+      isA<HealthNote>()
+          .having((n) => n.before, 'before', 20)
+          .having((n) => n.after, 'after', 20 - lost),
+    ]);
+    expect(
+      changed
+          .lastWhere((character) => character.id == bran.id)
+          .combat
+          .currentHealth,
+      20 - lost,
+    );
+  });
+
   group('walking on the map', () {
     Offset onScreen(WidgetTester tester, HexCell cell) => tester
         .renderObject<RenderBox>(
@@ -712,6 +991,10 @@ void main() {
     await tester.tap(find.byTooltip('Add to the map: Ogre'));
     await tester.pumpAndSettle();
     expect(map.map.tokens.single.kind, BattleMapTokenKind.npc);
+    // Only the game master sees how the NPC is doing.
+    final ogre = map.map.tokens.single;
+    expect(find.byTooltip('Ogre - Health 30/30'), findsOneWidget);
+    expect(find.byKey(ValueKey('token-health-${ogre.id}')), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();

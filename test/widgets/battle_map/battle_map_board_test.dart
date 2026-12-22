@@ -643,6 +643,7 @@ void main() {
         BattleMapTarget(
           tokenId: 'morrigan',
           name: 'morrigan',
+          characterId: 'morrigan',
           cell: cellOf('morrigan'),
           hero: start,
           turnStart: start,

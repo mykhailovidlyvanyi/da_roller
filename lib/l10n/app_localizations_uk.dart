@@ -632,6 +632,15 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get diceHitTooltip => 'Сума досягла Захисту цілі';
+
+  @override
+  String get diceMissTooltip => 'Сума не досягла Захисту цілі';
+
+  @override
+  String get healthNoteLabel => 'Здоров\'я';
+
+  @override
   String get diceSuccess => 'Успіх';
 
   @override
@@ -3013,6 +3022,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Спершу киньте атаку: шкоду завдає лише влучання';
 
   @override
+  String get damageAttackMissed =>
+      'Атака не влучила: шкоду завдає лише влучання';
+
+  @override
   String get damageAlreadyRolled =>
       'Шкоду цієї атаки вже кинуто: спершу атакуйте знову';
 
@@ -3075,6 +3088,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get battleMapTokens => 'На полі';
+
+  @override
+  String battleMapTokenHealth(String name, int health, int maxHealth) {
+    return '$name - Здоров\'я $health/$maxHealth';
+  }
 
   @override
   String battleMapAddNpc(String name) {

@@ -9,9 +9,40 @@ import 'package:da_roller/models/dice/roll_target.dart';
 // and received from them.
 enum RollOrigin { local, remote }
 
+// One line of the roll history: a roll, or a note of this device only.
+sealed class HistoryEntry {
+  const HistoryEntry();
+}
+
+// The Health a token lost to a hit, as its sheet or token had it with any
+// bonus Health: [before] - ([damage] - [armor]) = [after]. Kept on this device
+// and never sent to the table. Seen by the game master and, for a hero, by
+// that hero; the players never see the Health of an NPC.
+class HealthNote extends HistoryEntry {
+  // The label of the token at the time of the hit.
+  final String name;
+
+  // The hero who was hit; null for an NPC.
+  final String? characterId;
+
+  final int before;
+  final int damage;
+  final int armor;
+  final int after;
+
+  const HealthNote({
+    required this.name,
+    this.characterId,
+    required this.before,
+    required this.damage,
+    required this.armor,
+    required this.after,
+  });
+}
+
 // One roll in the roll history. Holds only what the history shows, so rolls
 // of other players can be built from what they send, without a DiceRoll.
-class RollRecord {
+class RollRecord extends HistoryEntry {
   final String characterId;
 
   // Name of the character at the time of the roll.
@@ -34,6 +65,9 @@ class RollRecord {
   // spell. Null for a roll without one.
   final int? targetNumber;
 
+  // See DiceRoll.hidesTargetNumber.
+  final bool hidesTargetNumber;
+
   // Set when the roll was made again and replaces the one before it.
   final DiceReroll? reroll;
 
@@ -50,6 +84,7 @@ class RollRecord {
     required List<int> diceResults,
     required this.totalModifier,
     this.targetNumber,
+    this.hidesTargetNumber = false,
     this.reroll,
     this.isGmOnly = false,
   }) : diceResults = List.unmodifiable(diceResults) {
@@ -78,6 +113,7 @@ class RollRecord {
       diceResults: result.diceResults,
       totalModifier: result.roll.totalModifier,
       targetNumber: result.roll.targetNumber,
+      hidesTargetNumber: result.roll.hidesTargetNumber,
       reroll: result.roll.reroll,
       isGmOnly: isGmOnly,
     );

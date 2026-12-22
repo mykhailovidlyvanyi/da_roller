@@ -168,6 +168,7 @@ class DicePanel extends StatelessWidget {
             ? null
             : DiceOutcome(
                 targetNumber: targetNumber,
+                isTargetNumberHidden: controller.hidesTargetNumber,
                 isSuccess: isRolling ? null : rollResult?.isSuccess,
                 onDismiss: controller.dismissOutcome,
               );

@@ -1,5 +1,7 @@
 //lib/models/battle_map/battle_map_token.dart
 
+import 'dart:math';
+
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 
 enum BattleMapTokenKind { hero, npc }
@@ -22,6 +24,12 @@ class BattleMapToken {
 
   final HexCell cell;
 
+  // Health of a copy of an NPC, its own: hits on one copy leave the others
+  // and the sheet of the NPC as they are. Null for a hero, whose Health is
+  // on their sheet.
+  final int? health;
+  final int? maxHealth;
+
   const BattleMapToken({
     required this.id,
     required this.kind,
@@ -29,18 +37,34 @@ class BattleMapToken {
     required this.name,
     required this.cell,
     this.number = 1,
+    this.health,
+    this.maxHealth,
   });
 
   // The first NPC goes without a number: "Genlock", then "Genlock 2".
   String get label =>
       kind == BattleMapTokenKind.hero || number == 1 ? name : '$name $number';
 
-  BattleMapToken movedTo(HexCell cell) => BattleMapToken(
+  BattleMapToken movedTo(HexCell cell) => _copy(cell: cell);
+
+  // With [change] more Health, from 0 to the maximum. Null for a token with
+  // no Health of its own.
+  BattleMapToken? withHealthChangedBy(int change) {
+    final health = this.health;
+    final maxHealth = this.maxHealth;
+    if (health == null || maxHealth == null) return null;
+
+    return _copy(health: (health + change).clamp(0, max(health, maxHealth)));
+  }
+
+  BattleMapToken _copy({HexCell? cell, int? health}) => BattleMapToken(
     id: id,
     kind: kind,
     sourceId: sourceId,
     name: name,
     number: number,
-    cell: cell,
+    cell: cell ?? this.cell,
+    health: health ?? this.health,
+    maxHealth: maxHealth,
   );
 }

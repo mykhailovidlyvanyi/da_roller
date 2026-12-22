@@ -26,10 +26,15 @@ class RollRecordJsonCodec {
       'characterName': record.characterName,
       'subject': ?_subjectOrNull(record.subject),
       if (record.target case final target?)
-        'target': {'name': target.name, 'tokenId': target.tokenId},
+        'target': {
+          'name': target.name,
+          'tokenId': target.tokenId,
+          'characterId': ?target.characterId,
+        },
       'dice': record.diceResults,
       'totalModifier': record.totalModifier,
       'targetNumber': ?record.targetNumber,
+      if (record.hidesTargetNumber) 'hidesTargetNumber': true,
       if (record.reroll case final reroll?)
         'reroll': {'talentId': ?reroll.talentId},
     };
@@ -65,6 +70,7 @@ class RollRecordJsonCodec {
         diceResults: dice.cast<int>(),
         totalModifier: totalModifier,
         targetNumber: targetNumber as int?,
+        hidesTargetNumber: json['hidesTargetNumber'] == true,
         reroll: _readReroll(json['reroll']),
       );
     } on ArgumentError {
@@ -79,7 +85,12 @@ class RollRecordJsonCodec {
     final tokenId = json['tokenId'];
     if (name is! String || tokenId is! String) return null;
 
-    return RollTarget(name: name, tokenId: tokenId);
+    final characterId = json['characterId'];
+    return RollTarget(
+      name: name,
+      tokenId: tokenId,
+      characterId: characterId is String ? characterId : null,
+    );
   }
 
   DiceReroll? _readReroll(Object? json) {

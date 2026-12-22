@@ -54,6 +54,7 @@ import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
+import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
@@ -113,7 +114,19 @@ class CharacterController extends StatefulWidget {
     this.defenceOverride,
     this.speedOverride,
     this.armorRatingOverride,
+    this.statsOf,
+    this.onTargetHit,
   });
+
+  // What protects the token an attack is made against, see TargetStats. An
+  // attack on a target with no stats, such as a hero, is left to the GM: it
+  // may always hit.
+  final TargetStats? Function(RollTarget target)? statsOf;
+
+  // Called with the damage of a hit or of a cast that hit, rolled against
+  // the target of the roll, to take it off the Health of the target.
+  final void Function(DiceRollResult damage, {required bool isPenetrating})?
+  onTargetHit;
 
   // What a game master's NPC changes on the sheet, see CharacterSheet: its
   // own header and powers, its custom spells, and the Defence, Speed and
@@ -391,14 +404,26 @@ class _CharacterControllerState extends State<CharacterController> {
     DiceRollResult? result;
 
     if (roll != null) {
-      result = action.attack?.weapon is RangedWeapon
-          ? await _rollRangedAttack(roll)
-          : await _roll(roll);
+      final attack = action.attack;
+      // An attack on a target with stats hits on its Defence.
+      final made = attack == null
+          ? roll
+          : roll.withTargetNumber(
+              _statsOf(roll.target)
+                  ?.defenceAgainst(isMelee: attack.weapon is MeleeWeapon),
+              isHidden: true,
+            );
+
+      result = attack?.weapon is RangedWeapon
+          ? await _rollRangedAttack(made)
+          : await _roll(made);
 
       if (result == null || !mounted) return result;
-      if (action.attack != null) {
+      if (attack != null) {
         final key = ActionsSection.attackKey(action);
-        _damageStages[key] = EffectRollStage.ready;
+        _damageStages[key] = result.isSuccess ?? true
+            ? EffectRollStage.ready
+            : EffectRollStage.failed;
         _setTarget(_attackTargets, key, roll.target);
       }
     }
@@ -473,18 +498,30 @@ class _CharacterControllerState extends State<CharacterController> {
     );
 
     if (roll != null) {
+      final spellRoll = spell.roll;
       _rollEffect(
         roll.withTarget(_spellTargets[spell.id]),
         _spellStages,
         spell.id,
+        damage: spellRoll?.kind == SpellRollKind.damage
+            ? (isPenetrating: spellRoll!.isPenetrating)
+            : null,
       );
     }
   }
 
   void _rollDamage(GameAction action, DiceRoll roll) {
     final key = ActionsSection.attackKey(action);
-    _rollEffect(roll.withTarget(_attackTargets[key]), _damageStages, key);
+    _rollEffect(
+      roll.withTarget(_attackTargets[key]),
+      _damageStages,
+      key,
+      damage: (isPenetrating: false),
+    );
   }
+
+  TargetStats? _statsOf(RollTarget? target) =>
+      target == null ? null : widget.statsOf?.call(target);
 
   static void _setTarget(
     Map<String, RollTarget> targets,
@@ -499,17 +536,23 @@ class _CharacterControllerState extends State<CharacterController> {
   }
 
   // Rolls damage or healing and marks it as done. One rolled before its attack
-  // or cast still waits for it.
+  // or cast, or after a miss, still waits for it. [damage] is null for
+  // healing; damage goes to [CharacterController.onTargetHit].
   Future<void> _rollEffect(
     DiceRoll roll,
     Map<String, EffectRollStage> stages,
-    String key,
-  ) async {
+    String key, {
+    ({bool isPenetrating})? damage,
+  }) async {
     final result = await _roll(roll);
     if (result == null || !mounted) return;
     if (stages[key] != EffectRollStage.ready) return;
 
     setState(() => stages[key] = EffectRollStage.done);
+
+    if (damage != null && roll.target != null) {
+      widget.onTargetHit?.call(result, isPenetrating: damage.isPenetrating);
+    }
   }
 
   SpellCasting get _casting => SpellCasting(
