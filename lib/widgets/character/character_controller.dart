@@ -74,7 +74,7 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
 // null out of an encounter, and what to do once they walked.
-// The test the hero [target] of a cast was asked for, and how it stands.
+// The test the [target] of a cast was asked for, and how it stands.
 typedef CastTest = ({
   RollTarget target,
   TargetTestStage stage,
@@ -147,7 +147,7 @@ class CharacterController extends StatefulWidget {
   // attributes column.
   final TestHighlight testHighlight;
 
-  // Asks the hero [target] for the test of [spell], cast with [spellpower]
+  // Asks [target], a hero or an NPC, for the test of [spell], cast with [spellpower]
   // and [castDragonDie], and returns the id of the request, or null when none
   // was made. A secondary target, see Spell.secondaryTargets, is asked apart
   // from the first one.
@@ -166,7 +166,7 @@ class CharacterController extends StatefulWidget {
   // when the hero comes back.
   final CastTest? Function(String spellId)? castTestOf;
 
-  // Like castTestOf, the tests of the heroes among the secondary targets of
+  // Like castTestOf, the tests of the secondary targets of
   // the last cast of a spell.
   final List<CastTest> Function(String spellId)? castSecondaryTestsOf;
 
@@ -620,8 +620,8 @@ class _CharacterControllerState extends State<CharacterController> {
     final casting = _casting;
     if (casting.effectBlockOf(spell) != null) return;
 
-    // A cast made before this sheet was opened again, see castTestOf. Only
-    // the heroes among the secondary targets are known then, by their tests.
+    // A cast made before this sheet was opened again, see castTestOf. The
+    // secondary targets are known then by their tests.
     final castTest = widget.castTestOf?.call(spell.id);
     final secondaryTests =
         widget.castSecondaryTestsOf?.call(spell.id) ?? const <CastTest>[];

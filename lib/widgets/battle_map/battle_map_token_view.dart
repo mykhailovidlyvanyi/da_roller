@@ -8,12 +8,16 @@ import 'package:da_roller/theme/app_colors.dart';
 // A coloured circle with the initials of the hero or the NPC. The active
 // one has a glowing ring. A token with Health of its own, see BattleMapToken,
 // shows it as a bar along the bottom of the circle, with [showsHealth] only:
-// the game master sees it, the players do not.
+// the game master sees it, the players do not. A
+// defeated one is grey and crossed out for everyone.
 class BattleMapTokenView extends StatelessWidget {
   final BattleMapToken token;
   final double size;
   final bool isActive;
   final bool showsHealth;
+
+  // Of the ring of the active token.
+  final Color activeColor;
 
   // The place of a token among the targets of a spell, 2 for the first one
   // after the active token, shown in a badge. Null shows none.
@@ -25,13 +29,21 @@ class BattleMapTokenView extends StatelessWidget {
     this.size = 44,
     this.isActive = false,
     this.showsHealth = false,
+    this.activeColor = AppColors.mapActive,
     this.targetNumber,
   });
 
   static Color colorOf(BattleMapToken token) => switch (token.kind) {
+    _ when token.isDefeated => AppColors.mapDefeated,
     BattleMapTokenKind.hero =>
       AppColors.mapHeroes[(token.number - 1) % AppColors.mapHeroes.length],
     BattleMapTokenKind.npc => AppColors.mapNpc,
+  };
+
+  // How the game master sees the active token, on the map and in the list.
+  static Color gmActiveColorOf(BattleMapTokenKind kind) => switch (kind) {
+    BattleMapTokenKind.hero => AppColors.mapActiveHero,
+    BattleMapTokenKind.npc => AppColors.mapActiveNpc,
   };
 
   // "Grey Warden" is GW, the second "Genlock" is G2.
@@ -49,7 +61,7 @@ class BattleMapTokenView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final circle = _circle();
+    final circle = token.isDefeated ? _crossedOut(_circle()) : _circle();
     final health = token.health;
     final maxHealth = token.maxHealth;
     final showsBar =
@@ -110,6 +122,22 @@ class BattleMapTokenView extends StatelessWidget {
     );
   }
 
+  Widget _crossedOut(Widget circle) => Stack(
+    children: [
+      circle,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: Icon(
+            Icons.close,
+            key: ValueKey('token-defeated-${token.id}'),
+            size: size * 0.9,
+            color: AppColors.error,
+          ),
+        ),
+      ),
+    ],
+  );
+
   Widget _circle() {
     return Container(
       width: size,
@@ -120,13 +148,13 @@ class BattleMapTokenView extends StatelessWidget {
         shape: BoxShape.circle,
         color: colorOf(token),
         border: Border.all(
-          color: isActive ? AppColors.mapActive : AppColors.foreground,
+          color: isActive ? activeColor : AppColors.foreground,
           width: size * (isActive ? 0.09 : 0.045),
         ),
         boxShadow: isActive
             ? [
                 BoxShadow(
-                  color: AppColors.mapActive.withValues(alpha: 0.6),
+                  color: activeColor.withValues(alpha: 0.6),
                   blurRadius: size * 0.3,
                   spreadRadius: size * 0.05,
                 ),

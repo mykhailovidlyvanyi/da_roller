@@ -824,6 +824,18 @@ abstract class AppLocalizations {
   /// **'A tie: both roll again'**
   String get targetTestTie;
 
+  /// No description provided for @npcTests.
+  ///
+  /// In en, this message translates to:
+  /// **'NPC tests'**
+  String get npcTests;
+
+  /// No description provided for @npcTestAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {spell}'**
+  String npcTestAgainst(String name, String spell);
+
   /// No description provided for @spellSecondaryTargets.
   ///
   /// In en, this message translates to:
@@ -3848,6 +3860,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete {name}? It cannot be brought back.'**
   String npcDeleteConfirm(String name);
+
+  /// No description provided for @npcDeleteTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its token leaves the battle map too.} other{Its {count} tokens leave the battle map too.}}'**
+  String npcDeleteTokens(int count);
 
   /// No description provided for @npcDeleteAction.
   ///

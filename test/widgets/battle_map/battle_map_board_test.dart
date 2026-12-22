@@ -18,6 +18,7 @@ import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
@@ -321,6 +322,117 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(activeTokens(tester), [genlock.id]);
+  });
+
+  testWidgets('the open NPC follows the active token of the game master', (
+    tester,
+  ) async {
+    roster.addAll([Npc().withName('Genlock'), Npc().withName('Ogre')]);
+    await pump(tester, gmScreen());
+    for (final name in ['Genlock', 'Ogre']) {
+      await tester.tap(find.byTooltip('Add to the map: $name'));
+      await tester.pumpAndSettle();
+    }
+    final [genlock, ogre] = map.map.tokens;
+
+    await tester.tapAt(onScreen(tester, ogre.cell));
+    await tester.pumpAndSettle();
+    expect(roster.selected!.name, 'Ogre');
+
+    await tester.tapAt(onScreen(tester, genlock.cell));
+    await tester.pumpAndSettle();
+    expect(roster.selected!.name, 'Genlock');
+    expect(activeTokens(tester), [genlock.id]);
+
+    // Another NPC opened from the list acts for the active token no more.
+    await tester.tap(find.text('Ogre').first);
+    await tester.pumpAndSettle();
+    expect(roster.selected!.name, 'Ogre');
+    expect(activeTokens(tester), isEmpty);
+  });
+
+  testWidgets('a tap on a token in the list makes it active, another one '
+      'makes none active', (tester) async {
+    addHero('alistair');
+    roster.addAll([Npc().withName('Genlock'), Npc().withName('Ogre')]);
+    await pump(tester, gmScreen());
+    await tester.tap(find.byTooltip('Add to the map: Ogre'));
+    await tester.pumpAndSettle();
+    final ogre = map.map.tokens.last;
+    final row = find.byKey(ValueKey(ogre.id)).first;
+    expect(tester.widget(row), isA<ListTile>());
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(activeTokens(tester), [ogre.id]);
+    expect(roster.selected!.name, 'Ogre');
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(activeTokens(tester), isEmpty);
+    // The dice still roll for the open NPC.
+    expect(roster.selected!.name, 'Ogre');
+
+    await tester.tap(find.widgetWithText(ListTile, 'alistair'));
+    await tester.pumpAndSettle();
+    expect(activeTokens(tester), ['alistair']);
+  });
+
+  testWidgets('the active token is red for an NPC and blue for a hero, for the '
+      'game master only', (tester) async {
+    addHero('alistair');
+    map.perform(
+      AddBattleMapToken(
+        tokenId: 'genlock',
+        kind: BattleMapTokenKind.npc,
+        sourceId: 'genlock',
+        name: 'Genlock',
+      ),
+      by: _gm,
+    );
+
+    Future<Color> ringOf(String id) async {
+      await tester.tapAt(onScreen(tester, cellOf(id)));
+      await tester.pumpAndSettle();
+      return tester
+          .widgetList<BattleMapTokenView>(find.byType(BattleMapTokenView))
+          .singleWhere((view) => view.isActive)
+          .activeColor;
+    }
+
+    await pump(tester, gmScreen());
+    expect(await ringOf('genlock'), AppColors.mapActiveNpc);
+    expect(await ringOf('alistair'), AppColors.mapActiveHero);
+
+    await pump(tester, const SizedBox());
+    await pump(tester, heroScreen());
+    expect(await ringOf('genlock'), AppColors.mapActive);
+  });
+
+  testWidgets('a hero sees who is defeated', (tester) async {
+    addHero('alistair');
+    map.perform(
+      AddBattleMapToken(
+        tokenId: 'genlock',
+        kind: BattleMapTokenKind.npc,
+        sourceId: 'genlock',
+        name: 'Genlock',
+        health: 5,
+        maxHealth: 20,
+      ),
+      by: _gm,
+    );
+    await pump(tester, heroScreen());
+    final cross = find.byKey(const ValueKey('token-defeated-genlock'));
+    expect(cross, findsNothing);
+
+    map.perform(
+      const ChangeBattleMapTokenHealth(tokenId: 'genlock', change: -5),
+      by: _gm,
+    );
+    await tester.pumpAndSettle();
+    expect(cross, findsOneWidget);
+    expect(find.byKey(const ValueKey('token-health-genlock')), findsNothing);
   });
 
   testWidgets('the game master adds copies of an NPC, removes one, clears '

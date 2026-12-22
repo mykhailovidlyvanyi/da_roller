@@ -109,6 +109,30 @@ void main() {
     expect(tests.awaitingRollOf('bran'), isEmpty);
   });
 
+  test('copies of an NPC make their own tests', () async {
+    String ask(String tokenId) => tests.request(
+      initiator: _aria,
+      target: TestParty(name: 'Genlock', tokenId: tokenId),
+      focusIds: const ['constitution_stamina'],
+      difficulty: const TestAgainst(14),
+      source: const SpellTestSource('lightning'),
+    );
+    final first = ask('t-genlock-1');
+    final second = ask('t-genlock-2');
+    requestLightning();
+    await delivered();
+
+    expect(tests.involvingNpcs.map((test) => test.request.id), [first, second]);
+    expect(tests.involvingNpcs.first.side, TestSide.target);
+
+    tests.submitRoll(first, TestSide.target, _roll([1, 1, 1]));
+    await delivered();
+
+    expect(tests.outcomeOf(first), const TestWon(TestSide.initiator));
+    expect(tests.isAwaiting(first, TestSide.target), isFalse);
+    expect(tests.isAwaiting(second, TestSide.target), isTrue);
+  });
+
   test('damage goes out to the device of the hero', () async {
     const target = RollTarget(
       name: 'Bran',

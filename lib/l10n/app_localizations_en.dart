@@ -539,6 +539,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetTestTie => 'A tie: both roll again';
 
   @override
+  String get npcTests => 'NPC tests';
+
+  @override
+  String npcTestAgainst(String name, String spell) {
+    return '$name: $spell';
+  }
+
+  @override
   String spellSecondaryTargets(int count) {
     return 'Targets ($count)';
   }
@@ -2369,6 +2377,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String npcDeleteConfirm(String name) {
     return 'Delete $name? It cannot be brought back.';
+  }
+
+  @override
+  String npcDeleteTokens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count tokens leave the battle map too.',
+      one: 'Its token leaves the battle map too.',
+    );
+    return '$_temp0';
   }
 
   @override

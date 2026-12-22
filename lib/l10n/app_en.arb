@@ -225,6 +225,11 @@
   "targetTestWon": "{name} wins the opposed test",
   "@targetTestWon": { "placeholders": { "name": { "type": "String" } } },
   "targetTestTie": "A tie: both roll again",
+  "npcTests": "NPC tests",
+  "npcTestAgainst": "{name}: {spell}",
+  "@npcTestAgainst": {
+    "placeholders": { "name": { "type": "String" }, "spell": { "type": "String" } }
+  },
   "spellSecondaryTargets": "Targets ({count})",
   "@spellSecondaryTargets": { "placeholders": { "count": { "type": "int" } } },
   "spellPickSecondaryTooltip": "Pick up to {count} more targets within {meters} m of the first one on the map",
@@ -1004,6 +1009,8 @@
   "@npcDeleteConfirm": {
     "placeholders": { "name": { "type": "String" } }
   },
+  "npcDeleteTokens": "{count, plural, =1{Its token leaves the battle map too.} other{Its {count} tokens leave the battle map too.}}",
+  "@npcDeleteTokens": { "placeholders": { "count": { "type": "int" } } },
   "npcDeleteAction": "Delete",
   "npcImport": "Import NPCs",
   "npcExport": "Export",

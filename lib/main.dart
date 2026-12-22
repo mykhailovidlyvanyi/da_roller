@@ -45,8 +45,8 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // against them.
   final _rollHistory = RollHistoryController();
 
-  // The tests the heroes of this device make against each other. Its events
-  // stay on this device until the battle map is shared at the table.
+  // The tests the heroes and the NPCs of this device make against each other.
+  // Its events stay on this device until the battle map is shared at the table.
   final _targetTests = TargetTestsController();
 
   @override
@@ -103,6 +103,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
                 roster: _npcRoster,
                 battleMap: _battleMap,
                 rollHistory: _rollHistory,
+                targetTests: _targetTests,
               ),
             },
           );

@@ -45,6 +45,9 @@ class BattleMapToken {
   String get label =>
       kind == BattleMapTokenKind.hero || number == 1 ? name : '$name $number';
 
+  // Out of the fight: it has Health of its own, and none of it is left.
+  bool get isDefeated => health == 0 && (maxHealth ?? 0) > 0;
+
   BattleMapToken movedTo(HexCell cell) => _copy(cell: cell);
 
   // With [change] more Health, from 0 to the maximum. Null for a token with

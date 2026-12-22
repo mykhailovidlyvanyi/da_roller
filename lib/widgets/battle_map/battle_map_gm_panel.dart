@@ -14,20 +14,37 @@ import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 
 // Beside the field of the game master: the NPCs to add, each as many times
 // as needed, and the tokens on the map to take off. The dice panel rolls for
-// the open NPC, so it is marked here and a tap opens another one.
+// the open NPC, so it is marked here and a tap opens another one. The active
+// token is marked too: a tap on a token makes it active, or none when it is.
 class BattleMapGmPanel extends StatelessWidget {
   static const double width = 260;
 
+  // Of the background of a marked row, so the text on it stays readable.
+  static const double _markAlpha = 0.3;
+
   final BattleMapController controller;
   final NpcRosterController roster;
+  final String? activeTokenId;
+
+  // Opens the NPC at this place of the roster.
+  final ValueChanged<int> onSelect;
+
+  // Called with the token to make active, or null for none.
+  final ValueChanged<String?> onActiveChanged;
 
   const BattleMapGmPanel({
     super.key,
     required this.controller,
     required this.roster,
+    required this.activeTokenId,
+    required this.onSelect,
+    required this.onActiveChanged,
   });
 
   static const _gameMaster = BattleMapActor.gameMaster();
+
+  static Color _markOf(BattleMapTokenKind kind) =>
+      BattleMapTokenView.gmActiveColorOf(kind).withValues(alpha: _markAlpha);
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +90,9 @@ class BattleMapGmPanel extends StatelessWidget {
     return ListTile(
       dense: true,
       selected: index == roster.selectedIndex,
-      selectedColor: AppColors.selected,
-      onTap: () => roster.select(index),
+      selectedColor: AppColors.foreground,
+      selectedTileColor: _markOf(BattleMapTokenKind.npc),
+      onTap: () => onSelect(index),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: IconButton(
         tooltip: l10n.battleMapAddNpc(name),
@@ -97,6 +115,10 @@ class BattleMapGmPanel extends StatelessWidget {
     return ListTile(
       key: ValueKey(token.id),
       dense: true,
+      selected: token.id == activeTokenId,
+      onTap: () => onActiveChanged(token.id == activeTokenId ? null : token.id),
+      selectedColor: AppColors.foreground,
+      selectedTileColor: _markOf(token.kind),
       leading: BattleMapTokenView(token: token, size: 28),
       title: Text(token.label, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: IconButton(

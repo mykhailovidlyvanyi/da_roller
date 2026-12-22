@@ -54,6 +54,33 @@ void main() {
       expect(controller.undo(by: _gm), isFalse);
     });
 
+    test('a deleted NPC leaves the map and the steps to undo', () {
+      AddBattleMapToken npc(String tokenId, String npcId) => AddBattleMapToken(
+        tokenId: tokenId,
+        kind: BattleMapTokenKind.npc,
+        sourceId: npcId,
+        name: npcId,
+      );
+      final controller = BattleMapController()
+        ..perform(npc('g1', 'genlock'), by: _gm)
+        ..perform(npc('g2', 'genlock'), by: _gm)
+        ..perform(npc('o1', 'ogre'), by: _gm)
+        ..perform(
+          const MoveBattleMapToken(tokenId: 'g1', to: HexCell(10, 10)),
+          by: _gm,
+        );
+
+      const delete = RemoveNpcFromBattleMap('genlock');
+      expect(controller.perform(delete, by: _hero), isFalse);
+      expect(controller.perform(delete, by: _gm), isTrue);
+      expect(controller.map.tokens.single.id, 'o1');
+
+      // Only the step that added the Ogre is left.
+      expect(controller.undo(by: _gm), isTrue);
+      expect(controller.map.tokens, isEmpty);
+      expect(controller.canUndo, isFalse);
+    });
+
     test('a hero cannot undo', () {
       final controller = BattleMapController()..perform(_addHero(), by: _hero);
 

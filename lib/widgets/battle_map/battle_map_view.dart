@@ -341,6 +341,9 @@ class _BattleMapViewState extends State<BattleMapView> {
       size: _tokenSize,
       isActive: token.id == widget.activeTokenId,
       showsHealth: widget.actor.isGameMaster,
+      activeColor: widget.actor.isGameMaster
+          ? BattleMapTokenView.gmActiveColorOf(token.kind)
+          : AppColors.mapActive,
       targetNumber: widget.targetNumbers[token.id],
     );
 

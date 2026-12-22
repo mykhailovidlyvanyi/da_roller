@@ -163,6 +163,9 @@ abstract final class AppColors {
   /// An NPC on the map and the zone NPCs appear in.
   static const mapNpc = Color(0xFFC62828);
 
+  // A token with no Health left.
+  static const mapDefeated = Color(0xFF616161);
+
   /// The zone heroes appear in.
   static const mapHeroZone = Color(0xFF1E88E5);
 
@@ -187,6 +190,11 @@ abstract final class AppColors {
 
   /// Ring around the token chosen on the map.
   static const mapActive = Colors.amberAccent;
+
+  /// The same for the game master, by the side of the token: the hues of the
+  /// zones [mapNpc] and [mapHeroZone], lighter to stand out on the tokens.
+  static const mapActiveNpc = Color(0xFFFF6B6B);
+  static const mapActiveHero = Color(0xFF82C4FF);
 
   /// Heroes on the map, one color each. None is close to [mapNpc].
   static const mapHeroes = [

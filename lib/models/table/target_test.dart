@@ -3,19 +3,24 @@
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 
-// A hero token on one side of a test between characters.
+// A token on one side of a test between characters: a hero, or a copy of an
+// NPC, whose tests the game master rolls.
 class TestParty {
-  final String characterId;
+  // The character of a hero token; null for an NPC. Copies of one NPC make
+  // their own tests, so only [tokenId] tells them apart.
+  final String? characterId;
 
   // The label of the token at the time of the request.
   final String name;
   final String tokenId;
 
   const TestParty({
-    required this.characterId,
+    this.characterId,
     required this.name,
     required this.tokenId,
   });
+
+  bool get isNpc => characterId == null;
 
   RollTarget get rollTarget =>
       RollTarget(name: name, tokenId: tokenId, characterId: characterId);
@@ -136,7 +141,13 @@ class TestRequest {
   TestParty partyOf(TestSide side) =>
       side == TestSide.initiator ? initiator : target;
 
-  // The side [characterId] rolls on, or null when they roll none: the
+  // The sides that roll. The initiator of a test that is not opposed does not.
+  List<TestSide> get rollingSides => [
+    if (isOpposed) TestSide.initiator,
+    TestSide.target,
+  ];
+
+  // The side the hero [characterId] rolls on, or null when they roll none: the
   // initiator of a test that is not opposed does not roll.
   TestSide? rollingSideOf(String characterId) {
     if (target.characterId == characterId) return TestSide.target;

@@ -547,6 +547,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get targetTestTie => 'Нічия: обидва кидають знову';
 
   @override
+  String get npcTests => 'Перевірки NPC';
+
+  @override
+  String npcTestAgainst(String name, String spell) {
+    return '$name: $spell';
+  }
+
+  @override
   String spellSecondaryTargets(int count) {
     return 'Цілі ($count)';
   }
@@ -2383,6 +2391,17 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String npcDeleteConfirm(String name) {
     return 'Видалити $name? Повернути не вийде.';
+  }
+
+  @override
+  String npcDeleteTokens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Його токени теж зникнуть із карти: $count.',
+      one: 'Його токен теж зникне з карти.',
+    );
+    return '$_temp0';
   }
 
   @override
