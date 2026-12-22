@@ -169,7 +169,9 @@ void main() {
     expect(find.text('Aria: Lightning'), findsOneWidget);
     dice = [4, 4, 4];
     await tester.tap(
-      find.byKey(ValueKey('npc-test-roll-${request.id}-constitution_stamina')),
+      find.byKey(
+        ValueKey('npc-test-roll-${request.id}-target-constitution_stamina'),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -205,7 +207,7 @@ void main() {
     dice = [2, 2, 2];
     // Without the focus the attribute is rolled alone.
     await tester.tap(
-      find.byKey(ValueKey('npc-test-roll-${request.id}-STRENGTH')),
+      find.byKey(ValueKey('npc-test-roll-${request.id}-target-STRENGTH')),
     );
     await tester.pumpAndSettle();
     expect(tests.outcomeOf(request.id), isA<TestPending>());

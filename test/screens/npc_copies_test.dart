@@ -156,7 +156,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tap(tester, key('npc-test-roll-$id-willpower_morale'));
+    await tap(tester, key('npc-test-roll-$id-target-willpower_morale'));
 
     expect(tests.outcomeOf(id), isA<TestWon>());
     expect(combatOf(second).effects, isEmpty);

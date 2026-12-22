@@ -22,6 +22,7 @@ import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/services/target_stats_service.dart';
+import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
@@ -50,7 +51,9 @@ void main() {
     roster = NpcRosterController()
       ..addAll([
         warden.copyWith(
-          character: warden.character.copyWith(spellIds: const ['lightning']),
+          character: warden.character.copyWith(
+            spellIds: const ['lightning', 'levitate', 'chain_lightning'],
+          ),
         ),
       ]);
     map = BattleMapController();
@@ -227,6 +230,113 @@ void main() {
 
     expect(tests.awaitingRollOf(aria.id), isEmpty);
     expect(onMap('map-actions-tab-major'), findsNothing);
+  });
+
+  // Opens the spells of the copy that acts and casts [spellId].
+  Future<void> cast(WidgetTester tester, String spellId) async {
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    final button = onMap('action-cast-$spellId');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tap(tester, button);
+  }
+
+  testWidgets('an opposed spell on another copy is rolled for both', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await choose(tester, 'w2', 'Target');
+    await cast(tester, 'levitate');
+    expect(tester.takeException(), isNull);
+
+    final id = tests.askedByNpcs.single.id;
+    Finder rollOf(TestSide side) => find.byWidgetPredicate(
+      (widget) => switch (widget.key) {
+        ValueKey(:final String value) => value.startsWith(
+          'npc-test-roll-$id-${side.name}-',
+        ),
+        _ => false,
+      },
+    );
+
+    await tap(tester, rollOf(TestSide.target).first);
+    expect(rollOf(TestSide.target), findsNothing);
+    dice = [6, 6, 6];
+    await tap(tester, rollOf(TestSide.initiator).first);
+
+    expect(tests.outcomeOf(id), const TestWon(TestSide.initiator));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a custom attack spell with no range hits the target', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await choose(tester, 'w2', 'Target');
+    await cast(tester, 'custom_ember_lash');
+    await tap(tester, onMap('action-effect-roll-custom_ember_lash'));
+
+    expect(history.records.last.target?.tokenId, 'w2');
+    expect(map.map.tokenById('w2')!.health, lessThan(60));
+  });
+
+  testWidgets('the picked targets go quietly after their caster left the map', (
+    tester,
+  ) async {
+    // Enough for the spell and one more target.
+    roster.update(
+      roster.npcs.single.withHealthAndMana(maxHealth: 60, maxMana: 60),
+    );
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    final pick = onMap('action-pick-secondary-chain_lightning');
+    await tester.ensureVisible(pick);
+    await tester.pumpAndSettle();
+    await tap(tester, pick);
+    await tap(tester, token('w2'));
+    expect(roster.turnRollsOf('w1').spellSteps['chain_lightning'], 1);
+
+    map.perform(const RemoveBattleMapToken('w1'), by: gameMaster);
+    await tester.pumpAndSettle();
+    map.perform(const RemoveBattleMapToken('w2'), by: gameMaster);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(roster.turnRollsOf('w1').spellSteps['chain_lightning'], 0);
+  });
+
+  testWidgets('the sheets keep the NPC that rolls open until the dice land', (
+    tester,
+  ) async {
+    final wardenId = roster.npcs.single.id;
+    roster
+      ..addAll([sampleNpc().withName('Ogre')])
+      ..select(0);
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    final landed = Completer<void>();
+    rolling = landed.future;
+    await tap(tester, onMap('action-attack-melee_attack'));
+    await tap(tester, find.byType(BackButton));
+
+    await tap(tester, find.widgetWithText(InputChip, 'Ogre'));
+    await tap(tester, find.byTooltip('Add NPC'));
+    await tap(tester, find.byTooltip('Delete NPC').first);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(roster.npcs, hasLength(2));
+    expect(roster.selected!.id, wardenId);
+
+    landed.complete();
+    await tester.pumpAndSettle();
+    expect(combatOf('w1').majorActionsUsed, 1);
+    expect(roster.turnRollsOf('w1').attackTargets, isNotEmpty);
+
+    await tap(tester, find.widgetWithText(InputChip, 'Ogre'));
+    expect(roster.selected!.name, 'Ogre');
   });
 
   testWidgets('only the moves of the copy that acts cost it metres', (

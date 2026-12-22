@@ -87,7 +87,8 @@ class NpcTestsPanel extends StatelessWidget {
     final (:request, :side, :winner, :wasTied, npc: _) = test;
 
     return Column(
-      key: ValueKey('npc-test-${request.id}'),
+      // Both sides of one test may be NPCs.
+      key: ValueKey('npc-test-${request.id}-${side.name}'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
@@ -140,7 +141,9 @@ class NpcTestsPanel extends StatelessWidget {
                 languageCode,
               ))
                 OutlinedButton(
-                  key: ValueKey('npc-test-roll-${request.id}-$key'),
+                  key: ValueKey(
+                    'npc-test-roll-${request.id}-${side.name}-$key',
+                  ),
                   onPressed: canRoll ? () => onRoll(test, roll) : null,
                   child: Text(
                     '$label ${formatSignedModifier(roll.totalModifier)}',

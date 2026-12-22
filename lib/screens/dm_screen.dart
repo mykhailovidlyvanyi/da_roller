@@ -518,9 +518,21 @@ class _DmScreenState extends State<DmScreen> {
     setState(() => _dicePanelHeight = size.height);
   }
 
+  // The sheet of the open NPC waits for the dice, so another one does not take
+  // its place before they land.
+  void _unlessRolling(VoidCallback change) {
+    if (!_dice.isRolling) change();
+  }
+
+  void _openNpc(int index) => _unlessRolling(() => _roster.select(index));
+
+  void _addNpc() => _unlessRolling(_roster.add);
+
   // -- NPCs -----------------------------------------------------------------
 
   Future<void> _confirmDelete(Npc npc) async {
+    if (_dice.isRolling) return;
+
     final l10n = context.l10n;
     final name = _displayName(npc);
     final copies = widget.battleMap?.map.copiesOf(npc.id).length ?? 0;
@@ -584,6 +596,8 @@ class _DmScreenState extends State<DmScreen> {
 
   // Adds the NPCs of a file as new tabs and opens the first of them.
   Future<void> _import() async {
+    if (_dice.isRolling) return;
+
     final List<Npc>? npcs;
 
     try {
@@ -771,9 +785,7 @@ class _DmScreenState extends State<DmScreen> {
   // copy that acts.
   Widget _buildSheetOrMap(Npc? selected, BattleMapToken? openToken) {
     if (selected == null) {
-      return _buildSwitcher(
-        _EmptyRoster(onAdd: _roster.add, onImport: _import),
-      );
+      return _buildSwitcher(_EmptyRoster(onAdd: _addNpc, onImport: _import));
     }
 
     final npc = openToken == null
@@ -790,7 +802,7 @@ class _DmScreenState extends State<DmScreen> {
       copies: widget.battleMap?.map.copiesOf(npc.id) ?? const [],
       openCopyId: openToken?.id,
       onCopyOpened: (id) {
-        if (!_dice.isRolling) _activeToken.value = id;
+        _unlessRolling(() => _activeToken.value = id);
       },
       attributesFolded: _attributesFolded,
       onAttributesFoldedChanged: (folded) =>
@@ -854,6 +866,8 @@ class _DmScreenState extends State<DmScreen> {
         children: [
           _NpcTabs(
             roster: _roster,
+            onSelect: _openNpc,
+            onAdd: _addNpc,
             onDelete: _confirmDelete,
             onImport: _import,
           ),
@@ -959,11 +973,15 @@ class _NpcTabs extends StatelessWidget {
   static const double _height = 56;
 
   final NpcRosterController roster;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAdd;
   final ValueChanged<Npc> onDelete;
   final VoidCallback onImport;
 
   const _NpcTabs({
     required this.roster,
+    required this.onSelect,
+    required this.onAdd,
     required this.onDelete,
     required this.onImport,
   });
@@ -1012,7 +1030,7 @@ class _NpcTabs extends StatelessWidget {
                 );
         },
         footer: Center(
-          child: _AddOrImport(onAdd: roster.add, onImport: onImport),
+          child: _AddOrImport(onAdd: onAdd, onImport: onImport),
         ),
       ),
     );
@@ -1035,7 +1053,7 @@ class _NpcTabs extends StatelessWidget {
       selectedColor: AppColors.surfaceRaised,
       backgroundColor: AppColors.background,
       side: BorderSide(color: isOpen ? AppColors.selected : AppColors.border),
-      onSelected: (_) => roster.select(index),
+      onSelected: (_) => onSelect(index),
       deleteIcon: const Icon(Icons.close, size: 16),
       deleteIconColor: AppColors.muted,
       deleteButtonTooltipMessage: l10n.npcDelete,

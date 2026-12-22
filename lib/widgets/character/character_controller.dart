@@ -32,6 +32,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
+import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
@@ -758,8 +759,12 @@ class _CharacterControllerState extends State<CharacterController> {
         _rolls.castDragonDice[spell.id] ??
         widget.castTestOf?.call(spell.id)?.castDragonDie,
     targetTestOf: (spell) => widget.castTestOf?.call(spell.id)?.stage,
-    onStepChanged: (spell, step) =>
-        setState(() => _rolls.spellSteps[spell.id] = step),
+    onStepChanged: (spell, step) {
+      _rolls.spellSteps[spell.id] = step;
+      // The battle map tells the picked targets even after this copy of an
+      // NPC has left it.
+      if (mounted) setState(() {});
+    },
     onCast: _cast,
     onRollEffect: _rollSpellEffect,
   );
@@ -1183,13 +1188,16 @@ class _CharacterControllerState extends State<CharacterController> {
               : (
                   token: target.rollTarget,
                   meters: target.meters,
-                  reachOf: (action) => target.reachOf(
-                    ActionReachService.reachOf(
-                      action,
-                      _character,
-                      speedOverride: widget.speedOverride,
-                    ),
-                  ),
+                  reachOf: (action) =>
+                      ActionReachService.hasUnknownReach(action)
+                      ? TargetReach.inReach
+                      : target.reachOf(
+                          ActionReachService.reachOf(
+                            action,
+                            _character,
+                            speedOverride: widget.speedOverride,
+                          ),
+                        ),
                   secondaries: [
                     for (final secondary in target.secondaries)
                       (

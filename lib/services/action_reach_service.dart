@@ -6,6 +6,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
@@ -42,6 +43,17 @@ abstract final class ActionReachService {
         ? const []
         : [ReachZone(ReachKind.move, distance)];
   }
+
+  // Whether nothing tells how far [action] reaches, though it is made on
+  // someone: a custom attack spell has no range. The game master judges it.
+  static bool hasUnknownReach(GameAction action) => switch (action.spell) {
+    final spell? =>
+      spell.isCustom &&
+          spell.reach.isEmpty &&
+          (spell.type == SpellType.attack ||
+              spell.roll?.kind == SpellRollKind.damage),
+    null => false,
+  };
 
   // The hero must run up to the foe: one already next to them is out.
   static List<ReachZone> _charge(int distance) => [
