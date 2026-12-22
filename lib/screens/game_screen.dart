@@ -14,7 +14,6 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
-import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
@@ -253,8 +252,8 @@ class _GameScreenState extends State<GameScreen> {
     return false;
   }
 
-  // Asks the hero [target] for the test of [spell], from the token of this
-  // hero. Null when either has no token or there is no table of tests.
+  // Asks [target], a hero or an NPC, for the test of [spell], from the token
+  // of this hero. The game master rolls for an NPC. Null when this hero has no token or there is no table of tests.
   String? _requestSpellTest(
     Spell spell,
     RollTarget target,
@@ -264,13 +263,12 @@ class _GameScreenState extends State<GameScreen> {
   }) {
     final tests = widget.targetTests;
     final test = spell.test;
-    final targetId = target.characterId;
     final token = widget.battleMap?.map.tokens.firstWhereOrNull(
       (token) =>
           token.kind == BattleMapTokenKind.hero &&
           token.sourceId == _character.id,
     );
-    if (tests == null || test == null || targetId == null || token == null) {
+    if (tests == null || test == null || token == null) {
       return null;
     }
 
@@ -281,7 +279,7 @@ class _GameScreenState extends State<GameScreen> {
         tokenId: token.id,
       ),
       target: TestParty(
-        characterId: targetId,
+        characterId: target.characterId,
         name: target.name,
         tokenId: target.tokenId,
       ),
@@ -1094,14 +1092,6 @@ class _GameScreenState extends State<GameScreen> {
 
     final l10n = context.l10n;
     final languageCode = Localizations.localeOf(context).languageCode;
-    String spellName(TestRequest request) => switch (request.source) {
-      SpellTestSource(:final spellId, :final spellName) =>
-        spellName ??
-            switch (findSpellById(spellId)) {
-              final spell? => getSpellName(spell, languageCode),
-              null => spellId,
-            },
-    };
 
     final notes = <({String key, String text})>[
       for (final (:request, :side) in _awaitedTests)
@@ -1111,7 +1101,7 @@ class _GameScreenState extends State<GameScreen> {
               ? l10n.targetTestTie
               : l10n.targetTestRequest(
                   request.partyOf(side.other).name,
-                  spellName(request),
+                  testSpellName(request.source, languageCode),
                 ),
         ),
       for (final request in tests.awaitedFrom(_character.id))

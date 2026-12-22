@@ -547,6 +547,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get targetTestTie => 'Нічия: обидва кидають знову';
 
   @override
+  String get npcTests => 'Перевірки NPC';
+
+  @override
+  String npcTestAgainst(String name, String spell) {
+    return '$name: $spell';
+  }
+
+  @override
   String spellSecondaryTargets(int count) {
     return 'Цілі ($count)';
   }

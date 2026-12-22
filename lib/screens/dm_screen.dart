@@ -12,14 +12,18 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
+import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/npc_file_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
+import 'package:da_roller/services/target_test_service.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
@@ -33,6 +37,7 @@ import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/dm/npc_edit_form.dart';
 import 'package:da_roller/widgets/dm/npc_hero_sheet.dart';
+import 'package:da_roller/widgets/dm/npc_tests_panel.dart';
 import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 import 'package:da_roller/widgets/table/game_table_button.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
@@ -69,6 +74,10 @@ class DmScreen extends StatefulWidget {
   // The battle map this device shares. Without it there is no button to it.
   final BattleMapController? battleMap;
 
+  // The tests asked of the NPCs on the map, which the game master rolls.
+  // Without it there are none.
+  final TargetTestsController? targetTests;
+
   // Tests roll set dice with it; the dice panel rolls otherwise.
   final DiceRoller? diceRoller;
 
@@ -79,6 +88,7 @@ class DmScreen extends StatefulWidget {
     this.rollHistory,
     this.gameTable,
     this.battleMap,
+    this.targetTests,
     this.diceRoller,
   });
 
@@ -114,6 +124,13 @@ class _DmScreenState extends State<DmScreen> {
   // the open NPC.
   String? _rollingNpcId;
 
+  // The label of the token that makes the running test, as it tells copies of
+  // one NPC apart. Null for other rolls.
+  String? _rollingTokenName;
+
+  // The settled opposed tests the game master put away.
+  final Set<String> _dismissedTests = {};
+
   // The NPC whose roll the stunt points came from. The stunts button and
   // panel show only while it is open, and come back with it.
   String? _stuntsNpcId;
@@ -146,10 +163,17 @@ class _DmScreenState extends State<DmScreen> {
     _gameTable =
         widget.gameTable ?? GameTableController(rollHistory: _rollHistory);
     _dice.addListener(_updateStuntsOnRoll);
+    for (final listenable in _testSources) {
+      listenable?.addListener(_cancelGoneTests);
+    }
+    _cancelGoneTests();
   }
 
   @override
   void dispose() {
+    for (final listenable in _testSources) {
+      listenable?.removeListener(_cancelGoneTests);
+    }
     _dice.removeListener(_updateStuntsOnRoll);
     _dice.dispose();
     if (_ownsGameTable) _gameTable.dispose();
@@ -165,10 +189,15 @@ class _DmScreenState extends State<DmScreen> {
 
   // -- Rolls ----------------------------------------------------------------
 
-  Future<DiceRollResult?> _roll(Npc npc, DiceRoll roll) async {
+  Future<DiceRollResult?> _roll(
+    Npc npc,
+    DiceRoll roll, {
+    String? tokenName,
+  }) async {
     if (_dice.isRolling) return null;
 
     _rollingNpcId = npc.id;
+    _rollingTokenName = tokenName;
     if (roll.canGenerateStunts) _stuntsNpcId = npc.id;
     setState(() => _confettiStunts = null);
 
@@ -187,6 +216,7 @@ class _DmScreenState extends State<DmScreen> {
       return null;
     } finally {
       _rollingNpcId = null;
+      _rollingTokenName = null;
     }
   }
 
@@ -202,7 +232,7 @@ class _DmScreenState extends State<DmScreen> {
       characterId: npc?.id ?? DmScreen.gmName,
       characterName: npc == null
           ? DmScreen.gmName
-          : DmScreen.rollerName(_displayName(npc)),
+          : DmScreen.rollerName(_rollingTokenName ?? _displayName(npc)),
       result: result,
       isGmOnly: npc != null && !npc.sharesRolls,
     );
@@ -213,6 +243,112 @@ class _DmScreenState extends State<DmScreen> {
       unawaited(_gameTable.shareRoll(record));
     }
   }
+
+  // -- Tests of the NPCs ----------------------------------------------------
+
+  // What decides which tests there is still an NPC for.
+  List<Listenable?> get _testSources => [
+    widget.targetTests,
+    widget.battleMap,
+    _roster,
+  ];
+
+  Npc? _npcOfToken(String tokenId) {
+    final token = widget.battleMap?.map.tokenById(tokenId);
+
+    return token == null
+        ? null
+        : _roster.npcs.firstWhereOrNull((npc) => npc.id == token.sourceId);
+  }
+
+  // Nobody can roll for an NPC that left the map or was deleted, so the caster
+  // does not wait for it.
+  void _cancelGoneTests() {
+    final tests = widget.targetTests;
+    if (tests == null) return;
+
+    for (final (:request, :side) in tests.involvingNpcs) {
+      if (tests.isAwaiting(request.id, side) &&
+          _npcOfToken(request.partyOf(side).tokenId) == null) {
+        tests.cancel(request.id);
+      }
+    }
+  }
+
+  // The tests the NPCs have to roll, and the opposed ones that are settled.
+  List<NpcTest> _npcTests(TargetTestsController tests) => [
+    for (final (:request, :side) in tests.involvingNpcs)
+      if (_npcOfToken(request.partyOf(side).tokenId) case final npc?)
+        if (tests.isAwaiting(request.id, side))
+          (
+            npc: npc,
+            request: request,
+            side: side,
+            wasTied: tests.wasTied(request.id),
+            winner: null,
+          )
+        else if (tests.outcomeOf(request.id) case TestWon(:final winner)
+            when request.isOpposed && !_dismissedTests.contains(request.id))
+          (
+            npc: npc,
+            request: request,
+            side: side,
+            wasTied: false,
+            winner: winner,
+          ),
+  ];
+
+  Future<void> _rollTest(NpcTest test, DiceRoll roll) async {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final (:npc, :request, :side, wasTied: _, winner: _) = test;
+    final roller = request.partyOf(side).name;
+
+    final result = await _roll(
+      npc,
+      TargetTestService.asTestRoll(
+        CombatEffectService.applyTo(
+          roll,
+          character: npc.character,
+          nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
+        ),
+        request,
+        side,
+      ),
+      tokenName: roller,
+    );
+    if (result == null) return;
+
+    widget.targetTests?.submitRoll(
+      request.id,
+      side,
+      TargetTestService.testRollOf(
+        result,
+        RollRecord.local(
+          characterId: npc.id,
+          characterName: DmScreen.rollerName(roller),
+          result: result,
+          isGmOnly: !npc.sharesRolls,
+        ),
+        npc.character.attributes,
+      ),
+    );
+  }
+
+  Widget _buildNpcTests(TargetTestsController targetTests) => ListenableBuilder(
+    listenable: Listenable.merge([targetTests, widget.battleMap, _dice]),
+    builder: (context, _) {
+      final tests = _npcTests(targetTests);
+      if (tests.isEmpty) return const SizedBox.shrink();
+
+      return NpcTestsPanel(
+        tests: tests,
+        canRoll: !_dice.isRolling,
+        onRoll: _rollTest,
+        onDismiss: (test) =>
+            setState(() => _dismissedTests.add(test.request.id)),
+      );
+    },
+  );
 
   Future<void> _openSkinSelection() async {
     if (_dice.isRolling) return;
@@ -461,6 +597,18 @@ class _DmScreenState extends State<DmScreen> {
                   ),
                 ),
               ),
+
+              // The tests of the NPCs, over the map as over the sheets.
+              if (widget.targetTests case final targetTests?)
+                Positioned(
+                  right: 12,
+                  top: 72,
+                  bottom: _dicePanelHeight + 12,
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: _buildNpcTests(targetTests),
+                  ),
+                ),
 
               // Stunts panel, sliding out of the top edge of the dice panel.
               Positioned.fill(

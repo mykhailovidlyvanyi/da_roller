@@ -539,6 +539,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetTestTie => 'A tie: both roll again';
 
   @override
+  String get npcTests => 'NPC tests';
+
+  @override
+  String npcTestAgainst(String name, String spell) {
+    return '$name: $spell';
+  }
+
+  @override
   String spellSecondaryTargets(int count) {
     return 'Targets ($count)';
   }

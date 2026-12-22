@@ -101,7 +101,7 @@ class TargetTestJsonCodec {
   };
 
   Map<String, dynamic> _encodeParty(TestParty party) => {
-    'characterId': party.characterId,
+    'characterId': ?party.characterId,
     'name': party.name,
     'tokenId': party.tokenId,
   };
@@ -149,7 +149,7 @@ class TargetTestJsonCodec {
     if (json is! Map) return null;
 
     return switch ((json['characterId'], json['name'], json['tokenId'])) {
-      (final String characterId, final String name, final String tokenId) =>
+      (final String? characterId, final String name, final String tokenId) =>
         TestParty(characterId: characterId, name: name, tokenId: tokenId),
       _ => null,
     };

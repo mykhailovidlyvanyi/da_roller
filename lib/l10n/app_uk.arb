@@ -130,6 +130,8 @@
   "targetTestWaitingFor": "Чекаємо на перевірку {name}",
   "targetTestWon": "{name} перемагає в протиставленій перевірці",
   "targetTestTie": "Нічия: обидва кидають знову",
+  "npcTests": "Перевірки NPC",
+  "npcTestAgainst": "{name}: {spell}",
   "spellSecondaryTargets": "Цілі ({count})",
   "spellPickSecondaryTooltip": "Обери на мапі до {count} цілей у межах {meters} м від основної",
   "spellPickSecondaryDone": "Завершити вибір цілей",

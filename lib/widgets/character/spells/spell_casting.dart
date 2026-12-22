@@ -54,8 +54,8 @@ class SpellCasting {
   // The Dragon Die of the last cast of [spell], or null when it is not known.
   final int? Function(Spell spell) castDragonDieOf;
 
-  // How the tests of the heroes among the secondary targets of the last cast
-  // of [spell] stand, see Spell.secondaryTargets. Empty for none.
+  // How the tests of the secondary targets of the last cast of [spell]
+  // stand, see Spell.secondaryTargets. Empty for none.
   final List<TargetTestStage> Function(Spell spell) secondaryTestsOf;
 
   final void Function(Spell spell, int step) onStepChanged;

@@ -44,6 +44,25 @@ class TargetTestsController extends ChangeNotifier {
         test.request,
   ];
 
+  // The tests an NPC takes part in, each with the side of the NPC, oldest
+  // first. The settled ones stay until the initiator closes them.
+  List<({TestRequest request, TestSide side})> get involvingNpcs => [
+    for (final test in _tests.values)
+      for (final side in test.request.rollingSides)
+        if (test.request.partyOf(side).isNpc)
+          (request: test.request, side: side),
+  ];
+
+  // Whether [side] still has to roll its part of the test.
+  bool isAwaiting(String requestId, TestSide side) {
+    final test = _tests[requestId];
+
+    return test != null &&
+        test.request.rollingSides.contains(side) &&
+        test.rolls[side] == null &&
+        test.outcome is! TestWon;
+  }
+
   // The tests [characterId] started that are not settled yet.
   List<TestRequest> awaitedFrom(String characterId) => [
     for (final test in _tests.values)

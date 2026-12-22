@@ -824,6 +824,18 @@ abstract class AppLocalizations {
   /// **'A tie: both roll again'**
   String get targetTestTie;
 
+  /// No description provided for @npcTests.
+  ///
+  /// In en, this message translates to:
+  /// **'NPC tests'**
+  String get npcTests;
+
+  /// No description provided for @npcTestAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {spell}'**
+  String npcTestAgainst(String name, String spell);
+
   /// No description provided for @spellSecondaryTargets.
   ///
   /// In en, this message translates to:

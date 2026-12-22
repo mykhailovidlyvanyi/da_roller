@@ -1,6 +1,8 @@
 //lib/data/l10n/spell/spell_translations.dart
 
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/table/target_test.dart';
 
 // Texts for spells, keyed by Spell.nameId and Spell.descriptionId, plus the
 // names of schools, spell types, casting times and the specializations that
@@ -1756,6 +1758,18 @@ String getSpellText(String textId, String languageCode) {
 // spell.
 String getSpellName(Spell spell, String languageCode) =>
     spell.customName ?? getSpellText(spell.nameId, languageCode);
+
+// The name of the spell a test is made against. The catalog does not know a
+// custom one, so the test brings its name.
+String testSpellName(TestSource source, String languageCode) =>
+    switch (source) {
+      SpellTestSource(:final spellId, :final spellName) =>
+        spellName ??
+            switch (findSpellById(spellId)) {
+              final spell? => getSpellName(spell, languageCode),
+              null => spellId,
+            },
+    };
 
 // The description of a spell; a custom spell has its own.
 String getSpellDescription(Spell spell, String languageCode) =>

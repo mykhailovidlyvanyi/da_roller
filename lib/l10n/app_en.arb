@@ -225,6 +225,11 @@
   "targetTestWon": "{name} wins the opposed test",
   "@targetTestWon": { "placeholders": { "name": { "type": "String" } } },
   "targetTestTie": "A tie: both roll again",
+  "npcTests": "NPC tests",
+  "npcTestAgainst": "{name}: {spell}",
+  "@npcTestAgainst": {
+    "placeholders": { "name": { "type": "String" }, "spell": { "type": "String" } }
+  },
   "spellSecondaryTargets": "Targets ({count})",
   "@spellSecondaryTargets": { "placeholders": { "count": { "type": "int" } } },
   "spellPickSecondaryTooltip": "Pick up to {count} more targets within {meters} m of the first one on the map",
