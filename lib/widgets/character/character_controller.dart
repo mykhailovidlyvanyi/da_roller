@@ -33,6 +33,7 @@ import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
 import 'package:da_roller/models/equipment/shield.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/services/magic_mishap_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
@@ -70,7 +71,11 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // target, the turn they are in, how far the hero can walk,
 // null out of an encounter, and what to do once they walked.
 // The test the hero [target] of a cast was asked for, and how it stands.
-typedef CastTest = ({RollTarget target, TargetTestStage stage});
+typedef CastTest = ({
+  RollTarget target,
+  TargetTestStage stage,
+  int? castDragonDie,
+});
 
 typedef HeroTurn = ({
   Character character,
@@ -133,9 +138,15 @@ class CharacterController extends StatefulWidget {
   // attributes column.
   final TestHighlight testHighlight;
 
-  // Asks the hero [target] for the test of [spell], cast with [spellpower],
-  // and returns the id of the request, or null when none was made.
-  final String? Function(Spell spell, RollTarget target, int spellpower)?
+  // Asks the hero [target] for the test of [spell], cast with [spellpower]
+  // and [castDragonDie], and returns the id of the request, or null when none
+  // was made.
+  final String? Function(
+    Spell spell,
+    RollTarget target,
+    int spellpower,
+    int? castDragonDie,
+  )?
   onRequestTest;
 
   // The test the target of the last cast of a spell, by its id, was asked
@@ -186,6 +197,10 @@ class _CharacterControllerState extends State<CharacterController> {
   // it is their time: see SpellCasting.effectStages and
   // ActionsSection.damageStages.
   final Map<String, EffectRollStage> _spellStages = {};
+
+  // The Dragon Die of the last cast of a spell, by spell id, for the damage
+  // that adds it.
+  final Map<String, int> _castDragonDice = {};
   final Map<String, EffectRollStage> _damageStages = {};
 
   // Who the last attack or cast of the turn was made against, by the keys of
@@ -516,6 +531,12 @@ class _CharacterControllerState extends State<CharacterController> {
 
     _setTarget(_spellTargets, spell.id, target);
     final isCast = result.isSuccess ?? true;
+    final dragonDie = MagicMishapService.dragonDieOf(result);
+    if (isCast && dragonDie != null) {
+      _castDragonDice[spell.id] = dragonDie;
+    } else {
+      _castDragonDice.remove(spell.id);
+    }
     _spellStages[spell.id] = isCast
         ? EffectRollStage.ready
         : EffectRollStage.failed;
@@ -525,6 +546,7 @@ class _CharacterControllerState extends State<CharacterController> {
         spell,
         target,
         casting.spellpower(spell) + spell.test!.spellpowerModifier,
+        _castDragonDice[spell.id],
       );
     }
     final combat = _character.combat..spendMana(manaCost);
@@ -548,6 +570,7 @@ class _CharacterControllerState extends State<CharacterController> {
       spell,
       attributeLabel: l10n.attribute,
       bonusLabel: l10n.spellBonus,
+      dragonDieLabel: l10n.dragonDie,
     );
 
     if (roll != null) {
@@ -626,6 +649,9 @@ class _CharacterControllerState extends State<CharacterController> {
     countsActions: _countsActions,
     steps: _spellSteps,
     effectStages: _spellStages,
+    castDragonDieOf: (spell) =>
+        _castDragonDice[spell.id] ??
+        widget.castTestOf?.call(spell.id)?.castDragonDie,
     targetTestOf: (spell) => widget.castTestOf?.call(spell.id)?.stage,
     onStepChanged: (spell, step) =>
         setState(() => _spellSteps[spell.id] = step),
@@ -636,6 +662,7 @@ class _CharacterControllerState extends State<CharacterController> {
   void _resetTurnRolls() {
     setState(() {
       _spellStages.clear();
+      _castDragonDice.clear();
       _damageStages.clear();
       _spellTargets.clear();
       _attackTargets.clear();

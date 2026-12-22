@@ -7,6 +7,8 @@ import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 
 List<CharacterAttribute> _attributes({
@@ -102,6 +104,42 @@ void main() {
       expect(roll.type, DiceRollType.damage);
       expect(roll.diceCount, 2);
       expect(roll.modifier, 3);
+      expect(roll.extraModifier, isNull);
+    });
+
+    test('Arcane Bolt adds the Dragon Die of the cast, but not to the 1d6 of '
+        'a target who resists it', () {
+      final bolt = findSpellById('arcane_bolt')!;
+      DiceRoll damage({SpellRoll? roll}) => SpellRollService.createEffectRoll(
+        spell: bolt,
+        step: 0,
+        attributes: _attributes(),
+        attributeLabel: 'Attribute',
+        bonusLabel: 'Bonus',
+        roll: roll,
+        castDragonDie: 5,
+        dragonDieLabel: 'Dragon Die',
+      )!;
+
+      expect(damage().diceCount, 2);
+      expect(damage().extraModifier, 5);
+      expect(damage().extraModifierLabel, 'Dragon Die');
+
+      final resisted = (bolt.test!.onSuccess as ReducedDamage).roll;
+      expect(damage(roll: resisted).diceCount, 1);
+      expect(damage(roll: resisted).extraModifier, isNull);
+    });
+
+    test('a spell that does not add the Dragon Die keeps its bonus', () {
+      final roll = SpellRollService.createEffectRoll(
+        spell: lightning,
+        step: 0,
+        attributes: _attributes(),
+        attributeLabel: 'Attribute',
+        bonusLabel: 'Bonus',
+        castDragonDie: 6,
+      )!;
+
       expect(roll.extraModifier, isNull);
     });
 

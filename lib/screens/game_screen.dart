@@ -255,7 +255,12 @@ class _GameScreenState extends State<GameScreen> {
 
   // Asks the hero [target] for the test of [spell], from the token of this
   // hero. Null when either has no token or there is no table of tests.
-  String? _requestSpellTest(Spell spell, RollTarget target, int spellpower) {
+  String? _requestSpellTest(
+    Spell spell,
+    RollTarget target,
+    int spellpower,
+    int? castDragonDie,
+  ) {
     final tests = widget.targetTests;
     final test = spell.test;
     final targetId = target.characterId;
@@ -284,7 +289,11 @@ class _GameScreenState extends State<GameScreen> {
         AgainstSpellpower() => TestAgainst(spellpower),
         OpposedSpellTest(:final casterFocusIds) => TestOpposed(casterFocusIds),
       },
-      source: SpellTestSource(spell.id, spellName: spell.customName),
+      source: SpellTestSource(
+        spell.id,
+        spellName: spell.customName,
+        castDragonDie: castDragonDie,
+      ),
     );
   }
 
@@ -310,6 +319,9 @@ class _GameScreenState extends State<GameScreen> {
         TestWon(winner: TestSide.target) => TargetTestStage.passed,
         TestWon(winner: TestSide.initiator) => TargetTestStage.failed,
         _ => TargetTestStage.awaited,
+      },
+      castDragonDie: switch (request.source) {
+        SpellTestSource(:final castDragonDie) => castDragonDie,
       },
     );
   }

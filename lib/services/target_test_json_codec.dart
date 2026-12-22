@@ -84,11 +84,13 @@ class TargetTestJsonCodec {
       },
     },
     'source': switch (request.source) {
-      SpellTestSource(:final spellId, :final spellName) => {
-        'type': 'spell',
-        'spellId': spellId,
-        'spellName': ?spellName,
-      },
+      SpellTestSource(:final spellId, :final spellName, :final castDragonDie) =>
+        {
+          'type': 'spell',
+          'spellId': spellId,
+          'spellName': ?spellName,
+          'castDragonDie': ?castDragonDie,
+        },
     },
   };
 
@@ -166,9 +168,23 @@ class TargetTestJsonCodec {
   TestSource? _decodeSource(Object? json) {
     if (json is! Map) return null;
 
-    return switch ((json['type'], json['spellId'], json['spellName'])) {
-      ('spell', final String spellId, final String? spellName) =>
-        SpellTestSource(spellId, spellName: spellName),
+    return switch ((
+      json['type'],
+      json['spellId'],
+      json['spellName'],
+      json['castDragonDie'],
+    )) {
+      (
+        'spell',
+        final String spellId,
+        final String? spellName,
+        final int? castDragonDie,
+      ) =>
+        SpellTestSource(
+          spellId,
+          spellName: spellName,
+          castDragonDie: castDragonDie,
+        ),
       _ => null,
     };
   }

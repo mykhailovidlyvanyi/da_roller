@@ -50,6 +50,9 @@ class SpellCasting {
   // How the test of the target of the last cast of [spell] stands, or null
   // when it was cast on no one who tests against it.
   final TargetTestStage? Function(Spell spell) targetTestOf;
+
+  // The Dragon Die of the last cast of [spell], or null when it is not known.
+  final int? Function(Spell spell) castDragonDieOf;
   final void Function(Spell spell, int step) onStepChanged;
 
   // Makes the casting roll, against [target] when it is cast on a token of
@@ -70,6 +73,7 @@ class SpellCasting {
     this.steps = const {},
     this.effectStages = const {},
     this.targetTestOf = _noTest,
+    this.castDragonDieOf = _noDragonDie,
     required this.onStepChanged,
     required this.onCast,
     required this.onRollEffect,
@@ -78,6 +82,8 @@ class SpellCasting {
   static List<RollEffect> _noEffects(DiceRoll roll) => const [];
 
   static TargetTestStage? _noTest(Spell spell) => null;
+
+  static int? _noDragonDie(Spell spell) => null;
 
   int stepOf(Spell spell) => steps[spell.id] ?? 0;
 
@@ -186,6 +192,7 @@ class SpellCasting {
     Spell spell, {
     String attributeLabel = '',
     String bonusLabel = '',
+    String dragonDieLabel = '',
   }) => SpellRollService.createEffectRoll(
     spell: spell,
     step: stepOf(spell),
@@ -193,6 +200,8 @@ class SpellCasting {
     attributeLabel: attributeLabel,
     bonusLabel: bonusLabel,
     roll: _resultingRoll(spell),
+    castDragonDie: castDragonDieOf(spell),
+    dragonDieLabel: dragonDieLabel,
   );
 
   // The damage or healing at the power step, or null. A target who passed

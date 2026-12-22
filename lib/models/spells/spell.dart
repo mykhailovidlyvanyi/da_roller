@@ -58,16 +58,21 @@ class SpellRoll {
   // Penetrating damage ignores armor.
   final bool isPenetrating;
 
+  // The Dragon Die of the casting roll is added, as for Arcane Bolt.
+  final bool addsCastDragonDie;
+
   const SpellRoll.damage(
     this.diceCount, {
     this.bonus = 0,
     this.attribute,
     this.isPenetrating = false,
+    this.addsCastDragonDie = false,
   }) : kind = SpellRollKind.damage;
 
   const SpellRoll.healing(this.diceCount, {this.bonus = 0, this.attribute})
     : kind = SpellRollKind.healing,
-      isPenetrating = false;
+      isPenetrating = false,
+      addsCastDragonDie = false;
 
   SpellRoll _withSteps(int steps, SpellScaling scaling) {
     return SpellRoll._(
@@ -76,6 +81,7 @@ class SpellRoll {
       bonus: bonus + steps * scaling.bonusPerStep,
       attribute: attribute,
       isPenetrating: isPenetrating,
+      addsCastDragonDie: addsCastDragonDie,
     );
   }
 
@@ -85,6 +91,7 @@ class SpellRoll {
     required this.bonus,
     required this.attribute,
     required this.isPenetrating,
+    required this.addsCastDragonDie,
   });
 }
 

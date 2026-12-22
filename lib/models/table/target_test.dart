@@ -86,16 +86,20 @@ class SpellTestSource extends TestSource {
   // The name of a custom spell, which the catalog does not know.
   final String? spellName;
 
-  const SpellTestSource(this.spellId, {this.spellName});
+  // The Dragon Die of the casting roll, which some spells add to the damage.
+  final int? castDragonDie;
+
+  const SpellTestSource(this.spellId, {this.spellName, this.castDragonDie});
 
   @override
   bool operator ==(Object other) =>
       other is SpellTestSource &&
       other.spellId == spellId &&
-      other.spellName == spellName;
+      other.spellName == spellName &&
+      other.castDragonDie == castDragonDie;
 
   @override
-  int get hashCode => Object.hash(spellId, spellName);
+  int get hashCode => Object.hash(spellId, spellName, castDragonDie);
 }
 
 // The initiator asks the target for a test of one of [focusIds].

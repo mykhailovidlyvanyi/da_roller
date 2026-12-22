@@ -99,20 +99,27 @@ class SpellRollService {
     required String bonusLabel,
     DiceRollSubject? subject,
     SpellRoll? roll,
+    int? castDragonDie,
+    String dragonDieLabel = '',
   }) {
     roll ??= spell.rollAt(step);
 
     if (roll == null) return null;
 
     final attribute = roll.attribute;
+    // The Dragon Die of the cast, when the roll adds it and it is known.
+    final dragonDie = roll.addsCastDragonDie ? castDragonDie ?? 0 : 0;
+    final extra = roll.bonus + dragonDie;
 
     return DiceRoll(
       type: DiceRollType.damage,
       diceCount: roll.diceCount,
       modifier: attribute == null ? 0 : attributeValue(attributes, attribute),
       modifierLabel: attribute == null ? null : attributeLabel,
-      extraModifier: roll.bonus == 0 ? null : roll.bonus,
-      extraModifierLabel: bonusLabel,
+      extraModifier: extra == 0 ? null : extra,
+      extraModifierLabel: roll.bonus == 0 && dragonDie != 0
+          ? dragonDieLabel
+          : bonusLabel,
       subject:
           subject ??
           SpellEffectRollSubject(

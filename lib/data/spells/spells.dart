@@ -1202,7 +1202,7 @@ const List<Spell> spells = [
       focusIds: ['dexterity_acrobatics'],
       onSuccess: ReducedDamage(SpellRoll.damage(1)),
     ),
-    roll: SpellRoll.damage(2),
+    roll: SpellRoll.damage(2, addsCastDragonDie: true),
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(

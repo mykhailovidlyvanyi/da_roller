@@ -146,7 +146,7 @@ void main() {
         target: _bran,
         focusIds: ['strength_might'],
         difficulty: TestOpposed(['magic_spirit']),
-        source: SpellTestSource('custom', spellName: 'Grab'),
+        source: SpellTestSource('custom', spellName: 'Grab', castDragonDie: 4),
       );
 
       final read = sendAndRead(const TestRequested(request));
