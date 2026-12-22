@@ -310,7 +310,9 @@ class EffectsLabController extends ChangeNotifier {
   void _play(HexCell cell, BattleMapToken? victim) {
     final from = HexLayout.centerOf(hero.cell);
     final to = HexLayout.centerOf(cell);
-    void hitCell() => _hitAll([cell]);
+    // Another action may be chosen before this one lands.
+    final dice = _action.dice;
+    void hitCell() => _hitAll([cell], dice);
     void strike() => isMissing ? _showMiss(to) : hitCell();
 
     if (_action.projectile case final projectile?) {
@@ -335,7 +337,7 @@ class EffectsLabController extends ChangeNotifier {
           FireballEffect(
             from: from,
             to: to,
-            onHit: () => _hitAll(HexArea.around(cell, 2)),
+            onHit: () => _hitAll(HexArea.around(cell, 2), dice),
           ),
         );
       case LabAction.iceMissile:
@@ -357,12 +359,14 @@ class EffectsLabController extends ChangeNotifier {
           _burn(HexCell(cell.column + shift, cell.row));
         }
       case LabAction.blizzard:
-        effects.play(BlizzardEffect(cell: cell, onHit: () => _freeze(cell)));
+        effects.play(
+          BlizzardEffect(cell: cell, onHit: () => _freeze(cell, dice)),
+        );
       case LabAction.deathCloud:
         effects.play(
           DeathCloudEffect(
             cell: cell,
-            onHit: () => _hitAll(HexArea.around(cell, 2)),
+            onHit: () => _hitAll(HexArea.around(cell, 2), dice),
           ),
         );
       case LabAction.walkingBomb || LabAction.virulentBomb:
@@ -378,7 +382,7 @@ class EffectsLabController extends ChangeNotifier {
           HealEffect(
             at: to,
             onHeal: () {
-              if (victim != null) _heal(victim.id, _roll(_action.dice));
+              if (victim != null) _heal(victim.id, _roll(dice));
             },
           ),
         );
@@ -409,25 +413,25 @@ class EffectsLabController extends ChangeNotifier {
         from: from,
         targets: cells.map(HexLayout.centerOf).toList(),
         // The first target takes a die more.
-        onHit: (index) => _hitAll([
-          cells[index],
-        ], dice: index == 0 ? (dice.$1 + 1, dice.$2) : dice),
+        onHit: (index) =>
+            _hitAll([cells[index]], index == 0 ? (dice.$1 + 1, dice.$2) : dice),
       ),
     );
   }
 
   void _drain(BattleMapToken? victim, Offset from, Offset to) {
     final amount = _roll(_action.dice);
+    var hasHurt = false;
 
     effects.play(
       DrainEffect(
         from: to,
         to: from,
         onHit: () {
-          if (victim != null) _hurt(victim.id, amount);
+          if (victim != null) hasHurt = _hurt(victim.id, amount);
         },
         onFeed: () {
-          if (victim != null) _heal(heroId, amount);
+          if (hasHurt) _heal(heroId, amount);
         },
       ),
     );
@@ -443,7 +447,7 @@ class EffectsLabController extends ChangeNotifier {
         from: hero.cell,
         cells: HexArea.strip(hero.cell, cell, _stripLength),
         onHit: (cell) {
-          for (final id in _hitAll([cell], dice: dice)) {
+          for (final id in _hitAll([cell], dice)) {
             _playOn(
               id,
               (at) => isCold
@@ -463,7 +467,7 @@ class EffectsLabController extends ChangeNotifier {
     inferno = InfernoEffect(
       cell: cell,
       onHit: () {
-        for (final id in _hitAll(HexArea.around(cell, 3), dice: dice)) {
+        for (final id in _hitAll(HexArea.around(cell, 3), dice)) {
           // They burn on for a while when the column is gone.
           _playOn(
             id,
@@ -475,8 +479,8 @@ class EffectsLabController extends ChangeNotifier {
     effects.play(inferno);
   }
 
-  void _freeze(HexCell cell) {
-    for (final id in _hitAll(HexArea.around(cell, 2))) {
+  void _freeze(HexCell cell, (int, int) dice) {
+    for (final id in _hitAll(HexArea.around(cell, 2), dice)) {
       _playOn(id, (at) => FrozenEffect(at: at, seconds: 5));
     }
   }
@@ -496,21 +500,24 @@ class EffectsLabController extends ChangeNotifier {
   );
 
   // Rolls the damage for everyone on [cells] and tells whom it hit.
-  List<String> _hitAll(Iterable<HexCell> cells, {(int, int)? dice}) {
+  List<String> _hitAll(Iterable<HexCell> cells, (int, int) dice) {
     final hit = [
       for (final token in _living)
         if (cells.contains(token.cell)) token.id,
     ];
     for (final id in hit) {
-      _hurt(id, _roll(dice ?? _action.dice));
+      _hurt(id, _roll(dice));
     }
     return hit;
   }
 
-  void _hurt(String id, int amount, {bool isVenom = false}) {
+  // Tells whether it dealt the damage: a token out of the fight takes none.
+  bool _hurt(String id, int amount, {bool isVenom = false}) {
     final infection = _infections[id];
     final token = tokenById(id);
-    if (token.isDefeated || (infection?.effect.isSwelling ?? false)) return;
+    if (token.isDefeated || (infection?.effect.isSwelling ?? false)) {
+      return false;
+    }
 
     final at = _placeOf(id);
     final flash = HitFlashEffect(at: () => _placeOf(id));
@@ -536,7 +543,7 @@ class EffectsLabController extends ChangeNotifier {
             ? "Шкода від закляття знизила Здоров'я до 0: ціль вибухає."
             : 'Заразна бомба вибухає за будь-якої смерті цілі.';
         notifyListeners();
-        return;
+        return true;
       }
 
       _infections.remove(id)!.effect.stop();
@@ -545,6 +552,7 @@ class EffectsLabController extends ChangeNotifier {
           : 'Ціль убила не бомба, тому звичайна Ходяча бомба не вибухає.';
     }
     _replace(token.withHealthChangedBy(health - token.health!)!);
+    return true;
   }
 
   void _heal(String id, int amount) {
@@ -620,10 +628,7 @@ class EffectsLabController extends ChangeNotifier {
       ),
     );
 
-    final hit = _hitAll(
-      HexArea.around(token.cell, _bombRadius),
-      dice: const (2, 0),
-    );
+    final hit = _hitAll(HexArea.around(token.cell, _bombRadius), const (2, 0));
     if (isVirulent) {
       for (final id in hit) {
         if (!tokenById(id).isDefeated && !isInfected(id)) {

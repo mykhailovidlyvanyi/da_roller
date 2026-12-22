@@ -111,6 +111,47 @@ void main() {
     );
   });
 
+  for (final action in [
+    LabAction.arrow,
+    LabAction.fireball,
+    LabAction.iceMissile,
+    LabAction.blizzard,
+    LabAction.deathCloud,
+  ]) {
+    testWidgets('${action.name} keeps its dice when another action is chosen', (
+      tester,
+    ) async {
+      setUpLab();
+      lab.choose(action);
+      await play(tester, 0.05);
+      expect(healthOf(_victim), 28);
+
+      // It has no dice of its own.
+      lab.choose(LabAction.forceField);
+      await play(tester, 1);
+
+      expect(healthOf(_victim), lessThan(28));
+    });
+  }
+
+  testWidgets('Drain Life heals only when it dealt damage', (tester) async {
+    setUpLab();
+    lab.move(EffectsLabController.heroId, const HexCell(14, 11));
+    lab.choose(LabAction.fireball);
+    await play(tester, 3);
+    lab.choose(LabAction.drainLife);
+    // The target is out of the fight before the spell gets to it.
+    while (!lab.tokenById(_victim).isDefeated) {
+      lab.choose(LabAction.lightning);
+      await play(tester, 0.02);
+    }
+    final before = healthOf(EffectsLabController.heroId);
+    expect(before, lessThan(40));
+    await play(tester, 2);
+
+    expect(healthOf(EffectsLabController.heroId), before);
+  });
+
   testWidgets('A walking bomb bursts when its venom kills', (tester) async {
     setUpLab();
     lab.choose(LabAction.walkingBomb);
