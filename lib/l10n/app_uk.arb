@@ -853,6 +853,8 @@
   "battleMapUndo": "Скасувати останню дію",
   "battleMapClear": "Очистити поле",
   "battleMapTokens": "На полі",
+  "battleMapSelectToken": "Вибрати",
+  "battleMapTargetToken": "Ціль",
   "battleMapHideList": "Сховати список NPC та персонажів",
   "battleMapShowList": "Показати список NPC та персонажів",
   "battleMapTokenHealth": "{name} - Здоров'я {health}/{maxHealth}",

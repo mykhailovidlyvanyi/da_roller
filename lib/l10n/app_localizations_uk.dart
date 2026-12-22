@@ -3160,6 +3160,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get battleMapTokens => 'На полі';
 
   @override
+  String get battleMapSelectToken => 'Вибрати';
+
+  @override
+  String get battleMapTargetToken => 'Ціль';
+
+  @override
   String get battleMapHideList => 'Сховати список NPC та персонажів';
 
   @override

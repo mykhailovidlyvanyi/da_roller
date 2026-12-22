@@ -48,6 +48,14 @@ class BattleMapView extends StatefulWidget {
   final String? activeTokenId;
   final ValueChanged<String?> onActiveChanged;
 
+  // Called with a tapped token and where on the screen the tap was, in place
+  // of making it active. Null for a hero, whose taps only do that.
+  final void Function(BattleMapToken token, Offset at)? onTokenTap;
+
+  // Of the token the game master acts against, see BattleMapTokenMark. Null
+  // for a hero.
+  final String? targetTokenId;
+
   // The place of tokens among the targets of a spell, by token id, shown in
   // a badge, see BattleMapTokenView.targetNumber.
   final Map<String, int> targetNumbers;
@@ -69,6 +77,8 @@ class BattleMapView extends StatefulWidget {
     required this.actor,
     required this.activeTokenId,
     required this.onActiveChanged,
+    this.onTokenTap,
+    this.targetTokenId,
     this.moveAllowance,
     this.onWalked,
     this.reach,
@@ -118,19 +128,33 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
-  void _toggleActive(BattleMapToken token) {
+  void _tapToken(BattleMapToken token, Offset at) {
     final onPick = widget.onPick;
     if (onPick != null) return onPick(token);
+
+    final onTokenTap = widget.onTokenTap;
+    if (onTokenTap != null) return onTokenTap(token, at);
 
     widget.onActiveChanged(widget.activeTokenId == token.id ? null : token.id);
   }
 
   void _clearActive() {
-    if (widget.activeTokenId != null) widget.onActiveChanged(null);
+    if (widget.activeTokenId != null || widget.targetTokenId != null) {
+      widget.onActiveChanged(null);
+    }
+  }
+
+  // The game master moves anyone without changing who acts and against whom.
+  bool _takesActive(BattleMapToken token) {
+    final activeId = widget.activeTokenId;
+    if (!widget.actor.isGameMaster) return activeId != token.id;
+
+    return widget.targetTokenId == null &&
+        (activeId == null || widget.controller.map.tokenById(activeId) == null);
   }
 
   void _startDrag(BattleMapToken token) {
-    if (widget.activeTokenId != token.id) widget.onActiveChanged(token.id);
+    if (_takesActive(token)) widget.onActiveChanged(token.id);
     setState(() {
       _drag = (tokenId: token.id, center: HexLayout.centerOf(token.cell));
     });
@@ -352,6 +376,13 @@ class _BattleMapViewState extends State<BattleMapView> {
           ? BattleMapTokenView.gmActiveColorOf(token.kind)
           : AppColors.mapActive,
       targetNumber: widget.targetNumbers[token.id],
+      mark: widget.actor.isGameMaster
+          ? BattleMapTokenMark.of(
+              token,
+              activeTokenId: widget.activeTokenId,
+              targetTokenId: widget.targetTokenId,
+            )
+          : null,
     );
 
     return AnimatedPositioned(
@@ -378,14 +409,14 @@ class _BattleMapViewState extends State<BattleMapView> {
                   onPanStart: (_) => _startDrag(token),
                   onPanUpdate: _updateDrag,
                   onPanEnd: (_) => _endDrag(),
-                  onTap: () => _toggleActive(token),
+                  onTapUp: (tap) => _tapToken(token, tap.globalPosition),
                   child: view,
                 ),
               )
             : MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: GestureDetector(
-                  onTap: () => _toggleActive(token),
+                  onTapUp: (tap) => _tapToken(token, tap.globalPosition),
                   child: view,
                 ),
               ),

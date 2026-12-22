@@ -3148,6 +3148,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get battleMapTokens => 'On the map';
 
   @override
+  String get battleMapSelectToken => 'Select';
+
+  @override
+  String get battleMapTargetToken => 'Target';
+
+  @override
   String get battleMapHideList => 'Hide the list of NPCs and characters';
 
   @override

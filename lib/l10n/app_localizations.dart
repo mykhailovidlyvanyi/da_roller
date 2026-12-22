@@ -5138,6 +5138,18 @@ abstract class AppLocalizations {
   /// **'On the map'**
   String get battleMapTokens;
 
+  /// No description provided for @battleMapSelectToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get battleMapSelectToken;
+
+  /// No description provided for @battleMapTargetToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get battleMapTargetToken;
+
   /// No description provided for @battleMapHideList.
   ///
   /// In en, this message translates to:

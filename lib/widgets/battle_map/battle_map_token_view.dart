@@ -5,6 +5,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
+// What a token does in the action of the game master.
+enum BattleMapTokenMark {
+  // The NPC the dice roll for.
+  roller(Icons.casino, AppColors.foreground),
+
+  // The one it acts against.
+  target(Icons.gps_fixed, AppColors.mapTarget);
+
+  final IconData icon;
+  final Color color;
+
+  const BattleMapTokenMark(this.icon, this.color);
+
+  // Null for a token that takes no part. A hero never rolls here: their
+  // player does.
+  static BattleMapTokenMark? of(
+    BattleMapToken token, {
+    required String? activeTokenId,
+    required String? targetTokenId,
+  }) {
+    if (token.id == targetTokenId) return target;
+
+    return token.id == activeTokenId && token.kind == BattleMapTokenKind.npc
+        ? roller
+        : null;
+  }
+}
+
 // A coloured circle with the initials of the hero or the NPC. The active
 // one has a glowing ring. A token with Health of its own, see BattleMapToken,
 // shows it as a bar along the bottom of the circle, with [showsHealth] only:
@@ -23,6 +51,9 @@ class BattleMapTokenView extends StatelessWidget {
   // after the active token, shown in a badge. Null shows none.
   final int? targetNumber;
 
+  // Shown in the same badge when there is no number.
+  final BattleMapTokenMark? mark;
+
   const BattleMapTokenView({
     super.key,
     required this.token,
@@ -31,6 +62,7 @@ class BattleMapTokenView extends StatelessWidget {
     this.showsHealth = false,
     this.activeColor = AppColors.mapActive,
     this.targetNumber,
+    this.mark,
   });
 
   static Color colorOf(BattleMapToken token) => switch (token.kind) {
@@ -67,7 +99,8 @@ class BattleMapTokenView extends StatelessWidget {
     final showsBar =
         showsHealth && health != null && maxHealth != null && maxHealth > 0;
     final number = targetNumber;
-    if (!showsBar && number == null) return circle;
+    final mark = this.mark;
+    if (!showsBar && number == null && mark == null) return circle;
 
     final barHeight = size * 0.12;
     final badge = size * 0.42;
@@ -100,6 +133,21 @@ class BattleMapTokenView extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          ),
+        if (number == null && mark != null)
+          Positioned(
+            key: ValueKey('token-${mark.name}-${token.id}'),
+            right: -badge * 0.25,
+            top: -badge * 0.25,
+            width: badge,
+            height: badge,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.background,
+              ),
+              child: Icon(mark.icon, size: badge * 0.85, color: mark.color),
             ),
           ),
         if (showsBar)

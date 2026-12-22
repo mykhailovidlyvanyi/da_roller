@@ -17,6 +17,7 @@ import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/common/side_drawer.dart';
 
@@ -117,6 +118,10 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   String? _activeTokenId;
 
+  // The token the active NPC of the game master acts against. It stays when
+  // another NPC becomes the active one, see [_gmTargetId].
+  String? _targetTokenId;
+
   // The tokens picked as targets after the active one, in order, see
   // SecondaryTargetPicking, who they were picked for, and whether the picking
   // goes on. They go with the active token: [_picks] hears every change of
@@ -190,18 +195,95 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   }
 
   void _setActive(String? id) {
-    if (id == _activeTokenId) return;
+    if (id == _activeTokenId && (id != null || _targetTokenId == null)) return;
 
     final picks = _picks;
     final hadTargets = _secondaryIds.isNotEmpty;
     setState(() {
       _activeTokenId = id;
+      // Only an NPC acts against a target, and never against itself.
+      if (id == _targetTokenId || !_isNpc(id)) _targetTokenId = null;
       _secondaryIds.clear();
       _picks = null;
       _isPicking = false;
     });
     if (hadTargets) picks?.onCount(0);
     _openNpcOf(id);
+  }
+
+  bool _isNpc(String? tokenId) =>
+      tokenId != null &&
+      controller.map.tokenById(tokenId)?.kind == BattleMapTokenKind.npc;
+
+  // Null while the target is off the map.
+  String? get _gmTargetId {
+    final targetId = _targetTokenId;
+
+    return targetId != null && controller.map.tokenById(targetId) != null
+        ? targetId
+        : null;
+  }
+
+  // The first token tapped becomes active. While an NPC is active, a hero can
+  // only be its target, as their player rolls for them; for an NPC, a marked
+  // one too, a menu at [at] asks whether it acts or is the target. Only a tap
+  // on the field takes the marks back.
+  Future<void> _tapAsGameMaster(BattleMapToken token, Offset at) async {
+    final targetId = _gmTargetId;
+    final hasActor = _isNpc(_activeTokenId);
+    final BattleMapTokenMark? mark;
+
+    if (token.kind == BattleMapTokenKind.hero) {
+      if (!hasActor && targetId == null) return _setActive(token.id);
+      mark = BattleMapTokenMark.target;
+    } else {
+      if (!hasActor && token.id != targetId) return _setActive(token.id);
+      mark = await _askMark(at);
+    }
+    // It may have left the map while the menu was open.
+    if (!mounted || controller.map.tokenById(token.id) == null) return;
+
+    switch (mark) {
+      case BattleMapTokenMark.roller:
+        _setActive(token.id);
+      case BattleMapTokenMark.target:
+        // Nobody acts then, until another NPC is chosen.
+        if (token.id == _activeTokenId) _setActive(null);
+        setState(() => _targetTokenId = token.id);
+      case null:
+        break;
+    }
+  }
+
+  Future<BattleMapTokenMark?> _askMark(Offset at) {
+    final l10n = context.l10n;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+
+    return showMenu(
+      context: context,
+      color: AppColors.surfaceRaised,
+      position: RelativeRect.fromRect(
+        overlay.globalToLocal(at) & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (final (mark, text) in [
+          (BattleMapTokenMark.roller, l10n.battleMapSelectToken),
+          (BattleMapTokenMark.target, l10n.battleMapTargetToken),
+        ])
+          PopupMenuItem(
+            value: mark,
+            child: Row(
+              spacing: 12,
+              children: [
+                Icon(mark.icon, size: 20, color: mark.color),
+                Text(text),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   // The dice of the game master roll for the open NPC, so it follows the
@@ -377,6 +459,10 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                               actor: actor,
                               activeTokenId: _activeTokenId,
                               onActiveChanged: _setActive,
+                              onTokenTap: roster == null
+                                  ? null
+                                  : _tapAsGameMaster,
+                              targetTokenId: _gmTargetId,
                               targetNumbers: {
                                 for (final (index, id) in _secondaryIds.indexed)
                                   id: index + 2,
@@ -492,7 +578,8 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                   roster: roster,
                   activeTokenId: _activeTokenId,
                   onSelect: (index) => _openNpc(roster, index),
-                  onActiveChanged: _setActive,
+                  targetTokenId: _gmTargetId,
+                  onTokenTap: _tapAsGameMaster,
                 ),
               ),
             ),
