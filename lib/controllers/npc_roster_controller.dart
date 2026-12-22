@@ -3,6 +3,7 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/dm/npc_copy.dart';
@@ -15,6 +16,7 @@ class NpcRosterController extends ChangeNotifier {
   // How the copies on the battle map are doing, by the ids of their tokens.
   // One stays after its token leaves the map, as an undo may bring it back.
   final Map<String, NpcCopy> _copies = {};
+  final Map<String, TurnRolls> _turnRolls = {};
 
   List<Npc> get npcs => List.unmodifiable(_npcs);
 
@@ -48,6 +50,10 @@ class NpcRosterController extends ChangeNotifier {
     _copies[tokenId] = split.copy;
     update(split.npc);
   }
+
+  // What the copy [tokenId] rolled this turn. It stays while another one acts.
+  TurnRolls turnRollsOf(String tokenId) =>
+      _turnRolls.putIfAbsent(tokenId, TurnRolls.new);
 
   // Adds a blank NPC as the last tab and opens it.
   void add() {
@@ -107,6 +113,7 @@ class NpcRosterController extends ChangeNotifier {
     final index = _npcs.indexWhere((n) => n.id == id);
     if (index == -1) return;
     _npcs.removeAt(index);
+    _turnRolls.removeWhere((tokenId, _) => _copies[tokenId]?.npcId == id);
     _copies.removeWhere((_, copy) => copy.npcId == id);
 
     if (_selectedIndex > index || _selectedIndex >= _npcs.length) {

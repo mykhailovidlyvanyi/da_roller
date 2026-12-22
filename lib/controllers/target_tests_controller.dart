@@ -53,6 +53,12 @@ class TargetTestsController extends ChangeNotifier {
           (request: test.request, side: side),
   ];
 
+  // The open tests the NPCs started, settled ones too.
+  List<TestRequest> get askedByNpcs => [
+    for (final test in _tests.values)
+      if (test.request.initiator.isNpc) test.request,
+  ];
+
   // Whether [side] still has to roll its part of the test.
   bool isAwaiting(String requestId, TestSide side) {
     final test = _tests[requestId];
@@ -63,19 +69,18 @@ class TargetTestsController extends ChangeNotifier {
         test.outcome is! TestWon;
   }
 
-  // The tests [characterId] started that are not settled yet.
-  List<TestRequest> awaitedFrom(String characterId) => [
+  // The tests [actorId], see TestParty.actorId, started that are not settled yet.
+  List<TestRequest> awaitedFrom(String actorId) => [
     for (final test in _tests.values)
-      if (test.request.initiator.characterId == characterId &&
-          test.outcome is! TestWon)
+      if (test.request.initiator.actorId == actorId && test.outcome is! TestWon)
         test.request,
   ];
 
-  // The open tests [characterId] takes part in, on either side, oldest first.
-  List<TestRequest> involving(String characterId) => [
+  // The open tests [actorId] takes part in, on either side, oldest first.
+  List<TestRequest> involving(String actorId) => [
     for (final test in _tests.values)
-      if (test.request.initiator.characterId == characterId ||
-          test.request.target.characterId == characterId)
+      if (test.request.initiator.actorId == actorId ||
+          test.request.target.actorId == actorId)
         test.request,
   ];
 
@@ -120,11 +125,11 @@ class TargetTestsController extends ChangeNotifier {
     }
   }
 
-  // Gives up the tests [characterId] started, as when a new turn of theirs
+  // Gives up the tests [actorId] started, as when a new turn of theirs
   // starts.
-  void cancelAllBy(String characterId) {
+  void cancelAllBy(String actorId) {
     for (final test in _tests.values.toList()) {
-      if (test.request.initiator.characterId == characterId) {
+      if (test.request.initiator.actorId == actorId) {
         unawaited(_exchange.send(TestCancelled(test.request.id)));
       }
     }

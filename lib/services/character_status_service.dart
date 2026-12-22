@@ -45,8 +45,12 @@ class CharacterStatusService {
   // one a third, but two minor ones are a whole turn. Metres paid for but not
   // walked yet are left of the action that paid for them. Whole out of an
   // encounter.
-  static TurnShares turnLeft(Character character) {
-    final allowance = CharacterActionsService.moveAllowance(character);
+  // [speedOverride] is the Speed an NPC's stat block sets.
+  static TurnShares turnLeft(Character character, {int? speedOverride}) {
+    final allowance = CharacterActionsService.moveAllowance(
+      character,
+      speedOverride: speedOverride,
+    );
     if (allowance == null) return (major: _majorShare, minor: _minorShare);
 
     final combat = character.combat;
@@ -71,8 +75,11 @@ class CharacterStatusService {
     );
   }
 
-  static TurnMeters turnMeters(Character character) {
-    final all = CharacterActionsService.metersThisTurn(character);
+  static TurnMeters turnMeters(Character character, {int? speedOverride}) {
+    final all = CharacterActionsService.metersThisTurn(
+      character,
+      speedOverride: speedOverride,
+    );
     if (all == null) return (major: null, minor: null);
 
     final combat = character.combat;

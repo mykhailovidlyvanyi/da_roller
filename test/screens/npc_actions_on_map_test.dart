@@ -1,0 +1,298 @@
+//test/screens/npc_actions_on_map_test.dart
+
+import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/screens/dm_screen.dart';
+import 'package:da_roller/services/target_stats_service.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+
+import '../helpers/npcs.dart';
+
+// The game master acts with copies of an NPC on the battle map as a player
+// does with a hero.
+void main() {
+  const gameMaster = BattleMapActor.gameMaster();
+
+  late NpcRosterController roster;
+  late BattleMapController map;
+  late RollHistoryController history;
+  late TargetTestsController tests;
+  late List<DamageDealt> dealt;
+  late List<int> dice;
+
+  // The dice land when it completes, or at once when null.
+  Future<void>? rolling;
+  late Character aria;
+
+  setUp(() {
+    final warden = sampleNpc();
+    roster = NpcRosterController()
+      ..addAll([
+        warden.copyWith(
+          character: warden.character.copyWith(spellIds: const ['lightning']),
+        ),
+      ]);
+    map = BattleMapController();
+    history = RollHistoryController();
+    tests = TargetTestsController();
+    dealt = [];
+    tests.damageDealt.listen(dealt.add);
+    dice = [6, 5, 6];
+    rolling = null;
+    aria = Character(
+      info: const CharacterInfo(name: 'Aria', characterClassId: 'mage'),
+      combat: CharacterCombat(maxHealth: 30, currentHealth: 30),
+    );
+
+    void add(String id, HexCell cell, {bool isHero = false}) => map
+      ..perform(
+        AddBattleMapToken(
+          tokenId: id,
+          kind: isHero ? BattleMapTokenKind.hero : BattleMapTokenKind.npc,
+          sourceId: isHero ? aria.id : roster.npcs.single.id,
+          name: isHero ? 'Aria' : 'Warden',
+          health: isHero ? null : 60,
+          maxHealth: isHero ? null : 60,
+        ),
+        by: gameMaster,
+      )
+      ..perform(
+        MoveBattleMapToken(tokenId: id, to: cell),
+        by: gameMaster,
+      );
+
+    // In a row, each next to the one before.
+    add('w1', const HexCell(12, 8));
+    add('aria', const HexCell(13, 8), isHero: true);
+    add('w2', const HexCell(11, 8));
+  });
+  tearDown(() {
+    tests.dispose();
+    history.dispose();
+    map.dispose();
+    roster.dispose();
+  });
+
+  Finder onMap(String key) => find.descendant(
+    of: find.byType(BattleMapBoard),
+    matching: find.byKey(ValueKey(key)),
+  );
+
+  Finder token(String id) => find.descendant(
+    of: find.byType(BattleMapView),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is BattleMapTokenView && widget.token.id == id,
+    ),
+  );
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> choose(WidgetTester tester, String id, String what) async {
+    await tap(tester, token(id));
+    await tap(tester, find.text(what));
+  }
+
+  // The map with the list hidden and the first Warden acting, in their turn.
+  Future<void> openMap(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // The bars of the status card never stand still.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DmScreen(
+          roster: roster,
+          rollHistory: history,
+          battleMap: map,
+          targetTests: tests,
+          heroById: (id) => id == aria.id ? aria : null,
+          diceRoller: (roll) async {
+            if (rolling case final rolling?) await rolling;
+            return dice.take(roll.diceCount).toList();
+          },
+        ),
+      ),
+    );
+    await tap(tester, find.byTooltip('Battle map'));
+    await tap(tester, find.byTooltip('Hide the list of NPCs and characters'));
+    expect(onMap('map-actions-tab-major'), findsNothing);
+
+    await tap(tester, token('w1'));
+    await tap(tester, onMap('roll-initiative'));
+  }
+
+  CharacterCombat combatOf(String id) =>
+      roster.copyOf(map.map.tokenById(id)!)!.character.combat;
+
+  testWidgets('an attack hits the Defence of a hero and its damage goes to '
+      'their sheet', (tester) async {
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+
+    final attack = history.records.last;
+    expect(attack.characterName, 'GM (Warden)');
+    expect(attack.target?.characterId, aria.id);
+    expect(attack.targetNumber, TargetStatsService.ofHero(aria).defence);
+    expect(combatOf('w1').majorActionsUsed, 1);
+    expect(combatOf('w2').isInEncounter, isFalse);
+
+    await tap(tester, onMap('action-damage-melee_attack'));
+    expect(dealt.single.target.characterId, aria.id);
+    expect(dealt.single.damage, history.records.last.total);
+  });
+
+  testWidgets('the damage of a copy waits while another one acts, and takes '
+      'the Health of its target alone', (tester) async {
+    await openMap(tester);
+    await choose(tester, 'w2', 'Target');
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+
+    await choose(tester, 'w2', 'Select');
+    expect(onMap('roll-initiative'), findsOneWidget);
+    expect(roster.turnRollsOf('w2').damageStages, isEmpty);
+
+    await choose(tester, 'w1', 'Select');
+    await tap(tester, onMap('action-damage-melee_attack'));
+
+    final note = history.entries.whereType<HealthNote>().single;
+    expect(note.name, 'Warden 2');
+    expect(note.after, lessThan(60));
+    expect(map.map.tokenById('w2')!.health, note.after);
+    expect(map.map.tokenById('w1')!.health, 60);
+    expect(dealt, isEmpty);
+  });
+
+  testWidgets('a spell asks a hero for the test, and a new turn gives it up', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    await tap(tester, onMap('action-cast-lightning'));
+
+    final request = tests.awaitingRollOf(aria.id).single;
+    expect(request.initiator, const TestParty(name: 'Warden', tokenId: 'w1'));
+    expect(onMap('target-test-waiting-${request.id}'), findsOneWidget);
+    expect(combatOf('w1').currentMana, lessThan(20));
+    expect(combatOf('w2').currentMana, 20);
+
+    await tap(tester, onMap('new-turn'));
+    expect(tests.requestById(request.id), isNull);
+  });
+
+  testWidgets('a test asked by a copy goes when it leaves the map', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    await tap(tester, onMap('action-cast-lightning'));
+    expect(tests.awaitingRollOf(aria.id), hasLength(1));
+
+    map.perform(const RemoveBattleMapToken('w1'), by: gameMaster);
+    await tester.pumpAndSettle();
+
+    expect(tests.awaitingRollOf(aria.id), isEmpty);
+    expect(onMap('map-actions-tab-major'), findsNothing);
+  });
+
+  testWidgets('only the moves of the copy that acts cost it metres', (
+    tester,
+  ) async {
+    await openMap(tester);
+
+    Future<void> dragDown(String id) async {
+      final gesture = await tester.startGesture(tester.getCenter(token(id)));
+      for (var step = 0; step < 10; step++) {
+        await gesture.moveBy(const Offset(0, 12));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    final before = map.map.tokenById('w2')!.cell;
+    await dragDown('w2');
+    expect(map.map.tokenById('w2')!.cell, isNot(before));
+    expect(combatOf('w1').minorActionsUsed, 0);
+    expect(combatOf('w2').isInEncounter, isFalse);
+
+    await dragDown('w1');
+    expect(combatOf('w1').minorActionsUsed, 1);
+  });
+
+  testWidgets('lights the reach of the actions around the copy that acts', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await tap(tester, onMap('map-actions-tab-major'));
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(onMap('action-melee_attack')));
+    await tester.pumpAndSettle();
+
+    HexCell litAround() {
+      final paint = tester.widget<CustomPaint>(onMap('map-reach'));
+      return (paint.painter! as BattleMapReachPainter).hero;
+    }
+
+    expect(litAround(), map.map.tokenById('w1')!.cell);
+
+    // The mouse is still over the action, now of the other copy.
+    await choose(tester, 'w2', 'Select');
+    expect(litAround(), map.map.tokenById('w2')!.cell);
+  });
+
+  testWidgets('no other copy takes over while the dice roll', (tester) async {
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+
+    final landed = Completer<void>();
+    rolling = landed.future;
+    await tap(tester, onMap('action-attack-melee_attack'));
+    await choose(tester, 'w2', 'Select');
+    expect(onMap('status-w1'), findsOneWidget);
+
+    landed.complete();
+    await tester.pumpAndSettle();
+    expect(combatOf('w1').majorActionsUsed, 1);
+    await choose(tester, 'w2', 'Select');
+    expect(onMap('status-w2'), findsOneWidget);
+  });
+}

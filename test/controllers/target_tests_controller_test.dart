@@ -55,6 +55,26 @@ void main() {
     expect(tests.outcomeOf(id), isA<TestPending>());
   });
 
+  test('copies of an NPC ask for their own tests', () async {
+    String ask(String tokenId) => tests.request(
+      initiator: TestParty(name: 'Genlock', tokenId: tokenId),
+      target: _bran,
+      focusIds: const ['constitution_stamina'],
+      difficulty: const TestAgainst(14),
+      source: const SpellTestSource('lightning'),
+    );
+    final first = ask('g1');
+    final second = ask('g2');
+    await delivered();
+    expect(tests.awaitedFrom('g1').single.id, first);
+    expect(tests.askedByNpcs, hasLength(2));
+
+    tests.cancelAllBy('g1');
+    await delivered();
+    expect(tests.requestById(first), isNull);
+    expect(tests.involving('g2').single.id, second);
+  });
+
   test('the roll of the target settles a test against a number', () async {
     final id = requestLightning();
     await delivered();

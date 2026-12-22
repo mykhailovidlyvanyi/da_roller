@@ -42,9 +42,9 @@ class SecondaryTargetPicking {
   });
 }
 
-// The token the hero acts against: another one made active on the battle
-// map, while the token of the hero stands on [hero] and stood on [turnStart]
-// when the turn started. A spell may go on from it to [secondaries].
+// The token the one who acts, a hero or an NPC of the game master, is against,
+// while their own token stands on [hero] and stood on [turnStart] when the
+// turn started. A spell may go on from it to [secondaries].
 class BattleMapTarget {
   final String tokenId;
   final String name;

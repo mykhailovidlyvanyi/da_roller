@@ -29,18 +29,23 @@ class BattleMapView extends StatefulWidget {
   final BattleMapController controller;
   final BattleMapActor actor;
 
-  // How far the hero can walk now. Null while nobody counts: the way shows
+  // The token that acts on this screen: the hero's own, or the NPC the game
+  // master acts with. The zones of its actions are lit around it, and only its
+  // moves cost metres.
+  final String? actingTokenId;
+
+  // How far the token that acts can walk now. Null while nobody counts: the way shows
   // only its length then.
   final MoveAllowance? moveAllowance;
 
-  // Called with the metres of every move the map took.
+  // Called with the metres of every move of the token that acts.
   final ValueChanged<int>? onWalked;
 
-  // The zones of an action around the token of [actor], see
+  // The zones of an action around the token that acts, see
   // ActionReachService, shown as lit hexagons. Null or empty shows none.
   final ValueListenable<List<ReachZone>>? reach;
 
-  // Where the token of the hero stood when the turn started, for the zones
+  // Where the token that acts stood when the turn started, for the zones
   // that count from there. The zones show only with it.
   final HexCell? turnStart;
 
@@ -79,6 +84,7 @@ class BattleMapView extends StatefulWidget {
     required this.onActiveChanged,
     this.onTokenTap,
     this.targetTokenId,
+    this.actingTokenId,
     this.moveAllowance,
     this.onWalked,
     this.reach,
@@ -183,7 +189,7 @@ class _BattleMapViewState extends State<BattleMapView> {
       by: widget.actor,
     );
 
-    if (isMoved && from != null) {
+    if (isMoved && from != null && _acts(drag.tokenId)) {
       widget.onWalked?.call(BattleMap.metersBetween(from, to));
     }
   }
@@ -215,7 +221,7 @@ class _BattleMapViewState extends State<BattleMapView> {
     final drag = _drag;
     // Null too when the dragged token has just been taken off the map.
     final dragged = drag == null ? null : map.tokenById(drag.tokenId);
-    final hero = map.tokens.firstWhereOrNull(_isOwnHero);
+    final hero = map.tokens.firstWhereOrNull((token) => _acts(token.id));
 
     return Stack(
       clipBehavior: Clip.none,
@@ -261,11 +267,12 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
-  // The game master has no hero of their own.
-  bool _isOwnHero(BattleMapToken token) =>
-      !widget.actor.isGameMaster &&
-      token.kind == BattleMapTokenKind.hero &&
-      widget.actor.controls(token);
+  bool _acts(String tokenId) => tokenId == widget.actingTokenId;
+
+  // What pays for a way of [meters] of the token.
+  List<MoveStretch> _paidBy(BattleMapToken token, int meters) => _acts(token.id)
+      ? widget.moveAllowance?.stretchesOf(meters) ?? const []
+      : const [];
 
   Widget _buildReach(
     ValueListenable<List<ReachZone>> reach,
@@ -303,8 +310,8 @@ class _BattleMapViewState extends State<BattleMapView> {
       : AppColors.mapMove;
 
   // The way in the colours of the actions that pay for its parts.
-  List<WayStretch> _stretches(int meters) {
-    final stretches = widget.moveAllowance?.stretchesOf(meters) ?? const [];
+  List<WayStretch> _stretches(BattleMapToken token, int meters) {
+    final stretches = _paidBy(token, meters);
     if (stretches.isEmpty) return const [(end: 1, color: AppColors.mapMove)];
 
     return [
@@ -355,7 +362,7 @@ class _BattleMapViewState extends State<BattleMapView> {
           from: token.cell,
           to: to,
           stretches: _canStand(map, token, to)
-              ? _stretches(BattleMap.metersBetween(token.cell, to))
+              ? _stretches(token, BattleMap.metersBetween(token.cell, to))
               : const [(end: 1, color: AppColors.mapTooFar)],
         ),
       ),
@@ -435,7 +442,7 @@ class _BattleMapViewState extends State<BattleMapView> {
     final to = HexLayout.cellAt(center);
     final meters = BattleMap.metersBetween(token.cell, to);
     final stretches = _canStand(map, token, to)
-        ? widget.moveAllowance?.stretchesOf(meters) ?? const <MoveStretch>[]
+        ? _paidBy(token, meters)
         : const <MoveStretch>[];
 
     // As large on the screen at any zoom.

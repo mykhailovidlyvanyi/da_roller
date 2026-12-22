@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
@@ -48,6 +49,9 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // The tests the heroes and the NPCs of this device make against each other.
   // Its events stay on this device until the battle map is shared at the table.
   final _targetTests = TargetTestsController();
+
+  // The heroes of this device, for the attacks of the NPCs on them.
+  final _heroes = DeviceHeroes();
 
   @override
   void initState() {
@@ -95,6 +99,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               npcs: _npcRoster,
               rollHistory: _rollHistory,
               targetTests: _targetTests,
+              heroes: _heroes,
             ),
             // Opened by the hidden button of the character selection screen, or
             // by its address: "#/dm" on the web.
@@ -104,6 +109,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
                 battleMap: _battleMap,
                 rollHistory: _rollHistory,
                 targetTests: _targetTests,
+                heroById: _heroes.byId,
               ),
             },
           );

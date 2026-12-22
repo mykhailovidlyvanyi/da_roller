@@ -6,12 +6,14 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_creation_steps.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/screens/character_creation_screen.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
+import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/services/character_file_service.dart';
 import 'package:da_roller/services/character_json_codec.dart';
 
@@ -26,7 +28,7 @@ void main() {
     storage = FakeCharacterFileStorage();
   });
 
-  Future<void> openScreen(WidgetTester tester) async {
+  Future<void> openScreen(WidgetTester tester, {DeviceHeroes? heroes}) async {
     await tester.binding.setSurfaceSize(const Size(1400, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -36,11 +38,33 @@ void main() {
         child: MaterialApp(
           home: CharacterSelectionScreen(
             fileService: CharacterFileService(storage: storage),
+            heroes: heroes,
           ),
         ),
       ),
     );
   }
+
+  testWidgets('lets others find the heroes of the device while it is there', (
+    tester,
+  ) async {
+    final heroes = DeviceHeroes();
+    await openScreen(tester, heroes: heroes);
+    final hero = Character(
+      status: CharacterStatus.completed,
+      info: const CharacterInfo(name: 'Aria'),
+    );
+    storage.pickedBytes = Uint8List.fromList(utf8.encode(codec.encode(hero)));
+    await tester.tap(find.text('IMPORT CHARACTER'));
+    await tester.pumpAndSettle();
+    // An imported character gets an id of its own.
+    final id = tester.widget<GameScreen>(find.byType(GameScreen)).character!.id;
+    expect(heroes.byId(id)?.info.name, 'Aria');
+    expect(heroes.byId('nobody'), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(heroes.source, isNull);
+  });
 
   group('CharacterSelectionScreen - add character row', () {
     testWidgets('ends the character list with create on the left and '

@@ -7,7 +7,9 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/data/stunts/spell_stunts.dart';
+import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/dm/npc.dart';
@@ -30,6 +32,16 @@ class NpcHeroSheet extends StatelessWidget {
   final String? openCopyId;
   final ValueChanged<String?>? onCopyOpened;
 
+  // What the attacks and spells of [npc] do to their targets on the battle
+  // map. Without [resolvesAttacks] it only asks for the tests, see
+  // BattleRules.
+  final TargetActionResolver? targets;
+  final bool resolvesAttacks;
+
+  // See CharacterController.
+  final TurnRolls? turnRolls;
+  final Widget Function(Widget sheet, HeroTurn turn)? layoutBuilder;
+
   // Goes back to the form.
   final VoidCallback onEdit;
 
@@ -44,10 +56,17 @@ class NpcHeroSheet extends StatelessWidget {
     this.copies = const [],
     this.openCopyId,
     this.onCopyOpened,
+    this.targets,
+    this.resolvesAttacks = true,
+    this.turnRolls,
+    this.layoutBuilder,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hits = resolvesAttacks ? targets : null;
+    final tests = targets?.tests == null ? null : targets;
+
     return CharacterController(
       key: ValueKey('npc-hero-sheet-${npc.id}-$openCopyId'),
       character: npc.character,
@@ -73,6 +92,16 @@ class NpcHeroSheet extends StatelessWidget {
       defenceOverride: npc.defenseOverride,
       speedOverride: npc.speedOverride,
       armorRatingOverride: npc.armorRatingOverride,
+      statsOf: hits?.statsOf,
+      onTargetHit: hits?.hitTarget,
+      onTargetsHit: hits?.hitTargets,
+      onRequestTest: tests?.requestSpellTest,
+      castTestOf: tests?.castTestOf,
+      castSecondaryTestsOf: tests?.castSecondaryTestsOf,
+      onSpellTestsClosed: tests?.closeSpellTests,
+      onTurnReset: tests?.cancelTests,
+      turnRolls: turnRolls,
+      layoutBuilder: layoutBuilder,
     );
   }
 }
