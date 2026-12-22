@@ -67,6 +67,10 @@ class BattleMapBoard extends StatefulWidget {
   // The NPCs the game master can add; null for a hero.
   final NpcRosterController? roster;
 
+  // The id of the active token, when the screen of the game master shares it
+  // with the sheet. The board keeps its own when null.
+  final ValueNotifier<String?>? activeToken;
+
   const BattleMapBoard.hero({
     super.key,
     required this.controller,
@@ -79,13 +83,15 @@ class BattleMapBoard extends StatefulWidget {
     this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
-  }) : roster = null;
+  }) : roster = null,
+       activeToken = null;
 
   const BattleMapBoard.gameMaster({
     super.key,
     required this.controller,
     required this.onClose,
     required NpcRosterController this.roster,
+    this.activeToken,
   }) : characterId = null,
        characterName = '',
        status = null,
@@ -116,7 +122,10 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   bool _isGmPanelOpen = true;
 
-  String? _activeTokenId;
+  late final ValueNotifier<String?> _activeToken =
+      widget.activeToken ?? ValueNotifier(null);
+
+  String? get _activeTokenId => _activeToken.value;
 
   // The token the active NPC of the game master acts against. It stays when
   // another NPC becomes the active one, see [_gmTargetId].
@@ -142,6 +151,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   void initState() {
     super.initState();
     widget.controller.addListener(_dropGoneTargets);
+    _activeToken.addListener(_onActiveChanged);
   }
 
   @override
@@ -157,6 +167,8 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   @override
   void dispose() {
     widget.controller.removeListener(_dropGoneTargets);
+    _activeToken.removeListener(_onActiveChanged);
+    if (widget.activeToken == null) _activeToken.dispose();
     _reach.dispose();
     super.dispose();
   }
@@ -194,19 +206,29 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     _reach.value = const [];
   }
 
+  // From here or from the sheet of the game master.
+  void _onActiveChanged() => setState(_dropWrongTarget);
+
+  // Only an NPC acts against a target, and never against itself.
+  void _dropWrongTarget() {
+    if (_activeTokenId == _targetTokenId || !_isNpc(_activeTokenId)) {
+      _targetTokenId = null;
+    }
+  }
+
   void _setActive(String? id) {
     if (id == _activeTokenId && (id != null || _targetTokenId == null)) return;
 
     final picks = _picks;
     final hadTargets = _secondaryIds.isNotEmpty;
     setState(() {
-      _activeTokenId = id;
-      // Only an NPC acts against a target, and never against itself.
-      if (id == _targetTokenId || !_isNpc(id)) _targetTokenId = null;
       _secondaryIds.clear();
       _picks = null;
       _isPicking = false;
     });
+    _activeToken.value = id;
+    // Heard only when the active token is another one now.
+    _dropWrongTarget();
     if (hadTargets) picks?.onCount(0);
     _openNpcOf(id);
   }

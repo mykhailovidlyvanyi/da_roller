@@ -3957,6 +3957,18 @@ abstract class AppLocalizations {
   /// **'NPC sheet'**
   String get npcSheet;
 
+  /// No description provided for @npcTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Template'**
+  String get npcTemplate;
+
+  /// No description provided for @npcCopiesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each copy on the map has its own Health, Mana, ammunition, effects and turn. New copies start from the template.'**
+  String get npcCopiesHint;
+
   /// No description provided for @npcClassNone.
   ///
   /// In en, this message translates to:

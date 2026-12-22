@@ -3,7 +3,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/theme/app_colors.dart';
@@ -19,6 +18,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/dm/npc.dart';
@@ -131,6 +131,9 @@ class _DmScreenState extends State<DmScreen> {
   // one NPC apart. Null for other rolls.
   String? _rollingTokenName;
 
+  // The active token of the battle map. The sheet shows its copy of the NPC.
+  final _activeToken = ValueNotifier<String?>(null);
+
   // The settled opposed tests the game master put away.
   final Set<String> _dismissedTests = {};
 
@@ -170,10 +173,13 @@ class _DmScreenState extends State<DmScreen> {
       listenable?.addListener(_cancelGoneTests);
     }
     _cancelGoneTests();
+    _openNpcId = _roster.selected?.id;
+    _roster.addListener(_closeCopyOfOther);
   }
 
   @override
   void dispose() {
+    _roster.removeListener(_closeCopyOfOther);
     for (final listenable in _testSources) {
       listenable?.removeListener(_cancelGoneTests);
     }
@@ -182,12 +188,56 @@ class _DmScreenState extends State<DmScreen> {
     if (_ownsGameTable) _gameTable.dispose();
     if (_ownsRollHistory) _rollHistory.dispose();
     if (_ownsRoster) _roster.dispose();
+    _activeToken.dispose();
     super.dispose();
   }
 
   String _displayName(Npc npc) {
     final name = npc.name.trim();
     return name.isEmpty ? context.l10n.npcUnnamed : name;
+  }
+
+  // -- Copies on the battle map ---------------------------------------------
+
+  // The NPC that was open last, to tell when another one is.
+  String? _openNpcId;
+
+  // Another NPC is open now, so the copy that acted does no more.
+  void _closeCopyOfOther() {
+    final openId = _roster.selected?.id;
+    if (openId == _openNpcId) return;
+
+    _openNpcId = openId;
+    if (_activeToken.value != null && _openToken == null) {
+      _activeToken.value = null;
+    }
+  }
+
+  // The active token while it is a copy of the open NPC. Null when the sheet
+  // shows the NPC itself, which its new copies start from.
+  BattleMapToken? get _openToken {
+    final id = _activeToken.value;
+    final token = id == null ? null : widget.battleMap?.map.tokenById(id);
+
+    return token != null &&
+            token.kind == BattleMapTokenKind.npc &&
+            token.sourceId == _roster.selected?.id
+        ? token
+        : null;
+  }
+
+  void _updateCopy(BattleMapToken token, Npc changed) {
+    final combat = changed.character.combat;
+
+    _roster.updateCopy(token.id, changed);
+    widget.battleMap?.perform(
+      SetBattleMapTokenHealth(
+        tokenId: token.id,
+        health: combat.currentHealth,
+        maxHealth: combat.maxHealth,
+      ),
+      by: const BattleMapActor.gameMaster(),
+    );
   }
 
   // -- Rolls ----------------------------------------------------------------
@@ -227,15 +277,16 @@ class _DmScreenState extends State<DmScreen> {
   // its NPC shares its rolls. A roll of the dice panel with no NPC open
   // stays on this screen.
   void _recordRoll(DiceRollResult result) {
-    final npc =
-        _roster.npcs.firstWhereOrNull((n) => n.id == _rollingNpcId) ??
-        _roster.selected;
+    final rollingId = _rollingNpcId;
+    final rolling = rollingId == null ? null : _roster.npcById(rollingId);
+    final npc = rolling ?? _roster.selected;
+    final tokenName = rolling == null ? _openToken?.label : _rollingTokenName;
 
     final record = RollRecord.local(
       characterId: npc?.id ?? DmScreen.gmName,
       characterName: npc == null
           ? DmScreen.gmName
-          : DmScreen.rollerName(_rollingTokenName ?? _displayName(npc)),
+          : DmScreen.rollerName(tokenName ?? _displayName(npc)),
       result: result,
       isGmOnly: npc != null && !npc.sharesRolls,
     );
@@ -259,9 +310,7 @@ class _DmScreenState extends State<DmScreen> {
   Npc? _npcOfToken(String tokenId) {
     final token = widget.battleMap?.map.tokenById(tokenId);
 
-    return token == null
-        ? null
-        : _roster.npcs.firstWhereOrNull((npc) => npc.id == token.sourceId);
+    return token == null ? null : _roster.copyOf(token);
   }
 
   // Nobody can roll for an NPC that left the map or was deleted, so the caster
@@ -321,6 +370,7 @@ class _DmScreenState extends State<DmScreen> {
     );
     if (result == null) return;
 
+    _endNextTestEffects(request.partyOf(side).tokenId);
     widget.targetTests?.submitRoll(
       request.id,
       side,
@@ -335,6 +385,16 @@ class _DmScreenState extends State<DmScreen> {
         npc.character.attributes,
       ),
     );
+  }
+
+  // The copy may have changed while the dice were rolling.
+  void _endNextTestEffects(String tokenId) {
+    final token = widget.battleMap?.map.tokenById(tokenId);
+    final npc = token == null ? null : _roster.copyOf(token);
+    if (token == null || npc == null) return;
+
+    npc.character.combat.endNextTestEffects();
+    _updateCopy(token, npc);
   }
 
   Widget _buildNpcTests(TargetTestsController targetTests) => ListenableBuilder(
@@ -511,9 +571,10 @@ class _DmScreenState extends State<DmScreen> {
     final confettiStunts = _confettiStunts;
 
     return ListenableBuilder(
-      listenable: _roster,
+      listenable: Listenable.merge([_roster, widget.battleMap, _activeToken]),
       builder: (context, _) {
         final selected = _roster.selected;
+        final openToken = _openToken;
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -571,6 +632,7 @@ class _DmScreenState extends State<DmScreen> {
                     controller: widget.battleMap!,
                     onClose: _closeBattleMap,
                     roster: _roster,
+                    activeToken: _activeToken,
                   ),
                   sheet: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -589,9 +651,19 @@ class _DmScreenState extends State<DmScreen> {
                           ),
                           final npc when npc.isSaved => NpcHeroSheet(
                             key: ValueKey('sheet-${npc.id}'),
-                            npc: npc,
-                            onChanged: _roster.update,
-                            onRoll: (roll) => _roll(npc, roll),
+                            npc: openToken == null
+                                ? npc
+                                : _roster.copyOf(openToken) ?? npc,
+                            onChanged: openToken == null
+                                ? _roster.update
+                                : (changed) => _updateCopy(openToken, changed),
+                            onRoll: (roll) =>
+                                _roll(npc, roll, tokenName: openToken?.label),
+                            copies:
+                                widget.battleMap?.map.copiesOf(npc.id) ??
+                                const [],
+                            openCopyId: openToken?.id,
+                            onCopyOpened: (id) => _activeToken.value = id,
                             attributesFolded: _attributesFolded,
                             onAttributesFoldedChanged: (folded) =>
                                 setState(() => _attributesFolded = folded),
@@ -708,7 +780,8 @@ class _DmScreenState extends State<DmScreen> {
   }
 
   Widget _buildStuntsDrawer() {
-    final npc = _roster.selected;
+    final token = _openToken;
+    final npc = token == null ? _roster.selected : _roster.copyOf(token);
     final stunts = npc?.id == _stuntsNpcId ? _stunts : null;
     final isSheet = npc?.isSaved ?? false;
 

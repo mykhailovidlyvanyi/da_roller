@@ -9,6 +9,7 @@ import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/data/stunts/spell_stunts.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 
@@ -23,6 +24,12 @@ class NpcHeroSheet extends StatelessWidget {
   final bool attributesFolded;
   final ValueChanged<bool> onAttributesFoldedChanged;
 
+  // The tokens of the NPC on the battle map and the one [npc] is now, null for
+  // the NPC itself, see NpcCopy.
+  final List<BattleMapToken> copies;
+  final String? openCopyId;
+  final ValueChanged<String?>? onCopyOpened;
+
   // Goes back to the form.
   final VoidCallback onEdit;
 
@@ -34,19 +41,33 @@ class NpcHeroSheet extends StatelessWidget {
     required this.attributesFolded,
     required this.onAttributesFoldedChanged,
     required this.onEdit,
+    this.copies = const [],
+    this.openCopyId,
+    this.onCopyOpened,
   });
 
   @override
   Widget build(BuildContext context) {
     return CharacterController(
-      key: ValueKey('npc-hero-sheet-${npc.id}'),
+      key: ValueKey('npc-hero-sheet-${npc.id}-$openCopyId'),
       character: npc.character,
       onCharacterChanged: (character) =>
           onChanged(npc.copyWith(character: character)),
       onRoll: onRoll,
       attributesFolded: attributesFolded,
       onAttributesFoldedChanged: onAttributesFoldedChanged,
-      header: _NpcHeader(npc: npc, onChanged: onChanged, onEdit: onEdit),
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _NpcHeader(npc: npc, onChanged: onChanged, onEdit: onEdit),
+          if (copies.isNotEmpty)
+            _CopyPicker(
+              copies: copies,
+              openId: openCopyId,
+              onOpened: onCopyOpened,
+            ),
+        ],
+      ),
       abilitiesExtra: _NpcPowers(npc: npc),
       extraSpells: npc.customSpells,
       defenceOverride: npc.defenseOverride,
@@ -143,6 +164,57 @@ class _NpcHeader extends StatelessWidget {
           onChanged: (v) => onChanged(npc.copyWith(sharesRolls: v)),
         ),
         const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+// Whose Health, Mana, ammunition, effects and turn the sheet shows: those of a
+// copy on the battle map, or of the NPC new copies start from.
+class _CopyPicker extends StatelessWidget {
+  final List<BattleMapToken> copies;
+  final String? openId;
+  final ValueChanged<String?>? onOpened;
+
+  const _CopyPicker({
+    required this.copies,
+    required this.openId,
+    required this.onOpened,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    Widget chip(String? id, String label) => ChoiceChip(
+      key: ValueKey('npc-copy-${id ?? 'template'}'),
+      label: Text(label),
+      selected: id == openId,
+      showCheckmark: false,
+      selectedColor: AppColors.surfaceRaised,
+      backgroundColor: AppColors.background,
+      side: BorderSide(
+        color: id == openId ? AppColors.selected : AppColors.border,
+      ),
+      onSelected: (_) => onOpened?.call(id),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            chip(null, l10n.npcTemplate),
+            for (final copy in copies) chip(copy.id, copy.label),
+          ],
+        ),
+        Text(
+          l10n.npcCopiesHint,
+          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+        ),
       ],
     );
   }

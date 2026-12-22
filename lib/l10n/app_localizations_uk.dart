@@ -2451,6 +2451,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get npcSheet => 'Лист NPC';
 
   @override
+  String get npcTemplate => 'Шаблон';
+
+  @override
+  String get npcCopiesHint =>
+      'Кожна копія на полі має власні здоров\'я, ману, набої, ефекти й хід. Нові копії починають із шаблону.';
+
+  @override
   String get npcClassNone => 'Немає';
 
   @override

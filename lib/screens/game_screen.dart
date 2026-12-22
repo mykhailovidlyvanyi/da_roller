@@ -680,9 +680,7 @@ class _GameScreenState extends State<GameScreen> {
         final hero = _heroOf(token);
         return hero == null ? null : TargetStatsService.ofHero(hero);
       case BattleMapTokenKind.npc:
-        final npc = widget.npcs?.npcs.firstWhereOrNull(
-          (npc) => npc.id == token.sourceId,
-        );
+        final npc = widget.npcs?.copyOf(token);
         return npc == null ? null : TargetStatsService.ofNpc(npc);
     }
   }

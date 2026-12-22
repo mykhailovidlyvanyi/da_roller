@@ -60,14 +60,19 @@ class BattleMapToken {
     return _copy(health: (health + change).clamp(0, max(health, maxHealth)));
   }
 
-  BattleMapToken _copy({HexCell? cell, int? health}) => BattleMapToken(
-    id: id,
-    kind: kind,
-    sourceId: sourceId,
-    name: name,
-    number: number,
-    cell: cell ?? this.cell,
-    health: health ?? this.health,
-    maxHealth: maxHealth,
-  );
+  // Null for a token with no Health of its own.
+  BattleMapToken? withHealth(int health, {required int maxHealth}) =>
+      this.health == null ? null : _copy(health: health, maxHealth: maxHealth);
+
+  BattleMapToken _copy({HexCell? cell, int? health, int? maxHealth}) =>
+      BattleMapToken(
+        id: id,
+        kind: kind,
+        sourceId: sourceId,
+        name: name,
+        number: number,
+        cell: cell ?? this.cell,
+        health: health ?? this.health,
+        maxHealth: maxHealth ?? this.maxHealth,
+      );
 }

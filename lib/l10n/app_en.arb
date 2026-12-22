@@ -1026,6 +1026,8 @@
   "npcSave": "Save",
   "npcEdit": "Edit",
   "npcSheet": "NPC sheet",
+  "npcTemplate": "Template",
+  "npcCopiesHint": "Each copy on the map has its own Health, Mana, ammunition, effects and turn. New copies start from the template.",
   "npcClassNone": "None",
   "npcAuto": "auto",
   "npcOverrideHint": "Leave Defense, Speed and Armor rating empty to work them out from the attributes and the equipment, as for a hero.",

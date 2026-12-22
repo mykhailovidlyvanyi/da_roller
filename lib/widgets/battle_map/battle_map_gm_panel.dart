@@ -108,16 +108,18 @@ class BattleMapGmPanel extends StatelessWidget {
       trailing: IconButton(
         tooltip: l10n.battleMapAddNpc(name),
         icon: const Icon(Icons.add, color: AppColors.action),
-        onPressed: () => controller.perform(
-          AddBattleMapToken(
+        onPressed: () {
+          final add = AddBattleMapToken(
             kind: BattleMapTokenKind.npc,
             sourceId: npc.id,
             name: name,
             health: npc.character.combat.currentHealth,
             maxHealth: npc.character.combat.maxHealth,
-          ),
-          by: _gameMaster,
-        ),
+          );
+          if (controller.perform(add, by: _gameMaster)) {
+            roster.startCopy(add.tokenId, npc);
+          }
+        },
       ),
     );
   }

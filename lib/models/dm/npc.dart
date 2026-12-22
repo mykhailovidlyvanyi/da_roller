@@ -7,7 +7,6 @@ import 'package:uuid/uuid.dart';
 import 'package:da_roller/data/weapon_groups.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
-import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/character_talent_source.dart';
@@ -262,38 +261,19 @@ class Npc {
 
     return copyWith(
       character: character.copyWith(
-        combat: CharacterCombat(
-          shieldActive: combat.shieldActive,
+        combat: combat.copyWith(
           maxHealth: maxHealth,
           currentHealth: current(
             combat.currentHealth,
             combat.maxHealth,
             maxHealth,
           ),
-          maxMana: maxMana,
-          currentMana: maxMana == null
-              ? null
-              : current(combat.currentMana, combat.maxMana, maxMana),
-          includeArmor: combat.includeArmor,
-          penetratingDamage: combat.penetratingDamage,
-          isMounted: combat.isMounted,
-          isProne: combat.isProne,
-          customValues: combat.customValues,
-          bonusHealth: combat.bonusHealth,
-          bonusMana: combat.bonusMana,
-          dyingRoundsPassed: combat.dyingRoundsPassed,
-          effects: combat.effects,
-          spells: combat.spells,
-          unloadedWeaponIds: combat.unloadedWeaponIds,
-          isInEncounter: combat.isInEncounter,
-          majorActionsUsed: combat.majorActionsUsed,
-          minorActionsUsed: combat.minorActionsUsed,
-          hasHalfMoveLeft: combat.hasHalfMoveLeft,
-          metersLeft: combat.metersLeft,
-          runMetersLeft: combat.runMetersLeft,
-          metersPaid: combat.metersPaid,
-          runMetersPaid: combat.runMetersPaid,
-          canMoveBecomeRun: combat.canMoveBecomeRun,
+          mana: (
+            max: maxMana,
+            current: maxMana == null
+                ? null
+                : current(combat.currentMana, combat.maxMana, maxMana),
+          ),
         ),
       ),
     );

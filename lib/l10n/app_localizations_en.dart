@@ -2437,6 +2437,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get npcSheet => 'NPC sheet';
 
   @override
+  String get npcTemplate => 'Template';
+
+  @override
+  String get npcCopiesHint =>
+      'Each copy on the map has its own Health, Mana, ammunition, effects and turn. New copies start from the template.';
+
+  @override
   String get npcClassNone => 'None';
 
   @override
