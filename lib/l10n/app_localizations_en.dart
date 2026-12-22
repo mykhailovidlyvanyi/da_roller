@@ -1752,7 +1752,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rollHistory => 'Roll history';
 
   @override
-  String get closeRollHistory => 'Close roll history';
+  String get showRollHistory => 'Show the roll history';
+
+  @override
+  String get hideRollHistory => 'Hide the roll history';
 
   @override
   String get rollHistoryEmpty => 'No rolls yet';
@@ -3143,6 +3146,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get battleMapTokens => 'On the map';
+
+  @override
+  String get battleMapHideList => 'Hide the list of NPCs and characters';
+
+  @override
+  String get battleMapShowList => 'Show the list of NPCs and characters';
 
   @override
   String battleMapTokenHealth(String name, int health, int maxHealth) {

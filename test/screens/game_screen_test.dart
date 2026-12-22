@@ -439,7 +439,7 @@ void main() {
 
       expect(find.textContaining('Lorrahn - Cast (Grease)'), findsOne);
 
-      await tester.tap(find.byTooltip('Close roll history'));
+      await tester.tap(find.byTooltip('Hide the roll history'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Lorrahn - Cast (Grease)'), findsNothing);
@@ -608,7 +608,7 @@ void main() {
         find.textContaining('Aria - Initiative (reroll: Quick Reflexes) - 5'),
         findsOneWidget,
       );
-      await tap(tester, find.byTooltip('Close roll history'));
+      await tap(tester, find.byTooltip('Hide the roll history'));
 
       await tap(tester, key('end-encounter'));
       expect(latest.combat.isInEncounter, isFalse);

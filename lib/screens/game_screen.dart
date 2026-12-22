@@ -49,7 +49,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
-import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
+import 'package:da_roller/widgets/dice/history/roll_history_drawer.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
@@ -608,16 +608,10 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  void _openRollHistory() {
+  void _toggleRollHistory() {
     setState(() {
-      _showRollHistory = true;
-      _stunts = null;
-    });
-  }
-
-  void _closeRollHistory() {
-    setState(() {
-      _showRollHistory = false;
+      _showRollHistory = !_showRollHistory;
+      if (_showRollHistory) _stunts = null;
     });
   }
 
@@ -1022,64 +1016,28 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _buildRollHistoryOverlay(double sheetTop) {
-    return _buildSheetOverlay(
-      sheetTop: sheetTop,
-      onClose: _closeRollHistory,
-      child: ListenableBuilder(
-        listenable: _rollHistory,
-        builder: (context, _) => RollHistoryPanel(
-          entries: _rollHistory.entriesFor(_character.id),
-          onClose: _closeRollHistory,
+  // Over the character sheet or the battle map. Even open it leaves the
+  // attributes column and the dice panel uncovered.
+  Widget _buildRollHistory(double sheetTop) {
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: EdgeInsets.only(
+          left: _showsBattleMap
+              ? 0
+              : CharacterSheet.attributesColumnWidth(
+                  constraints.maxWidth,
+                  attributesFolded: _attributesFolded,
+                ),
+          top: sheetTop,
+          bottom: _dicePanelHeight,
+        ),
+        child: RollHistoryDrawer(
+          isOpen: _showRollHistory,
+          onToggle: _toggleRollHistory,
+          history: _rollHistory,
+          entriesOf: () => _rollHistory.entriesFor(_character.id),
         ),
       ),
-    );
-  }
-
-  // A panel over the character sheet. It leaves the attributes column and
-  // the dice panel uncovered; a tap beside it closes it.
-  Widget _buildSheetOverlay({
-    required double sheetTop,
-    required VoidCallback onClose,
-    required Widget child,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final left = _showsBattleMap
-            ? 0.0
-            : CharacterSheet.attributesColumnWidth(
-                constraints.maxWidth,
-                attributesFolded: _attributesFolded,
-              );
-
-        return Stack(
-          children: [
-            Positioned(
-              left: left,
-              right: 0,
-              top: sheetTop,
-              bottom: _dicePanelHeight,
-              child: GestureDetector(
-                onTap: onClose,
-                child: Container(color: AppColors.scrim.withValues(alpha: 0.5)),
-              ),
-            ),
-            Positioned(
-              left: left,
-              right: 8,
-              top: sheetTop + 8,
-              bottom: _dicePanelHeight + 8,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: child,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 
@@ -1305,8 +1263,8 @@ class _GameScreenState extends State<GameScreen> {
 
             // Roll history, above a magic mishap too: closing it shows the
             // mishap again.
-            if (_showRollHistory)
-              Positioned.fill(child: _buildRollHistoryOverlay(sheetTop)),
+            if (_hasCharacter)
+              Positioned.fill(child: _buildRollHistory(sheetTop)),
 
             // Dark overlay
             if (_showConfetti)
@@ -1339,7 +1297,7 @@ class _GameScreenState extends State<GameScreen> {
                   onOpenSkinSelection: _openSkinSelection,
                   onToggleStunts: _toggleStunts,
                   isStuntsOpen: _stunts != null,
-                  onOpenHistory: _hasCharacter ? _openRollHistory : null,
+                  onToggleHistory: _hasCharacter ? _toggleRollHistory : null,
                   magicMishapRoll: _magicMishap?.castingRoll,
                   showsMagicMishap: !_isMishapBadgeDismissed,
                   onDismissMagicMishap: _dismissMishapBadge,

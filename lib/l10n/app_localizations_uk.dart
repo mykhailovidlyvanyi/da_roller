@@ -1761,7 +1761,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rollHistory => 'Історія кидків';
 
   @override
-  String get closeRollHistory => 'Закрити історію кидків';
+  String get showRollHistory => 'Показати історію кидків';
+
+  @override
+  String get hideRollHistory => 'Сховати історію кидків';
 
   @override
   String get rollHistoryEmpty => 'Кидків ще не було';
@@ -3155,6 +3158,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get battleMapTokens => 'На полі';
+
+  @override
+  String get battleMapHideList => 'Сховати список NPC та персонажів';
+
+  @override
+  String get battleMapShowList => 'Показати список NPC та персонажів';
 
   @override
   String battleMapTokenHealth(String name, int health, int maxHealth) {

@@ -59,6 +59,10 @@ class BattleMapView extends StatefulWidget {
   // Where the picked tokens can stand, lit as a zone around [center].
   final ({HexCell center, int meters})? pickZone;
 
+  // The width something over the view covers on the left when it first shows:
+  // the whole field starts beside it.
+  final double coveredLeft;
+
   const BattleMapView({
     super.key,
     required this.controller,
@@ -72,6 +76,7 @@ class BattleMapView extends StatefulWidget {
     this.targetNumbers = const {},
     this.onPick,
     this.pickZone,
+    this.coveredLeft = 0,
   });
 
   @override
@@ -99,12 +104,14 @@ class _BattleMapViewState extends State<BattleMapView> {
 
   TransformationController _fitTo(Size view) {
     final map = HexLayout.mapSize;
-    final scale = min(view.width / map.width, view.height / map.height) * 0.96;
+    final left = widget.coveredLeft;
+    final width = view.width - left;
+    final scale = min(width / map.width, view.height / map.height) * 0.96;
 
     // All three axes, as the zoom is read from the largest of them.
     return TransformationController(
       Matrix4.translationValues(
-        (view.width - map.width * scale) / 2,
+        left + (width - map.width * scale) / 2,
         (view.height - map.height * scale) / 2,
         0,
       )..scaleByDouble(scale, scale, scale, 1),

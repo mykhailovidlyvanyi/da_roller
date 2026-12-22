@@ -32,8 +32,9 @@ import 'package:da_roller/screens/skin_selection_screen.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
 import 'package:da_roller/widgets/common/raised_panel.dart';
 import 'package:da_roller/widgets/common/rising_drawer.dart';
+import 'package:da_roller/widgets/common/side_drawer.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
-import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
+import 'package:da_roller/widgets/dice/history/roll_history_drawer.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
@@ -394,14 +395,12 @@ class _DmScreenState extends State<DmScreen> {
     });
   }
 
-  void _openRollHistory() {
+  void _toggleRollHistory() {
     setState(() {
-      _showRollHistory = true;
-      _stunts = null;
+      _showRollHistory = !_showRollHistory;
+      if (_showRollHistory) _stunts = null;
     });
   }
-
-  void _closeRollHistory() => setState(() => _showRollHistory = false);
 
   // Room beside the panels that slide over the sheet. The battle map has no
   // attributes column, so there they are in the middle.
@@ -612,15 +611,34 @@ class _DmScreenState extends State<DmScreen> {
                 ),
               ),
 
-              // The tests of the NPCs, over the map as over the sheets.
+              // The tests of the NPCs, over the map as over the sheets. They
+              // move aside with the roll history, as far as there is room.
               if (widget.targetTests case final targetTests?)
-                Positioned(
-                  right: 12,
+                Positioned.fill(
                   top: 72,
                   bottom: _dicePanelHeight + 12,
-                  child: Align(
-                    alignment: Alignment.bottomRight,
-                    child: _buildNpcTests(targetTests),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => AnimatedPadding(
+                      duration: SideDrawer.duration,
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.only(
+                        right: max(
+                          0,
+                          min(
+                            RollHistoryDrawer.widthIn(
+                                  constraints.maxWidth,
+                                  isOpen: _showRollHistory,
+                                ) +
+                                12,
+                            constraints.maxWidth - NpcTestsPanel.width,
+                          ),
+                        ),
+                      ),
+                      child: Align(
+                        alignment: Alignment.bottomRight,
+                        child: _buildNpcTests(targetTests),
+                      ),
+                    ),
                   ),
                 ),
 
@@ -630,11 +648,21 @@ class _DmScreenState extends State<DmScreen> {
                 child: _buildStuntsDrawer(),
               ),
 
-              if (_showRollHistory)
-                Positioned.fill(
-                  bottom: _dicePanelHeight,
-                  child: _buildRollHistory(),
+              // Rolls of every NPC and of the players at the table, under the
+              // tabs of the NPCs or the top bar of the battle map.
+              Positioned.fill(
+                top: _showsBattleMap
+                    ? MediaQuery.paddingOf(context).top + kToolbarHeight
+                    : _NpcTabs._height,
+                bottom: _dicePanelHeight,
+                child: RollHistoryDrawer(
+                  isOpen: _showRollHistory,
+                  onToggle: _toggleRollHistory,
+                  history: _rollHistory,
+                  entriesOf: () => _rollHistory.entries,
+                  showsHiddenTargetNumbers: true,
                 ),
+              ),
 
               // Confetti for the stunt points of a roll, as on the game
               // screen.
@@ -668,7 +696,7 @@ class _DmScreenState extends State<DmScreen> {
                     onToggleStunts: _toggleStunts,
                     isStuntsOpen: _stunts != null,
                     showsStunts: selected?.id == _stuntsNpcId,
-                    onOpenHistory: _openRollHistory,
+                    onToggleHistory: _toggleRollHistory,
                   ),
                 ),
               ),
@@ -731,41 +759,6 @@ class _DmScreenState extends State<DmScreen> {
           );
         },
       ),
-    );
-  }
-
-  // Rolls of every NPC and of the players at the table, over the stat
-  // block. A tap beside it closes it.
-  Widget _buildRollHistory() {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            onTap: _closeRollHistory,
-            child: Container(color: AppColors.scrim.withValues(alpha: 0.5)),
-          ),
-        ),
-        Positioned.fill(
-          left: 8,
-          right: 8,
-          top: 8,
-          bottom: 8,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListenableBuilder(
-                listenable: _rollHistory,
-                builder: (context, _) => RollHistoryPanel(
-                  entries: _rollHistory.entries,
-                  showsHiddenTargetNumbers: true,
-                  onClose: _closeRollHistory,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -154,7 +154,6 @@ void main() {
                 modifier: 3,
               ),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -178,7 +177,6 @@ void main() {
                 target: const RollTarget(name: 'Genlock 2', tokenId: 'g2'),
               ),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -202,7 +200,6 @@ void main() {
               _record(null, dice: [1, 1, 1]),
               _record(null, dice: [6, 6, 6], modifier: -2),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -228,7 +225,6 @@ void main() {
               _record(casting, modifier: 2, targetNumber: 16),
               _record(casting, modifier: 1, targetNumber: 16),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -256,7 +252,6 @@ void main() {
                 after: 20,
               ),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -281,7 +276,6 @@ void main() {
                 hidesTargetNumber: true,
               ),
             ],
-            onClose: () {},
             showsHiddenTargetNumbers: true,
           ),
         ),
@@ -304,7 +298,6 @@ void main() {
                 hidesTargetNumber: true,
               ),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -322,7 +315,6 @@ void main() {
               _record(null),
               _record(null, name: 'Bran', origin: RollOrigin.remote),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -349,7 +341,6 @@ void main() {
               _record(null, name: 'GM (Warden)', isGmOnly: true),
               _record(null, name: 'GM (Bandit)'),
             ],
-            onClose: () {},
           ),
         ),
       );
@@ -363,23 +354,9 @@ void main() {
     });
 
     testWidgets('says when there are no rolls yet', (tester) async {
-      await tester.pumpWidget(
-        wrap(RollHistoryPanel(entries: const [], onClose: () {})),
-      );
+      await tester.pumpWidget(wrap(RollHistoryPanel(entries: const [])));
 
       expect(find.text('No rolls yet'), findsOneWidget);
-    });
-
-    testWidgets('closes from its close button', (tester) async {
-      var closed = false;
-
-      await tester.pumpWidget(
-        wrap(RollHistoryPanel(entries: const [], onClose: () => closed = true)),
-      );
-
-      await tester.tap(find.byTooltip('Close roll history'));
-
-      expect(closed, isTrue);
     });
   });
 }

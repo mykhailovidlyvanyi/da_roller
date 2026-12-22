@@ -224,6 +224,27 @@ void main() {
     expect(find.byType(NpcTestsPanel), findsNothing);
   });
 
+  testWidgets('the tests of the NPCs move aside for the roll history', (
+    tester,
+  ) async {
+    await castOnGenlock(tester, 'lightning');
+    await openGameMaster(tester);
+    final panel = find.byType(NpcTestsPanel);
+    final right = tester.getTopRight(panel).dx;
+
+    await tester.tap(find.byTooltip('Show the roll history'));
+    await tester.pumpAndSettle();
+    final handle = find.byTooltip('Hide the roll history');
+    expect(
+      tester.getTopRight(panel).dx,
+      lessThan(tester.getTopLeft(handle).dx),
+    );
+
+    await tester.tap(handle);
+    await tester.pumpAndSettle();
+    expect(tester.getTopRight(panel).dx, right);
+  });
+
   testWidgets('a deleted NPC takes its tokens and its test with it', (
     tester,
   ) async {
