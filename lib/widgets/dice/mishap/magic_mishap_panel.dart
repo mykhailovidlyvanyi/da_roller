@@ -13,6 +13,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/magic_mishap_service.dart';
+import 'package:da_roller/widgets/common/raised_panel.dart';
 import 'package:da_roller/widgets/dice/dice_roll_button.dart';
 
 // The panel of a magic mishap, from the Willpower (Self-Discipline) test to
@@ -171,76 +172,60 @@ class _MagicMishapPanelState extends State<MagicMishapPanel> {
     final languageCode = Localizations.localeOf(context).languageCode;
     final spellName = getSpellText(_mishap.spell.nameId, languageCode);
 
-    const borderRadius = BorderRadius.vertical(top: Radius.circular(12));
-
     final willpowerTest = _willpowerTest;
 
-    return Container(
+    return RaisedPanel(
       key: const ValueKey('magic-mishap-panel'),
-      decoration: BoxDecoration(
-        color: AppColors.mishapSurface,
-        borderRadius: borderRadius,
-        border: Border.all(color: AppColors.mishap.withValues(alpha: 0.6)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.scrim.withValues(alpha: 0.7),
-            blurRadius: 16,
-            spreadRadius: 2,
+      color: AppColors.mishapSurface,
+      accent: AppColors.mishap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.magicMishap.toUpperCase(),
+                    style: const TextStyle(
+                      color: AppColors.mishap,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: Text(
+                    spellName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.secondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: switch (willpowerTest?.isSuccess) {
+                  null => _buildWillpowerStep(l10n, spellName),
+                  true => _buildFallStep(l10n, willpowerTest!),
+                  false => _buildTableStep(l10n, willpowerTest!),
+                },
+              ),
+            ),
           ),
         ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.magicMishap.toUpperCase(),
-                      style: const TextStyle(
-                        color: AppColors.mishap,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      spellName,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.secondary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: AppColors.border),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: switch (willpowerTest?.isSuccess) {
-                    null => _buildWillpowerStep(l10n, spellName),
-                    true => _buildFallStep(l10n, willpowerTest!),
-                    false => _buildTableStep(l10n, willpowerTest!),
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -1,9 +1,9 @@
-//test/widgets/dice/stunts/stunts_drawer_test.dart
+//test/widgets/common/rising_drawer_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
+import 'package:da_roller/widgets/common/rising_drawer.dart';
 
 void main() {
   const panelKey = Key('panel');
@@ -14,7 +14,7 @@ void main() {
       home: Scaffold(
         body: Align(
           alignment: Alignment.bottomCenter,
-          child: StuntsDrawer(child: child),
+          child: RisingDrawer(child: child),
         ),
       ),
     );
@@ -23,15 +23,15 @@ void main() {
   double panelTop(WidgetTester tester) =>
       tester.getTopLeft(find.byKey(panelKey)).dy;
 
-  group('StuntsDrawer', () {
+  group('RisingDrawer', () {
     testWidgets('slides the panel up from its bottom edge', (tester) async {
       await tester.pumpWidget(drawer(null));
       await tester.pumpWidget(drawer(panel));
 
-      final bottom = tester.getBottomLeft(find.byType(StuntsDrawer)).dy;
+      final bottom = tester.getBottomLeft(find.byType(RisingDrawer)).dy;
       expect(panelTop(tester), bottom);
 
-      await tester.pump(StuntsDrawer.duration ~/ 2);
+      await tester.pump(RisingDrawer.defaultDuration ~/ 2);
       expect(panelTop(tester), lessThan(bottom));
       expect(panelTop(tester), greaterThan(bottom - 100));
 
@@ -44,7 +44,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.pumpWidget(drawer(null));
-      await tester.pump(StuntsDrawer.duration ~/ 2);
+      await tester.pump(RisingDrawer.defaultDuration ~/ 2);
       expect(find.byKey(panelKey), findsOneWidget);
 
       await tester.pumpAndSettle();

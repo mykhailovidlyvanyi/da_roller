@@ -8,6 +8,8 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
+import 'package:da_roller/widgets/common/raised_panel.dart';
+import 'package:da_roller/widgets/common/rising_drawer.dart';
 
 // The tabs of the major, minor and free actions under the battle map, and
 // their panels over its bottom edge: the lists of the sheet. A tap on a tab
@@ -116,7 +118,9 @@ class BattleMapActionTabRow extends StatelessWidget {
 
 // The panels, each over its tab, standing on the bottom edge of the space
 // they are given and no higher than it. One near the right edge moves left to
-// stay in. A lowered panel takes no room, so the field under it stays free.
+// stay in. A panel rises in a RisingDrawer, as the stunts do over the dice
+// panel, with the same shadow. A lowered panel takes no room, so the field
+// under it stays free.
 class BattleMapActionPanels extends StatelessWidget {
   final double width;
   final ActionCost? opened;
@@ -131,77 +135,48 @@ class BattleMapActionPanels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const room = RaisedPanel.shadowRoom;
+
     return LayoutBuilder(
+      // The drawers reach out of the space by the room of the shadow.
       builder: (context, constraints) => Stack(
+        clipBehavior: Clip.none,
         children: [
           for (final cost in BattleMapActionTabs.costs)
             Positioned(
-              left: BattleMapActionTabs.leftOf(cost)
-                  .clamp(0, max(0, constraints.maxWidth - width)),
-              top: 0,
+              left:
+                  BattleMapActionTabs.leftOf(cost)
+                      .clamp(0, max(0, constraints.maxWidth - width)) -
+                  room,
+              top: -room,
               bottom: 0,
-              width: width,
+              width: width + room * 2,
               // No higher than the space, so a long list scrolls.
               child: Align(
                 alignment: Alignment.bottomCenter,
-                child: _Panel(
-                  key: ValueKey('map-actions-panel-${cost.name}'),
-                  isOpened: opened == cost,
-                  child: panelOf(cost),
+                child: RisingDrawer(
+                  duration: BattleMapActionTabs.duration,
+                  child: opened == cost
+                      ? DecoratedBox(
+                          key: ValueKey('map-actions-panel-${cost.name}'),
+                          // The list has its own frame, as on the sheet.
+                          decoration: BoxDecoration(
+                            borderRadius: ActionsSection.listRadius,
+                            boxShadow: RaisedPanel.shadow,
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: SingleChildScrollView(
+                              primary: false,
+                              child: panelOf(cost),
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _Panel extends StatefulWidget {
-  final bool isOpened;
-  final Widget child;
-
-  const _Panel({super.key, required this.isOpened, required this.child});
-
-  @override
-  State<_Panel> createState() => _PanelState();
-}
-
-class _PanelState extends State<_Panel> {
-  // Whether the panel is up or on its way down. Once down, its content is
-  // gone: no one sees it, and it would be found where it is not.
-  late bool _hasContent = widget.isOpened;
-
-  @override
-  void didUpdateWidget(covariant _Panel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isOpened) _hasContent = true;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isOpened = widget.isOpened;
-
-    return ClipRect(
-      // The top edge rises with the panel, the rest is still in the tab.
-      child: AnimatedAlign(
-        alignment: Alignment.topCenter,
-        heightFactor: isOpened ? 1 : 0,
-        duration: BattleMapActionTabs.duration,
-        curve: Curves.easeOutCubic,
-        onEnd: () {
-          if (!widget.isOpened) setState(() => _hasContent = false);
-        },
-        child: _hasContent
-            ? ExcludeFocus(
-                excluding: !isOpened,
-                // The list has its own frame, as on the sheet.
-                child: SingleChildScrollView(
-                  primary: false,
-                  child: widget.child,
-                ),
-              )
-            : const SizedBox(width: double.infinity),
       ),
     );
   }

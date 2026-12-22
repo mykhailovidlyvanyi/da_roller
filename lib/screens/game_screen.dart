@@ -45,9 +45,9 @@ import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
-import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
+import 'package:da_roller/widgets/common/rising_drawer.dart';
 
 import 'package:da_roller/widgets/effects/confetti_overlay.dart';
 
@@ -687,7 +687,7 @@ class _GameScreenState extends State<GameScreen> {
         builder: (context, constraints) {
           final insets = _sectionInsets(constraints.maxWidth);
 
-          return StuntsDrawer(
+          return RisingDrawer(
             left: insets.left,
             right: insets.right,
             child: stunts == null
@@ -741,7 +741,7 @@ class _GameScreenState extends State<GameScreen> {
         builder: (context, constraints) {
           final insets = _sectionInsets(constraints.maxWidth);
 
-          return StuntsDrawer(
+          return RisingDrawer(
             left: insets.left,
             right: insets.right,
             child: magicMishap == null
