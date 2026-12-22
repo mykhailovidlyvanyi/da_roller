@@ -13,8 +13,13 @@ import 'package:da_roller/widgets/battle_map/effects/map_effect.dart';
 // TODO: Bring the effects into the game; for now only the lab plays them, see
 // main_effects_lab.dart:
 // - put a MapEffectsLayer under and one above the tokens of BattleMapView;
-// - play the effect of a weapon or a spell when its action is made, with the
-//   Health really lost or restored over the token;
+// - play the effect of a weapon or a spell when its action is made. Its rolls
+//   are made by then: the effect only shows their result, and never rolls when
+//   it hits;
+// - show over the token the damage dealt or the Health restored;
+// - let Drain Life heal by all the damage dealt, even when the target had less
+//   Health left, up to the maximum of the caster, and by 0 when no damage was
+//   dealt;
 // - send the action to the other players, so that everyone sees the effect;
 // - keep the walking bomb on its token, with a test at the start of its turn
 //   and a burst that the game master confirms;
