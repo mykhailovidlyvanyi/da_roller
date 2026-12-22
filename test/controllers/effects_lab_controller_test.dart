@@ -68,18 +68,20 @@ void main() {
     );
   });
 
-  testWidgets('A miss takes nothing', (tester) async {
-    setUpLab();
-    lab.isMissing = true;
-    lab.choose(LabAction.arrow);
-    await play(tester, 0.6);
+  for (final weapon in [LabAction.arrow, LabAction.slash]) {
+    testWidgets('A miss takes nothing: ${weapon.name}', (tester) async {
+      setUpLab();
+      lab.isMissing = true;
+      lab.choose(weapon);
+      await play(tester, 0.6);
 
-    expect(healthOf(_victim), 28);
-    expect(
-      effects.effects.whereType<FloatingTextEffect>().single.text,
-      'Промах',
-    );
-  });
+      expect(lab.tokens.map((token) => token.health), [40, 28, 28, 28, 28, 28]);
+      expect(
+        effects.effects.whereType<FloatingTextEffect>().single.text,
+        'Промах',
+      );
+    });
+  }
 
   testWidgets('A weapon does not reach past its long range', (tester) async {
     setUpLab();

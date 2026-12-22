@@ -7,17 +7,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/widgets/battle_map/effects/map_effect.dart';
 import 'package:da_roller/widgets/battle_map/effects/particle_field.dart';
 
-// The swing of a blade over the target.
+// The swing of a blade over the target. A miss is the swing alone, without
+// sparks and shaking.
 class SlashEffect extends MapEffect {
   static const double _unit = MapEffect.unit;
   static const double _seconds = 0.35;
 
   final Offset at;
-  final VoidCallback? onHit;
-  double _time = 0;
-  bool _hasHit = false;
+  final bool isHit;
 
-  SlashEffect({required this.at, this.onHit});
+  // The moment of the strike, whether it hits or not.
+  final VoidCallback? onStrike;
+  double _time = 0;
+  bool _hasStruck = false;
+
+  SlashEffect({required this.at, this.isHit = true, this.onStrike});
 
   @override
   bool get isDone => _time >= _seconds;
@@ -25,9 +29,14 @@ class SlashEffect extends MapEffect {
   @override
   void step(double dt, MapEffectScene scene) {
     _time += dt;
-    if (_hasHit) return;
+    if (_hasStruck) return;
 
-    _hasHit = true;
+    _hasStruck = true;
+    if (isHit) _spark(scene);
+    onStrike?.call();
+  }
+
+  void _spark(MapEffectScene scene) {
     MapEffect.burst(
       scene,
       at,
@@ -37,7 +46,6 @@ class SlashEffect extends MapEffect {
       size: (2, 6),
     );
     scene.shakeBy(4);
-    onHit?.call();
   }
 
   @override

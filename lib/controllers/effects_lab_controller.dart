@@ -311,6 +311,7 @@ class EffectsLabController extends ChangeNotifier {
     final from = HexLayout.centerOf(hero.cell);
     final to = HexLayout.centerOf(cell);
     void hitCell() => _hitAll([cell]);
+    void strike() => isMissing ? _showMiss(to) : hitCell();
 
     if (_action.projectile case final projectile?) {
       final isHit = !isMissing;
@@ -328,7 +329,7 @@ class EffectsLabController extends ChangeNotifier {
 
     switch (_action) {
       case LabAction.slash:
-        effects.play(SlashEffect(at: to, onHit: hitCell));
+        effects.play(SlashEffect(at: to, isHit: !isMissing, onStrike: strike));
       case LabAction.fireball:
         effects.play(
           FireballEffect(
