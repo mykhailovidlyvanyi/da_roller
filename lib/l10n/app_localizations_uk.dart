@@ -547,6 +547,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get targetTestTie => 'Нічия: обидва кидають знову';
 
   @override
+  String spellSecondaryTargets(int count) {
+    return 'Цілі ($count)';
+  }
+
+  @override
+  String spellPickSecondaryTooltip(int count, int meters) {
+    return 'Обери на мапі до $count цілей у межах $meters м від основної';
+  }
+
+  @override
+  String get spellPickSecondaryDone => 'Завершити вибір цілей';
+
+  @override
   String spellpowerValue(int power) {
     return 'Сила заклинань $power';
   }

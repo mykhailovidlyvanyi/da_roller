@@ -824,6 +824,24 @@ abstract class AppLocalizations {
   /// **'A tie: both roll again'**
   String get targetTestTie;
 
+  /// No description provided for @spellSecondaryTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets ({count})'**
+  String spellSecondaryTargets(int count);
+
+  /// No description provided for @spellPickSecondaryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to {count} more targets within {meters} m of the first one on the map'**
+  String spellPickSecondaryTooltip(int count, int meters);
+
+  /// No description provided for @spellPickSecondaryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done picking the targets'**
+  String get spellPickSecondaryDone;
+
   /// No description provided for @spellpowerValue.
   ///
   /// In en, this message translates to:

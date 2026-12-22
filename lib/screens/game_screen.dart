@@ -259,8 +259,9 @@ class _GameScreenState extends State<GameScreen> {
     Spell spell,
     RollTarget target,
     int spellpower,
-    int? castDragonDie,
-  ) {
+    int? castDragonDie, {
+    bool isSecondary = false,
+  }) {
     final tests = widget.targetTests;
     final test = spell.test;
     final targetId = target.characterId;
@@ -293,26 +294,37 @@ class _GameScreenState extends State<GameScreen> {
         spell.id,
         spellName: spell.customName,
         castDragonDie: castDragonDie,
+        isSecondary: isSecondary,
       ),
     );
   }
 
   // The open tests of the casts of the spell [spellId] by this hero, oldest
-  // first.
-  List<TestRequest> _spellTestsOf(String spellId) => [
+  // first: those of its first target ([secondary] false), of the ones it went
+  // on to (true), or all of them (null).
+  List<TestRequest> _spellTestsOf(String spellId, {bool? secondary}) => [
     if (_hasCharacter)
       for (final request
           in widget.targetTests?.involving(_character.id) ?? const [])
-        if (request.source case SpellTestSource(spellId: final id)
+        if (request.source
+            case SpellTestSource(spellId: final id, :final isSecondary)
             when id == spellId &&
+                (secondary == null || isSecondary == secondary) &&
                 request.initiator.characterId == _character.id)
           request,
   ];
 
   CastTest? _castTestOf(String spellId) {
-    final request = _spellTestsOf(spellId).lastOrNull;
-    if (request == null) return null;
+    final request = _spellTestsOf(spellId, secondary: false).lastOrNull;
+    return request == null ? null : _castTestFrom(request);
+  }
 
+  List<CastTest> _castSecondaryTestsOf(String spellId) => [
+    for (final request in _spellTestsOf(spellId, secondary: true))
+      _castTestFrom(request),
+  ];
+
+  CastTest _castTestFrom(TestRequest request) {
     return (
       target: request.target.rollTarget,
       stage: switch (widget.targetTests!.outcomeOf(request.id)) {
@@ -326,8 +338,8 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  void _closeSpellTests(String spellId) {
-    for (final request in _spellTestsOf(spellId)) {
+  void _closeSpellTests(String spellId, {bool? secondary}) {
+    for (final request in _spellTestsOf(spellId, secondary: secondary)) {
       widget.targetTests?.cancel(request.id);
     }
   }
@@ -716,6 +728,38 @@ class _GameScreenState extends State<GameScreen> {
       armor: stats.armorAgainst(isPenetrating: isPenetrating),
       after: health.after,
     );
+  }
+
+  // The damage each target takes from one roll, as the secondary targets of
+  // a spell share one. A hero gets it on their own sheet, an NPC on its
+  // token. A reroll of the shared roll changes none of them.
+  void _hitTargets(List<TargetHit> hits, {required bool isPenetrating}) {
+    for (final (:target, :damage) in hits) {
+      final tests = widget.targetTests;
+      if (target.characterId != null) {
+        tests?.dealDamage(
+          target: target,
+          damage: damage,
+          isPenetrating: isPenetrating,
+        );
+        continue;
+      }
+
+      final stats = _targetStatsOf(target);
+      if (stats == null) continue;
+
+      final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
+      final health = _changeHealth(target, -healthLost);
+      if (health == null) continue;
+
+      _noteHealth(
+        target,
+        before: health.before,
+        damage: damage,
+        armor: stats.armorAgainst(isPenetrating: isPenetrating),
+        after: health.after,
+      );
+    }
   }
 
   // A reroll of the damage of the last hit replaces it: the target gets back
@@ -1140,7 +1184,11 @@ class _GameScreenState extends State<GameScreen> {
                     ? null
                     : _requestSpellTest,
                 castTestOf: widget.targetTests == null ? null : _castTestOf,
+                castSecondaryTestsOf: widget.targetTests == null
+                    ? null
+                    : _castSecondaryTestsOf,
                 onSpellTestsClosed: _closeSpellTests,
+                onTargetsHit: widget.resolvesAttacks ? _hitTargets : null,
                 onTurnReset: _cancelOwnTests,
                 layoutBuilder: (sheet, turn) => BattleMapSwitcher(
                   showsMap: _showsBattleMap,

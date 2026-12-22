@@ -74,6 +74,16 @@ class SpellRoll {
       isPenetrating = false,
       addsCastDragonDie = false;
 
+  // The same roll with one die less, no fewer than none.
+  SpellRoll get withOneDieLess => SpellRoll._(
+    kind: kind,
+    diceCount: diceCount > 0 ? diceCount - 1 : 0,
+    bonus: bonus,
+    attribute: attribute,
+    isPenetrating: isPenetrating,
+    addsCastDragonDie: addsCastDragonDie,
+  );
+
   SpellRoll _withSteps(int steps, SpellScaling scaling) {
     return SpellRoll._(
       kind: kind,
@@ -108,6 +118,16 @@ enum SpellScalingUnit {
 // How a spell grows stronger when more mana is spent on the cast: every
 // step costs stepCost more mana and adds one unit, more dice or a bonus.
 // Step 0 is the weakest version, the base cost of the spell.
+// The targets a spell goes on to after its first one, as the arcs of Chain
+// Lightning: as many as the power step of the cast, each no farther than
+// [meters] from the first target. They share one roll of [roll].
+class SpellSecondaryTargets {
+  final int meters;
+  final SpellRoll roll;
+
+  const SpellSecondaryTargets({required this.meters, required this.roll});
+}
+
 class SpellScaling {
   final int stepCost;
 
@@ -174,6 +194,9 @@ class Spell {
   // one way only.
   final SpellScaling? scaling;
 
+  // The targets after the first one, or null for a spell with one target.
+  final SpellSecondaryTargets? secondaryTargets;
+
   // How far the spell reaches from the caster, as the battle map shows it,
   // see ActionReachService. Empty for a spell on the caster only, one out of
   // combat, or one whose range the rulebook text does not give.
@@ -197,6 +220,7 @@ class Spell {
     this.prerequisites = const [],
     this.roll,
     this.scaling,
+    this.secondaryTargets,
     this.reach = const [],
     this.customName,
     this.customDescription,

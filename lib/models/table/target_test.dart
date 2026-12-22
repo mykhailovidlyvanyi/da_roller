@@ -89,17 +89,28 @@ class SpellTestSource extends TestSource {
   // The Dragon Die of the casting roll, which some spells add to the damage.
   final int? castDragonDie;
 
-  const SpellTestSource(this.spellId, {this.spellName, this.castDragonDie});
+  // The target is one the spell went on to after its first one, see
+  // Spell.secondaryTargets.
+  final bool isSecondary;
+
+  const SpellTestSource(
+    this.spellId, {
+    this.spellName,
+    this.castDragonDie,
+    this.isSecondary = false,
+  });
 
   @override
   bool operator ==(Object other) =>
       other is SpellTestSource &&
       other.spellId == spellId &&
       other.spellName == spellName &&
-      other.castDragonDie == castDragonDie;
+      other.castDragonDie == castDragonDie &&
+      other.isSecondary == isSecondary;
 
   @override
-  int get hashCode => Object.hash(spellId, spellName, castDragonDie);
+  int get hashCode =>
+      Object.hash(spellId, spellName, castDragonDie, isSecondary);
 }
 
 // The initiator asks the target for a test of one of [focusIds].

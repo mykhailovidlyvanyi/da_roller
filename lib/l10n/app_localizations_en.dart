@@ -539,6 +539,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetTestTie => 'A tie: both roll again';
 
   @override
+  String spellSecondaryTargets(int count) {
+    return 'Targets ($count)';
+  }
+
+  @override
+  String spellPickSecondaryTooltip(int count, int meters) {
+    return 'Pick up to $count more targets within $meters m of the first one on the map';
+  }
+
+  @override
+  String get spellPickSecondaryDone => 'Done picking the targets';
+
+  @override
   String spellpowerValue(int power) {
     return 'Spellpower $power';
   }

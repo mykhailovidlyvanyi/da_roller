@@ -64,6 +64,12 @@ class ReducedDamage extends ResistedEffect {
   const ReducedDamage(this.roll);
 }
 
+// The same damage with one die less. A target in a shared roll, such as the
+// secondary targets of Chain Lightning, leaves out its last die.
+class OneDieLess extends ResistedEffect {
+  const OneDieLess();
+}
+
 // The test a target of the spell makes. The rest of what passing or failing
 // it does, such as a fall or a paralysis, is in the description of the spell
 // and left to the GM.

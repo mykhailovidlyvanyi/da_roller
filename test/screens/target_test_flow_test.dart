@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/target_test_service.dart';
@@ -30,6 +31,7 @@ void main() {
   late List<int> dice;
   late Character aria;
   late Character bran;
+  late Character cara;
 
   setUp(() {
     map = BattleMapController();
@@ -38,7 +40,7 @@ void main() {
     dice = [6, 6, 6];
     aria = Character(
       info: const CharacterInfo(name: 'Aria', characterClassId: 'mage'),
-      spellIds: const ['lightning', 'levitate'],
+      spellIds: const ['lightning', 'levitate', 'chain_lightning'],
       combat: CharacterCombat(
         maxMana: 30,
         currentMana: 30,
@@ -47,6 +49,10 @@ void main() {
     );
     bran = Character(
       info: const CharacterInfo(name: 'Bran'),
+      combat: CharacterCombat(maxHealth: 20, currentHealth: 20),
+    );
+    cara = Character(
+      info: const CharacterInfo(name: 'Cara'),
       combat: CharacterCombat(maxHealth: 20, currentHealth: 20),
     );
   });
@@ -59,6 +65,7 @@ void main() {
   Character? heroById(String id) => switch (id) {
     _ when id == aria.id => aria,
     _ when id == bran.id => bran,
+    _ when id == cara.id => cara,
     _ => null,
   };
 
@@ -73,6 +80,7 @@ void main() {
           onCharacterChanged: (character) {
             if (character.id == aria.id) aria = character;
             if (character.id == bran.id) bran = character;
+            if (character.id == cara.id) cara = character;
           },
           onBackToCharacters: () {},
           rollHistory: history,
@@ -96,8 +104,13 @@ void main() {
   bool lit(WidgetTester tester, String key) =>
       tester.widget<PulsingHighlight>(onMap(key)).isOn;
 
-  Future<void> castOnBran(WidgetTester tester, String spellId) async {
-    tester.view.physicalSize = const Size(1280, 1600);
+  // [beforeCast] runs once the spell is in sight, with where Bran stands.
+  Future<void> castOnBran(
+    WidgetTester tester,
+    String spellId, {
+    Future<void> Function(HexCell bran)? beforeCast,
+  }) async {
+    tester.view.physicalSize = const Size(1600, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -132,6 +145,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(onMap('actions-spells'));
     await tester.pumpAndSettle();
+    await beforeCast?.call(HexCell(cell.column + 2, cell.row));
     await tester.tap(onMap('action-cast-$spellId'));
     await tester.pumpAndSettle();
   }
@@ -233,5 +247,162 @@ void main() {
     expect(tests.outcomeOf(request.id), const TestWon(TestSide.initiator));
     expect(onMap('target-test-won-${request.id}'), findsOneWidget);
     expect(find.textContaining('Aria wins'), findsOneWidget);
+  });
+
+  testWidgets('Chain Lightning pays for no target that moved too far from '
+      'the first one before the cast', (tester) async {
+    await castOnBran(
+      tester,
+      'chain_lightning',
+      beforeCast: (cell) async {
+        map
+          ..perform(
+            AddBattleMapToken(
+              tokenId: 'cara',
+              kind: BattleMapTokenKind.hero,
+              sourceId: cara.id,
+              name: 'Cara',
+            ),
+            by: const BattleMapActor.gameMaster(),
+          )
+          ..perform(
+            MoveBattleMapToken(
+              tokenId: 'cara',
+              to: HexCell(cell.column + 1, cell.row),
+            ),
+            by: const BattleMapActor.gameMaster(),
+          );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          onMap('action-pick-secondary-chain_lightning'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(onMap('action-pick-secondary-chain_lightning'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Cara'));
+        await tester.pumpAndSettle();
+        expect(find.text('Targets (1)'), findsOneWidget);
+
+        map.perform(
+          MoveBattleMapToken(
+            tokenId: 'cara',
+            to: HexCell(cell.column + 7, cell.row),
+          ),
+          by: const BattleMapActor.gameMaster(),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Targets (0)'), findsOneWidget);
+      },
+    );
+
+    expect(aria.combat.currentMana, 30 - 15);
+    expect(tests.awaitingRollOf(cara.id), isEmpty);
+    expect(tests.awaitingRollOf(bran.id), hasLength(1));
+  });
+
+  testWidgets('Chain Lightning arcs to the picked targets, who all make the '
+      'test, and each takes their dice of one roll', (tester) async {
+    await castOnBran(
+      tester,
+      'chain_lightning',
+      beforeCast: (cell) async {
+        map
+          ..perform(
+            AddBattleMapToken(
+              tokenId: 'cara',
+              kind: BattleMapTokenKind.hero,
+              sourceId: cara.id,
+              name: 'Cara',
+            ),
+            by: const BattleMapActor.gameMaster(),
+          )
+          ..perform(
+            MoveBattleMapToken(
+              tokenId: 'cara',
+              to: HexCell(cell.column + 1, cell.row),
+            ),
+            by: const BattleMapActor.gameMaster(),
+          );
+        await tester.pumpAndSettle();
+
+        // Each target picked raises the power step, which pays for it.
+        await tester.ensureVisible(
+          onMap('action-pick-secondary-chain_lightning'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(onMap('action-pick-secondary-chain_lightning'));
+        await tester.pumpAndSettle();
+        expect(onMap('map-pick-zone'), findsOneWidget);
+        await tester.tap(find.byTooltip('Cara'));
+        await tester.pumpAndSettle();
+        expect(onMap('token-target-number-cara'), findsOneWidget);
+        expect(find.text('Targets (1)'), findsOneWidget);
+        await tester.tap(onMap('action-pick-secondary-chain_lightning'));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    // 15 Mana and 3 for Cara.
+    expect(aria.combat.currentMana, 30 - 18);
+    final toBran = tests.awaitingRollOf(bran.id).single;
+    final toCara = tests.awaitingRollOf(cara.id).single;
+    expect(toBran.id, isNot(toCara.id));
+
+    // The damage waits for the tests of all the targets.
+    await tester.tap(onMap('action-effect-roll-chain_lightning'));
+    await tester.pumpAndSettle();
+    expect(history.records, hasLength(1));
+
+    // Bran fails, Cara passes.
+    tests
+      ..submitRoll(
+        toBran.id,
+        TestSide.target,
+        TestRoll(
+          record: RollRecord(
+            characterId: 'x',
+            characterName: 'X',
+            origin: RollOrigin.local,
+            diceResults: [1, 1, 1],
+            totalModifier: 0,
+          ),
+          attributeValue: 0,
+          focusBonus: 0,
+        ),
+      )
+      ..submitRoll(
+        toCara.id,
+        TestSide.target,
+        TestRoll(
+          record: RollRecord(
+            characterId: 'x',
+            characterName: 'X',
+            origin: RollOrigin.local,
+            diceResults: [6, 6, 6],
+            totalModifier: 0,
+          ),
+          attributeValue: 0,
+          focusBonus: 0,
+        ),
+      );
+    await tester.pumpAndSettle();
+
+    final dealt = <DamageDealt>[];
+    tests.damageDealt.listen(dealt.add);
+    // One roll: Bran takes all three dice, Cara, who passed, the first
+    // of the two of a secondary target.
+    dice = [4, 5, 6];
+    await tester.tap(onMap('action-effect-roll-chain_lightning'));
+    await tester.pumpAndSettle();
+
+    expect(history.records, hasLength(2));
+    expect(history.records.last.diceResults, [4, 5, 6]);
+    expect(
+      {for (final hit in dealt) hit.target.characterId: hit.damage},
+      {bran.id: 15, cara.id: 4},
+    );
+    expect(tests.awaitingRollOf(bran.id), isEmpty);
+    expect(tests.requestById(toBran.id), isNull);
+    expect(tests.requestById(toCara.id), isNull);
   });
 }

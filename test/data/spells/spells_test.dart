@@ -81,6 +81,20 @@ void main() {
       );
     });
 
+    test('Chain Lightning arcs to secondary targets, and a resisting target '
+        'takes one die less', () {
+      final chain = findSpellById('chain_lightning')!;
+
+      expect(chain.test!.onSuccess, isA<OneDieLess>());
+      expect(chain.secondaryTargets!.meters, 10);
+      expect(chain.secondaryTargets!.roll.diceCount, 2);
+      expect(chain.secondaryTargets!.roll.attribute, 'MAGIC');
+      expect(chain.secondaryTargets!.roll.isPenetrating, isTrue);
+      expect(chain.scaling!.unit, SpellScalingUnit.target);
+      expect(chain.scaling!.stepCost, 3);
+      expect(chain.maxStep, 5);
+    });
+
     test('only a spell with damage changes it for a resisting target', () {
       for (final spell in spells) {
         final onSuccess = spell.test?.onSuccess;

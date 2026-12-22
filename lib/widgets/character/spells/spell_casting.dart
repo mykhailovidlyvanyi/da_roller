@@ -53,11 +53,22 @@ class SpellCasting {
 
   // The Dragon Die of the last cast of [spell], or null when it is not known.
   final int? Function(Spell spell) castDragonDieOf;
+
+  // How the tests of the heroes among the secondary targets of the last cast
+  // of [spell] stand, see Spell.secondaryTargets. Empty for none.
+  final List<TargetTestStage> Function(Spell spell) secondaryTestsOf;
+
   final void Function(Spell spell, int step) onStepChanged;
 
   // Makes the casting roll, against [target] when it is cast on a token of
-  // the battle map, then spends the Mana and the action.
-  final void Function(Spell spell, {RollTarget? target}) onCast;
+  // the battle map and on to [secondaries], then spends the Mana and the
+  // action.
+  final void Function(
+    Spell spell, {
+    RollTarget? target,
+    List<RollTarget> secondaries,
+  })
+  onCast;
 
   // Rolls the damage or healing of the spell.
   final ValueChanged<Spell> onRollEffect;
@@ -74,6 +85,7 @@ class SpellCasting {
     this.effectStages = const {},
     this.targetTestOf = _noTest,
     this.castDragonDieOf = _noDragonDie,
+    this.secondaryTestsOf = _noSecondaryTests,
     required this.onStepChanged,
     required this.onCast,
     required this.onRollEffect,
@@ -84,6 +96,8 @@ class SpellCasting {
   static TargetTestStage? _noTest(Spell spell) => null;
 
   static int? _noDragonDie(Spell spell) => null;
+
+  static List<TargetTestStage> _noSecondaryTests(Spell spell) => const [];
 
   int stepOf(Spell spell) => steps[spell.id] ?? 0;
 
@@ -103,6 +117,22 @@ class SpellCasting {
       OwnBonusService.manaDiscount(spell, step, cheaperSchools);
 
   int discountOf(Spell spell) => _discountAt(spell, stepOf(spell));
+
+  // The highest power step the Mana pays for now, no higher than the spell
+  // allows.
+  int maxAffordableStep(Spell spell) {
+    var step = 0;
+    while (true) {
+      final next = step + 1;
+      final maxStep = spell.maxStep;
+      if (maxStep != null && next > maxStep) return step;
+      if (spell.scaling == null ||
+          _costAt(spell, next) > combat.availableMana) {
+        return step;
+      }
+      step = next;
+    }
+  }
 
   bool canStrengthen(Spell spell) {
     final next = stepOf(spell) + 1;
@@ -135,11 +165,17 @@ class SpellCasting {
   // was made before this sheet was opened again.
   EffectRollStage? effectStageOf(Spell spell) =>
       effectStages[spell.id] ??
-      (targetTestOf(spell) == null ? null : EffectRollStage.ready);
+      (targetTestOf(spell) == null && secondaryTestsOf(spell).isEmpty
+          ? null
+          : EffectRollStage.ready);
 
-  // Why the damage cannot be rolled yet or at all: the target has not made
-  // their test, or passed one that leaves them no damage. Null when it can.
+  // Why the damage cannot be rolled yet or at all: a target has not made
+  // their test, the first one or one of the secondary targets, who share the
+  // roll, or the first one passed a test that leaves them no damage. Null
+  // when it can.
   TargetTestStage? effectBlockOf(Spell spell) => switch (targetTestOf(spell)) {
+    _ when secondaryTestsOf(spell).contains(TargetTestStage.awaited) =>
+      TargetTestStage.awaited,
     TargetTestStage.awaited => TargetTestStage.awaited,
     TargetTestStage.passed when spell.test?.onSuccess is NoDamage =>
       TargetTestStage.passed,
@@ -149,12 +185,17 @@ class SpellCasting {
   // The damage or healing of the spell at its step for the target of the last
   // cast, who may take less for passing their test.
   SpellRoll? _resultingRoll(Spell spell) {
-    final onSuccess = spell.test?.onSuccess;
+    final roll = spell.rollAt(stepOf(spell));
+    if (targetTestOf(spell) != TargetTestStage.passed) return roll;
 
-    return targetTestOf(spell) == TargetTestStage.passed &&
-            onSuccess is ReducedDamage
-        ? onSuccess.roll
-        : spell.rollAt(stepOf(spell));
+    // All the targets share the whole roll and each takes their dice of it.
+    if (spell.secondaryTargets != null) return roll;
+
+    return switch (spell.test?.onSuccess) {
+      ReducedDamage(:final roll) => roll,
+      OneDieLess() => roll?.withOneDieLess,
+      _ => roll,
+    };
   }
 
   // A spell that takes a minute or longer is cast out of combat, so it takes

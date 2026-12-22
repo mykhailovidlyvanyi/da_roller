@@ -84,12 +84,18 @@ class TargetTestJsonCodec {
       },
     },
     'source': switch (request.source) {
-      SpellTestSource(:final spellId, :final spellName, :final castDragonDie) =>
+      SpellTestSource(
+        :final spellId,
+        :final spellName,
+        :final castDragonDie,
+        :final isSecondary,
+      ) =>
         {
           'type': 'spell',
           'spellId': spellId,
           'spellName': ?spellName,
           'castDragonDie': ?castDragonDie,
+          if (isSecondary) 'isSecondary': true,
         },
     },
   };
@@ -184,6 +190,7 @@ class TargetTestJsonCodec {
           spellId,
           spellName: spellName,
           castDragonDie: castDragonDie,
+          isSecondary: json['isSecondary'] == true,
         ),
       _ => null,
     };

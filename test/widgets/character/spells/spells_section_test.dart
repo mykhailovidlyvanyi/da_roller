@@ -45,7 +45,8 @@ void main() {
                 steps: steps,
                 onStepChanged: (spell, step) =>
                     setState(() => steps[spell.id] = step),
-                onCast: (spell, {target}) => casts.add(spell.id),
+                onCast: (spell, {target, secondaries = const []}) =>
+                    casts.add(spell.id),
                 onRollEffect: (spell) => effectRolls.add(spell.id),
               ),
               onOpenGrimoire: opened.add,

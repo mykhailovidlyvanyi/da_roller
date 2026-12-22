@@ -6,6 +6,7 @@ import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
@@ -141,6 +142,21 @@ void main() {
       )!;
 
       expect(roll.extraModifier, isNull);
+    });
+
+    test('a share of a roll takes its first dice with all the modifiers', () {
+      final roll = SpellRollService.createEffectRoll(
+        spell: findSpellById('chain_lightning')!,
+        step: 0,
+        attributes: _attributes(),
+        attributeLabel: 'Attribute',
+        bonusLabel: 'Bonus',
+      )!;
+      final result = DiceRollResult(roll: roll, diceResults: const [4, 5, 6]);
+
+      expect(SpellRollService.damageOfFirstDice(result, 3), 15 + 3);
+      expect(SpellRollService.damageOfFirstDice(result, 2), 9 + 3);
+      expect(SpellRollService.damageOfFirstDice(result, 1), 4 + 3);
     });
 
     test('a spirit mark adds Willpower, not Magic', () {

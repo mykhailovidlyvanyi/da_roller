@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
@@ -112,6 +113,11 @@ class SpellCastButtons extends StatelessWidget {
   // Who the spell is cast against, when it reaches a token of the battle map.
   final RollTarget? target;
 
+  // Who a spell with Spell.secondaryTargets goes on to after [target], and
+  // how they are picked on the map. Null picking hides the pick button.
+  final List<RollTarget> secondaryTargets;
+  final SecondaryTargetPicking? picking;
+
   const SpellCastButtons({
     super.key,
     required this.spell,
@@ -121,6 +127,8 @@ class SpellCastButtons extends StatelessWidget {
     this.keepsRollRoom = false,
     this.targetNote,
     this.target,
+    this.secondaryTargets = const [],
+    this.picking,
   });
 
   @override
@@ -137,24 +145,40 @@ class SpellCastButtons extends StatelessWidget {
     final canRollEffect = casting.canRollEffect && testBlock == null;
     final rollLabel = isHealing ? l10n.spellRollHealing : l10n.rollDamage;
 
-    final buttons = [
-      _button(
-        key: '$keyPrefix-cast-${spell.id}',
-        label: '${l10n.spellCast} (${l10n.actionManaCost(cost)})',
-        caption: l10n.spellCast,
-        tooltip: actionTooltip(
-          l10n,
-          l10n.spellCastTooltip(cost),
-          reasons: [?note],
-          stillWorks: !isBlocked,
-        ),
-        icon: Icons.auto_fix_high,
-        color: AppColors.mana,
-        looksDisabled: casting.isActionUsed(spell) || targetNote != null,
-        onPressed: isBlocked
-            ? null
-            : () => casting.onCast(spell, target: target),
+    final castButton = _button(
+      key: '$keyPrefix-cast-${spell.id}',
+      label: '${l10n.spellCast} (${l10n.actionManaCost(cost)})',
+      caption: l10n.spellCast,
+      tooltip: actionTooltip(
+        l10n,
+        l10n.spellCastTooltip(cost),
+        reasons: [?note],
+        stillWorks: !isBlocked,
       ),
+      icon: Icons.auto_fix_high,
+      color: AppColors.mana,
+      looksDisabled: casting.isActionUsed(spell) || targetNote != null,
+      onPressed: isBlocked
+          ? null
+          : () => casting.onCast(
+              spell,
+              target: target,
+              secondaries: secondaryTargets,
+            ),
+    );
+    final pickButton = _pickButton(l10n);
+
+    final buttons = [
+      // The targets are picked before the cast, under its button.
+      if (pickButton == null)
+        castButton
+      else
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [castButton, pickButton],
+        ),
       if (effect != null)
         _button(
           key: '$keyPrefix-effect-roll-${spell.id}',
@@ -192,7 +216,45 @@ class SpellCastButtons extends StatelessWidget {
 
     return style == SpellCastButtonStyle.labelled
         ? Wrap(spacing: 8, runSpacing: 8, children: buttons)
-        : Row(mainAxisSize: MainAxisSize.min, children: buttons);
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            // The damage stands beside the cast, not beside the targets.
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: buttons,
+          );
+  }
+
+  // Starts or ends the picking of the secondary targets on the map, see
+  // SecondaryTargetPicking. Each one picked raises the power step, which pays
+  // for it.
+  Widget? _pickButton(AppLocalizations l10n) {
+    final secondary = spell.secondaryTargets;
+    final picking = this.picking;
+    if (secondary == null || picking == null || target == null) return null;
+
+    final pickerId = '$keyPrefix-${spell.id}';
+    final isPicking = picking.pickerId == pickerId;
+    final max = casting.maxAffordableStep(spell);
+
+    return _button(
+      key: '$keyPrefix-pick-secondary-${spell.id}',
+      label: l10n.spellSecondaryTargets(secondaryTargets.length),
+      caption: l10n.spellSecondaryTargets(secondaryTargets.length),
+      tooltip: isPicking
+          ? l10n.spellPickSecondaryDone
+          : l10n.spellPickSecondaryTooltip(max, secondary.meters),
+      icon: isPicking ? Icons.check : Icons.call_split,
+      color: AppColors.mapActive,
+      looksDisabled: false,
+      onPressed: isPicking
+          ? picking.stop
+          : () => picking.start(
+              pickerId,
+              meters: secondary.meters,
+              max: max,
+              onCount: (count) => casting.onStepChanged(spell, count),
+            ),
+    );
   }
 
   Widget _button({

@@ -295,12 +295,14 @@ const List<Spell> spells = [
     targetNumber: 17,
     test: SpellTest(
       focusIds: ['constitution_stamina'],
-      onSuccess: ReducedDamage(
-        SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
-      ),
+      onSuccess: OneDieLess(),
     ),
     prerequisites: [SpellPrerequisiteSpell('tempest')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC', isPenetrating: true),
+    secondaryTargets: SpellSecondaryTargets(
+      meters: 10,
+      roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    ),
     scaling: SpellScaling(
       stepCost: 3,
       maxSteps: 5,
