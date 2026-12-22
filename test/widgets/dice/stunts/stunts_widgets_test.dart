@@ -15,7 +15,7 @@ import 'package:da_roller/models/stunts/stunt_cost_reduction.dart';
 import 'package:da_roller/models/stunts/stunt_source.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/widgets/dice/stunts/dice_stunts.dart';
-import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
+import 'package:da_roller/widgets/common/rising_drawer.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 
 void main() {
@@ -266,7 +266,7 @@ void main() {
         localized(
           Align(
             alignment: Alignment.bottomCenter,
-            child: StuntsDrawer(
+            child: RisingDrawer(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 200),
                 child: StuntsTable(

@@ -15,6 +15,7 @@ import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/stunts/stunt_cost_reduction.dart';
 import 'package:da_roller/models/stunts/stunt_source.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
+import 'package:da_roller/widgets/common/raised_panel.dart';
 import 'package:da_roller/widgets/common/tap_tooltip.dart';
 
 // Table of stunts with their costs. Stunts that cost more than the rolled
@@ -97,116 +98,98 @@ class StuntsTable extends StatelessWidget {
         hasReductions ||
         stunts.any((stunt) => stuntSources.containsKey(stunt.id));
 
-    const borderRadius = BorderRadius.vertical(top: Radius.circular(12));
-
-    // A raised surface with an outline in the stunt color and a deep
-    // shadow, so the table stands out from the dark sheet behind it.
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        borderRadius: borderRadius,
-        border: Border.all(color: AppColors.stunt.withValues(alpha: 0.6)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.scrim.withValues(alpha: 0.7),
-            blurRadius: 16,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title.toUpperCase(),
-                      style: const TextStyle(
-                        color: AppColors.foreground,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    l10n.stuntPoints(stuntPoints),
+    return RaisedPanel(
+      color: AppColors.surfaceRaised,
+      accent: AppColors.stunt,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
                     style: const TextStyle(
-                      color: AppColors.stunt,
-                      fontSize: 13,
+                      color: AppColors.foreground,
+                      fontSize: 14,
                       fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
                     ),
                   ),
-                  if (stuntPointBonuses.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    TapTooltip(
-                      key: const ValueKey('stunt-points-info'),
-                      message: [
-                        '${l10n.dragonDie}: ${stuntPoints - extraPoints}',
-                        for (final (:name, :bonus) in stuntPointBonuses)
-                          '$name: ${formatSignedModifier(bonus)}',
-                      ].join('\n'),
-                      child: const Icon(
-                        Icons.info_outline,
-                        size: 18,
-                        color: AppColors.stunt,
+                ),
+                Text(
+                  l10n.stuntPoints(stuntPoints),
+                  style: const TextStyle(
+                    color: AppColors.stunt,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (stuntPointBonuses.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  TapTooltip(
+                    key: const ValueKey('stunt-points-info'),
+                    message: [
+                      '${l10n.dragonDie}: ${stuntPoints - extraPoints}',
+                      for (final (:name, :bonus) in stuntPointBonuses)
+                        '$name: ${formatSignedModifier(bonus)}',
+                    ].join('\n'),
+                    child: const Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: AppColors.stunt,
+                    ),
+                  ),
+                ],
+                IconButton(
+                  onPressed: onClose,
+                  icon: const Icon(Icons.close, color: AppColors.secondary),
+                  tooltip: l10n.closeStunts,
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+          Flexible(
+            // Not a shrink-wrapped ListView: each scroll of it lays out the
+            // whole panel again, and a second wheel event before the next
+            // frame would fail in the SlideTransition of the RisingDrawer.
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, stunt) in stunts.indexed) ...[
+                    if (index > 0)
+                      const Divider(height: 1, color: AppColors.divider),
+                    _StuntRow(
+                      stunt: stunt,
+                      costReduction: costReductions[stunt.id],
+                      source: stuntSources[stunt.id],
+                      hasReductionColumn: hasReductions,
+                      hasInfoColumn: hasSources,
+                      isAffordable: stunt.isAffordable(
+                        stuntPoints,
+                        reducedCost: costReductions[stunt.id]?.cost,
                       ),
+                      hasStarColumn: hasStars,
+                      isFavorite: favoriteStuntIds.contains(stunt.id),
+                      onToggleFavorite: onToggleFavorite == null
+                          ? null
+                          : () => onToggleFavorite(stunt.id),
+                      owner: stunt.isCustom ? customStuntOwner : null,
+                      onStartEffect: onStartEffect,
+                      activeEffects: activeEffects,
                     ),
                   ],
-                  IconButton(
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close, color: AppColors.secondary),
-                    tooltip: l10n.closeStunts,
-                  ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.border),
-            Flexible(
-              // Not a shrink-wrapped ListView: each scroll of it lays out the
-              // whole panel again, and a second wheel event before the next
-              // frame would fail in the SlideTransition of the StuntsDrawer.
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (index, stunt) in stunts.indexed) ...[
-                      if (index > 0)
-                        const Divider(height: 1, color: AppColors.divider),
-                      _StuntRow(
-                        stunt: stunt,
-                        costReduction: costReductions[stunt.id],
-                        source: stuntSources[stunt.id],
-                        hasReductionColumn: hasReductions,
-                        hasInfoColumn: hasSources,
-                        isAffordable: stunt.isAffordable(
-                          stuntPoints,
-                          reducedCost: costReductions[stunt.id]?.cost,
-                        ),
-                        hasStarColumn: hasStars,
-                        isFavorite: favoriteStuntIds.contains(stunt.id),
-                        onToggleFavorite: onToggleFavorite == null
-                            ? null
-                            : () => onToggleFavorite(stunt.id),
-                        owner: stunt.isCustom ? customStuntOwner : null,
-                        onStartEffect: onStartEffect,
-                        activeEffects: activeEffects,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

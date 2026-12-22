@@ -169,6 +169,9 @@ class ActionsSection extends StatefulWidget {
   static String attackKey(GameAction action) =>
       '${action.id}-${action.attack?.weapon.id}';
 
+  // The rounded corners of the frame of a list.
+  static const listRadius = BorderRadius.all(Radius.circular(8));
+
   // The title of the list of [cost].
   static String titleOf(AppLocalizations l10n, ActionCost cost) =>
       switch (cost) {
@@ -288,7 +291,7 @@ class _ActionsSectionState extends State<ActionsSection> {
       key: ValueKey('actions-${cost.name}'),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: ActionsSection.listRadius,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(

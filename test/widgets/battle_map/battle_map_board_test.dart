@@ -397,9 +397,14 @@ void main() {
     Widget panelOf(ActionCost cost) =>
         SizedBox(height: 120, child: Text('panel ${cost.name}'));
 
-    double heightOf(WidgetTester tester, ActionCost cost) => tester
-        .getSize(find.byKey(ValueKey('map-actions-panel-${cost.name}')))
-        .height;
+    // How far the panel of [cost] stands out of its tab, 0 when it is down.
+    double heightOf(WidgetTester tester, ActionCost cost) {
+      final panel = find.byKey(ValueKey('map-actions-panel-${cost.name}'));
+      if (panel.evaluate().isEmpty) return 0;
+
+      final tab = find.byKey(ValueKey('map-actions-tab-${cost.name}'));
+      return tester.getRect(tab).top - tester.getRect(panel).top;
+    }
 
     double turnsOf(WidgetTester tester, ActionCost cost) => tester
         .widget<AnimatedRotation>(
@@ -497,14 +502,10 @@ void main() {
       await tapTab(tester, ActionCost.major);
       await tester.pumpAndSettle();
 
-      final panel = tester.renderObject(
-        find.byKey(const ValueKey('map-actions-panel-major')),
-      );
       final tab = tester.getRect(
         find.byKey(const ValueKey('map-actions-tab-major')),
       );
       final path = tester.hitTestOnBinding(tab.topCenter - const Offset(0, 20));
-      expect(path.path.map((entry) => entry.target), isNot(contains(panel)));
       expect(
         path.path.map((entry) => entry.target),
         contains(

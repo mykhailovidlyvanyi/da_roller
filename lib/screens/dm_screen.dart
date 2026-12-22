@@ -24,10 +24,11 @@ import 'package:da_roller/services/stunt_cost_service.dart';
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
 import 'package:da_roller/widgets/common/measure_size.dart';
+import 'package:da_roller/widgets/common/raised_panel.dart';
+import 'package:da_roller/widgets/common/rising_drawer.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
-import 'package:da_roller/widgets/dice/stunts/stunts_drawer.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/dm/npc_edit_form.dart';
@@ -528,16 +529,16 @@ class _DmScreenState extends State<DmScreen> {
           // Over a hero sheet it is as wide as its sections, over the form
           // as wide as the form.
           final side = max(
-            StuntsDrawer.shadowRoom,
+            RaisedPanel.shadowRoom,
             (constraints.maxWidth - _sheetMaxWidth) / 2,
           );
           final insets = isSheet
               ? _sectionInsets(constraints.maxWidth)
               : EdgeInsets.only(left: side, right: side);
 
-          return StuntsDrawer(
-            left: max(insets.left, StuntsDrawer.shadowRoom),
-            right: max(insets.right, StuntsDrawer.shadowRoom),
+          return RisingDrawer(
+            left: max(insets.left, RaisedPanel.shadowRoom),
+            right: max(insets.right, RaisedPanel.shadowRoom),
             child: stunts == null
                 ? null
                 : ConstrainedBox(
