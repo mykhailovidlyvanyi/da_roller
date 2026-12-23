@@ -75,7 +75,8 @@ class MagicMishapDrawer extends StatelessWidget {
   }
 }
 
-// Dims what is under it and takes its taps while a magic mishap is handled.
+// Dims what is under it and takes its taps while a magic mishap is handled. It
+// does not stop the keyboard: put what is under it in a BorrowedFocus.
 class MagicMishapOverlay extends StatelessWidget {
   const MagicMishapOverlay({
     super.key = const ValueKey('magic-mishap-overlay'),

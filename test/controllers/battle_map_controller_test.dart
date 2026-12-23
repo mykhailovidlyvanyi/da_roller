@@ -81,6 +81,45 @@ void main() {
       expect(controller.canUndo, isFalse);
     });
 
+    test('tells which steps were undone, after a deleted NPC too', () {
+      AddBattleMapToken npc(String npcId) => AddBattleMapToken(
+        tokenId: npcId,
+        kind: BattleMapTokenKind.npc,
+        sourceId: npcId,
+        name: npcId,
+      );
+      final controller = BattleMapController();
+      int stepOf(BattleMapAction action) {
+        expect(controller.perform(action, by: _gm), isTrue);
+        return controller.lastStep;
+      }
+
+      final ogre = stepOf(npc('ogre'));
+      final genlock = stepOf(npc('genlock'));
+      final move = stepOf(
+        const MoveBattleMapToken(tokenId: 'ogre', to: HexCell(10, 10)),
+      );
+      controller.perform(const RemoveNpcFromBattleMap('genlock'), by: _gm);
+
+      List<bool> undone() => [
+        for (final step in [ogre, genlock, move]) controller.isUndone(step),
+      ];
+      expect(undone(), [false, false, false]);
+      controller.undo(by: _gm);
+      expect(undone(), [false, false, true]);
+
+      // A step taken after an undo is a new one.
+      final again = stepOf(
+        const MoveBattleMapToken(tokenId: 'ogre', to: HexCell(10, 10)),
+      );
+      expect(controller.isUndone(again), isFalse);
+      controller
+        ..undo(by: _gm)
+        ..undo(by: _gm);
+      expect(controller.isUndone(again), isTrue);
+      expect(undone(), [true, false, true]);
+    });
+
     test('a hero cannot undo', () {
       final controller = BattleMapController()..perform(_addHero(), by: _hero);
 

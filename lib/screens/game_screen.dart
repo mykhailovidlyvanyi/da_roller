@@ -35,6 +35,7 @@ import 'package:da_roller/widgets/dice/history/roll_history_drawer.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_drawer.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
+import 'package:da_roller/widgets/common/borrowed_focus.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
 import 'package:da_roller/widgets/common/rising_drawer.dart';
 
@@ -145,7 +146,7 @@ class _GameScreenState extends State<GameScreen> {
 
   // The magic mishap, reroll and talent reminder of the last roll. While a
   // mishap is handled its panel is open and the rest of the screen, but the
-  // dice panel, is dimmed and cannot be tapped.
+  // dice panel, is dimmed and cannot be used.
   late final _followUps = RollFollowUpController(
     onRerolled: _targets.rerollHit,
   );
@@ -602,6 +603,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     const backgroundColor = AppColors.background;
     const sheetTop = 56.0;
+    final hasMishap = _followUps.mishap != null;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -610,63 +612,68 @@ class _GameScreenState extends State<GameScreen> {
           children: [
             // Character sheet, or the battle map in its place
             Positioned.fill(
-              child: CharacterController(
-                character: _character,
-                onCharacterChanged: _onCharacterChanged,
-                onRoll: _executeRoll,
-                onLeveledUp: _onLeveledUp,
-                attributesFolded: _attributesFolded,
-                onAttributesFoldedChanged: (folded) =>
-                    setState(() => _attributesFolded = folded),
-                coveredHeight: _dicePanelHeight,
-                statsOf: widget.resolvesAttacks ? _targets.statsOf : null,
-                onTargetHit: widget.resolvesAttacks ? _targets.hitTarget : null,
-                testHighlight: _testHighlight,
-                onRequestTest: widget.targetTests == null
-                    ? null
-                    : _targets.requestSpellTest,
-                castTestOf: widget.targetTests == null
-                    ? null
-                    : _targets.castTestOf,
-                castSecondaryTestsOf: widget.targetTests == null
-                    ? null
-                    : _targets.castSecondaryTestsOf,
-                onSpellTestsClosed: _targets.closeSpellTests,
-                onTargetsHit: widget.resolvesAttacks
-                    ? _targets.hitTargets
-                    : null,
-                onTurnReset: _targets.cancelTests,
-                layoutBuilder: (sheet, turn) => BattleMapSwitcher(
-                  showsMap: _showsBattleMap,
-                  onCloseMap: _closeBattleMap,
-                  isMapCovered: turn.isGrimoireOpen,
-                  sheet: Padding(
-                    padding: const EdgeInsets.only(top: sheetTop),
-                    child: sheet,
-                  ),
-                  mapBuilder: (_) => Padding(
-                    padding: EdgeInsets.only(bottom: _dicePanelHeight),
-                    child: BattleMapBoard.hero(
-                      controller: widget.battleMap!,
-                      onClose: _closeBattleMap,
-                      characterId: _character.id,
-                      characterName: _character.info.name,
-                      status: BattleMapStatus(
-                        card: CharacterStatusCard.of(turn.character),
-                        attributes: turn.attributes,
-                        notes: [
-                          ..._buildTestNotes(context),
-                          StatusTestButtons(
-                            combat: turn.character.combat,
-                            onChanged: turn.onCombatChanged,
-                          ),
-                        ],
+              child: BorrowedFocus(
+                excluding: hasMishap,
+                child: CharacterController(
+                  character: _character,
+                  onCharacterChanged: _onCharacterChanged,
+                  onRoll: _executeRoll,
+                  onLeveledUp: _onLeveledUp,
+                  attributesFolded: _attributesFolded,
+                  onAttributesFoldedChanged: (folded) =>
+                      setState(() => _attributesFolded = folded),
+                  coveredHeight: _dicePanelHeight,
+                  statsOf: widget.resolvesAttacks ? _targets.statsOf : null,
+                  onTargetHit: widget.resolvesAttacks
+                      ? _targets.hitTarget
+                      : null,
+                  testHighlight: _testHighlight,
+                  onRequestTest: widget.targetTests == null
+                      ? null
+                      : _targets.requestSpellTest,
+                  castTestOf: widget.targetTests == null
+                      ? null
+                      : _targets.castTestOf,
+                  castSecondaryTestsOf: widget.targetTests == null
+                      ? null
+                      : _targets.castSecondaryTestsOf,
+                  onSpellTestsClosed: _targets.closeSpellTests,
+                  onTargetsHit: widget.resolvesAttacks
+                      ? _targets.hitTargets
+                      : null,
+                  onTurnReset: _targets.cancelTests,
+                  layoutBuilder: (sheet, turn) => BattleMapSwitcher(
+                    showsMap: _showsBattleMap,
+                    onCloseMap: _closeBattleMap,
+                    isMapCovered: turn.isGrimoireOpen,
+                    sheet: Padding(
+                      padding: const EdgeInsets.only(top: sheetTop),
+                      child: sheet,
+                    ),
+                    mapBuilder: (_) => Padding(
+                      padding: EdgeInsets.only(bottom: _dicePanelHeight),
+                      child: BattleMapBoard.hero(
+                        controller: widget.battleMap!,
+                        onClose: _closeBattleMap,
+                        characterId: _character.id,
+                        characterName: _character.info.name,
+                        status: BattleMapStatus(
+                          card: CharacterStatusCard.of(turn.character),
+                          attributes: turn.attributes,
+                          notes: [
+                            ..._buildTestNotes(context),
+                            StatusTestButtons(
+                              combat: turn.character.combat,
+                              onChanged: turn.onCombatChanged,
+                            ),
+                          ],
+                        ),
+                        turnControls: turn.controls,
+                        actionPanelOf: turn.actionList,
+                        turnNumber: turn.turnNumber,
+                        moveAllowance: turn.moveAllowance,
+                        onWalked: turn.onWalked,
                       ),
-                      turnControls: turn.controls,
-                      actionPanelOf: turn.actionList,
-                      turnNumber: turn.turnNumber,
-                      moveAllowance: turn.moveAllowance,
-                      onWalked: turn.onWalked,
                     ),
                   ),
                 ),
@@ -678,10 +685,13 @@ class _GameScreenState extends State<GameScreen> {
               Positioned(
                 top: 4,
                 left: 8,
-                child: IconButton(
-                  onPressed: widget.onBackToCharacters,
-                  icon: const Icon(Icons.arrow_back),
-                  tooltip: context.l10n.backToCharacters,
+                child: BorrowedFocus(
+                  excluding: hasMishap,
+                  child: IconButton(
+                    onPressed: widget.onBackToCharacters,
+                    icon: const Icon(Icons.arrow_back),
+                    tooltip: context.l10n.backToCharacters,
+                  ),
                 ),
               ),
 
@@ -691,18 +701,21 @@ class _GameScreenState extends State<GameScreen> {
               Positioned(
                 top: 4,
                 right: 8,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.battleMap != null)
-                      BattleMapButton(onPressed: _openBattleMap),
-                    if (widget.gameTable case final gameTable?)
-                      GameTableButton(
-                        controller: gameTable,
-                        characterName: _character.info.name,
-                      ),
-                    ExportCharacterButton(character: _character),
-                  ],
+                child: BorrowedFocus(
+                  excluding: hasMishap,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.battleMap != null)
+                        BattleMapButton(onPressed: _openBattleMap),
+                      if (widget.gameTable case final gameTable?)
+                        GameTableButton(
+                          controller: gameTable,
+                          characterName: _character.info.name,
+                        ),
+                      ExportCharacterButton(character: _character),
+                    ],
+                  ),
                 ),
               ),
 
@@ -716,15 +729,14 @@ class _GameScreenState extends State<GameScreen> {
             ),
 
             // While a magic mishap is handled everything but its panel and
-            // the dice panel is dimmed and cannot be tapped.
-            if (_followUps.mishap != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: _dicePanelHeight,
-                child: const MagicMishapOverlay(),
-              ),
+            // the dice panel is dimmed and cannot be used.
+            Positioned.fill(
+              bottom: _dicePanelHeight,
+              // Always there, or the panels after it would be built anew.
+              child: hasMishap
+                  ? const MagicMishapOverlay()
+                  : const SizedBox.shrink(),
+            ),
 
             // Magic mishap panel
             Positioned(

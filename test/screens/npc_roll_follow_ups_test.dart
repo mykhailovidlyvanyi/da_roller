@@ -1,17 +1,20 @@
 //test/screens/npc_roll_follow_ups_test.dart
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
@@ -28,6 +31,7 @@ void main() {
   late NpcRosterController roster;
   late BattleMapController map;
   late RollHistoryController history;
+  late TargetTestsController tests;
 
   // What the rolls land on, in order.
   late List<List<int>> dice;
@@ -42,13 +46,16 @@ void main() {
             talents: [
               ...talentUpTo('spirit_magic', TalentLevel.master),
               ...talentUpTo('contacts', TalentLevel.novice),
+              ...talentUpTo('scouting', TalentLevel.master),
             ],
           ),
         ),
       ]);
     map = BattleMapController();
     history = RollHistoryController();
+    tests = TargetTestsController();
     for (final id in ['w1', 'w2']) {
+      roster.startCopy(id, roster.npcs.single);
       map.perform(
         AddBattleMapToken(
           tokenId: id,
@@ -63,6 +70,7 @@ void main() {
     }
   });
   tearDown(() {
+    tests.dispose();
     history.dispose();
     map.dispose();
     roster.dispose();
@@ -91,6 +99,7 @@ void main() {
           roster: roster,
           rollHistory: history,
           battleMap: map,
+          targetTests: tests,
           diceRoller: (_) async => dice.removeAt(0),
         ),
       ),
@@ -145,6 +154,101 @@ void main() {
     expect(combatOf('w2').isProne, isTrue);
     expect(combatOf('w2').currentMana, mana);
     expectOthersUntouched();
+  });
+
+  bool isFocusIn(Finder finder) => find
+      .ancestor(
+        of: find.byElementPredicate(
+          (element) => element == primaryFocus?.context,
+        ),
+        matching: finder,
+      )
+      .evaluate()
+      .isNotEmpty;
+
+  Future<void> tabTo(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 200 && !isFocusIn(finder); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(isFocusIn(finder), isTrue);
+  }
+
+  Future<void> enter(WidgetTester tester) async {
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a cast with the keyboard leaves the focus on nothing dimmed', (
+    tester,
+  ) async {
+    await open(tester, [
+      [1, 1, 1],
+    ]);
+    await tap(tester, key('actions-spells'));
+    final appBar = find.byType(AppBar);
+    // Enough for the cast button to stay enabled after the cast.
+    final copy = roster.copyOf(map.map.tokenById('w2')!)!;
+    copy.character.combat.bonusMana = 90;
+    roster.updateCopy('w2', copy);
+    await tester.pumpAndSettle();
+    // The way to the cast button goes through the app bar.
+    await tabTo(tester, appBar);
+    await tabTo(tester, key('action-cast-grease'));
+    await enter(tester);
+
+    expect(panel, findsOne);
+    expect(isFocusIn(appBar), isFalse);
+    expect(isFocusIn(find.byType(CharacterSheet)), isFalse);
+
+    await enter(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(panel, findsOne);
+    expect(history.records, hasLength(1));
+  });
+
+  testWidgets('the keyboard does not reach what a mishap dims', (tester) async {
+    await open(tester, [
+      [1, 1, 1],
+      [6, 6, 6],
+    ]);
+    await castGrease(tester);
+    final mana = combatOf('w2').currentMana;
+
+    // Around the whole screen: only what is not dimmed takes the focus.
+    final sheet = find.byType(CharacterSheet);
+    final appBar = find.byType(AppBar);
+    for (var i = 0; i < 30; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = find.byElementPredicate(
+        (element) => element == primaryFocus?.context,
+      );
+      expect(find.ancestor(of: focused, matching: sheet), findsNothing);
+      expect(find.ancestor(of: focused, matching: appBar), findsNothing);
+    }
+    expect(history.records, hasLength(1));
+    expect(combatOf('w2').currentMana, mana);
+
+    await tap(tester, key('magic-mishap-self-discipline'));
+    await tap(tester, key('magic-mishap-fall'));
+
+    // Open to the keyboard again.
+    var reachesSheet = false;
+    for (var i = 0; i < 60 && !reachesSheet; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      reachesSheet = find
+          .ancestor(
+            of: find.byElementPredicate(
+              (element) => element == primaryFocus?.context,
+            ),
+            matching: sheet,
+          )
+          .evaluate()
+          .isNotEmpty;
+    }
+    expect(reachesSheet, isTrue);
   });
 
   testWidgets('paying to stay standing takes the Mana of the copy that cast', (
@@ -255,6 +359,79 @@ void main() {
     expect(history.records.last.reroll?.talentId, 'spirit_magic');
     expect(combatOf('w2').currentMana, restored - 3);
     expectOthersUntouched();
+  });
+
+  testWidgets('a mishap of the template takes nothing from its copies', (
+    tester,
+  ) async {
+    await open(tester, [
+      [1, 1, 1],
+      [1, 1, 2],
+    ]);
+    await tap(tester, key('npc-copy-template'));
+    await castGrease(tester);
+    await tap(tester, key('magic-mishap-self-discipline'));
+
+    tester.widget<ChoiceChip>(key('npc-copy-w2')).onSelected!(true);
+    await tester.pumpAndSettle();
+    await tap(tester, key('magic-mishap-lose-health'));
+
+    final template = roster.npcs.single.character.combat;
+    expect(template.currentHealth, 46);
+    expect(template.currentMana, lessThan(20));
+    for (final id in ['w1', 'w2']) {
+      expect(combatOf(id).currentHealth, 60);
+      expect(combatOf(id).currentMana, 20);
+    }
+  });
+
+  testWidgets('a reroll of rest of the template is not of the open copy', (
+    tester,
+  ) async {
+    roster.npcs.single.character.combat.currentMana = 0;
+    await open(tester, [
+      [5],
+      [2],
+    ]);
+    await tap(tester, key('npc-copy-template'));
+    final before = [combatOf('w1').currentMana, combatOf('w2').currentMana];
+    await tap(tester, key('recovery_mana_hour'));
+    final restored = roster.npcs.single.character.combat.currentMana!;
+    await tap(tester, key('npc-copy-w2'));
+    await tap(tester, reroll);
+
+    expect(history.records.last.characterName, 'GM (Warden)');
+    expect(roster.npcs.single.character.combat.currentMana, restored - 3);
+    expect([combatOf('w1').currentMana, combatOf('w2').currentMana], before);
+  });
+
+  testWidgets('a reroll of a test asked of a copy is of that copy, another one '
+      'open', (tester) async {
+    await open(tester, [
+      [1, 1, 2],
+      [1, 1, 3],
+    ]);
+    await tap(tester, key('npc-copy-w1'));
+    final id = tests.request(
+      initiator: const TestParty(
+        characterId: 'aria',
+        name: 'Aria',
+        tokenId: 'aria',
+      ),
+      target: const TestParty(name: 'Warden 2', tokenId: 'w2'),
+      focusIds: const ['perception_seeing'],
+      difficulty: const TestAgainst(30),
+      source: const SpellTestSource('lightning'),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, key('npc-test-roll-$id-target-PERCEPTION'));
+    await tap(tester, find.byTooltip(RegExp('^If the test failed')));
+
+    expect(history.records, hasLength(2));
+    for (final record in history.records) {
+      expect(record.characterName, 'GM (Warden 2)');
+    }
+    expect(history.records.last.reroll?.talentId, 'scouting');
   });
 
   testWidgets('reminds of a talent of the NPC until it is put away', (

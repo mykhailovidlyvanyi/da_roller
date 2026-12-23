@@ -271,6 +271,33 @@ void main() {
     expect(byKey('close-grimoire').hitTestable(), findsNothing);
   });
 
+  testWidgets('Escape closes the grimoire after a magic mishap, not during '
+      'it', (tester) async {
+    dice = [1, 2, 1];
+    await openGrimoire(tester, ['grease']);
+    // Also after a tap in the search.
+    for (final searches in [false, true]) {
+      if (searches) {
+        await tap(tester, 'actions-open-grimoire');
+        await tester.tap(byKey('spell-search'));
+        await tester.pumpAndSettle();
+      }
+      dice = [1, 2, 1];
+      await tap(tester, 'grimoire-cast-grease');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(panel, findsOne);
+
+      dice = [6, 6, 6];
+      await tap(tester, 'magic-mishap-self-discipline');
+      await tap(tester, 'magic-mishap-fall');
+      expect(panel, findsOne);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+    }
+  });
+
   testWidgets('a tap on a spell brings its buttons into view in a narrow '
       'window', (tester) async {
     await openGrimoire(tester, [

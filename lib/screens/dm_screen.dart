@@ -37,6 +37,7 @@ import 'package:da_roller/services/target_test_service.dart';
 
 import 'package:da_roller/screens/skin_selection_screen.dart';
 
+import 'package:da_roller/widgets/common/borrowed_focus.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
 import 'package:da_roller/widgets/common/raised_panel.dart';
 import 'package:da_roller/widgets/common/rising_drawer.dart';
@@ -762,7 +763,10 @@ class _DmScreenState extends State<DmScreen> {
               // The NPCs, or the battle map in their place.
               Positioned.fill(
                 bottom: _dicePanelHeight,
-                child: _buildSheetOrMap(selected, openToken),
+                child: BorrowedFocus(
+                  excluding: hasMishap,
+                  child: _buildSheetOrMap(selected, openToken),
+                ),
               ),
 
               // The tests of the NPCs, over the map as over the sheets. They
@@ -794,7 +798,10 @@ class _DmScreenState extends State<DmScreen> {
                         alignment: _showsBattleMap && !_isMapGrimoireOpen
                             ? Alignment.topRight
                             : Alignment.bottomRight,
-                        child: _buildNpcTests(targetTests),
+                        child: BorrowedFocus(
+                          excluding: hasMishap,
+                          child: _buildNpcTests(targetTests),
+                        ),
                       ),
                     ),
                   ),
@@ -807,7 +814,7 @@ class _DmScreenState extends State<DmScreen> {
               ),
 
               // While a magic mishap is handled everything but its panel and
-              // the dice panel is dimmed and cannot be tapped.
+              // the dice panel is dimmed and cannot be used.
               Positioned.fill(
                 bottom: _dicePanelHeight,
                 child: hasMishap
@@ -1081,7 +1088,7 @@ class _DimmedAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.passthrough,
     children: [
-      appBar,
+      BorrowedFocus(excluding: isDimmed, child: appBar),
       if (isDimmed)
         const Positioned.fill(
           child: MagicMishapOverlay(

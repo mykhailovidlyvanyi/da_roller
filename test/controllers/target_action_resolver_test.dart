@@ -9,13 +9,67 @@ import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/services/character_status_service.dart';
 
 void main() {
+  test('a reroll of a hit on a hero of this device gives the bonus back '
+      'last', () {
+    const target = RollTarget(
+      name: 'Bran',
+      tokenId: 'bran',
+      characterId: 'bran',
+    );
+    final bran = Character(
+      combat: CharacterCombat(maxHealth: 20, currentHealth: 20, bonusHealth: 5),
+    );
+    final map = BattleMapController()
+      ..perform(
+        AddBattleMapToken(
+          tokenId: 'bran',
+          kind: BattleMapTokenKind.hero,
+          sourceId: bran.id,
+          name: 'Bran',
+        ),
+        by: const BattleMapActor.gameMaster(),
+      );
+    final history = RollHistoryController();
+    addTearDown(map.dispose);
+    addTearDown(history.dispose);
+    final resolver = TargetActionResolver(
+      battleMap: map,
+      npcs: null,
+      heroById: (_) => bran,
+      tests: null,
+      rollHistory: history,
+      actorId: () => 'aria',
+    );
+    final armor = CharacterStatusService.armor(bran);
+    DiceRollResult damage(int amount) => DiceRollResult(
+      roll: DiceRoll(
+        type: DiceRollType.damage,
+        diceCount: 1,
+        modifier: armor + amount - 1,
+        target: target,
+      ),
+      diceResults: [1],
+    );
+
+    final first = damage(6);
+    resolver.hitTarget(first, isPenetrating: false);
+    expect((bran.combat.currentHealth, bran.combat.bonusHealth), (19, 0));
+
+    resolver.rerollHit(first, damage(2));
+    expect((bran.combat.currentHealth, bran.combat.bonusHealth), (20, 3));
+  });
+
   group('a hit on a copy of an NPC with bonus Health', () {
     const target = RollTarget(name: 'Warden', tokenId: 'w1');
     late NpcRosterController roster;
@@ -114,6 +168,55 @@ void main() {
       resolver.rerollHit(second, third);
       expect(state(), (17, 0));
       expect(note(), (25, 17));
+    });
+
+    test('a reroll after an undo of the hit gives back only the bonus', () {
+      void undo() => map.undo(by: const BattleMapActor.gameMaster());
+
+      for (final (amount, health, bonus) in [(3, 20, 2), (10, 15, 0)]) {
+        final copy = roster.copyOf(map.map.tokenById('w1')!)!;
+        copy.character.combat.bonusHealth = 5;
+        roster.updateCopy('w1', copy);
+        final first = damage(40);
+        resolver.hitTarget(first, isPenetrating: true);
+        expect(state(), (0, 0));
+        undo();
+        expect(state(), (20, 0));
+
+        resolver.rerollHit(first, damage(amount));
+        expect(state(), (health, bonus));
+        expect(note(), (25, health + bonus));
+      }
+    });
+
+    test('an undo of another step leaves the hit to the reroll', () {
+      final first = damage(10);
+      resolver.hitTarget(first, isPenetrating: true);
+      expect(state(), (15, 0));
+      map
+        ..perform(
+          const MoveBattleMapToken(tokenId: 'w1', to: HexCell(5, 5)),
+          by: const BattleMapActor.gameMaster(),
+        )
+        ..undo(by: const BattleMapActor.gameMaster());
+
+      resolver.rerollHit(first, damage(6));
+      expect(state(), (19, 0));
+      expect(note(), (25, 19));
+    });
+
+    test('a reroll gives back no more than the target had to lose', () {
+      final first = damage(40);
+      final second = damage(30);
+      final third = damage(3);
+      resolver
+        ..hitTarget(first, isPenetrating: true)
+        ..rerollHit(first, second);
+      expect(state(), (0, 0));
+
+      resolver.rerollHit(second, third);
+      expect(state(), (20, 2));
+      expect(note(), (25, 22));
     });
   });
 }
