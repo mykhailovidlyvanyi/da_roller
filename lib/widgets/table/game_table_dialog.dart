@@ -8,6 +8,7 @@ import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
 import 'package:da_roller/repositories/game_table_repository.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/common/secret_text_field.dart';
 
 // Joining a table and who sits at it. While away it asks for the keys of
 // the group and the PIN of the table; once seated it shows everyone at the
@@ -47,10 +48,22 @@ class GameTableDialog extends StatefulWidget {
 }
 
 class _GameTableDialogState extends State<GameTableDialog> {
-  late final TextEditingController _keysField;
+  static const _publishKeyHint = 'pub-x-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
+  static const _subscribeKeyHint = 'sub-x-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
+
+  late final TextEditingController _publishKeyField;
+  late final TextEditingController _subscribeKeyField;
   final _pinField = TextEditingController();
 
-  String? _error;
+  final _subscribeKeyFocus = FocusNode();
+  final _pinFocus = FocusNode();
+
+  String? _publishKeyError;
+  String? _subscribeKeyError;
+  String? _pinError;
+
+  // Why the table could not be joined with the fields filled in right.
+  String? _joinError;
 
   GameTableController get _table => widget.controller;
 
@@ -59,53 +72,57 @@ class _GameTableDialogState extends State<GameTableDialog> {
     super.initState();
 
     final keys = _table.keys;
-    _keysField = TextEditingController(
-      text: keys == null ? '' : '${keys.publishKey} ${keys.subscribeKey}',
-    );
+    _publishKeyField = TextEditingController(text: keys?.publishKey);
+    _subscribeKeyField = TextEditingController(text: keys?.subscribeKey);
   }
 
   @override
   void dispose() {
-    _keysField.dispose();
+    _publishKeyField.dispose();
+    _subscribeKeyField.dispose();
     _pinField.dispose();
+    _subscribeKeyFocus.dispose();
+    _pinFocus.dispose();
     super.dispose();
   }
 
   Future<void> _join() async {
     final l10n = context.l10n;
-    final keysText = _keysField.text;
-
-    if (PubNubKeys.containsSecretKey(keysText)) {
-      setState(() => _error = l10n.tableSecretKeyRejected);
-      return;
-    }
-
-    final keys = PubNubKeys.parse(keysText);
-    if (keys == null) {
-      setState(() => _error = l10n.tableKeysNotFound);
-      return;
-    }
-
+    final publishKey = PubNubKeys.readPublishKey(_publishKeyField.text);
+    final subscribeKey = PubNubKeys.readSubscribeKey(_subscribeKeyField.text);
     final pin = GameTableController.normalizePin(_pinField.text);
-    if (pin == null) {
-      setState(() => _error = l10n.tablePinInvalid);
-      return;
-    }
 
-    setState(() => _error = null);
+    setState(() {
+      _publishKeyError = publishKey == null
+          ? _keyError(_publishKeyField.text, l10n.tablePublishKeyInvalid)
+          : null;
+      _subscribeKeyError = subscribeKey == null
+          ? _keyError(_subscribeKeyField.text, l10n.tableSubscribeKeyInvalid)
+          : null;
+      _pinError = pin == null ? l10n.tablePinInvalid : null;
+      _joinError = null;
+    });
+
+    if (publishKey == null || subscribeKey == null || pin == null) return;
 
     try {
       await _table.join(
-        keys: keys,
+        keys: PubNubKeys(publishKey: publishKey, subscribeKey: subscribeKey),
         pin: pin,
         name: widget.characterName,
         isGameMaster: widget.isGameMaster,
       );
     } on GameTableException catch (error) {
       if (!mounted) return;
-      setState(() => _error = l10n.tableJoinFailed(error.details));
+      setState(() => _joinError = l10n.tableJoinFailed(error.details));
     }
   }
+
+  // A secret key in the field needs a warning, not a hint about the format.
+  String _keyError(String text, String invalid) =>
+      PubNubKeys.containsSecretKey(text)
+      ? context.l10n.tableSecretKeyRejected
+      : invalid;
 
   @override
   Widget build(BuildContext context) {
@@ -122,32 +139,48 @@ class _GameTableDialogState extends State<GameTableDialog> {
 
     return AlertDialog(
       title: Text(l10n.joinTable),
+      scrollable: true,
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: _keysField,
-              enabled: !isJoining,
-              minLines: 1,
-              maxLines: 3,
-              decoration: InputDecoration(
-                labelText: l10n.tableKeysLabel,
-                helperText: l10n.tableKeysHint,
-                helperMaxLines: 3,
-              ),
+            Text(
+              l10n.tableKeysHint,
+              style: const TextStyle(color: AppColors.muted),
             ),
             const SizedBox(height: 16),
-            TextField(
+            SecretTextField(
+              controller: _publishKeyField,
+              nextField: _subscribeKeyFocus,
+              label: l10n.tablePublishKeyLabel,
+              hint: _publishKeyHint,
+              error: _publishKeyError,
+              enabled: !isJoining,
+            ),
+            const SizedBox(height: 16),
+            SecretTextField(
+              controller: _subscribeKeyField,
+              focusNode: _subscribeKeyFocus,
+              nextField: _pinFocus,
+              label: l10n.tableSubscribeKeyLabel,
+              hint: _subscribeKeyHint,
+              error: _subscribeKeyError,
+              enabled: !isJoining,
+            ),
+            const SizedBox(height: 16),
+            SecretTextField(
               controller: _pinField,
+              focusNode: _pinFocus,
+              label: l10n.tablePinLabel,
+              hint: l10n.tablePinHint,
+              error: _pinError,
               enabled: !isJoining,
               textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(labelText: l10n.tablePinLabel),
               onSubmitted: (_) => _join(),
             ),
-            if (_error case final error?) ...[
+            if (_joinError case final error?) ...[
               const SizedBox(height: 16),
               Text(error, style: const TextStyle(color: AppColors.error)),
             ],

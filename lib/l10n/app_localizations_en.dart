@@ -2078,14 +2078,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get joinTable => 'Join a table';
 
   @override
-  String get tableKeysLabel => 'PubNub keys';
+  String get tablePublishKeyLabel => 'Publish key';
+
+  @override
+  String get tableSubscribeKeyLabel => 'Subscribe key';
 
   @override
   String get tableKeysHint =>
-      'Paste the publish and subscribe keys of your group. Presence must be on for the keyset.';
+      'Enter the PubNub keys of your group. Presence must be on for the keyset.';
 
   @override
   String get tablePinLabel => 'PIN';
+
+  @override
+  String get tablePinHint => '4 to 12 characters';
+
+  @override
+  String get showSecret => 'Show';
+
+  @override
+  String get hideSecret => 'Hide';
 
   @override
   String get tableJoin => 'Join';
@@ -2094,12 +2106,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tableLeave => 'Leave the table';
 
   @override
-  String get tableKeysNotFound =>
-      'No keys found. Paste both keys: they start with pub-c- and sub-c-.';
+  String get tablePublishKeyInvalid =>
+      'Enter the publish key: it starts with pub-c-.';
+
+  @override
+  String get tableSubscribeKeyInvalid =>
+      'Enter the subscribe key: it starts with sub-c-.';
 
   @override
   String get tableSecretKeyRejected =>
-      'This text has a secret key (sec-c-). Never enter it in the app.';
+      'This is a secret key (sec-c-). Never enter it in the app.';
 
   @override
   String get tablePinInvalid => 'The PIN is 4 to 12 letters or digits.';

@@ -6,24 +6,27 @@ import 'package:da_roller/models/table/pubnub_keys.dart';
 
 void main() {
   group('PubNubKeys', () {
-    test('finds both keys in pasted text', () {
-      final keys = PubNubKeys.parse(
-        'Publish Key: pub-c-1a2b-3c4d\nSubscribe Key: sub-c-5e6f-7a8b',
-      );
-
+    test('reads each key without the spaces around it', () {
       expect(
-        keys,
-        const PubNubKeys(
-          publishKey: 'pub-c-1a2b-3c4d',
-          subscribeKey: 'sub-c-5e6f-7a8b',
-        ),
+        PubNubKeys.readPublishKey(' pub-c-1a2b-3c4d\n'),
+        'pub-c-1a2b-3c4d',
+      );
+      expect(
+        PubNubKeys.readSubscribeKey(' sub-c-5e6f-7a8b\n'),
+        'sub-c-5e6f-7a8b',
       );
     });
 
-    test('needs both keys', () {
-      expect(PubNubKeys.parse('pub-c-1a2b'), isNull);
-      expect(PubNubKeys.parse('sub-c-1a2b'), isNull);
-      expect(PubNubKeys.parse(''), isNull);
+    test('refuses a key of the other kind and other text', () {
+      expect(PubNubKeys.readPublishKey('sub-c-1a2b'), isNull);
+      expect(PubNubKeys.readSubscribeKey('pub-c-1a2b'), isNull);
+      expect(PubNubKeys.readPublishKey('pub-c-1a2b sub-c-1a2b'), isNull);
+      expect(PubNubKeys.readPublishKey(''), isNull);
+    });
+
+    test('refuses several keys glued together', () {
+      expect(PubNubKeys.readPublishKey('pub-c-1a2bsub-c-3c4d'), isNull);
+      expect(PubNubKeys.readSubscribeKey('sub-c-1a2bsec-c-3c4d'), isNull);
     });
 
     test('spots a secret key', () {
