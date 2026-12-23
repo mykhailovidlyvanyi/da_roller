@@ -7,12 +7,22 @@ class TablePlayer {
 
   final String name;
 
-  const TablePlayer({required this.playerId, required this.name});
+  // Whether the game master plays on that device. A hero may act from it too.
+  final bool isGameMaster;
+
+  const TablePlayer({
+    required this.playerId,
+    required this.name,
+    this.isGameMaster = false,
+  });
 
   @override
   bool operator ==(Object other) =>
-      other is TablePlayer && other.playerId == playerId && other.name == name;
+      other is TablePlayer &&
+      other.playerId == playerId &&
+      other.name == name &&
+      other.isGameMaster == isGameMaster;
 
   @override
-  int get hashCode => Object.hash(playerId, name);
+  int get hashCode => Object.hash(playerId, name, isGameMaster);
 }

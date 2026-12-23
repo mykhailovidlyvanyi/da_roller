@@ -6,6 +6,7 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
+import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
@@ -46,8 +47,18 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // against them.
   final _rollHistory = RollHistoryController();
 
+  // The table this device sits at, for the heroes and the game master alike.
+  // The battle map is the one of the table while it does.
+  late final _gameTable = GameTableController(
+    rollHistory: _rollHistory,
+    battleMap: _battleMap,
+  );
+
+  // The phone may have slept, and missed what the table did.
+  late final AppLifecycleListener _lifecycle;
+
   // The tests the heroes and the NPCs of this device make against each other.
-  // Its events stay on this device until the battle map is shared at the table.
+  // TODO: Send them through the table too, so heroes of other devices take part.
   final _targetTests = TargetTestsController();
 
   // The heroes of this device, for the attacks of the NPCs on them.
@@ -60,10 +71,13 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     _ownsPreferences = widget.preferences == null;
     _preferences = widget.preferences ?? UserPreferencesController();
     _preferences.load();
+    _lifecycle = AppLifecycleListener(onShow: _gameTable.refresh);
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _gameTable.dispose();
     _npcRoster.dispose();
     _battleMap.dispose();
     _rollHistory.dispose();
@@ -98,6 +112,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               battleMap: _battleMap,
               npcs: _npcRoster,
               rollHistory: _rollHistory,
+              gameTable: _gameTable,
               targetTests: _targetTests,
               heroes: _heroes,
             ),
@@ -108,6 +123,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
                 roster: _npcRoster,
                 battleMap: _battleMap,
                 rollHistory: _rollHistory,
+                gameTable: _gameTable,
                 targetTests: _targetTests,
                 heroById: _heroes.byId,
               ),

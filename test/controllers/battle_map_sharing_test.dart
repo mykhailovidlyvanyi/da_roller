@@ -185,6 +185,209 @@ void main() {
       expect(cellOf(a, 'alistair'), start);
     });
 
+    for (final (how, losesEvent) in [
+      ('comes later', false),
+      ('is on the map of another device', true),
+    ]) {
+      testWidgets('takes an action for sent after all when it $how', (
+        tester,
+      ) async {
+        final a = await join(tester, 'a', before: [_hero('alistair')]);
+        final b = await join(tester, 'b');
+        final settled = <bool>[];
+
+        a.exchange
+          ..losesAnswers = true
+          ..losesEvents = losesEvent
+          ..hold();
+        a.map.perform(
+          _move('alistair', 9, 9),
+          by: _gm,
+          onSettled: (stands, _) => settled.add(stands),
+        );
+        final step = a.map.lastStep;
+        await tester.pump();
+        expect(settled, [false]);
+        expect(a.map.isUndone(step), isTrue);
+
+        a.exchange
+          ..losesAnswers = false
+          ..release()
+          ..comeBack();
+        await tester.pump(const Duration(seconds: 10));
+
+        expect(settled, [false, true]);
+        expect(a.map.isUndone(step), isFalse);
+        expect(cellOf(a, 'alistair'), const HexCell(9, 9));
+        expectSame([a, b]);
+      });
+    }
+
+    testWidgets('does not apply what is brought again to one who has come '
+        'with a map in between', (tester) async {
+      final a = await join(tester, 'a', before: [_hero('alistair')]);
+      final b = await join(tester, 'b');
+      a.map.perform(const RemoveBattleMapToken('alistair'), by: _gm);
+      await tester.pump();
+      final removal = table.sent.last;
+
+      final c = await join(tester, 'c', before: [_hero('alistair')]);
+      await tester.pump(const Duration(seconds: 10));
+      for (final device in [a, b, c]) {
+        device.exchange.repeat(removal);
+      }
+      await tester.pump();
+
+      expect(cellOf(c, 'alistair'), isNotNull);
+      expectSame([a, b, c]);
+    });
+
+    testWidgets('an undo of a move that could not be sent leaves what others '
+        'did', (tester) async {
+      final gm = await join(
+        tester,
+        'gm',
+        before: [_hero('alistair'), _hero('morrigan')],
+      );
+      final b = await join(tester, 'b');
+      final start = cellOf(gm, 'morrigan');
+
+      gm.exchange.isBroken = true;
+      gm.map.perform(_move('morrigan', 5, 5), by: _gm);
+      // The network is back before the undo goes.
+      gm.exchange.isBroken = false;
+      expect(gm.map.undo(by: _gm), isTrue);
+      b.map.perform(_move('alistair', 9, 9), by: _gm);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(cellOf(gm, 'alistair'), const HexCell(9, 9));
+      expect(cellOf(gm, 'morrigan'), start);
+      expectSame([gm, b]);
+    });
+
+    testWidgets('shows what others did after an undo of a move that was '
+        'refused, though the answer was lost', (tester) async {
+      final gm = await join(
+        tester,
+        'gm',
+        before: [_hero('alistair'), _hero('morrigan')],
+      );
+      final b = await join(tester, 'b');
+
+      gm.exchange
+        ..hold()
+        ..losesAnswers = true
+        ..answerTimeout = const Duration(seconds: 1);
+      b.map.perform(_move('alistair', 9, 9), by: _gm);
+      await tester.pump();
+      gm.map.perform(_move('morrigan', 9, 9), by: _gm);
+      expect(gm.map.undo(by: _gm), isTrue);
+      gm.exchange.release();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(cellOf(gm, 'alistair'), const HexCell(9, 9));
+      expectSame([gm, b]);
+    });
+
+    testWidgets('undoes the same everywhere when a map is brought to the empty '
+        'table meanwhile', (tester) async {
+      final a = await join(tester, 'a', before: [_npc('n1')]);
+      final gm = await join(tester, 'gm');
+      gm.map.perform(const RemoveBattleMapToken('n1'), by: _gm);
+      await tester.pump();
+
+      gm.exchange.hold();
+      final c = await join(tester, 'c', before: [_npc('n2')]);
+      await tester.pump(const Duration(seconds: 10));
+      expect(gm.map.undo(by: _gm), isTrue);
+      await tester.pump();
+      gm.exchange.release();
+      await tester.pump();
+
+      expect(cellOf(c, 'n1'), isNotNull);
+      expectSame([a, gm, c]);
+    });
+
+    // The first by id answers: the one whose map wins, or the one that takes it.
+    for (final (asked, ids) in [
+      ('the winner', ['a', 'b', 'c']),
+      ('the one that took its map', ['c', 'a', 'b']),
+    ]) {
+      testWidgets('does not tell that a hit stands which is not on the map the '
+          'table goes on with, asked $asked first', (tester) async {
+        final a = await join(tester, ids[0], before: [_npc('n1')]);
+        final b = await join(tester, ids[1]);
+        final c = await join(tester, ids[2]);
+        ChangeBattleMapTokenHealth hit(int damage) =>
+            ChangeBattleMapTokenHealth(tokenId: 'n1', change: -damage);
+        final settled = <bool>[];
+
+        b.exchange.losesEvents = true;
+        c.exchange.losesEvents = true;
+        for (var i = 0; i < 3; i++) {
+          a.map.perform(hit(1), by: _gm);
+          await tester.pump();
+        }
+        // Only b hears of the hit of c, and c does not know that it came.
+        b.exchange.losesEvents = false;
+        a.exchange.losesEvents = true;
+        c.exchange.losesAnswers = true;
+        c.map.perform(
+          hit(10),
+          by: _gm,
+          onSettled: (stands, _) => settled.add(stands),
+        );
+        final step = c.map.lastStep;
+        await tester.pump();
+        c.exchange.losesAnswers = false;
+
+        a.exchange.comeBack();
+        await tester.pump(const Duration(seconds: 20));
+        c.exchange.comeBack();
+        await tester.pump(const Duration(seconds: 20));
+
+        expectSame([a, b, c]);
+        expect(c.map.map.tokenById('n1')!.health, 17);
+        expect(settled, [false]);
+        expect(c.map.isUndone(step), isTrue);
+      });
+    }
+
+    testWidgets('tells the outcome after all when the device that was asked '
+        'did not know it', (tester) async {
+      final a = await join(tester, 'a', before: [_npc('n1')]);
+      final b = await join(tester, 'b');
+      final c = await join(tester, 'c');
+      final settled = <bool>[];
+
+      // Only a hears of the hit, and nobody hears a.
+      b.exchange.losesEvents = true;
+      c.exchange.losesEvents = true;
+      b.map.perform(
+        const ChangeBattleMapTokenHealth(tokenId: 'n1', change: -5),
+        by: _gm,
+        onSettled: (stands, _) => settled.add(stands),
+      );
+      await tester.pump();
+      a.exchange.isBroken = true;
+      c.exchange.losesEvents = false;
+      b.exchange.comeBack();
+      await tester.pump(const Duration(seconds: 20));
+      expect(settled, [false]);
+
+      a.exchange
+        ..isBroken = false
+        ..comeBack();
+      await tester.pump(const Duration(seconds: 20));
+      b.exchange.comeBack();
+      await tester.pump(const Duration(seconds: 20));
+
+      expect(settled, [false, true]);
+      expect(b.map.map.tokenById('n1')!.health, 15);
+      expectSame([a, b, c]);
+    });
+
     testWidgets('applies an event brought twice once', (tester) async {
       final a = await join(tester, 'a', before: [_npc('n1')]);
       final b = await join(tester, 'b');
@@ -1179,7 +1382,7 @@ void main() {
   for (var seed = 0; seed < 60; seed++) {
     testWidgets('comes together after a bad network, $seed', (tester) async {
       final random = Random(seed);
-      final settled = <int, int>{};
+      final settled = <int, List<bool>>{};
       final devices = [
         await join(
           tester,
@@ -1221,10 +1424,10 @@ void main() {
             final isSent = device.map.perform(
               _move(id, 8 + random.nextInt(4), random.nextInt(4)),
               by: _gm,
-              onSettled: (_, _) =>
-                  settled.update(action, (n) => n + 1, ifAbsent: () => 1),
+              onSettled: (stands, _) =>
+                  settled.putIfAbsent(action, () => []).add(stands),
             );
-            if (!isSent) settled[action] = 1;
+            if (!isSent) settled[action] = [false];
         }
         if (random.nextBool()) await tester.pump();
       }
@@ -1248,7 +1451,17 @@ void main() {
 
       expectSame(devices);
       expect(settled.length, actions);
-      expect(settled.values.toSet(), {1});
+      // Twice only when it stands after all.
+      for (final outcomes in settled.values) {
+        expect(
+          outcomes,
+          anyOf([
+            [true],
+            [false],
+            [false, true],
+          ]),
+        );
+      }
     });
   }
 

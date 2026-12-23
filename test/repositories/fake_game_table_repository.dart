@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
 import 'package:da_roller/repositories/game_table_repository.dart';
@@ -28,6 +29,7 @@ class FakeGameTableRepository implements GameTableRepository {
     required String pin,
     required String playerId,
     required String name,
+    bool isGameMaster = false,
   }) async {
     final failure = this.failure;
     if (failure != null) throw GameTableException(failure);
@@ -36,7 +38,11 @@ class FakeGameTableRepository implements GameTableRepository {
     joinedPin = pin;
 
     return session = FakeGameTableSession(
-      me: TablePlayer(playerId: playerId, name: name),
+      me: TablePlayer(
+        playerId: playerId,
+        name: name,
+        isGameMaster: isGameMaster,
+      ),
       others: otherPlayers,
     );
   }
@@ -47,10 +53,13 @@ class FakeGameTableSession implements GameTableSession {
   final List<TablePlayer> _others;
 
   final published = <RollRecord>[];
+  final publishedMapEvents = <BattleMapEvent>[];
+  int refreshes = 0;
   bool hasLeft = false;
 
   final _playersController = StreamController<List<TablePlayer>>.broadcast();
   final _rollsController = StreamController<RollRecord>.broadcast();
+  final _mapEventsController = StreamController<BattleMapEvent>.broadcast();
 
   FakeGameTableSession({required this._me, required List<TablePlayer> others})
     : _others = List.of(others);
@@ -64,6 +73,12 @@ class FakeGameTableSession implements GameTableSession {
   @override
   Stream<RollRecord> get rolls => _rollsController.stream;
 
+  @override
+  Stream<BattleMapEvent> get battleMapEvents => _mapEventsController.stream;
+
+  @override
+  Stream<void> get gaps => const Stream.empty();
+
   void addPlayer(TablePlayer player) {
     _others.add(player);
     _playersController.add(players);
@@ -76,9 +91,24 @@ class FakeGameTableSession implements GameTableSession {
     published.add(record);
   }
 
+  void receiveMapEvent(BattleMapEvent event) => _mapEventsController.add(event);
+
   @override
-  Future<void> rename(String name) async {
-    _me = TablePlayer(playerId: _me.playerId, name: name);
+  Future<void> publishBattleMapEvent(BattleMapEvent event) async {
+    publishedMapEvents.add(event);
+    receiveMapEvent(event);
+  }
+
+  @override
+  Future<void> refresh() async => refreshes++;
+
+  @override
+  Future<void> rename(String name, {required bool isGameMaster}) async {
+    _me = TablePlayer(
+      playerId: _me.playerId,
+      name: name,
+      isGameMaster: isGameMaster,
+    );
     _playersController.add(players);
   }
 

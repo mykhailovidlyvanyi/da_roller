@@ -53,6 +53,10 @@ class CharacterSelectionScreen extends StatefulWidget {
   // screen. The screen keeps its own when none is given.
   final RollHistoryController? rollHistory;
 
+  // The table of players this device sits at, shared with the game master's
+  // screen. The screen keeps its own when none is given.
+  final GameTableController? gameTable;
+
   // The tests between the heroes at the table, see GameScreen.targetTests. The
   // damage other heroes deal to the heroes of this device comes from it and
   // is taken off their sheets here.
@@ -66,6 +70,7 @@ class CharacterSelectionScreen extends StatefulWidget {
     this.battleMap,
     this.npcs,
     this.rollHistory,
+    this.gameTable,
     this.targetTests,
     this.heroes,
     this.fileService = const CharacterFileService(),
@@ -94,7 +99,12 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   late final _rollHistory = widget.rollHistory ?? RollHistoryController();
 
   // The table of players this device sits at, kept while the app runs.
-  late final _gameTable = GameTableController(rollHistory: _rollHistory);
+  late final _gameTable =
+      widget.gameTable ??
+      GameTableController(
+        rollHistory: _rollHistory,
+        battleMap: widget.battleMap,
+      );
 
   StreamSubscription<DamageDealt>? _damageSubscription;
 
@@ -106,7 +116,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   void dispose() {
     widget.heroes?.source = null;
     unawaited(_damageSubscription?.cancel());
-    _gameTable.dispose();
+    if (widget.gameTable == null) _gameTable.dispose();
     if (widget.rollHistory == null) _rollHistory.dispose();
     super.dispose();
   }

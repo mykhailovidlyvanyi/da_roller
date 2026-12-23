@@ -20,7 +20,9 @@ void main() {
     setUp(() {
       history = RollHistoryController();
       repository = FakeGameTableRepository(
-        otherPlayers: const [TablePlayer(playerId: 'p2', name: 'Bram')],
+        otherPlayers: const [
+          TablePlayer(playerId: 'p2', name: 'Bram', isGameMaster: true),
+        ],
       );
       table = GameTableController(
         rollHistory: history,
@@ -67,6 +69,7 @@ void main() {
       expect(find.text('You are at table AB12'), findsOneWidget);
       expect(find.text('Aria (you)'), findsOneWidget);
       expect(find.text('Bram'), findsOneWidget);
+      expect(find.text('Game master'), findsOneWidget);
     });
 
     testWidgets('refuses a secret key', (tester) async {

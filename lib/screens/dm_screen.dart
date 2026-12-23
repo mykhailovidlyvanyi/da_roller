@@ -210,7 +210,13 @@ class _DmScreenState extends State<DmScreen> {
     _rollHistory = widget.rollHistory ?? RollHistoryController();
     _ownsGameTable = widget.gameTable == null;
     _gameTable =
-        widget.gameTable ?? GameTableController(rollHistory: _rollHistory);
+        widget.gameTable ??
+        GameTableController(
+          rollHistory: _rollHistory,
+          battleMap: widget.battleMap,
+        );
+    // A hero of this device may have come to the table first.
+    unawaited(_gameTable.rename(DmScreen.gmName, isGameMaster: true));
     _dice.addListener(_updateStuntsOnRoll);
     for (final listenable in _testSources) {
       listenable?.addListener(_cancelGoneTests);
@@ -758,6 +764,7 @@ class _DmScreenState extends State<DmScreen> {
                       GameTableButton(
                         controller: _gameTable,
                         characterName: DmScreen.gmName,
+                        isGameMaster: true,
                       ),
                       if (selected != null)
                         PopupMenuButton<bool>(

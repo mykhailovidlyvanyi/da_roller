@@ -53,6 +53,7 @@ class BattleMapController extends ChangeNotifier {
   static const int maxGuessRevision = 20;
 
   static const int _maxReceived = 500;
+  static const int _maxFailed = 20;
   static const int _maxRecent = 200;
 
   // How many of the last events an answer tells about.
@@ -75,12 +76,18 @@ class BattleMapController extends ChangeNotifier {
   // What this device did that has not come back yet, oldest first.
   final List<_Sent> _pending = [];
 
+  // What did not come to the others, as far as this device knows. It may have
+  // come all the same: only the answer of the network was lost, or the device
+  // that was asked had missed it.
+  final List<_Sent> _failed = [];
+
   // Sent one after another, so they come in the order they were made.
   final List<BattleMapEvent> _outbox = [];
   bool _isSending = false;
 
-  // The last events that have come, oldest first, and whether they stood.
-  final Map<String, bool> _received = {};
+  // The last events that have come, oldest first, and whether they stood. Null
+  // for one that stood on another map than the one this device went on with.
+  final Map<String, bool?> _received = {};
 
   // The last events since this device has its map, with the map after each.
   final List<_Recent> _recent = [];
@@ -136,6 +143,7 @@ class BattleMapController extends ChangeNotifier {
     _received.clear();
     _recent.clear();
     _start = null;
+    _failed.clear();
     _outbox.clear();
     _isSending = false;
     _silentIds.clear();
@@ -149,7 +157,8 @@ class BattleMapController extends ChangeNotifier {
   }
 
   // Returns false and leaves the map as it is when the action is refused.
-  // [onSettled] hears once, at once on a device with no table.
+  // [onSettled] hears once, at once on a device with no table. It hears again
+  // only when an action that seemed not to come to the others stands after all.
   bool perform(
     BattleMapAction action, {
     required BattleMapActor by,
@@ -210,20 +219,39 @@ class BattleMapController extends ChangeNotifier {
     if (exchange == _exchange) _isSending = false;
   }
 
-  // Nobody else has seen the action, so it is taken back here too.
+  // It seems that nobody else has seen the action, so it is taken back here too.
   void _onSendFailed(BattleMapEvent event) {
-    final sent = _takePending(event.id);
-    if (sent == null || _isDisposed) return;
+    if (_isDisposed) return;
 
-    _confirmed.setUndone(sent.step, true);
+    if (_received[event.id] != true) _dropUndoOf(event.id);
+    final sent = _takeSent(_pending, event.id);
+    if (sent != null) {
+      _addFailed(sent);
+      _confirmed.setUndone(sent.step, true);
+    }
     _refresh();
-    sent.onSettled?.call(false, null);
+    sent?.settle(false, null);
   }
 
-  _Sent? _takePending(String eventId) {
-    final index = _pending.indexWhere((sent) => sent.event.id == eventId);
+  // The others know no such action, and would take the map of its undo, without
+  // what they did meanwhile.
+  void _dropUndoOf(String eventId) {
+    bool isUndo(BattleMapEvent event) =>
+        event is BattleMapStateSent && event.undoneId == eventId;
 
-    return index < 0 ? null : _pending.removeAt(index);
+    _outbox.removeWhere(isUndo);
+    _pending.removeWhere((sent) => isUndo(sent.event));
+  }
+
+  void _addFailed(_Sent sent) {
+    _failed.add(sent);
+    if (_failed.length > _maxFailed) _failed.removeAt(0);
+  }
+
+  static _Sent? _takeSent(List<_Sent> from, String eventId) {
+    final index = from.indexWhere((sent) => sent.event.id == eventId);
+
+    return index < 0 ? null : from.removeAt(index);
   }
 
   // -- Events ---------------------------------------------------------------
@@ -247,7 +275,7 @@ class BattleMapController extends ChangeNotifier {
     // Brought twice.
     if (_received.containsKey(event.id)) return;
 
-    final sent = _takePending(event.id);
+    final sent = _takeSent(_pending, event.id) ?? _takeSent(_failed, event.id);
     final isOwn =
         sent != null ||
         (event is BattleMapRequested && event.deviceId == _exchange.deviceId);
@@ -289,7 +317,7 @@ class BattleMapController extends ChangeNotifier {
   }
 
   void _settle(_Settled settled) =>
-      settled.sent.onSettled?.call(settled.stands, settled.before);
+      settled.sent.settle(settled.stands, settled.before);
 
   // Applies [event] to the map every device has.
   bool _apply(BattleMapEvent event, int step) {
@@ -334,7 +362,7 @@ class BattleMapController extends ChangeNotifier {
     if (_recent.length > _maxRecent) _recent.removeAt(0);
   }
 
-  void _markReceived(String eventId, bool stands) {
+  void _markReceived(String eventId, bool? stands) {
     _received[eventId] = stands;
     if (_received.length > _maxReceived) _received.remove(_received.keys.first);
   }
@@ -568,7 +596,7 @@ class BattleMapController extends ChangeNotifier {
     _request?.timer?.cancel();
     final pendingIds = [
       for (final settled in unsettled) settled.sent.event.id,
-      for (final sent in _pending) sent.event.id,
+      for (final sent in [..._pending, ..._failed]) sent.event.id,
     ];
     final event = BattleMapRequested(
       id: _uuid.v4(),
@@ -729,11 +757,11 @@ class BattleMapController extends ChangeNotifier {
       case _AskReason.join
           when answer.map.tokens.isEmpty && own.map.tokens.isNotEmpty:
         _setSilent(answer.silentIds);
-        _keep(request);
+        _keep(request, [answer]);
         _offer(answer.revision + _revision - own.revision, emptyId: request.id);
       // The other device missed more than this one, and does not know yet.
       case _AskReason.gap when byRank > 0:
-        _keep(request);
+        _keep(request, [answer]);
         if (own.map != answer.map) _tellSeen();
       // The one with the better map has yet to answer. Of two as good as each
       // other this device has already lost to the other one.
@@ -809,7 +837,7 @@ class BattleMapController extends ChangeNotifier {
     }
 
     _setSilent(silentIds);
-    _keep(request);
+    _keep(request, request.unsure.values);
     if (best == setUp) {
       // One that asked before this device came does not know of its map.
       _offer(
@@ -820,17 +848,24 @@ class BattleMapController extends ChangeNotifier {
   }
 
   // Goes on with the map here. What had not come back before the request never
-  // will, and is not on it.
-  void _keep(_OpenRequest request) {
+  // will, and is not on it. Neither is what [answers] tell of, but it may be
+  // brought once more, and the others will not apply it again.
+  void _keep(_OpenRequest request, Iterable<BattleMapAnswered> answers) {
     final lost = _takeLost(request, const {});
     for (final sent in lost) {
       _confirmed.setUndone(sent.step, true);
       _markReceived(sent.event.id, false);
+      _addFailed(sent);
+    }
+    for (final answer in answers) {
+      for (final id in answer.outcomes.keys) {
+        if (!_received.containsKey(id)) _markReceived(id, null);
+      }
     }
     _refresh();
     _closeRequest();
     for (final sent in lost) {
-      sent.onSettled?.call(false, null);
+      sent.settle(false, null);
     }
   }
 
@@ -889,11 +924,15 @@ class BattleMapController extends ChangeNotifier {
         (sent: sent, stands: outcomes[sent.event.id] ?? false, before: before),
       for (final sent in lost)
         (sent: sent, stands: outcomes[sent.event.id] ?? false, before: null),
+      for (final id in outcomes.keys)
+        if (_takeSent(_failed, id) case final sent?)
+          (sent: sent, stands: outcomes[id]!, before: null),
     ];
 
     final previous = _confirmed;
     _confirmed = previous.startingFrom(answer.map);
     _revision = answer.trust == BattleMapTrust.own ? 0 : answer.revision;
+    _forgetOutcomesMissingIn(outcomes);
     _recent.clear();
     _note(request.event, request.step, true);
     // So this device can tell others, and does not apply them once more.
@@ -901,6 +940,7 @@ class BattleMapController extends ChangeNotifier {
     for (final (:sent, :stands, before: _) in settled) {
       _markReceived(sent.event.id, stands);
       _confirmed.setUndone(sent.step, !stands);
+      if (!outcomes.containsKey(sent.event.id)) _addFailed(sent);
     }
 
     for (final (:event, :step, settled: first) in request.log!) {
@@ -933,6 +973,18 @@ class BattleMapController extends ChangeNotifier {
     settled.forEach(_settle);
   }
 
+  // Events come to all in the same order. So one that came here after the first
+  // of [outcomes], and is not among them, never came to the device whose map is
+  // taken.
+  void _forgetOutcomesMissingIn(Map<String, bool> outcomes) {
+    final ids = _recent
+        .map((recent) => recent.event.id)
+        .skipWhile((id) => !outcomes.containsKey(id));
+    for (final id in ids) {
+      if (!outcomes.containsKey(id)) _markReceived(id, null);
+    }
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
@@ -947,9 +999,18 @@ class BattleMapController extends ChangeNotifier {
 class _Sent {
   final BattleMapEvent event;
   final int step;
-  final BattleMapSettled? onSettled;
+  final BattleMapSettled? _onSettled;
 
-  const _Sent(this.event, this.step, this.onSettled);
+  bool? _told;
+
+  _Sent(this.event, this.step, this._onSettled);
+
+  void settle(bool stands, BattleMap? before) {
+    if (stands == _told) return;
+
+    _told = stands;
+    _onSettled?.call(stands, before);
+  }
 }
 
 typedef _Settled = ({_Sent sent, bool stands, BattleMap? before});

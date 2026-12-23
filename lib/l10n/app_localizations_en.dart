@@ -2121,6 +2121,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tableYou => 'you';
 
   @override
+  String get tableGameMaster => 'Game master';
+
+  @override
   String rollHistoryMagicMishap(String spell, String roll) {
     return 'Magic mishap ($spell): $roll';
   }

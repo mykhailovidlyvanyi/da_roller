@@ -2134,6 +2134,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get tableYou => 'ви';
 
   @override
+  String get tableGameMaster => 'Майстер гри';
+
+  @override
   String rollHistoryMagicMishap(String spell, String roll) {
     return 'Магічний нещасний випадок ($spell): $roll';
   }

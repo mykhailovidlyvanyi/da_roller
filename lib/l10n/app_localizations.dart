@@ -3441,6 +3441,12 @@ abstract class AppLocalizations {
   /// **'you'**
   String get tableYou;
 
+  /// No description provided for @tableGameMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Game master'**
+  String get tableGameMaster;
+
   /// No description provided for @rollHistoryMagicMishap.
   ///
   /// In en, this message translates to:

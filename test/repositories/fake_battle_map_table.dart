@@ -57,6 +57,10 @@ class FakeBattleMapExchange implements BattleMapExchange {
   // Refuses to send.
   bool isBroken = false;
 
+  // Sends, but takes it for lost, after [answerTimeout].
+  bool losesAnswers = false;
+  Duration answerTimeout = Duration.zero;
+
   FakeBattleMapExchange._(this._table, this.deviceId);
 
   @override
@@ -100,6 +104,12 @@ class FakeBattleMapExchange implements BattleMapExchange {
   Future<void> send(BattleMapEvent event) async {
     if (isBroken) throw StateError('offline');
     if (!_events.isClosed) _table._bring(event);
+    if (!losesAnswers) return;
+
+    if (answerTimeout > Duration.zero) {
+      await Future<void>.delayed(answerTimeout);
+    }
+    throw StateError('no answer');
   }
 
   @override

@@ -5,22 +5,26 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
+import 'package:da_roller/repositories/battle_map_exchange.dart';
 import 'package:da_roller/repositories/game_table_repository.dart';
 import 'package:da_roller/repositories/pubnub_game_table_repository.dart';
 
 enum GameTableStatus { away, joining, seated }
 
 // The table this device sits at. Rolls made here go to the other players,
-// and their rolls go to the roll history.
+// and their rolls go to the roll history. The battle map is the one of the
+// table while the device sits there, and stays here when it leaves.
 class GameTableController extends ChangeNotifier {
   static final _pinPattern = RegExp(r'^[A-Z0-9]{4,12}$');
 
   final GameTableRepository _repository;
   final RollHistoryController _rollHistory;
+  final BattleMapController? _battleMap;
 
   // Who this device is at every table. New on each start of the app.
   final String playerId;
@@ -29,14 +33,22 @@ class GameTableController extends ChangeNotifier {
   String? _pin;
   PubNubKeys? _keys;
   List<TablePlayer> _players = const [];
+  bool _isGameMaster = false;
+
+  // Who this player became while they were joining, null when nobody new.
+  ({String name, bool isGameMaster})? _renamed;
 
   GameTableSession? _session;
   final List<StreamSubscription<Object?>> _listeners = [];
+
+  // The goodbye to the last table, which may still be on its way.
+  Future<void>? _leaving;
 
   bool _isDisposed = false;
 
   GameTableController({
     required this._rollHistory,
+    this._battleMap,
     GameTableRepository? repository,
     String? playerId,
   }) : _repository = repository ?? const PubNubGameTableRepository(),
@@ -65,18 +77,22 @@ class GameTableController extends ChangeNotifier {
 
   // Sits at the table with the given PIN under the name of the character,
   // leaving the current table first. Throws a GameTableException when the
-  // table cannot be reached; the player is then away.
+  // table cannot be reached; the player is then away. [isGameMaster] stays
+  // until this device leaves the table, whatever characters it plays there.
   Future<void> join({
     required PubNubKeys keys,
     required String pin,
     required String name,
+    bool isGameMaster = false,
   }) async {
     if (_status == GameTableStatus.joining) return;
 
-    await leave();
-
+    // A goodbye that comes after this player is back would take them away.
+    final leaving = leave();
     _status = GameTableStatus.joining;
+    _renamed = null;
     _notify();
+    await leaving;
 
     final GameTableSession session;
 
@@ -86,6 +102,7 @@ class GameTableController extends ChangeNotifier {
         pin: pin,
         playerId: playerId,
         name: name,
+        isGameMaster: isGameMaster,
       );
     } catch (_) {
       _status = GameTableStatus.away;
@@ -102,19 +119,27 @@ class GameTableController extends ChangeNotifier {
     _keys = keys;
     _pin = pin;
     _players = session.players;
+    _isGameMaster = isGameMaster;
     _status = GameTableStatus.seated;
 
     _listeners
       ..add(session.playersChanges.listen(_onPlayersChanged))
       ..add(session.rolls.listen(_rollHistory.add));
+    _battleMap?.connect(TableBattleMapExchange(session, deviceId: playerId));
 
     _notify();
+
+    if (_renamed case (:final name, :final isGameMaster)) {
+      unawaited(rename(name, isGameMaster: isGameMaster));
+    }
   }
 
   Future<void> leave() async {
-    final session = _session;
-    if (session == null) return;
+    if (_session case final session?) _leaving = _leave(session);
+    await _leaving;
+  }
 
+  Future<void> _leave(GameTableSession session) async {
     // The player is away at once; the goodbye to the table may take a
     // moment on a slow network.
     final listeners = List.of(_listeners);
@@ -122,7 +147,10 @@ class GameTableController extends ChangeNotifier {
     _session = null;
     _pin = null;
     _players = const [];
+    _isGameMaster = false;
     _status = GameTableStatus.away;
+    // The app that closes takes the map with it.
+    if (!_isDisposed) _battleMap?.connect(LocalBattleMapExchange());
     _notify();
 
     for (final listener in listeners) {
@@ -144,17 +172,26 @@ class GameTableController extends ChangeNotifier {
     }
   }
 
-  // Shows this player under the name of another character.
-  Future<void> rename(String name) async {
+  // Shows this player under the name of another character, or as the game
+  // master.
+  Future<void> rename(String name, {bool isGameMaster = false}) async {
+    if (_status == GameTableStatus.joining) {
+      _renamed = (
+        name: name,
+        isGameMaster: isGameMaster || (_renamed?.isGameMaster ?? false),
+      );
+      return;
+    }
+
     final session = _session;
     if (session == null) return;
 
-    try {
-      await session.rename(name);
-    } on GameTableException catch (error) {
-      debugPrint('Name was not sent to the table: ${error.details}');
-    }
+    _isGameMaster = _isGameMaster || isGameMaster;
+    await session.rename(name, isGameMaster: _isGameMaster);
   }
+
+  // Looks for what the table did while the app was away from the screen.
+  Future<void> refresh() async => _session?.refresh();
 
   void _onPlayersChanged(List<TablePlayer> players) {
     _players = players;

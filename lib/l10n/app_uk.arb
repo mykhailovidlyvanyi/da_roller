@@ -570,6 +570,7 @@
   "tableJoined": "Ви за столом {pin}",
   "tablePlayers": "Гравці",
   "tableYou": "ви",
+  "tableGameMaster": "Майстер гри",
 
   "rollHistoryMagicMishap": "Магічний нещасний випадок ({spell}): {roll}",
   "magicMishapBacklashRounds": "Раунди Віддачі",

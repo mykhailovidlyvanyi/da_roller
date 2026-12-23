@@ -914,6 +914,7 @@
   },
   "tablePlayers": "Players",
   "tableYou": "you",
+  "tableGameMaster": "Game master",
 
   "rollHistoryMagicMishap": "Magic mishap ({spell}): {roll}",
   "@rollHistoryMagicMishap": { "placeholders": { "spell": { "type": "String" }, "roll": { "type": "String" } } },
