@@ -13,9 +13,9 @@ void main() {
       final first = exchange.events.toList();
       final second = exchange.events.toList();
 
-      await exchange.send(const BattleMapRequested('r1'));
-      await exchange.send(
-        const BattleMapStateSent(BattleMap(), requestId: 'r1'),
+      exchange.send(const BattleMapRequested(id: 'r1', deviceId: 'd1'));
+      exchange.send(
+        const BattleMapStateSent(id: 's1', map: BattleMap(), revision: 1),
       );
       await exchange.close();
 
@@ -28,9 +28,9 @@ void main() {
       final exchange = LocalBattleMapExchange();
       await exchange.close();
 
-      await expectLater(
-        exchange.send(const BattleMapRequested('r1')),
-        completes,
+      expect(
+        () => exchange.send(const BattleMapRequested(id: 'r1', deviceId: 'd1')),
+        returnsNormally,
       );
     });
   });

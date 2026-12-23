@@ -312,4 +312,14 @@ class BattleMap {
           columns - spawnZoneColumns - cell.column,
         ),
       };
+
+  // The order of the tokens does not matter.
+  @override
+  bool operator ==(Object other) =>
+      other is BattleMap &&
+      other.tokens.length == tokens.length &&
+      other.tokens.every((token) => tokenById(token.id) == token);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(tokens);
 }

@@ -13,7 +13,18 @@ import 'package:da_roller/services/battle_map_json_codec.dart';
 abstract class BattleMapExchange {
   Stream<BattleMapEvent> get events;
 
-  Future<void> send(BattleMapEvent event);
+  // Tells that some events may have been lost, as after a long time offline.
+  Stream<void> get gaps;
+
+  // This device, and all the devices at the table with it. The list has to be
+  // complete before a controller is connected: one that sees nobody takes its
+  // own map for that of the table, and asks for no other.
+  String get deviceId;
+  Set<String> get deviceIds;
+
+  // Throws when the event could not be sent. No Future when there is nothing
+  // to wait for.
+  FutureOr<void> send(BattleMapEvent event);
 
   Future<void> close();
 }
@@ -23,13 +34,23 @@ abstract class BattleMapExchange {
 class LocalBattleMapExchange implements BattleMapExchange {
   static const _codec = BattleMapJsonCodec();
 
-  final _events = StreamController<BattleMapEvent>.broadcast();
+  // Sync: nobody else can be faster, so every action stands at once.
+  final _events = StreamController<BattleMapEvent>.broadcast(sync: true);
 
   @override
   Stream<BattleMapEvent> get events => _events.stream;
 
   @override
-  Future<void> send(BattleMapEvent event) async {
+  Stream<void> get gaps => const Stream.empty();
+
+  @override
+  String get deviceId => 'local';
+
+  @override
+  Set<String> get deviceIds => {deviceId};
+
+  @override
+  void send(BattleMapEvent event) {
     if (_events.isClosed) return;
 
     final received = _codec.decode(

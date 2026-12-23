@@ -19,7 +19,12 @@ Map<String, dynamic> _json(BattleMapEvent event) =>
     jsonDecode(jsonEncode(_codec.encode(event))) as Map<String, dynamic>;
 
 BattleMapActionSent _sent(BattleMapAction action, {BattleMapActor by = _gm}) =>
-    BattleMapActionSent(id: 'a1', action: action, by: by, checksum: 42);
+    BattleMapActionSent(
+      id: 'a1',
+      action: action,
+      by: by,
+      seen: (eventId: 'e1', revision: 7, checksum: 42, isGuess: true),
+    );
 
 BattleMap _map() => [
   AddBattleMapToken(
@@ -89,26 +94,73 @@ void main() {
       final move = decoded.action as MoveBattleMapToken;
       expect((move.tokenId, move.to), ('t1', const HexCell(5, 7)));
       expect(decoded.id, 'a1');
-      expect(decoded.checksum, 42);
+      expect(decoded.seen, (
+        eventId: 'e1',
+        revision: 7,
+        checksum: 42,
+        isGuess: true,
+      ));
       expect(decoded.by.characterId, 'alistair');
       expect(decoded.by.isGameMaster, isFalse);
     });
 
-    test('keeps a request of the map', () {
-      final decoded = _codec.decode(_json(const BattleMapRequested('r1')));
+    test('keeps a request of the map and a comparison', () {
+      const seen = (eventId: 'e1', revision: 7, checksum: 42, isGuess: true);
+      final request = _codec.decode(
+        _json(
+          const BattleMapRequested(
+            id: 'r1',
+            deviceId: 'd1',
+            seen: seen,
+            pendingIds: ['a1', 'a2'],
+          ),
+        ),
+      ) as BattleMapRequested;
+      expect((request.id, request.deviceId, request.seen), ('r1', 'd1', seen));
+      expect(request.pendingIds, ['a1', 'a2']);
 
-      expect((decoded as BattleMapRequested).requestId, 'r1');
+      final compared = _codec.decode(
+        _json(const BattleMapCompared(id: 'c1', seen: seen)),
+      ) as BattleMapCompared;
+      expect((compared.id, compared.seen), ('c1', seen));
     });
 
     test('keeps the whole map', () {
       final map = _map();
-      final decoded = _codec.decode(
-        _json(BattleMapStateSent(map, requestId: 'r1')),
-      ) as BattleMapStateSent;
+      final answer = _codec.decode(
+        _json(
+          BattleMapAnswered(
+            id: 's1',
+            requestId: 'r1',
+            deviceId: 'd1',
+            map: map,
+            revision: 7,
+            trust: BattleMapTrust.mayBeOld,
+            silentIds: const {'d2'},
+            outcomes: const {'a1': true, 'a2': false},
+          ),
+        ),
+      ) as BattleMapAnswered;
+      expect((answer.requestId, answer.deviceId), ('r1', 'd1'));
+      expect((answer.revision, answer.trust), (7, BattleMapTrust.mayBeOld));
+      expect(answer.outcomes, {'a1': true, 'a2': false});
+      expect(answer.silentIds, {'d2'});
+      expect(answer.map, map);
 
-      expect(decoded.requestId, 'r1');
-      expect(decoded.map.checksum, map.checksum);
-      expect(decoded.map.tokens.map((t) => t.label), [
+      final state = _codec.decode(
+        _json(
+          BattleMapStateSent(
+            id: 's1',
+            map: map,
+            revision: 7,
+            undoneId: 'a1',
+            afterId: 'a0',
+          ),
+        ),
+      ) as BattleMapStateSent;
+      expect((state.revision, state.undoneId, state.afterId), (7, 'a1', 'a0'));
+      expect(state.map, map);
+      expect(state.map.tokens.map((t) => t.label), [
         'Алістер',
         'Genlock',
         'Genlock 2',
@@ -131,14 +183,28 @@ void main() {
             maxHealth: 100,
           ),
       ])!;
-      final json = jsonEncode(_codec.encode(BattleMapStateSent(map)));
+      final json = jsonEncode(
+        _codec.encode(
+          BattleMapAnswered(
+            id: uuid(1),
+            requestId: uuid(2),
+            deviceId: uuid(3),
+            map: map,
+            revision: 1000,
+            trust: BattleMapTrust.sure,
+            outcomes: {for (var i = 0; i < 40; i++) uuid(i): true},
+          ),
+        ),
+      );
 
       expect(Uri(pathSegments: [json]).toString().length, lessThan(30 * 1024));
     });
 
     test('refuses a map with a broken, doubled or misplaced token', () {
       void expectRefused(void Function(List<dynamic> tokens) change) {
-        final json = _json(BattleMapStateSent(_map()));
+        final json = _json(
+          BattleMapStateSent(id: 's1', map: _map(), revision: 1),
+        );
         change(json['tokens'] as List<dynamic>);
 
         expect(_codec.decode(json), isNull);
@@ -166,7 +232,7 @@ void main() {
         'map.action',
         {...json, 'v': BattleMapJsonCodec.version + 1},
         {...json, 'type': 'roll'},
-        {...json, 'checksum': 'x'},
+        {...json, 'id': 1},
         {
           ...json,
           'action': {'type': 'dance', 'tokenId': 't1'},
