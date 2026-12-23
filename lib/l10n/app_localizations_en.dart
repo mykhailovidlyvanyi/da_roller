@@ -2118,6 +2118,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tablePlayers => 'Players';
 
   @override
+  String get tablePlayersUnknown =>
+      'PubNub does not show who is at the table. Rolls and the battle map still work. To see the players, turn on Presence for all channels in the settings of the keyset.';
+
+  @override
   String get tableYou => 'you';
 
   @override

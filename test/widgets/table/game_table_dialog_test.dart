@@ -72,6 +72,14 @@ void main() {
       expect(find.text('Game master'), findsOneWidget);
     });
 
+    testWidgets('tells when PubNub does not show the players', (tester) async {
+      repository.isListed = false;
+      await openDialog(tester);
+      await fillIn(tester, 'pub-c-1a sub-c-2b', '1234');
+
+      expect(find.textContaining('Presence for all channels'), findsOneWidget);
+    });
+
     testWidgets('refuses a secret key', (tester) async {
       await openDialog(tester);
       await fillIn(tester, 'pub-c-1a sub-c-2b sec-c-3c', '1234');

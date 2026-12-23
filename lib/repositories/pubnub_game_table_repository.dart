@@ -119,6 +119,12 @@ class _PubNubGameTableSession implements GameTableSession {
   static const _presenceDelay = Duration(milliseconds: 500);
   static const _maxPresenceChecks = 10;
 
+  // On a slow network this many checks would take minutes.
+  static const _maxPresenceWait = Duration(seconds: 10);
+
+  // PubNub may answer with a list of players that is 3 seconds old.
+  static const _maxListAge = Duration(seconds: 4);
+
   // Presence knows only of the players who tell it that they are here: with new
   // keys a subscription is no sign of it. It forgets one who has been silent for
   // the timeout. A hidden tab of a browser may be a minute late.
@@ -145,9 +151,15 @@ class _PubNubGameTableSession implements GameTableSession {
   // name has not come yet.
   final Map<String, _PlayerState> _states = {};
 
-  // What Presence has told since each list of players that is on its way was
-  // asked for. The list may be older than that.
+  // For each list of players that is on its way, what Presence has told since it
+  // was asked for, and shortly before. The list may be older than that.
   final Set<List<_PlayersChange>> _changesSinceAsked = {};
+
+  // What it has told in the last [_maxListAge], oldest first.
+  final List<_PlayersChange> _recentChanges = [];
+
+  // Runs while a list that lacked somebody may still be the one PubNub gives.
+  Timer? _strangerTimer;
 
   final _playersController = StreamController<List<TablePlayer>>.broadcast();
   final _rollsController = StreamController<RollRecord>.broadcast();
@@ -195,6 +207,9 @@ class _PubNubGameTableSession implements GameTableSession {
 
     return List.unmodifiable([playerOf(_playerId, _me), ...others]);
   }
+
+  @override
+  bool get isListed => _states.containsKey(_playerId);
 
   @override
   Stream<List<TablePlayer>> get playersChanges => _playersController.stream;
@@ -257,13 +272,28 @@ class _PubNubGameTableSession implements GameTableSession {
   // has not heard yet.
   Future<void> _introduce() async {
     await _sendHeartbeat();
-    for (var check = 0; check < _maxPresenceChecks; check++) {
-      await _refreshPlayers();
-      if (_isClosed || _states.containsKey(_playerId)) break;
+    var isLate = false;
+    final timer = Timer(_maxPresenceWait, () => isLate = true);
+    try {
+      for (var check = 0; check < _maxPresenceChecks && !isLate; check++) {
+        final hasThisPlayer = await _refreshPlayers();
+        if (_isClosed || hasThisPlayer) break;
 
-      await Future<void>.delayed(_presenceDelay);
+        await Future<void>.delayed(_presenceDelay);
+      }
+    } finally {
+      timer.cancel();
     }
-    if (!_isClosed && _states[_playerId] != _me) await _sendState();
+    if (_isClosed || _states[_playerId] == _me) return;
+
+    try {
+      await _sendState();
+    } catch (error) {
+      if (isListed) rethrow;
+      // Presence may not watch the table at all. If it does, it tells when this
+      // player comes, and gets the state then.
+      debugPrint('The name was not sent: ${_details(error)}');
+    }
   }
 
   // One at a time, as an older state must not come after a newer one.
@@ -403,6 +433,7 @@ class _PubNubGameTableSession implements GameTableSession {
   Future<void> _stopListening() async {
     _isClosed = true;
     _heartbeatTimer?.cancel();
+    _strangerTimer?.cancel();
     _stopAwaitingEchoes();
     for (final listener in _listeners) {
       await listener.cancel();
@@ -428,7 +459,7 @@ class _PubNubGameTableSession implements GameTableSession {
     final senderId = envelope.uuid.value;
     if (senderId != _playerId && !_states.containsKey(senderId)) {
       // Presence has not told of them yet.
-      unawaited(_updatePlayers());
+      _askAboutStranger();
     }
 
     final payload = envelope.payload;
@@ -444,6 +475,17 @@ class _PubNubGameTableSession implements GameTableSession {
 
     final record = _codec.decode(payload);
     if (record != null) _rollsController.add(record);
+  }
+
+  // Asks at once, and once more when the list cannot be an old one any more.
+  void _askAboutStranger() {
+    if (_strangerTimer != null) return;
+
+    unawaited(_updatePlayers());
+    _strangerTimer = Timer(_maxListAge, () {
+      _strangerTimer = null;
+      unawaited(_updatePlayers());
+    });
   }
 
   void _onPresence(PresenceEvent event) {
@@ -504,9 +546,13 @@ class _PubNubGameTableSession implements GameTableSession {
     for (final changes in _changesSinceAsked) {
       changes.add(change);
     }
+    _recentChanges.add(change);
+    Timer(_maxListAge, () => _recentChanges.removeAt(0));
   }
 
   Future<void> _updatePlayers() async {
+    if (_isClosed) return;
+
     try {
       await _refreshPlayers();
       _notifyPlayers();
@@ -515,8 +561,10 @@ class _PubNubGameTableSession implements GameTableSession {
     }
   }
 
-  Future<void> _refreshPlayers() async {
-    final changes = <_PlayersChange>[];
+  // Returns whether this player is on the list as PubNub gave it: an older one
+  // may lack those who came before.
+  Future<bool> _refreshPlayers() async {
+    final changes = [..._recentChanges];
     _changesSinceAsked.add(changes);
 
     final HereNowResult result;
@@ -538,9 +586,11 @@ class _PubNubGameTableSession implements GameTableSession {
           (occupant) => MapEntry(occupant.uuid, _stateFrom(occupant.state)),
         ),
       );
+    final hasThisPlayer = isListed;
     for (final change in changes) {
       change(_states);
     }
+    return hasThisPlayer;
   }
 
   void _notifyPlayers() {

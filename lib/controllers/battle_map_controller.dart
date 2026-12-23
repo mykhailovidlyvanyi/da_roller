@@ -807,7 +807,10 @@ class BattleMapController extends ChangeNotifier {
 
     if (!isSure) {
       request.unsure[answer.deviceId] = answer;
-      if (_others.every(request.unsure.containsKey)) _chooseBest(request);
+      // With nobody on the list, one who is sure may still answer.
+      if (_others.isNotEmpty && _others.every(request.unsure.containsKey)) {
+        _chooseBest(request);
+      }
       return;
     }
 

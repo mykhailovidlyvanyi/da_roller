@@ -17,6 +17,9 @@ class FakeGameTableRepository implements GameTableRepository {
   // Players already at the table when this player joins.
   List<TablePlayer> otherPlayers;
 
+  // Whether the list of the players works.
+  bool isListed = true;
+
   FakeGameTableSession? session;
   PubNubKeys? joinedKeys;
   String? joinedPin;
@@ -44,6 +47,7 @@ class FakeGameTableRepository implements GameTableRepository {
         isGameMaster: isGameMaster,
       ),
       others: otherPlayers,
+      isListed: isListed,
     );
   }
 }
@@ -61,8 +65,14 @@ class FakeGameTableSession implements GameTableSession {
   final _rollsController = StreamController<RollRecord>.broadcast();
   final _mapEventsController = StreamController<BattleMapEvent>.broadcast();
 
-  FakeGameTableSession({required this._me, required List<TablePlayer> others})
-    : _others = List.of(others);
+  @override
+  final bool isListed;
+
+  FakeGameTableSession({
+    required this._me,
+    required List<TablePlayer> others,
+    this.isListed = true,
+  }) : _others = List.of(others);
 
   @override
   List<TablePlayer> get players => [_me, ..._others];

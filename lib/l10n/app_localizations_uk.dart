@@ -2131,6 +2131,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get tablePlayers => 'Гравці';
 
   @override
+  String get tablePlayersUnknown =>
+      'PubNub не показує, хто за столом. Кидки й поле бою працюють. Щоб бачити гравців, увімкніть Presence для всіх каналів у налаштуваннях keyset.';
+
+  @override
   String get tableYou => 'ви';
 
   @override

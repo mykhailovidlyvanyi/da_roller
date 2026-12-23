@@ -592,6 +592,36 @@ void main() {
       expect(aria.map, map);
     });
 
+    testWidgets('agrees with two more on a slow network', (tester) async {
+      for (var seed = 0; seed < 25; seed++) {
+        final random = Random(seed);
+        final table = FakeBattleMapTable();
+        final ids = ['gm', 'aria', 'bela']..shuffle(random);
+        final maps = [for (final _ in ids) BattleMapController()];
+        maps.first.perform(_hero('alistair'), by: _gm);
+        for (final (index, id) in ids.indexed) {
+          maps[index].connect(
+            table.join(id)
+              ..delay = Duration(milliseconds: 1000 + random.nextInt(800))
+              ..unseenIds.addAll(ids.where((other) => other != id)),
+          );
+          await tester.pump(Duration(milliseconds: random.nextInt(5000)));
+        }
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        for (final map in maps) {
+          expect(map.map.tokens, hasLength(1), reason: 'seed $seed');
+        }
+        expect(table.sent.length, lessThan(60), reason: 'seed $seed');
+        for (final map in maps) {
+          map.dispose();
+        }
+        await tester.pump(const Duration(minutes: 5));
+      }
+    });
+
     testWidgets('takes the map of the table from a late answer', (
       tester,
     ) async {

@@ -67,6 +67,9 @@ class GameTableController extends ChangeNotifier {
   // Everyone at the table, this player first.
   List<TablePlayer> get players => _players;
 
+  // False when PubNub does not tell who is at the table.
+  bool get isListed => _session?.isListed ?? true;
+
   // The PIN in the form tables are found by, or null when it cannot be one:
   // 4 to 12 letters or digits, case ignored.
   static String? normalizePin(String text) {

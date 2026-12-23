@@ -202,6 +202,13 @@ class _GameTableDialogState extends State<GameTableDialog> {
                 ],
               ),
             ),
+            if (!_table.isListed) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.tablePlayersUnknown,
+                style: const TextStyle(color: AppColors.error),
+              ),
+            ],
           ],
         ),
       ),

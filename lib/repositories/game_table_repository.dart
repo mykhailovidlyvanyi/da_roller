@@ -26,6 +26,10 @@ abstract class GameTableSession {
   // Everyone at the table, this player included.
   List<TablePlayer> get players;
 
+  // Whether the service that lists the players knows of this one. When it does
+  // not for long, it does not watch the table, and [players] lacks the others.
+  bool get isListed;
+
   // A new list of players whenever someone joins, leaves or is renamed.
   Stream<List<TablePlayer>> get playersChanges;
 

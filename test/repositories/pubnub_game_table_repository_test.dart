@@ -21,8 +21,8 @@ import 'fake_pubnub.dart';
 const _keys = PubNubKeys(publishKey: 'pub-c-1', subscribeKey: 'sub-c-1');
 const _gm = BattleMapActor.gameMaster();
 
-// The time goes [speed] times faster. The faked time of testWidgets does not reach
-// all the futures of the library.
+// The time goes [speed] times faster. The faked time of testWidgets does not
+// reach all the futures of the library.
 void _testFast(
   String description,
   Future<void> Function() body, {
@@ -178,6 +178,62 @@ void main() {
     },
     speed: 40,
   );
+
+  for (final milliseconds in [0, 500, 1000, 1500, 2000, 3000, 4000]) {
+    _testFast('shows the names of two who come $milliseconds ms apart, though '
+        'the list of the players is old', () async {
+      pubnub
+        ..presenceDelay = const Duration(milliseconds: 100)
+        ..onRequest = ((_, _) =>
+            Future.delayed(const Duration(milliseconds: 50)))
+        ..onAnswer = ((_, _) =>
+            Future.delayed(const Duration(milliseconds: 50)));
+      final gm = device('gm');
+      final aria = device('aria');
+      final joining = [
+        gm.table.join(keys: _keys, pin: '1234', name: 'gm', isGameMaster: true),
+      ];
+      await Future<void>.delayed(Duration(milliseconds: milliseconds));
+      joining.add(aria.table.join(keys: _keys, pin: '1234', name: 'aria'));
+      await Future.wait(joining);
+      await talk(seconds: 20);
+
+      final master = aria.table.players.last;
+      expect((master.name, master.isGameMaster), ('gm', true));
+      expect(gm.table.players.last.name, 'aria');
+    }, speed: 10);
+  }
+
+  _testFast('does not bring back one who has left with an old list', () async {
+    final gm = device('gm');
+    final aria = device('aria');
+    await join(gm);
+    await join(aria);
+    await talk(seconds: 5);
+
+    // The list is made while the other one is still at the table.
+    await gm.table.refresh();
+    await aria.table.leave();
+    await gm.table.refresh();
+    await talk(seconds: 10);
+
+    expect(gm.table.players, hasLength(1));
+  });
+
+  _testFast('shares the map at a table Presence does not watch', () async {
+    pubnub.watchesChannel = false;
+    final gm = device('gm');
+    final aria = device('aria');
+    gm.map.perform(_hero('alistair'), by: _gm);
+    await join(gm, isGameMaster: true);
+    expect(gm.table.isListed, isFalse);
+    await join(aria);
+    aria.map.perform(_move('alistair', 9, 9), by: _gm);
+    await talk(seconds: 5);
+
+    expect(gm.map.map.tokens.single.cell, const HexCell(9, 9));
+    expect(aria.map.map, gm.map.map);
+  });
 
   _testFast('does not come back to the table with a late heartbeat', () async {
     final gm = device('gm');

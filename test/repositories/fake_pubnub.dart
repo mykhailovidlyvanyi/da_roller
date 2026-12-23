@@ -26,6 +26,13 @@ class FakePubNub {
   // keys. With new ones only a heartbeat does.
   bool countsSubscriptions = false;
 
+  // Whether Presence watches the channel. It gives an empty list otherwise.
+  bool watchesChannel = true;
+
+  // For how long it gives everybody the same list of the devices.
+  Duration listAge = const Duration(seconds: 3);
+  Object? _list;
+
   // How long Presence takes to notice a device.
   Duration presenceDelay = Duration.zero;
 
@@ -92,17 +99,20 @@ class FakePubNub {
     }
   }
 
-  void _tellPresence(String action, String id, {Object? state}) =>
-      _add('$channel-pnpres', '', {
-        'action': action,
-        'uuid': id,
-        'occupancy': _states.length,
-        'timestamp': 0,
-        'data': ?state,
-      });
+  void _tellPresence(String action, String id, {Object? state}) {
+    if (!watchesChannel) return;
+
+    _add('$channel-pnpres', '', {
+      'action': action,
+      'uuid': id,
+      'occupancy': _states.length,
+      'timestamp': 0,
+      'data': ?state,
+    });
+  }
 
   void notice(String id) {
-    if (_states.containsKey(id)) return;
+    if (!watchesChannel || _states.containsKey(id)) return;
 
     Timer(presenceDelay, () {
       if (_states.containsKey(id)) return;
@@ -130,7 +140,9 @@ class FakePubNub {
         );
         return [1, 'Sent', '$_time'];
       case ['v2', 'presence', _, _, 'channel', _]:
-        return {
+        if (_list case final list?) return list;
+
+        final list = {
           'status': 200,
           'message': 'OK',
           'occupancy': _states.length,
@@ -139,6 +151,11 @@ class FakePubNub {
               {'uuid': uuid, 'state': ?state},
           ],
         };
+        if (listAge > Duration.zero) {
+          _list = list;
+          Timer(listAge, () => _list = null);
+        }
+        return list;
       case ['v2', 'presence', _, _, 'channel', _, 'heartbeat']:
         notice(id);
         _timeouts[id]?.cancel();
