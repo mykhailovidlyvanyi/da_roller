@@ -87,6 +87,10 @@ class DiceRoll {
   // no one.
   final RollTarget? target;
 
+  // TurnAttack.id of an attack whose hit another device tells. Null for any
+  // other roll.
+  final String? askedAttackId;
+
   const DiceRoll({
     required this.type,
     required this.diceCount,
@@ -105,6 +109,7 @@ class DiceRoll {
     this.reroll,
     this.subject,
     this.target,
+    this.askedAttackId,
   }) : assert(diceCount > 0),
        assert(diceSides == 6 || diceSides == 3),
        assert(
@@ -186,6 +191,15 @@ class DiceRoll {
           hidesTargetNumber: isHidden,
         );
 
+  // This attack, against a Defence only another device knows.
+  DiceRoll asAskedAttack(String attackId) => _copy(
+    diceCount: diceCount,
+    bonusModifier: bonusModifier,
+    bonusModifierLabel: bonusModifierLabel,
+    hidesTargetNumber: true,
+    askedAttackId: attackId,
+  );
+
   DiceRoll _copy({
     required int diceCount,
     required int? bonusModifier,
@@ -195,6 +209,7 @@ class DiceRoll {
     RollTarget? target,
     int? targetNumber,
     bool? hidesTargetNumber,
+    String? askedAttackId,
   }) {
     return DiceRoll(
       type: type,
@@ -214,6 +229,7 @@ class DiceRoll {
       reroll: reroll ?? this.reroll,
       subject: subject,
       target: target ?? this.target,
+      askedAttackId: askedAttackId ?? this.askedAttackId,
     );
   }
 }

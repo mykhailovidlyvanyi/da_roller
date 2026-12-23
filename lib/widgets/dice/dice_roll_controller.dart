@@ -97,6 +97,14 @@ class DiceRollController extends ChangeNotifier {
   // See DiceRoll.hidesTargetNumber.
   bool get hidesTargetNumber => _currentRoll?.hidesTargetNumber ?? false;
 
+  // Whether the roll has an outcome to show: a target number, or a Defence that
+  // another device knows, unless nobody does.
+  bool get hasOutcome =>
+      targetNumber != null ||
+      (_currentRoll?.askedAttackId != null &&
+          (_currentResult?.answer == null ||
+              _currentResult?.isSuccess != null));
+
   bool get isOutcomeDismissed => _isOutcomeDismissed;
 
   // Rolls the dice and returns the result.
@@ -150,6 +158,38 @@ class DiceRollController extends ChangeNotifier {
       _notify();
       rethrow;
     }
+  }
+
+  // Takes back the stunt points of a roll made before this panel was opened, or
+  // the wait for them. The dice themselves are not shown again.
+  void restoreStunts(DiceRollResult result) {
+    _stuntResult = result;
+    _notify();
+  }
+
+  // Another device told whether the attack [attackId] hit. Returns its result
+  // with the stunt points of a hit, or null when a later attack or cast took its
+  // place.
+  DiceRollResult? answerAttack(String attackId, {required bool? isHit}) {
+    DiceRollResult? answered(DiceRollResult? result) =>
+        result != null &&
+            result.roll.askedAttackId == attackId &&
+            result.answer == null
+        ? _rollService.createResult(
+            roll: result.roll,
+            diceResults: result.diceResults,
+            answer: (isHit: isHit),
+          )
+        : null;
+
+    final current = answered(_currentResult);
+    final stunts = answered(_stuntResult);
+    if (current == null && stunts == null) return null;
+
+    _currentResult = current ?? _currentResult;
+    _stuntResult = stunts ?? _stuntResult;
+    _notify();
+    return stunts;
   }
 
   // Called by DiceGroup while the dice animate.

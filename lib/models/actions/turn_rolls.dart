@@ -3,6 +3,7 @@
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 
 // What a character rolled this turn, so the damage and healing buttons know
@@ -16,6 +17,11 @@ class TurnRolls {
   int expertStrike = 0;
 
   final attacks = TurnAttacks();
+
+  // The last attack or cast, while its stunt points wait for another device to
+  // tell whether it hit, see DiceRoll.askedAttackId. A new turn keeps it, as it
+  // keeps the attack itself.
+  DiceRollResult? stuntsAwaited;
 
   // See SpellCasting.effectStages.
   final Map<String, EffectRollStage> spellStages = {};
@@ -40,7 +46,7 @@ class TurnRolls {
 
   void startTurn() {
     spellStages.clear();
-    attacks.clear();
+    attacks.startTurn();
     spellSecondaries.clear();
     castDragonDice.clear();
     spellTargets.clear();

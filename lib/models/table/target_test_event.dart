@@ -4,8 +4,8 @@ import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test.dart';
 
 // What one character does to another one at the table, sent to every device
-// there: the request of a test, its rolls, its end, and the damage it leads
-// to. Each device works out the rest from them by itself.
+// there: the request of a test, its rolls, its end, an attack and whether it
+// hit, and the damage they lead to. Each device works out the rest from them by itself.
 sealed class TargetTestEvent {
   const TargetTestEvent();
 
@@ -58,9 +58,46 @@ class OpenTestsWanted extends TargetTestEvent {
   const OpenTestsWanted(this.id);
 }
 
-// Damage dealt to a hero, sent to the device that holds their sheet: that one
-// takes the armour off and the rest off their Health, so no device changes
-// the sheet of another one.
+// An attack on a token whose sheet is on another device. That one knows the
+// Defence and answers with AttackAnswered.
+class AttackRolled extends TargetTestEvent {
+  // TurnAttack.id. One sent again asks for the same answer again.
+  final String attackId;
+
+  // See TestParty.actorId.
+  final String attackerId;
+  final RollTarget target;
+  final int total;
+  final bool isMelee;
+
+  const AttackRolled({
+    required this.attackId,
+    required this.attackerId,
+    required this.target,
+    required this.total,
+    required this.isMelee,
+  });
+
+  // Not that of the attack alone, which is the id of its damage.
+  @override
+  String get id => 'attack $attackId';
+}
+
+// Whether the attack hit, without the Defence it was made against. [isHit] is
+// null when nobody has the sheet of the target any more: the GM decides.
+class AttackAnswered extends TargetTestEvent {
+  final String attackId;
+  final bool? isHit;
+
+  const AttackAnswered(this.attackId, {required this.isHit});
+
+  @override
+  String get id => 'answered $attackId';
+}
+
+// Damage dealt to a hero or an NPC, sent to the device that holds their sheet:
+// that one takes the armour off and the rest off their Health, so no device
+// changes the sheet of another one.
 class DamageDealt extends TargetTestEvent {
   @override
   final String id;
@@ -68,8 +105,8 @@ class DamageDealt extends TargetTestEvent {
   final int damage;
   final bool isPenetrating;
 
-  // The damage this one replaces, as a reroll does: the hero gets back what
-  // that one took first.
+  // The damage this one replaces, as a reroll does: the target gets back
+  // what that one took first.
   final String? replacesId;
 
   const DamageDealt({

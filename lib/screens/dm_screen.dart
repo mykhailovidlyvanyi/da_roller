@@ -448,19 +448,6 @@ class _DmScreenState extends State<DmScreen> {
   // may have others.
   final _ownNpcTokens = <String>{};
 
-  // Whether nobody else can have an NPC this device does not know. The game
-  // master loses them when the app starts anew, but the map keeps the tokens.
-  bool get _isOnlyGameMaster => switch (_gameTable.status) {
-    GameTableStatus.away => true,
-    GameTableStatus.joining => false,
-    // A player whose name has not come yet may be a game master.
-    GameTableStatus.seated =>
-      _gameTable.isListed &&
-          !_gameTable.players
-              .skip(1)
-              .any((player) => player.isGameMaster || player.name.isEmpty),
-  };
-
   // Nobody can roll for an NPC that left the map or was deleted, so the caster
   // does not wait for it. The tests such an NPC asked for are over too.
   void _cancelGoneTests() {
@@ -472,7 +459,7 @@ class _DmScreenState extends State<DmScreen> {
       for (final token in map.tokens)
         if (_roster.npcById(token.sourceId) != null) token.id,
     ]);
-    final isOnlyGameMaster = _isOnlyGameMaster;
+    final isOnlyGameMaster = _gameTable.isOnlyGameMaster;
     bool isGone(String tokenId) =>
         map.tokenById(tokenId) == null ||
         (_npcOfToken(tokenId) == null &&

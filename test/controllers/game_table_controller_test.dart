@@ -133,6 +133,20 @@ void main() {
       expect(table.players.first.name, 'Aria the Bold');
     });
 
+    // Screens rename while they are built.
+    test('tells of a new game master, but not at once', () async {
+      await table.join(keys: _keys, pin: '1234', name: 'Aria');
+      await pumpEventQueue();
+      final seen = <bool>[];
+      table.addListener(() => seen.add(table.isGameMaster));
+
+      final renaming = table.rename('GM', isGameMaster: true);
+      expect(seen, isEmpty);
+      await renaming;
+      await pumpEventQueue();
+      expect(seen, [true]);
+    });
+
     test(
       'stays the game master under the name of a hero, until it leaves',
       () async {

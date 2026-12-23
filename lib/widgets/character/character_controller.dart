@@ -16,6 +16,8 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:uuid/uuid.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -135,6 +137,9 @@ class CharacterController extends StatefulWidget {
     this.armorRatingOverride,
     this.statsOf,
     this.isTargetHere,
+    this.asksForHit,
+    this.onAskForHit,
+    this.answerTo,
     this.onTargetHit,
     this.testHighlight = TestHighlight.none,
     this.onRequestTest,
@@ -195,6 +200,12 @@ class CharacterController extends StatefulWidget {
   // attack on a target with no stats, such as a hero, is left to the GM: it
   // may always hit.
   final TargetStats? Function(RollTarget target)? statsOf;
+
+  // Whether another device has to tell if an attack on the target hits: then
+  // the attack goes to [onAskForHit], and the answer comes from [answerTo].
+  final bool Function(RollTarget target)? asksForHit;
+  final ValueChanged<AttackRolled>? onAskForHit;
+  final ({bool? isHit})? Function(String attackId)? answerTo;
 
   // The damage button skips the attacks on those who have left the map.
   final IsTargetHere? isTargetHere;
@@ -468,8 +479,17 @@ class _CharacterControllerState extends State<CharacterController> {
           ? _expertStrike ?? 0
           : 0;
       // An attack on a target with stats hits on its Defence.
+      final target = roll.target;
+      final askedId =
+          attack != null &&
+              target != null &&
+              (widget.asksForHit?.call(target) ?? false)
+          ? const Uuid().v4()
+          : null;
       final made = attack == null
           ? roll
+          : askedId != null
+          ? roll.asAskedAttack(askedId)
           : roll.withTargetNumber(
               _statsOf(roll.target)
                   ?.defenceAgainst(isMelee: attack.weapon is MeleeWeapon),
@@ -481,7 +501,25 @@ class _CharacterControllerState extends State<CharacterController> {
           : await _roll(made);
 
       if (result == null || !mounted) return result;
-      if (attack != null) {
+      if (askedId != null) {
+        _rolls.attacks.add(
+          TurnAttack.asked(
+            id: askedId,
+            key: ActionsSection.attackKey(action),
+            target: target,
+            expertStrike: expertStrike,
+          ),
+        );
+        widget.onAskForHit?.call(
+          AttackRolled(
+            attackId: askedId,
+            attackerId: _character.id,
+            target: target!,
+            total: result.total,
+            isMelee: attack!.weapon is MeleeWeapon,
+          ),
+        );
+      } else if (attack != null) {
         _rolls.attacks.add(
           TurnAttack(
             key: ActionsSection.attackKey(action),
@@ -708,9 +746,14 @@ class _CharacterControllerState extends State<CharacterController> {
     }
   }
 
+  void _settleAttacks() {
+    if (widget.answerTo case final answerTo?) _rolls.attacks.settle(answerTo);
+  }
+
   // Damage rolled before the attack, or after a miss, does not count: the hit
   // still waits for its own.
   Future<void> _rollDamage(GameAction action, DiceRoll roll) async {
+    _settleAttacks();
     final attack = _rolls.attacks.currentOf(
       ActionsSection.attackKey(action),
       isTargetHere: widget.isTargetHere,
@@ -1157,6 +1200,7 @@ class _CharacterControllerState extends State<CharacterController> {
 
   @override
   Widget build(BuildContext context) {
+    _settleAttacks();
     final isGrimoireOverMap = _grimoire?.isOverMap ?? false;
     final casting = _casting;
     final spells = [

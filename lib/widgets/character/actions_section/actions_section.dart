@@ -984,6 +984,7 @@ class _ActionsSectionState extends State<ActionsSection> {
                 _blockText(action.block!)
               else
                 ?switch (_currentAttack(action)?.stage) {
+                  EffectRollStage.awaited => l10n.damageAwaitsAnswer,
                   EffectRollStage.ready => null,
                   EffectRollStage.done => l10n.damageAlreadyRolled,
                   EffectRollStage.failed => l10n.damageAttackMissed,

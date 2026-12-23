@@ -3096,6 +3096,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Roll the attack first: damage is dealt only on a hit';
 
   @override
+  String get damageAwaitsAnswer =>
+      'Waiting for the GM to tell whether the attack hit';
+
+  @override
   String get damageAttackMissed =>
       'The attack missed: damage is dealt only on a hit';
 

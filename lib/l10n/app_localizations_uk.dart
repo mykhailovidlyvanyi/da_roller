@@ -3108,6 +3108,9 @@ class AppLocalizationsUk extends AppLocalizations {
       'Спершу киньте атаку: шкоду завдає лише влучання';
 
   @override
+  String get damageAwaitsAnswer => 'Чекаємо, поки GM скаже, чи влучила атака';
+
+  @override
   String get damageAttackMissed =>
       'Атака не влучила: шкоду завдає лише влучання';
 

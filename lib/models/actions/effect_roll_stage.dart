@@ -3,6 +3,9 @@
 // What became of the last attack or cast of the turn, for the button that
 // rolls its damage or healing. Without one the button waits for it.
 enum EffectRollStage {
+  // Another device has not told yet whether the attack hit.
+  awaited,
+
   // The casting roll failed. The app cannot tell whether an attack hit.
   failed,
 

@@ -14,12 +14,17 @@ class DiceRollResult {
   final int? stuntCount;
   final int? attributeValue;
 
+  // What another device told of an attack, see DiceRoll.askedAttackId: its
+  // [isHit] is null when nobody can tell. Null while there is no answer.
+  final ({bool? isHit})? answer;
+
   DiceRollResult({
     required this.roll,
     required List<int> diceResults,
     this.hasStunts = false,
     this.stuntCount,
     this.attributeValue,
+    this.answer,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (diceResults.length != roll.diceCount) {
       throw ArgumentError(
@@ -37,13 +42,17 @@ class DiceRollResult {
 
   int get diceSum => diceResults.fold(0, (sum, value) => sum + value);
 
+  // Whether the attack still waits for that answer.
+  bool get isAwaitingAnswer => roll.askedAttackId != null && answer == null;
+
   int get total => diceSum + roll.totalModifier;
 
   // True when the total equals or beats the target number of the roll,
-  // false when it falls short, null for a roll without a target number.
+  // false when it falls short, null for a roll without a target number. For an
+  // attack another device judges it is the answer.
   bool? get isSuccess {
     final targetNumber = roll.targetNumber;
 
-    return targetNumber == null ? null : total >= targetNumber;
+    return targetNumber == null ? answer?.isHit : total >= targetNumber;
   }
 }

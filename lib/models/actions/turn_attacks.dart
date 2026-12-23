@@ -20,18 +20,33 @@ class TurnAttack {
   // The trade of Expert Strike it was rolled with: its damage takes the same.
   final int expertStrike;
 
-  // Null when the app cannot tell whether it hit.
-  final bool? isHit;
+  // Null when the app cannot tell whether it hit, or not yet.
+  bool? get isHit => _isHit;
+  bool? _isHit;
 
   EffectRollStage _stage;
 
   TurnAttack({
     required this.key,
     required this.target,
-    required this.isHit,
+    required bool? isHit,
     this.expertStrike = 0,
   }) : id = const Uuid().v4(),
-       _stage = isHit ?? true ? EffectRollStage.ready : EffectRollStage.failed;
+       _isHit = isHit,
+       _stage = _stageOf(isHit);
+
+  // An attack whose hit another device tells, see DiceRoll.askedAttackId.
+  TurnAttack.asked({
+    required this.id,
+    required this.key,
+    required this.target,
+    this.expertStrike = 0,
+  }) : _stage = EffectRollStage.awaited;
+
+  static EffectRollStage _stageOf(bool? isHit) =>
+      isHit ?? true ? EffectRollStage.ready : EffectRollStage.failed;
+
+  bool get isAwaited => _stage == EffectRollStage.awaited;
 
   EffectRollStage get stage => _stage;
 }
@@ -51,17 +66,39 @@ class TurnAttacks {
     // The player who attacks again without the damage of one the app could not
     // judge was told that it missed.
     _attacks
-      ..removeWhere((other) => other.key == attack.key && other.isHit == null)
+      ..removeWhere(
+        (other) =>
+            other.key == attack.key && other.isHit == null && !other.isAwaited,
+      )
       ..add(attack);
+  }
+
+  // Counts the answers that have come to the attacks that wait for one.
+  void settle(({bool? isHit})? Function(String attackId) answerTo) {
+    for (final attack in _attacks) {
+      if (!attack.isAwaited) continue;
+      if (answerTo(attack.id) case (:final isHit)) {
+        attack
+          .._isHit = isHit
+          .._stage = TurnAttack._stageOf(isHit);
+      }
+    }
   }
 
   // The hits of the weapon whose damage is not rolled yet, oldest first. One
   // whose target has left the map waits only while the target may come back
   // with an undo, so it is left out as long as the target is gone.
-  List<TurnAttack> waitingOf(String key, {IsTargetHere? isTargetHere}) => [
+  List<TurnAttack> waitingOf(String key, {IsTargetHere? isTargetHere}) =>
+      _at(EffectRollStage.ready, key, isTargetHere);
+
+  List<TurnAttack> _at(
+    EffectRollStage stage,
+    String key,
+    IsTargetHere? isTargetHere,
+  ) => [
     for (final attack in _attacks)
       if (attack.key == key &&
-          attack.stage == EffectRollStage.ready &&
+          attack.stage == stage &&
           (attack.target == null ||
               (isTargetHere?.call(attack.target!) ?? true)))
         attack,
@@ -71,9 +108,11 @@ class TurnAttacks {
       _attacks.where((attack) => attack.key == key).lastOrNull;
 
   // The one the damage button is for: the first hit that waits, or else the
-  // last attack.
+  // first attack without an answer, or the last attack.
   TurnAttack? currentOf(String key, {IsTargetHere? isTargetHere}) =>
-      waitingOf(key, isTargetHere: isTargetHere).firstOrNull ?? lastOf(key);
+      waitingOf(key, isTargetHere: isTargetHere).firstOrNull ??
+      _at(EffectRollStage.awaited, key, isTargetHere).firstOrNull ??
+      lastOf(key);
 
   // Counts the damage of [attack] as rolled. False when it is not its time: it
   // missed, its damage was rolled before, or its turn is over.
@@ -86,5 +125,6 @@ class TurnAttacks {
     return true;
   }
 
-  void clear() => _attacks.clear();
+  // An attack without an answer outlives its turn: the hit still counts.
+  void startTurn() => _attacks.removeWhere((attack) => !attack.isAwaited);
 }

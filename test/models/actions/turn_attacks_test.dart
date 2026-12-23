@@ -75,6 +75,27 @@ void main() {
     expect(attacks.currentOf('sword', isTargetHere: (_) => true), gone);
   });
 
+  test('an attack without an answer waits for it over the turns', () {
+    final asked = TurnAttack.asked(id: 'a1', key: 'sword', target: genlock);
+    final attacks = TurnAttacks()..add(asked);
+    expect(attacks.currentOf('sword')!.stage, EffectRollStage.awaited);
+    expect(attacks.finish(asked), isFalse);
+
+    // Another attack does not take its place, but its damage goes first.
+    final hit = attack(target: ogre);
+    attacks.add(hit);
+    expect(attacks.currentOf('sword'), hit);
+
+    attacks
+      ..startTurn()
+      ..settle((_) => null);
+    expect(attacks.currentOf('sword'), asked);
+
+    attacks.settle((id) => id == 'a1' ? (isHit: true) : null);
+    expect(attacks.waitingOf('sword'), [asked]);
+    expect(attacks.finish(asked), isTrue);
+  });
+
   test('weapons do not mix, and a new turn forgets the attacks', () {
     final sword = attack();
     final attacks = TurnAttacks()
@@ -82,7 +103,7 @@ void main() {
       ..add(attack(key: 'bow', isHit: null));
     expect(attacks.currentOf('sword'), sword);
 
-    attacks.clear();
+    attacks.startTurn();
     expect(attacks.finish(sword), isFalse);
     expect(attacks.currentOf('sword'), isNull);
   });

@@ -5042,6 +5042,12 @@ abstract class AppLocalizations {
   /// **'Roll the attack first: damage is dealt only on a hit'**
   String get damageNeedsAttack;
 
+  /// No description provided for @damageAwaitsAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the GM to tell whether the attack hit'**
+  String get damageAwaitsAnswer;
+
   /// No description provided for @damageAttackMissed.
   ///
   /// In en, this message translates to:

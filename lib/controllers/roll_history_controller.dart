@@ -10,6 +10,10 @@ import 'package:da_roller/models/dice/roll_record.dart';
 class RollHistoryController extends ChangeNotifier {
   final List<HistoryEntry> _entries = [];
 
+  // Which attacks hit, as other devices told, by TurnAttack.id. An answer may
+  // come before the roll it is for.
+  final Map<String, bool> _hits = {};
+
   // Every line, oldest first: what the game master's screen shows.
   List<HistoryEntry> get entries => List.unmodifiable(_entries);
 
@@ -40,7 +44,30 @@ class RollHistoryController extends ChangeNotifier {
   // Adds a roll made on this device or received from another player, or a
   // note of this device.
   void add(HistoryEntry entry) {
-    _entries.add(entry);
+    _entries.add(_answered(entry));
     notifyListeners();
   }
+
+  // Another device told whether the attack [attackId] hit. Null is no answer:
+  // the GM decides.
+  void answerAttack(String attackId, bool? isHit) {
+    if (isHit == null) return;
+
+    _hits[attackId] = isHit;
+    final index = _entries.lastIndexWhere(
+      (entry) => entry is RollRecord && entry.askedAttackId == attackId,
+    );
+    if (index < 0) return;
+
+    _entries[index] = _answered(_entries[index]);
+    notifyListeners();
+  }
+
+  HistoryEntry _answered(HistoryEntry entry) => switch (entry) {
+    RollRecord(:final askedAttackId?) => switch (_hits[askedAttackId]) {
+      final isHit? => entry.answered(isHit: isHit),
+      null => entry,
+    },
+    _ => entry,
+  };
 }

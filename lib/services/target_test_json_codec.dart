@@ -38,6 +38,19 @@ class TargetTestJsonCodec {
           'requestId': requestId,
         },
         OpenTestsWanted(:final id) => {'type': 'test.wanted', 'id': id},
+        AttackRolled() => {
+          'type': 'attack.rolled',
+          'attackId': event.attackId,
+          'attackerId': event.attackerId,
+          'target': _encodeTarget(event.target),
+          'total': event.total,
+          if (event.isMelee) 'isMelee': true,
+        },
+        AttackAnswered(:final attackId, :final isHit) => {
+          'type': 'attack.answered',
+          'attackId': attackId,
+          'isHit': ?isHit,
+        },
         DamageDealt() => {
           'type': 'test.damage',
           'id': event.id,
@@ -67,6 +80,14 @@ class TargetTestJsonCodec {
       },
       'test.wanted' => switch (json['id']) {
         final String id => OpenTestsWanted(id),
+        _ => null,
+      },
+      'attack.rolled' => _decodeAttack(json),
+      'attack.answered' => switch ((json['attackId'], json['isHit'])) {
+        (final String attackId, final bool? isHit) => AttackAnswered(
+          attackId,
+          isHit: isHit,
+        ),
         _ => null,
       },
       'test.damage' => _decodeDamage(json),
@@ -233,29 +254,45 @@ class TargetTestJsonCodec {
     );
   }
 
-  DamageDealt? _decodeDamage(Map<dynamic, dynamic> json) {
-    final id = json['id'];
-    final target = json['target'];
-    final damage = json['damage'];
-    final replacesId = json['replacesId'];
+  AttackRolled? _decodeAttack(Map<dynamic, dynamic> json) {
+    final target = _decodeTarget(json['target']);
 
-    if (id is! String || target is! Map || damage is! int) return null;
-    if (replacesId != null && replacesId is! String) return null;
+    return switch ((json['attackId'], json['attackerId'], json['total'])) {
+      (final String attackId, final String attackerId, final int total)
+          when target != null =>
+        AttackRolled(
+          attackId: attackId,
+          attackerId: attackerId,
+          target: target,
+          total: total,
+          isMelee: json['isMelee'] == true,
+        ),
+      _ => null,
+    };
+  }
 
-    final rollTarget = switch ((
-      target['name'],
-      target['tokenId'],
-      target['characterId'],
-    )) {
+  RollTarget? _decodeTarget(Object? json) {
+    if (json is! Map) return null;
+
+    return switch ((json['name'], json['tokenId'], json['characterId'])) {
       (final String name, final String tokenId, final String? characterId) =>
         RollTarget(name: name, tokenId: tokenId, characterId: characterId),
       _ => null,
     };
-    if (rollTarget == null) return null;
+  }
+
+  DamageDealt? _decodeDamage(Map<dynamic, dynamic> json) {
+    final id = json['id'];
+    final target = _decodeTarget(json['target']);
+    final damage = json['damage'];
+    final replacesId = json['replacesId'];
+
+    if (id is! String || target == null || damage is! int) return null;
+    if (replacesId != null && replacesId is! String) return null;
 
     return DamageDealt(
       id: id,
-      target: rollTarget,
+      target: target,
       damage: damage,
       isPenetrating: json['isPenetrating'] == true,
       replacesId: replacesId as String?,

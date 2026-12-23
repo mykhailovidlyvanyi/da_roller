@@ -71,6 +71,11 @@ class RollRecord extends HistoryEntry {
   // Set when the roll was made again and replaces the one before it.
   final DiceReroll? reroll;
 
+  // See DiceRoll.askedAttackId, and whether that attack hit, null until the
+  // answer comes.
+  final String? askedAttackId;
+  final bool? isHit;
+
   // True for a roll only the game master sees: one of an NPC whose rolls
   // are hidden from the players. Such a roll is never sent to the table.
   final bool isGmOnly;
@@ -86,6 +91,8 @@ class RollRecord extends HistoryEntry {
     this.targetNumber,
     this.hidesTargetNumber = false,
     this.reroll,
+    this.askedAttackId,
+    this.isHit,
     this.isGmOnly = false,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (diceResults.isEmpty) {
@@ -115,9 +122,28 @@ class RollRecord extends HistoryEntry {
       targetNumber: result.roll.targetNumber,
       hidesTargetNumber: result.roll.hidesTargetNumber,
       reroll: result.roll.reroll,
+      askedAttackId: result.roll.askedAttackId,
+      isHit: result.answer?.isHit,
       isGmOnly: isGmOnly,
     );
   }
+
+  // This attack with the answer to it.
+  RollRecord answered({required bool isHit}) => RollRecord(
+    characterId: characterId,
+    characterName: characterName,
+    origin: origin,
+    subject: subject,
+    target: target,
+    diceResults: diceResults,
+    totalModifier: totalModifier,
+    targetNumber: targetNumber,
+    hidesTargetNumber: hidesTargetNumber,
+    reroll: reroll,
+    askedAttackId: askedAttackId,
+    isHit: isHit,
+    isGmOnly: isGmOnly,
+  );
 
   bool get isRemote => origin == RollOrigin.remote;
 
@@ -129,6 +155,6 @@ class RollRecord extends HistoryEntry {
   bool? get isSuccess {
     final targetNumber = this.targetNumber;
 
-    return targetNumber == null ? null : total >= targetNumber;
+    return targetNumber == null ? isHit : total >= targetNumber;
   }
 }

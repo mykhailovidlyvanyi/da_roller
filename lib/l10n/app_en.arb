@@ -1370,6 +1370,7 @@
   "twoMinorActionsUsedNote": "This turn is already spent on two minor actions",
   "actionTooLateNote": "Only before the major action, which is already taken this turn",
   "damageNeedsAttack": "Roll the attack first: damage is dealt only on a hit",
+  "damageAwaitsAnswer": "Waiting for the GM to tell whether the attack hit",
   "damageAttackMissed": "The attack missed: damage is dealt only on a hit",
   "damageAlreadyRolled": "The damage of this attack is already rolled: make another attack first",
   "effectAlreadyRolled": "The effect of this cast is already rolled: cast the spell again first",

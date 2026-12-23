@@ -72,6 +72,21 @@ class GameTableController extends ChangeNotifier {
   // Everyone at the table, this player first.
   List<TablePlayer> get players => _players;
 
+  bool get isGameMaster => _isGameMaster;
+
+  // Whether nobody else can have an NPC this device does not know. The game
+  // master loses them when the app starts anew, but the map keeps the tokens.
+  bool get isOnlyGameMaster => switch (_status) {
+    GameTableStatus.away => true,
+    GameTableStatus.joining => false,
+    // A player whose name has not come yet may be a game master.
+    GameTableStatus.seated =>
+      isListed &&
+          !_players
+              .skip(1)
+              .any((player) => player.isGameMaster || player.name.isEmpty),
+  };
+
   // False when PubNub does not tell who is at the table.
   bool get isListed => _session?.isListed ?? true;
 
@@ -197,6 +212,8 @@ class GameTableController extends ChangeNotifier {
     final session = _session;
     if (session == null) return;
 
+    // The session tells of the change through playersChanges. Screens rename
+    // while they are built, when the listeners must not be called.
     _isGameMaster = _isGameMaster || isGameMaster;
     await session.rename(name, isGameMaster: _isGameMaster);
   }

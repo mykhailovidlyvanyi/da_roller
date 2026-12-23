@@ -37,6 +37,7 @@ class RollRecordJsonCodec {
       if (record.hidesTargetNumber) 'hidesTargetNumber': true,
       if (record.reroll case final reroll?)
         'reroll': {'talentId': ?reroll.talentId},
+      'askedAttackId': ?record.askedAttackId,
     };
   }
 
@@ -72,6 +73,10 @@ class RollRecordJsonCodec {
         targetNumber: targetNumber as int?,
         hidesTargetNumber: json['hidesTargetNumber'] == true,
         reroll: _readReroll(json['reroll']),
+        askedAttackId: switch (json['askedAttackId']) {
+          final String id => id,
+          _ => null,
+        },
       );
     } on ArgumentError {
       return null;

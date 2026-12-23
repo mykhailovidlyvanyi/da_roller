@@ -21,6 +21,7 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
 
@@ -56,12 +57,12 @@ class TargetActionResolver {
   });
 
   // The damage that took Health off the tokens of the battle map, by its roll,
-  // so a reroll replaces that of its own attack or cast. [healthLost] is what
-  // the target really lost, less than the damage when it had less Health.
-  // [step] is the one it was on the map, null when the Health of the token did
-  // not change.
+  // or by its id when another device sent it, so a reroll replaces that of its
+  // own attack or cast. [healthLost] is what the target really lost, less than
+  // the damage when it had less Health. [step] is the one it was on the map,
+  // null when the Health of the token did not change.
   final Map<
-    DiceRollResult,
+    Object,
     ({
       bool isPenetrating,
       int healthLost,
@@ -70,11 +71,10 @@ class TargetActionResolver {
       int? step,
     })
   >
-  _hits = Map.identity();
+  _hits = {};
 
-  // The same for the damage sent to heroes, with its id.
-  final Map<DiceRollResult, ({bool isPenetrating, String id})> _heroHits =
-      Map.identity();
+  // The same for the damage sent to other devices, with its id.
+  final Map<DiceRollResult, ({bool isPenetrating, String id})> _sentHits = {};
 
   BattleMapToken? get _actorToken {
     final id = actorId();
@@ -214,26 +214,43 @@ class TargetActionResolver {
     required bool isPenetrating,
     String? attackId,
   }) {
-    if (_sendHeroHit(
-      damage,
-      isPenetrating: isPenetrating,
-      damageId: attackId,
-    )) {
+    if (_sendHit(damage, isPenetrating: isPenetrating, damageId: attackId)) {
       return;
     }
 
-    final target = damage.roll.target;
-    final stats = target == null ? null : statsOf(target);
-    if (target == null || stats == null) return;
+    if (damage.roll.target case final target?) {
+      _hit(damage, target, damage.total, isPenetrating: isPenetrating);
+    }
+  }
 
-    final healthLost = stats.healthLost(
-      damage.total,
-      isPenetrating: isPenetrating,
-    );
+  // Takes the damage another device dealt to an NPC of this one. Does nothing
+  // for any other target.
+  void takeDamage(DamageDealt event) {
+    final target = event.target;
+    if (target.characterId != null) return;
+
+    final replacesId = event.replacesId;
+    if (replacesId != null && _hits.containsKey(replacesId)) {
+      _replaceHit(replacesId, event.id, target, event.damage);
+    } else {
+      _hit(event.id, target, event.damage, isPenetrating: event.isPenetrating);
+    }
+  }
+
+  void _hit(
+    Object key,
+    RollTarget target,
+    int damage, {
+    required bool isPenetrating,
+  }) {
+    final stats = statsOf(target);
+    if (stats == null) return;
+
+    final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
     final health = _changeHealth(target, -healthLost);
     if (health == null) return;
 
-    _hits[damage] = (
+    _hits[key] = (
       isPenetrating: isPenetrating,
       healthLost: health.before - health.after,
       bonusLost: health.bonusLost,
@@ -243,18 +260,19 @@ class TargetActionResolver {
     _noteHealth(
       target,
       before: health.before,
-      damage: damage.total,
+      damage: damage,
       armor: stats.armorAgainst(isPenetrating: isPenetrating),
       after: health.after,
     );
   }
 
   // The damage each target takes from one roll, as the secondary targets of
-  // a spell share one. A hero gets it on their own sheet, an NPC on its
-  // token. A reroll of the shared roll changes none of them.
+  // a spell share one. A hero gets it on their own sheet, an NPC of this device
+  // on its token, and the device of another NPC gets it from the table. A reroll
+  // of the shared roll changes none of them.
   void hitTargets(List<TargetHit> hits, {required bool isPenetrating}) {
     for (final (:target, :damage) in hits) {
-      if (target.characterId != null) {
+      if (_isElsewhere(target)) {
         tests?.dealDamage(
           target: target,
           damage: damage,
@@ -285,25 +303,26 @@ class TargetActionResolver {
   // counts from the Health before the first roll. An undo of the hit on the map
   // has given the Health back already, but not the bonus.
   void rerollHit(DiceRollResult first, DiceRollResult reroll) {
-    final heroHit = _heroHits.remove(first);
-    if (heroHit != null) {
-      _sendHeroHit(
-        reroll,
-        isPenetrating: heroHit.isPenetrating,
-        replacesId: heroHit.id,
-      );
+    final sent = _sentHits.remove(first);
+    if (sent != null) {
+      _sendHit(reroll, isPenetrating: sent.isPenetrating, replacesId: sent.id);
       return;
     }
 
+    if (reroll.roll.target case final target?) {
+      _replaceHit(first, reroll, target, reroll.total);
+    }
+  }
+
+  void _replaceHit(Object first, Object key, RollTarget target, int damage) {
     final hit = _hits[first];
-    final target = reroll.roll.target;
-    if (hit == null || target == null) return;
+    if (hit == null) return;
 
     final stats = statsOf(target);
     if (stats == null) return;
 
     final healthLost = stats.healthLost(
-      reroll.total,
+      damage,
       isPenetrating: hit.isPenetrating,
     );
     final step = hit.step;
@@ -321,7 +340,7 @@ class TargetActionResolver {
         : hit.healthBefore;
 
     _hits.remove(first);
-    _hits[reroll] = (
+    _hits[key] = (
       isPenetrating: hit.isPenetrating,
       healthLost: stillLost + health.before - health.after,
       bonusLost: hit.bonusLost + health.bonusLost,
@@ -331,16 +350,34 @@ class TargetActionResolver {
     _noteHealth(
       target,
       before: healthBefore,
-      damage: reroll.total,
+      damage: damage,
       armor: stats.armorAgainst(isPenetrating: hit.isPenetrating),
       after: health.after,
     );
   }
 
-  // Sends the damage of a hit on a hero to the device that holds their sheet,
-  // which takes their armour off it. False when it is not sent: the target is
-  // an NPC, or there is no table of tests.
-  bool _sendHeroHit(
+  // Whether the sheet of [target] is not for this device to change: a hero gets
+  // the damage on their own sheet even here, see [tests].
+  bool _isElsewhere(RollTarget target) =>
+      target.characterId != null || statsOf(target) == null;
+
+  // Whether another device has to tell if an attack on [target] hits. A hero is
+  // left to the GM.
+  bool asksForHit(RollTarget target) =>
+      target.characterId == null &&
+      (tests?.isAtTable ?? false) &&
+      isTargetHere(target) &&
+      statsOf(target) == null;
+
+  void askForHit(AttackRolled attack) => tests?.askAttack(attack);
+
+  // Null while the attack waits for its answer.
+  ({bool? isHit})? answerTo(String attackId) => tests?.answerTo(attackId);
+
+  // Sends the damage of a hit to the device that holds the sheet of the target,
+  // which takes the armour off it. False when it is not sent: the target is an
+  // NPC of this device, or there is no table of tests.
+  bool _sendHit(
     DiceRollResult damage, {
     required bool isPenetrating,
     String? replacesId,
@@ -348,7 +385,7 @@ class TargetActionResolver {
   }) {
     final tests = this.tests;
     final target = damage.roll.target;
-    if (tests == null || target == null || target.characterId == null) {
+    if (tests == null || target == null || !_isElsewhere(target)) {
       return false;
     }
 
@@ -359,7 +396,7 @@ class TargetActionResolver {
       replacesId: replacesId,
       damageId: damageId,
     );
-    _heroHits[damage] = (isPenetrating: isPenetrating, id: id);
+    _sentHits[damage] = (isPenetrating: isPenetrating, id: id);
     return true;
   }
 

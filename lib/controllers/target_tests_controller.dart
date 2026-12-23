@@ -44,6 +44,18 @@ class TargetTestsController extends ChangeNotifier {
   // Sync: each one already comes a moment after it was sent.
   final _damage = StreamController<DamageDealt>.broadcast(sync: true);
 
+  final _attacksRolled = StreamController<AttackRolled>.broadcast(sync: true);
+  final _attacksAnswered = StreamController<AttackAnswered>.broadcast(
+    sync: true,
+  );
+
+  // The attacks of this device that wait for an answer, by id, oldest first.
+  // They stay when the table is left, and ask again at the next one.
+  final Map<String, AttackRolled> _awaitedAttacks = {};
+
+  // Every answer so far, by the id of the attack.
+  final Map<String, ({bool? isHit})> _answers = {};
+
   bool _isDisposed = false;
 
   // Whether a hero or an NPC is played on this device. Nobody else at the table
@@ -64,8 +76,13 @@ class TargetTestsController extends ChangeNotifier {
 
     final wanted = OpenTestsWanted(const Uuid().v4());
     _seenIds.add(wanted.id);
-    _sendToTable([wanted, ..._ownTestsForOthers()]);
+    _sendToTable([wanted, ..._ownOpenEvents()]);
   }
+
+  List<TargetTestEvent> _ownOpenEvents() => [
+    ..._ownTestsForOthers(),
+    ..._awaitedAttacks.values,
+  ];
 
   // The open tests of this device that somebody else has to roll, for those at
   // the table who may not know of them yet. They count once in any case.
@@ -176,8 +193,19 @@ class TargetTestsController extends ChangeNotifier {
     _isSending = false;
   }
 
-  // Damage dealt to heroes, for the device that holds their sheets.
+  // Damage dealt, for the device that holds the sheet of the target.
   Stream<DamageDealt> get damageDealt => _damage.stream;
+
+  // The attacks that need an answer. One comes again when it is asked again.
+  Stream<AttackRolled> get attacksRolled => _attacksRolled.stream;
+
+  Stream<AttackAnswered> get attacksAnswered => _attacksAnswered.stream;
+
+  // Null while the attack waits for its answer.
+  ({bool? isHit})? answerTo(String attackId) => _answers[attackId];
+
+  // Whether somebody else may answer.
+  bool get isAtTable => _table != null;
 
   TestRequest? requestById(String id) => _tests[id]?.request;
 
@@ -285,7 +313,16 @@ class TargetTestsController extends ChangeNotifier {
     }
   }
 
-  // Sends [damage] to the device of the hero [target] and returns its id, so
+  // Asks the device with the sheet of the target whether the attack hit.
+  void askAttack(AttackRolled attack) {
+    _awaitedAttacks[attack.attackId] = attack;
+    _send(attack);
+  }
+
+  void answerAttack(String attackId, bool? isHit) =>
+      _send(AttackAnswered(attackId, isHit: isHit));
+
+  // Sends [damage] to the device of [target] and returns its id, so
   // a reroll can replace it. Damage with the same [damageId] is dealt once.
   String dealDamage({
     required RollTarget target,
@@ -312,7 +349,8 @@ class TargetTestsController extends ChangeNotifier {
     if (_isDisposed) return;
     // The roll came before its test, which brings it again.
     if (event is TestRolled && !_tests.containsKey(event.requestId)) return;
-    if (!_seenIds.add(event.id)) return;
+    // One that comes again asks for the answer again.
+    if (!_seenIds.add(event.id) && event is! AttackRolled) return;
 
     switch (event) {
       case TestRequested(:final request):
@@ -333,8 +371,15 @@ class TargetTestsController extends ChangeNotifier {
       case TestCancelled(:final requestId):
         if (_tests.remove(requestId) == null) return;
       case OpenTestsWanted():
-        _sendToTable(_ownTestsForOthers());
+        _sendToTable(_ownOpenEvents());
         return;
+      case AttackRolled():
+        _attacksRolled.add(event);
+        return;
+      case AttackAnswered(:final attackId, :final isHit):
+        _awaitedAttacks.remove(attackId);
+        _answers[attackId] = (isHit: isHit);
+        _attacksAnswered.add(event);
       case DamageDealt():
         // The open sheet of the hero shows it too.
         _damage.add(event);
@@ -351,6 +396,8 @@ class TargetTestsController extends ChangeNotifier {
     unawaited(_localEvents.cancel());
     unawaited(_tableEvents?.cancel());
     unawaited(_damage.close());
+    unawaited(_attacksRolled.close());
+    unawaited(_attacksAnswered.close());
     unawaited(_local.close());
     super.dispose();
   }
