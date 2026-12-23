@@ -54,6 +54,9 @@ class FakeBattleMapExchange implements BattleMapExchange {
   // At the table, but this device does not know.
   final Set<String> unseenIds = {};
 
+  // How long what it sends is on its way.
+  Duration delay = Duration.zero;
+
   // Refuses to send.
   bool isBroken = false;
 
@@ -68,6 +71,9 @@ class FakeBattleMapExchange implements BattleMapExchange {
 
   @override
   Stream<void> get gaps => _gaps.stream;
+
+  @override
+  bool get isShared => true;
 
   @override
   Set<String> get deviceIds => {
@@ -103,6 +109,7 @@ class FakeBattleMapExchange implements BattleMapExchange {
   @override
   Future<void> send(BattleMapEvent event) async {
     if (isBroken) throw StateError('offline');
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (!_events.isClosed) _table._bring(event);
     if (!losesAnswers) return;
 

@@ -119,6 +119,12 @@ class _PubNubGameTableSession implements GameTableSession {
   static const _presenceDelay = Duration(milliseconds: 500);
   static const _maxPresenceChecks = 10;
 
+  // Presence knows only of the players who tell it that they are here: with new
+  // keys a subscription is no sign of it. It forgets one who has been silent for
+  // the timeout. A hidden tab of a browser may be a minute late.
+  static const _heartbeatInterval = Duration(minutes: 2);
+  static const _heartbeatTimeout = Duration(minutes: 5);
+
   // Between two tries to come back to the table.
   static const _recoveryDelay = Duration(seconds: 3);
 
@@ -159,6 +165,11 @@ class _PubNubGameTableSession implements GameTableSession {
 
   // Of the events of this player that have not come back yet, by their ids.
   final Map<String, Timer> _echoTimers = {};
+
+  Timer? _heartbeatTimer;
+
+  // The last word to Presence that this player is here.
+  Future<void>? _heartbeat;
 
   // While the state of this player is on its way.
   Future<void>? _sendingState;
@@ -222,6 +233,21 @@ class _PubNubGameTableSession implements GameTableSession {
     await hasStarted.timeout(_startTimeout);
     await _introduce();
     _notifyPlayers();
+    if (_isClosed) return;
+
+    _heartbeatTimer = Timer.periodic(
+      _heartbeatInterval,
+      (_) => _tryOrRefresh(_sendHeartbeat),
+    );
+  }
+
+  Future<void> _sendHeartbeat() async {
+    if (_isClosed) return;
+
+    await (_heartbeat = _pubnub.announceHeartbeat(
+      channels: {_channel},
+      heartbeat: _heartbeatTimeout.inSeconds,
+    ));
   }
 
   // Learns who is at the table, and tells who this player is. Of two players
@@ -230,6 +256,7 @@ class _PubNubGameTableSession implements GameTableSession {
   // everyone who came before is there too. It keeps no state of a player it
   // has not heard yet.
   Future<void> _introduce() async {
+    await _sendHeartbeat();
     for (var check = 0; check < _maxPresenceChecks; check++) {
       await _refreshPlayers();
       if (_isClosed || _states.containsKey(_playerId)) break;
@@ -351,6 +378,12 @@ class _PubNubGameTableSession implements GameTableSession {
     await _stopListening();
     if (hasSubscribed) {
       try {
+        // One that comes after the goodbye would bring the player back too.
+        await _heartbeat;
+      } catch (_) {
+        // It did not come.
+      }
+      try {
         await _pubnub.announceLeave(channels: {_channel});
       } catch (_) {
         // The player leaves anyway; Presence drops them after its timeout.
@@ -369,6 +402,7 @@ class _PubNubGameTableSession implements GameTableSession {
 
   Future<void> _stopListening() async {
     _isClosed = true;
+    _heartbeatTimer?.cancel();
     _stopAwaitingEchoes();
     for (final listener in _listeners) {
       await listener.cancel();

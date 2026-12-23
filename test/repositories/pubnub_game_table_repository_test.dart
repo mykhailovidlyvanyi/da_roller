@@ -21,16 +21,22 @@ import 'fake_pubnub.dart';
 const _keys = PubNubKeys(publishKey: 'pub-c-1', subscribeKey: 'sub-c-1');
 const _gm = BattleMapActor.gameMaster();
 
-// The time goes 20 times faster. The faked time of testWidgets does not reach
+// The time goes [speed] times faster. The faked time of testWidgets does not reach
 // all the futures of the library.
-void _testFast(String description, Future<void> Function() body) {
+void _testFast(
+  String description,
+  Future<void> Function() body, {
+  int speed = 20,
+}) {
   test(
     description,
     () => runZoned(
       body,
       zoneSpecification: ZoneSpecification(
         createTimer: (self, parent, zone, duration, callback) =>
-            parent.createTimer(zone, duration ~/ 20, callback),
+            parent.createTimer(zone, duration ~/ speed, callback),
+        createPeriodicTimer: (self, parent, zone, period, callback) =>
+            parent.createPeriodicTimer(zone, period ~/ speed, callback),
       ),
     ),
   );
@@ -113,6 +119,79 @@ void main() {
 
     expect(settled, [true]);
     expect(gm.map.map.tokens.single.cell, const HexCell(9, 9));
+  });
+
+  for (final countsSubscriptions in [false, true]) {
+    _testFast(
+      'shows the players to each other, and brings the map to one who '
+      'comes back, with ${countsSubscriptions ? 'old' : 'new'} keys',
+      () async {
+        pubnub.countsSubscriptions = countsSubscriptions;
+        final gm = device('gm');
+        final aria = device('aria');
+        gm.map
+          ..perform(_hero('alistair'), by: _gm)
+          ..perform(_hero('morrigan'), by: _gm);
+        await join(gm, isGameMaster: true);
+        await join(aria);
+        List<(String, bool)> playersOf(_Device device) => [
+          for (final player in device.table.players)
+            (player.name, player.isGameMaster),
+        ];
+
+        expect(playersOf(gm), [('gm', true), ('aria', false)]);
+        expect(playersOf(aria), [('aria', false), ('gm', true)]);
+
+        await aria.table.leave();
+        aria.map.perform(_move('alistair', 3, 3), by: _gm);
+        gm.map.perform(_move('morrigan', 12, 4), by: _gm);
+        await talk();
+        expect(playersOf(gm), [('gm', true)]);
+
+        await join(aria);
+        expect(playersOf(gm), [('gm', true), ('aria', false)]);
+        expect(playersOf(aria), [('aria', false), ('gm', true)]);
+        expect(gm.map.map.heroToken('morrigan')!.cell, const HexCell(12, 4));
+        expect(
+          gm.map.map.heroToken('alistair')!.cell,
+          isNot(const HexCell(3, 3)),
+        );
+        expect(aria.map.map, gm.map.map);
+      },
+    );
+  }
+
+  _testFast(
+    'stays on the list of the players while it sits silently',
+    () async {
+      final gm = device('gm');
+      final aria = device('aria');
+      await join(gm);
+      await join(aria);
+      var hasLeft = false;
+      gm.table.addListener(() => hasLeft |= gm.table.players.length < 2);
+
+      await talk(seconds: 360);
+
+      expect(hasLeft, isFalse);
+      expect(pubnub.present, {'gm', 'aria'});
+    },
+    speed: 40,
+  );
+
+  _testFast('does not come back to the table with a late heartbeat', () async {
+    final gm = device('gm');
+    await join(gm);
+    pubnub.onRequest = (path, _) async {
+      if (FakePubNub.isHeartbeat(path)) await talk(seconds: 3);
+    };
+
+    unawaited(gm.table.refresh());
+    await talk(seconds: 1);
+    await gm.table.leave();
+    await talk(seconds: 10);
+
+    expect(pubnub.present, isEmpty);
   });
 
   _testFast('tells who the game master is, and rolls beside the map', () async {

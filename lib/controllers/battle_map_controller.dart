@@ -48,6 +48,9 @@ class BattleMapController extends ChangeNotifier {
   static const Duration answerTimeout = Duration(seconds: 4);
   static const int maxRequests = 3;
 
+  // How many times longer to wait at most, see [_patience].
+  static const int _maxPatience = 16;
+
   // How many changes a guess has to see to be as good as a battle the table had
   // before: by then it is the one the table plays.
   static const int maxGuessRevision = 20;
@@ -98,6 +101,16 @@ class BattleMapController extends ChangeNotifier {
   // While this device waits for the whole map.
   _OpenRequest? _request;
 
+  // The question of a device that sees nobody else at the table, and goes on with
+  // its own map: the list of the players may lack somebody.
+  ({String id, _AskReason reason})? _probe;
+
+  // The requests that were given up, and how many times longer to wait for the
+  // next ones. It grows when an answer comes after all: on a slow network every
+  // answer would be too late, and the maps would never come together.
+  final Set<String> _givenUpIds = {};
+  int _patience = 1;
+
   // The devices that were silent when the map here was chosen. This one is
   // never among them.
   final Set<String> _silentIds = {};
@@ -144,6 +157,9 @@ class BattleMapController extends ChangeNotifier {
     _recent.clear();
     _start = null;
     _failed.clear();
+    _givenUpIds.clear();
+    _probe = null;
+    _patience = 1;
     _outbox.clear();
     _isSending = false;
     _silentIds.clear();
@@ -310,7 +326,14 @@ class BattleMapController extends ChangeNotifier {
       _tellSeen();
     }
     _tellIfFound();
-    if (event is BattleMapRequested && !isOwn) _answer(event);
+    if (event is BattleMapRequested && !isOwn) {
+      // Of two who see nobody the first one has the map of the table.
+      final probe = _probe;
+      if (probe?.reason == _AskReason.join && _received[probe!.id] != null) {
+        _probe = null;
+      }
+      _answer(event);
+    }
 
     _refresh();
     if (request == null && settled != null) _settle(settled);
@@ -541,7 +564,9 @@ class BattleMapController extends ChangeNotifier {
     }
     if (own == null) {
       // From before this device came.
-      if (_isGuess && !theirs.isGuess) _ask(_AskReason.apart, seen: theirs);
+      if (_isGuess && !theirs.isGuess) {
+        _ask(_AskReason.apart, seen: theirs, isHeard: true);
+      }
       return;
     }
 
@@ -558,7 +583,7 @@ class BattleMapController extends ChangeNotifier {
         _compareMaps(_rankOf(own), _rankOf(theirs)) > 0) {
       _send(BattleMapCompared(id: _uuid.v4(), seen: own));
     } else {
-      _ask(_AskReason.apart, seen: theirs);
+      _ask(_AskReason.apart, seen: theirs, isHeard: true);
     }
   }
 
@@ -583,12 +608,21 @@ class BattleMapController extends ChangeNotifier {
     _answers.clear();
   }
 
-  void _ask(_AskReason reason, {BattleMapSeen? seen, int attempt = 1}) {
+  // [isHeard] when somebody is at the table for sure, though not on the list.
+  void _ask(
+    _AskReason reason, {
+    BattleMapSeen? seen,
+    int attempt = 1,
+    bool isHeard = false,
+  }) {
+    _probe = null;
     final others = _others.length;
-    if (others == 0) {
+    if (others == 0 && !isHeard) {
       if (reason == _AskReason.join) _forgetRevision();
       _closeRequest();
-      return _settlePending();
+      _settlePending();
+      if (_exchange.isShared) _askUnseen(reason);
+      return;
     }
 
     // The new answer tells the outcome of what the one before would have.
@@ -610,12 +644,13 @@ class BattleMapController extends ChangeNotifier {
       early: unsettled,
     );
     _request = request;
-    request.timer = Timer(answerDelay * others + answerTimeout, () {
+    request.giveUp = () {
+      _givenUpIds.add(request.id);
       if (request.unsure.isNotEmpty && request.log != null) {
         return _chooseBest(request);
       }
       if (attempt < maxRequests) {
-        return _ask(reason, seen: seen, attempt: attempt + 1);
+        return _ask(reason, seen: seen, attempt: attempt + 1, isHeard: isHeard);
       }
       if (reason == _AskReason.join) {
         _forgetRevision();
@@ -623,8 +658,26 @@ class BattleMapController extends ChangeNotifier {
       }
       _closeRequest();
       _settlePending();
-    });
+    };
+    _waitForAnswers(request);
     _send(event);
+  }
+
+  void _askUnseen(_AskReason reason) {
+    final event = BattleMapRequested(
+      id: _uuid.v4(),
+      deviceId: _exchange.deviceId,
+    );
+    _probe = (id: event.id, reason: reason);
+    _send(event);
+  }
+
+  void _waitForAnswers(_OpenRequest request) {
+    request.timer?.cancel();
+    request.timer = Timer(
+      (answerDelay * _others.length + answerTimeout) * _patience,
+      request.giveUp,
+    );
   }
 
   // What was done to the map before this device came does not count at the
@@ -728,6 +781,16 @@ class BattleMapController extends ChangeNotifier {
     }
 
     final request = _request;
+    if (_probe case (:final id, :final reason)
+        when id == answer.requestId && isSure && request == null) {
+      return _ask(reason, isHeard: true);
+    }
+    if (_givenUpIds.remove(answer.requestId)) {
+      _patience = min(_patience * 2, _maxPatience);
+      // The answer to the last request is on its way as well.
+      if (request != null) _waitForAnswers(request);
+    }
+
     final own = request?.own;
     if (request == null || own == null || answer.requestId != request.id) {
       // Also one that comes late, when this device goes on with another map.
@@ -1041,6 +1104,9 @@ class _OpenRequest {
   final _AskReason reason;
 
   Timer? timer;
+
+  // What to do when nobody answers in time.
+  late final void Function() giveUp;
 
   // What this device had sent before the request and got back, but does not
   // know the outcome of.

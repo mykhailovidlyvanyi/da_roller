@@ -9,6 +9,7 @@ import 'package:pubnub/core.dart';
 // one channel.
 class FakePubNub {
   static bool isLeave(List<String> path) => path.last == 'leave';
+  static bool isHeartbeat(List<String> path) => path.last == 'heartbeat';
   static bool isState(List<String> path) => path.last == 'data';
   static bool isPublish(List<String> path) => path.first == 'publish';
   static bool isList(List<String> path) =>
@@ -21,6 +22,10 @@ class FakePubNub {
   // The devices that cannot reach it, by their ids.
   final Set<String> _offline = {};
 
+  // Whether a subscription tells Presence that the device is here, as with old
+  // keys. With new ones only a heartbeat does.
+  bool countsSubscriptions = false;
+
   // How long Presence takes to notice a device.
   Duration presenceDelay = Duration.zero;
 
@@ -31,6 +36,7 @@ class FakePubNub {
   Future<void> Function(List<String> path, String id)? onAnswer;
 
   final Map<String, Object?> _states = {};
+  final Map<String, Timer> _timeouts = {};
   final List<({int time, Map<String, Object?> message})> _log = [];
   final Set<_Handler> _waiting = {};
   int _time = 1000;
@@ -59,8 +65,13 @@ class FakePubNub {
 
   // Presence drops a device that is silent for long.
   void timeOut(String id) {
-    _states.remove(id);
+    _forget(id);
     _tellPresence('timeout', id);
+  }
+
+  void _forget(String id) {
+    _states.remove(id);
+    _timeouts.remove(id)?.cancel();
   }
 
   void _add(String channel, String senderId, Object? payload, {int type = 0}) {
@@ -128,8 +139,16 @@ class FakePubNub {
               {'uuid': uuid, 'state': ?state},
           ],
         };
+      case ['v2', 'presence', _, _, 'channel', _, 'heartbeat']:
+        notice(id);
+        _timeouts[id]?.cancel();
+        _timeouts[id] = Timer(
+          Duration(seconds: int.parse(query['heartbeat']!)),
+          () => timeOut(id),
+        );
+        return {'status': 200, 'message': 'OK', 'service': 'Presence'};
       case ['v2', 'presence', _, _, 'channel', _, 'leave']:
-        _states.remove(id);
+        _forget(id);
         _tellPresence('leave', id);
         return {'status': 200, 'action': 'leave', 'message': 'OK'};
       case ['v2', 'presence', _, _, 'channel', _, 'uuid', _, 'data']:
@@ -210,7 +229,7 @@ class _Handler extends IRequestHandler {
       return _Response(answer);
     }
 
-    _server.notice(deviceId);
+    if (_server.countsSubscriptions) _server.notice(deviceId);
     _since = int.parse(uri.queryParameters['tt']!);
     // The first request only tells the time to go on from.
     if (_since == 0) {

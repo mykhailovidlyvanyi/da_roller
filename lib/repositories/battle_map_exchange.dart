@@ -16,9 +16,11 @@ abstract class BattleMapExchange {
   // Tells that some events may have been lost, as after a long time offline.
   Stream<void> get gaps;
 
-  // This device, and all the devices at the table with it. The list has to be
-  // complete before a controller is connected: one that sees nobody takes its
-  // own map for that of the table, and asks for no other.
+  // Whether other devices may hear what is sent.
+  bool get isShared;
+
+  // This device, and the devices known to be at the table with it. Some may be
+  // missing, so a controller asks for the map of the table in any case.
   String get deviceId;
   Set<String> get deviceIds;
 
@@ -43,6 +45,9 @@ class TableBattleMapExchange implements BattleMapExchange {
 
   @override
   Stream<void> get gaps => _session.gaps;
+
+  @override
+  bool get isShared => true;
 
   @override
   Set<String> get deviceIds => {
@@ -72,6 +77,9 @@ class LocalBattleMapExchange implements BattleMapExchange {
 
   @override
   Stream<void> get gaps => const Stream.empty();
+
+  @override
+  bool get isShared => false;
 
   @override
   String get deviceId => 'local';

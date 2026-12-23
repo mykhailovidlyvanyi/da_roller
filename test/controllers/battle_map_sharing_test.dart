@@ -11,6 +11,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
+import 'package:da_roller/repositories/battle_map_exchange.dart';
 
 import '../repositories/fake_battle_map_table.dart';
 
@@ -531,6 +532,119 @@ void main() {
 
       expect(cellOf(b, 'alistair'), const HexCell(9, 9));
     });
+  });
+
+  group('BattleMapController that does not see the others', () {
+    for (final before in [
+      <BattleMapAction>[],
+      [_hero('alistair'), _move('alistair', 3, 3)],
+    ]) {
+      for (final isMutual in [false, true]) {
+        testWidgets('takes the map of the table in place of its '
+            '${before.length} actions, ${isMutual ? 'unseen' : 'seen'} by it', (
+          tester,
+        ) async {
+          final gm = await join(
+            tester,
+            'gm',
+            before: [_hero('alistair'), _hero('morrigan')],
+          );
+          await tester.pump(const Duration(seconds: 10));
+          if (isMutual) gm.exchange.unseenIds.add('aria');
+          final map = gm.map.map;
+
+          final aria = BattleMapController();
+          addTearDown(aria.dispose);
+          for (final action in before) {
+            aria.perform(action, by: _gm);
+          }
+          aria.connect(table.join('aria')..unseenIds.add('gm'));
+          await tester.pump();
+          await tester.pump();
+          await tester.pump();
+
+          expect(aria.map, map);
+          expect(gm.map.map, map);
+        });
+      }
+    }
+
+    testWidgets('takes the map of the one who came first when both come at '
+        'once', (tester) async {
+      final gm = BattleMapController();
+      final aria = BattleMapController();
+      addTearDown(gm.dispose);
+      addTearDown(aria.dispose);
+      gm.perform(_hero('alistair'), by: _gm);
+      aria
+        ..perform(_hero('alistair'), by: _gm)
+        ..perform(_move('alistair', 3, 3), by: _gm);
+      final map = gm.map;
+
+      final gmExchange = table.join('gm')..unseenIds.add('aria');
+      final ariaExchange = table.join('aria')..unseenIds.add('gm');
+      gm.connect(gmExchange);
+      aria.connect(ariaExchange);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 30));
+
+      expect(gm.map, map);
+      expect(aria.map, map);
+    });
+
+    testWidgets('takes the map of the table from a late answer', (
+      tester,
+    ) async {
+      final gm = await join(
+        tester,
+        'gm',
+        before: [_hero('alistair'), _hero('morrigan')],
+      );
+      await tester.pump(const Duration(seconds: 10));
+      final map = gm.map.map;
+      gm.exchange.delay = const Duration(seconds: 7);
+
+      final aria = BattleMapController();
+      addTearDown(aria.dispose);
+      aria
+        ..perform(_hero('alistair'), by: _gm)
+        ..perform(_move('alistair', 3, 3), by: _gm)
+        ..connect(table.join('aria')..unseenIds.add('gm'));
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(aria.map, map);
+      expect(gm.map.map, map);
+    });
+  });
+
+  group('BattleMapController on a slow network', () {
+    for (final seconds in [6, 20]) {
+      testWidgets('takes the map of the table when it is back, though every '
+          'answer takes $seconds seconds', (tester) async {
+        final gm = await join(
+          tester,
+          'gm',
+          before: [_hero('alistair'), _hero('morrigan')],
+        );
+        final aria = await join(tester, 'aria');
+        aria.map.connect(LocalBattleMapExchange());
+        aria.map.perform(_move('alistair', 3, 3), by: _gm);
+        gm.map.perform(_move('morrigan', 12, 4), by: _gm);
+        await tester.pump();
+
+        gm.exchange.delay = Duration(seconds: seconds);
+        aria.map.connect(table.join('aria'));
+        for (var i = 0; i < 300; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        expect(cellOf(gm, 'alistair'), isNot(const HexCell(3, 3)));
+        expect(cellOf(gm, 'morrigan'), const HexCell(12, 4));
+        expect(aria.map.map, gm.map.map);
+      });
+    }
   });
 
   group('BattleMapController that missed something', () {
