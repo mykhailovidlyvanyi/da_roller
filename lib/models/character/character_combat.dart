@@ -216,6 +216,27 @@ class CharacterCombat {
     currentHealth = _currentHealth + amount;
   }
 
+  /// How much of [amount] given back from damage that took [healthLost],
+  /// [bonusLost] of it bonus Health, is bonus Health. The bonus went first, so
+  /// it comes back last.
+  static int bonusOfGivenBack(
+    int amount, {
+    required int healthLost,
+    required int bonusLost,
+  }) => (amount - (healthLost - bonusLost)).clamp(0, bonusLost);
+
+  /// Gives back [amount] of the Health such damage took.
+  void giveBack(int amount, {required int healthLost, required int bonusLost}) {
+    final bonus = bonusOfGivenBack(
+      amount,
+      healthLost: healthLost,
+      bonusLost: bonusLost,
+    );
+    // First the Health: a dying character gets no bonus.
+    heal(amount - bonus);
+    bonusHealth += bonus;
+  }
+
   /// Null for characters without Mana.
   int? get maxMana => _maxMana;
 

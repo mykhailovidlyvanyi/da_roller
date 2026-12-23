@@ -28,7 +28,7 @@ class MagicMishapPanel extends StatefulWidget {
   final List<CharacterAttribute> attributes;
 
   // Read for the Mana and Health the mage has; changed only through
-  // onSpendMana and onLoseHealth.
+  // onSpendMana, onLoseHealth and onFall.
   final CharacterCombat combat;
 
   // Rolls on the dice panel and returns the result, or null without one.
@@ -39,6 +39,9 @@ class MagicMishapPanel extends StatefulWidget {
 
   final ValueChanged<int> onSpendMana;
   final ValueChanged<int> onLoseHealth;
+
+  // The mage falls prone.
+  final VoidCallback onFall;
 
   // The mishap is handled.
   final VoidCallback onClose;
@@ -52,6 +55,7 @@ class MagicMishapPanel extends StatefulWidget {
     required this.isRolling,
     required this.onSpendMana,
     required this.onLoseHealth,
+    required this.onFall,
     required this.onClose,
   });
 
@@ -149,6 +153,11 @@ class _MagicMishapPanelState extends State<MagicMishapPanel> {
     if (result == null || !mounted) return;
 
     setState(() => _wrongTargetTotal = result.total);
+  }
+
+  void _fall() {
+    widget.onFall();
+    widget.onClose();
   }
 
   void _avoidFall() {
@@ -282,7 +291,7 @@ class _MagicMishapPanelState extends State<MagicMishapPanel> {
               key: const ValueKey('magic-mishap-fall'),
               label: l10n.magicMishapFallButton,
               color: AppColors.secondary,
-              onPressed: widget.onClose,
+              onPressed: _fall,
             ),
             if (canPay)
               avoidFall

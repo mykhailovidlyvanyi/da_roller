@@ -1,5 +1,6 @@
 //test/screens/game_screen_test.dart
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -312,6 +313,7 @@ void main() {
       VoidCallback? onBack,
       List<CombatEffect> effects = const [],
       ValueChanged<DiceRoll>? onRoll,
+      bool isMounted = false,
     }) async {
       tester.view.physicalSize = const Size(1600, 2400);
       tester.view.devicePixelRatio = 1;
@@ -320,7 +322,12 @@ void main() {
       var latest = Character(
         info: const CharacterInfo(name: 'Lorrahn', characterClassId: 'mage'),
         spellIds: const ['grease'],
-        combat: CharacterCombat(maxMana: 30, currentMana: 30, effects: effects),
+        combat: CharacterCombat(
+          maxMana: 30,
+          currentMana: 30,
+          effects: effects,
+          isMounted: isMounted,
+        ),
       );
       final history = RollHistoryController();
       addTearDown(history.dispose);
@@ -372,6 +379,114 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(wentBack, isFalse);
+    });
+
+    bool isFocusIn(Finder finder) => find
+        .ancestor(
+          of: find.byElementPredicate(
+            (element) => element == primaryFocus?.context,
+          ),
+          matching: finder,
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    Future<void> tabTo(WidgetTester tester, Finder finder) async {
+      for (var i = 0; i < 200 && !isFocusIn(finder); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(isFocusIn(finder), isTrue);
+    }
+
+    Future<void> enter(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the focus comes back after the mishap unless it has moved '
+        'on', (tester) async {
+      await castGrease(tester, [
+        for (var i = 0; i < 2; i++) ...[
+          [2, 3, 1],
+          [6, 6, 6],
+        ],
+      ]);
+      final cast = find.byKey(const ValueKey('action-cast-grease'));
+      final historyButton = find.ancestor(
+        of: find.byIcon(Icons.history),
+        matching: find.byType(IconButton),
+      );
+      Future<void> press(String key) async {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+      }
+
+      // Nothing had the focus before the first mishap.
+      await press('magic-mishap-self-discipline');
+      await press('magic-mishap-fall');
+      expect(isFocusIn(find.byType(CharacterSheet)), isFalse);
+
+      await tabTo(tester, find.byTooltip('Back to characters'));
+      await tabTo(tester, cast);
+      await enter(tester);
+      expect(panel, findsOne);
+      expect(isFocusIn(find.byType(IconButton)), isFalse);
+
+      await press('magic-mishap-self-discipline');
+      await tabTo(tester, historyButton);
+      await press('magic-mishap-fall');
+      expect(isFocusIn(historyButton), isTrue);
+    });
+
+    testWidgets('a mishap handled with the keyboard gives the focus back', (
+      tester,
+    ) async {
+      await castGrease(tester, [
+        [6, 6, 5],
+        [2, 3, 1],
+        [6, 6, 6],
+      ]);
+      final cast = find.byKey(const ValueKey('action-cast-grease'));
+      await tabTo(tester, cast);
+      await enter(tester);
+      expect(panel, findsOne);
+
+      for (final step in ['self-discipline', 'fall']) {
+        await tabTo(tester, find.byKey(ValueKey('magic-mishap-$step')));
+        await enter(tester);
+      }
+      expect(panel, findsNothing);
+      expect(isFocusIn(cast), isTrue);
+    });
+
+    testWidgets('the keyboard casts nothing more under the mishap', (
+      tester,
+    ) async {
+      final rolls = <DiceRoll>[];
+      final latest = await castGrease(tester, [
+        [2, 3, 1],
+      ], onRoll: rolls.add);
+      final sheet = find.byType(CharacterSheet);
+
+      for (var i = 0; i < 30; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = find.byElementPredicate(
+          (element) => element == primaryFocus?.context,
+        );
+        expect(find.ancestor(of: focused, matching: sheet), findsNothing);
+        expect(
+          find.ancestor(
+            of: focused,
+            matching: find.byTooltip('Back to characters'),
+          ),
+          findsNothing,
+        );
+      }
+
+      expect(rolls, hasLength(1));
+      expect(latest().combat.availableMana, 23);
     });
 
     testWidgets('the x puts away only the block of the mishap', (tester) async {
@@ -426,6 +541,29 @@ void main() {
       expect(badge, findsNothing);
       // 30 - 7 for the cast - 7 to stay standing.
       expect(latest().combat.availableMana, 16);
+    });
+
+    testWidgets('a mage who falls lies prone and is off the mount', (
+      tester,
+    ) async {
+      final latest = await castGrease(tester, [
+        [2, 3, 1],
+        [6, 6, 6],
+      ], isMounted: true);
+
+      await tester.tap(
+        find.byKey(const ValueKey('magic-mishap-self-discipline')),
+      );
+      await tester.pumpAndSettle();
+      expect(latest().combat.isProne, isFalse);
+      await tester.tap(find.byKey(const ValueKey('magic-mishap-fall')));
+      await tester.pumpAndSettle();
+
+      expect(panel, findsNothing);
+      expect(latest().combat.isProne, isTrue);
+      expect(latest().combat.isMounted, isFalse);
+      // Only the cast, 30 - 7.
+      expect(latest().combat.availableMana, 23);
     });
 
     testWidgets('the roll history opens over the mishap and closes back to '

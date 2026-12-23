@@ -10,6 +10,7 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
@@ -18,13 +19,16 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/services/character_status_service.dart';
 import 'package:da_roller/screens/game_screen.dart';
@@ -42,6 +46,7 @@ import 'package:da_roller/widgets/dice/history/roll_history_panel.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 
+import '../helpers/talents.dart';
 import '../repositories/fake_game_table_repository.dart';
 
 void main() {
@@ -487,6 +492,8 @@ void main() {
       int armor = 0,
       bool resolvesAttacks = true,
       GameTableController? gameTable,
+      Character? hero,
+      List<int> Function()? dice,
     }) async {
       final genlock = Npc(
         id: 'genlock-npc',
@@ -503,14 +510,16 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: GameScreen(
-            character: Character(info: const CharacterInfo(name: 'Aria')),
+            character:
+                hero ?? Character(info: const CharacterInfo(name: 'Aria')),
             onBackToCharacters: () {},
             rollHistory: history,
             battleMap: map,
             npcs: npcs,
             resolvesAttacks: resolvesAttacks,
             gameTable: gameTable,
-            diceRoller: (roll) async => [3, 3, 5].take(roll.diceCount).toList(),
+            diceRoller: (roll) async =>
+                (dice?.call() ?? [3, 3, 5]).take(roll.diceCount).toList(),
           ),
         ),
       );
@@ -519,7 +528,7 @@ void main() {
       await tester.tap(find.text('Join the map'));
       await tester.pumpAndSettle();
 
-      final hero = map.map.tokens.single.cell;
+      final cell = map.map.tokens.single.cell;
       map.perform(
         AddBattleMapToken(
           tokenId: 'genlock',
@@ -534,7 +543,7 @@ void main() {
       map.perform(
         MoveBattleMapToken(
           tokenId: 'genlock',
-          to: HexCell(hero.column + 1, hero.row),
+          to: HexCell(cell.column + 1, cell.row),
         ),
         by: const BattleMapActor.gameMaster(),
       );
@@ -586,6 +595,38 @@ void main() {
       // The players do not see it, on the token nor in its tooltip.
       expect(find.byKey(const ValueKey('token-health-genlock')), findsNothing);
       expect(find.byTooltip('Genlock'), findsOneWidget);
+    });
+
+    testWidgets('takes only the damage of the reroll in the end', (
+      tester,
+    ) async {
+      final greatsword = EquipmentCatalog.meleeWeapons.firstWhere(
+        (weapon) => weapon.catalogId == 'greatsword',
+      );
+      var dice = [6, 6, 6];
+      await faceGenlock(
+        tester,
+        defence: 5,
+        hero: Character(
+          info: const CharacterInfo(name: 'Aria'),
+          talents: talentUpTo('two_handed_style', TalentLevel.master),
+          inventory: CharacterInventory(meleeWeapons: [greatsword]),
+          equipment: CharacterEquipment(equippedMeleeWeaponId: greatsword.id),
+        ),
+        dice: () => dice,
+      );
+      await tester.tap(onMap('action-attack-melee_attack'));
+      await tester.pumpAndSettle();
+      await tester.tap(onMap('action-damage-melee_attack'));
+      await tester.pumpAndSettle();
+      final first = genlockHealth()!;
+
+      dice = [1, 1, 1];
+      await tester.tap(find.byTooltip(RegExp('^You can reroll. The second')));
+      await tester.pumpAndSettle();
+
+      expect(genlockHealth(), 20 - history.records.last.total);
+      expect(genlockHealth(), greaterThan(first));
     });
 
     testWidgets('goes to every player at the table, with the Defence hidden', (

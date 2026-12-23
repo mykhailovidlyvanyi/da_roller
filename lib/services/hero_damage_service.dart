@@ -5,9 +5,10 @@ import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/target_stats_service.dart';
 
-// What damage dealt to a hero took: the Health it took off, and the Health the
-// hero had before it, so a reroll can count from there.
-typedef HeroHit = ({int healthLost, int healthBefore});
+// What damage dealt to a hero took: the Health they really lost, less than the
+// damage when they had less, how much of it was bonus Health, and the Health
+// they had before it, so a reroll can count from there.
+typedef HeroHit = ({int healthLost, int bonusLost, int healthBefore});
 
 // Takes the damage other heroes deal off the sheet of a hero, on the device
 // that holds it.
@@ -31,21 +32,31 @@ class HeroDamageService {
     final combat = hero.combat;
     int total() => combat.currentHealth + combat.bonusHealth;
     final before = total();
-    final change = (replaced?.healthLost ?? 0) - healthLost;
+    final bonusBefore = combat.bonusHealth;
+    final firstLost = replaced?.healthLost ?? 0;
+    final firstBonusLost = replaced?.bonusLost ?? 0;
+    final change = firstLost - healthLost;
     if (change < 0) combat.takeDamage(-change);
-    if (change > 0) combat.heal(change);
+    if (change > 0) {
+      combat.giveBack(change, healthLost: firstLost, bonusLost: firstBonusLost);
+    }
+    final after = total();
     final healthBefore = replaced?.healthBefore ?? before;
 
     return (
       hero: hero.copyWith(combat: combat),
-      hit: (healthLost: healthLost, healthBefore: healthBefore),
+      hit: (
+        healthLost: firstLost + before - after,
+        bonusLost: firstBonusLost + bonusBefore - combat.bonusHealth,
+        healthBefore: healthBefore,
+      ),
       note: HealthNote(
         name: event.target.name,
         characterId: hero.id,
         before: healthBefore,
         damage: event.damage,
         armor: stats.armorAgainst(isPenetrating: event.isPenetrating),
-        after: total(),
+        after: after,
       ),
     );
   }

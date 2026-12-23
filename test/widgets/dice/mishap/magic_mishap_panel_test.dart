@@ -25,6 +25,7 @@ class _Harness {
   final rolls = <DiceRoll>[];
   final spentMana = <int>[];
   final lostHealth = <int>[];
+  var falls = 0;
   var closed = 0;
 
   _Harness(this.dice);
@@ -60,6 +61,7 @@ Future<_Harness> _pump(
             isRolling: false,
             onSpendMana: harness.spentMana.add,
             onLoseHealth: harness.lostHealth.add,
+            onFall: () => harness.falls++,
             onClose: () => harness.closed++,
           ),
         ),
@@ -117,6 +119,7 @@ void main() {
 
       await _tap(tester, 'magic-mishap-fall');
 
+      expect(harness.falls, 1);
       expect(harness.closed, 1);
       expect(harness.spentMana, isEmpty);
     });

@@ -37,6 +37,7 @@ import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart'
 import 'package:da_roller/widgets/dm/npc_tests_panel.dart';
 
 import '../helpers/npcs.dart';
+import '../helpers/talents.dart';
 
 // The game master acts with copies of an NPC on the battle map as a player
 // does with a hero.
@@ -207,6 +208,103 @@ void main() {
     expect(map.map.tokenById('w2')!.health, note.after);
     expect(map.map.tokenById('w1')!.health, 60);
     expect(dealt, isEmpty);
+  });
+
+  // A greatsword, whose damage Two-Handed Style (Master) lets reroll.
+  void giveGreatsword() {
+    final npc = roster.npcs.single;
+    final greatsword = EquipmentCatalog.meleeWeapons.firstWhere(
+      (weapon) => weapon.catalogId == 'greatsword',
+    );
+    roster.update(
+      npc.copyWith(
+        character: npc.character.copyWith(
+          talents: talentUpTo('two_handed_style', TalentLevel.master),
+          inventory: npc.character.inventory.copyWith(
+            meleeWeapons: [greatsword],
+          ),
+          equipment: CharacterEquipment(
+            equippedMeleeWeaponId: greatsword.id,
+            equippedArmorId: npc.character.equipment.equippedArmorId,
+          ),
+        ),
+      ),
+    );
+  }
+
+  final reroll = find.byTooltip(RegExp('^You can reroll. The second'));
+
+  testWidgets('a reroll of damage replaces the first one, though it took the '
+      'last Health of its target and another copy acts by then', (
+    tester,
+  ) async {
+    giveGreatsword();
+    await openMap(tester);
+    map.perform(
+      const SetBattleMapTokenHealth(tokenId: 'w2', health: 5, maxHealth: 60),
+      by: gameMaster,
+    );
+    await tester.pumpAndSettle();
+    await choose(tester, 'w2', 'Target');
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    await tap(tester, onMap('action-damage-melee_attack'));
+    expect(map.map.tokenById('w2')!.health, 0);
+
+    await choose(tester, 'w2', 'Select');
+    // A little more than the armour takes.
+    dice = [2, 2, 2];
+    await tap(tester, reroll);
+
+    final note = history.entries.whereType<HealthNote>().last;
+    final lost = note.damage - note.armor;
+    expect(lost, inInclusiveRange(1, 4));
+    expect((note.name, note.before, note.after), ('Warden 2', 5, 5 - lost));
+    expect(map.map.tokenById('w2')!.health, 5 - lost);
+    expect(map.map.tokenById('w1')!.health, 60);
+    expect(history.records.last.characterName, 'GM (Warden)');
+  });
+
+  testWidgets('a reroll of damage undone on the map takes its own alone', (
+    tester,
+  ) async {
+    giveGreatsword();
+    await openMap(tester);
+    await choose(tester, 'w2', 'Target');
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    await tap(tester, onMap('action-damage-melee_attack'));
+    expect(map.map.tokenById('w2')!.health, lessThan(60));
+
+    while (map.map.tokenById('w2')!.health != 60) {
+      await tap(tester, find.byIcon(Icons.undo));
+    }
+    dice = [2, 2, 2];
+    await tap(tester, reroll);
+
+    final note = history.entries.whereType<HealthNote>().last;
+    final lost = note.damage - note.armor;
+    expect(lost, greaterThan(0));
+    expect((note.before, note.after), (60, 60 - lost));
+    expect(map.map.tokenById('w2')!.health, 60 - lost);
+  });
+
+  testWidgets('a reroll of damage to a hero tells which damage it replaces', (
+    tester,
+  ) async {
+    giveGreatsword();
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    await tap(tester, onMap('action-damage-melee_attack'));
+    dice = [1, 1, 1];
+    await tap(tester, reroll);
+
+    expect(dealt, hasLength(2));
+    expect(dealt.last.replacesId, dealt.first.id);
+    expect(dealt.last.damage, history.records.last.total);
+    expect(dealt.last.damage, lessThan(dealt.first.damage));
   });
 
   testWidgets('a spell asks a hero for the test, and a new turn gives it up', (
