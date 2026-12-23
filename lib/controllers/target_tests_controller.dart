@@ -12,11 +12,31 @@ import 'package:da_roller/repositories/target_test_exchange.dart';
 import 'package:da_roller/services/target_test_service.dart';
 
 // The tests between characters at the table: who has to roll what, and how
-// each test came out. It changes only on the events the exchange brings back,
-// its own ones included, so every device keeps the same tests.
+// each test came out. Every device works it out by itself from the events of
+// all, its own included. Those of this device count here at once, whether the
+// table can be reached or not, and go on to the table one by one.
 class TargetTestsController extends ChangeNotifier {
-  final TargetTestExchange _exchange;
-  late final StreamSubscription<TargetTestEvent> _subscription;
+  // Between two tries to send an event to a table that is out of reach.
+  static const _resendDelay = Duration(seconds: 3);
+
+  // How long the last events may take while this device leaves the table.
+  static const _goodbyeTimeout = Duration(seconds: 2);
+
+  final _local = LocalTargetTestExchange();
+  late final StreamSubscription<TargetTestEvent> _localEvents;
+
+  // The table this device sits at. Null while it is away.
+  TargetTestExchange? _table;
+  StreamSubscription<TargetTestEvent>? _tableEvents;
+
+  // What the table has not got from this device yet, oldest first.
+  final List<TargetTestEvent> _unsent = [];
+  Timer? _resendTimer;
+  bool _isSending = false;
+
+  // The ids of all the events so far: the table brings those of this device
+  // back, and may bring one twice.
+  final Set<String> _seenIds = {};
 
   // Open tests by request id, oldest first.
   final Map<String, _OpenTest> _tests = {};
@@ -26,9 +46,134 @@ class TargetTestsController extends ChangeNotifier {
 
   bool _isDisposed = false;
 
-  TargetTestsController({TargetTestExchange? exchange})
-    : _exchange = exchange ?? LocalTargetTestExchange() {
-    _subscription = _exchange.events.listen(_apply);
+  // Whether a hero or an NPC is played on this device. Nobody else at the table
+  // rolls for them.
+  final bool Function(TestParty party)? isHere;
+
+  TargetTestsController({this.isHere}) {
+    _localEvents = _local.events.listen((event) => _apply(event, isOwn: true));
+  }
+
+  void connect(TargetTestExchange table) {
+    unawaited(_tableEvents?.cancel());
+    _resendTimer?.cancel();
+    _unsent.clear();
+    _table = table;
+    _isSending = false;
+    _tableEvents = table.events.listen(_apply);
+
+    final wanted = OpenTestsWanted(const Uuid().v4());
+    _seenIds.add(wanted.id);
+    _sendToTable([wanted, ..._ownTestsForOthers()]);
+  }
+
+  // The open tests of this device that somebody else has to roll, for those at
+  // the table who may not know of them yet. They count once in any case.
+  List<TargetTestEvent> _ownTestsForOthers() => [
+    for (final test in _tests.values)
+      if (test.isOwn && _waitsForOthers(test.request)) ...[
+        TestRequested(test.request),
+        ...test.rolls.values,
+      ],
+  ];
+
+  // Leaves the table, and gives the tests up: the other side may be out of
+  // reach from now on, and the table does not wait for this device. What this
+  // device asked for stays here if it is settled, as it still changes the
+  // damage, or if nobody else has to roll. Done once the table knows, or takes
+  // too long to hear it.
+  Future<void> disconnect() async {
+    final table = _table;
+    if (table == null) return;
+
+    final last = [
+      ..._unsent,
+      for (final test in _tests.values)
+        if (test.isOwn || _waitsForThisDevice(test.request))
+          TestCancelled(test.request.id),
+    ];
+    unawaited(_tableEvents?.cancel());
+    _tableEvents = null;
+    _resendTimer?.cancel();
+    final unsentCancels = _unsent.whereType<TestCancelled>().toList();
+    _unsent.clear();
+    _table = null;
+    for (final test in _tests.values.toList()) {
+      if (test.isOwn && !_waitsForOthers(test.request)) continue;
+
+      _tests.remove(test.request.id);
+      // The table may not hear the goodbye. It then asks for the same test when
+      // this device is back.
+      _seenIds
+        ..remove(test.request.id)
+        ..removeAll([for (final roll in test.rolls.values) roll.id]);
+    }
+    // The same goes for what was given up while the table was out of reach.
+    for (final event in unsentCancels) {
+      _seenIds
+        ..remove(event.requestId)
+        ..remove(event.id);
+    }
+    notifyListeners();
+
+    try {
+      await Future(() async {
+        for (final event in last) {
+          await table.send(event);
+        }
+      }).timeout(_goodbyeTimeout);
+    } catch (error) {
+      debugPrint('The table did not hear the last of the tests: $error');
+    }
+  }
+
+  bool _waitsForThisDevice(TestRequest request) =>
+      _awaitedSidesOf(request).any((side) => _isSideHere(request, side));
+
+  bool _waitsForOthers(TestRequest request) =>
+      _awaitedSidesOf(request).any((side) => !_isSideHere(request, side));
+
+  Iterable<TestSide> _awaitedSidesOf(TestRequest request) =>
+      request.rollingSides.where((side) => isAwaiting(request.id, side));
+
+  bool _isSideHere(TestRequest request, TestSide side) =>
+      isHere?.call(request.partyOf(side)) ?? false;
+
+  void _send(TargetTestEvent event) {
+    unawaited(_local.send(event));
+    _sendToTable([event]);
+  }
+
+  void _sendToTable(List<TargetTestEvent> events) {
+    if (_table == null) return;
+
+    _unsent.addAll(events);
+    unawaited(_sendUnsent());
+  }
+
+  // One at a time, so the table gets them in their order.
+  Future<void> _sendUnsent() async {
+    final table = _table;
+    if (table == null || _isSending) return;
+
+    _isSending = true;
+    _resendTimer?.cancel();
+    while (_unsent.isNotEmpty) {
+      try {
+        await table.send(_unsent.first);
+      } catch (error) {
+        if (!identical(table, _table)) return;
+
+        debugPrint('A test was not sent to the table: $error');
+        _isSending = false;
+        _resendTimer = Timer(_resendDelay, _sendUnsent);
+        return;
+      }
+      if (!identical(table, _table)) return;
+
+      _unsent.removeAt(0);
+    }
+    _isSending = false;
   }
 
   // Damage dealt to heroes, for the device that holds their sheets.
@@ -87,7 +232,7 @@ class TargetTestsController extends ChangeNotifier {
   TestOutcome? outcomeOf(String requestId) => _tests[requestId]?.outcome;
 
   TestRoll? rollOf(String requestId, TestSide side) =>
-      _tests[requestId]?.rolls[side];
+      _tests[requestId]?.rolls[side]?.roll;
 
   // Whether the last rolls of the test were a tie, so both roll again.
   bool wasTied(String requestId) => _tests[requestId]?.wasTied ?? false;
@@ -109,19 +254,24 @@ class TargetTestsController extends ChangeNotifier {
       source: source,
     );
 
-    unawaited(_exchange.send(TestRequested(request)));
+    _send(TestRequested(request));
     return request.id;
   }
 
   void submitRoll(String requestId, TestSide side, TestRoll roll) {
-    unawaited(
-      _exchange.send(TestRolled(requestId: requestId, side: side, roll: roll)),
+    _send(
+      TestRolled(
+        id: const Uuid().v4(),
+        requestId: requestId,
+        side: side,
+        roll: roll,
+      ),
     );
   }
 
   void cancel(String requestId) {
     if (_tests.containsKey(requestId)) {
-      unawaited(_exchange.send(TestCancelled(requestId)));
+      _send(TestCancelled(requestId));
     }
   }
 
@@ -130,7 +280,7 @@ class TargetTestsController extends ChangeNotifier {
   void cancelAllBy(String actorId) {
     for (final test in _tests.values.toList()) {
       if (test.request.initiator.actorId == actorId) {
-        unawaited(_exchange.send(TestCancelled(test.request.id)));
+        _send(TestCancelled(test.request.id));
       }
     }
   }
@@ -145,31 +295,33 @@ class TargetTestsController extends ChangeNotifier {
   }) {
     final id = const Uuid().v4();
 
-    unawaited(
-      _exchange.send(
-        DamageDealt(
-          id: id,
-          target: target,
-          damage: damage,
-          isPenetrating: isPenetrating,
-          replacesId: replacesId,
-        ),
+    _send(
+      DamageDealt(
+        id: id,
+        target: target,
+        damage: damage,
+        isPenetrating: isPenetrating,
+        replacesId: replacesId,
       ),
     );
     return id;
   }
 
-  void _apply(TargetTestEvent event) {
+  void _apply(TargetTestEvent event, {bool isOwn = false}) {
     if (_isDisposed) return;
+    // The roll came before its test, which brings it again.
+    if (event is TestRolled && !_tests.containsKey(event.requestId)) return;
+    if (!_seenIds.add(event.id)) return;
 
     switch (event) {
       case TestRequested(:final request):
-        _tests[request.id] = _OpenTest(request);
-      case TestRolled(:final requestId, :final side, :final roll):
+        _tests[request.id] = _OpenTest(request, isOwn: isOwn);
+      case TestRolled(:final requestId, :final side):
         final test = _tests[requestId];
-        if (test == null) return;
+        // A side rolls once, whoever rolls for it.
+        if (test == null || test.rolls[side] != null) return;
 
-        test.rolls[side] = roll;
+        test.rolls[side] = event;
         test.wasTied = false;
 
         // Nothing settles a tie: both roll again.
@@ -179,9 +331,12 @@ class TargetTestsController extends ChangeNotifier {
         }
       case TestCancelled(:final requestId):
         if (_tests.remove(requestId) == null) return;
-      case DamageDealt():
-        _damage.add(event);
+      case OpenTestsWanted():
+        _sendToTable(_ownTestsForOthers());
         return;
+      case DamageDealt():
+        // The open sheet of the hero shows it too.
+        _damage.add(event);
     }
 
     notifyListeners();
@@ -190,19 +345,28 @@ class TargetTestsController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-    unawaited(_subscription.cancel());
+    _table = null;
+    _resendTimer?.cancel();
+    unawaited(_localEvents.cancel());
+    unawaited(_tableEvents?.cancel());
     unawaited(_damage.close());
-    unawaited(_exchange.close());
+    unawaited(_local.close());
     super.dispose();
   }
 }
 
 class _OpenTest {
   final TestRequest request;
-  final Map<TestSide, TestRoll> rolls = {};
+
+  // Whether this device asked for it.
+  final bool isOwn;
+  final Map<TestSide, TestRolled> rolls = {};
   bool wasTied = false;
 
-  _OpenTest(this.request);
+  _OpenTest(this.request, {required this.isOwn});
 
-  TestOutcome get outcome => TargetTestService.outcomeOf(request, rolls);
+  TestOutcome get outcome => TargetTestService.outcomeOf(request, {
+    for (final MapEntry(key: side, value: event) in rolls.entries)
+      side: event.roll,
+  });
 }

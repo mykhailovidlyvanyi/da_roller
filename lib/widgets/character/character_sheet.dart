@@ -406,6 +406,13 @@ class CharacterSheet extends StatelessWidget {
     );
   }
 
+  // A dying character makes no tests of their own, but still those that others
+  // ask them for, such as that of a spell cast on them.
+  static bool canRollAttributes(
+    CharacterCombat combat,
+    TestHighlight testHighlight,
+  ) => !combat.isDying || !testHighlight.isEmpty;
+
   // What the turned on resistance and the effects of actions add to every
   // test, as the attribute panels show it.
   static List<RollEffect> testEffects({
@@ -661,7 +668,7 @@ class CharacterSheet extends StatelessWidget {
               testEffects: testEffects,
               testHighlight: testHighlight,
               onRoll: onRoll,
-              canRoll: canAct,
+              canRoll: canRollAttributes(combat, testHighlight),
               onUnfold: () => onAttributesFoldedChanged?.call(false),
             ),
           )
@@ -675,7 +682,7 @@ class CharacterSheet extends StatelessWidget {
               testHighlight: testHighlight,
               onChanged: onAttributesChanged,
               onRoll: onRoll,
-              canRoll: canAct,
+              canRoll: canRollAttributes(combat, testHighlight),
               info: info,
               onFold: onAttributesFoldedChanged == null
                   ? null

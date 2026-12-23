@@ -1,5 +1,6 @@
 //test/controllers/target_tests_controller_test.dart
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,8 @@ import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/repositories/game_table_repository.dart';
+import 'package:da_roller/repositories/target_test_exchange.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/services/target_test_service.dart';
 
@@ -27,6 +30,32 @@ TestRoll _roll(List<int> dice, {int modifier = 0, int focusBonus = 0}) =>
       attributeValue: 2,
       focusBonus: focusBonus,
     );
+
+// A table that brings every event back, as PubNub does.
+class _FakeTable implements TargetTestExchange {
+  final sent = <TargetTestEvent>[];
+  bool isDown = false;
+  bool hangs = false;
+
+  final _events = StreamController<TargetTestEvent>.broadcast();
+
+  void receive(TargetTestEvent event) => _events.add(event);
+
+  @override
+  Stream<TargetTestEvent> get events => _events.stream;
+
+  @override
+  Future<void> send(TargetTestEvent event) async {
+    if (hangs) return Completer<void>().future;
+    if (isDown) throw const GameTableException('offline');
+
+    sent.add(event);
+    receive(event);
+  }
+
+  @override
+  Future<void> close() => _events.close();
+}
 
 void main() {
   late TargetTestsController tests;
@@ -177,6 +206,281 @@ void main() {
     expect(dealt.last.target, target);
   });
 
+  group('at a table', () {
+    late _FakeTable table;
+
+    setUp(() async {
+      tests.connect(table = _FakeTable());
+      await delivered();
+      expect(table.sent.single, isA<OpenTestsWanted>());
+      table.sent.clear();
+    });
+    tearDown(() => table.close());
+
+    test('counts an event that comes twice once', () async {
+      final dealt = <DamageDealt>[];
+      tests.damageDealt.listen(dealt.add);
+      final id = tests.request(
+        initiator: _aria,
+        target: _bran,
+        focusIds: const ['strength_might'],
+        difficulty: const TestOpposed(['magic_spirit']),
+        source: const SpellTestSource('levitate'),
+      );
+      const target = RollTarget(
+        name: 'Aria',
+        tokenId: 't',
+        characterId: 'aria',
+      );
+      const damage = DamageDealt(id: 'd', target: target, damage: 7);
+      final theirRoll = TestRolled(
+        id: 'their-roll',
+        requestId: id,
+        side: TestSide.target,
+        roll: _roll([3, 3, 3]),
+      );
+      await delivered();
+
+      table
+        ..receive(damage)
+        ..receive(damage)
+        ..receive(theirRoll);
+      tests.submitRoll(id, TestSide.initiator, _roll([3, 3, 3]));
+      await delivered();
+      expect(tests.wasTied(id), isTrue);
+
+      // The roll before the tie is not one more try.
+      table.receive(theirRoll);
+      await delivered();
+      expect(tests.isAwaiting(id, TestSide.target), isTrue);
+      expect(dealt, hasLength(1));
+    });
+
+    testWidgets('sends all again in order once the table can be reached', (
+      tester,
+    ) async {
+      table.isDown = true;
+      final id = requestLightning();
+      await tester.pump();
+      // Nobody rolls the damage before the test meanwhile.
+      expect(tests.awaitedFrom('aria').single.id, id);
+      tests.cancel(id);
+      await tester.pump(const Duration(seconds: 10));
+      expect(table.sent, isEmpty);
+
+      table.isDown = false;
+      await tester.pump(const Duration(seconds: 3));
+      expect(table.sent, [isA<TestRequested>(), isA<TestCancelled>()]);
+      expect(tests.requestById(id), isNull);
+    });
+
+    test('leaving gives up the tests, and the table hears of those of this '
+        'device', () async {
+      final id = requestLightning();
+      table.receive(
+        const TestRequested(
+          TestRequest(
+            id: 'theirs',
+            initiator: _bran,
+            target: _aria,
+            focusIds: ['strength_might'],
+            difficulty: TestAgainst(12),
+            source: SpellTestSource('lightning'),
+          ),
+        ),
+      );
+      await delivered();
+      expect(tests.awaitingRollOf('aria').single.id, 'theirs');
+
+      await tests.disconnect();
+
+      expect(tests.awaitingRollOf('aria'), isEmpty);
+      expect(tests.requestById(id), isNull);
+      expect(table.sent.whereType<TestCancelled>().single.requestId, id);
+
+      requestLightning();
+      await delivered();
+      expect(table.sent, hasLength(2));
+      expect(tests.awaitedFrom('aria'), hasLength(1));
+    });
+
+    test('keeps a settled test after leaving, as the damage still counts on '
+        'it', () async {
+      final id = requestLightning();
+      await delivered();
+      table.receive(
+        TestRolled(
+          id: 'their-roll',
+          requestId: id,
+          side: TestSide.target,
+          roll: _roll([5, 5, 4]),
+        ),
+      );
+      await delivered();
+
+      await tests.disconnect();
+
+      expect(tests.outcomeOf(id), const TestWon(TestSide.target));
+      expect(table.sent.whereType<TestCancelled>().single.requestId, id);
+    });
+
+    test('one who comes later hears of the open tests, with their rolls, and '
+        'so does a table joined after the cast', () async {
+      await tests.disconnect();
+      final tests2 = TargetTestsController(
+        isHere: (party) => party.characterId == 'aria',
+      );
+      addTearDown(tests2.dispose);
+      final id = tests2.request(
+        initiator: _aria,
+        target: _bran,
+        focusIds: const ['strength_might'],
+        difficulty: const TestOpposed(['magic_spirit']),
+        source: const SpellTestSource('levitate'),
+      );
+      await delivered();
+      tests2.submitRoll(id, TestSide.initiator, _roll([6, 3, 3]));
+      await delivered();
+      tests2.connect(table);
+      await delivered();
+      expect(table.sent.whereType<TestRequested>().single.request.id, id);
+
+      final bran = TargetTestsController(
+        isHere: (party) => party.characterId == 'bran',
+      )..connect(table);
+      addTearDown(bran.dispose);
+      await delivered();
+      expect(bran.awaitingRollOf('bran').single.id, id);
+      bran.submitRoll(id, TestSide.target, _roll([3, 3, 3]));
+      await delivered();
+
+      for (final device in [tests2, bran]) {
+        expect(device.outcomeOf(id), const TestWon(TestSide.initiator));
+      }
+    });
+
+    test(
+      'is asked again after a goodbye that the table did not hear',
+      () async {
+        final bran = TargetTestsController(
+          isHere: (party) => party.characterId == 'bran',
+        )..connect(table);
+        addTearDown(bran.dispose);
+        final id = requestLightning();
+        await delivered();
+        expect(bran.awaitingRollOf('bran').single.id, id);
+
+        table.isDown = true;
+        await bran.disconnect();
+        table.isDown = false;
+        expect(bran.awaitingRollOf('bran'), isEmpty);
+        bran.connect(table);
+        await delivered();
+        expect(bran.awaitingRollOf('bran').single.id, id);
+
+        bran.submitRoll(id, TestSide.target, _roll([5, 5, 4]));
+        await delivered();
+        expect(tests.outcomeOf(id), const TestWon(TestSide.target));
+      },
+    );
+
+    test('hears of a test it gave up out of reach again, to give it up once '
+        'more', () async {
+      final gm = TargetTestsController()..connect(table);
+      addTearDown(gm.dispose);
+      final id = requestLightning();
+      await delivered();
+
+      table.isDown = true;
+      gm.cancel(id);
+      await delivered();
+      await gm.disconnect();
+      table.isDown = false;
+      gm.connect(table);
+      await delivered();
+      expect(gm.requestById(id), isNotNull);
+
+      gm.cancel(id);
+      await delivered();
+      expect(tests.requestById(id), isNull);
+    });
+
+    test(
+      'takes a roll that came before its test when it comes with it',
+      () async {
+        const request = TestRequest(
+          id: 'theirs',
+          initiator: _bran,
+          target: _aria,
+          focusIds: ['strength_might'],
+          difficulty: TestOpposed(['magic_spirit']),
+          source: SpellTestSource('levitate'),
+        );
+        final roll = TestRolled(
+          id: 'their-roll',
+          requestId: 'theirs',
+          side: TestSide.initiator,
+          roll: _roll([3, 3, 3]),
+        );
+        table
+          ..receive(roll)
+          ..receive(const TestRequested(request))
+          ..receive(roll);
+        await delivered();
+
+        expect(tests.isAwaiting('theirs', TestSide.initiator), isFalse);
+        tests.submitRoll('theirs', TestSide.target, _roll([3, 3, 3]));
+        await delivered();
+        expect(tests.wasTied('theirs'), isTrue);
+      },
+    );
+
+    test('tells those who wait for a hero of this device that they leave, and '
+        'nobody else', () async {
+      final tests = TargetTestsController(
+        isHere: (party) => party.characterId == 'aria',
+      )..connect(table);
+      addTearDown(tests.dispose);
+      TestRequested asked(String id, TestParty target) => TestRequested(
+        TestRequest(
+          id: id,
+          initiator: const TestParty(name: 'Emissary', tokenId: 'e'),
+          target: target,
+          focusIds: const ['strength_might'],
+          difficulty: const TestAgainst(12),
+          source: const SpellTestSource('lightning'),
+        ),
+      );
+      table
+        ..receive(asked('of-aria', _aria))
+        ..receive(asked('of-bran', _bran))
+        ..receive(asked('rolled', _aria));
+      await delivered();
+      tests.submitRoll('rolled', TestSide.target, _roll([6, 6, 6]));
+      await delivered();
+
+      await tests.disconnect();
+
+      expect(
+        table.sent.whereType<TestCancelled>().map((event) => event.requestId),
+        ['of-aria'],
+      );
+    });
+
+    testWidgets('does not hold the one who leaves a table out of reach', (
+      tester,
+    ) async {
+      requestLightning();
+      await tester.pump();
+      table.hangs = true;
+      var hasLeft = false;
+      tests.disconnect().then((_) => hasLeft = true);
+
+      await tester.pump(const Duration(seconds: 3));
+      expect(hasLeft, isTrue);
+    });
+  });
+
   group('TargetTestJsonCodec', () {
     const codec = TargetTestJsonCodec();
 
@@ -202,6 +506,7 @@ void main() {
       final read =
           sendAndRead(
                 TestRolled(
+                  id: 'roll-1',
                   requestId: 'r1',
                   side: TestSide.initiator,
                   roll: _roll([1, 2, 6], modifier: 5, focusBonus: 3),
@@ -209,6 +514,7 @@ void main() {
               )!
               as TestRolled;
 
+      expect(read.id, 'roll-1');
       expect(read.requestId, 'r1');
       expect(read.side, TestSide.initiator);
       expect(read.roll.total, 14);
@@ -217,10 +523,17 @@ void main() {
       expect(read.roll.attributeValue, 2);
     });
 
+    test('reads back the word of a device that has come', () {
+      expect((sendAndRead(const OpenTestsWanted('w'))!).id, 'w');
+    });
+
     test('leaves out what it cannot read', () {
-      expect(codec.decode({'v': 1, 'type': 'unknown'}), isNull);
-      expect(codec.decode({'v': 99, 'type': 'cancelled'}), isNull);
-      expect(codec.decode({'v': 1, 'type': 'damage', 'id': 'd'}), isNull);
+      expect(codec.decode({'v': 1, 'type': 'test.unknown'}), isNull);
+      expect(
+        codec.decode({'v': 99, 'type': 'test.cancelled', 'requestId': 'r1'}),
+        isNull,
+      );
+      expect(codec.decode({'v': 1, 'type': 'test.damage', 'id': 'd'}), isNull);
       expect(codec.decode('text'), isNull);
     });
   });

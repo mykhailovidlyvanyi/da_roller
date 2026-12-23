@@ -435,6 +435,7 @@ class _DmScreenState extends State<DmScreen> {
     widget.targetTests,
     widget.battleMap,
     _roster,
+    _gameTable,
   ];
 
   Npc? _npcOfToken(String tokenId) {
@@ -443,20 +444,48 @@ class _DmScreenState extends State<DmScreen> {
     return token == null ? null : _roster.copyOf(token);
   }
 
+  // The tokens of the NPCs this device has had. Another game master at the table
+  // may have others.
+  final _ownNpcTokens = <String>{};
+
+  // Whether nobody else can have an NPC this device does not know. The game
+  // master loses them when the app starts anew, but the map keeps the tokens.
+  bool get _isOnlyGameMaster => switch (_gameTable.status) {
+    GameTableStatus.away => true,
+    GameTableStatus.joining => false,
+    // A player whose name has not come yet may be a game master.
+    GameTableStatus.seated =>
+      _gameTable.isListed &&
+          !_gameTable.players
+              .skip(1)
+              .any((player) => player.isGameMaster || player.name.isEmpty),
+  };
+
   // Nobody can roll for an NPC that left the map or was deleted, so the caster
   // does not wait for it. The tests such an NPC asked for are over too.
   void _cancelGoneTests() {
     final tests = widget.targetTests;
-    if (tests == null) return;
+    final map = widget.battleMap?.map;
+    if (tests == null || map == null) return;
+
+    _ownNpcTokens.addAll([
+      for (final token in map.tokens)
+        if (_roster.npcById(token.sourceId) != null) token.id,
+    ]);
+    final isOnlyGameMaster = _isOnlyGameMaster;
+    bool isGone(String tokenId) =>
+        map.tokenById(tokenId) == null ||
+        (_npcOfToken(tokenId) == null &&
+            (isOnlyGameMaster || _ownNpcTokens.contains(tokenId)));
 
     for (final (:request, :side) in tests.involvingNpcs) {
       if (tests.isAwaiting(request.id, side) &&
-          _npcOfToken(request.partyOf(side).tokenId) == null) {
+          isGone(request.partyOf(side).tokenId)) {
         tests.cancel(request.id);
       }
     }
     for (final request in tests.askedByNpcs) {
-      if (_npcOfToken(request.initiator.tokenId) == null) {
+      if (isGone(request.initiator.tokenId)) {
         tests.cancel(request.id);
       }
     }

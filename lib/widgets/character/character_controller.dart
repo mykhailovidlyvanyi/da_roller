@@ -1154,7 +1154,10 @@ class _CharacterControllerState extends State<CharacterController> {
           attributes: _character.attributes,
           onRoll: _roll,
           bottomPadding: 0,
-          canRoll: !_character.combat.isDying,
+          canRoll: CharacterSheet.canRollAttributes(
+            _character.combat,
+            widget.testHighlight,
+          ),
           testHighlight: widget.testHighlight,
           dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
           testEffects: CharacterSheet.testEffects(

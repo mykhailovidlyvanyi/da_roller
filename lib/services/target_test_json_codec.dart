@@ -21,11 +21,12 @@ class TargetTestJsonCodec {
       'v': version,
       ...switch (event) {
         TestRequested(:final request) => {
-          'type': 'requested',
+          'type': 'test.requested',
           'request': _encodeRequest(request),
         },
-        TestRolled(:final requestId, :final side, :final roll) => {
-          'type': 'rolled',
+        TestRolled(:final id, :final requestId, :final side, :final roll) => {
+          'type': 'test.rolled',
+          'id': id,
           'requestId': requestId,
           'side': side.name,
           'roll': _rolls.encode(roll.record),
@@ -33,11 +34,12 @@ class TargetTestJsonCodec {
           'focusBonus': roll.focusBonus,
         },
         TestCancelled(:final requestId) => {
-          'type': 'cancelled',
+          'type': 'test.cancelled',
           'requestId': requestId,
         },
+        OpenTestsWanted(:final id) => {'type': 'test.wanted', 'id': id},
         DamageDealt() => {
-          'type': 'damage',
+          'type': 'test.damage',
           'id': event.id,
           'target': _encodeTarget(event.target),
           'damage': event.damage,
@@ -57,13 +59,17 @@ class TargetTestJsonCodec {
     if (version is! int || version > TargetTestJsonCodec.version) return null;
 
     return switch (json['type']) {
-      'requested' => _decodeRequested(json),
-      'rolled' => _decodeRolled(json),
-      'cancelled' => switch (json['requestId']) {
+      'test.requested' => _decodeRequested(json),
+      'test.rolled' => _decodeRolled(json),
+      'test.cancelled' => switch (json['requestId']) {
         final String requestId => TestCancelled(requestId),
         _ => null,
       },
-      'damage' => _decodeDamage(json),
+      'test.wanted' => switch (json['id']) {
+        final String id => OpenTestsWanted(id),
+        _ => null,
+      },
+      'test.damage' => _decodeDamage(json),
       _ => null,
     };
   }
@@ -197,6 +203,7 @@ class TargetTestJsonCodec {
   }
 
   TestRolled? _decodeRolled(Map<dynamic, dynamic> json) {
+    final id = json['id'];
     final requestId = json['requestId'];
     final side = TestSide.values
         .where((side) => side.name == json['side'])
@@ -205,7 +212,8 @@ class TargetTestJsonCodec {
     final attributeValue = json['attributeValue'];
     final focusBonus = json['focusBonus'] ?? 0;
 
-    if (requestId is! String ||
+    if (id is! String ||
+        requestId is! String ||
         side == null ||
         record == null ||
         attributeValue is! int ||
@@ -214,6 +222,7 @@ class TargetTestJsonCodec {
     }
 
     return TestRolled(
+      id: id,
       requestId: requestId,
       side: side,
       roll: TestRoll(

@@ -7,24 +7,28 @@ import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
 import 'package:da_roller/repositories/battle_map_exchange.dart';
 import 'package:da_roller/repositories/game_table_repository.dart';
 import 'package:da_roller/repositories/pubnub_game_table_repository.dart';
+import 'package:da_roller/repositories/target_test_exchange.dart';
 
 enum GameTableStatus { away, joining, seated }
 
 // The table this device sits at. Rolls made here go to the other players,
 // and their rolls go to the roll history. The battle map is the one of the
-// table while the device sits there, and stays here when it leaves.
+// table while the device sits there, and stays here when it leaves. The tests
+// between characters go to the table too.
 class GameTableController extends ChangeNotifier {
   static final _pinPattern = RegExp(r'^[A-Z0-9]{4,12}$');
 
   final GameTableRepository _repository;
   final RollHistoryController _rollHistory;
   final BattleMapController? _battleMap;
+  final TargetTestsController? _targetTests;
 
   // Who this device is at every table. New on each start of the app.
   final String playerId;
@@ -49,6 +53,7 @@ class GameTableController extends ChangeNotifier {
   GameTableController({
     required this._rollHistory,
     this._battleMap,
+    this._targetTests,
     GameTableRepository? repository,
     String? playerId,
   }) : _repository = repository ?? const PubNubGameTableRepository(),
@@ -129,6 +134,7 @@ class GameTableController extends ChangeNotifier {
       ..add(session.playersChanges.listen(_onPlayersChanged))
       ..add(session.rolls.listen(_rollHistory.add));
     _battleMap?.connect(TableBattleMapExchange(session, deviceId: playerId));
+    _targetTests?.connect(TableTargetTestExchange(session));
 
     _notify();
 
@@ -154,11 +160,13 @@ class GameTableController extends ChangeNotifier {
     _status = GameTableStatus.away;
     // The app that closes takes the map with it.
     if (!_isDisposed) _battleMap?.connect(LocalBattleMapExchange());
+    final lastTests = _isDisposed ? null : _targetTests?.disconnect();
     _notify();
 
     for (final listener in listeners) {
       await listener.cancel();
     }
+    await lastTests;
     await session.leave();
   }
 

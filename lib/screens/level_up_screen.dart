@@ -168,6 +168,10 @@ class _LevelUpScreenState extends State<LevelUpScreen>
 
   final List<_PendingLevel> _pendingLevels = [];
 
+  // The Health the hero had when the first level was kept aside: the next ones
+  // are made on a copy, which the damage others deal meanwhile does not reach.
+  ({int current, int bonus})? _healthKept;
+
   String? _attributeName;
   String? _focusId;
 
@@ -554,13 +558,25 @@ class _LevelUpScreenState extends State<LevelUpScreen>
   void _levelUp() {
     if (!_canSave) return;
 
-    Navigator.of(context).pop(_raised());
+    final raised = _raised();
+    if (_healthKept case final kept? when _pendingLevels.isNotEmpty) {
+      final now = widget.character.combat;
+      raised.combat
+        ..currentHealth += now.currentHealth - kept.current
+        ..bonusHealth += now.bonusHealth - kept.bonus;
+    }
+
+    Navigator.of(context).pop(raised);
   }
 
   void _levelUpOnceMore() {
     if (!_canLevelUpOnceMore) return;
 
     final character = _raised();
+    if (_pendingLevels.isEmpty) {
+      final combat = _character.combat;
+      _healthKept = (current: combat.currentHealth, bonus: combat.bonusHealth);
+    }
 
     setState(() {
       _pendingLevels.add(

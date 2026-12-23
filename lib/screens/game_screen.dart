@@ -209,17 +209,24 @@ class _GameScreenState extends State<GameScreen> {
   ]);
 
   // The test [roll] is made for, or null for a roll of no test.
+  // A magic mishap covers the sheet, so until it is over every roll is its own.
+  // A reroll belongs to the roll it replaces.
   ({TestRequest request, TestSide side})? _testOf(DiceRoll roll) =>
-      _awaitedTests.firstWhereOrNull(
-        (test) => TargetTestService.matches(
-          roll,
-          test.request.focusIdsOf(test.side),
-          _character.attributes,
-        ),
-      );
+      _followUps.mishap != null || roll.reroll != null
+      ? null
+      : _awaitedTests.firstWhereOrNull(
+          (test) => TargetTestService.matches(
+            roll,
+            test.request.focusIdsOf(test.side),
+            _character.attributes,
+          ),
+        );
 
-  // A hero with a test to make may make only that one.
+  // A hero with a test to make may make only that one. A magic mishap comes
+  // first, and so may a reroll, which the next roll would take away.
   bool _allowsRoll(DiceRoll roll) {
+    if (_followUps.mishap != null || roll.reroll != null) return true;
+
     final awaited = _awaitedTests;
     if (awaited.isEmpty || _testOf(roll) != null) return true;
 

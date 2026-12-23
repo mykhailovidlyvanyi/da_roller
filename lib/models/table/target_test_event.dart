@@ -8,21 +8,31 @@ import 'package:da_roller/models/table/target_test.dart';
 // to. Each device works out the rest from them by itself.
 sealed class TargetTestEvent {
   const TargetTestEvent();
+
+  // One event that comes twice, as when it was sent again, has the same id and
+  // counts once.
+  String get id;
 }
 
 class TestRequested extends TargetTestEvent {
   final TestRequest request;
 
   const TestRequested(this.request);
+
+  @override
+  String get id => request.id;
 }
 
 // One side of a test rolled.
 class TestRolled extends TargetTestEvent {
+  @override
+  final String id;
   final String requestId;
   final TestSide side;
   final TestRoll roll;
 
   const TestRolled({
+    required this.id,
     required this.requestId,
     required this.side,
     required this.roll,
@@ -34,12 +44,25 @@ class TestCancelled extends TargetTestEvent {
   final String requestId;
 
   const TestCancelled(this.requestId);
+
+  @override
+  String get id => 'cancelled $requestId';
+}
+
+// A device has come to the table and does not know the tests that are open
+// there: those who asked for them ask again.
+class OpenTestsWanted extends TargetTestEvent {
+  @override
+  final String id;
+
+  const OpenTestsWanted(this.id);
 }
 
 // Damage dealt to a hero, sent to the device that holds their sheet: that one
 // takes the armour off and the rest off their Health, so no device changes
 // the sheet of another one.
 class DamageDealt extends TargetTestEvent {
+  @override
   final String id;
   final RollTarget target;
   final int damage;

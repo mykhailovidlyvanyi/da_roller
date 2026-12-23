@@ -3,24 +3,40 @@
 import 'dart:async';
 
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/repositories/game_table_repository.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 
-// Carries the events of tests between characters to every device at the
-// table. Every event comes back on [events], the ones this device sent
-// included, so each device works out the tests from the same events in the
-// same order.
-// TODO: Send them through the PubNub table, as the rolls are.
+// Carries the events of tests between characters. Every event comes back on
+// [events], the ones this device sent included.
 abstract class TargetTestExchange {
   Stream<TargetTestEvent> get events;
 
+  // Throws when the event could not be sent.
   Future<void> send(TargetTestEvent event);
 
   Future<void> close();
 }
 
-// The exchange of one device, for the heroes who play on it, until the battle
-// map is shared through PubNub. Every event goes through JSON, as it will over
-// the network.
+// The exchange of the players at a table.
+class TableTargetTestExchange implements TargetTestExchange {
+  final GameTableSession _session;
+
+  const TableTargetTestExchange(this._session);
+
+  @override
+  Stream<TargetTestEvent> get events => _session.targetTestEvents;
+
+  @override
+  Future<void> send(TargetTestEvent event) =>
+      _session.publishTargetTestEvent(event);
+
+  // The rolls go on through the session, so the table itself ends it.
+  @override
+  Future<void> close() async {}
+}
+
+// The exchange of one device, for the heroes and the game master who play on
+// it. Every event goes through JSON, as it does over the network.
 class LocalTargetTestExchange implements TargetTestExchange {
   static const _codec = TargetTestJsonCodec();
 
