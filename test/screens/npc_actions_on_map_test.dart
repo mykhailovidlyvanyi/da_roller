@@ -34,6 +34,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/character/weapons/expert_strike_picker.dart';
 import 'package:da_roller/widgets/character/weapons/ranged_weapons_section.dart';
+import 'package:da_roller/widgets/dm/npc_tests_panel.dart';
 
 import '../helpers/npcs.dart';
 
@@ -587,5 +588,56 @@ void main() {
     expect(combatOf('w1').majorActionsUsed, 1);
     await choose(tester, 'w2', 'Select');
     expect(onMap('status-w2'), findsOneWidget);
+  });
+
+  testWidgets('the grimoire opens over the map and casts on no one, and '
+      'Back closes it alone', (tester) async {
+    await openMap(tester);
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-open-grimoire'));
+
+    final panel = find.byKey(const ValueKey('grimoire-panel'));
+    expect(panel.hitTestable(), findsOneWidget);
+
+    final mana = combatOf('w1').currentMana!;
+    await tap(tester, find.byKey(const ValueKey('spell_option_lightning')));
+    await tap(tester, find.byKey(const ValueKey('grimoire-cast-lightning')));
+    expect(combatOf('w1').currentMana, lessThan(mana));
+    expect(history.records.whereType<RollRecord>().last.target, isNull);
+    expect(panel, findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(find.byType(BattleMapBoard).hitTestable(), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(BattleMapBoard), findsNothing);
+    expect(panel, findsNothing);
+  });
+
+  testWidgets('a waiting test leaves the buttons of the grimoire over the map '
+      'free', (tester) async {
+    await openMap(tester);
+    await choose(tester, 'w2', 'Target');
+    await cast(tester, 'levitate');
+    tester.view.physicalSize = const Size(1440, 900);
+    await tester.pumpAndSettle();
+
+    final open = onMap('actions-open-grimoire');
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tap(tester, open);
+
+    expect(find.byType(NpcTestsPanel).hitTestable(), findsOneWidget);
+    final castButton = find.byKey(const ValueKey('grimoire-cast-lightning'));
+    await tap(tester, find.byKey(const ValueKey('spell_option_lightning')));
+    expect(castButton.hitTestable(), findsOneWidget);
+
+    await tap(tester, find.byKey(const ValueKey('close-grimoire')));
+    expect(find.byKey(const ValueKey('grimoire-panel')), findsNothing);
+    // Back at the top, over the map again.
+    expect(tester.getTopLeft(find.byType(NpcTestsPanel)).dy, lessThan(100));
   });
 }

@@ -76,7 +76,8 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 // zones their highlighted action reaches, see ActionReachService and
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
-// null out of an encounter, and what to do once they walked.
+// null out of an encounter, what to do once they walked, and whether the
+// grimoire is open over the map, so Back closes it and not the map.
 typedef HeroTurn = ({
   Character character,
   ValueChanged<CharacterCombat> onCombatChanged,
@@ -86,6 +87,7 @@ typedef HeroTurn = ({
   int turnNumber,
   MoveAllowance? moveAllowance,
   ValueChanged<int> onWalked,
+  bool isGrimoireOpen,
 });
 
 class CharacterController extends StatefulWidget {
@@ -109,6 +111,10 @@ class CharacterController extends StatefulWidget {
   // the hero. Only the sheet when null.
   final Widget Function(Widget sheet, HeroTurn turn)? layoutBuilder;
 
+  // Called when the grimoire over the battle map opens or closes, for what the
+  // screen shows above it.
+  final ValueChanged<bool>? onMapGrimoireChanged;
+
   const CharacterController({
     super.key,
     required this.character,
@@ -119,6 +125,7 @@ class CharacterController extends StatefulWidget {
     this.onAttributesFoldedChanged,
     this.coveredHeight = 0,
     this.layoutBuilder,
+    this.onMapGrimoireChanged,
     this.header,
     this.abilitiesExtra,
     this.extraSpells = const [],
@@ -211,8 +218,9 @@ class _CharacterControllerState extends State<CharacterController> {
 
   late final TurnRolls _rolls = widget.turnRolls ?? TurnRolls();
 
-  // The open grimoire and the spell it opened on, null for the first one.
-  ({String? spellId})? _grimoire;
+  // The open grimoire and the spell it opened on, null for the first one. It
+  // is over the sheet or over the battle map, wherever it was opened.
+  ({String? spellId, bool isOverMap})? _grimoire;
 
   // The resistance the player turned on for the next test, by its id.
   String? _activeResistanceId;
@@ -786,11 +794,18 @@ class _CharacterControllerState extends State<CharacterController> {
   }
 
   void _openGrimoire(String? spellId) {
-    setState(() => _grimoire = (spellId: spellId));
+    setState(() => _grimoire = (spellId: spellId, isOverMap: false));
+  }
+
+  void _openGrimoireOverMap() {
+    setState(() => _grimoire = (spellId: null, isOverMap: true));
+    widget.onMapGrimoireChanged?.call(true);
   }
 
   void _closeGrimoire() {
+    final wasOverMap = _grimoire?.isOverMap ?? false;
     setState(() => _grimoire = null);
+    if (wasOverMap) widget.onMapGrimoireChanged?.call(false);
   }
 
   Future<DiceRollResult?> _rollRangedAttack(DiceRoll roll) async {
@@ -1105,7 +1120,7 @@ class _CharacterControllerState extends State<CharacterController> {
 
   @override
   Widget build(BuildContext context) {
-    final grimoire = _grimoire;
+    final isGrimoireOverMap = _grimoire?.isOverMap ?? false;
     final casting = _casting;
     final spells = [
       ...CharacterSpellService.knownSpells(_character),
@@ -1114,34 +1129,17 @@ class _CharacterControllerState extends State<CharacterController> {
 
     final characterSheet = _buildSheet(spells: spells, casting: casting);
 
-    // Back closes an open grimoire before it leaves the screen.
-    final sheet = PopScope(
-      canPop: grimoire == null,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _closeGrimoire();
-      },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ExcludeFocus(excluding: grimoire != null, child: characterSheet),
-          if (grimoire != null)
-            Positioned.fill(
-              bottom: widget.coveredHeight,
-              child: GrimoirePanel(
-                spells: spells,
-                initialSpellId: grimoire.spellId,
-                casting: casting,
-                onClose: _closeGrimoire,
-              ),
-            ),
-        ],
-      ),
+    final sheet = _withGrimoire(
+      characterSheet,
+      isOpen: _grimoire != null && !isGrimoireOverMap,
+      spells: spells,
+      casting: casting,
     );
 
     final layoutBuilder = widget.layoutBuilder;
     if (layoutBuilder == null) return sheet;
 
-    return layoutBuilder(sheet, (
+    final layout = layoutBuilder(sheet, (
       character: _character,
       onCombatChanged: _updateCombat,
       attributes: SizedBox(
@@ -1174,6 +1172,7 @@ class _CharacterControllerState extends State<CharacterController> {
                     speedOverride: widget.speedOverride,
                   ),
           ),
+          onOpenGrimoire: _openGrimoireOverMap,
           target: target == null
               ? null
               : (
@@ -1209,7 +1208,47 @@ class _CharacterControllerState extends State<CharacterController> {
         speedOverride: widget.speedOverride,
       ),
       onWalked: _walk,
+      isGrimoireOpen: isGrimoireOverMap,
     ));
+
+    // The sheet is hidden under the map, and its grimoire with it.
+    return _withGrimoire(
+      layout,
+      isOpen: isGrimoireOverMap,
+      spells: spells,
+      casting: casting,
+    );
+  }
+
+  // Back closes an open grimoire before it leaves the screen.
+  Widget _withGrimoire(
+    Widget child, {
+    required bool isOpen,
+    required List<Spell> spells,
+    required SpellCasting casting,
+  }) {
+    return PopScope(
+      canPop: !isOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && isOpen) _closeGrimoire();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(excluding: isOpen, child: child),
+          if (isOpen)
+            Positioned.fill(
+              bottom: widget.coveredHeight,
+              child: GrimoirePanel(
+                spells: spells,
+                initialSpellId: _grimoire?.spellId,
+                casting: casting,
+                onClose: _closeGrimoire,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _buildTurnControls([WrapAlignment alignment = WrapAlignment.start]) {

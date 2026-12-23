@@ -41,6 +41,7 @@ class NpcHeroSheet extends StatelessWidget {
   // See CharacterController.
   final TurnRolls? turnRolls;
   final Widget Function(Widget sheet, HeroTurn turn)? layoutBuilder;
+  final ValueChanged<bool>? onMapGrimoireChanged;
 
   // Goes back to the form.
   final VoidCallback onEdit;
@@ -60,6 +61,7 @@ class NpcHeroSheet extends StatelessWidget {
     this.resolvesAttacks = true,
     this.turnRolls,
     this.layoutBuilder,
+    this.onMapGrimoireChanged,
   });
 
   @override
@@ -102,6 +104,7 @@ class NpcHeroSheet extends StatelessWidget {
       onTurnReset: tests?.cancelTests,
       turnRolls: turnRolls,
       layoutBuilder: layoutBuilder,
+      onMapGrimoireChanged: onMapGrimoireChanged,
     );
   }
 }

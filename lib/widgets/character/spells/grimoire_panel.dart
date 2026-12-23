@@ -20,6 +20,9 @@ import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 // It is a part of the sheet and not a dialog, so the dice panel stays above it
 // and the rolls made here are in sight. It stays open after them. The close
 // button, a tap beside it and Escape close it.
+//
+// It knows no target, over the battle map too: what a spell cast here does to
+// others is left to the players and the GM.
 class GrimoirePanel extends StatefulWidget {
   static const double _margin = 16;
 
@@ -80,8 +83,10 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
                 onDismiss: widget.onClose,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(GrimoirePanel._margin),
+            // The battle map of the game master goes under the status bar.
+            SafeArea(
+              bottom: false,
+              minimum: const EdgeInsets.all(GrimoirePanel._margin),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
