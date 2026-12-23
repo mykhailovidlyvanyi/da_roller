@@ -2,6 +2,7 @@
 
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,12 +68,13 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   }
 
-  Future<void> pumpHero(WidgetTester tester) async {
+  Future<void> pumpHero(WidgetTester tester, {Character? character}) async {
     useDesktop(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: GameScreen(
-          character: Character(info: const CharacterInfo(name: 'Aria')),
+          character:
+              character ?? Character(info: const CharacterInfo(name: 'Aria')),
           onBackToCharacters: () {},
           rollHistory: history,
           battleMap: map,
@@ -270,6 +272,41 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(history.records.single.characterName, 'Aria');
+  });
+
+  testWidgets('the grimoire of the hero casts over the map, and Escape closes '
+      'it', (tester) async {
+    await pumpHero(
+      tester,
+      character: Character(
+        info: const CharacterInfo(name: 'Aria', characterClassId: 'mage'),
+        spellIds: const ['rock_armor'],
+        combat: CharacterCombat(maxMana: 30, currentMana: 30),
+      ),
+    );
+    await openMap(tester);
+    await tester.tap(find.byKey(const ValueKey('map-actions-tab-major')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('actions-open-grimoire')));
+    await tester.pumpAndSettle();
+
+    final panel = find.byKey(const ValueKey('grimoire-panel'));
+    expect(panel.hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(panel).bottom,
+      lessThan(tester.getRect(find.byType(DicePanel)).top),
+    );
+
+    // It takes a minute to cast, so the lists of the actions do not have it.
+    final cast = find.byKey(const ValueKey('grimoire-cast-rock_armor'));
+    await tester.tap(cast);
+    await tester.pumpAndSettle();
+    expect(history.records, hasLength(1));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(find.byType(BattleMapBoard).hitTestable(), findsOneWidget);
   });
 
   testWidgets('the mouse over an attack in a panel lights the hexagons it '

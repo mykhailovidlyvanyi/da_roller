@@ -566,17 +566,19 @@ class CharacterSheet extends StatelessWidget {
       _named(OwnBonusService.damageBonuses(character, weapon), languageCode);
 
   // The list of the actions of [cost] as it is on the sheet, alone. The
-  // battle map shows it in a panel.
+  // battle map shows it in a panel, with a grimoire of its own.
   Widget actionList(
     BuildContext context,
     ActionCost cost, {
     ValueChanged<GameAction?>? onHighlight,
     ActionTarget? target,
+    VoidCallback? onOpenGrimoire,
   }) => _actionsSection(
     context,
     only: cost,
     onHighlight: onHighlight,
     target: target,
+    openGrimoire: onOpenGrimoire,
   );
 
   Widget _actionsSection(
@@ -584,6 +586,7 @@ class CharacterSheet extends StatelessWidget {
     ActionCost? only,
     ValueChanged<GameAction?>? onHighlight,
     ActionTarget? target,
+    VoidCallback? openGrimoire,
   }) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
@@ -593,7 +596,9 @@ class CharacterSheet extends StatelessWidget {
       target: target,
       actions: actions,
       casting: casting,
-      onOpenGrimoire: spells.isEmpty ? null : () => onOpenGrimoire(null),
+      onOpenGrimoire: spells.isEmpty
+          ? null
+          : openGrimoire ?? () => onOpenGrimoire(null),
       attributes: CharacterSheet.rollAttributes(
         attributes,
         dexterityPenalty: dexterityPenalty,

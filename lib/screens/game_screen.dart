@@ -818,6 +818,7 @@ class _GameScreenState extends State<GameScreen> {
                 layoutBuilder: (sheet, turn) => BattleMapSwitcher(
                   showsMap: _showsBattleMap,
                   onCloseMap: _closeBattleMap,
+                  isMapCovered: turn.isGrimoireOpen,
                   sheet: Padding(
                     padding: const EdgeInsets.only(top: sheetTop),
                     child: sheet,

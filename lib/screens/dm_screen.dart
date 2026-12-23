@@ -185,6 +185,9 @@ class _DmScreenState extends State<DmScreen> {
   // Whether the battle map takes the place of the NPCs.
   bool _showsBattleMap = false;
 
+  // Whether the grimoire of the copy that acts is open over the battle map.
+  bool _isMapGrimoireOpen = false;
+
   // Whether the attributes column of a saved NPC's sheet is folded.
   bool _attributesFolded = false;
 
@@ -205,6 +208,7 @@ class _DmScreenState extends State<DmScreen> {
     _cancelGoneTests();
     _openNpcId = _roster.selected?.id;
     _roster.addListener(_closeCopyOfOther);
+    _activeToken.addListener(_forgetMapGrimoire);
   }
 
   @override
@@ -231,6 +235,9 @@ class _DmScreenState extends State<DmScreen> {
 
   // The NPC that was open last, to tell when another one is.
   String? _openNpcId;
+
+  // The grimoire goes with the sheet of the copy that acted.
+  void _forgetMapGrimoire() => _isMapGrimoireOpen = false;
 
   // Another NPC is open now, so the copy that acted does no more.
   void _closeCopyOfOther() {
@@ -706,8 +713,9 @@ class _DmScreenState extends State<DmScreen> {
                         ),
                       ),
                       child: Align(
-                        // The buttons of the turn are under the map.
-                        alignment: _showsBattleMap
+                        // The buttons of the turn are under the map, and the
+                        // close button of the grimoire is at the top.
+                        alignment: _showsBattleMap && !_isMapGrimoireOpen
                             ? Alignment.topRight
                             : Alignment.bottomRight,
                         child: _buildNpcTests(targetTests),
@@ -811,6 +819,8 @@ class _DmScreenState extends State<DmScreen> {
       targets: _targets,
       resolvesAttacks: widget.resolvesAttacks,
       turnRolls: openToken == null ? null : _roster.turnRollsOf(openToken.id),
+      onMapGrimoireChanged: (isOpen) =>
+          setState(() => _isMapGrimoireOpen = isOpen),
       layoutBuilder: (sheet, turn) => _buildSwitcher(
         // An NPC in the form acts on the map all the same.
         selected.isSaved
@@ -841,6 +851,7 @@ class _DmScreenState extends State<DmScreen> {
       key: _switcherKey,
       showsMap: _showsBattleMap,
       onCloseMap: _closeBattleMap,
+      isMapCovered: turn?.isGrimoireOpen ?? false,
       mapBuilder: (_) => BattleMapBoard.gameMaster(
         controller: widget.battleMap!,
         onClose: _closeBattleMap,

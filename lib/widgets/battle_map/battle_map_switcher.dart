@@ -15,12 +15,16 @@ class BattleMapSwitcher extends StatefulWidget {
   // Back, such as the gesture of the system, returns from the map.
   final VoidCallback onCloseMap;
 
+  // Whether something open over the map closes on Back instead of the map.
+  final bool isMapCovered;
+
   const BattleMapSwitcher({
     super.key,
     required this.showsMap,
     required this.sheet,
     required this.mapBuilder,
     required this.onCloseMap,
+    this.isMapCovered = false,
   });
 
   @override
@@ -43,7 +47,7 @@ class _BattleMapSwitcherState extends State<BattleMapSwitcher> {
     return PopScope(
       canPop: !showsMap,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) widget.onCloseMap();
+        if (!didPop && !widget.isMapCovered) widget.onCloseMap();
       },
       child: Stack(
         fit: StackFit.expand,
