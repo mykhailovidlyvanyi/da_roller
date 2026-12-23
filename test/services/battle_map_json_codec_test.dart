@@ -1,0 +1,253 @@
+//test/services/battle_map_json_codec_test.dart
+
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:da_roller/models/battle_map/battle_map.dart';
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/table/battle_map_event.dart';
+import 'package:da_roller/services/battle_map_json_codec.dart';
+
+const _codec = BattleMapJsonCodec();
+const _gm = BattleMapActor.gameMaster();
+
+Map<String, dynamic> _json(BattleMapEvent event) =>
+    jsonDecode(jsonEncode(_codec.encode(event))) as Map<String, dynamic>;
+
+BattleMapActionSent _sent(BattleMapAction action, {BattleMapActor by = _gm}) =>
+    BattleMapActionSent(
+      id: 'a1',
+      action: action,
+      by: by,
+      seen: (eventId: 'e1', revision: 7, checksum: 42, isGuess: true),
+    );
+
+BattleMap _map() => [
+  AddBattleMapToken(
+    tokenId: 't1',
+    kind: BattleMapTokenKind.hero,
+    sourceId: 'alistair',
+    name: 'Алістер',
+  ),
+  for (final id in ['n1', 'n2'])
+    AddBattleMapToken(
+      tokenId: id,
+      kind: BattleMapTokenKind.npc,
+      sourceId: 'genlock',
+      name: 'Genlock',
+      health: 7,
+      maxHealth: 20,
+    ),
+].fold(const BattleMap(), (map, action) => map.apply(action, by: _gm)!);
+
+void main() {
+  group('BattleMapJsonCodec', () {
+    final actions = <BattleMapAction>[
+      AddBattleMapToken(
+        tokenId: 't1',
+        kind: BattleMapTokenKind.npc,
+        sourceId: 'genlock',
+        name: 'Genlock',
+        health: 7,
+        maxHealth: 20,
+        cell: const HexCell(3, 4),
+        number: 2,
+      ),
+      AddBattleMapToken(
+        tokenId: 't2',
+        kind: BattleMapTokenKind.hero,
+        sourceId: 'alistair',
+        name: 'Alistair',
+      ),
+      const MoveBattleMapToken(tokenId: 't1', to: HexCell(5, 7)),
+      const ChangeBattleMapTokenHealth(tokenId: 't1', change: -3),
+      const SetBattleMapTokenHealth(tokenId: 't1', health: 5, maxHealth: 9),
+      const RemoveBattleMapToken('t1'),
+      const RemoveNpcFromBattleMap('genlock'),
+      const ClearBattleMap(),
+    ];
+
+    for (final action in actions) {
+      test('keeps ${action.runtimeType} through JSON', () {
+        final json = _json(_sent(action));
+        final decoded = _codec.decode(json) as BattleMapActionSent;
+
+        expect(decoded.action.runtimeType, action.runtimeType);
+        expect(_json(decoded), json);
+      });
+    }
+
+    test('reads the fields of a move', () {
+      final decoded = _codec.decode(
+        _json(
+          _sent(
+            const MoveBattleMapToken(tokenId: 't1', to: HexCell(5, 7)),
+            by: const BattleMapActor.hero('alistair'),
+          ),
+        ),
+      ) as BattleMapActionSent;
+
+      final move = decoded.action as MoveBattleMapToken;
+      expect((move.tokenId, move.to), ('t1', const HexCell(5, 7)));
+      expect(decoded.id, 'a1');
+      expect(decoded.seen, (
+        eventId: 'e1',
+        revision: 7,
+        checksum: 42,
+        isGuess: true,
+      ));
+      expect(decoded.by.characterId, 'alistair');
+      expect(decoded.by.isGameMaster, isFalse);
+    });
+
+    test('keeps a request of the map and a comparison', () {
+      const seen = (eventId: 'e1', revision: 7, checksum: 42, isGuess: true);
+      final request = _codec.decode(
+        _json(
+          const BattleMapRequested(
+            id: 'r1',
+            deviceId: 'd1',
+            seen: seen,
+            pendingIds: ['a1', 'a2'],
+          ),
+        ),
+      ) as BattleMapRequested;
+      expect((request.id, request.deviceId, request.seen), ('r1', 'd1', seen));
+      expect(request.pendingIds, ['a1', 'a2']);
+
+      final compared = _codec.decode(
+        _json(const BattleMapCompared(id: 'c1', seen: seen)),
+      ) as BattleMapCompared;
+      expect((compared.id, compared.seen), ('c1', seen));
+    });
+
+    test('keeps the whole map', () {
+      final map = _map();
+      final answer = _codec.decode(
+        _json(
+          BattleMapAnswered(
+            id: 's1',
+            requestId: 'r1',
+            deviceId: 'd1',
+            map: map,
+            revision: 7,
+            trust: BattleMapTrust.mayBeOld,
+            silentIds: const {'d2'},
+            outcomes: const {'a1': true, 'a2': false},
+          ),
+        ),
+      ) as BattleMapAnswered;
+      expect((answer.requestId, answer.deviceId), ('r1', 'd1'));
+      expect((answer.revision, answer.trust), (7, BattleMapTrust.mayBeOld));
+      expect(answer.outcomes, {'a1': true, 'a2': false});
+      expect(answer.silentIds, {'d2'});
+      expect(answer.map, map);
+
+      final state = _codec.decode(
+        _json(
+          BattleMapStateSent(
+            id: 's1',
+            map: map,
+            revision: 7,
+            undoneId: 'a1',
+            afterId: 'a0',
+          ),
+        ),
+      ) as BattleMapStateSent;
+      expect((state.revision, state.undoneId, state.afterId), (7, 'a1', 'a0'));
+      expect(state.map, map);
+      expect(state.map.tokens.map((t) => t.label), [
+        'Алістер',
+        'Genlock',
+        'Genlock 2',
+      ]);
+    });
+
+    // PubNub takes up to 32 KB, the address the message goes in included.
+    test('fits a large fight into one message', () {
+      String uuid(int i) => '3f2504e0-4f89-41d3-9a0c-${'$i'.padLeft(12, '0')}';
+      final map = BattleMap.ofTokens([
+        for (var i = 0; i < 60; i++)
+          BattleMapToken(
+            id: uuid(i),
+            kind: BattleMapTokenKind.npc,
+            sourceId: uuid(i),
+            name: 'Генлок-розвідник',
+            number: i + 1,
+            cell: HexCell(i % BattleMap.columns, i ~/ BattleMap.columns),
+            health: 100,
+            maxHealth: 100,
+          ),
+      ])!;
+      final json = jsonEncode(
+        _codec.encode(
+          BattleMapAnswered(
+            id: uuid(1),
+            requestId: uuid(2),
+            deviceId: uuid(3),
+            map: map,
+            revision: 1000,
+            trust: BattleMapTrust.sure,
+            outcomes: {for (var i = 0; i < 40; i++) uuid(i): true},
+          ),
+        ),
+      );
+
+      expect(Uri(pathSegments: [json]).toString().length, lessThan(30 * 1024));
+    });
+
+    test('refuses a map with a broken, doubled or misplaced token', () {
+      void expectRefused(void Function(List<dynamic> tokens) change) {
+        final json = _json(
+          BattleMapStateSent(id: 's1', map: _map(), revision: 1),
+        );
+        change(json['tokens'] as List<dynamic>);
+
+        expect(_codec.decode(json), isNull);
+      }
+
+      expectRefused((tokens) => (tokens[0] as Map).remove('n'));
+      expectRefused((tokens) => (tokens[0] as Map)['i'] = 'n1');
+      expectRefused(
+        (tokens) => (tokens[0] as Map)['c'] = (tokens[1] as Map)['c'],
+      );
+      expectRefused((tokens) => (tokens[0] as Map)['c'] = [-1, 0]);
+      // A second token of the same hero.
+      expectRefused(
+        (tokens) => (tokens[1] as Map)
+          ..['k'] = 'hero'
+          ..['s'] = 'alistair',
+      );
+    });
+
+    test('refuses what is not an event it can read', () {
+      final json = _json(_sent(const RemoveBattleMapToken('t1')));
+
+      for (final other in <Object?>[
+        null,
+        'map.action',
+        {...json, 'v': BattleMapJsonCodec.version + 1},
+        {...json, 'type': 'roll'},
+        {...json, 'id': 1},
+        {
+          ...json,
+          'action': {'type': 'dance', 'tokenId': 't1'},
+        },
+        {
+          ...json,
+          'action': {
+            'type': 'move',
+            'tokenId': 't1',
+            'to': [1],
+          },
+        },
+      ]) {
+        expect(_codec.decode(other), isNull, reason: '$other');
+      }
+    });
+  });
+}

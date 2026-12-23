@@ -133,6 +133,47 @@ void main() {
       expect(table.players.first.name, 'Aria the Bold');
     });
 
+    test(
+      'stays the game master under the name of a hero, until it leaves',
+      () async {
+        await table.join(
+          keys: _keys,
+          pin: '1234',
+          name: 'GM',
+          isGameMaster: true,
+        );
+        await table.rename('Aria');
+        await pumpEventQueue();
+        expect(table.players.first.name, 'Aria');
+        expect(table.players.first.isGameMaster, isTrue);
+
+        await table.leave();
+        await table.join(keys: _keys, pin: '1234', name: 'Aria');
+        await table.rename('Bram');
+        await pumpEventQueue();
+        expect(table.players.first.isGameMaster, isFalse);
+      },
+    );
+
+    test('takes the name of who the player became while joining', () async {
+      final joining = table.join(keys: _keys, pin: '1234', name: 'Aria');
+      await table.rename('GM', isGameMaster: true);
+      await table.rename('Bram');
+      await joining;
+      await pumpEventQueue();
+
+      expect(table.players.first.name, 'Bram');
+      expect(table.players.first.isGameMaster, isTrue);
+    });
+
+    test('looks for what was missed only while seated', () async {
+      await table.refresh();
+      await table.join(keys: _keys, pin: '1234', name: 'Aria');
+      await table.refresh();
+
+      expect(repository.session!.refreshes, 1);
+    });
+
     test('reads a PIN of 4 to 12 letters or digits, case ignored', () {
       expect(GameTableController.normalizePin(' ab12 '), 'AB12');
       expect(GameTableController.normalizePin('123'), isNull);

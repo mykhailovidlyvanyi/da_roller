@@ -16,21 +16,29 @@ class GameTableDialog extends StatefulWidget {
   final GameTableController controller;
   final String characterName;
 
+  // Whether they come to it as the game master.
+  final bool isGameMaster;
+
   const GameTableDialog({
     super.key,
     required this.controller,
     required this.characterName,
+    this.isGameMaster = false,
   });
 
   static Future<void> show(
     BuildContext context, {
     required GameTableController controller,
     required String characterName,
+    bool isGameMaster = false,
   }) {
     return showDialog<void>(
       context: context,
-      builder: (_) =>
-          GameTableDialog(controller: controller, characterName: characterName),
+      builder: (_) => GameTableDialog(
+        controller: controller,
+        characterName: characterName,
+        isGameMaster: isGameMaster,
+      ),
     );
   }
 
@@ -87,7 +95,12 @@ class _GameTableDialogState extends State<GameTableDialog> {
     setState(() => _error = null);
 
     try {
-      await _table.join(keys: keys, pin: pin, name: widget.characterName);
+      await _table.join(
+        keys: keys,
+        pin: pin,
+        name: widget.characterName,
+        isGameMaster: widget.isGameMaster,
+      );
     } on GameTableException catch (error) {
       if (!mounted) return;
       setState(() => _error = l10n.tableJoinFailed(error.details));
@@ -189,6 +202,13 @@ class _GameTableDialogState extends State<GameTableDialog> {
                 ],
               ),
             ),
+            if (!_table.isListed) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.tablePlayersUnknown,
+                style: const TextStyle(color: AppColors.error),
+              ),
+            ],
           ],
         ),
       ),
@@ -221,6 +241,7 @@ class _GameTableDialogState extends State<GameTableDialog> {
         color: isMe ? AppColors.foreground : AppColors.otherPlayer,
       ),
       title: Text(isMe ? '$name (${l10n.tableYou})' : name),
+      subtitle: player.isGameMaster ? Text(l10n.tableGameMaster) : null,
     );
   }
 }

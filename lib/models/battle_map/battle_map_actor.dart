@@ -6,18 +6,18 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 // or a hero, who may change only their own token.
 class BattleMapActor {
   // Null for the game master.
-  final String? _characterId;
+  final String? characterId;
 
-  const BattleMapActor.gameMaster() : _characterId = null;
+  const BattleMapActor.gameMaster() : characterId = null;
 
-  const BattleMapActor.hero(String characterId) : _characterId = characterId;
+  const BattleMapActor.hero(String this.characterId);
 
-  bool get isGameMaster => _characterId == null;
+  bool get isGameMaster => characterId == null;
 
   bool controls(BattleMapToken token) =>
       controlsSource(token.kind, token.sourceId);
 
   bool controlsSource(BattleMapTokenKind kind, String sourceId) =>
       isGameMaster ||
-      (kind == BattleMapTokenKind.hero && sourceId == _characterId);
+      (kind == BattleMapTokenKind.hero && sourceId == characterId);
 }

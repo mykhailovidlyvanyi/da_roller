@@ -569,7 +569,9 @@
   "tableJoinFailed": "Не вдалося приєднатися до столу. Перевірте ключі, з'єднання і чи ввімкнено Presence. {details}",
   "tableJoined": "Ви за столом {pin}",
   "tablePlayers": "Гравці",
+  "tablePlayersUnknown": "PubNub не показує, хто за столом. Кидки й поле бою працюють. Щоб бачити гравців, увімкніть Presence для всіх каналів у налаштуваннях keyset.",
   "tableYou": "ви",
+  "tableGameMaster": "Майстер гри",
 
   "rollHistoryMagicMishap": "Магічний нещасний випадок ({spell}): {roll}",
   "magicMishapBacklashRounds": "Раунди Віддачі",

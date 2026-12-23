@@ -30,6 +30,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/npc_file_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
@@ -209,7 +210,13 @@ class _DmScreenState extends State<DmScreen> {
     _rollHistory = widget.rollHistory ?? RollHistoryController();
     _ownsGameTable = widget.gameTable == null;
     _gameTable =
-        widget.gameTable ?? GameTableController(rollHistory: _rollHistory);
+        widget.gameTable ??
+        GameTableController(
+          rollHistory: _rollHistory,
+          battleMap: widget.battleMap,
+        );
+    // A hero of this device may have come to the table first.
+    unawaited(_gameTable.rename(DmScreen.gmName, isGameMaster: true));
     _dice.addListener(_updateStuntsOnRoll);
     for (final listenable in _testSources) {
       listenable?.addListener(_cancelGoneTests);
@@ -290,6 +297,34 @@ class _DmScreenState extends State<DmScreen> {
       by: const BattleMapActor.gameMaster(),
     );
   }
+
+  // Takes a walk out of the turn [turnNumber] of a copy. The table may hear of
+  // it when the sheet of another copy is open already, or that turn is over.
+  ValueChanged<int> _walkerOf(String tokenId, int turnNumber) => (meters) {
+    final token = widget.battleMap?.map.tokenById(tokenId);
+    final npc = token == null ? null : _roster.copyOf(token);
+    if (!mounted ||
+        npc == null ||
+        turnNumber != _roster.turnRollsOf(tokenId).turnNumber) {
+      return;
+    }
+
+    final character = npc.character;
+    final allowance = CharacterActionsService.moveAllowance(
+      character,
+      speedOverride: npc.speedOverride,
+    );
+    if (allowance == null) return;
+
+    _updateCopy(
+      tokenId,
+      npc.copyWith(
+        character: character.copyWith(
+          combat: character.combat..walk(meters, allowance),
+        ),
+      ),
+    );
+  };
 
   // -- Rolls ----------------------------------------------------------------
 
@@ -729,6 +764,7 @@ class _DmScreenState extends State<DmScreen> {
                       GameTableButton(
                         controller: _gameTable,
                         characterName: DmScreen.gmName,
+                        isGameMaster: true,
                       ),
                       if (selected != null)
                         PopupMenuButton<bool>(
@@ -978,7 +1014,9 @@ class _DmScreenState extends State<DmScreen> {
                 child: turn.actionList(cost, onReach, target),
               ),
         moveAllowance: turn?.moveAllowance,
-        onWalked: turn?.onWalked,
+        onWalked: acting == null
+            ? null
+            : _walkerOf(acting.token.id, acting.turn.turnNumber),
       ),
       sheet: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

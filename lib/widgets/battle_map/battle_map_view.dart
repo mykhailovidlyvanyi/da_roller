@@ -38,7 +38,8 @@ class BattleMapView extends StatefulWidget {
   // only its length then.
   final MoveAllowance? moveAllowance;
 
-  // Called with the metres of every move of the token that acts.
+  // Called with the metres of every move of the token that acts, once the move
+  // stands for the whole table.
   final ValueChanged<int>? onWalked;
 
   // The zones of an action around the token that acts, see
@@ -184,14 +185,20 @@ class _BattleMapViewState extends State<BattleMapView> {
     final to = HexLayout.cellAt(drag.center);
 
     setState(() => _drag = null);
-    final isMoved = widget.controller.perform(
+    final onWalked = _acts(drag.tokenId) ? widget.onWalked : null;
+    widget.controller.perform(
       MoveBattleMapToken(tokenId: drag.tokenId, to: to),
       by: widget.actor,
+      // Another device may get to the hexagon first: then nobody walked.
+      onSettled: (isMoved, before) {
+        // Not always where it stood on the screen: a move before this one may
+        // have been refused.
+        final start = before?.tokenById(drag.tokenId)?.cell ?? from;
+        if (isMoved && start != null) {
+          onWalked?.call(BattleMap.metersBetween(start, to));
+        }
+      },
     );
-
-    if (isMoved && from != null && _acts(drag.tokenId)) {
-      widget.onWalked?.call(BattleMap.metersBetween(from, to));
-    }
   }
 
   @override

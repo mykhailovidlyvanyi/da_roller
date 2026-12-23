@@ -75,4 +75,20 @@ class BattleMapToken {
         health: health ?? this.health,
         maxHealth: maxHealth ?? this.maxHealth,
       );
+
+  @override
+  bool operator ==(Object other) =>
+      other is BattleMapToken &&
+      other.id == id &&
+      other.kind == kind &&
+      other.sourceId == sourceId &&
+      other.name == name &&
+      other.number == number &&
+      other.cell == cell &&
+      other.health == health &&
+      other.maxHealth == maxHealth;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, kind, sourceId, name, number, cell, health, maxHealth);
 }

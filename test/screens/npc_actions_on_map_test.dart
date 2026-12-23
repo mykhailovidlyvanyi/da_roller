@@ -38,6 +38,7 @@ import 'package:da_roller/widgets/dm/npc_tests_panel.dart';
 
 import '../helpers/npcs.dart';
 import '../helpers/talents.dart';
+import '../repositories/fake_battle_map_table.dart';
 
 // The game master acts with copies of an NPC on the battle map as a player
 // does with a hero.
@@ -644,6 +645,56 @@ void main() {
 
     await dragDown('w1');
     expect(combatOf('w1').minorActionsUsed, 1);
+  });
+
+  testWidgets('a move that comes back late costs the copy that made it', (
+    tester,
+  ) async {
+    final exchange = FakeBattleMapTable().join('gm');
+    map.connect(exchange);
+    await openMap(tester);
+
+    Future<void> dragDown(String id) async {
+      final gesture = await tester.startGesture(tester.getCenter(token(id)));
+      for (var step = 0; step < 10; step++) {
+        await gesture.moveBy(const Offset(0, 12));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    exchange.hold();
+    await dragDown('w1');
+    expect(combatOf('w1').minorActionsUsed, 0);
+    await choose(tester, 'w2', 'Select');
+
+    exchange.release();
+    await tester.pumpAndSettle();
+    expect(combatOf('w1').minorActionsUsed, 1);
+    expect(combatOf('w2').minorActionsUsed, 0);
+  });
+
+  testWidgets('a move that comes back in the next turn costs it nothing', (
+    tester,
+  ) async {
+    final exchange = FakeBattleMapTable().join('gm');
+    map.connect(exchange);
+    await openMap(tester);
+
+    exchange.hold();
+    final gesture = await tester.startGesture(tester.getCenter(token('w1')));
+    for (var step = 0; step < 10; step++) {
+      await gesture.moveBy(const Offset(0, 12));
+      await tester.pump();
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    roster.turnRollsOf('w1').startTurn();
+
+    exchange.release();
+    await tester.pumpAndSettle();
+    expect(combatOf('w1').minorActionsUsed, 0);
   });
 
   testWidgets('lights the reach of the actions around the copy that acts', (

@@ -20,7 +20,9 @@ void main() {
     setUp(() {
       history = RollHistoryController();
       repository = FakeGameTableRepository(
-        otherPlayers: const [TablePlayer(playerId: 'p2', name: 'Bram')],
+        otherPlayers: const [
+          TablePlayer(playerId: 'p2', name: 'Bram', isGameMaster: true),
+        ],
       );
       table = GameTableController(
         rollHistory: history,
@@ -67,6 +69,15 @@ void main() {
       expect(find.text('You are at table AB12'), findsOneWidget);
       expect(find.text('Aria (you)'), findsOneWidget);
       expect(find.text('Bram'), findsOneWidget);
+      expect(find.text('Game master'), findsOneWidget);
+    });
+
+    testWidgets('tells when PubNub does not show the players', (tester) async {
+      repository.isListed = false;
+      await openDialog(tester);
+      await fillIn(tester, 'pub-c-1a sub-c-2b', '1234');
+
+      expect(find.textContaining('Presence for all channels'), findsOneWidget);
     });
 
     testWidgets('refuses a secret key', (tester) async {

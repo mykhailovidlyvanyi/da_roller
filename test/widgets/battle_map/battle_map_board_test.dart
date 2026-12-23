@@ -27,6 +27,8 @@ import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 import 'package:da_roller/widgets/common/rising_drawer.dart';
 
+import '../../repositories/fake_battle_map_table.dart';
+
 const _gm = BattleMapActor.gameMaster();
 
 void main() {
@@ -86,6 +88,7 @@ void main() {
   Widget heroScreen({
     Widget Function(ActionCost cost)? actionPanelOf,
     int turnNumber = 0,
+    ValueChanged<int>? onWalked,
   }) => BattleMapBoard.hero(
     controller: map,
     onClose: () {},
@@ -99,6 +102,7 @@ void main() {
             return actionPanelOf(cost);
           },
     turnNumber: turnNumber,
+    onWalked: onWalked,
   );
 
   Widget gmScreen() => BattleMapBoard.gameMaster(
@@ -250,6 +254,71 @@ void main() {
       offsetMoreOrLessEquals(onScreen(tester, from), epsilon: 0.5),
     );
   });
+
+  testWidgets(
+    'a move costs metres once the table has it, and none when another '
+    'one was faster',
+    (tester) async {
+      addHero('alistair');
+      addHero('morrigan');
+      final table = FakeBattleMapTable();
+      final exchange = table.join('a');
+      map.connect(exchange);
+      final other = BattleMapController();
+      addTearDown(other.dispose);
+      other.connect(table.join('b'));
+
+      final walked = <int>[];
+      await pump(tester, heroScreen(onWalked: walked.add));
+      final from = cellOf('alistair');
+      final near = HexCell(from.column + 4, from.row);
+      final far = HexCell(from.column + 6, from.row);
+
+      exchange.hold();
+      await (await dragTo(tester, from, near)).up();
+      await tester.pumpAndSettle();
+      expect(cellOf('alistair'), near);
+      expect(walked, isEmpty);
+
+      exchange.release();
+      await tester.pumpAndSettle();
+      expect(walked, [8]);
+
+      exchange.hold();
+      other.perform(
+        MoveBattleMapToken(tokenId: 'morrigan', to: far),
+        by: _gm,
+      );
+      await tester.pump();
+      await (await dragTo(tester, near, far)).up();
+      await tester.pumpAndSettle();
+      expect(cellOf('alistair'), far);
+
+      exchange.release();
+      await tester.pumpAndSettle();
+      expect(cellOf('alistair'), near);
+      expect(walked, [8]);
+
+      // On from a hexagon that another one has got to first: the whole way
+      // counts.
+      exchange.hold();
+      final taken = HexCell(from.column + 8, from.row);
+      final last = HexCell(from.column + 9, from.row);
+      other.perform(
+        MoveBattleMapToken(tokenId: 'morrigan', to: taken),
+        by: _gm,
+      );
+      await tester.pump();
+      await (await dragTo(tester, near, taken)).up();
+      await tester.pumpAndSettle();
+      await (await dragTo(tester, taken, last)).up();
+      await tester.pumpAndSettle();
+      exchange.release();
+      await tester.pumpAndSettle();
+      expect(cellOf('alistair'), last);
+      expect(walked, [8, 10]);
+    },
+  );
 
   testWidgets('a hero cannot drag the token of another', (tester) async {
     addHero('morrigan');

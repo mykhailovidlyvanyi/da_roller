@@ -3435,11 +3435,23 @@ abstract class AppLocalizations {
   /// **'Players'**
   String get tablePlayers;
 
+  /// No description provided for @tablePlayersUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'PubNub does not show who is at the table. Rolls and the battle map still work. To see the players, turn on Presence for all channels in the settings of the keyset.'**
+  String get tablePlayersUnknown;
+
   /// No description provided for @tableYou.
   ///
   /// In en, this message translates to:
   /// **'you'**
   String get tableYou;
+
+  /// No description provided for @tableGameMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Game master'**
+  String get tableGameMaster;
 
   /// No description provided for @rollHistoryMagicMishap.
   ///

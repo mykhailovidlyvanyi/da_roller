@@ -15,10 +15,14 @@ class GameTableButton extends StatelessWidget {
   // The name the player goes by at the table.
   final String characterName;
 
+  // Whether they come to it as the game master.
+  final bool isGameMaster;
+
   const GameTableButton({
     super.key,
     required this.controller,
     required this.characterName,
+    this.isGameMaster = false,
   });
 
   @override
@@ -33,6 +37,7 @@ class GameTableButton extends StatelessWidget {
             context,
             controller: controller,
             characterName: characterName,
+            isGameMaster: isGameMaster,
           ),
           icon: Icon(
             isSeated ? Icons.groups : Icons.groups_outlined,

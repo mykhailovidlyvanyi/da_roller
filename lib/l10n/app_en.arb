@@ -913,7 +913,9 @@
     "placeholders": { "pin": { "type": "String" } }
   },
   "tablePlayers": "Players",
+  "tablePlayersUnknown": "PubNub does not show who is at the table. Rolls and the battle map still work. To see the players, turn on Presence for all channels in the settings of the keyset.",
   "tableYou": "you",
+  "tableGameMaster": "Game master",
 
   "rollHistoryMagicMishap": "Magic mishap ({spell}): {roll}",
   "@rollHistoryMagicMishap": { "placeholders": { "spell": { "type": "String" }, "roll": { "type": "String" } } },

@@ -782,8 +782,11 @@ class _CharacterControllerState extends State<CharacterController> {
     _updateCombat(_character.combat..startEncounter());
   }
 
-  // The hero walked on the battle map.
-  void _walk(int meters) {
+  // The hero walked on the battle map in the turn [turnNumber]. The table may
+  // hear of it later, when that turn is over and its actions with it.
+  void _walk(int meters, {required int turnNumber}) {
+    if (!mounted || turnNumber != _rolls.turnNumber) return;
+
     final allowance = CharacterActionsService.moveAllowance(
       _character,
       speedOverride: widget.speedOverride,
@@ -792,6 +795,9 @@ class _CharacterControllerState extends State<CharacterController> {
 
     _updateCombat(_character.combat..walk(meters, allowance));
   }
+
+  ValueChanged<int> _walkerOf(int turnNumber) =>
+      (meters) => _walk(meters, turnNumber: turnNumber);
 
   void _openGrimoire(String? spellId) {
     setState(() => _grimoire = (spellId: spellId, isOverMap: false));
@@ -1207,7 +1213,7 @@ class _CharacterControllerState extends State<CharacterController> {
         _character,
         speedOverride: widget.speedOverride,
       ),
-      onWalked: _walk,
+      onWalked: _walkerOf(_rolls.turnNumber),
       isGrimoireOpen: isGrimoireOverMap,
     ));
 
