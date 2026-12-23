@@ -1,5 +1,6 @@
 //lib/models/battle_map/battle_map.dart
 
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
@@ -32,6 +33,52 @@ class BattleMap {
 
   BattleMap._(Iterable<BattleMapToken> tokens)
     : tokens = List.unmodifiable(tokens);
+
+  // The map another device sent. Null when no map can be like that: with two
+  // tokens of one id, of one hero or on one hexagon, or a token off the map.
+  static BattleMap? ofTokens(List<BattleMapToken> tokens) {
+    final heroIds = [
+      for (final token in tokens)
+        if (token.kind == BattleMapTokenKind.hero) token.sourceId,
+    ];
+    final isValid =
+        heroIds.toSet().length == heroIds.length &&
+        tokens.every((token) => contains(token.cell)) &&
+        tokens.map((token) => token.id).toSet().length == tokens.length &&
+        tokens.map((token) => token.cell).toSet().length == tokens.length;
+
+    return isValid ? BattleMap._(tokens) : null;
+  }
+
+  // The same on every device for the same tokens in any order, so two devices
+  // can tell that their maps have come apart. FNV-1a of 32 bits, as hashCode differs
+  // from run to run. A sum of the bytes would miss two tokens that swapped
+  // their hexagons.
+  int get checksum {
+    final lines = [
+      for (final token in tokens)
+        jsonEncode([
+          token.id,
+          token.kind.name,
+          token.sourceId,
+          token.name,
+          token.number,
+          token.cell.column,
+          token.cell.row,
+          token.health,
+          token.maxHealth,
+        ]),
+    ]..sort();
+
+    var hash = 0x811c9dc5;
+    for (final byte in utf8.encode(lines.join())) {
+      hash ^= byte;
+      // Times the prime 2^24 + 403, in two parts: the whole product would
+      // lose digits on the web.
+      hash = (hash % 256 * 0x1000000 + hash * 403) % 0x100000000;
+    }
+    return hash;
+  }
 
   static bool contains(HexCell cell) =>
       cell.column >= 0 &&
@@ -97,6 +144,25 @@ class BattleMap {
       by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
   };
 
+  // [action] with the hexagon and the number its token gets on this map, for
+  // the other devices to put it there too. Null when the map has no room.
+  AddBattleMapToken? placed(AddBattleMapToken action) {
+    final cell = _cellFor(action);
+
+    return cell == null
+        ? null
+        : AddBattleMapToken(
+            tokenId: action.tokenId,
+            kind: action.kind,
+            sourceId: action.sourceId,
+            name: action.name,
+            health: action.health,
+            maxHealth: action.maxHealth,
+            cell: cell,
+            number: _numberFor(action),
+          );
+  }
+
   BattleMap? _add(AddBattleMapToken action, BattleMapActor by) {
     if (!by.controlsSource(action.kind, action.sourceId)) return null;
     if (tokenById(action.tokenId) != null) return null;
@@ -104,7 +170,7 @@ class BattleMap {
     final isHero = action.kind == BattleMapTokenKind.hero;
     if (isHero && heroToken(action.sourceId) != null) return null;
 
-    final cell = _freeSpawnCell(action.kind);
+    final cell = _cellFor(action);
     if (cell == null) return null;
 
     return BattleMap._([
@@ -114,7 +180,7 @@ class BattleMap {
         kind: action.kind,
         sourceId: action.sourceId,
         name: action.name,
-        number: isHero ? _freeHeroNumber() : _nextNpcNumber(action.name),
+        number: _numberFor(action),
         cell: cell,
         health: isHero ? null : action.health,
         maxHealth: isHero ? null : action.maxHealth,
@@ -156,6 +222,31 @@ class BattleMap {
     if (token == null || !by.controls(token)) return null;
 
     return BattleMap._(tokens.where((other) => other.id != token.id));
+  }
+
+  HexCell? _cellFor(AddBattleMapToken action) {
+    final wanted = action.cell;
+
+    return wanted != null && contains(wanted) && tokenAt(wanted) == null
+        ? wanted
+        : _freeSpawnCell(action.kind);
+  }
+
+  int _numberFor(AddBattleMapToken action) {
+    final isHero = action.kind == BattleMapTokenKind.hero;
+    final wanted = action.number;
+    final isFree =
+        wanted != null &&
+        wanted > 0 &&
+        !tokens.any(
+          (token) =>
+              token.kind == action.kind &&
+              token.number == wanted &&
+              (isHero || token.name == action.name),
+        );
+
+    if (isFree) return wanted;
+    return isHero ? _freeHeroNumber() : _nextNpcNumber(action.name);
   }
 
   int _freeHeroNumber() {

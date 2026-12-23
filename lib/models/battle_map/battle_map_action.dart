@@ -22,6 +22,11 @@ class AddBattleMapToken extends BattleMapAction {
   final int? health;
   final int? maxHealth;
 
+  // Where the token is wanted and its number, see BattleMapToken. When they
+  // are taken by then, or null, the map gives it the next free ones.
+  final HexCell? cell;
+  final int? number;
+
   AddBattleMapToken({
     String? tokenId,
     required this.kind,
@@ -29,6 +34,8 @@ class AddBattleMapToken extends BattleMapAction {
     required this.name,
     this.health,
     this.maxHealth,
+    this.cell,
+    this.number,
   }) : tokenId = tokenId ?? const Uuid().v4();
 }
 

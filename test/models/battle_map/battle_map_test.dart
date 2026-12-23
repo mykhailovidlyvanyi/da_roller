@@ -122,6 +122,161 @@ void main() {
     });
   });
 
+  group('BattleMap adding a token with a place of its own', () {
+    AddBattleMapToken placed(
+      String id, {
+      BattleMapTokenKind kind = BattleMapTokenKind.hero,
+      String? name,
+      required HexCell cell,
+      required int number,
+    }) => AddBattleMapToken(
+      tokenId: id,
+      kind: kind,
+      sourceId: id,
+      name: name ?? id,
+      cell: cell,
+      number: number,
+    );
+
+    test('puts it there under its number while both are free', () {
+      final map = _mapWith([
+        placed('alistair', cell: const HexCell(12, 3), number: 4),
+      ]);
+
+      expect(map.heroToken('alistair')!.cell, const HexCell(12, 3));
+      expect(map.heroToken('alistair')!.number, 4);
+    });
+
+    test('gives the second of two who came at once the next free ones', () {
+      final alistair = const BattleMap().placed(_hero('alistair'))!;
+      final morrigan = const BattleMap().placed(_hero('morrigan'))!;
+      expect(morrigan.cell, alistair.cell);
+
+      final map = _mapWith([alistair, morrigan]);
+
+      final first = map.heroToken('alistair')!;
+      final second = map.heroToken('morrigan')!;
+      expect((first.cell, first.number), (alistair.cell, 1));
+      expect(second.cell.distanceTo(first.cell), 1);
+      expect(second.number, 2);
+    });
+
+    test('lets NPCs of other names share a number', () {
+      const npc = BattleMapTokenKind.npc;
+      final map = _mapWith([
+        placed(
+          'n1',
+          kind: npc,
+          name: 'Genlock',
+          cell: const HexCell(1, 1),
+          number: 2,
+        ),
+        placed(
+          'n2',
+          kind: npc,
+          name: 'Ogre',
+          cell: const HexCell(2, 1),
+          number: 2,
+        ),
+        placed(
+          'n3',
+          kind: npc,
+          name: 'Genlock',
+          cell: const HexCell(3, 1),
+          number: 2,
+        ),
+      ]);
+
+      expect(map.tokens.map((t) => t.label), [
+        'Genlock 2',
+        'Ogre 2',
+        'Genlock 3',
+      ]);
+    });
+
+    test('falls back to the spawn zone from a hexagon off the map', () {
+      final map = _mapWith([
+        placed('alistair', cell: const HexCell(-1, 0), number: 0),
+      ]);
+
+      final token = map.heroToken('alistair')!;
+      expect(BattleMap.isInSpawnZone(token.cell, token.kind), isTrue);
+      expect(token.number, 1);
+    });
+  });
+
+  group('BattleMap checksum', () {
+    test('is the same for the same tokens in another order', () {
+      final map = _mapWith([_hero('alistair'), _npc('n1')]);
+      final other = BattleMap.ofTokens(map.tokens.reversed.toList())!;
+
+      expect(other.checksum, map.checksum);
+    });
+
+    // Fixed, as devices on other platforms have to get the same one.
+    test('does not depend on the run of the app', () {
+      expect(const BattleMap().checksum, 0x811c9dc5);
+      expect(_mapWith([_hero('alistair')]).checksum, 2570695260);
+    });
+
+    test('tells apart maps where two tokens swapped their hexagons', () {
+      BattleMap map(HexCell first, HexCell second) => BattleMap.ofTokens([
+        for (final (id, cell) in [('n1', first), ('n2', second)])
+          BattleMapToken(
+            id: id,
+            kind: BattleMapTokenKind.npc,
+            sourceId: 'genlock',
+            name: 'Genlock',
+            cell: cell,
+          ),
+      ])!;
+
+      const size = 8;
+      const cells = size * size;
+      HexCell cellOf(int i) => HexCell(i % size, i ~/ size);
+
+      for (var i = 0; i < cells; i++) {
+        for (var j = i + 1; j < cells; j++) {
+          final (a, b) = (cellOf(i), cellOf(j));
+          expect(map(a, b).checksum, isNot(map(b, a).checksum));
+        }
+      }
+    });
+
+    test('tells apart maps that took two new heroes in another order', () {
+      var before = const BattleMap();
+      for (var i = 0; i < 14; i++) {
+        final a = before.placed(_hero('new1'))!;
+        final b = before.placed(_hero('new2'))!;
+        BattleMap after(List<BattleMapAction> actions) =>
+            actions.fold(before, (map, action) => map.apply(action, by: _gm)!);
+
+        expect(after([a, b]).checksum, isNot(after([b, a]).checksum));
+        before = after([_hero('h$i')]);
+      }
+    });
+
+    test('changes with a move and with Health', () {
+      final map = _mapWith([
+        AddBattleMapToken(
+          tokenId: 'n1',
+          kind: BattleMapTokenKind.npc,
+          sourceId: 'genlock',
+          name: 'Genlock',
+          health: 10,
+          maxHealth: 10,
+        ),
+      ]);
+
+      for (final action in const [
+        MoveBattleMapToken(tokenId: 'n1', to: HexCell(5, 5)),
+        ChangeBattleMapTokenHealth(tokenId: 'n1', change: -1),
+      ]) {
+        expect(map.apply(action, by: _gm)!.checksum, isNot(map.checksum));
+      }
+    });
+  });
+
   group('BattleMap moving', () {
     test('moves a token and leaves the map before it unchanged', () {
       final before = _mapWith([_hero('alistair')]);
