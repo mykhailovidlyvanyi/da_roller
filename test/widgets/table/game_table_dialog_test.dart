@@ -49,18 +49,26 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> fillIn(WidgetTester tester, String keys, String pin) async {
-      await tester.enterText(find.byType(TextField).at(0), keys);
-      await tester.enterText(find.byType(TextField).at(1), pin);
+    Finder field(String label) => find.widgetWithText(TextField, label);
+
+    Future<void> fillIn(
+      WidgetTester tester, {
+      String publishKey = 'pub-c-1a',
+      String subscribeKey = 'sub-c-2b',
+      String pin = '1234',
+    }) async {
+      await tester.enterText(field('Publish key'), publishKey);
+      await tester.enterText(field('Subscribe key'), subscribeKey);
+      await tester.enterText(field('PIN'), pin);
       await tester.tap(find.text('Join'));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('joins with pasted keys and shows everyone at the table', (
+    testWidgets('joins with the three fields and shows everyone at the table', (
       tester,
     ) async {
       await openDialog(tester);
-      await fillIn(tester, 'Publish pub-c-1a\nSubscribe sub-c-2b', 'ab12');
+      await fillIn(tester, pin: 'ab12');
 
       expect(repository.joinedKeys?.publishKey, 'pub-c-1a');
       expect(repository.joinedKeys?.subscribeKey, 'sub-c-2b');
@@ -75,32 +83,95 @@ void main() {
     testWidgets('tells when PubNub does not show the players', (tester) async {
       repository.isListed = false;
       await openDialog(tester);
-      await fillIn(tester, 'pub-c-1a sub-c-2b', '1234');
+      await fillIn(tester);
 
       expect(find.textContaining('Presence for all channels'), findsOneWidget);
     });
 
     testWidgets('refuses a secret key', (tester) async {
       await openDialog(tester);
-      await fillIn(tester, 'pub-c-1a sub-c-2b sec-c-3c', '1234');
+      await fillIn(tester, publishKey: 'sec-c-3c');
 
       expect(repository.joinedKeys, isNull);
       expect(find.textContaining('secret key'), findsOneWidget);
     });
 
-    testWidgets('asks for both keys', (tester) async {
+    testWidgets('refuses a secret key pasted after another key', (
+      tester,
+    ) async {
       await openDialog(tester);
-      await fillIn(tester, 'pub-c-1a', '1234');
+      await fillIn(tester, subscribeKey: 'sub-c-2b\nsec-c-3c');
 
       expect(repository.joinedKeys, isNull);
-      expect(find.textContaining('No keys found'), findsOneWidget);
+      expect(find.textContaining('secret key'), findsOneWidget);
+    });
+
+    testWidgets('goes from field to field with the keyboard', (tester) async {
+      await openDialog(tester);
+
+      bool isFocused(String label) => tester
+          .state<EditableTextState>(
+            find.descendant(
+              of: field(label),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .widget
+          .focusNode
+          .hasFocus;
+
+      await tester.showKeyboard(field('Publish key'));
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      expect(isFocused('Subscribe key'), isTrue);
+
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      expect(isFocused('PIN'), isTrue);
+    });
+
+    testWidgets('tells which fields are wrong', (tester) async {
+      await openDialog(tester);
+      await fillIn(
+        tester,
+        publishKey: 'sub-c-2b',
+        subscribeKey: 'pub-c-1a',
+        pin: '123',
+      );
+
+      expect(repository.joinedKeys, isNull);
+      expect(find.textContaining('Enter the publish key'), findsOneWidget);
+      expect(find.textContaining('Enter the subscribe key'), findsOneWidget);
+      expect(find.textContaining('The PIN is 4 to 12'), findsOneWidget);
+    });
+
+    testWidgets('hides each field until asked to show it', (tester) async {
+      await openDialog(tester);
+
+      bool isHidden(String label) =>
+          tester.widget<TextField>(field(label)).obscureText;
+
+      expect(isHidden('Publish key'), isTrue);
+      expect(isHidden('Subscribe key'), isTrue);
+      expect(isHidden('PIN'), isTrue);
+
+      await tester.tap(find.byTooltip('Show').first);
+      await tester.pumpAndSettle();
+
+      expect(isHidden('Publish key'), isFalse);
+      expect(isHidden('Subscribe key'), isTrue);
+
+      await tester.tap(find.byTooltip('Hide'));
+      await tester.pumpAndSettle();
+
+      expect(isHidden('Publish key'), isTrue);
     });
 
     testWidgets('tells why the table could not be joined', (tester) async {
       repository.failure = 'Invalid subscribe key';
 
       await openDialog(tester);
-      await fillIn(tester, 'pub-c-1a sub-c-2b', '1234');
+      await fillIn(tester);
 
       expect(find.textContaining('Invalid subscribe key'), findsOneWidget);
       expect(find.text('Join'), findsOneWidget);
@@ -108,7 +179,7 @@ void main() {
 
     testWidgets('offers the keys of the last table again', (tester) async {
       await openDialog(tester);
-      await fillIn(tester, 'pub-c-1a sub-c-2b', '1234');
+      await fillIn(tester);
 
       await tester.tap(find.text('Leave the table'));
       await tester.pumpAndSettle();
@@ -118,7 +189,11 @@ void main() {
       await tester.tap(find.byTooltip('Join a table'));
       await tester.pumpAndSettle();
 
-      expect(find.text('pub-c-1a sub-c-2b'), findsOneWidget);
+      String textOf(String label) =>
+          tester.widget<TextField>(field(label)).controller!.text;
+
+      expect(textOf('Publish key'), 'pub-c-1a');
+      expect(textOf('Subscribe key'), 'sub-c-2b');
     });
   });
 }
