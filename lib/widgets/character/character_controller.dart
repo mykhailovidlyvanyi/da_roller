@@ -14,6 +14,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -133,6 +134,7 @@ class CharacterController extends StatefulWidget {
     this.speedOverride,
     this.armorRatingOverride,
     this.statsOf,
+    this.isTargetHere,
     this.onTargetHit,
     this.testHighlight = TestHighlight.none,
     this.onRequestTest,
@@ -194,9 +196,17 @@ class CharacterController extends StatefulWidget {
   // may always hit.
   final TargetStats? Function(RollTarget target)? statsOf;
 
+  // The damage button skips the attacks on those who have left the map.
+  final IsTargetHere? isTargetHere;
+
   // Called with the damage of a hit or of a cast that hit, rolled against
   // the target of the roll, to take it off the Health of the target.
-  final void Function(DiceRollResult damage, {required bool isPenetrating})?
+  // [attackId] is TurnAttack.id, null for a spell.
+  final void Function(
+    DiceRollResult damage, {
+    required bool isPenetrating,
+    String? attackId,
+  })?
   onTargetHit;
 
   // What a game master's NPC changes on the sheet, see CharacterSheet: its
@@ -454,6 +464,9 @@ class _CharacterControllerState extends State<CharacterController> {
 
     if (roll != null) {
       final attack = action.attack;
+      final expertStrike = attack != null && attack.takesExpertStrike
+          ? _expertStrike ?? 0
+          : 0;
       // An attack on a target with stats hits on its Defence.
       final made = attack == null
           ? roll
@@ -469,11 +482,14 @@ class _CharacterControllerState extends State<CharacterController> {
 
       if (result == null || !mounted) return result;
       if (attack != null) {
-        final key = ActionsSection.attackKey(action);
-        _rolls.damageStages[key] = result.isSuccess ?? true
-            ? EffectRollStage.ready
-            : EffectRollStage.failed;
-        _setTarget(_rolls.attackTargets, key, roll.target);
+        _rolls.attacks.add(
+          TurnAttack(
+            key: ActionsSection.attackKey(action),
+            target: roll.target,
+            isHit: result.isSuccess,
+            expertStrike: expertStrike,
+          ),
+        );
       }
     }
 
@@ -692,15 +708,30 @@ class _CharacterControllerState extends State<CharacterController> {
     }
   }
 
-  void _rollDamage(GameAction action, DiceRoll roll) {
-    final key = ActionsSection.attackKey(action);
-    _rollEffect(
-      roll.withTarget(_rolls.attackTargets[key]),
-      _rolls.damageStages,
-      key,
-      damage: (isPenetrating: false),
+  // Damage rolled before the attack, or after a miss, does not count: the hit
+  // still waits for its own.
+  Future<void> _rollDamage(GameAction action, DiceRoll roll) async {
+    final attack = _rolls.attacks.currentOf(
+      ActionsSection.attackKey(action),
+      isTargetHere: widget.isTargetHere,
     );
+    final result = await _roll(roll.withTarget(attack?.target));
+    if (result == null || !mounted || attack == null) return;
+    if (!_rolls.attacks.finish(attack)) return;
+
+    setState(() {});
+    if (attack.target != null) {
+      widget.onTargetHit?.call(
+        result,
+        isPenetrating: false,
+        attackId: attack.id,
+      );
+    }
   }
+
+  // The trade of Expert Strike, null without the power.
+  int? get _expertStrike =>
+      ExpertStrikeService.isAvailable(_character) ? _rolls.expertStrike : null;
 
   TargetStats? _statsOf(RollTarget? target) =>
       target == null ? null : widget.statsOf?.call(target);
@@ -717,9 +748,9 @@ class _CharacterControllerState extends State<CharacterController> {
     }
   }
 
-  // Rolls damage or healing and marks it as done. One rolled before its attack
-  // or cast, or after a miss, still waits for it. [damage] is null for
-  // healing; damage goes to [CharacterController.onTargetHit].
+  // Rolls the damage or healing of a spell and marks it as done. One rolled
+  // before its cast, or after a failed one, still waits for it. [damage] is
+  // null for healing; damage goes to [CharacterController.onTargetHit].
   // The result of the roll, or null when it did not count: nothing rolled,
   // or it was not the time of the effect.
   Future<DiceRollResult?> _rollEffect(
@@ -1377,13 +1408,12 @@ class _CharacterControllerState extends State<CharacterController> {
       effectsOn: _effectsOn,
       onPerformAction: _performAction,
       onRollDamage: _rollDamage,
-      damageStages: _rolls.damageStages,
+      attacks: _rolls.attacks,
+      isTargetHere: widget.isTargetHere,
       testHighlight: widget.testHighlight,
       turnControls: _buildTurnControls(),
       turnNumber: _rolls.turnNumber,
-      expertStrike: ExpertStrikeService.isAvailable(_character)
-          ? _rolls.expertStrike
-          : null,
+      expertStrike: _expertStrike,
       onExpertStrikeChanged: (value) =>
           setState(() => _rolls.expertStrike = value),
       header: widget.header,

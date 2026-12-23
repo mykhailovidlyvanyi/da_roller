@@ -1950,6 +1950,39 @@ void main() {
         );
       });
 
+      testWidgets('the damage takes the trade its attack was rolled with', (
+        tester,
+      ) async {
+        final rolls = <DiceRoll>[];
+        await pumpController(
+          tester,
+          warrior(9),
+          rollDice: (roll) async {
+            rolls.add(roll);
+            return DiceRollResult(
+              roll: roll,
+              diceResults: [1, 2, 3].take(roll.diceCount).toList(),
+            );
+          },
+        );
+        Future<void> trade(String side) async {
+          final button = find.byKey(ValueKey('expert-strike-$side'));
+          await tester.ensureVisible(button);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+        }
+
+        await trade('damage');
+        await tapAction(tester, 'action-attack-melee_attack');
+        await trade('damage');
+        await tapAction(tester, 'action-damage-melee_attack');
+        await tapAction(tester, 'action-attack-melee_attack');
+        await tapAction(tester, 'action-damage-melee_attack');
+
+        expect(rolls[2].totalModifier, rolls[0].totalModifier - 1);
+        expect(rolls[3].totalModifier, rolls[1].totalModifier + 1);
+      });
+
       testWidgets('does not combine with Quick Strike', (tester) async {
         final rolls = <DiceRoll>[];
         await pumpController(tester, warrior(20), onRoll: rolls.add);

@@ -340,6 +340,7 @@
   "restManaFull": "Медитація {hours} год",
   "rollAttack": "Кинути атаку",
   "rollDamage": "Кинути шкоду",
+  "rollDamageOfFirst": "Кинути шкоду по цілі {target}. Атак, що чекають на шкоду: {count}",
   "removeWeapon": "Прибрати зброю",
   "addWeaponDetails": "Додайте опис зброї...",
   "attack": "Атака",

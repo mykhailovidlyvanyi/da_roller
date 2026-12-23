@@ -1315,6 +1315,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rollDamage => 'Roll damage';
 
   @override
+  String rollDamageOfFirst(String target, int count) {
+    return 'Roll damage against $target. Attacks waiting for their damage: $count';
+  }
+
+  @override
   String get removeWeapon => 'Remove weapon';
 
   @override

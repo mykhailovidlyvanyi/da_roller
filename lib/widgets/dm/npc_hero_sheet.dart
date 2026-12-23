@@ -95,6 +95,7 @@ class NpcHeroSheet extends StatelessWidget {
       speedOverride: npc.speedOverride,
       armorRatingOverride: npc.armorRatingOverride,
       statsOf: hits?.statsOf,
+      isTargetHere: targets?.isTargetHere,
       onTargetHit: hits?.hitTarget,
       onTargetsHit: hits?.hitTargets,
       onRequestTest: tests?.requestSpellTest,

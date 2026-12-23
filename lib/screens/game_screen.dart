@@ -631,6 +631,7 @@ class _GameScreenState extends State<GameScreen> {
                       setState(() => _attributesFolded = folded),
                   coveredHeight: _dicePanelHeight,
                   statsOf: widget.resolvesAttacks ? _targets.statsOf : null,
+                  isTargetHere: _targets.isTargetHere,
                   onTargetHit: widget.resolvesAttacks
                       ? _targets.hitTarget
                       : null,

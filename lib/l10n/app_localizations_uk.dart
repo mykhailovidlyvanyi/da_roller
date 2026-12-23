@@ -1324,6 +1324,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rollDamage => 'Кинути шкоду';
 
   @override
+  String rollDamageOfFirst(String target, int count) {
+    return 'Кинути шкоду по цілі $target. Атак, що чекають на шкоду: $count';
+  }
+
+  @override
   String get removeWeapon => 'Прибрати зброю';
 
   @override

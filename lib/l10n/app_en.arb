@@ -534,6 +534,8 @@
   "@restManaFull": { "placeholders": { "hours": { "type": "int" } } },
   "rollAttack": "Roll attack",
   "rollDamage": "Roll damage",
+  "rollDamageOfFirst": "Roll damage against {target}. Attacks waiting for their damage: {count}",
+  "@rollDamageOfFirst": { "placeholders": { "target": { "type": "String" }, "count": { "type": "int" } } },
   "removeWeapon": "Remove weapon",
   "addWeaponDetails": "Add weapon details...",
   "attack": "Attack",

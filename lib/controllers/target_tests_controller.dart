@@ -286,14 +286,15 @@ class TargetTestsController extends ChangeNotifier {
   }
 
   // Sends [damage] to the device of the hero [target] and returns its id, so
-  // a reroll can replace it.
+  // a reroll can replace it. Damage with the same [damageId] is dealt once.
   String dealDamage({
     required RollTarget target,
     required int damage,
     bool isPenetrating = false,
     String? replacesId,
+    String? damageId,
   }) {
-    final id = const Uuid().v4();
+    final id = damageId ?? const Uuid().v4();
 
     _send(
       DamageDealt(

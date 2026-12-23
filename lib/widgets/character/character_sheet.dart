@@ -27,7 +27,7 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
-import 'package:da_roller/models/actions/effect_roll_stage.dart';
+import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -242,7 +242,8 @@ class CharacterSheet extends StatelessWidget {
   /// Rolls the damage of an attack, what became of the attacks of this turn
   /// and the buttons that follow the turn, see ActionsSection.
   final void Function(GameAction action, DiceRoll roll)? onRollDamage;
-  final Map<String, EffectRollStage> damageStages;
+  final TurnAttacks? attacks;
+  final IsTargetHere? isTargetHere;
 
   // What the tests against the hero ask them to roll, lit in the folded
   // attributes column.
@@ -332,7 +333,8 @@ class CharacterSheet extends StatelessWidget {
     this.onPerformAction,
     this.effectsOn,
     this.onRollDamage,
-    this.damageStages = const {},
+    this.attacks,
+    this.isTargetHere,
     this.testHighlight = TestHighlight.none,
     this.turnControls = const SizedBox.shrink(),
     this.turnNumber = 0,
@@ -617,7 +619,8 @@ class CharacterSheet extends StatelessWidget {
       activeEffects: activeEffects,
       spellsInEffect: spellsInEffect,
       onRollDamage: onRollDamage,
-      damageStages: damageStages,
+      attacks: attacks,
+      isTargetHere: isTargetHere,
       turnControls: turnControls,
       turnNumber: turnNumber,
       expertStrike: expertStrike,

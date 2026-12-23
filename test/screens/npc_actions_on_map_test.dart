@@ -198,7 +198,7 @@ void main() {
 
     await choose(tester, 'w2', 'Select');
     expect(onMap('roll-initiative'), findsOneWidget);
-    expect(roster.turnRollsOf('w2').damageStages, isEmpty);
+    expect(roster.turnRollsOf('w2').attacks.isEmpty, isTrue);
 
     await choose(tester, 'w1', 'Select');
     await tap(tester, onMap('action-damage-melee_attack'));
@@ -264,6 +264,55 @@ void main() {
     expect(map.map.tokenById('w2')!.health, 5 - lost);
     expect(map.map.tokenById('w1')!.health, 60);
     expect(history.records.last.characterName, 'GM (Warden)');
+  });
+
+  testWidgets('two hits with one weapon each deal their damage to their own '
+      'target', (tester) async {
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await choose(tester, 'w2', 'Target');
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    final tooltip = find.byTooltip(
+      RegExp(r'^Roll damage against Aria\. Attacks waiting .*: 2'),
+    );
+    expect(tooltip, findsOneWidget);
+
+    await tap(tester, onMap('action-damage-melee_attack'));
+    expect(dealt.single.target.characterId, aria.id);
+    expect(map.map.tokenById('w2')!.health, 60);
+    expect(tooltip, findsNothing);
+
+    await tap(tester, onMap('action-damage-melee_attack'));
+    expect(dealt, hasLength(1));
+    final health = map.map.tokenById('w2')!.health;
+    expect(health, lessThan(60));
+
+    // Both are dealt, so one more roll takes nothing.
+    await tap(tester, onMap('action-damage-melee_attack'));
+    expect(dealt, hasLength(1));
+    expect(map.map.tokenById('w2')!.health, health);
+  });
+
+  testWidgets('damage skips a hit on a hero who left the map', (tester) async {
+    await openMap(tester);
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await choose(tester, 'w2', 'Target');
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+
+    map.perform(const RemoveBattleMapToken('aria'), by: gameMaster);
+    await tester.pumpAndSettle();
+    await tap(tester, onMap('action-damage-melee_attack'));
+
+    expect(dealt, isEmpty);
+    expect(map.map.tokenById('w2')!.health, lessThan(60));
   });
 
   testWidgets('a reroll of damage undone on the map takes its own alone', (
@@ -445,7 +494,7 @@ void main() {
     landed.complete();
     await tester.pumpAndSettle();
     expect(combatOf('w1').majorActionsUsed, 1);
-    expect(roster.turnRollsOf('w1').attackTargets, isNotEmpty);
+    expect(roster.turnRollsOf('w1').attacks.isEmpty, isFalse);
 
     await tap(tester, find.widgetWithText(InputChip, 'Ogre'));
     expect(roster.selected!.name, 'Ogre');

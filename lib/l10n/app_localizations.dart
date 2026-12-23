@@ -2067,6 +2067,12 @@ abstract class AppLocalizations {
   /// **'Roll damage'**
   String get rollDamage;
 
+  /// No description provided for @rollDamageOfFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll damage against {target}. Attacks waiting for their damage: {count}'**
+  String rollDamageOfFirst(String target, int count);
+
   /// No description provided for @removeWeapon.
   ///
   /// In en, this message translates to:
