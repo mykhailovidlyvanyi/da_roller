@@ -1,7 +1,6 @@
 //lib/screens/game_screen.dart
 
 import 'dart:async';
-import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
@@ -22,28 +22,17 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
-import 'package:da_roller/models/dice/dice_roll_subject.dart';
-import 'package:da_roller/models/dice/reroll_offer.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
-import 'package:da_roller/models/dice/talent_reminder.dart';
-import 'package:da_roller/models/spells/magic_mishap.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
-import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
-import 'package:da_roller/services/combat_effect_service.dart';
-import 'package:da_roller/services/magic_mishap_service.dart';
-import 'package:da_roller/services/own_bonus_service.dart';
-import 'package:da_roller/services/recovery_service.dart';
-import 'package:da_roller/services/reroll_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
-import 'package:da_roller/services/talents/talent_reminder_service.dart';
 
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_drawer.dart';
-import 'package:da_roller/widgets/dice/mishap/magic_mishap_panel.dart';
+import 'package:da_roller/widgets/dice/mishap/magic_mishap_drawer.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
@@ -154,20 +143,18 @@ class _GameScreenState extends State<GameScreen> {
 
   bool _showRollHistory = false;
 
-  // The right to reroll the last roll, and the Mana before it: a new result of
-  // rest replaces what the first one restored.
-  ({RerollOffer offer, int? manaBefore})? _reroll;
-
-  // What a talent may give after the last roll.
-  TalentReminder? _talentReminder;
-
-  // The magic mishap being handled and the casting roll that caused it.
-  // While it is set its panel is open and the rest of the screen, but the
+  // The magic mishap, reroll and talent reminder of the last roll. While a
+  // mishap is handled its panel is open and the rest of the screen, but the
   // dice panel, is dimmed and cannot be tapped.
-  ({MagicMishap mishap, DiceRollResult castingRoll})? _magicMishap;
+  late final _followUps = RollFollowUpController(
+    onRerolled: _targets.rerollHit,
+  );
 
-  // Whether the player put away the mishap block of the dice panel.
-  bool _isMishapBadgeDismissed = false;
+  late final _rollOwner = RollOwner(
+    read: () => _character,
+    write: _onCharacterChanged,
+    roll: _executeRoll,
+  );
 
   // Whether the attributes column of the sheet is folded to the side.
   bool _attributesFolded = false;
@@ -191,11 +178,12 @@ class _GameScreenState extends State<GameScreen> {
     _rollHistory = widget.rollHistory ?? RollHistoryController();
     _dice.addListener(_updateStuntsOnRoll);
     _dice.allows = _allowsRoll;
-    widget.targetTests?.addListener(_onTargetTestsChanged);
+    _followUps.addListener(_rebuild);
+    widget.targetTests?.addListener(_rebuild);
     _renameAtTable();
   }
 
-  void _onTargetTestsChanged() {
+  void _rebuild() {
     if (mounted) setState(() {});
   }
 
@@ -304,7 +292,8 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
-    widget.targetTests?.removeListener(_onTargetTestsChanged);
+    widget.targetTests?.removeListener(_rebuild);
+    _followUps.dispose();
     _dice.removeListener(_updateStuntsOnRoll);
     _dice.dispose();
     if (_ownsRollHistory) _rollHistory.dispose();
@@ -367,31 +356,8 @@ class _GameScreenState extends State<GameScreen> {
       );
     }
 
-    final rerollOffer = RerollService.offerFor(_character, result);
-    final talentReminder = TalentReminderService.reminderFor(
-      _character,
-      result,
-    );
-
-    // The sheet counts the result only after this method returns it.
-    setState(() {
-      _reroll = rerollOffer == null
-          ? null
-          : (offer: rerollOffer, manaBefore: _character.combat.currentMana);
-      _talentReminder = talentReminder;
-    });
-
-    final mishap = MagicMishapService.fromCastingRoll(
-      result,
-      cheaperSchools: OwnBonusService.cheaperSchools(_character),
-    );
-
-    if (mishap != null) {
-      final castingRoll = result;
-
+    if (_followUps.handle(_rollOwner, result)) {
       setState(() {
-        _magicMishap = (mishap: mishap, castingRoll: castingRoll);
-        _isMishapBadgeDismissed = false;
         _stunts = null;
         _showRollHistory = false;
       });
@@ -404,65 +370,6 @@ class _GameScreenState extends State<GameScreen> {
     _celebrate((l10n) => l10n.stuntCount(stuntCount));
 
     return result;
-  }
-
-  // Makes the last roll again. Its bonuses are those of the first one, and the
-  // sheet does not see it: what an effect gave once is not used up again.
-  Future<void> _rollAgain() async {
-    final reroll = _reroll;
-    if (reroll == null) return;
-
-    final (:offer, :manaBefore) = reroll;
-    final result = await _executeRoll(
-      offer.result.roll.asReroll(talentId: offer.talentId),
-    );
-
-    if (result == null || !mounted) return;
-    _targets.rerollHit(offer.result, result);
-    if (result.roll.subject is RestManaRollSubject) {
-      _replaceRestMana(
-        before: manaBefore,
-        from: offer.result.total,
-        to: result.total,
-      );
-    }
-  }
-
-  // Counts from the Mana before the rest, as max Mana may have cut the first
-  // result. Mana spent since then stays spent.
-  void _replaceRestMana({
-    required int? before,
-    required int from,
-    required int to,
-  }) {
-    final combat = _character.combat;
-    final current = combat.currentMana;
-    final maxMana = combat.maxMana;
-    if (before == null || current == null || maxMana == null) return;
-
-    int restored(int total) =>
-        min(RecoveryService.restManaPerHour(total), maxMana - before);
-
-    combat.currentMana = current + restored(to) - restored(from);
-    _onCharacterChanged(_character.copyWith(combat: combat));
-  }
-
-  void _dismissReroll() {
-    setState(() {
-      _reroll = null;
-    });
-  }
-
-  void _dismissTalentReminder() {
-    setState(() {
-      _talentReminder = null;
-    });
-  }
-
-  void _dismissMishapBadge() {
-    setState(() {
-      _isMishapBadgeDismissed = true;
-    });
   }
 
   void _celebrate(String Function(AppLocalizations l10n) text) {
@@ -497,7 +404,7 @@ class _GameScreenState extends State<GameScreen> {
 
     // A magic mishap comes from a failed cast, which has no stunt points,
     // and the stunts panel would open under its overlay.
-    if (rolled == null || _magicMishap != null) return;
+    if (rolled == null || _followUps.mishap != null) return;
 
     setState(() {
       _stunts = rolled;
@@ -532,50 +439,6 @@ class _GameScreenState extends State<GameScreen> {
   void _closeStunts() {
     setState(() {
       _stunts = null;
-    });
-  }
-
-  // The tests of a mishap take the effects of actions too, such as the
-  // penalty of Guard Up.
-  Future<DiceRollResult?> _rollMishap(DiceRoll roll) async {
-    final languageCode = Localizations.localeOf(context).languageCode;
-
-    final result = await _executeRoll(
-      CombatEffectService.applyTo(
-        roll,
-        character: _character,
-        nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
-      ),
-    );
-
-    if (result != null && mounted && CombatEffectService.isTest(roll)) {
-      _onCharacterChanged(
-        _character.copyWith(combat: _character.combat..endNextTestEffects()),
-      );
-    }
-
-    return result;
-  }
-
-  // Mana and Health the magic mishap takes from the character.
-  void _spendMishapMana(int amount) {
-    final combat = _character.combat;
-
-    if (!combat.spendMana(amount)) return;
-
-    _onCharacterChanged(_character.copyWith(combat: combat));
-  }
-
-  void _loseMishapHealth(int amount) {
-    final combat = _character.combat;
-
-    combat.takeDamage(amount);
-    _onCharacterChanged(_character.copyWith(combat: combat));
-  }
-
-  void _closeMagicMishap() {
-    setState(() {
-      _magicMishap = null;
     });
   }
 
@@ -653,48 +516,6 @@ class _GameScreenState extends State<GameScreen> {
                       onToggleFavorite: _hasCharacter
                           ? _toggleFavoriteStunt
                           : null,
-                    ),
-                  ),
-          );
-        },
-      ),
-    );
-  }
-
-  // The magic mishap panel, sliding out of the top edge of the dice panel
-  // as the stunts panel does.
-  Widget _buildMagicMishapDrawer() {
-    final magicMishap = _magicMishap;
-
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final insets = _sectionInsets(constraints.maxWidth);
-
-          return RisingDrawer(
-            left: insets.left,
-            right: insets.right,
-            child: magicMishap == null
-                ? null
-                : ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: constraints.maxHeight * 0.7,
-                    ),
-                    child: ListenableBuilder(
-                      listenable: _dice,
-                      builder: (context, _) => MagicMishapPanel(
-                        // A new mishap starts from its first step.
-                        key: ObjectKey(magicMishap.castingRoll),
-                        mishap: magicMishap.mishap,
-                        attributes: _character.attributes,
-                        combat: _character.combat,
-                        onRoll: _rollMishap,
-                        isRolling: _dice.isRolling,
-                        onSpendMana: _spendMishapMana,
-                        onLoseHealth: _loseMishapHealth,
-                        onClose: _closeMagicMishap,
-                      ),
                     ),
                   ),
           );
@@ -896,18 +717,13 @@ class _GameScreenState extends State<GameScreen> {
 
             // While a magic mishap is handled everything but its panel and
             // the dice panel is dimmed and cannot be tapped.
-            if (_magicMishap != null)
+            if (_followUps.mishap != null)
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
                 bottom: _dicePanelHeight,
-                child: AbsorbPointer(
-                  key: const ValueKey('magic-mishap-overlay'),
-                  child: ColoredBox(
-                    color: AppColors.scrim.withValues(alpha: 0.6),
-                  ),
-                ),
+                child: const MagicMishapOverlay(),
               ),
 
             // Magic mishap panel
@@ -916,7 +732,11 @@ class _GameScreenState extends State<GameScreen> {
               right: 0,
               top: sheetTop,
               bottom: _dicePanelHeight,
-              child: _buildMagicMishapDrawer(),
+              child: MagicMishapDrawer(
+                followUps: _followUps,
+                dice: _dice,
+                insetsOf: _sectionInsets,
+              ),
             ),
 
             // Roll history, above a magic mishap too: closing it shows the
@@ -956,14 +776,14 @@ class _GameScreenState extends State<GameScreen> {
                   onToggleStunts: _toggleStunts,
                   isStuntsOpen: _stunts != null,
                   onToggleHistory: _hasCharacter ? _toggleRollHistory : null,
-                  magicMishapRoll: _magicMishap?.castingRoll,
-                  showsMagicMishap: !_isMishapBadgeDismissed,
-                  onDismissMagicMishap: _dismissMishapBadge,
-                  rerollOffer: _reroll?.offer,
-                  onReroll: _rollAgain,
-                  onDismissReroll: _dismissReroll,
-                  talentReminder: _talentReminder,
-                  onDismissTalentReminder: _dismissTalentReminder,
+                  magicMishapRoll: _followUps.mishap?.castingRoll,
+                  showsMagicMishap: !_followUps.isMishapBadgeDismissed,
+                  onDismissMagicMishap: _followUps.dismissMishapBadge,
+                  rerollOffer: _followUps.rerollOffer,
+                  onReroll: _followUps.rollAgain,
+                  onDismissReroll: _followUps.dismissReroll,
+                  talentReminder: _followUps.talentReminder,
+                  onDismissTalentReminder: _followUps.dismissTalentReminder,
                 ),
               ),
             ),

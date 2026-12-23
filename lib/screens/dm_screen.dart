@@ -17,6 +17,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
@@ -42,6 +43,7 @@ import 'package:da_roller/widgets/common/rising_drawer.dart';
 import 'package:da_roller/widgets/common/side_drawer.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_drawer.dart';
+import 'package:da_roller/widgets/dice/mishap/magic_mishap_drawer.dart';
 import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
@@ -164,6 +166,12 @@ class _DmScreenState extends State<DmScreen> {
     isGameMaster: true,
   );
 
+  // The magic mishap, reroll and talent reminder of the last roll, each of the
+  // copy that rolled. A mishap dims the screen as it does for a player.
+  late final _followUps = RollFollowUpController(
+    onRerolled: _targets.rerollHit,
+  );
+
   // The settled opposed tests the game master put away.
   final Set<String> _dismissedTests = {};
 
@@ -206,6 +214,8 @@ class _DmScreenState extends State<DmScreen> {
       listenable?.addListener(_cancelGoneTests);
     }
     _cancelGoneTests();
+    _roster.addListener(_followUps.forgetGone);
+    widget.battleMap?.addListener(_followUps.forgetGone);
     _openNpcId = _roster.selected?.id;
     _roster.addListener(_closeCopyOfOther);
     _activeToken.addListener(_forgetMapGrimoire);
@@ -214,6 +224,9 @@ class _DmScreenState extends State<DmScreen> {
   @override
   void dispose() {
     _roster.removeListener(_closeCopyOfOther);
+    _roster.removeListener(_followUps.forgetGone);
+    widget.battleMap?.removeListener(_followUps.forgetGone);
+    _followUps.dispose();
     for (final listenable in _testSources) {
       listenable?.removeListener(_cancelGoneTests);
     }
@@ -263,13 +276,13 @@ class _DmScreenState extends State<DmScreen> {
         : null;
   }
 
-  void _updateCopy(BattleMapToken token, Npc changed) {
+  void _updateCopy(String tokenId, Npc changed) {
     final combat = changed.character.combat;
 
-    _roster.updateCopy(token.id, changed);
+    _roster.updateCopy(tokenId, changed);
     widget.battleMap?.perform(
       SetBattleMapTokenHealth(
-        tokenId: token.id,
+        tokenId: tokenId,
         health: combat.currentHealth,
         maxHealth: combat.maxHealth,
       ),
@@ -282,6 +295,7 @@ class _DmScreenState extends State<DmScreen> {
   Future<DiceRollResult?> _roll(
     Npc npc,
     DiceRoll roll, {
+    String? tokenId,
     String? tokenName,
   }) async {
     if (_dice.isRolling) return null;
@@ -293,6 +307,16 @@ class _DmScreenState extends State<DmScreen> {
 
     try {
       final result = await _dice.roll(roll);
+
+      if (mounted && result != null) {
+        final owner = _rollOwnerOf(npc.id, tokenId: tokenId);
+        if (_followUps.handle(owner, result)) {
+          setState(() {
+            _stunts = null;
+            _showRollHistory = false;
+          });
+        }
+      }
 
       if (mounted && result != null && result.hasStunts) {
         setState(() => _confettiStunts = result.stuntCount ?? 0);
@@ -308,6 +332,39 @@ class _DmScreenState extends State<DmScreen> {
       _rollingNpcId = null;
       _rollingTokenName = null;
     }
+  }
+
+  // The copy [tokenId] of the NPC, or the NPC its new copies start from.
+  RollOwner _rollOwnerOf(String npcId, {String? tokenId}) {
+    Npc? read() =>
+        tokenId == null ? _roster.npcById(npcId) : _npcOfToken(tokenId);
+
+    return RollOwner(
+      read: () => read()?.character,
+      write: (character) {
+        final changed = read()?.copyWith(character: character);
+        if (changed == null) return;
+
+        if (tokenId == null) {
+          _roster.update(changed);
+        } else {
+          _updateCopy(tokenId, changed);
+        }
+      },
+      roll: (roll) async {
+        final npc = read();
+        if (npc == null) return null;
+
+        return _roll(
+          npc,
+          roll,
+          tokenId: tokenId,
+          tokenName: tokenId == null
+              ? null
+              : widget.battleMap?.map.tokenById(tokenId)?.label,
+        );
+      },
+    );
   }
 
   // Every finished roll goes to the roll history, and to the table when
@@ -408,6 +465,7 @@ class _DmScreenState extends State<DmScreen> {
         request,
         side,
       ),
+      tokenId: request.partyOf(side).tokenId,
       tokenName: roller,
     );
     if (result == null) return;
@@ -431,12 +489,11 @@ class _DmScreenState extends State<DmScreen> {
 
   // The copy may have changed while the dice were rolling.
   void _endNextTestEffects(String tokenId) {
-    final token = widget.battleMap?.map.tokenById(tokenId);
-    final npc = token == null ? null : _roster.copyOf(token);
-    if (token == null || npc == null) return;
+    final npc = _npcOfToken(tokenId);
+    if (npc == null) return;
 
     npc.character.combat.endNextTestEffects();
-    _updateCopy(token, npc);
+    _updateCopy(tokenId, npc);
   }
 
   Widget _buildNpcTests(TargetTestsController targetTests) => ListenableBuilder(
@@ -489,7 +546,7 @@ class _DmScreenState extends State<DmScreen> {
     }
 
     final rolled = _rolledStunts();
-    if (rolled == null) return;
+    if (rolled == null || _followUps.mishap != null) return;
 
     setState(() {
       _stunts = rolled;
@@ -513,6 +570,20 @@ class _DmScreenState extends State<DmScreen> {
     );
 
     return _showsBattleMap ? insets.copyWith(left: insets.right) : insets;
+  }
+
+  // Over the hero sheet of [npc] the panels are as wide as its sections, over
+  // its form as wide as the form.
+  EdgeInsets _drawerInsets(double maxWidth, Npc? npc) {
+    final side = (maxWidth - _sheetMaxWidth) / 2;
+    final insets = npc?.isSaved ?? false
+        ? _sectionInsets(maxWidth)
+        : EdgeInsets.only(left: max(0, side), right: max(0, side));
+
+    return EdgeInsets.only(
+      left: max(insets.left, RaisedPanel.shadowRoom),
+      right: max(insets.right, RaisedPanel.shadowRoom),
+    );
   }
 
   void _openBattleMap() => setState(() => _showsBattleMap = true);
@@ -632,54 +703,59 @@ class _DmScreenState extends State<DmScreen> {
         widget.battleMap,
         widget.targetTests,
         _activeToken,
+        _followUps,
       ]),
       builder: (context, _) {
         final selected = _roster.selected;
         final openToken = _openToken;
+        final hasMishap = _followUps.mishap != null;
 
         return Scaffold(
           backgroundColor: AppColors.background,
           // The battle map has its own top bar.
           appBar: _showsBattleMap
               ? null
-              : AppBar(
-                  backgroundColor: AppColors.background,
-                  // Or it jumps to the middle on Apple devices with no NPC open.
-                  centerTitle: false,
-                  title: Text(l10n.dmTitle),
-                  actions: [
-                    if (widget.battleMap != null)
-                      BattleMapButton(onPressed: _openBattleMap),
-                    GameTableButton(
-                      controller: _gameTable,
-                      characterName: DmScreen.gmName,
-                    ),
-                    if (selected != null)
-                      PopupMenuButton<bool>(
-                        tooltip: l10n.npcExport,
-                        icon: const Icon(Icons.download),
-                        color: AppColors.surfaceRaised,
-                        // True exports every NPC, false only the open one.
-                        onSelected: (all) =>
-                            _export(all ? _roster.npcs : [selected]),
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: false,
-                            child: Text(l10n.npcExportOne),
-                          ),
-                          PopupMenuItem(
-                            value: true,
-                            child: Text(l10n.npcExportAll),
-                          ),
-                        ],
+              : _DimmedAppBar(
+                  isDimmed: hasMishap,
+                  appBar: AppBar(
+                    backgroundColor: AppColors.background,
+                    // Or it jumps to the middle on Apple devices with no NPC open.
+                    centerTitle: false,
+                    title: Text(l10n.dmTitle),
+                    actions: [
+                      if (widget.battleMap != null)
+                        BattleMapButton(onPressed: _openBattleMap),
+                      GameTableButton(
+                        controller: _gameTable,
+                        characterName: DmScreen.gmName,
                       ),
-                    if (selected != null)
-                      IconButton(
-                        tooltip: l10n.npcDelete,
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _confirmDelete(selected),
-                      ),
-                  ],
+                      if (selected != null)
+                        PopupMenuButton<bool>(
+                          tooltip: l10n.npcExport,
+                          icon: const Icon(Icons.download),
+                          color: AppColors.surfaceRaised,
+                          // True exports every NPC, false only the open one.
+                          onSelected: (all) =>
+                              _export(all ? _roster.npcs : [selected]),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: false,
+                              child: Text(l10n.npcExportOne),
+                            ),
+                            PopupMenuItem(
+                              value: true,
+                              child: Text(l10n.npcExportAll),
+                            ),
+                          ],
+                        ),
+                      if (selected != null)
+                        IconButton(
+                          tooltip: l10n.npcDelete,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _confirmDelete(selected),
+                        ),
+                    ],
+                  ),
                 ),
           body: Stack(
             children: [
@@ -728,6 +804,23 @@ class _DmScreenState extends State<DmScreen> {
               Positioned.fill(
                 bottom: _dicePanelHeight,
                 child: _buildStuntsDrawer(),
+              ),
+
+              // While a magic mishap is handled everything but its panel and
+              // the dice panel is dimmed and cannot be tapped.
+              Positioned.fill(
+                bottom: _dicePanelHeight,
+                child: hasMishap
+                    ? const MagicMishapOverlay()
+                    : const SizedBox.shrink(),
+              ),
+              Positioned.fill(
+                bottom: _dicePanelHeight,
+                child: MagicMishapDrawer(
+                  followUps: _followUps,
+                  dice: _dice,
+                  insetsOf: (maxWidth) => _drawerInsets(maxWidth, selected),
+                ),
               ),
 
               // Rolls of every NPC and of the players at the table, under the
@@ -779,6 +872,14 @@ class _DmScreenState extends State<DmScreen> {
                     isStuntsOpen: _stunts != null,
                     showsStunts: selected?.id == _stuntsNpcId,
                     onToggleHistory: _toggleRollHistory,
+                    magicMishapRoll: _followUps.mishap?.castingRoll,
+                    showsMagicMishap: !_followUps.isMishapBadgeDismissed,
+                    onDismissMagicMishap: _followUps.dismissMishapBadge,
+                    rerollOffer: _followUps.rerollOffer,
+                    onReroll: _followUps.rollAgain,
+                    onDismissReroll: _followUps.dismissReroll,
+                    talentReminder: _followUps.talentReminder,
+                    onDismissTalentReminder: _followUps.dismissTalentReminder,
                   ),
                 ),
               ),
@@ -805,8 +906,9 @@ class _DmScreenState extends State<DmScreen> {
       npc: npc,
       onChanged: openToken == null
           ? _roster.update
-          : (changed) => _updateCopy(openToken, changed),
-      onRoll: (roll) => _roll(npc, roll, tokenName: openToken?.label),
+          : (changed) => _updateCopy(openToken.id, changed),
+      onRoll: (roll) =>
+          _roll(npc, roll, tokenId: openToken?.id, tokenName: openToken?.label),
       copies: widget.battleMap?.map.copiesOf(npc.id) ?? const [],
       openCopyId: openToken?.id,
       onCopyOpened: (id) {
@@ -921,25 +1023,16 @@ class _DmScreenState extends State<DmScreen> {
     final token = _openToken;
     final npc = token == null ? _roster.selected : _roster.copyOf(token);
     final stunts = npc?.id == _stuntsNpcId ? _stunts : null;
-    final isSheet = npc?.isSaved ?? false;
 
     return Align(
       alignment: Alignment.bottomCenter,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Over a hero sheet it is as wide as its sections, over the form
-          // as wide as the form.
-          final side = max(
-            RaisedPanel.shadowRoom,
-            (constraints.maxWidth - _sheetMaxWidth) / 2,
-          );
-          final insets = isSheet
-              ? _sectionInsets(constraints.maxWidth)
-              : EdgeInsets.only(left: side, right: side);
+          final insets = _drawerInsets(constraints.maxWidth, npc);
 
           return RisingDrawer(
-            left: max(insets.left, RaisedPanel.shadowRoom),
-            right: max(insets.right, RaisedPanel.shadowRoom),
+            left: insets.left,
+            right: insets.right,
             child: stunts == null
                 ? null
                 : ConstrainedBox(
@@ -972,6 +1065,31 @@ class _DmScreenState extends State<DmScreen> {
       ),
     );
   }
+}
+
+// The app bar, dimmed with the rest of the screen by a magic mishap.
+class _DimmedAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final AppBar appBar;
+  final bool isDimmed;
+
+  const _DimmedAppBar({required this.appBar, required this.isDimmed});
+
+  @override
+  Size get preferredSize => appBar.preferredSize;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      appBar,
+      if (isDimmed)
+        const Positioned.fill(
+          child: MagicMishapOverlay(
+            key: ValueKey('magic-mishap-app-bar-overlay'),
+          ),
+        ),
+    ],
+  );
 }
 
 // A row of NPC tabs with buttons that add a new one or import some from a

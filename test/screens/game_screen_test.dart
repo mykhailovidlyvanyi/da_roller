@@ -312,6 +312,7 @@ void main() {
       VoidCallback? onBack,
       List<CombatEffect> effects = const [],
       ValueChanged<DiceRoll>? onRoll,
+      bool isMounted = false,
     }) async {
       tester.view.physicalSize = const Size(1600, 2400);
       tester.view.devicePixelRatio = 1;
@@ -320,7 +321,12 @@ void main() {
       var latest = Character(
         info: const CharacterInfo(name: 'Lorrahn', characterClassId: 'mage'),
         spellIds: const ['grease'],
-        combat: CharacterCombat(maxMana: 30, currentMana: 30, effects: effects),
+        combat: CharacterCombat(
+          maxMana: 30,
+          currentMana: 30,
+          effects: effects,
+          isMounted: isMounted,
+        ),
       );
       final history = RollHistoryController();
       addTearDown(history.dispose);
@@ -426,6 +432,29 @@ void main() {
       expect(badge, findsNothing);
       // 30 - 7 for the cast - 7 to stay standing.
       expect(latest().combat.availableMana, 16);
+    });
+
+    testWidgets('a mage who falls lies prone and is off the mount', (
+      tester,
+    ) async {
+      final latest = await castGrease(tester, [
+        [2, 3, 1],
+        [6, 6, 6],
+      ], isMounted: true);
+
+      await tester.tap(
+        find.byKey(const ValueKey('magic-mishap-self-discipline')),
+      );
+      await tester.pumpAndSettle();
+      expect(latest().combat.isProne, isFalse);
+      await tester.tap(find.byKey(const ValueKey('magic-mishap-fall')));
+      await tester.pumpAndSettle();
+
+      expect(panel, findsNothing);
+      expect(latest().combat.isProne, isTrue);
+      expect(latest().combat.isMounted, isFalse);
+      // Only the cast, 30 - 7.
+      expect(latest().combat.availableMana, 23);
     });
 
     testWidgets('the roll history opens over the mishap and closes back to '
