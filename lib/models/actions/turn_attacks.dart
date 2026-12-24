@@ -91,6 +91,10 @@ class TurnAttacks {
   List<TurnAttack> waitingOf(String key, {IsTargetHere? isTargetHere}) =>
       _at(EffectRollStage.ready, key, isTargetHere);
 
+  // The attacks of the weapon that have no answer yet, oldest first.
+  List<TurnAttack> awaitedOf(String key, {IsTargetHere? isTargetHere}) =>
+      _at(EffectRollStage.awaited, key, isTargetHere);
+
   List<TurnAttack> _at(
     EffectRollStage stage,
     String key,
@@ -108,11 +112,16 @@ class TurnAttacks {
       _attacks.where((attack) => attack.key == key).lastOrNull;
 
   // The one the damage button is for: the first hit that waits, or else the
-  // first attack without an answer, or the last attack.
-  TurnAttack? currentOf(String key, {IsTargetHere? isTargetHere}) =>
-      waitingOf(key, isTargetHere: isTargetHere).firstOrNull ??
-      _at(EffectRollStage.awaited, key, isTargetHere).firstOrNull ??
-      lastOf(key);
+  // last attack. While that one has no answer, it is the first without one.
+  TurnAttack? currentOf(String key, {IsTargetHere? isTargetHere}) {
+    final hit = waitingOf(key, isTargetHere: isTargetHere).firstOrNull;
+    if (hit != null) return hit;
+
+    final last = lastOf(key);
+    return last != null && last.isAwaited
+        ? awaitedOf(key, isTargetHere: isTargetHere).firstOrNull ?? last
+        : last;
+  }
 
   // Counts the damage of [attack] as rolled. False when it is not its time: it
   // missed, its damage was rolled before, or its turn is over.

@@ -324,6 +324,26 @@ void main() {
       expect(table.sent.whereType<TestCancelled>().single.requestId, id);
     });
 
+    test('damage to a hero of this device stays here', () async {
+      final own = TargetTestsController(
+        isHere: (party) => party.characterId == 'aria',
+      );
+      addTearDown(own.dispose);
+      final here = _FakeTable();
+      own.connect(here);
+      final dealt = <String>[];
+      own.damageDealt.listen((event) => dealt.add(event.target.name));
+      for (final party in [_aria, _bran]) {
+        own.dealDamage(target: party.rollTarget, damage: 5);
+      }
+      await delivered();
+
+      expect(dealt, ['Aria', 'Bran']);
+      expect(here.sent.whereType<DamageDealt>().map((e) => e.target.name), [
+        'Bran',
+      ]);
+    });
+
     test('one who comes later hears of the open tests, with their rolls, and '
         'so does a table joined after the cast', () async {
       await tests.disconnect();

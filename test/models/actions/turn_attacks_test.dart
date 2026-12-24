@@ -96,6 +96,32 @@ void main() {
     expect(attacks.finish(asked), isTrue);
   });
 
+  test('an old attack without an answer does not hide how the last one '
+      'ended', () {
+    final asked = TurnAttack.asked(id: 'a1', key: 'sword', target: genlock);
+    final miss = attack(target: ogre, isHit: false);
+    final attacks = TurnAttacks()
+      ..add(asked)
+      ..startTurn()
+      ..add(miss);
+    expect(attacks.currentOf('sword'), miss);
+    expect(attacks.awaitedOf('sword'), [asked]);
+
+    final hit = attack(target: ogre);
+    attacks
+      ..add(hit)
+      ..finish(hit);
+    expect(attacks.currentOf('sword'), hit);
+
+    // Of two without an answer the first one goes first.
+    attacks.add(TurnAttack.asked(id: 'a2', key: 'sword', target: ogre));
+    expect(attacks.currentOf('sword'), asked);
+
+    attacks.settle((id) => id == 'a1' ? (isHit: true) : null);
+    expect(attacks.currentOf('sword'), asked);
+    expect(attacks.finish(asked), isTrue);
+  });
+
   test('weapons do not mix, and a new turn forgets the attacks', () {
     final sword = attack();
     final attacks = TurnAttacks()

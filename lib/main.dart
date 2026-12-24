@@ -8,7 +8,7 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
-import 'package:da_roller/controllers/npc_target_controller.dart';
+import 'package:da_roller/controllers/device_target_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
@@ -57,8 +57,8 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     targetTests: _targetTests,
   );
 
-  // What the players of the table do to the NPCs of this device.
-  late final NpcTargetController _npcTargets;
+  // What the others at the table do to the heroes and the NPCs of this device.
+  late final DeviceTargetController _deviceTargets;
 
   // The phone may have slept, and missed what the table did.
   late final AppLifecycleListener _lifecycle;
@@ -84,9 +84,10 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     _ownsPreferences = widget.preferences == null;
     _preferences = widget.preferences ?? UserPreferencesController();
     _preferences.load();
-    _npcTargets = NpcTargetController(
+    _deviceTargets = DeviceTargetController(
       battleMap: _battleMap,
       npcs: _npcRoster,
+      heroById: _heroes.byId,
       tests: _targetTests,
       rollHistory: _rollHistory,
       gameTable: _gameTable,
@@ -97,7 +98,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _npcTargets.dispose();
+    _deviceTargets.dispose();
     _gameTable.dispose();
     _npcRoster.dispose();
     _battleMap.dispose();

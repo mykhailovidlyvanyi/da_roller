@@ -361,10 +361,8 @@ class TargetActionResolver {
   bool _isElsewhere(RollTarget target) =>
       target.characterId != null || statsOf(target) == null;
 
-  // Whether another device has to tell if an attack on [target] hits. A hero is
-  // left to the GM.
+  // Whether another device has to tell if an attack on [target] hits.
   bool asksForHit(RollTarget target) =>
-      target.characterId == null &&
       (tests?.isAtTable ?? false) &&
       isTargetHere(target) &&
       statsOf(target) == null;

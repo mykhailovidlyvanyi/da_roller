@@ -983,13 +983,7 @@ class _ActionsSectionState extends State<ActionsSection> {
               if (!action.canRollEffect)
                 _blockText(action.block!)
               else
-                ?switch (_currentAttack(action)?.stage) {
-                  EffectRollStage.awaited => l10n.damageAwaitsAnswer,
-                  EffectRollStage.ready => null,
-                  EffectRollStage.done => l10n.damageAlreadyRolled,
-                  EffectRollStage.failed => l10n.damageAttackMissed,
-                  null => l10n.damageNeedsAttack,
-                },
+                ..._damageNotes(action),
             ],
             onPressed: action.canRollEffect
                 // The map may have changed since the button was built.
@@ -1041,6 +1035,44 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
 
     return _performButtons(action);
+  }
+
+  // Why there is no damage to roll. An older attack may still wait for its
+  // answer when the last one is over, so it has a note of its own.
+  List<String> _damageNotes(GameAction action) {
+    final l10n = context.l10n;
+    final current = _currentAttack(action);
+    final stage = current?.stage;
+    if (stage == EffectRollStage.ready) return const [];
+
+    final awaited = current != null && current.isAwaited
+        ? current
+        : widget.attacks
+              ?.awaitedOf(
+                ActionsSection.attackKey(action),
+                isTargetHere: widget.isTargetHere,
+              )
+              .firstOrNull;
+
+    return [
+      ?switch (stage) {
+        EffectRollStage.done => l10n.damageAlreadyRolled,
+        EffectRollStage.failed => l10n.damageAttackMissed,
+        null => l10n.damageNeedsAttack,
+        EffectRollStage.awaited || EffectRollStage.ready => null,
+      },
+      if (awaited != null) _awaitedNote(awaited),
+    ];
+  }
+
+  // Whose device has to tell whether the attack hit.
+  String _awaitedNote(TurnAttack attack) {
+    final l10n = context.l10n;
+    final target = attack.target;
+
+    return target?.characterId == null
+        ? l10n.damageAwaitsAnswer
+        : l10n.damageAwaitsHero(target!.name);
   }
 
   // The attack the damage button is for, see TurnAttacks.currentOf.

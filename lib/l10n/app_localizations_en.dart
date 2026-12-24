@@ -3116,6 +3116,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Waiting for the GM to tell whether the attack hit';
 
   @override
+  String damageAwaitsHero(String name) {
+    return 'Waiting for the device of the player ($name) to tell whether the attack hit';
+  }
+
+  @override
   String get damageAttackMissed =>
       'The attack missed: damage is dealt only on a hit';
 

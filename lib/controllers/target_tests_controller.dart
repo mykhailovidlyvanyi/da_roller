@@ -156,9 +156,9 @@ class TargetTestsController extends ChangeNotifier {
   bool _isSideHere(TestRequest request, TestSide side) =>
       isHere?.call(request.partyOf(side)) ?? false;
 
-  void _send(TargetTestEvent event) {
+  void _send(TargetTestEvent event, {bool toTable = true}) {
     unawaited(_local.send(event));
-    _sendToTable([event]);
+    if (toTable) _sendToTable([event]);
   }
 
   void _sendToTable(List<TargetTestEvent> events) {
@@ -322,8 +322,8 @@ class TargetTestsController extends ChangeNotifier {
   void answerAttack(String attackId, bool? isHit) =>
       _send(AttackAnswered(attackId, isHit: isHit));
 
-  // Sends [damage] to the device of [target] and returns its id, so
-  // a reroll can replace it. Damage with the same [damageId] is dealt once.
+  // Sends [damage] to the device of [target], which may be this one, and
+  // returns its id, so a reroll can replace it. Damage with the same [damageId] is dealt once.
   String dealDamage({
     required RollTarget target,
     required int damage,
@@ -341,6 +341,17 @@ class TargetTestsController extends ChangeNotifier {
         isPenetrating: isPenetrating,
         replacesId: replacesId,
       ),
+      // Nobody else has the sheet of a hero of this device.
+      toTable:
+          target.characterId == null ||
+          !(isHere?.call(
+                TestParty(
+                  characterId: target.characterId,
+                  name: target.name,
+                  tokenId: target.tokenId,
+                ),
+              ) ??
+              false),
     );
     return id;
   }

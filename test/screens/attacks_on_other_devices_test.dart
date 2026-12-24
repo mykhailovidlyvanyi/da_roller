@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
-import 'package:da_roller/controllers/npc_target_controller.dart';
+import 'package:da_roller/controllers/device_target_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
@@ -36,11 +36,15 @@ import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/repositories/target_test_exchange.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
+import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
+import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 
+import '../helpers/npcs.dart';
 import '../helpers/talents.dart';
 import '../repositories/fake_game_table_repository.dart';
 
@@ -80,8 +84,13 @@ const _gm = BattleMapActor.gameMaster();
 const _genlock = RollTarget(name: 'Genlock', tokenId: 'genlock');
 
 // The device of the game master, with a Genlock of 20 Health: Defence 12,
-// armour 2.
+// armour 2. Or that of a player, with their hero.
 class _GmDevice {
+  // Null for a hero of another device.
+  final Character? hero;
+
+  _GmDevice({this.hero});
+
   final map = BattleMapController();
   final npcs = NpcRosterController();
   final history = RollHistoryController();
@@ -90,9 +99,10 @@ class _GmDevice {
     rollHistory: history,
     repository: FakeGameTableRepository(),
   );
-  late final targets = NpcTargetController(
+  late final targets = DeviceTargetController(
     battleMap: map,
     npcs: npcs,
+    heroById: (id) => id == hero?.id ? hero : null,
     tests: tests,
     rollHistory: history,
     gameTable: table,
@@ -108,13 +118,13 @@ class _GmDevice {
     armorRatingOverride: 2,
   );
 
-  Future<void> sit(_Bus bus) async {
+  Future<void> sit(_Bus bus, {bool isGameMaster = true}) async {
     targets;
     await table.join(
       keys: const PubNubKeys(publishKey: 'p', subscribeKey: 's'),
       pin: '1234',
       name: 'GM',
-      isGameMaster: true,
+      isGameMaster: isGameMaster,
     );
     tests.connect(bus.join());
   }
@@ -143,6 +153,16 @@ void _addGenlock(BattleMapController map) => map.perform(
   by: _gm,
 );
 
+void _addHero(BattleMapController map, Character hero) => map.perform(
+  AddBattleMapToken(
+    tokenId: 'hero',
+    kind: BattleMapTokenKind.hero,
+    sourceId: hero.id,
+    name: hero.info.name,
+  ),
+  by: _gm,
+);
+
 void main() {
   late _Bus bus;
   late _GmDevice gm;
@@ -160,13 +180,8 @@ void main() {
 
   Future<void> delivered() => Future<void>.delayed(Duration.zero);
 
-  AttackRolled attack(String id, int total) => AttackRolled(
-    attackId: id,
-    attackerId: 'aria',
-    target: _genlock,
-    total: total,
-    isMelee: true,
-  );
+  AttackRolled attack(String id, int total) =>
+      AttackRolled(attackId: id, target: _genlock, total: total, isMelee: true);
 
   group('the device of the game master', () {
     test('tells a hit from a miss, and never the Defence', () async {
@@ -492,6 +507,273 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(stunts, findsOneWidget);
+    });
+  });
+
+  group('an attack on the hero of another device', () {
+    final aria = Character(info: const CharacterInfo(name: 'Aria'));
+    final target = RollTarget(
+      name: 'Aria',
+      tokenId: 'hero',
+      characterId: aria.id,
+    );
+    final defence = TargetStatsService.ofHero(aria)
+        .defenceAgainst(isMelee: true);
+    late _GmDevice owner;
+
+    setUp(() => owner = _GmDevice(hero: aria));
+    tearDown(() => owner.dispose());
+
+    AttackRolled onAria(String id, int total) =>
+        AttackRolled(attackId: id, target: target, total: total, isMelee: true);
+
+    test('is answered by the one with their sheet', () async {
+      await owner.sit(bus, isGameMaster: false);
+      gm.tests.connect(bus.join());
+      gm.tests
+        ..askAttack(onAria('a1', defence))
+        ..askAttack(onAria('a2', defence - 1));
+      await delivered();
+      expect(gm.tests.answerTo('a1'), isNull);
+
+      // The token may come after the attack.
+      _addHero(owner.map, aria);
+      await delivered();
+      expect(gm.tests.answerTo('a1'), (isHit: true));
+      expect(gm.tests.answerTo('a2'), (isHit: false));
+    });
+
+    test('waits for a player who is away, though the only game master does '
+        'not know the hero', () async {
+      _addHero(gm.map, aria);
+      await gm.sit(bus);
+      player.connect(bus.join());
+      player.askAttack(onAria('a1', 20));
+      await delivered();
+      expect(player.answerTo('a1'), isNull);
+
+      _addHero(owner.map, aria);
+      await owner.sit(bus, isGameMaster: false);
+      await delivered();
+      expect(player.answerTo('a1'), (isHit: true));
+    });
+
+    test('is asked for by a hero too, but only at a table', () {
+      final map = BattleMapController();
+      final history = RollHistoryController();
+      addTearDown(() {
+        history.dispose();
+        map.dispose();
+      });
+      _addHero(map, aria);
+      TargetActionResolver of({Character? here}) => TargetActionResolver(
+        battleMap: map,
+        npcs: null,
+        heroById: (_) => here,
+        tests: player,
+        rollHistory: history,
+        actorId: () => 'bran',
+      );
+
+      expect(of().asksForHit(target), isFalse);
+      player.connect(bus.join());
+      expect(of().asksForHit(target), isTrue);
+      expect(of(here: aria).asksForHit(target), isFalse);
+    });
+
+    group('by an NPC', () {
+      late NpcRosterController roster;
+      late BattleMapController map;
+      late RollHistoryController history;
+      late List<int> dice;
+      final stunts = find.byTooltip('Show stunts');
+
+      setUp(() {
+        dice = [6, 5, 6];
+        roster = NpcRosterController()..addAll([sampleNpc()]);
+        map = BattleMapController();
+        history = RollHistoryController();
+        map.perform(
+          AddBattleMapToken(
+            tokenId: 'w1',
+            kind: BattleMapTokenKind.npc,
+            sourceId: roster.npcs.single.id,
+            name: 'Warden',
+            health: 60,
+            maxHealth: 60,
+          ),
+          by: _gm,
+        );
+        _addHero(map, aria);
+        final cell = map.map.tokenById('w1')!.cell;
+        map.perform(
+          MoveBattleMapToken(
+            tokenId: 'hero',
+            to: HexCell(cell.column + 1, cell.row),
+          ),
+          by: _gm,
+        );
+        gm.tests.connect(bus.join());
+      });
+      tearDown(() {
+        history.dispose();
+        map.dispose();
+        roster.dispose();
+      });
+
+      Finder onMap(String key) => find.descendant(
+        of: find.byType(BattleMapBoard),
+        matching: find.byKey(ValueKey(key)),
+      );
+      Finder token(String id) => find.byWidgetPredicate(
+        (widget) => widget is BattleMapTokenView && widget.token.id == id,
+      );
+      Future<void> tap(WidgetTester tester, Finder finder) async {
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> open(WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1600, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DmScreen(
+              roster: roster,
+              rollHistory: history,
+              battleMap: map,
+              targetTests: gm.tests,
+              heroById: (_) => null,
+              diceRoller: (roll) async => dice.take(roll.diceCount).toList(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // The Warden attacks Aria, and waits.
+      Future<String> attackAria(WidgetTester tester) async {
+        await open(tester);
+        await tap(tester, find.byTooltip('Battle map'));
+        await tap(
+          tester,
+          find.byTooltip('Hide the list of NPCs and characters'),
+        );
+        await tap(tester, token('w1'));
+        await tap(tester, onMap('roll-initiative'));
+        await tap(tester, token('hero'));
+        await tap(tester, onMap('map-actions-tab-major'));
+        await tap(tester, onMap('action-attack-melee_attack'));
+        final asked = bus.sent.whereType<AttackRolled>().single;
+        expect(asked.target, target);
+        expect(history.records.last.isSuccess, isNull);
+        expect(stunts, findsNothing);
+        return asked.attackId;
+      }
+
+      void answer(String id, {required bool isHit}) =>
+          bus.bring(AttackAnswered(id, isHit: isHit));
+
+      testWidgets('waits, then gives its stunt points and deals its damage', (
+        tester,
+      ) async {
+        final id = await attackAria(tester);
+        expect(
+          find.byTooltip(RegExp(r'Waiting for the device .*\(Aria\)')),
+          findsWidgets,
+        );
+        await tap(tester, onMap('action-damage-melee_attack'));
+        expect(bus.sent.whereType<DamageDealt>(), isEmpty);
+
+        answer(id, isHit: true);
+        await tester.pumpAndSettle();
+        expect(stunts, findsOneWidget);
+        await tap(tester, onMap('action-damage-melee_attack'));
+        final dealt = bus.sent.whereType<DamageDealt>().single;
+        expect((dealt.id, dealt.target), (id, target));
+      });
+
+      testWidgets('gives and deals nothing on a miss', (tester) async {
+        final id = await attackAria(tester);
+        answer(id, isHit: false);
+        await tester.pumpAndSettle();
+        expect(stunts, findsNothing);
+        await tap(tester, onMap('action-damage-melee_attack'));
+        expect(bus.sent.whereType<DamageDealt>(), isEmpty);
+      });
+
+      testWidgets('keeps waiting beside the miss of a later attack', (
+        tester,
+      ) async {
+        final cell = map.map.tokenById('w1')!.cell;
+        map
+          ..perform(
+            AddBattleMapToken(
+              tokenId: 'w2',
+              kind: BattleMapTokenKind.npc,
+              sourceId: roster.npcs.single.id,
+              name: 'Warden',
+              health: 60,
+              maxHealth: 60,
+            ),
+            by: _gm,
+          )
+          ..perform(
+            MoveBattleMapToken(
+              tokenId: 'w2',
+              to: HexCell(cell.column - 1, cell.row),
+            ),
+            by: _gm,
+          );
+        roster.update(roster.npcs.single.copyWith(defenseOverride: () => 40));
+        final id = await attackAria(tester);
+
+        dice = [1, 1, 1];
+        await tap(tester, onMap('map-actions-tab-major'));
+        await tap(tester, token('w2'));
+        await tap(tester, find.text('Target'));
+        await tap(tester, onMap('map-actions-tab-major'));
+        await tap(tester, onMap('action-attack-melee_attack'));
+        expect(history.records.last.isSuccess, isFalse);
+        expect(
+          find.byTooltip(
+            RegExp(
+              r'The attack missed.*Waiting for the device .*\(Aria\)',
+              dotAll: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+
+        answer(id, isHit: true);
+        await tester.pumpAndSettle();
+        dice = [6, 5, 6];
+        await tap(tester, onMap('action-damage-melee_attack'));
+        expect(bus.sent.whereType<DamageDealt>().single.target, target);
+        expect(map.map.tokenById('w2')!.health, 60);
+      });
+
+      testWidgets('is answered while the screen of the game master is closed', (
+        tester,
+      ) async {
+        final id = await attackAria(tester);
+        await tester.pumpWidget(const SizedBox());
+        answer(id, isHit: true);
+        await tester.pumpAndSettle();
+        await open(tester);
+        expect(stunts, findsOneWidget);
+        expect(roster.turnRollsOf('w1').attacks.isEmpty, isFalse);
+
+        await tester.pumpWidget(const SizedBox());
+        await open(tester);
+        expect(stunts, findsNothing);
+      });
     });
   });
 

@@ -3127,6 +3127,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get damageAwaitsAnswer => 'Чекаємо, поки GM скаже, чи влучила атака';
 
   @override
+  String damageAwaitsHero(String name) {
+    return 'Чекаємо, поки пристрій гравця ($name) скаже, чи влучила атака';
+  }
+
+  @override
   String get damageAttackMissed =>
       'Атака не влучила: шкоду завдає лише влучання';
 

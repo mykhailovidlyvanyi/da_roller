@@ -1,4 +1,4 @@
-//lib/controllers/npc_target_controller.dart
+//lib/controllers/device_target_controller.dart
 
 import 'dart:async';
 
@@ -8,17 +8,23 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 
-// Works out what the players at the table do to the NPCs of this device: tells
-// them whether an attack hit, and takes the damage off the Health of the token.
-// The Defence and the armour never leave this device. It works whatever screen
-// is open.
+// Works out what the others at the table do to the heroes and the NPCs of this
+// device: tells them whether an attack hit, and takes the damage off the Health
+// of the token of an NPC. The list of the characters takes that of a hero off
+// their sheet. The Defence and the armour never leave this device. It works
+// whatever screen is open.
 //
 // On every device it also writes the answers into the roll history.
-class NpcTargetController {
+class DeviceTargetController {
   final BattleMapController battleMap;
   final NpcRosterController npcs;
+
+  // The heroes of this device, by their ids.
+  final Character? Function(String characterId) heroById;
+
   final TargetTestsController tests;
   final RollHistoryController rollHistory;
   final GameTableController gameTable;
@@ -26,7 +32,7 @@ class NpcTargetController {
   late final _targets = TargetActionResolver(
     battleMap: battleMap,
     npcs: npcs,
-    heroById: null,
+    heroById: heroById,
     tests: null,
     rollHistory: rollHistory,
     actorId: () => null,
@@ -42,9 +48,10 @@ class NpcTargetController {
 
   late final List<StreamSubscription<Object?>> _listeners;
 
-  NpcTargetController({
+  DeviceTargetController({
     required this.battleMap,
     required this.npcs,
+    required this.heroById,
     required this.tests,
     required this.rollHistory,
     required this.gameTable,
@@ -97,8 +104,10 @@ class NpcTargetController {
     }
 
     // The game master has lost the NPC, as when the app started anew, so
-    // nobody can tell: the GM decides, as without the app.
+    // nobody can tell: the GM decides, as without the app. A hero nobody has may
+    // be that of a player who is away, so the attack waits for them.
     final isLost =
+        attack.target.characterId == null &&
         _targets.isTargetHere(attack.target) &&
         gameTable.isSeated &&
         gameTable.isGameMaster &&

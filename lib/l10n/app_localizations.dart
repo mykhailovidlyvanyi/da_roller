@@ -5078,6 +5078,12 @@ abstract class AppLocalizations {
   /// **'Waiting for the GM to tell whether the attack hit'**
   String get damageAwaitsAnswer;
 
+  /// No description provided for @damageAwaitsHero.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the device of the player ({name}) to tell whether the attack hit'**
+  String damageAwaitsHero(String name);
+
   /// No description provided for @damageAttackMissed.
   ///
   /// In en, this message translates to:

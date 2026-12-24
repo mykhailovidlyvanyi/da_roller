@@ -513,7 +513,6 @@ class _CharacterControllerState extends State<CharacterController> {
         widget.onAskForHit?.call(
           AttackRolled(
             attackId: askedId,
-            attackerId: _character.id,
             target: target!,
             total: result.total,
             isMelee: attack!.weapon is MeleeWeapon,

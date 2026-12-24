@@ -1376,6 +1376,8 @@
   "actionTooLateNote": "Only before the major action, which is already taken this turn",
   "damageNeedsAttack": "Roll the attack first: damage is dealt only on a hit",
   "damageAwaitsAnswer": "Waiting for the GM to tell whether the attack hit",
+  "damageAwaitsHero": "Waiting for the device of the player ({name}) to tell whether the attack hit",
+  "@damageAwaitsHero": { "placeholders": { "name": { "type": "String" } } },
   "damageAttackMissed": "The attack missed: damage is dealt only on a hit",
   "damageAlreadyRolled": "The damage of this attack is already rolled: make another attack first",
   "effectAlreadyRolled": "The effect of this cast is already rolled: cast the spell again first",

@@ -41,7 +41,6 @@ class TargetTestJsonCodec {
         AttackRolled() => {
           'type': 'attack.rolled',
           'attackId': event.attackId,
-          'attackerId': event.attackerId,
           'target': _encodeTarget(event.target),
           'total': event.total,
           if (event.isMelee) 'isMelee': true,
@@ -257,12 +256,10 @@ class TargetTestJsonCodec {
   AttackRolled? _decodeAttack(Map<dynamic, dynamic> json) {
     final target = _decodeTarget(json['target']);
 
-    return switch ((json['attackId'], json['attackerId'], json['total'])) {
-      (final String attackId, final String attackerId, final int total)
-          when target != null =>
+    return switch ((json['attackId'], json['total'])) {
+      (final String attackId, final int total) when target != null =>
         AttackRolled(
           attackId: attackId,
-          attackerId: attackerId,
           target: target,
           total: total,
           isMelee: json['isMelee'] == true,

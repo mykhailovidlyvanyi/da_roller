@@ -9,6 +9,7 @@ import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_status.dart';
 import 'package:da_roller/widgets/battle_map/character_status_card.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
@@ -218,6 +219,10 @@ class _DmScreenState extends State<DmScreen> {
     // A hero of this device may have come to the table first.
     unawaited(_gameTable.rename(DmScreen.gmName, isGameMaster: true));
     _dice.addListener(_updateStuntsOnRoll);
+    _answers = widget.targetTests?.attacksAnswered.listen(
+      (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
+    );
+    _restoreAwaitedStunts();
     for (final listenable in _testSources) {
       listenable?.addListener(_cancelGoneTests);
     }
@@ -231,6 +236,7 @@ class _DmScreenState extends State<DmScreen> {
 
   @override
   void dispose() {
+    unawaited(_answers?.cancel());
     _roster.removeListener(_closeCopyOfOther);
     _roster.removeListener(_followUps.forgetGone);
     widget.battleMap?.removeListener(_followUps.forgetGone);
@@ -354,9 +360,7 @@ class _DmScreenState extends State<DmScreen> {
         }
       }
 
-      if (mounted && result != null && result.hasStunts) {
-        setState(() => _confettiStunts = result.stuntCount ?? 0);
-      }
+      if (mounted && result != null) _celebrateStunts(result);
 
       return result;
     } catch (error) {
@@ -367,6 +371,38 @@ class _DmScreenState extends State<DmScreen> {
     } finally {
       _rollingNpcId = null;
       _rollingTokenName = null;
+    }
+  }
+
+  void _celebrateStunts(DiceRollResult result) {
+    if (!result.hasStunts) return;
+
+    setState(() => _confettiStunts = result.stuntCount ?? 0);
+  }
+
+  StreamSubscription<AttackAnswered>? _answers;
+
+  // The stunt points of an attack come only once it is known to hit. They stay
+  // out of sight while another NPC is open, see _stuntsNpcId.
+  void _onAttackAnswered(String attackId, bool? isHit) {
+    final result = _dice.answerAttack(attackId, isHit: isHit);
+    if (result == null) return;
+
+    _roster.stuntsAwaited = null;
+    if (_roster.selected?.id == _stuntsNpcId) _celebrateStunts(result);
+  }
+
+  // The screen may have been closed while the attack waited, see
+  // TurnRolls.stuntsAwaited.
+  void _restoreAwaitedStunts() {
+    final awaited = _roster.stuntsAwaited;
+    final attackId = awaited?.result.roll.askedAttackId;
+    if (awaited == null || attackId == null) return;
+
+    _stuntsNpcId = awaited.npcId;
+    _dice.restoreStunts(awaited.result);
+    if (widget.targetTests?.answerTo(attackId) case (:final isHit)) {
+      _onAttackAnswered(attackId, isHit);
     }
   }
 
@@ -411,6 +447,12 @@ class _DmScreenState extends State<DmScreen> {
     final rolling = rollingId == null ? null : _roster.npcById(rollingId);
     final npc = rolling ?? _roster.selected;
     final tokenName = rolling == null ? _openToken?.label : _rollingTokenName;
+
+    if (result.roll.canGenerateStunts) {
+      _roster.stuntsAwaited = npc != null && result.isAwaitingAnswer
+          ? (npcId: npc.id, result: result)
+          : null;
+    }
 
     final record = RollRecord.local(
       characterId: npc?.id ?? DmScreen.gmName,

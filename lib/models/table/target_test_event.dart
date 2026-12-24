@@ -64,15 +64,12 @@ class AttackRolled extends TargetTestEvent {
   // TurnAttack.id. One sent again asks for the same answer again.
   final String attackId;
 
-  // See TestParty.actorId.
-  final String attackerId;
   final RollTarget target;
   final int total;
   final bool isMelee;
 
   const AttackRolled({
     required this.attackId,
-    required this.attackerId,
     required this.target,
     required this.total,
     required this.isMelee,
