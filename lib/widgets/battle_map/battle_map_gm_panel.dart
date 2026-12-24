@@ -16,8 +16,8 @@ import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 // Over the left side of the field of the game master, in a SideDrawer: the NPCs to add, each as many times
 // as needed, and the tokens on the map to take off. The dice panel rolls for
 // the open NPC, so it is marked here and a tap opens another one. The active
-// token is marked too, and so is its target: a tap on a token does the same as
-// on the map.
+// token is marked too, and so is its target: a tap on a token makes it active,
+// as a double tap on the map does.
 class BattleMapGmPanel extends StatelessWidget {
   static const double width = 260;
 
@@ -32,8 +32,8 @@ class BattleMapGmPanel extends StatelessWidget {
   // Opens the NPC at this place of the roster.
   final ValueChanged<int> onSelect;
 
-  // Called with a tapped token and the middle of its row on the screen.
-  final void Function(BattleMapToken token, Offset at) onTokenTap;
+  // Called with the id of a tapped token.
+  final ValueChanged<String> onActivate;
 
   const BattleMapGmPanel({
     super.key,
@@ -42,7 +42,7 @@ class BattleMapGmPanel extends StatelessWidget {
     required this.activeTokenId,
     this.targetTokenId,
     required this.onSelect,
-    required this.onTokenTap,
+    required this.onActivate,
   });
 
   static const _gameMaster = BattleMapActor.gameMaster();
@@ -84,9 +84,7 @@ class BattleMapGmPanel extends StatelessWidget {
                 const Divider(color: AppColors.divider),
                 _Title(l10n.battleMapTokens),
                 for (final token in _grouped(controller.map.tokens))
-                  Builder(
-                    builder: (context) => _tokenRow(context, l10n, token),
-                  ),
+                  _tokenRow(l10n, token),
               ],
             ],
           ),
@@ -124,19 +122,12 @@ class BattleMapGmPanel extends StatelessWidget {
     );
   }
 
-  Widget _tokenRow(
-    BuildContext context,
-    AppLocalizations l10n,
-    BattleMapToken token,
-  ) {
+  Widget _tokenRow(AppLocalizations l10n, BattleMapToken token) {
     return ListTile(
       key: ValueKey(token.id),
       dense: true,
       selected: token.id == activeTokenId,
-      onTap: () {
-        final row = context.findRenderObject()! as RenderBox;
-        onTokenTap(token, row.localToGlobal(row.size.center(Offset.zero)));
-      },
+      onTap: () => onActivate(token.id),
       selectedColor: AppColors.foreground,
       selectedTileColor: _markOf(token.kind),
       leading: BattleMapTokenView(

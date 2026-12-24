@@ -27,6 +27,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 import 'package:da_roller/widgets/common/rising_drawer.dart';
 
+import '../../helpers/token_taps.dart';
 import '../../repositories/fake_battle_map_table.dart';
 
 const _gm = BattleMapActor.gameMaster();
@@ -390,8 +391,7 @@ void main() {
     await tester.pumpAndSettle();
     final genlock = map.map.tokens.single;
 
-    await tester.tapAt(onScreen(tester, genlock.cell));
-    await tester.pumpAndSettle();
+    await tester.activateAt(onScreen(tester, genlock.cell));
 
     expect(activeTokens(tester), [genlock.id]);
   });
@@ -407,14 +407,10 @@ void main() {
     }
     final [genlock, ogre] = map.map.tokens;
 
-    await tester.tapAt(onScreen(tester, ogre.cell));
-    await tester.pumpAndSettle();
+    await tester.activateAt(onScreen(tester, ogre.cell));
     expect(roster.selected!.name, 'Ogre');
 
-    await tester.tapAt(onScreen(tester, genlock.cell));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Select'));
-    await tester.pumpAndSettle();
+    await tester.activateAt(onScreen(tester, genlock.cell));
     expect(roster.selected!.name, 'Genlock');
     expect(activeTokens(tester), [genlock.id]);
 
@@ -426,7 +422,7 @@ void main() {
   });
 
   testWidgets('a tap on a token in the list makes it active, another one '
-      'asks what it does', (tester) async {
+      'changes nothing', (tester) async {
     addHero('alistair');
     roster.addAll([Npc().withName('Genlock'), Npc().withName('Ogre')]);
     await pump(tester, gmScreen());
@@ -444,8 +440,6 @@ void main() {
     expect(roster.selected!.name, 'Ogre');
 
     await tester.tap(row);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(activeTokens(tester), [ogre.id]);
 
@@ -488,20 +482,11 @@ void main() {
       expect(marked(tester, BattleMapTokenMark.target), [?target]);
     }
 
-    Future<void> tapToken(
-      WidgetTester tester,
-      String id, {
-      String? choose,
-    }) async {
-      await tester.tapAt(onScreen(tester, cellOf(id)));
-      await tester.pumpAndSettle();
-      if (choose == null) {
-        expect(find.text('Select'), findsNothing);
-        return;
-      }
-      await tester.tap(find.text(choose));
-      await tester.pumpAndSettle();
-    }
+    Future<void> target(WidgetTester tester, String id) =>
+        tester.targetAt(onScreen(tester, cellOf(id)));
+
+    Future<void> activate(WidgetTester tester, String id) =>
+        tester.activateAt(onScreen(tester, cellOf(id)));
 
     Future<void> pumpMap(WidgetTester tester) async {
       addHero('alistair');
@@ -510,13 +495,12 @@ void main() {
       await pump(tester, gmScreen());
     }
 
-    testWidgets('is a hero at once and an NPC from the menu', (tester) async {
+    testWidgets('is taken with a tap, a hero or an NPC', (tester) async {
       await pumpMap(tester);
-
-      await tapToken(tester, 'genlock');
+      await activate(tester, 'genlock');
       expectMarks(tester, roller: 'genlock');
 
-      await tapToken(tester, 'alistair');
+      await target(tester, 'alistair');
       expectMarks(tester, roller: 'genlock', target: 'alistair');
       expect(
         find.descendant(
@@ -526,43 +510,29 @@ void main() {
         findsOne,
       );
 
-      await tapToken(tester, 'ogre', choose: 'Target');
+      await target(tester, 'ogre');
+      expectMarks(tester, roller: 'genlock', target: 'ogre');
+      await target(tester, 'ogre');
       expectMarks(tester, roller: 'genlock', target: 'ogre');
     });
 
-    testWidgets('stays with another NPC chosen to act', (tester) async {
+    testWidgets('stays with another NPC made active', (tester) async {
       await pumpMap(tester);
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'alistair');
+      await activate(tester, 'genlock');
+      await target(tester, 'alistair');
 
-      await tapToken(tester, 'ogre', choose: 'Select');
-
+      await activate(tester, 'ogre');
       expectMarks(tester, roller: 'ogre', target: 'alistair');
+
+      await tester.tap(find.widgetWithText(ListTile, 'genlock').last);
+      await tester.pumpAndSettle();
+      expectMarks(tester, roller: 'genlock', target: 'alistair');
     });
 
-    testWidgets('a tap on a marked token again asks what it does', (
-      tester,
-    ) async {
+    testWidgets('waits for an NPC to act', (tester) async {
       await pumpMap(tester);
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'genlock', choose: 'Select');
-      expectMarks(tester, roller: 'genlock');
-
-      await tapToken(tester, 'ogre', choose: 'Target');
-      await tapToken(tester, 'ogre', choose: 'Target');
-      expectMarks(tester, roller: 'genlock', target: 'ogre');
-
-      // The target acts itself now, against no one.
-      await tapToken(tester, 'ogre', choose: 'Select');
-      expectMarks(tester, roller: 'ogre');
-    });
-
-    testWidgets('who acts becomes the target and waits for another to act', (
-      tester,
-    ) async {
-      await pumpMap(tester);
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'genlock', choose: 'Target');
+      await target(tester, 'genlock');
+      expect(activeTokens(tester), isEmpty);
       expectMarks(tester, target: 'genlock');
 
       await (await dragTo(
@@ -573,20 +543,82 @@ void main() {
       await tester.pumpAndSettle();
       expectMarks(tester, target: 'genlock');
 
-      await tapToken(tester, 'ogre');
+      await activate(tester, 'ogre');
       expectMarks(tester, roller: 'ogre', target: 'genlock');
     });
 
-    testWidgets('a hero tapped again stays as they are', (tester) async {
+    testWidgets('is taken at once, and a double tap gives the one before '
+        'back', (tester) async {
       await pumpMap(tester);
-      await tapToken(tester, 'alistair');
-      await tapToken(tester, 'alistair');
+      await activate(tester, 'genlock');
+      await target(tester, 'alistair');
+
+      await tester.tapAt(onScreen(tester, cellOf('ogre')));
+      await tester.pump();
+      expectMarks(tester, roller: 'genlock', target: 'ogre');
+
+      await tester.tapAt(onScreen(tester, cellOf('ogre')));
+      await tester.pump();
+      expectMarks(tester, roller: 'ogre', target: 'alistair');
+    });
+
+    testWidgets('goes with a tap on the field right after it', (tester) async {
+      await pumpMap(tester);
+      await tester.tapAt(onScreen(tester, cellOf('ogre')));
+      await tester.pump();
+      await tester.tapAt(onScreen(tester, const HexCell(15, 3)));
+      await tester.pump(const Duration(seconds: 1));
+      expectMarks(tester);
+
+      // Two slow taps are not a double one.
+      await target(tester, 'ogre');
+      await target(tester, 'ogre');
+      expect(activeTokens(tester), isEmpty);
+      expectMarks(tester, target: 'ogre');
+    });
+
+    testWidgets('waits while an NPC is opened in the list', (tester) async {
+      roster.addAll([Npc().withName('Warden'), Npc().withName('Archer')]);
+      await pumpMap(tester);
+      await target(tester, 'alistair');
+
+      await tester.tap(find.widgetWithText(ListTile, 'Archer'));
+      await tester.pumpAndSettle();
+      expect(roster.selected!.name, 'Archer');
+      expectMarks(tester, target: 'alistair');
+    });
+
+    testWidgets('can be the active hero, who is active no more', (
+      tester,
+    ) async {
+      await pumpMap(tester);
+      await (await dragTo(
+        tester,
+        cellOf('alistair'),
+        const HexCell(12, 10),
+      )).up();
+      await tester.pumpAndSettle();
       expect(activeTokens(tester), ['alistair']);
 
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'alistair');
-      await tapToken(tester, 'alistair');
-      expectMarks(tester, roller: 'genlock', target: 'alistair');
+      await target(tester, 'alistair');
+      expect(activeTokens(tester), isEmpty);
+      expectMarks(tester, target: 'alistair');
+
+      await activate(tester, 'alistair');
+      expect(activeTokens(tester), ['alistair']);
+      expectMarks(tester);
+    });
+
+    testWidgets('is never the one who acts', (tester) async {
+      await pumpMap(tester);
+      await activate(tester, 'genlock');
+      await target(tester, 'genlock');
+      expectMarks(tester, roller: 'genlock');
+
+      // The target acts itself now, against no one.
+      await target(tester, 'ogre');
+      await activate(tester, 'ogre');
+      expectMarks(tester, roller: 'ogre');
     });
 
     testWidgets('goes with a tap on the field', (tester) async {
@@ -596,30 +628,22 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'alistair');
+      await activate(tester, 'genlock');
+      await target(tester, 'alistair');
       await tapField();
       expectMarks(tester);
 
       // A target without anyone to act too.
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'genlock', choose: 'Target');
+      await target(tester, 'genlock');
       await tapField();
       expectMarks(tester);
       expect(activeTokens(tester), isEmpty);
     });
 
-    testWidgets('a closed menu and a drag change nothing', (tester) async {
+    testWidgets('a drag changes nothing', (tester) async {
       await pumpMap(tester);
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'alistair');
-
-      await tester.tapAt(onScreen(tester, cellOf('ogre')));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(640, 780));
-      await tester.pumpAndSettle();
-      expect(find.text('Select'), findsNothing);
-      expectMarks(tester, roller: 'genlock', target: 'alistair');
+      await activate(tester, 'genlock');
+      await target(tester, 'alistair');
 
       for (final (id, to) in [
         ('alistair', const HexCell(12, 10)),
@@ -634,40 +658,38 @@ void main() {
 
     testWidgets('needs an NPC to act: a hero gives way to it', (tester) async {
       await pumpMap(tester);
-      await tapToken(tester, 'alistair');
+      await activate(tester, 'alistair');
       expect(activeTokens(tester), ['alistair']);
       expectMarks(tester);
 
-      await tapToken(tester, 'ogre');
+      await activate(tester, 'ogre');
+      expect(activeTokens(tester), ['ogre']);
       expectMarks(tester, roller: 'ogre');
     });
 
-    testWidgets('is chosen in the list too, and goes when it leaves the map', (
-      tester,
-    ) async {
+    testWidgets('goes when it leaves the map', (tester) async {
       await pumpMap(tester);
-      await tapToken(tester, 'genlock');
-      await tester.tap(find.widgetWithText(ListTile, 'ogre'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Target'));
-      await tester.pumpAndSettle();
-      expectMarks(tester, roller: 'genlock', target: 'ogre');
+      await activate(tester, 'genlock');
+      await target(tester, 'ogre');
 
       map.perform(const RemoveBattleMapToken('ogre'), by: _gm);
       await tester.pumpAndSettle();
       expectMarks(tester, roller: 'genlock');
     });
 
-    testWidgets('has no menu or marks for a hero', (tester) async {
+    testWidgets('has no marks for a hero, whose tap makes active at once', (
+      tester,
+    ) async {
       addHero('alistair');
       addNpc('genlock');
       addNpc('ogre');
       await pump(tester, heroScreen());
 
-      await tapToken(tester, 'genlock');
-      await tapToken(tester, 'ogre');
-
-      expect(activeTokens(tester), ['ogre']);
+      for (final id in ['genlock', 'ogre']) {
+        await tester.tapAt(onScreen(tester, cellOf(id)));
+        await tester.pumpAndSettle();
+        expect(activeTokens(tester), [id]);
+      }
       expectMarks(tester);
     });
   });
@@ -733,25 +755,22 @@ void main() {
       by: _gm,
     );
 
-    Future<Color> ringOf(String id) async {
-      await tester.tapAt(onScreen(tester, cellOf(id)));
-      await tester.pumpAndSettle();
-      return tester
-          .widgetList<BattleMapTokenView>(find.byType(BattleMapTokenView))
-          .singleWhere((view) => view.isActive)
-          .activeColor;
-    }
+    Color ring() => tester
+        .widgetList<BattleMapTokenView>(find.byType(BattleMapTokenView))
+        .singleWhere((view) => view.isActive)
+        .activeColor;
 
     await pump(tester, gmScreen());
-    expect(await ringOf('genlock'), AppColors.mapActiveNpc);
-    // A tap on the field makes none active.
-    await tester.tapAt(onScreen(tester, const HexCell(15, 3)));
-    await tester.pumpAndSettle();
-    expect(await ringOf('alistair'), AppColors.mapActiveHero);
+    await tester.activateAt(onScreen(tester, cellOf('genlock')));
+    expect(ring(), AppColors.mapActiveNpc);
+    await tester.activateAt(onScreen(tester, cellOf('alistair')));
+    expect(ring(), AppColors.mapActiveHero);
 
     await pump(tester, const SizedBox());
     await pump(tester, heroScreen());
-    expect(await ringOf('genlock'), AppColors.mapActive);
+    await tester.tapAt(onScreen(tester, cellOf('genlock')));
+    await tester.pumpAndSettle();
+    expect(ring(), AppColors.mapActive);
   });
 
   testWidgets('a hero sees who is defeated', (tester) async {
@@ -844,8 +863,7 @@ void main() {
   ) async {
     addHero('alistair');
     await pump(tester, gmScreen());
-    await tester.tapAt(onScreen(tester, cellOf('alistair')));
-    await tester.pumpAndSettle();
+    await tester.activateAt(onScreen(tester, cellOf('alistair')));
 
     String? activeId() =>
         tester.widget<BattleMapView>(find.byType(BattleMapView)).activeTokenId;
