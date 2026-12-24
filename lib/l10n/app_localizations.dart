@@ -3375,16 +3375,22 @@ abstract class AppLocalizations {
   /// **'Join a table'**
   String get joinTable;
 
-  /// No description provided for @tableKeysLabel.
+  /// No description provided for @tablePublishKeyLabel.
   ///
   /// In en, this message translates to:
-  /// **'PubNub keys'**
-  String get tableKeysLabel;
+  /// **'Publish key'**
+  String get tablePublishKeyLabel;
+
+  /// No description provided for @tableSubscribeKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe key'**
+  String get tableSubscribeKeyLabel;
 
   /// No description provided for @tableKeysHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste the publish and subscribe keys of your group. Presence must be on for the keyset.'**
+  /// **'Enter the PubNub keys of your group. Presence must be on for the keyset.'**
   String get tableKeysHint;
 
   /// No description provided for @tablePinLabel.
@@ -3392,6 +3398,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PIN'**
   String get tablePinLabel;
+
+  /// No description provided for @tablePinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'4 to 12 characters'**
+  String get tablePinHint;
+
+  /// No description provided for @showSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get showSecret;
+
+  /// No description provided for @hideSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hideSecret;
 
   /// No description provided for @tableJoin.
   ///
@@ -3405,16 +3429,22 @@ abstract class AppLocalizations {
   /// **'Leave the table'**
   String get tableLeave;
 
-  /// No description provided for @tableKeysNotFound.
+  /// No description provided for @tablePublishKeyInvalid.
   ///
   /// In en, this message translates to:
-  /// **'No keys found. Paste both keys: they start with pub-c- and sub-c-.'**
-  String get tableKeysNotFound;
+  /// **'Enter the publish key: it starts with pub-c-.'**
+  String get tablePublishKeyInvalid;
+
+  /// No description provided for @tableSubscribeKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the subscribe key: it starts with sub-c-.'**
+  String get tableSubscribeKeyInvalid;
 
   /// No description provided for @tableSecretKeyRejected.
   ///
   /// In en, this message translates to:
-  /// **'This text has a secret key (sec-c-). Never enter it in the app.'**
+  /// **'This is a secret key (sec-c-). Never enter it in the app.'**
   String get tableSecretKeyRejected;
 
   /// No description provided for @tablePinInvalid.

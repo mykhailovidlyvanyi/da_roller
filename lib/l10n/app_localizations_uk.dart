@@ -2096,14 +2096,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get joinTable => 'Приєднатися до столу';
 
   @override
-  String get tableKeysLabel => 'Ключі PubNub';
+  String get tablePublishKeyLabel => 'Publish key';
+
+  @override
+  String get tableSubscribeKeyLabel => 'Subscribe key';
 
   @override
   String get tableKeysHint =>
-      'Вставте publish- і subscribe-ключ вашої групи. Для keyset має бути ввімкнено Presence.';
+      'Введіть ключі PubNub вашої групи. Для keyset має бути ввімкнено Presence.';
 
   @override
-  String get tablePinLabel => 'Пін';
+  String get tablePinLabel => 'PIN';
+
+  @override
+  String get tablePinHint => 'Від 4 до 12 символів';
+
+  @override
+  String get showSecret => 'Показати';
+
+  @override
+  String get hideSecret => 'Приховати';
 
   @override
   String get tableJoin => 'Приєднатися';
@@ -2112,15 +2124,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get tableLeave => 'Вийти зі столу';
 
   @override
-  String get tableKeysNotFound =>
-      'Ключі не знайдено. Вставте обидва ключі: вони починаються з pub-c- і sub-c-.';
+  String get tablePublishKeyInvalid =>
+      'Введіть publish key: він починається з pub-c-.';
+
+  @override
+  String get tableSubscribeKeyInvalid =>
+      'Введіть subscribe key: він починається з sub-c-.';
 
   @override
   String get tableSecretKeyRejected =>
-      'У тексті є secret key (sec-c-). Ніколи не вводьте його в застосунок.';
+      'Це secret key (sec-c-). Ніколи не вводьте його в застосунок.';
 
   @override
-  String get tablePinInvalid => 'Пін - від 4 до 12 літер або цифр.';
+  String get tablePinInvalid => 'PIN - від 4 до 12 літер або цифр.';
 
   @override
   String tableJoinFailed(String details) {
