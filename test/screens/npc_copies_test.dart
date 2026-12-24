@@ -119,7 +119,6 @@ void main() {
     expect(rollers().toSet(), {second.id});
 
     await tap(tester, find.widgetWithText(ListTile, 'Warden').last);
-    await tap(tester, find.text('Select'));
     expect(rollers().toSet(), {first.id});
     await tap(tester, find.byType(BackButton));
     expect(isOpen(first.id), isTrue);

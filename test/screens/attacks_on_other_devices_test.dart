@@ -50,6 +50,7 @@ import 'package:da_roller/widgets/character/character_controller.dart';
 
 import '../helpers/npcs.dart';
 import '../helpers/talents.dart';
+import '../helpers/token_taps.dart';
 import '../repositories/fake_battle_map_table.dart';
 import '../repositories/fake_game_table_repository.dart';
 
@@ -1021,9 +1022,9 @@ void main() {
           tester,
           find.byTooltip('Hide the list of NPCs and characters'),
         );
-        await tap(tester, token('w1'));
+        await tester.activateAt(tester.getCenter(token('w1')));
         await tap(tester, onMap('roll-initiative'));
-        await tap(tester, token('hero'));
+        await tester.targetAt(tester.getCenter(token('hero')));
         await tap(tester, onMap('map-actions-tab-major'));
         await tap(tester, onMap('action-attack-melee_attack'));
         final asked = bus.sent.whereType<AttackRolled>().single;
@@ -1092,8 +1093,7 @@ void main() {
 
         dice = [1, 1, 1];
         await tap(tester, onMap('map-actions-tab-major'));
-        await tap(tester, token('w2'));
-        await tap(tester, find.text('Target'));
+        await tester.targetAt(tester.getCenter(token('w2')));
         await tap(tester, onMap('map-actions-tab-major'));
         await tap(tester, onMap('action-attack-melee_attack'));
         expect(history.records.last.isSuccess, isFalse);

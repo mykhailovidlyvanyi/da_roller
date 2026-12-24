@@ -38,6 +38,7 @@ import 'package:da_roller/widgets/dm/npc_tests_panel.dart';
 
 import '../helpers/npcs.dart';
 import '../helpers/talents.dart';
+import '../helpers/token_taps.dart';
 import '../repositories/fake_battle_map_table.dart';
 
 // The game master acts with copies of an NPC on the battle map as a player
@@ -124,10 +125,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> choose(WidgetTester tester, String id, String what) async {
-    await tap(tester, token(id));
-    await tap(tester, find.text(what));
-  }
+  Future<void> target(WidgetTester tester, String id) =>
+      tester.targetAt(tester.getCenter(token(id)));
+
+  Future<void> activate(WidgetTester tester, String id) =>
+      tester.activateAt(tester.getCenter(token(id)));
 
   // The map with the list hidden and the first Warden acting, in their turn.
   // The screen of the game master with its map, nobody chosen yet.
@@ -163,7 +165,7 @@ void main() {
     await openScreen(tester);
     expect(onMap('map-actions-tab-major'), findsNothing);
 
-    await tap(tester, token('w1'));
+    await activate(tester, 'w1');
     await tap(tester, onMap('roll-initiative'));
   }
 
@@ -173,7 +175,7 @@ void main() {
   testWidgets('an attack hits the Defence of a hero and its damage goes to '
       'their sheet', (tester) async {
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
 
@@ -192,15 +194,15 @@ void main() {
   testWidgets('the damage of a copy waits while another one acts, and takes '
       'the Health of its target alone', (tester) async {
     await openMap(tester);
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
 
-    await choose(tester, 'w2', 'Select');
+    await activate(tester, 'w2');
     expect(onMap('roll-initiative'), findsOneWidget);
     expect(roster.turnRollsOf('w2').attacks.isEmpty, isTrue);
 
-    await choose(tester, 'w1', 'Select');
+    await activate(tester, 'w1');
     await tap(tester, onMap('action-damage-melee_attack'));
 
     final note = history.entries.whereType<HealthNote>().single;
@@ -246,13 +248,13 @@ void main() {
       by: gameMaster,
     );
     await tester.pumpAndSettle();
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
     await tap(tester, onMap('action-damage-melee_attack'));
     expect(map.map.tokenById('w2')!.health, 0);
 
-    await choose(tester, 'w2', 'Select');
+    await activate(tester, 'w2');
     // A little more than the armour takes.
     dice = [2, 2, 2];
     await tap(tester, reroll);
@@ -269,11 +271,11 @@ void main() {
   testWidgets('two hits with one weapon each deal their damage to their own '
       'target', (tester) async {
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
     await tap(tester, onMap('map-actions-tab-major'));
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
     final tooltip = find.byTooltip(
@@ -299,11 +301,11 @@ void main() {
 
   testWidgets('damage skips a hit on a hero who left the map', (tester) async {
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
     await tap(tester, onMap('map-actions-tab-major'));
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
 
@@ -320,7 +322,7 @@ void main() {
   ) async {
     giveGreatsword();
     await openMap(tester);
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
     await tap(tester, onMap('action-damage-melee_attack'));
@@ -344,7 +346,7 @@ void main() {
   ) async {
     giveGreatsword();
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('action-attack-melee_attack'));
     await tap(tester, onMap('action-damage-melee_attack'));
@@ -361,7 +363,7 @@ void main() {
     tester,
   ) async {
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('actions-spells'));
     await tap(tester, onMap('action-cast-lightning'));
@@ -380,7 +382,7 @@ void main() {
     tester,
   ) async {
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('actions-spells'));
     await tap(tester, onMap('action-cast-lightning'));
@@ -407,7 +409,7 @@ void main() {
     tester,
   ) async {
     await openMap(tester);
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await cast(tester, 'levitate');
     expect(tester.takeException(), isNull);
 
@@ -436,7 +438,7 @@ void main() {
     tester,
   ) async {
     await openMap(tester);
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await cast(tester, 'custom_ember_lash');
     await tap(tester, onMap('action-effect-roll-custom_ember_lash'));
 
@@ -452,7 +454,7 @@ void main() {
       roster.npcs.single.withHealthAndMana(maxHealth: 60, maxMana: 60),
     );
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('actions-spells'));
     final pick = onMap('action-pick-secondary-chain_lightning');
@@ -479,7 +481,7 @@ void main() {
       ..addAll([sampleNpc().withName('Ogre')])
       ..select(0);
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     final landed = Completer<void>();
     rolling = landed.future;
@@ -505,7 +507,7 @@ void main() {
   testWidgets('the picking of more targets ends when the first one leaves the '
       'map', (tester) async {
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('actions-spells'));
     final pick = onMap('action-pick-secondary-chain_lightning');
@@ -515,7 +517,7 @@ void main() {
 
     map.perform(const RemoveBattleMapToken('aria'), by: gameMaster);
     await tester.pumpAndSettle();
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
 
     expect(
       tester.widget<BattleMapView>(find.byType(BattleMapView)).targetTokenId,
@@ -529,7 +531,7 @@ void main() {
       roster.npcs.single.withHealthAndMana(maxHealth: 60, maxMana: 60),
     );
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('actions-spells'));
     final pick = onMap('action-pick-secondary-chain_lightning');
@@ -542,7 +544,7 @@ void main() {
     final landed = Completer<void>();
     rolling = landed.future;
     await tap(tester, onMap('action-cast-chain_lightning'));
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     landed.complete();
     await tester.pumpAndSettle();
 
@@ -568,7 +570,7 @@ void main() {
 
     // The trade is on the sheet, which shows the copy chosen on the map.
     Future<int> tradeOf(String id) async {
-      await choose(tester, id, 'Select');
+      await activate(tester, id);
       await tap(tester, find.byType(BackButton));
       final picker = find.byType(ExpertStrikePicker).first;
       await tester.ensureVisible(picker);
@@ -603,7 +605,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await openScreen(tester);
-    await tap(tester, token('w1'));
+    await activate(tester, 'w1');
     expect(turnStart(), start);
 
     await tap(tester, onMap('new-turn'));
@@ -617,7 +619,7 @@ void main() {
       roster.npcs.single.withTalent('primal_magic', TalentLevel.expert),
     );
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await cast(tester, 'lightning');
 
     final cost = findSpellById('lightning')!.manaCost;
@@ -718,7 +720,7 @@ void main() {
     exchange.hold();
     await dragDown('w1');
     expect(combatOf('w1').minorActionsUsed, 0);
-    await choose(tester, 'w2', 'Select');
+    await activate(tester, 'w2');
 
     exchange.release();
     await tester.pumpAndSettle();
@@ -768,25 +770,25 @@ void main() {
     expect(litAround(), map.map.tokenById('w1')!.cell);
 
     // The mouse is still over the action, now of the other copy.
-    await choose(tester, 'w2', 'Select');
+    await activate(tester, 'w2');
     expect(litAround(), map.map.tokenById('w2')!.cell);
   });
 
   testWidgets('no other copy takes over while the dice roll', (tester) async {
     await openMap(tester);
-    await tap(tester, token('aria'));
+    await target(tester, 'aria');
     await tap(tester, onMap('map-actions-tab-major'));
 
     final landed = Completer<void>();
     rolling = landed.future;
     await tap(tester, onMap('action-attack-melee_attack'));
-    await choose(tester, 'w2', 'Select');
+    await activate(tester, 'w2');
     expect(onMap('status-w1'), findsOneWidget);
 
     landed.complete();
     await tester.pumpAndSettle();
     expect(combatOf('w1').majorActionsUsed, 1);
-    await choose(tester, 'w2', 'Select');
+    await activate(tester, 'w2');
     expect(onMap('status-w2'), findsOneWidget);
   });
 
@@ -820,7 +822,7 @@ void main() {
   testWidgets('a waiting test leaves the buttons of the grimoire over the map '
       'free', (tester) async {
     await openMap(tester);
-    await choose(tester, 'w2', 'Target');
+    await target(tester, 'w2');
     await cast(tester, 'levitate');
     tester.view.physicalSize = const Size(1440, 900);
     await tester.pumpAndSettle();

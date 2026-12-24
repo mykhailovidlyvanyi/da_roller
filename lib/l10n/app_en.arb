@@ -1413,8 +1413,6 @@
   "battleMapUndo": "Undo the last change",
   "battleMapClear": "Clear the map",
   "battleMapTokens": "On the map",
-  "battleMapSelectToken": "Select",
-  "battleMapTargetToken": "Target",
   "battleMapHideList": "Hide the list of NPCs and characters",
   "battleMapShowList": "Show the list of NPCs and characters",
   "battleMapTokenHealth": "{name} - Health {health}/{maxHealth}",

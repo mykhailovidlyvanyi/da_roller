@@ -22,9 +22,11 @@ import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 
 // The field with its tokens. The wheel zooms, dragging the field moves it
-// and dragging a token of [actor] moves the token. A tap on any token, of
-// [actor] or not, makes it active; a tap on it again or on the field makes
-// none active. The token taken in hand becomes the active one.
+// and dragging a token of [actor] moves the token. A tap of a hero on any
+// token, theirs or not, makes it active, and a tap on it again makes none
+// active. For the game master a tap makes the token the target and a double
+// tap makes it active. A tap on the field takes both back. The token taken in
+// hand becomes the active one.
 class BattleMapView extends StatefulWidget {
   final BattleMapController controller;
   final BattleMapActor actor;
@@ -54,9 +56,9 @@ class BattleMapView extends StatefulWidget {
   final String? activeTokenId;
   final ValueChanged<String?> onActiveChanged;
 
-  // Called with a tapped token and where on the screen the tap was, in place
-  // of making it active. Null for a hero, whose taps only do that.
-  final void Function(BattleMapToken token, Offset at)? onTokenTap;
+  // Called with the id of a tapped token in place of making it active, on each
+  // tap of a double one too. Null for a hero, whose taps only do that.
+  final ValueChanged<String>? onTokenTap;
 
   // Of the token the game master acts against, see BattleMapTokenMark. Null
   // for a hero.
@@ -135,12 +137,12 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
-  void _tapToken(BattleMapToken token, Offset at) {
+  void _tapToken(BattleMapToken token) {
     final onPick = widget.onPick;
     if (onPick != null) return onPick(token);
 
     final onTokenTap = widget.onTokenTap;
-    if (onTokenTap != null) return onTokenTap(token, at);
+    if (onTokenTap != null) return onTokenTap(token.id);
 
     widget.onActiveChanged(widget.activeTokenId == token.id ? null : token.id);
   }
@@ -423,14 +425,14 @@ class _BattleMapViewState extends State<BattleMapView> {
                   onPanStart: (_) => _startDrag(token),
                   onPanUpdate: _updateDrag,
                   onPanEnd: (_) => _endDrag(),
-                  onTapUp: (tap) => _tapToken(token, tap.globalPosition),
+                  onTap: () => _tapToken(token),
                   child: view,
                 ),
               )
             : MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: GestureDetector(
-                  onTapUp: (tap) => _tapToken(token, tap.globalPosition),
+                  onTap: () => _tapToken(token),
                   child: view,
                 ),
               ),
