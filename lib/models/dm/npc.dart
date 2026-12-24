@@ -73,9 +73,9 @@ class Npc {
   final int? speedOverride;
   final int? armorRatingOverride;
 
-  // Whether the rolls of this NPC go to the players at the table. Off keeps
-  // them on the game master's screen only.
-  final bool sharesRolls;
+  // Whether the players see only the totals of the rolls of this NPC, without
+  // the dice and the modifiers.
+  final bool hidesRollDetails;
 
   // True once the game master saved the NPC: it shows as a hero sheet.
   // False while it is being created or edited in the form.
@@ -92,7 +92,7 @@ class Npc {
     this.defenseOverride,
     this.speedOverride,
     this.armorRatingOverride,
-    this.sharesRolls = true,
+    this.hidesRollDetails = false,
     this.isSaved = false,
   }) : id = id ?? const Uuid().v4(),
        character = character ?? Character();
@@ -289,7 +289,7 @@ class Npc {
     int? Function()? defenseOverride,
     int? Function()? speedOverride,
     int? Function()? armorRatingOverride,
-    bool? sharesRolls,
+    bool? hidesRollDetails,
     bool? isSaved,
   }) {
     return Npc(
@@ -309,7 +309,7 @@ class Npc {
       armorRatingOverride: armorRatingOverride == null
           ? this.armorRatingOverride
           : armorRatingOverride(),
-      sharesRolls: sharesRolls ?? this.sharesRolls,
+      hidesRollDetails: hidesRollDetails ?? this.hidesRollDetails,
       isSaved: isSaved ?? this.isSaved,
     );
   }

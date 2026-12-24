@@ -347,29 +347,45 @@ void main() {
       ]);
     });
 
-    testWidgets('keeps the rolls of a hidden NPC on this screen', (
+    testWidgets('sends only the totals of an NPC that hides roll details', (
       tester,
     ) async {
       addWarden();
       await joinTable();
       await pumpScreen(tester);
 
-      await tester.tap(find.byKey(const ValueKey('npc-shares-rolls')));
+      await tester.tap(find.byKey(const ValueKey('npc-hides-roll-details')));
       await tester.pump();
-      expect(roster.selected!.sharesRolls, isFalse);
-      expect(find.byTooltip('Rolls hidden from players'), findsOneWidget);
+      expect(roster.selected!.hidesRollDetails, isTrue);
+      expect(find.byTooltip('Players see only the totals'), findsOneWidget);
 
       await tester.tap(find.text('Morale'));
       await tester.pumpAndSettle();
 
       expect(history.records.single.characterName, 'GM (Warden)');
-      expect(history.records.single.isGmOnly, isTrue);
-      expect(repository.session!.published, isEmpty);
+      expect(history.records.single.diceResults, [1, 2, 4]);
+
+      final rollInitiative = find.text('Roll initiative');
+      await tester.ensureVisible(rollInitiative);
+      await tester.tap(rollInitiative);
+      await tester.pumpAndSettle();
+
+      final published = repository.session!.published;
+      expect(published.last.subject, isA<InitiativeRollSubject>());
+      for (final (index, sent) in published.indexed) {
+        expect(sent.diceResults, isEmpty);
+        expect(sent.totalModifier, 0);
+        expect(sent.total, history.records[index].total);
+      }
+      expect(published, hasLength(2));
 
       await tester.tap(find.byTooltip('Roll history'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('only GM sees', findRichText: true), findsOne);
+      expect(
+        find.textContaining('details only GM sees', findRichText: true),
+        findsNWidgets(2),
+      );
     });
 
     testWidgets('the roll history shows NPC rolls and players\' rolls', (

@@ -40,6 +40,9 @@ class HealthNote extends HistoryEntry {
   });
 }
 
+// What a roll sent without its details still tells.
+typedef RollSum = ({int total, int diceCount});
+
 // One roll in the roll history. Holds only what the history shows, so rolls
 // of other players can be built from what they send, without a DiceRoll.
 class RollRecord extends HistoryEntry {
@@ -59,9 +62,11 @@ class RollRecord extends HistoryEntry {
   // Who the roll was made against on the battle map; null for no one.
   final RollTarget? target;
 
+  // Empty for a roll with [sumOnly].
   final List<int> diceResults;
 
-  // Every modifier of the roll summed into one number.
+  // Every modifier of the roll summed into one number; 0 for a roll with
+  // [sumOnly].
   final int totalModifier;
 
   // The total the roll had to equal or beat, such as the target number of a
@@ -79,9 +84,13 @@ class RollRecord extends HistoryEntry {
   final String? askedAttackId;
   final bool? isHit;
 
-  // True for a roll only the game master sees: one of an NPC whose rolls
-  // are hidden from the players. Such a roll is never sent to the table.
-  final bool isGmOnly;
+  // True for a roll whose dice and modifiers only the game master sees. It is
+  // sent to the table as [withoutDetails].
+  final bool hidesDetails;
+
+  // Set in place of the dice and the modifiers when this device does not know
+  // them, see [withoutDetails].
+  final RollSum? sumOnly;
 
   // Whether the one who rolled took the attack or the cast back.
   final bool isCancelled;
@@ -100,9 +109,17 @@ class RollRecord extends HistoryEntry {
     this.reroll,
     this.askedAttackId,
     this.isHit,
-    this.isGmOnly = false,
+    this.hidesDetails = false,
+    this.sumOnly,
     this.isCancelled = false,
   }) : diceResults = List.unmodifiable(diceResults) {
+    if (sumOnly case final sum?) {
+      if (diceResults.isNotEmpty || totalModifier != 0 || sum.diceCount < 1) {
+        throw ArgumentError('A roll without details has only a sum.');
+      }
+      return;
+    }
+
     if (diceResults.isEmpty) {
       throw ArgumentError('A roll needs at least one die.');
     }
@@ -117,7 +134,7 @@ class RollRecord extends HistoryEntry {
     required String characterId,
     required String characterName,
     required DiceRollResult result,
-    bool isGmOnly = false,
+    bool hidesDetails = false,
   }) {
     return RollRecord(
       id: result.id,
@@ -133,7 +150,7 @@ class RollRecord extends HistoryEntry {
       reroll: result.roll.reroll,
       askedAttackId: result.roll.askedAttackId,
       isHit: result.answer?.isHit,
-      isGmOnly: isGmOnly,
+      hidesDetails: hidesDetails,
     );
   }
 
@@ -146,8 +163,14 @@ class RollRecord extends HistoryEntry {
   RollRecord moved({required String attackId, required RollTarget target}) =>
       _copy(isHit: null, askedAttackId: attackId, target: target);
 
+  // This roll as the players get it: the dice and the modifiers do not leave
+  // the device of the game master.
+  RollRecord withoutDetails() =>
+      _copy(isHit: isHit, sumOnly: (total: total, diceCount: diceCount));
+
   RollRecord _copy({
     required bool? isHit,
+    RollSum? sumOnly,
     String? askedAttackId,
     RollTarget? target,
     bool? isCancelled,
@@ -158,20 +181,24 @@ class RollRecord extends HistoryEntry {
     origin: origin,
     subject: subject,
     target: target ?? this.target,
-    diceResults: diceResults,
-    totalModifier: totalModifier,
+    diceResults: sumOnly == null ? diceResults : const [],
+    totalModifier: sumOnly == null ? totalModifier : 0,
+    sumOnly: sumOnly ?? this.sumOnly,
     targetNumber: targetNumber,
     hidesTargetNumber: hidesTargetNumber,
     reroll: reroll,
     askedAttackId: askedAttackId ?? this.askedAttackId,
     isHit: isHit,
-    isGmOnly: isGmOnly,
+    hidesDetails: hidesDetails,
     isCancelled: isCancelled ?? this.isCancelled,
   );
 
   bool get isRemote => origin == RollOrigin.remote;
 
+  int get diceCount => sumOnly?.diceCount ?? diceResults.length;
+
   int get total =>
+      sumOnly?.total ??
       diceResults.fold(0, (sum, value) => sum + value) + totalModifier;
 
   // True when the total equals or beats the target number, false when it

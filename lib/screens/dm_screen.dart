@@ -460,9 +460,8 @@ class _DmScreenState extends State<DmScreen> {
     );
   }
 
-  // Every finished roll goes to the roll history, and to the table when
-  // its NPC shares its rolls. A roll of the dice panel with no NPC open
-  // stays on this screen.
+  // Every finished roll goes to the roll history and to the table. A roll of
+  // the dice panel with no NPC open stays on this screen.
   void _recordRoll(DiceRollResult result) {
     final rollingId = _rollingNpcId;
     final rolling = rollingId == null ? null : _roster.npcById(rollingId);
@@ -481,12 +480,12 @@ class _DmScreenState extends State<DmScreen> {
           ? DmScreen.gmName
           : DmScreen.rollerName(tokenName ?? _displayName(npc)),
       result: result,
-      isGmOnly: npc != null && !npc.sharesRolls,
+      hidesDetails: npc?.hidesRollDetails ?? false,
     );
 
     _rollHistory.add(record);
 
-    if (npc != null && npc.sharesRolls) {
+    if (npc != null) {
       unawaited(_gameTable.shareRoll(record));
     }
   }
@@ -596,7 +595,7 @@ class _DmScreenState extends State<DmScreen> {
           characterId: npc.id,
           characterName: DmScreen.rollerName(roller),
           result: result,
-          isGmOnly: !npc.sharesRolls,
+          hidesDetails: npc.hidesRollDetails,
         ),
         npc.character.attributes,
       ),
@@ -958,7 +957,7 @@ class _DmScreenState extends State<DmScreen> {
                   onToggle: _toggleRollHistory,
                   history: _rollHistory,
                   entriesOf: () => _rollHistory.entries,
-                  showsHiddenTargetNumbers: true,
+                  isGameMaster: true,
                 ),
               ),
 
@@ -1298,10 +1297,10 @@ class _NpcTabs extends StatelessWidget {
     final isOpen = index == roster.selectedIndex;
 
     return InputChip(
-      avatar: npc.sharesRolls
-          ? null
-          : const Icon(Icons.visibility_off, size: 16, color: AppColors.muted),
-      tooltip: npc.sharesRolls ? null : l10n.npcRollsHidden,
+      avatar: npc.hidesRollDetails
+          ? const Icon(Icons.visibility_off, size: 16, color: AppColors.muted)
+          : null,
+      tooltip: npc.hidesRollDetails ? l10n.npcRollDetailsHidden : null,
       label: Text(name.isEmpty ? l10n.npcUnnamed : name),
       selected: isOpen,
       showCheckmark: false,

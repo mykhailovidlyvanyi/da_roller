@@ -107,12 +107,13 @@ class NpcEditForm extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 SwitchListTile(
-                  key: const ValueKey('npc-form-shares-rolls'),
+                  key: const ValueKey('npc-form-hides-roll-details'),
                   contentPadding: EdgeInsets.zero,
                   activeThumbColor: AppColors.action,
-                  title: Text(l10n.npcSharesRolls),
-                  value: npc.sharesRolls,
-                  onChanged: (v) => onChanged(npc.copyWith(sharesRolls: v)),
+                  title: Text(l10n.npcHidesRollDetails),
+                  value: npc.hidesRollDetails,
+                  onChanged: (v) =>
+                      onChanged(npc.copyWith(hidesRollDetails: v)),
                 ),
                 _Section(
                   title: l10n.npcAbilities,

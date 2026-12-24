@@ -35,7 +35,7 @@ class RollHistoryController extends ChangeNotifier {
         RollRecord() =>
           entry.isRemote ||
               entry.characterId == characterId ||
-              (!entry.isGmOnly && entry.target?.characterId == characterId),
+              entry.target?.characterId == characterId,
         HealthNote() => entry.characterId == characterId,
       },
     ),

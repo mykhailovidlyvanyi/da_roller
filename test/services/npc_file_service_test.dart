@@ -38,7 +38,7 @@ void main() {
       expect(npc.powers.single.name, 'Stone Skin');
       expect(npc.speedOverride, 14);
       expect(npc.defenseOverride, isNull);
-      expect(npc.sharesRolls, isTrue);
+      expect(npc.hidesRollDetails, isFalse);
       expect(npc.isSaved, isTrue);
 
       final inventory = npc.character.inventory;
@@ -152,13 +152,13 @@ void main() {
       expect(npc.favoredStunts, isEmpty);
     });
 
-    test('keeps an NPC still in the form and one with hidden rolls', () {
+    test('keeps an NPC still in the form and one that hides roll details', () {
       final npc = codec
-          .decode(codec.encode([Npc(isSaved: false, sharesRolls: false)]))
+          .decode(codec.encode([Npc(isSaved: false, hidesRollDetails: true)]))
           .single;
 
       expect(npc.isSaved, isFalse);
-      expect(npc.sharesRolls, isFalse);
+      expect(npc.hidesRollDetails, isTrue);
     });
 
     test('gives every NPC read from a file a new id', () {

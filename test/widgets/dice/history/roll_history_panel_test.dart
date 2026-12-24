@@ -19,7 +19,7 @@ RollRecord _record(
   int? targetNumber,
   bool hidesTargetNumber = false,
   RollOrigin origin = RollOrigin.local,
-  bool isGmOnly = false,
+  bool hidesDetails = false,
   RollTarget? target,
 }) {
   return RollRecord(
@@ -32,7 +32,7 @@ RollRecord _record(
     totalModifier: modifier,
     targetNumber: targetNumber,
     hidesTargetNumber: hidesTargetNumber,
-    isGmOnly: isGmOnly,
+    hidesDetails: hidesDetails,
   );
 }
 
@@ -276,7 +276,7 @@ void main() {
                 hidesTargetNumber: true,
               ),
             ],
-            showsHiddenTargetNumbers: true,
+            isGameMaster: true,
           ),
         ),
       );
@@ -333,24 +333,60 @@ void main() {
       expect(nameColor('Bran'), AppColors.otherPlayer);
     });
 
-    testWidgets('marks a roll only the game master sees', (tester) async {
+    testWidgets('marks a roll whose details only the game master sees', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         wrap(
           RollHistoryPanel(
             entries: [
-              _record(null, name: 'GM (Warden)', isGmOnly: true),
+              _record(null, name: 'GM (Warden)', hidesDetails: true),
               _record(null, name: 'GM (Bandit)'),
             ],
+            isGameMaster: true,
           ),
         ),
       );
 
-      expect(find.textContaining('only GM sees'), findsOneWidget);
+      expect(find.textContaining('details only GM sees'), findsOneWidget);
       expect(
-        find.textContaining(RegExp(r'GM \(Warden\).*only GM sees')),
+        find.textContaining(RegExp(r'GM \(Warden\).*details only GM sees')),
         findsOneWidget,
       );
       expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+    });
+
+    testWidgets('shows the players only the total of a roll without details', (
+      tester,
+    ) async {
+      final hidden = _record(
+        const InitiativeRollSubject(),
+        name: 'GM (Warden)',
+        dice: const [6, 6, 5],
+        modifier: 3,
+        hidesDetails: true,
+      );
+      const total = 'GM (Warden) - Initiative - 20';
+
+      // On the device of the game master, for a hero there.
+      await tester.pumpWidget(wrap(RollHistoryPanel(entries: [hidden])));
+      expect(find.text(total, findRichText: true), findsOneWidget);
+
+      // On another device, even that of a second game master.
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            entries: [hidden.withoutDetails()],
+            isGameMaster: true,
+          ),
+        ),
+      );
+      expect(find.text(total, findRichText: true), findsOneWidget);
+
+      await tester.pumpWidget(
+        wrap(RollHistoryPanel(entries: [hidden], isGameMaster: true)),
+      );
+      expect(find.textContaining('6, 6, 5, +3 = 20'), findsOneWidget);
     });
 
     testWidgets('says when there are no rolls yet', (tester) async {

@@ -23,7 +23,7 @@ class RollHistoryDrawer extends StatelessWidget {
 
   // Oldest first, see RollHistoryPanel.
   final List<HistoryEntry> Function() entriesOf;
-  final bool showsHiddenTargetNumbers;
+  final bool isGameMaster;
 
   const RollHistoryDrawer({
     super.key,
@@ -31,7 +31,7 @@ class RollHistoryDrawer extends StatelessWidget {
     required this.onToggle,
     required this.history,
     required this.entriesOf,
-    this.showsHiddenTargetNumbers = false,
+    this.isGameMaster = false,
   });
 
   // The width the drawer takes in a space [maxWidth] wide, with its handle.
@@ -62,7 +62,7 @@ class RollHistoryDrawer extends StatelessWidget {
               listenable: history,
               builder: (context, _) => RollHistoryPanel(
                 entries: entriesOf(),
-                showsHiddenTargetNumbers: showsHiddenTargetNumbers,
+                isGameMaster: isGameMaster,
               ),
             ),
           ),

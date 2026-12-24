@@ -22,7 +22,7 @@ String rollSubjectLabel(
   String languageCode,
 ) {
   return switch (record.subject) {
-    null => l10n.rollHistoryDice(record.diceResults.length),
+    null => l10n.rollHistoryDice(record.diceCount),
     AttributeRollSubject(:final attributeName) => getAttributeName(
       attributeName,
       languageCode,
@@ -107,7 +107,8 @@ String _spellName(String spellId, String languageCode) =>
 // top, the latest at the bottom, scrolled to the latest. Each row reads
 // "Name - Subject - die 1, die 2, dragon die, +modifiers = total", and a
 // roll with a target number, such as casting a spell, ends with
-// "- Success (TN 13)" or "- Failure (TN 13)". Characters of other players
+// "- Success (TN 13)" or "- Failure (TN 13)". A roll that hides its details
+// has only the total for the players. Characters of other players
 // have their names in another color.
 //
 // A note of the Health a token lost reads
@@ -116,14 +117,14 @@ class RollHistoryPanel extends StatelessWidget {
   // Oldest first, as the history keeps them.
   final List<HistoryEntry> entries;
 
-  // True for the game master, who may know the Defence of every target: it
-  // shows as a number, as other target numbers do.
-  final bool showsHiddenTargetNumbers;
+  // The game master sees the details of the rolls that hide them, and the
+  // Defence of every target as a number, as other target numbers.
+  final bool isGameMaster;
 
   const RollHistoryPanel({
     super.key,
     required this.entries,
-    this.showsHiddenTargetNumbers = false,
+    this.isGameMaster = false,
   });
 
   @override
@@ -169,7 +170,7 @@ class RollHistoryPanel extends StatelessWidget {
                         switch (latestFirst[index]) {
                           final RollRecord record => RollHistoryRow(
                             record: record,
-                            showsHiddenTargetNumber: showsHiddenTargetNumbers,
+                            isGameMaster: isGameMaster,
                           ),
                           final HealthNote note => HealthNoteRow(note: note),
                         },
@@ -186,12 +187,12 @@ class RollHistoryRow extends StatelessWidget {
   static const int _dragonDieIndex = 2;
 
   final RollRecord record;
-  final bool showsHiddenTargetNumber;
+  final bool isGameMaster;
 
   const RollHistoryRow({
     super.key,
     required this.record,
-    this.showsHiddenTargetNumber = false,
+    this.isGameMaster = false,
   });
 
   static String _signed(int value) => value < 0 ? '$value' : '+$value';
@@ -210,6 +211,8 @@ class RollHistoryRow extends StatelessWidget {
     );
 
     final dice = record.diceResults;
+    final hasDetails =
+        record.sumOnly == null && (isGameMaster || !record.hidesDetails);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -226,7 +229,7 @@ class RollHistoryRow extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            if (record.isGmOnly) ...[
+            if (record.hidesDetails && hasDetails) ...[
               const TextSpan(text: ' '),
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
@@ -237,7 +240,7 @@ class RollHistoryRow extends StatelessWidget {
                 ),
               ),
               TextSpan(
-                text: ' ${l10n.rollHistoryGmOnly}',
+                text: ' ${l10n.rollHistoryDetailsGmOnly}',
                 style: const TextStyle(
                   color: AppColors.muted,
                   fontStyle: FontStyle.italic,
@@ -260,20 +263,22 @@ class RollHistoryRow extends StatelessWidget {
                 style: const TextStyle(color: AppColors.diceSum),
               ),
             const TextSpan(text: ' - '),
-            for (var i = 0; i < dice.length; i++) ...[
+            if (hasDetails) ...[
+              for (var i = 0; i < dice.length; i++) ...[
+                TextSpan(
+                  text: '${dice[i]}',
+                  style: i == _dragonDieIndex
+                      ? valueStyle.copyWith(color: AppColors.diceDragon)
+                      : valueStyle,
+                ),
+                const TextSpan(text: ', '),
+              ],
               TextSpan(
-                text: '${dice[i]}',
-                style: i == _dragonDieIndex
-                    ? valueStyle.copyWith(color: AppColors.diceDragon)
-                    : valueStyle,
+                text: _signed(record.totalModifier),
+                style: valueStyle.copyWith(color: AppColors.diceModifier),
               ),
-              const TextSpan(text: ', '),
+              const TextSpan(text: ' = '),
             ],
-            TextSpan(
-              text: _signed(record.totalModifier),
-              style: valueStyle.copyWith(color: AppColors.diceModifier),
-            ),
-            const TextSpan(text: ' = '),
             TextSpan(
               text: '${record.total}',
               style: valueStyle.copyWith(color: AppColors.diceTotal),
@@ -297,7 +302,7 @@ class RollHistoryRow extends StatelessWidget {
               TextSpan(
                 text:
                     targetNumber == null ||
-                        (record.hidesTargetNumber && !showsHiddenTargetNumber)
+                        (record.hidesTargetNumber && !isGameMaster)
                     ? ' (${l10n.defence})'
                     : ' (${l10n.diceTargetNumber(targetNumber)})',
               ),
