@@ -185,14 +185,16 @@ class GameTableController extends ChangeNotifier {
     await session.leave();
   }
 
-  // Sends a roll made on this device to the other players. A roll that
-  // cannot be sent stays only in the history of this device.
+  // Sends a roll made on this device to the other players, without its
+  // details when it hides them. A roll that cannot be sent stays only in the history of this device.
   Future<void> shareRoll(RollRecord record) async {
     final session = _session;
     if (session == null || record.isRemote) return;
 
     try {
-      await session.publishRoll(record);
+      await session.publishRoll(
+        record.hidesDetails ? record.withoutDetails() : record,
+      );
     } on GameTableException catch (error) {
       debugPrint('Roll was not sent to the table: ${error.details}');
     }

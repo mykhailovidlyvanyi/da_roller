@@ -2454,17 +2454,17 @@ class AppLocalizationsUk extends AppLocalizations {
   String get npcImportFailed => 'Це не файл NPC або він пошкоджений';
 
   @override
-  String get npcSharesRolls => 'Показувати кидки гравцям';
+  String get npcHidesRollDetails => 'Приховувати деталі кидків';
 
   @override
-  String get npcSharesRollsOn =>
-      'За столом його кидки бачать усі як GM (ім\'я)';
+  String get npcHidesRollDetailsOn => 'Гравці бачать лише суму його кидків';
 
   @override
-  String get npcSharesRollsOff => 'Його кидки лишаються тільки на цьому екрані';
+  String get npcHidesRollDetailsOff =>
+      'Гравці бачать кубики й бонус його кидків';
 
   @override
-  String get npcRollsHidden => 'Кидки приховано від гравців';
+  String get npcRollDetailsHidden => 'Гравці бачать лише суму кидків';
 
   @override
   String get npcSave => 'Зберегти';
@@ -2548,7 +2548,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get npcSpellPenetrating => 'Пробивна';
 
   @override
-  String get rollHistoryGmOnly => 'бачить лише GM';
+  String get rollHistoryDetailsGmOnly => 'деталі бачить лише GM';
 
   @override
   String get mainHand => 'Основна рука';

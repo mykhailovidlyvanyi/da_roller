@@ -198,21 +198,23 @@ class _NpcHeader extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         SwitchListTile(
-          key: const ValueKey('npc-shares-rolls'),
+          key: const ValueKey('npc-hides-roll-details'),
           contentPadding: EdgeInsets.zero,
           dense: true,
           activeThumbColor: AppColors.action,
           secondary: Icon(
-            npc.sharesRolls ? Icons.visibility : Icons.visibility_off,
-            color: npc.sharesRolls ? AppColors.action : AppColors.muted,
+            npc.hidesRollDetails ? Icons.visibility_off : Icons.visibility,
+            color: npc.hidesRollDetails ? AppColors.action : AppColors.muted,
           ),
-          title: Text(l10n.npcSharesRolls),
+          title: Text(l10n.npcHidesRollDetails),
           subtitle: Text(
-            npc.sharesRolls ? l10n.npcSharesRollsOn : l10n.npcSharesRollsOff,
+            npc.hidesRollDetails
+                ? l10n.npcHidesRollDetailsOn
+                : l10n.npcHidesRollDetailsOff,
             style: const TextStyle(color: AppColors.muted),
           ),
-          value: npc.sharesRolls,
-          onChanged: (v) => onChanged(npc.copyWith(sharesRolls: v)),
+          value: npc.hidesRollDetails,
+          onChanged: (v) => onChanged(npc.copyWith(hidesRollDetails: v)),
         ),
         const SizedBox(height: 24),
       ],

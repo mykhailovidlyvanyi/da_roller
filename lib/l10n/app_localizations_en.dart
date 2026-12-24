@@ -2440,17 +2440,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get npcImportFailed => 'This is not an NPC file or it is damaged';
 
   @override
-  String get npcSharesRolls => 'Show rolls to players';
+  String get npcHidesRollDetails => 'Hide roll details';
 
   @override
-  String get npcSharesRollsOn =>
-      'At the table its rolls go to everyone as GM (name)';
+  String get npcHidesRollDetailsOn => 'Players see only the total of its rolls';
 
   @override
-  String get npcSharesRollsOff => 'Its rolls stay on this screen only';
+  String get npcHidesRollDetailsOff =>
+      'Players see the dice and the bonus of its rolls';
 
   @override
-  String get npcRollsHidden => 'Rolls hidden from players';
+  String get npcRollDetailsHidden => 'Players see only the totals';
 
   @override
   String get npcSave => 'Save';
@@ -2534,7 +2534,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get npcSpellPenetrating => 'Penetrating';
 
   @override
-  String get rollHistoryGmOnly => 'only GM sees';
+  String get rollHistoryDetailsGmOnly => 'details only GM sees';
 
   @override
   String get mainHand => 'Main hand';

@@ -55,6 +55,20 @@ void main() {
       expect(read.isSuccess, isTrue);
     });
 
+    test('sends a roll without details as its total and number of dice', () {
+      final hidden = _record(targetNumber: 13).withoutDetails();
+      final json = const RollRecordJsonCodec().encode(hidden);
+
+      expect(json.keys, isNot(contains('dice')));
+      expect(json.keys, isNot(contains('totalModifier')));
+
+      final read = _sendAndRead(hidden)!;
+      expect(read.diceResults, isEmpty);
+      expect(read.diceCount, 3);
+      expect(read.total, 14);
+      expect(read.isSuccess, isTrue);
+    });
+
     test('keeps that a roll is a reroll, with its talent if known', () {
       final known = _record(
         subject: const InitiativeRollSubject(),
@@ -226,6 +240,12 @@ void main() {
       expect(codec.decode(valid()..['dice'] = [4, 7, 2]), isNull);
       expect(codec.decode(valid()..['dice'] = []), isNull);
       expect(codec.decode(valid()..['dice'] = ['4']), isNull);
+      expect(
+        codec.decode(
+          codec.encode(_record().withoutDetails())..['diceCount'] = 0,
+        ),
+        isNull,
+      );
       expect(codec.decode(valid()..['targetNumber'] = '13'), isNull);
     });
   });

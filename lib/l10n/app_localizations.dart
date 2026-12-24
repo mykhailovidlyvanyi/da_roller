@@ -3957,29 +3957,29 @@ abstract class AppLocalizations {
   /// **'This is not an NPC file or it is damaged'**
   String get npcImportFailed;
 
-  /// No description provided for @npcSharesRolls.
+  /// No description provided for @npcHidesRollDetails.
   ///
   /// In en, this message translates to:
-  /// **'Show rolls to players'**
-  String get npcSharesRolls;
+  /// **'Hide roll details'**
+  String get npcHidesRollDetails;
 
-  /// No description provided for @npcSharesRollsOn.
+  /// No description provided for @npcHidesRollDetailsOn.
   ///
   /// In en, this message translates to:
-  /// **'At the table its rolls go to everyone as GM (name)'**
-  String get npcSharesRollsOn;
+  /// **'Players see only the total of its rolls'**
+  String get npcHidesRollDetailsOn;
 
-  /// No description provided for @npcSharesRollsOff.
+  /// No description provided for @npcHidesRollDetailsOff.
   ///
   /// In en, this message translates to:
-  /// **'Its rolls stay on this screen only'**
-  String get npcSharesRollsOff;
+  /// **'Players see the dice and the bonus of its rolls'**
+  String get npcHidesRollDetailsOff;
 
-  /// No description provided for @npcRollsHidden.
+  /// No description provided for @npcRollDetailsHidden.
   ///
   /// In en, this message translates to:
-  /// **'Rolls hidden from players'**
-  String get npcRollsHidden;
+  /// **'Players see only the totals'**
+  String get npcRollDetailsHidden;
 
   /// No description provided for @npcSave.
   ///
@@ -4137,11 +4137,11 @@ abstract class AppLocalizations {
   /// **'Penetrating'**
   String get npcSpellPenetrating;
 
-  /// No description provided for @rollHistoryGmOnly.
+  /// No description provided for @rollHistoryDetailsGmOnly.
   ///
   /// In en, this message translates to:
-  /// **'only GM sees'**
-  String get rollHistoryGmOnly;
+  /// **'details only GM sees'**
+  String get rollHistoryDetailsGmOnly;
 
   /// No description provided for @mainHand.
   ///

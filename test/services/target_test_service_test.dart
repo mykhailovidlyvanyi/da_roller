@@ -1,5 +1,7 @@
 //test/services/target_test_service_test.dart
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/l10n/app_localizations_en.dart';
@@ -10,6 +12,8 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
 
@@ -33,6 +37,7 @@ TestRoll _roll(
   int modifier = 0,
   int attributeValue = 2,
   int focusBonus = 0,
+  bool hidesDetails = false,
 }) => TestRoll(
   record: RollRecord(
     characterId: 'x',
@@ -40,6 +45,7 @@ TestRoll _roll(
     origin: RollOrigin.local,
     diceResults: dice,
     totalModifier: modifier,
+    hidesDetails: hidesDetails,
   ),
   attributeValue: attributeValue,
   focusBonus: focusBonus,
@@ -199,6 +205,30 @@ void main() {
       test('settles a tie by the dragon die first', () {
         expect(
           outcome(_roll([5, 1, 2]), _roll([2, 1, 5])),
+          const TestWon(TestSide.initiator),
+        );
+      });
+
+      test('settles a tie on another device when a side hides its details', () {
+        const codec = TargetTestJsonCodec();
+        final sent = codec.encode(
+          TestRolled(
+            id: 'roll',
+            requestId: 'r1',
+            side: TestSide.initiator,
+            roll: _roll([2, 2, 6], hidesDetails: true),
+          ),
+        );
+        final read = codec.decode(jsonDecode(jsonEncode(sent)))! as TestRolled;
+
+        expect(
+          TargetTestService.outcomeOf(
+            _request(const TestOpposed(['strength_might'])),
+            {
+              TestSide.initiator: read.roll,
+              TestSide.target: _roll([4, 4, 2]),
+            },
+          ),
           const TestWon(TestSide.initiator),
         );
       });

@@ -11,8 +11,14 @@ RollRecord _record(
   List<int> dice, {
   RollOrigin origin = RollOrigin.local,
   RollTarget? target,
+  String? id,
+  String? askedAttackId,
+  bool hidesDetails = false,
 }) {
   return RollRecord(
+    id: id,
+    askedAttackId: askedAttackId,
+    hidesDetails: hidesDetails,
     characterId: characterId,
     characterName: characterId,
     origin: origin,
@@ -62,9 +68,39 @@ void main() {
 
       history.add(_record('a', [1, 2, 3], target: b));
       history.add(_record('a', [4, 4, 4], target: npc));
+      history.add(_record('npc', [5, 5, 5], target: b, hidesDetails: true));
 
-      expect(history.recordsFor('b').single.diceResults, [1, 2, 3]);
-      expect(history.records, hasLength(2));
+      expect(history.recordsFor('b').map((record) => record.characterId), [
+        'a',
+        'npc',
+      ]);
+      expect(history.records, hasLength(3));
+    });
+
+    test('answers, moves and takes back an attack without details', () {
+      final history = RollHistoryController();
+      const b = RollTarget(name: 'B', tokenId: 'token-b', characterId: 'b');
+
+      history.add(
+        _record(
+          'npc',
+          [6, 6, 5],
+          id: 'roll',
+          askedAttackId: 'first',
+          origin: RollOrigin.remote,
+          hidesDetails: true,
+        ).withoutDetails(),
+      );
+      history.moveAttack('first', newId: 'second', target: b);
+      history.answerAttack('second', true);
+
+      expect(history.records.single.target, b);
+      expect(history.records.single.isSuccess, isTrue);
+      expect(history.records.single.total, 17);
+
+      history.cancelRoll('roll');
+      expect(history.records.single.isCancelled, isTrue);
+      expect(history.records.single.total, 17);
     });
 
     test('shows a note of lost Health to the hero who lost it and the GM', () {

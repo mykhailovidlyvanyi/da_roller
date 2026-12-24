@@ -111,7 +111,7 @@ class NpcJsonCodec {
     'defenseOverride': ?npc.defenseOverride,
     'speedOverride': ?npc.speedOverride,
     'armorRatingOverride': ?npc.armorRatingOverride,
-    'sharesRolls': npc.sharesRolls,
+    'hidesRollDetails': npc.hidesRollDetails,
     'isSaved': npc.isSaved,
     'character': jsonDecode(_characterCodec.encode(npc.character)),
   };
@@ -177,9 +177,7 @@ class NpcJsonCodec {
       defenseOverride: _intOrNull(json['defenseOverride']),
       speedOverride: _intOrNull(json['speedOverride']),
       armorRatingOverride: _intOrNull(json['armorRatingOverride']),
-      sharesRolls: json['sharesRolls'] is bool
-          ? json['sharesRolls'] as bool
-          : true,
+      hidesRollDetails: json['hidesRollDetails'] == true,
       isSaved: json['isSaved'] is bool ? json['isSaved'] as bool : true,
     );
 

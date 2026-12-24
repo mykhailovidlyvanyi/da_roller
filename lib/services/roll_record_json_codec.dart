@@ -32,8 +32,13 @@ class RollRecordJsonCodec {
           'tokenId': target.tokenId,
           'characterId': ?target.characterId,
         },
-      'dice': record.diceResults,
-      'totalModifier': record.totalModifier,
+      if (record.sumOnly case final sum?) ...{
+        'total': sum.total,
+        'diceCount': sum.diceCount,
+      } else ...{
+        'dice': record.diceResults,
+        'totalModifier': record.totalModifier,
+      },
       'targetNumber': ?record.targetNumber,
       if (record.hidesTargetNumber) 'hidesTargetNumber': true,
       if (record.reroll case final reroll?)
@@ -52,8 +57,15 @@ class RollRecordJsonCodec {
     final version = json['v'];
     final characterId = json['characterId'];
     final characterName = json['characterName'];
-    final dice = json['dice'];
-    final totalModifier = json['totalModifier'];
+    final sumOnly = switch ((json['total'], json['diceCount'])) {
+      (final int total, final int diceCount) => (
+        total: total,
+        diceCount: diceCount,
+      ),
+      _ => null,
+    };
+    final dice = sumOnly == null ? json['dice'] : const <int>[];
+    final totalModifier = sumOnly == null ? json['totalModifier'] : 0;
     final targetNumber = json['targetNumber'];
 
     if (version is! int || version > RollRecordJsonCodec.version) return null;
@@ -75,6 +87,8 @@ class RollRecordJsonCodec {
         target: _readTarget(json['target']),
         diceResults: dice.cast<int>(),
         totalModifier: totalModifier,
+        hidesDetails: sumOnly != null,
+        sumOnly: sumOnly,
         targetNumber: targetNumber as int?,
         hidesTargetNumber: json['hidesTargetNumber'] == true,
         reroll: _readReroll(json['reroll']),
