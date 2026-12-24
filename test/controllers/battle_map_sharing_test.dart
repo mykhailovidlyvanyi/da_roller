@@ -10,6 +10,7 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/repositories/battle_map_exchange.dart';
 
@@ -33,6 +34,11 @@ AddBattleMapToken _npc(String id) => AddBattleMapToken(
   name: 'Genlock',
   health: 20,
   maxHealth: 20,
+);
+
+RollInitiative _initiative(String id, int modifier) => RollInitiative(
+  tokenId: id,
+  roll: InitiativeRoll(dice: const [3, 3, 3], modifier: modifier),
 );
 
 MoveBattleMapToken _move(String id, int column, int row) =>
@@ -1608,6 +1614,99 @@ void main() {
       }
     });
   }
+
+  group('A fight at a table', () {
+    // The game master and a hero, whose turn it is.
+    Future<(_Device, _Device)> fight(WidgetTester tester) async {
+      final gm = await join(
+        tester,
+        'gm',
+        before: [_hero('alistair'), _npc('n1')],
+      );
+      final b = await join(tester, 'b');
+      b.map.perform(
+        _initiative('alistair', 5),
+        by: const BattleMapActor.hero('alistair'),
+      );
+      gm.map.perform(_initiative('n1', 2), by: _gm);
+      await tester.pump();
+      gm.map.perform(const BeginEncounter(), by: _gm);
+      await tester.pump();
+      return (gm, b);
+    }
+
+    testWidgets('has the same order and turn on every device', (tester) async {
+      final (gm, b) = await fight(tester);
+      expect(b.map.map.currentToken?.id, 'alistair');
+      expectSame([gm, b]);
+
+      // One who comes in the middle gets it too.
+      expectSame([gm, await join(tester, 'c')]);
+    });
+
+    testWidgets('passes a turn once when two end it at the same time', (
+      tester,
+    ) async {
+      final (gm, b) = await fight(tester);
+      gm.exchange.hold();
+      b.exchange.hold();
+      final settled = <bool>[];
+      final end = EndTurn(gm.map.map.encounter!.turn);
+
+      b.map.perform(
+        end,
+        by: const BattleMapActor.hero('alistair'),
+        onSettled: (stands, _) => settled.add(stands),
+      );
+      gm.map.perform(
+        end,
+        by: _gm,
+        onSettled: (stands, _) => settled.add(stands),
+      );
+      await tester.pump();
+      gm.exchange.release();
+      b.exchange.release();
+      await tester.pump();
+
+      expect(settled, unorderedEquals([true, false]));
+      expect(gm.map.map.currentToken?.id, 'n1');
+      expect(gm.map.map.encounter!.round, 1);
+      expectSame([gm, b]);
+    });
+
+    testWidgets('goes on as it was when a move is undone', (tester) async {
+      final (gm, b) = await fight(tester);
+      final start = cellOf(gm, 'alistair');
+      gm.map.perform(_move('alistair', 9, 9), by: _gm);
+      gm.map.perform(EndTurn(gm.map.map.encounter!.turn), by: _gm);
+      await tester.pump();
+
+      expect(gm.map.undo(by: _gm), isTrue);
+      await tester.pump();
+
+      expect(cellOf(b, 'alistair'), start);
+      expect(b.map.map.currentToken?.id, 'n1');
+      expectSame([gm, b]);
+    });
+
+    testWidgets('gives a token back its place when its removal is undone', (
+      tester,
+    ) async {
+      final (gm, b) = await fight(tester);
+      gm.map.perform(const RemoveBattleMapToken('n1'), by: _gm);
+      await tester.pump();
+      expect(b.map.map.turnOrder, hasLength(1));
+
+      gm.map.undo(by: _gm);
+      await tester.pump();
+
+      expect(b.map.map.turnOrder.map((one) => one.token.id), [
+        'alistair',
+        'n1',
+      ]);
+      expectSame([gm, b]);
+    });
+  });
 
   group('BattleMapController undo at a table', () {
     testWidgets('takes back an action of another device for all', (

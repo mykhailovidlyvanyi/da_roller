@@ -8,6 +8,7 @@ import 'package:collection/collection.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 
 // A field of hexagons with tokens on it, at most one on each hexagon. It
@@ -29,14 +30,40 @@ class BattleMap {
 
   final List<BattleMapToken> tokens;
 
-  const BattleMap() : tokens = const [];
+  // The fight that goes on, null while there is none. A map with no tokens has
+  // none.
+  final Encounter? encounter;
 
-  BattleMap._(Iterable<BattleMapToken> tokens)
-    : tokens = List.unmodifiable(tokens);
+  const BattleMap() : tokens = const [], encounter = null;
+
+  BattleMap._(Iterable<BattleMapToken> tokens, [Encounter? encounter])
+    : tokens = List.unmodifiable(tokens),
+      encounter = tokens.isEmpty ? null : encounter;
+
+  // This map with other tokens, and the fight that goes on with them.
+  BattleMap _withTokens(Iterable<BattleMapToken> tokens) =>
+      BattleMap._(tokens, encounter)._settled();
+
+  BattleMap withEncounter(Encounter? encounter) =>
+      BattleMap._(tokens, encounter)._settled();
+
+  // The turn never stays with a token that has left the map.
+  BattleMap _settled() {
+    final settled = encounter?.settled(isPresent: _isPresent, canAct: _canAct);
+
+    return identical(settled, encounter) ? this : BattleMap._(tokens, settled);
+  }
+
+  bool _isPresent(String tokenId) => tokenById(tokenId) != null;
+
+  bool _canAct(String tokenId) => tokenById(tokenId)?.isDefeated == false;
 
   // The map another device sent. Null when no map can be like that: with two
   // tokens of one id, of one hero or on one hexagon, or a token off the map.
-  static BattleMap? ofTokens(List<BattleMapToken> tokens) {
+  static BattleMap? ofTokens(
+    List<BattleMapToken> tokens, {
+    Encounter? encounter,
+  }) {
     final heroIds = [
       for (final token in tokens)
         if (token.kind == BattleMapTokenKind.hero) token.sourceId,
@@ -47,10 +74,11 @@ class BattleMap {
         tokens.map((token) => token.id).toSet().length == tokens.length &&
         tokens.map((token) => token.cell).toSet().length == tokens.length;
 
-    return isValid ? BattleMap._(tokens) : null;
+    return isValid ? BattleMap._(tokens, encounter) : null;
   }
 
-  // The same on every device for the same tokens in any order, so two devices
+  // The same on every device for the same tokens in any order and the same
+  // fight, so two devices
   // can tell that their maps have come apart. FNV-1a of 32 bits, as hashCode differs
   // from run to run. A sum of the bytes would miss two tokens that swapped
   // their hexagons.
@@ -69,6 +97,9 @@ class BattleMap {
           token.maxHealth,
         ]),
     ]..sort();
+    if (encounter case final encounter?) {
+      lines.add(jsonEncode(encounter.signature));
+    }
 
     var hash = 0x811c9dc5;
     for (final byte in utf8.encode(lines.join())) {
@@ -113,9 +144,49 @@ class BattleMap {
   BattleMap withoutNpc(String npcId) {
     final copies = copiesOf(npcId);
 
-    return copies.isEmpty
-        ? this
-        : BattleMap._(tokens.where((token) => !copies.contains(token)));
+    if (copies.isEmpty) return this;
+
+    final left = tokens.where((token) => !copies.contains(token));
+    final ids = {for (final copy in copies) copy.id};
+    return BattleMap._(left, encounter?.without(ids) ?? encounter)._settled();
+  }
+
+  // -- The fight ------------------------------------------------------------
+
+  // The initiative order, without those whose token has left the map.
+  List<({Combatant combatant, BattleMapToken token})> get turnOrder => [
+    for (final combatant in encounter?.combatants ?? const <Combatant>[])
+      if (tokenById(combatant.tokenId) case final token?)
+        (combatant: combatant, token: token),
+  ];
+
+  // The tokens that have not rolled initiative.
+  List<BattleMapToken> get outOfOrder => [
+    for (final token in tokens)
+      if (encounter?.combatantOf(token.id) == null) token,
+  ];
+
+  // Whose turn it is.
+  BattleMapToken? get currentToken {
+    final id = encounter?.currentId;
+
+    return id == null ? null : tokenById(id);
+  }
+
+  // Whether the game master has yet to tell which of the token and another one
+  // goes first. The order of the copies of one NPC does not matter.
+  bool isTied(String tokenId) {
+    final order = turnOrder;
+    final own = order.firstWhereOrNull((one) => one.token.id == tokenId);
+
+    return own != null &&
+        order.any(
+          (other) =>
+              (other.token.kind != own.token.kind ||
+                  other.token.sourceId != own.token.sourceId) &&
+              other.combatant.compareRank(own.combatant) == 0 &&
+              !(other.combatant.isTieSettled && own.combatant.isTieSettled),
+        );
   }
 
   // The map after [action], or null when [by] may not do it or it changes
@@ -142,7 +213,63 @@ class BattleMap {
       by.isGameMaster && copiesOf(npcId).isNotEmpty ? withoutNpc(npcId) : null,
     ClearBattleMap() =>
       by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
+    EncounterAction() => _fight(action, by),
   };
+
+  BattleMap? _fight(EncounterAction action, BattleMapActor by) {
+    bool controls(String? tokenId) {
+      final token = tokenId == null ? null : tokenById(tokenId);
+      return token != null && by.controls(token);
+    }
+
+    if (action is RollInitiative) {
+      if (!controls(action.tokenId)) return null;
+
+      final fight = encounter ?? Encounter(id: action.encounterId);
+      return _withFight(
+        action.isReroll
+            ? fight.withReroll(action.tokenId, action.roll)
+            : fight.withRoll(action.tokenId, action.roll),
+      );
+    }
+
+    final fight = encounter;
+    if (fight == null) return null;
+
+    final mayAct =
+        by.isGameMaster ||
+        switch (action) {
+          EndTurn() => controls(fight.currentId),
+          SeizeInitiative(:final tokenId) => controls(tokenId),
+          _ => false,
+        };
+    if (!mayAct) return null;
+
+    return switch (action) {
+      RollInitiative() => null,
+      EndEncounter() => BattleMap._(tokens),
+      BeginEncounter() => _withFight(fight.begun(canAct: _canAct)),
+      EndTurn(:final turn) => _withFight(
+        fight.withTurnEnded(turn, canAct: _canAct),
+      ),
+      StepTurnBack(:final turn) => _withFight(
+        fight.steppedBack(turn, isPresent: _isPresent),
+      ),
+      SeizeInitiative(:final tokenId) => _withFight(fight.withSeized(tokenId)),
+      SetInitiative(:final tokenId, :final total) => _withFight(
+        fight.withTotal(tokenId, total),
+      ),
+      PlaceInOrder(:final tokenId, :final beforeId) => _withFight(
+        fight.withPlace(tokenId, beforeId),
+      ),
+      SettleInitiativeTie(:final tokenId) => _withFight(
+        fight.withTieSettled(tokenId),
+      ),
+    };
+  }
+
+  BattleMap? _withFight(Encounter? fight) =>
+      fight == null ? null : withEncounter(fight);
 
   // [action] with the hexagon and the number its token gets on this map, for
   // the other devices to put it there too. Null when the map has no room.
@@ -173,7 +300,7 @@ class BattleMap {
     final cell = _cellFor(action);
     if (cell == null) return null;
 
-    return BattleMap._([
+    return _withTokens([
       ...tokens,
       BattleMapToken(
         id: action.tokenId,
@@ -193,7 +320,7 @@ class BattleMap {
     if (token == null || !by.controls(token)) return null;
     if (!contains(action.to) || tokenAt(action.to) != null) return null;
 
-    return BattleMap._([
+    return _withTokens([
       for (final other in tokens)
         other.id == token.id ? token.movedTo(action.to) : other,
     ]);
@@ -212,7 +339,7 @@ class BattleMap {
       return null;
     }
 
-    return BattleMap._([
+    return _withTokens([
       for (final other in tokens) other.id == token.id ? changed : other,
     ]);
   }
@@ -221,7 +348,7 @@ class BattleMap {
     final token = tokenById(action.tokenId);
     if (token == null || !by.controls(token)) return null;
 
-    return BattleMap._(tokens.where((other) => other.id != token.id));
+    return _withTokens(tokens.where((other) => other.id != token.id));
   }
 
   HexCell? _cellFor(AddBattleMapToken action) {
@@ -317,9 +444,10 @@ class BattleMap {
   @override
   bool operator ==(Object other) =>
       other is BattleMap &&
+      other.encounter == encounter &&
       other.tokens.length == tokens.length &&
       other.tokens.every((token) => tokenById(token.id) == token);
 
   @override
-  int get hashCode => Object.hashAllUnordered(tokens);
+  int get hashCode => Object.hash(Object.hashAllUnordered(tokens), encounter);
 }

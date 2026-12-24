@@ -21,6 +21,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+import 'package:da_roller/widgets/battle_map/initiative_strip.dart';
 import 'package:da_roller/widgets/common/side_drawer.dart';
 
 typedef ActionPanelBuilder = Widget Function(
@@ -50,6 +51,14 @@ class BattleMapBoard extends StatefulWidget {
 
   // The buttons of the turn, under the field on the right.
   final Widget? turnControls;
+
+  // Rolls initiative for the one who acts, in the top bar. Null when they have
+  // rolled already.
+  final InitiativeButton? initiative;
+
+  // Ends the turn of the hero, in the top bar too. Null while they have none, and
+  // for the game master, who passes every turn there.
+  final VoidCallback? onEndTurn;
 
   // What the panels of the major, minor and free actions show, in the row of
   // [turnControls], given what to call with the zones of the action they
@@ -85,6 +94,8 @@ class BattleMapBoard extends StatefulWidget {
     required this.characterName,
     this.status,
     this.turnControls,
+    this.initiative,
+    this.onEndTurn,
     this.actionPanelOf,
     this.turnNumber = 0,
     this.moveAllowance,
@@ -102,10 +113,12 @@ class BattleMapBoard extends StatefulWidget {
     this.canChangeActive,
     this.status,
     this.turnControls,
+    this.initiative,
     this.actionPanelOf,
     this.moveAllowance,
     this.onWalked,
   }) : characterId = null,
+       onEndTurn = null,
        characterName = '',
        turnNumber = 0;
 
@@ -120,6 +133,18 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   static const _panelMinWidth = 120.0;
   static const _panelMaxWidth = 360.0;
   static const _side = 12.0;
+
+  // Of the row of the tabs: the whole field starts above it.
+  static const double _tabsHeight = 48;
+
+  // The least width of the screen at which the initiative order fits in the top
+  // bar, at which the title fits beside it, and the text of its roll too.
+  static const _narrowWidth = 720.0;
+  static const _titledWidth = 920.0;
+  static const _wideWidth = 1100.0;
+
+  // Of the button back with the title.
+  static const _titleWidth = 200.0;
 
   // The action panel that is raised.
   ActionCost? _opened;
@@ -458,193 +483,265 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   @override
   Widget build(BuildContext context) {
     final characterId = widget.characterId;
-    final roster = widget.roster;
-    final status = widget.status;
-    final turnControls = widget.turnControls;
-    final actionPanelOf = widget.actionPanelOf;
     final actor = characterId == null
         ? const BattleMapActor.gameMaster()
         : BattleMapActor.hero(characterId);
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        centerTitle: false,
-        leading: BackButton(onPressed: widget.onClose),
-        title: Text(context.l10n.battleMap),
-        actions: [
-          ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) => Row(
-              children: characterId == null
-                  ? _gameMasterActions(context, actor)
-                  : [_heroButton(context, characterId, actor)],
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => ListenableBuilder(
+        listenable: Listenable.merge([controller, _activeToken]),
+        builder: (context, field) => Scaffold(
+          appBar: _buildAppBar(context, actor, constraints.maxWidth),
+          body: field,
+        ),
+        child: _buildField(context, actor),
       ),
-      body: Stack(
-        fit: StackFit.expand,
+    );
+  }
+
+  // The initiative order is in the middle of the bar. On a narrow screen it
+  // takes the place of the title too, and on a phone a row of its own.
+  AppBar _buildAppBar(
+    BuildContext context,
+    BattleMapActor actor,
+    double width,
+  ) {
+    final characterId = widget.characterId;
+    final hasOrder = controller.map.encounter != null;
+    final strip = !hasOrder && widget.initiative == null
+        ? null
+        : InitiativeStrip(
+            controller: controller,
+            characterId: characterId,
+            activeTokenId: _activeTokenId,
+            targetTokenId: _gmTargetId,
+            onTokenTap: _tapInOrder,
+            button: widget.initiative,
+            onEndTurn: widget.onEndTurn,
+            isWide: !hasOrder || width >= _wideWidth,
+          );
+    final isInBar = width >= _narrowWidth;
+    final isTitled = !hasOrder || !isInBar || width >= _titledWidth;
+
+    return AppBar(
+      backgroundColor: AppColors.background,
+      // The title is beside the button, so the order stands in the middle.
+      leadingWidth: isTitled ? _titleWidth : null,
+      leading: Row(
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final panelWidth =
-                  ((constraints.maxWidth * _panelsShare -
-                              _side -
-                              BattleMapActionTabs.spacing * 2) /
-                          BattleMapActionTabs.costs.length)
-                      .clamp(_panelMinWidth, _panelMaxWidth);
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: ListenableBuilder(
-                      listenable: controller,
-                      builder: (context, _) {
-                        final acting = _actingToken;
-                        final turnStart = _turnStartOf(acting);
-                        final target = _targetOf(acting, turnStart);
-
-                        return Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            BattleMapView(
-                              controller: controller,
-                              actor: actor,
-                              activeTokenId: _activeTokenId,
-                              onActiveChanged: _setActive,
-                              onTokenTap: roster == null
-                                  ? null
-                                  : _tapAsGameMaster,
-                              targetTokenId: _gmTargetId,
-                              targetNumbers: {
-                                for (final (index, id) in _secondaryIds.indexed)
-                                  id: index + 2,
-                              },
-                              onPick: _picker == null
-                                  ? null
-                                  : (token) => _pick(token, acting),
-                              pickZone: switch ((_picker, target)) {
-                                (final picker?, final target?) => (
-                                  center: target.cell,
-                                  meters: picker.meters,
-                                ),
-                                _ => null,
-                              },
-                              actingTokenId: acting?.id,
-                              moveAllowance: widget.moveAllowance,
-                              onWalked: widget.onWalked,
-                              // Gone with the panel, even if the mouse never
-                              // left the action.
-                              reach: _opened == null ? null : _reach,
-                              turnStart: turnStart,
-                              coveredLeft: roster == null
-                                  ? 0
-                                  : BattleMapGmPanel.width,
-                            ),
-                            // No higher than the field, so what is in it
-                            // can scroll.
-                            if (status != null)
-                              Positioned(
-                                // Beside the handle of the hidden list.
-                                left: roster == null
-                                    ? _side
-                                    : SideDrawer.handleSize.width + 8,
-                                top: 8,
-                                bottom: 8,
-                                child: Align(
-                                  alignment: Alignment.topLeft,
-                                  child: status,
-                                ),
-                              ),
-                            // Over the field, as they rise out of the tabs.
-                            if (actionPanelOf != null)
-                              Positioned(
-                                left: _side,
-                                right: _side,
-                                top: 8,
-                                bottom: 0,
-                                child: BattleMapActionPanels(
-                                  width: panelWidth,
-                                  opened: _opened,
-                                  // A panel on its way down is not heard.
-                                  panelOf: (cost) =>
-                                      actionPanelOf(cost, (zones) {
-                                        if (_opened == cost) {
-                                          _reach.value = zones;
-                                        }
-                                      }, target),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                  // Beside the field and not over it, so no token is
-                  // covered.
-                  if (turnControls != null || actionPanelOf != null)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Close under the field, where the panels rise.
-                        if (actionPanelOf != null)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              left: _side,
-                              bottom: 8,
-                            ),
-                            child: BattleMapActionTabRow(
-                              opened: _opened,
-                              onToggle: _toggle,
-                            ),
-                          ),
-                        Expanded(
-                          child: Padding(
-                            // The handle of the roll history is at the right
-                            // edge here.
-                            padding: EdgeInsets.fromLTRB(
-                              _side,
-                              8,
-                              _side + SideDrawer.handleSize.width,
-                              8,
-                            ),
-                            child: turnControls ?? const SizedBox.shrink(),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              );
-            },
+          SizedBox(
+            width: kToolbarHeight,
+            child: BackButton(onPressed: widget.onClose),
           ),
-          // Over the field, so the field stays still when the panel hides.
-          if (roster != null)
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: SideDrawer(
-                side: DrawerSide.left,
-                isOpen: _isGmPanelOpen,
-                onToggle: () =>
-                    setState(() => _isGmPanelOpen = !_isGmPanelOpen),
-                hideTooltip: context.l10n.battleMapHideList,
-                showTooltip: context.l10n.battleMapShowList,
-                child: BattleMapGmPanel(
-                  controller: controller,
-                  roster: roster,
-                  activeTokenId: _activeTokenId,
-                  onSelect: (index) => _openNpc(roster, index),
-                  targetTokenId: _gmTargetId,
-                  onActivate: _setActive,
-                ),
+          if (isTitled) ...[
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                context.l10n.battleMap,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
+          ],
         ],
       ),
+      centerTitle: true,
+      toolbarHeight: InitiativeStrip.height,
+      title: isInBar ? strip : null,
+      bottom: strip == null || isInBar
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(InitiativeStrip.height),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _side),
+                child: Center(child: strip),
+              ),
+            ),
+      actions: [
+        ...characterId == null
+            ? _gameMasterActions(context, actor)
+            : [_heroButton(context, characterId, actor)],
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+
+  // The same as a tap on the token on the field.
+  void _tapInOrder(BattleMapToken token) {
+    if (_picker != null) return _pick(token, _actingToken);
+    if (widget.roster != null) return _tapAsGameMaster(token.id);
+
+    _setActive(_activeTokenId == token.id ? null : token.id);
+  }
+
+  Widget _buildField(BuildContext context, BattleMapActor actor) {
+    final roster = widget.roster;
+    final status = widget.status;
+    final turnControls = widget.turnControls;
+    final actionPanelOf = widget.actionPanelOf;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final panelWidth =
+                ((constraints.maxWidth * _panelsShare -
+                            _side -
+                            BattleMapActionTabs.spacing * 2) /
+                        BattleMapActionTabs.costs.length)
+                    .clamp(_panelMinWidth, _panelMaxWidth);
+
+            return ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) {
+                final acting = _actingToken;
+                final turnStart = _turnStartOf(acting);
+                final target = _targetOf(acting, turnStart);
+
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    BattleMapView(
+                      controller: controller,
+                      actor: actor,
+                      activeTokenId: _activeTokenId,
+                      onActiveChanged: _setActive,
+                      onTokenTap: roster == null ? null : _tapAsGameMaster,
+                      targetTokenId: _gmTargetId,
+                      targetNumbers: {
+                        for (final (index, id) in _secondaryIds.indexed)
+                          id: index + 2,
+                      },
+                      onPick: _picker == null
+                          ? null
+                          : (token) => _pick(token, acting),
+                      pickZone: switch ((_picker, target)) {
+                        (final picker?, final target?) => (
+                          center: target.cell,
+                          meters: picker.meters,
+                        ),
+                        _ => null,
+                      },
+                      actingTokenId: acting?.id,
+                      moveAllowance: widget.moveAllowance,
+                      onWalked: widget.onWalked,
+                      // Gone with the panel, even if the mouse never
+                      // left the action.
+                      reach: _opened == null ? null : _reach,
+                      turnStart: turnStart,
+                      coveredLeft: roster == null ? 0 : BattleMapGmPanel.width,
+                      coveredBottom: _tabsHeight,
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // No lower than the tabs, so what is in it
+                              // can scroll.
+                              if (status != null)
+                                Positioned(
+                                  // Beside the handle of the hidden list.
+                                  left: roster == null
+                                      ? _side
+                                      : SideDrawer.handleSize.width + 8,
+                                  top: 8,
+                                  bottom: 8,
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
+                                    child: status,
+                                  ),
+                                ),
+                              // Over the field, as they rise out of the tabs.
+                              if (actionPanelOf != null)
+                                Positioned(
+                                  left: _side,
+                                  right: _side,
+                                  top: 8,
+                                  bottom: 0,
+                                  child: BattleMapActionPanels(
+                                    width: panelWidth,
+                                    opened: _opened,
+                                    // A panel on its way down is not heard.
+                                    panelOf: (cost) =>
+                                        actionPanelOf(cost, (zones) {
+                                          if (_opened == cost) {
+                                            _reach.value = zones;
+                                          }
+                                        }, target),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        // The field goes on under it.
+                        if (turnControls != null || actionPanelOf != null)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Close under the panels, which rise out of them.
+                              if (actionPanelOf != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: _side,
+                                    bottom: 8,
+                                  ),
+                                  child: BattleMapActionTabRow(
+                                    opened: _opened,
+                                    onToggle: _toggle,
+                                  ),
+                                ),
+                              Expanded(
+                                child: Padding(
+                                  // The handle of the roll history is at the right
+                                  // edge here.
+                                  padding: EdgeInsets.fromLTRB(
+                                    _side,
+                                    8,
+                                    _side + SideDrawer.handleSize.width,
+                                    8,
+                                  ),
+                                  child:
+                                      turnControls ?? const SizedBox.shrink(),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+        // Over the field, so the field stays still when the panel hides.
+        if (roster != null)
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: SideDrawer(
+              side: DrawerSide.left,
+              isOpen: _isGmPanelOpen,
+              onToggle: () => setState(() => _isGmPanelOpen = !_isGmPanelOpen),
+              hideTooltip: context.l10n.battleMapHideList,
+              showTooltip: context.l10n.battleMapShowList,
+              child: BattleMapGmPanel(
+                controller: controller,
+                roster: roster,
+                activeTokenId: _activeTokenId,
+                onSelect: (index) => _openNpc(roster, index),
+                targetTokenId: _gmTargetId,
+                onActivate: _setActive,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -688,6 +785,8 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
       icon: const Icon(Icons.undo),
       onPressed: controller.canUndo ? () => controller.undo(by: actor) : null,
     ),
+    // TODO: Ask before the map is cleared: it ends the fight too, and an undo
+    // brings back only the tokens.
     IconButton(
       tooltip: context.l10n.battleMapClear,
       icon: const Icon(Icons.layers_clear_outlined),

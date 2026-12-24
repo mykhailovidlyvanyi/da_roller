@@ -4,7 +4,9 @@ import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 
 /// Turns the events of the battle map into JSON that goes to every device at
@@ -12,7 +14,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 1;
+  static const int version = 2;
 
   const BattleMapJsonCodec();
 
@@ -46,6 +48,7 @@ class BattleMapJsonCodec {
         'stood': _idsOf(event.outcomes, stood: true),
         'refused': _idsOf(event.outcomes, stood: false),
         'tokens': _encodeTokens(event.map),
+        'fight': ?_encodeEncounter(event.map.encounter),
       },
       BattleMapStateSent() => {
         'type': 'map.state',
@@ -55,6 +58,7 @@ class BattleMapJsonCodec {
         'emptyId': ?event.emptyId,
         if (event.silentIds.isNotEmpty) 'silentIds': [...event.silentIds],
         'tokens': _encodeTokens(event.map),
+        'fight': ?_encodeEncounter(event.map.encounter),
       },
     },
   };
@@ -139,7 +143,76 @@ class BattleMapJsonCodec {
           'npcId': npcId,
         },
         ClearBattleMap() => {'type': 'clear'},
+        RollInitiative() => {
+          'type': 'initiative',
+          'tokenId': action.tokenId,
+          'fightId': action.encounterId,
+          'roll': _encodeRoll(action.roll),
+          if (action.isReroll) 'isReroll': true,
+        },
+        BeginEncounter() => {'type': 'beginFight'},
+        EndEncounter() => {'type': 'endFight'},
+        EndTurn(:final turn) => {'type': 'endTurn', 'turn': turn},
+        StepTurnBack(:final turn) => {'type': 'stepBack', 'turn': turn},
+        SeizeInitiative(:final tokenId) => {
+          'type': 'seize',
+          'tokenId': tokenId,
+        },
+        SetInitiative(:final tokenId, :final total) => {
+          'type': 'setInitiative',
+          'tokenId': tokenId,
+          'total': total,
+        },
+        PlaceInOrder(:final tokenId, :final beforeId) => {
+          'type': 'place',
+          'tokenId': tokenId,
+          'beforeId': ?beforeId,
+        },
+        SettleInitiativeTie(:final tokenId) => {
+          'type': 'settleTie',
+          'tokenId': tokenId,
+        },
       };
+
+  // Dice, modifier, focus bonus and Dexterity, then 1 when the players see only
+  // the total.
+  List<Object> _encodeRoll(InitiativeRoll roll) => [
+    roll.dice,
+    roll.modifier,
+    roll.focusBonus,
+    roll.dexterity,
+    if (roll.hidesDetails) 1,
+  ];
+
+  // Short as the tokens are: id, round, turn, and the combatants in their order,
+  // each with the token, the roll, the turns, the round of the last one, the
+  // total set by hand and the flags. The other lists and the one whose turn it is
+  // are places in that order.
+  Map<String, dynamic>? _encodeEncounter(Encounter? encounter) {
+    if (encounter == null) return null;
+
+    final ids = [for (final one in encounter.combatants) one.tokenId];
+
+    return {
+      'i': encounter.id,
+      'r': encounter.round,
+      't': encounter.turn,
+      if (encounter.currentId case final id?) 'c': ids.indexOf(id),
+      'e': [for (final id in encounter.endedIds) ids.indexOf(id)],
+      'p': [for (final id in encounter.previousEndedIds) ids.indexOf(id)],
+      'o': [
+        for (final one in encounter.combatants)
+          [
+            one.tokenId,
+            _encodeRoll(one.roll),
+            one.turns,
+            one.startedRound,
+            one.setTotal,
+            (one.isTieSettled ? 1 : 0) + (one.isOutOfRank ? 2 : 0),
+          ],
+      ],
+    };
+  }
 
   // Short keys, as the whole map has to fit into one message, which PubNub
   // sends as a part of an address: id, kind, source, name, number, cell and
@@ -188,7 +261,7 @@ class BattleMapJsonCodec {
       };
 
   BattleMapAnswered? _decodeAnswered(Map<dynamic, dynamic> json, String id) {
-    final map = _decodeMap(json['tokens']);
+    final map = _decodeMap(json['tokens'], json['fight']);
     if (map == null) return null;
 
     return switch ((
@@ -275,6 +348,41 @@ class BattleMapJsonCodec {
         _ => null,
       },
       ('clear', _) => const ClearBattleMap(),
+      ('initiative', final String tokenId) => switch ((
+        json['fightId'],
+        _decodeRoll(json['roll']),
+      )) {
+        (final String encounterId, final roll?) => RollInitiative(
+          encounterId: encounterId,
+          tokenId: tokenId,
+          roll: roll,
+          isReroll: json['isReroll'] == true,
+        ),
+        _ => null,
+      },
+      ('beginFight', _) => const BeginEncounter(),
+      ('endFight', _) => const EndEncounter(),
+      ('endTurn', _) => switch (json['turn']) {
+        final int turn => EndTurn(turn),
+        _ => null,
+      },
+      ('stepBack', _) => switch (json['turn']) {
+        final int turn => StepTurnBack(turn),
+        _ => null,
+      },
+      ('seize', final String tokenId) => SeizeInitiative(tokenId),
+      ('setInitiative', final String tokenId) => switch (json['total']) {
+        final int total => SetInitiative(tokenId: tokenId, total: total),
+        _ => null,
+      },
+      ('place', final String tokenId) => switch (json['beforeId']) {
+        final String? beforeId => PlaceInOrder(
+          tokenId: tokenId,
+          beforeId: beforeId,
+        ),
+        _ => null,
+      },
+      ('settleTie', final String tokenId) => SettleInitiativeTie(tokenId),
       _ => null,
     };
   }
@@ -314,7 +422,7 @@ class BattleMapJsonCodec {
   }
 
   BattleMapStateSent? _decodeState(Map<dynamic, dynamic> json, String id) {
-    final map = _decodeMap(json['tokens']);
+    final map = _decodeMap(json['tokens'], json['fight']);
     if (map == null) return null;
 
     return switch ((
@@ -344,7 +452,7 @@ class BattleMapJsonCodec {
 
   // One token that cannot be read spoils the whole map: a map without it
   // would look right and not be.
-  BattleMap? _decodeMap(Object? json) {
+  BattleMap? _decodeMap(Object? json, Object? encounterJson) {
     if (json is! List) return null;
 
     final tokens = <BattleMapToken>[];
@@ -353,7 +461,97 @@ class BattleMapJsonCodec {
       if (token == null) return null;
       tokens.add(token);
     }
-    return BattleMap.ofTokens(tokens);
+
+    final encounter = _decodeEncounter(encounterJson);
+    if (encounter == null && encounterJson != null) return null;
+
+    return BattleMap.ofTokens(tokens, encounter: encounter);
+  }
+
+  Encounter? _decodeEncounter(Object? json) {
+    if (json is! Map) return null;
+
+    final id = json['i'];
+    final round = json['r'];
+    final turn = json['t'];
+    final order = json['o'];
+    final current = json['c'];
+    if (id is! String || round is! int || turn is! int || order is! List) {
+      return null;
+    }
+
+    final combatants = [for (final one in order) ?_decodeCombatant(one)];
+    final ids = {for (final one in combatants) one.tokenId}.toList();
+    if (ids.length != order.length) return null;
+
+    bool isPlace(Object? index) =>
+        index is int && index >= 0 && index < ids.length;
+    List<String>? idsAt(Object? places) =>
+        places is List && places.every(isPlace)
+        ? [for (final index in places) ids[index as int]]
+        : null;
+
+    final ended = idsAt(json['e']);
+    final previousEnded = idsAt(json['p']);
+    if (ended == null || previousEnded == null) return null;
+    if (current != null && !isPlace(current)) return null;
+
+    return Encounter(
+      id: id,
+      combatants: combatants,
+      round: round,
+      turn: turn,
+      currentId: current == null ? null : ids[current as int],
+      endedIds: ended,
+      previousEndedIds: previousEnded,
+    );
+  }
+
+  Combatant? _decodeCombatant(Object? json) {
+    if (json case [
+      final String tokenId,
+      final rollJson,
+      final int turns,
+      final int startedRound,
+      final int? setTotal,
+      final int flags,
+    ]) {
+      final roll = _decodeRoll(rollJson);
+
+      return roll == null
+          ? null
+          : Combatant(
+              tokenId: tokenId,
+              roll: roll,
+              setTotal: setTotal,
+              isTieSettled: flags & 1 != 0,
+              isOutOfRank: flags & 2 != 0,
+              turns: turns,
+              startedRound: startedRound,
+            );
+    }
+    return null;
+  }
+
+  InitiativeRoll? _decodeRoll(Object? json) {
+    if (json
+        case [
+          [final int first, final int second, final int dragon],
+          final int modifier,
+          final int focusBonus,
+          final int dexterity,
+          ...final rest,
+        ]
+        when [first, second, dragon].every((die) => die >= 1 && die <= 6)) {
+      return InitiativeRoll(
+        dice: [first, second, dragon],
+        modifier: modifier,
+        focusBonus: focusBonus,
+        dexterity: dexterity,
+        hidesDetails: rest.isNotEmpty,
+      );
+    }
+    return null;
   }
 
   BattleMapToken? _decodeToken(Object? json) {

@@ -8,6 +8,7 @@ import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -43,8 +44,13 @@ class TurnControls extends StatelessWidget {
   // Called first when the encounter ends: what still waits is given up.
   final VoidCallback? onEncounterEnd;
 
-  // Which side the buttons keep to.
-  final WrapAlignment alignment;
+  // The turn in the fight on the battle map. Null when the hero counts the turns
+  // by themselves.
+  final SharedTurn? sharedTurn;
+
+  // On the battle map the buttons keep to the right, and those of the fight on
+  // it are in the top bar, see InitiativeStrip.
+  final bool isOnMap;
 
   const TurnControls({
     super.key,
@@ -56,7 +62,8 @@ class TurnControls extends StatelessWidget {
     required this.onRollInitiative,
     required this.onTurnReset,
     this.onEncounterEnd,
-    this.alignment = WrapAlignment.start,
+    this.sharedTurn,
+    this.isOnMap = false,
   });
 
   @override
@@ -64,16 +71,77 @@ class TurnControls extends StatelessWidget {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      alignment: alignment,
+      alignment: isOnMap ? WrapAlignment.end : WrapAlignment.start,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: combat.isInEncounter
-          ? _buildTurn(context.l10n)
-          : [_buildInitiative(context)],
+      children: isOnMap && sharedTurn != null
+          ? _buildOnSharedMap(context.l10n, sharedTurn!.stage)
+          : switch (sharedTurn) {
+              // The top bar of the map has the button.
+              _ when canRollInitiative(combat, sharedTurn) => [
+                if (!isOnMap) _buildInitiative(context),
+              ],
+              null || SharedTurn(stage: SharedTurnStage.away) => _buildTurn(
+                context.l10n,
+              ),
+              final shared => _buildSharedTurn(context.l10n, shared),
+            },
     );
   }
 
-  // The tooltip tells what is rolled.
-  Widget _buildInitiative(BuildContext context) {
+  // The top bar of the map has all the rest, see InitiativeStrip.
+  List<Widget> _buildOnSharedMap(
+    AppLocalizations l10n,
+    SharedTurnStage stage,
+  ) => switch (stage) {
+    SharedTurnStage.gathering ||
+    SharedTurnStage.own => [_buildActionCounter(l10n)],
+    SharedTurnStage.away ||
+    SharedTurnStage.toRoll ||
+    SharedTurnStage.waiting => const [],
+  };
+
+  // The fight on the map starts the turns and ends the rounds.
+  List<Widget> _buildSharedTurn(AppLocalizations l10n, SharedTurn shared) {
+    final note = switch (shared) {
+      SharedTurn(stage: SharedTurnStage.gathering, onEnd: null) =>
+        l10n.turnAwaitsBeginning,
+      SharedTurn(stage: SharedTurnStage.waiting, currentName: final name?) =>
+        l10n.turnOfOther(name),
+      _ => null,
+    };
+
+    return [
+      if (shared.onEnd case final onEnd?)
+        _button(
+          key: 'end-turn',
+          label: l10n.endTurn,
+          icon: Icons.skip_next,
+          tooltip: shared.stage == SharedTurnStage.own
+              ? l10n.endTurnTooltip
+              : l10n.newTurnTooltip,
+          onPressed: onEnd,
+        ),
+      if (note != null)
+        Text(
+          note,
+          key: const ValueKey('shared-turn-note'),
+          style: const TextStyle(color: AppColors.muted, fontSize: 13),
+        ),
+      _buildActionCounter(l10n),
+    ];
+  }
+
+  static bool canRollInitiative(CharacterCombat combat, SharedTurn? shared) =>
+      shared == null || shared.stage == SharedTurnStage.away
+      ? !combat.isInEncounter
+      : shared.stage == SharedTurnStage.toRoll;
+
+  // The initiative roll, and the tooltip that tells what is rolled.
+  static ({DiceRoll roll, String tooltip}) initiativeOf(
+    BuildContext context, {
+    required List<CharacterAttribute> attributes,
+    required List<RollEffect> Function(DiceRoll roll) effectsOn,
+  }) {
     final l10n = context.l10n;
     final languageCode = Localizations.localeOf(context).languageCode;
     final roll = ActionRollService.initiativeRoll(
@@ -90,13 +158,26 @@ class TurnControls extends StatelessWidget {
           )
         : getAttributeName('DEXTERITY', languageCode);
 
-    return _button(
-      key: 'roll-initiative',
-      label: l10n.rollInitiative,
-      icon: Icons.casino_outlined,
+    return (
+      roll: roll,
       tooltip:
           '$name ${formatSignedModifier(modifier)}\n'
           '${l10n.rollInitiativeTooltip}',
+    );
+  }
+
+  Widget _buildInitiative(BuildContext context) {
+    final (:roll, :tooltip) = initiativeOf(
+      context,
+      attributes: attributes,
+      effectsOn: effectsOn,
+    );
+
+    return _button(
+      key: 'roll-initiative',
+      label: context.l10n.rollInitiative,
+      icon: Icons.casino_outlined,
+      tooltip: tooltip,
       onPressed: () => onRollInitiative(roll),
     );
   }

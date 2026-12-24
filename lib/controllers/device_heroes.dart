@@ -1,5 +1,6 @@
 //lib/controllers/device_heroes.dart
 
+import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/character/character.dart';
 
 // The heroes whose sheets this device holds, for the screens beside the list of
@@ -10,4 +11,13 @@ class DeviceHeroes {
 
   // Null for a hero of another device.
   Character? byId(String characterId) => source?.call(characterId);
+
+  // Set together with [source]: keeps the hero as they are now, and gives what
+  // they rolled this turn.
+  void Function(Character hero)? onChanged;
+  TurnRolls Function(String characterId)? turnRolls;
+
+  void update(Character hero) => onChanged?.call(hero);
+
+  TurnRolls? turnRollsOf(String characterId) => turnRolls?.call(characterId);
 }

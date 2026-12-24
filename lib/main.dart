@@ -9,6 +9,7 @@ import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/device_target_controller.dart';
+import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
@@ -60,6 +61,9 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // What the others at the table do to the heroes and the NPCs of this device.
   late final DeviceTargetController _deviceTargets;
 
+  // The turns of the heroes and the NPCs of this device in the fight on the map.
+  late final EncounterTurnsController _turns;
+
   // The phone may have slept, and missed what the table did.
   late final AppLifecycleListener _lifecycle;
 
@@ -92,6 +96,13 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
       rollHistory: _rollHistory,
       gameTable: _gameTable,
     );
+    _turns = EncounterTurnsController(
+      battleMap: _battleMap,
+      npcs: _npcRoster,
+      heroes: _heroes,
+      tests: _targetTests,
+      rollHistory: _rollHistory,
+    );
     _lifecycle = AppLifecycleListener(onShow: _gameTable.refresh);
   }
 
@@ -99,6 +110,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   void dispose() {
     _lifecycle.dispose();
     _deviceTargets.dispose();
+    _turns.dispose();
     _gameTable.dispose();
     _npcRoster.dispose();
     _battleMap.dispose();
@@ -137,6 +149,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               gameTable: _gameTable,
               targetTests: _targetTests,
               heroes: _heroes,
+              turns: _turns,
             ),
             // Opened by the hidden button of the character selection screen, or
             // by its address: "#/dm" on the web.
@@ -148,6 +161,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
                 gameTable: _gameTable,
                 targetTests: _targetTests,
                 heroById: _heroes.byId,
+                turns: _turns,
               ),
             },
           );

@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
 
 // One change of the battle map. BattleMap.apply decides whether it is
 // allowed and what comes out of it.
@@ -90,4 +91,83 @@ class RemoveNpcFromBattleMap extends BattleMapAction {
 // Takes every token off the map.
 class ClearBattleMap extends BattleMapAction {
   const ClearBattleMap();
+}
+
+// One change of the fight on the map, see Encounter. The game master cannot undo
+// it as they do the others: an undo leaves the fight as it is.
+sealed class EncounterAction extends BattleMapAction {
+  const EncounterAction();
+}
+
+// The one who holds the token rolled initiative. The first roll starts the
+// encounter.
+class RollInitiative extends EncounterAction {
+  // The id of the encounter this roll starts, when none goes on.
+  final String encounterId;
+  final String tokenId;
+  final InitiativeRoll roll;
+
+  // Whether it takes the place of the first roll. Any other second roll changes
+  // nothing.
+  final bool isReroll;
+
+  RollInitiative({
+    String? encounterId,
+    required this.tokenId,
+    required this.roll,
+    this.isReroll = false,
+  }) : encounterId = encounterId ?? const Uuid().v4();
+}
+
+// Begins the first round. Only the game master may do this and what follows, but
+// for the end of a turn and Seize the Initiative.
+class BeginEncounter extends EncounterAction {
+  const BeginEncounter();
+}
+
+class EndEncounter extends EncounterAction {
+  const EndEncounter();
+}
+
+// Ends the turn [turn], see Encounter.turn. The one whose turn it is may too.
+class EndTurn extends EncounterAction {
+  final int turn;
+
+  const EndTurn(this.turn);
+}
+
+// Gives the turn back to the one who had it before the turn [turn].
+class StepTurnBack extends EncounterAction {
+  final int turn;
+
+  const StepTurnBack(this.turn);
+}
+
+// The stunt: the one who holds the token puts it first.
+class SeizeInitiative extends EncounterAction {
+  final String tokenId;
+
+  const SeizeInitiative(this.tokenId);
+}
+
+class SetInitiative extends EncounterAction {
+  final String tokenId;
+  final int total;
+
+  const SetInitiative({required this.tokenId, required this.total});
+}
+
+// Puts the token right before [beforeId], or last when it is null.
+class PlaceInOrder extends EncounterAction {
+  final String tokenId;
+  final String? beforeId;
+
+  const PlaceInOrder({required this.tokenId, this.beforeId});
+}
+
+// The ones that tie with the token stay in the order they stand in.
+class SettleInitiativeTie extends EncounterAction {
+  final String tokenId;
+
+  const SettleInitiativeTie(this.tokenId);
 }
