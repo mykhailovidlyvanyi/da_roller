@@ -170,6 +170,17 @@ void main() {
       expect(note(), (25, 17));
     });
 
+    test('a reroll replaces the damage of its own hit, not of the last', () {
+      final first = damage(8);
+      resolver
+        ..hitTarget(first, isPenetrating: true)
+        ..hitTarget(damage(4), isPenetrating: true);
+      expect(state(), (13, 0));
+
+      resolver.rerollHit(first, damage(6));
+      expect(state(), (15, 0));
+    });
+
     test('a reroll after an undo of the hit gives back only the bonus', () {
       void undo() => map.undo(by: const BattleMapActor.gameMaster());
 

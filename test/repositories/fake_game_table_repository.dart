@@ -6,6 +6,7 @@ import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/repositories/game_table_repository.dart';
 
 // A table without a network. Tests add other players and their rolls, and
@@ -58,12 +59,14 @@ class FakeGameTableSession implements GameTableSession {
 
   final published = <RollRecord>[];
   final publishedMapEvents = <BattleMapEvent>[];
+  final publishedTestEvents = <TargetTestEvent>[];
   int refreshes = 0;
   bool hasLeft = false;
 
   final _playersController = StreamController<List<TablePlayer>>.broadcast();
   final _rollsController = StreamController<RollRecord>.broadcast();
   final _mapEventsController = StreamController<BattleMapEvent>.broadcast();
+  final _testEventsController = StreamController<TargetTestEvent>.broadcast();
 
   @override
   final bool isListed;
@@ -87,6 +90,9 @@ class FakeGameTableSession implements GameTableSession {
   Stream<BattleMapEvent> get battleMapEvents => _mapEventsController.stream;
 
   @override
+  Stream<TargetTestEvent> get targetTestEvents => _testEventsController.stream;
+
+  @override
   Stream<void> get gaps => const Stream.empty();
 
   void addPlayer(TablePlayer player) {
@@ -107,6 +113,12 @@ class FakeGameTableSession implements GameTableSession {
   Future<void> publishBattleMapEvent(BattleMapEvent event) async {
     publishedMapEvents.add(event);
     receiveMapEvent(event);
+  }
+
+  @override
+  Future<void> publishTargetTestEvent(TargetTestEvent event) async {
+    publishedTestEvents.add(event);
+    _testEventsController.add(event);
   }
 
   @override

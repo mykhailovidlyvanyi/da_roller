@@ -1,12 +1,17 @@
 //lib/models/actions/turn_rolls.dart
 
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
+import 'package:da_roller/models/actions/spent_action.dart';
+import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 
 // What a character rolled this turn, so the damage and healing buttons know
 // whether it is their time and whom they are rolled against. The spells are
-// by their ids, the attacks by ActionsSection.attackKey.
+// by their ids.
 class TurnRolls {
   // The power steps of the spells, see SpellCasting. A new turn keeps them.
   final Map<String, int> spellSteps = {};
@@ -14,9 +19,15 @@ class TurnRolls {
   // The trade of Expert Strike, see ExpertStrikeService. A new turn keeps it.
   int expertStrike = 0;
 
-  // See SpellCasting.effectStages and ActionsSection.damageStages.
+  final attacks = TurnAttacks();
+
+  // The last attack or cast, while its stunt points wait for another device to
+  // tell whether it hit, see DiceRoll.askedAttackId. A new turn keeps it, as it
+  // keeps the attack itself.
+  DiceRollResult? stuntsAwaited;
+
+  // See SpellCasting.effectStages.
   final Map<String, EffectRollStage> spellStages = {};
-  final Map<String, EffectRollStage> damageStages = {};
 
   // Who the last cast of a spell went on to after its first target, see
   // Spell.secondaryTargets.
@@ -25,10 +36,56 @@ class TurnRolls {
   // The Dragon Die of the last cast of a spell, for the damage that adds it.
   final Map<String, int> castDragonDice = {};
 
-  // Who the last attack or cast was made against: its damage or healing is
+  // Who the last cast of a spell was made against: its damage or healing is
   // rolled against the same one.
   final Map<String, RollTarget> spellTargets = {};
-  final Map<String, RollTarget> attackTargets = {};
+
+  // What the last cast of a spell took, while the test of its target is open. A
+  // new turn keeps it, as it keeps the test.
+  final Map<String, SpentAction> casts = {};
+
+  // The last shot of each weapon that has to be reloaded, by DiceRollResult.id.
+  final Map<String, String> lastShots = {};
+
+  // The effects bought with stunt points, each with the roll that gave the
+  // points last, by DiceRollResult.id. A cast and its points may wait longer
+  // than a turn.
+  final Map<CombatEffectKind, String> stuntEffects = {};
+
+  // What the cancelled attacks and casts had started: the effects, and the spells
+  // by DiceRollResult.id. A later one that ended them does not bring them back
+  // when it is cancelled too.
+  final Set<CombatEffect> cancelledEffects = Set.identity();
+  final Set<String> cancelledCasts = {};
+
+  // Grows with every action, and with a walk that takes one, to tell whether an
+  // attack was the last.
+  int actionsMade = 0;
+
+  // Grows with every test, those of attacks and casts too.
+  int testsMade = 0;
+
+  // The cancelled Charges whose token is back where it stood, so their action
+  // comes back. The table may tell it when the sheet is closed, so they wait
+  // here for the next one, see [onTokenBack].
+  final List<SpentAction> tokensBack = [];
+
+  // Set by the open sheet.
+  void Function()? onTokenBack;
+
+  void addTokenBack(SpentAction spent) {
+    tokensBack.add(spent);
+    onTokenBack?.call();
+  }
+
+  // Does [walk] with [combat] and counts it when it takes an action.
+  void countWalk(CharacterCombat combat, void Function() walk) {
+    final before = (combat.majorActionsUsed, combat.minorActionsUsed);
+    walk();
+    if ((combat.majorActionsUsed, combat.minorActionsUsed) != before) {
+      actionsMade++;
+    }
+  }
 
   // Where the token of an NPC stood when the turn started, or when it first
   // acted later. The battle map sets it.
@@ -37,13 +94,17 @@ class TurnRolls {
   // Grows with every turn, see ActionsSection.
   int turnNumber = 0;
 
-  void startTurn() {
+  // Grows with the turns that take a round off the spells: the first one of an
+  // encounter does not.
+  int roundsPassed = 0;
+
+  void startTurn({bool passesRound = true}) {
+    if (passesRound) roundsPassed++;
     spellStages.clear();
-    damageStages.clear();
+    attacks.startTurn();
     spellSecondaries.clear();
     castDragonDice.clear();
     spellTargets.clear();
-    attackTargets.clear();
     turnStart = null;
     turnNumber++;
   }

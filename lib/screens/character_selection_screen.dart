@@ -14,6 +14,7 @@ import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_class_selection.dart';
@@ -111,6 +112,10 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   // What the damage dealt to the heroes of this device took, by its id, so a
   // reroll of it can replace it.
   final Map<String, HeroHit> _heroHits = {};
+
+  // What the heroes rolled this turn, by their ids: an attack may wait for its
+  // answer while their sheet is closed.
+  final Map<String, TurnRolls> _turnRolls = {};
 
   @override
   void dispose() {
@@ -288,6 +293,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           npcs: widget.npcs,
           heroById: _characterById,
           targetTests: widget.targetTests,
+          turnRolls: _turnRolls.putIfAbsent(character.id, TurnRolls.new),
         ),
       ),
     );
@@ -352,6 +358,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     _heroHits[event.id] = taken.hit;
     _updateCharacter(taken.hero);
     _rollHistory.add(taken.note);
+    widget.targetTests?.confirmDamage(event.id);
   }
 
   void _returnToCharacterSelection() {

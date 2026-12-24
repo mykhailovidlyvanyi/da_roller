@@ -1324,6 +1324,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rollDamage => 'Кинути шкоду';
 
   @override
+  String rollDamageOfFirst(String target, int count) {
+    return 'Кинути шкоду по цілі $target. Атак, що чекають на шкоду: $count';
+  }
+
+  @override
   String get removeWeapon => 'Прибрати зброю';
 
   @override
@@ -3117,6 +3122,52 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get damageNeedsAttack =>
       'Спершу киньте атаку: шкоду завдає лише влучання';
+
+  @override
+  String get damageAwaitsAnswer => 'Чекаємо, поки GM скаже, чи влучила атака';
+
+  @override
+  String damageAwaitsHero(String name) {
+    return 'Чекаємо, поки пристрій гравця ($name) скаже, чи влучила атака';
+  }
+
+  @override
+  String attackAwaitsGm(String name) {
+    return 'Атака: чекаємо на майстра ($name)';
+  }
+
+  @override
+  String attackAwaitsPlayer(String name) {
+    return 'Атака: чекаємо на гравця ($name)';
+  }
+
+  @override
+  String castAwaitsTests(String spell, String names) {
+    return '$spell: чекаємо на тест ($names)';
+  }
+
+  @override
+  String castTargetGone(String spell) {
+    return '$spell: ціль зникла';
+  }
+
+  @override
+  String get cancelAwaited => 'Скасувати';
+
+  @override
+  String get cancelAwaitedTooltip =>
+      'Скасовує, доки ніхто не відповів: повертає ману, боєприпаси і, в той самий хід, дію';
+
+  @override
+  String get moveAttack => 'Перенести';
+
+  @override
+  String moveAttackTooltip(String from, String to) {
+    return 'Перенести атаку з $from на $to: кидок лишається той самий';
+  }
+
+  @override
+  String get rollHistoryCancelled => 'скасовано';
 
   @override
   String get damageAttackMissed =>

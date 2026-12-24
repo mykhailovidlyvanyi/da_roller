@@ -501,7 +501,8 @@ class CombatSection extends StatelessWidget {
       level: level,
     );
     // Rests show what they really restore: never more than is missing.
-    final missingHealth = combat.maxHealth - combat.currentHealth;
+    final shownHealth = combat.currentHealth;
+    final missingHealth = combat.maxHealth - shownHealth;
     final breatherGain = min(breatherHealing, missingHealth);
     final sleepGain = min(sleepHealing, missingHealth);
     final maxMana = combat.maxMana;
@@ -706,13 +707,14 @@ class CombatSection extends StatelessWidget {
                   valueColor: AppColors.health,
                   title: l10n.currentHealth,
                   breakdown: _stored(
-                    combat.currentHealth,
+                    shownHealth,
                     sources: [(label: l10n.maxHealth, value: combat.maxHealth)],
                     customLabel: l10n.combatSourceLost,
                     maximum: combat.maxHealth,
                   ),
                   onChanged: (change) {
-                    combat.currentHealth = change.total ?? 0;
+                    // Damage may have come while the dialog was open.
+                    combat.currentHealth += (change.total ?? 0) - shownHealth;
                     onChanged(combat);
                   },
                 ),

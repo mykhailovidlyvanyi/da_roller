@@ -10,7 +10,7 @@ import 'package:da_roller/widgets/dice/dice_block.dart';
 // The target number of the roll and, once the dice stop, whether the total
 // reached it: a green Success or a red Failure. Empty for a roll without a
 // target number. A hidden one, as the Defence of the target of an attack,
-// shows only by its name.
+// shows only by its name, and may be unknown to this device.
 class DiceOutcome extends StatelessWidget {
   final int? targetNumber;
   final bool isTargetNumberHidden;
@@ -32,7 +32,9 @@ class DiceOutcome extends StatelessWidget {
   Widget build(BuildContext context) {
     final targetNumber = this.targetNumber;
 
-    if (targetNumber == null) return const SizedBox.shrink();
+    if (targetNumber == null && !isTargetNumberHidden) {
+      return const SizedBox.shrink();
+    }
 
     final l10n = context.l10n;
     final isSuccess = this.isSuccess;
@@ -43,7 +45,7 @@ class DiceOutcome extends StatelessWidget {
     };
     final targetText = isTargetNumberHidden
         ? l10n.defence
-        : l10n.diceTargetNumber(targetNumber);
+        : l10n.diceTargetNumber(targetNumber!);
 
     return DiceBlock(
       key: const ValueKey('dice-outcome'),
@@ -53,8 +55,8 @@ class DiceOutcome extends StatelessWidget {
       tooltip: switch (isSuccess) {
         true when isTargetNumberHidden => l10n.diceHitTooltip,
         false when isTargetNumberHidden => l10n.diceMissTooltip,
-        true => l10n.diceSuccessTooltip(targetNumber),
-        false => l10n.diceFailureTooltip(targetNumber),
+        true => l10n.diceSuccessTooltip(targetNumber!),
+        false => l10n.diceFailureTooltip(targetNumber!),
         null => targetText,
       },
       dismissTooltip: l10n.dismissOutcome,

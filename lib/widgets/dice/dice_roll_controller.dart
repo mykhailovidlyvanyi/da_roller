@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dice/dice_set_skin.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
 import 'package:da_roller/widgets/dice/panel/dice_group.dart';
@@ -91,11 +92,22 @@ class DiceRollController extends ChangeNotifier {
   // The roll the stunt points came from, null without them.
   DiceRoll? get stuntRoll => stuntPoints == null ? null : _stuntResult?.roll;
 
+  // The id of the result the stunt points came from.
+  String? get stuntRollId => _stuntResult?.id;
+
   // The target number of the current roll, or null without one.
   int? get targetNumber => _currentRoll?.targetNumber;
 
   // See DiceRoll.hidesTargetNumber.
   bool get hidesTargetNumber => _currentRoll?.hidesTargetNumber ?? false;
+
+  // Whether the roll has an outcome to show: a target number, or a Defence that
+  // another device knows, unless nobody does.
+  bool get hasOutcome =>
+      targetNumber != null ||
+      (_currentRoll?.askedAttackId != null &&
+          (_currentResult?.answer == null ||
+              _currentResult?.isSuccess != null));
 
   bool get isOutcomeDismissed => _isOutcomeDismissed;
 
@@ -150,6 +162,81 @@ class DiceRollController extends ChangeNotifier {
       _notify();
       rethrow;
     }
+  }
+
+  // Takes back the stunt points of a roll made before this panel was opened, or
+  // the wait for them. The dice themselves are not shown again.
+  void restoreStunts(DiceRollResult result) {
+    _stuntResult = result;
+    _notify();
+  }
+
+  // Another device told whether the attack [attackId] hit. Returns its result
+  // with the stunt points of a hit, or null when a later attack or cast took its
+  // place.
+  DiceRollResult? answerAttack(String attackId, {required bool? isHit}) {
+    DiceRollResult? answered(DiceRollResult? result) =>
+        result != null &&
+            result.roll.askedAttackId == attackId &&
+            result.answer == null
+        ? _rollService.createResult(
+            roll: result.roll,
+            id: result.id,
+            diceResults: result.diceResults,
+            answer: (isHit: isHit),
+          )
+        : null;
+
+    final current = answered(_currentResult);
+    final stunts = answered(_stuntResult);
+    if (current == null && stunts == null) return null;
+
+    _currentResult = current ?? _currentResult;
+    _stuntResult = stunts ?? _stuntResult;
+    _notify();
+    return stunts;
+  }
+
+  // The attack or the cast [rollId] was taken back, and its stunt points with it.
+  void cancelRoll(String rollId) {
+    if (_stuntResult?.id == rollId) _stuntResult = null;
+    if (_currentResult case final current?
+        when current.id == rollId && current.isAwaitingAnswer) {
+      // Nobody tells whether it hits any more.
+      _currentResult = _rollService.createResult(
+        id: current.id,
+        roll: current.roll,
+        diceResults: current.diceResults,
+        answer: (isHit: null),
+      );
+    }
+    _notify();
+  }
+
+  // The attack [rollId] was moved to [target] under the id [attackId] and waits
+  // for a new answer. Returns its result while the stunt points are its own.
+  DiceRollResult? moveAttack(
+    String rollId, {
+    required String attackId,
+    required RollTarget target,
+  }) {
+    DiceRollResult? moved(DiceRollResult? result) => result?.id == rollId
+        ? _rollService.createResult(
+            id: rollId,
+            roll: result!.roll.asAskedAttack(attackId).withTarget(target),
+            diceResults: result.diceResults,
+          )
+        : null;
+
+    final current = moved(_currentResult);
+    final stunts = moved(_stuntResult);
+    if (current != null) {
+      _currentRoll = current.roll;
+      _currentResult = current;
+    }
+    _stuntResult = stunts ?? _stuntResult;
+    _notify();
+    return stunts;
   }
 
   // Called by DiceGroup while the dice animate.

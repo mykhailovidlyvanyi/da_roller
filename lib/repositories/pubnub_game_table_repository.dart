@@ -13,14 +13,16 @@ import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/repositories/game_table_repository.dart';
 import 'package:da_roller/services/battle_map_json_codec.dart';
 import 'package:da_roller/services/roll_record_json_codec.dart';
+import 'package:da_roller/services/target_test_json_codec.dart';
 
 // A table is a PubNub channel named after its PIN. Presence tells who is at
 // the table, each player's presence state holds the name of their
-// character, and every roll and event of the battle map is one message in the
-// channel.
+// character, and every roll and event of the battle map or of a test is one
+// message in the channel.
 class PubNubGameTableRepository implements GameTableRepository {
   static const String channelPrefix = 'da_roller.table.';
 
@@ -110,6 +112,7 @@ typedef _PlayersChange = void Function(Map<String, _PlayerState> states);
 class _PubNubGameTableSession implements GameTableSession {
   static const _codec = RollRecordJsonCodec();
   static const _mapCodec = BattleMapJsonCodec();
+  static const _testCodec = TargetTestJsonCodec();
   static const _rollType = 'roll';
 
   // How long the table may take to hear this player.
@@ -134,7 +137,7 @@ class _PubNubGameTableSession implements GameTableSession {
   // Between two tries to come back to the table.
   static const _recoveryDelay = Duration(seconds: 3);
 
-  // Before an event of the battle map is sent once more.
+  // Before an event is sent once more.
   static const _resendDelay = Duration(seconds: 1);
 
   // How long an event of this player may take to come back to them.
@@ -164,6 +167,7 @@ class _PubNubGameTableSession implements GameTableSession {
   final _playersController = StreamController<List<TablePlayer>>.broadcast();
   final _rollsController = StreamController<RollRecord>.broadcast();
   final _mapEventsController = StreamController<BattleMapEvent>.broadcast();
+  final _testEventsController = StreamController<TargetTestEvent>.broadcast();
   final _gapsController = StreamController<void>.broadcast();
 
   Subscription? _subscription;
@@ -219,6 +223,9 @@ class _PubNubGameTableSession implements GameTableSession {
 
   @override
   Stream<BattleMapEvent> get battleMapEvents => _mapEventsController.stream;
+
+  @override
+  Stream<TargetTestEvent> get targetTestEvents => _testEventsController.stream;
 
   @override
   Stream<void> get gaps => _gapsController.stream;
@@ -316,20 +323,27 @@ class _PubNubGameTableSession implements GameTableSession {
       _publish({'type': _rollType, ..._codec.encode(record)});
 
   @override
-  Future<void> publishBattleMapEvent(BattleMapEvent event) async {
-    final message = _mapCodec.encode(event);
+  Future<void> publishBattleMapEvent(BattleMapEvent event) =>
+      _publishEvent(event.id, _mapCodec.encode(event));
+
+  @override
+  Future<void> publishTargetTestEvent(TargetTestEvent event) =>
+      _publishEvent(event.id, _testCodec.encode(event));
+
+  Future<void> _publishEvent(String id, Map<String, dynamic> message) async {
     // A subscription may break without a word, while sending still works.
-    _echoTimers[event.id] = Timer(_echoTimeout, refresh);
+    _echoTimers[id]?.cancel();
+    _echoTimers[id] = Timer(_echoTimeout, refresh);
     try {
       await _publishTwice(message);
     } catch (_) {
-      _echoTimers.remove(event.id)?.cancel();
+      _echoTimers.remove(id)?.cancel();
       rethrow;
     }
   }
 
-  // Once more when it fails. An event of the battle map that did come, though the
-  // answer of PubNub was lost, does no harm when it comes twice.
+  // Once more when it fails. An event that did come, though the answer of
+  // PubNub was lost, does no harm when it comes twice.
   Future<void> _publishTwice(Map<String, dynamic> message) async {
     try {
       await _publish(message, storeMessage: false);
@@ -450,6 +464,7 @@ class _PubNubGameTableSession implements GameTableSession {
     await _playersController.close();
     await _rollsController.close();
     await _mapEventsController.close();
+    await _testEventsController.close();
     await _gapsController.close();
   }
 
@@ -466,6 +481,10 @@ class _PubNubGameTableSession implements GameTableSession {
     if (_mapCodec.decode(payload) case final event?) {
       _echoTimers.remove(event.id)?.cancel();
       return _mapEventsController.add(event);
+    }
+    if (_testCodec.decode(payload) case final event?) {
+      _echoTimers.remove(event.id)?.cancel();
+      return _testEventsController.add(event);
     }
 
     // PubNub sends the rolls of this player back to them; the history has

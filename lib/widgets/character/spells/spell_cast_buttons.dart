@@ -200,7 +200,9 @@ class SpellCastButtons extends StatelessWidget {
                 switch (casting.effectStageOf(spell)) {
                   EffectRollStage.failed => l10n.effectCastFailed,
                   EffectRollStage.done => l10n.effectAlreadyRolled,
-                  EffectRollStage.ready || null => l10n.effectNeedsCast,
+                  EffectRollStage.ready ||
+                  EffectRollStage.awaited ||
+                  null => l10n.effectNeedsCast,
                 },
             ],
             stillWorks: canRollEffect,

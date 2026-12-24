@@ -4,6 +4,7 @@ import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/table_player.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 
 // Joins tables of players. Today a table lives in PubNub; tests use a fake,
 // and the rest of the app does not know which one it talks to.
@@ -44,6 +45,13 @@ abstract class GameTableSession {
 
   // Throws a GameTableException when the event could not be sent.
   Future<void> publishBattleMapEvent(BattleMapEvent event);
+
+  // The tests between characters and the damage dealt to heroes. The events of
+  // this player come back here too, and one event may come twice.
+  Stream<TargetTestEvent> get targetTestEvents;
+
+  // Throws a GameTableException when the event could not be sent.
+  Future<void> publishTargetTestEvent(TargetTestEvent event);
 
   // Tells that this player may have missed some of what was sent, as after a
   // time offline.

@@ -9,6 +9,7 @@ import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_status.dart';
 import 'package:da_roller/widgets/battle_map/character_status_card.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
@@ -218,6 +219,10 @@ class _DmScreenState extends State<DmScreen> {
     // A hero of this device may have come to the table first.
     unawaited(_gameTable.rename(DmScreen.gmName, isGameMaster: true));
     _dice.addListener(_updateStuntsOnRoll);
+    _answers = widget.targetTests?.attacksAnswered.listen(
+      (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
+    );
+    _restoreAwaitedStunts();
     for (final listenable in _testSources) {
       listenable?.addListener(_cancelGoneTests);
     }
@@ -231,6 +236,7 @@ class _DmScreenState extends State<DmScreen> {
 
   @override
   void dispose() {
+    unawaited(_answers?.cancel());
     _roster.removeListener(_closeCopyOfOther);
     _roster.removeListener(_followUps.forgetGone);
     widget.battleMap?.removeListener(_followUps.forgetGone);
@@ -316,13 +322,13 @@ class _DmScreenState extends State<DmScreen> {
     );
     if (allowance == null) return;
 
+    final combat = character.combat;
+    _roster
+        .turnRollsOf(tokenId)
+        .countWalk(combat, () => combat.walk(meters, allowance));
     _updateCopy(
       tokenId,
-      npc.copyWith(
-        character: character.copyWith(
-          combat: character.combat..walk(meters, allowance),
-        ),
-      ),
+      npc.copyWith(character: character.copyWith(combat: combat)),
     );
   };
 
@@ -354,9 +360,7 @@ class _DmScreenState extends State<DmScreen> {
         }
       }
 
-      if (mounted && result != null && result.hasStunts) {
-        setState(() => _confettiStunts = result.stuntCount ?? 0);
-      }
+      if (mounted && result != null) _celebrateStunts(result);
 
       return result;
     } catch (error) {
@@ -367,6 +371,59 @@ class _DmScreenState extends State<DmScreen> {
     } finally {
       _rollingNpcId = null;
       _rollingTokenName = null;
+    }
+  }
+
+  void _celebrateStunts(DiceRollResult result) {
+    if (!result.hasStunts) return;
+
+    setState(() => _confettiStunts = result.stuntCount ?? 0);
+  }
+
+  StreamSubscription<AttackAnswered>? _answers;
+
+  // The stunt points of an attack come only once it is known to hit. They stay
+  // out of sight while another NPC is open, see _stuntsNpcId.
+  void _onAttackAnswered(String attackId, bool? isHit) {
+    final result = _dice.answerAttack(attackId, isHit: isHit);
+    if (result == null) return;
+
+    _roster.stuntsAwaited = null;
+    if (_roster.selected?.id == _stuntsNpcId) _celebrateStunts(result);
+  }
+
+  void _onRollCancelled(DiceRollResult result, {String? attackId}) {
+    widget.targetTests?.cancelRoll(result.id, attackId: attackId);
+    _dice.cancelRoll(result.id);
+    _followUps.forgetRoll(result.id);
+    if (_roster.stuntsAwaited?.result.id == result.id) {
+      _roster.stuntsAwaited = null;
+    }
+  }
+
+  void _onAttackMoved(DiceRollResult result, AttackRolled attack) {
+    final moved = _dice.moveAttack(
+      result.id,
+      attackId: attack.attackId,
+      target: attack.target,
+    );
+    if (_stuntsNpcId case final npcId? when moved != null) {
+      _roster.stuntsAwaited = (npcId: npcId, result: moved);
+    }
+    widget.targetTests?.askAttack(attack);
+  }
+
+  // The screen may have been closed while the attack waited, see
+  // TurnRolls.stuntsAwaited.
+  void _restoreAwaitedStunts() {
+    final awaited = _roster.stuntsAwaited;
+    final attackId = awaited?.result.roll.askedAttackId;
+    if (awaited == null || attackId == null) return;
+
+    _stuntsNpcId = awaited.npcId;
+    _dice.restoreStunts(awaited.result);
+    if (widget.targetTests?.answerTo(attackId) case (:final isHit)) {
+      _onAttackAnswered(attackId, isHit);
     }
   }
 
@@ -412,6 +469,12 @@ class _DmScreenState extends State<DmScreen> {
     final npc = rolling ?? _roster.selected;
     final tokenName = rolling == null ? _openToken?.label : _rollingTokenName;
 
+    if (result.roll.canGenerateStunts) {
+      _roster.stuntsAwaited = npc != null && result.isAwaitingAnswer
+          ? (npcId: npc.id, result: result)
+          : null;
+    }
+
     final record = RollRecord.local(
       characterId: npc?.id ?? DmScreen.gmName,
       characterName: npc == null
@@ -435,6 +498,7 @@ class _DmScreenState extends State<DmScreen> {
     widget.targetTests,
     widget.battleMap,
     _roster,
+    _gameTable,
   ];
 
   Npc? _npcOfToken(String tokenId) {
@@ -443,20 +507,35 @@ class _DmScreenState extends State<DmScreen> {
     return token == null ? null : _roster.copyOf(token);
   }
 
+  // The tokens of the NPCs this device has had. Another game master at the table
+  // may have others.
+  final _ownNpcTokens = <String>{};
+
   // Nobody can roll for an NPC that left the map or was deleted, so the caster
   // does not wait for it. The tests such an NPC asked for are over too.
   void _cancelGoneTests() {
     final tests = widget.targetTests;
-    if (tests == null) return;
+    final map = widget.battleMap?.map;
+    if (tests == null || map == null) return;
+
+    _ownNpcTokens.addAll([
+      for (final token in map.tokens)
+        if (_roster.npcById(token.sourceId) != null) token.id,
+    ]);
+    final isOnlyGameMaster = _gameTable.isOnlyGameMaster;
+    bool isGone(String tokenId) =>
+        map.tokenById(tokenId) == null ||
+        (_npcOfToken(tokenId) == null &&
+            (isOnlyGameMaster || _ownNpcTokens.contains(tokenId)));
 
     for (final (:request, :side) in tests.involvingNpcs) {
       if (tests.isAwaiting(request.id, side) &&
-          _npcOfToken(request.partyOf(side).tokenId) == null) {
+          isGone(request.partyOf(side).tokenId)) {
         tests.cancel(request.id);
       }
     }
     for (final request in tests.askedByNpcs) {
-      if (_npcOfToken(request.initiator.tokenId) == null) {
+      if (isGone(request.initiator.tokenId)) {
         tests.cancel(request.id);
       }
     }
@@ -506,6 +585,7 @@ class _DmScreenState extends State<DmScreen> {
     );
     if (result == null) return;
 
+    _roster.turnRollsOf(request.partyOf(side).tokenId).testsMade++;
     _endNextTestEffects(request.partyOf(side).tokenId);
     widget.targetTests?.submitRoll(
       request.id,
@@ -966,6 +1046,8 @@ class _DmScreenState extends State<DmScreen> {
       turnRolls: openToken == null ? null : _roster.turnRollsOf(openToken.id),
       onMapGrimoireChanged: (isOpen) =>
           setState(() => _isMapGrimoireOpen = isOpen),
+      onRollCancelled: _onRollCancelled,
+      onAttackMoved: _onAttackMoved,
       layoutBuilder: (sheet, turn) => _buildSwitcher(
         // An NPC in the form acts on the map all the same.
         selected.isSaved

@@ -162,7 +162,7 @@ class DicePanel extends StatelessWidget {
         // Success or failure against the target number, such as that of a
         // spell. Takes no room for a roll without one.
         final outcome =
-            targetNumber == null ||
+            !controller.hasOutcome ||
                 showsMishapRoll ||
                 controller.isOutcomeDismissed
             ? null

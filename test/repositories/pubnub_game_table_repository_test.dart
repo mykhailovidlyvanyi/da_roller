@@ -7,14 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
+import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/repositories/game_table_repository.dart';
 import 'package:da_roller/repositories/pubnub_game_table_repository.dart';
+import 'package:da_roller/services/target_test_service.dart';
 
 import 'fake_pubnub.dart';
 
@@ -46,6 +51,7 @@ typedef _Device = ({
   GameTableController table,
   BattleMapController map,
   RollHistoryController history,
+  TargetTestsController tests,
 });
 
 AddBattleMapToken _hero(String id) => AddBattleMapToken(
@@ -70,18 +76,21 @@ void main() {
   _Device device(String id) {
     final history = RollHistoryController();
     final map = BattleMapController();
+    final tests = TargetTestsController();
     final table = GameTableController(
       rollHistory: history,
       battleMap: map,
+      targetTests: tests,
       repository: PubNubGameTableRepository(networking: pubnub.call),
       playerId: id,
     );
     addTearDown(() {
       table.dispose();
       map.dispose();
+      tests.dispose();
       history.dispose();
     });
-    return (table: table, map: map, history: history);
+    return (table: table, map: map, history: history, tests: tests);
   }
 
   // Lets the devices talk for [seconds].
@@ -275,6 +284,60 @@ void main() {
     );
     expect(aria.history.recordsFor('aria').single.characterName, 'Bram');
     expect(gm.history.recordsFor('bram-id'), isEmpty);
+  });
+
+  _testFast('brings the tests and the damage to the device of the hero, once '
+      'though an answer was lost', () async {
+    final gm = device('gm');
+    final aria = device('aria');
+    await join(gm, isGameMaster: true);
+    await join(aria);
+    final dealt = <DamageDealt>[];
+    aria.tests.damageDealt.listen(dealt.add);
+
+    var lost = 0;
+    pubnub.onAnswer = (path, id) async {
+      if (FakePubNub.isPublish(path) && lost++ == 0) throw StateError('lost');
+    };
+    final id = gm.tests.request(
+      initiator: const TestParty(name: 'Emissary', tokenId: 'e'),
+      target: const TestParty(characterId: 'aria', name: 'Aria', tokenId: 'a'),
+      focusIds: const ['constitution_stamina'],
+      difficulty: const TestAgainst(14),
+      source: const SpellTestSource('lightning'),
+    );
+    gm.tests.dealDamage(
+      target: const RollTarget(name: 'Aria', tokenId: 'a', characterId: 'aria'),
+      damage: 7,
+    );
+    await talk(seconds: 3);
+
+    expect(lost, greaterThan(1));
+    expect(aria.tests.awaitingRollOf('aria').single.id, id);
+    expect(dealt.single.damage, 7);
+    aria.tests.submitRoll(
+      id,
+      TestSide.target,
+      TestRoll(
+        record: RollRecord(
+          characterId: 'aria',
+          characterName: 'Aria',
+          origin: RollOrigin.local,
+          diceResults: const [5, 5, 4],
+          totalModifier: 0,
+        ),
+        attributeValue: 0,
+        focusBonus: 0,
+      ),
+    );
+    await talk();
+    expect(gm.tests.outcomeOf(id), const TestWon(TestSide.target));
+
+    // It waits on while the one who asked is away, see TargetTestsController.
+    final leaving = gm.table.leave();
+    await talk();
+    await leaving;
+    expect(aria.tests.requestById(id), isNotNull);
   });
 
   _testFast('two who come at the same time get one map, though Presence is '

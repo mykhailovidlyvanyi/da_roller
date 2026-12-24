@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/dm/npc_copy.dart';
 
@@ -17,6 +18,11 @@ class NpcRosterController extends ChangeNotifier {
   // One stays after its token leaves the map, as an undo may bring it back.
   final Map<String, NpcCopy> _copies = {};
   final Map<String, TurnRolls> _turnRolls = {};
+
+  // The last attack or cast of the NPCs and the NPC that made it, while its stunt
+  // points wait for the device of its target, see TurnRolls.stuntsAwaited. One
+  // for all, as the NPCs share the dice panel.
+  ({String npcId, DiceRollResult result})? stuntsAwaited;
 
   List<Npc> get npcs => List.unmodifiable(_npcs);
 

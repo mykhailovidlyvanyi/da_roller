@@ -22,6 +22,7 @@ class RollRecordJsonCodec {
   Map<String, dynamic> encode(RollRecord record) {
     return {
       'v': version,
+      'id': ?record.id,
       'characterId': record.characterId,
       'characterName': record.characterName,
       'subject': ?_subjectOrNull(record.subject),
@@ -37,6 +38,7 @@ class RollRecordJsonCodec {
       if (record.hidesTargetNumber) 'hidesTargetNumber': true,
       if (record.reroll case final reroll?)
         'reroll': {'talentId': ?reroll.talentId},
+      'askedAttackId': ?record.askedAttackId,
     };
   }
 
@@ -62,6 +64,10 @@ class RollRecordJsonCodec {
 
     try {
       return RollRecord(
+        id: switch (json['id']) {
+          final String id => id,
+          _ => null,
+        },
         characterId: characterId,
         characterName: characterName,
         origin: origin,
@@ -72,6 +78,10 @@ class RollRecordJsonCodec {
         targetNumber: targetNumber as int?,
         hidesTargetNumber: json['hidesTargetNumber'] == true,
         reroll: _readReroll(json['reroll']),
+        askedAttackId: switch (json['askedAttackId']) {
+          final String id => id,
+          _ => null,
+        },
       );
     } on ArgumentError {
       return null;

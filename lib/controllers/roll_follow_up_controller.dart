@@ -121,6 +121,11 @@ class RollFollowUpController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // The roll [rollId] was taken back, so it cannot be made again.
+  void forgetRoll(String rollId) {
+    if (_reroll?.offer.result.id == rollId) dismissReroll();
+  }
+
   void dismissReroll() {
     _reroll = null;
     notifyListeners();

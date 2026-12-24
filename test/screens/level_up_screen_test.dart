@@ -370,6 +370,25 @@ void main() {
     );
   });
 
+  testWidgets('damage that comes between two levels stays', (tester) async {
+    Future<int> raise({int damage = 0}) async {
+      final hero = warrior();
+      hero.combat.currentHealth = 20;
+      await openScreen(tester, hero);
+      await chooseAndRoll(tester, 'STRENGTH');
+      await tester.tap(find.text('Level up once more'));
+      await tester.pumpAndSettle();
+      hero.combat.takeDamage(damage);
+      await chooseAndRoll(tester, 'CUNNING');
+      await tester.tap(find.text('Level up'));
+      await tester.pumpAndSettle();
+      return popResult!.combat.currentHealth;
+    }
+
+    final unhurt = await raise();
+    expect(await raise(damage: 8), unhurt - 8);
+  });
+
   testWidgets('needs no Health roll after level 10', (tester) async {
     await openScreen(tester, warrior(level: 10));
 

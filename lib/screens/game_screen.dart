@@ -16,6 +16,7 @@ import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -28,6 +29,7 @@ import 'package:da_roller/services/class_stunt_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
 import 'package:da_roller/models/actions/combat_effect.dart';
+import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/character/character.dart';
 
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
@@ -89,6 +91,9 @@ class GameScreen extends StatefulWidget {
   // looked at.
   final bool resolvesAttacks;
 
+  // See CharacterController.turnRolls.
+  final TurnRolls? turnRolls;
+
   // Rolls the dice in place of the dice animation, so tests choose them.
   @visibleForTesting
   final DiceRoller? diceRoller;
@@ -105,6 +110,7 @@ class GameScreen extends StatefulWidget {
     this.heroById,
     this.targetTests,
     this.resolvesAttacks = BattleRules.resolvesAttacks,
+    this.turnRolls,
     this.diceRoller,
   });
 
@@ -181,7 +187,53 @@ class _GameScreenState extends State<GameScreen> {
     _dice.allows = _allowsRoll;
     _followUps.addListener(_rebuild);
     widget.targetTests?.addListener(_rebuild);
+    _answers = widget.targetTests?.attacksAnswered.listen(
+      (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
+    );
+    _restoreAwaitedStunts();
     _renameAtTable();
+  }
+
+  StreamSubscription<AttackAnswered>? _answers;
+
+  // The stunt points of an attack come only once it is known to hit.
+  void _onAttackAnswered(String attackId, bool? isHit) {
+    final result = _dice.answerAttack(attackId, isHit: isHit);
+    if (result == null) return;
+
+    widget.turnRolls?.stuntsAwaited = null;
+    _celebrateStunts(result);
+  }
+
+  void _onRollCancelled(DiceRollResult result, {String? attackId}) {
+    widget.targetTests?.cancelRoll(result.id, attackId: attackId);
+    _dice.cancelRoll(result.id);
+    _followUps.forgetRoll(result.id);
+    final rolls = widget.turnRolls;
+    if (rolls?.stuntsAwaited?.id == result.id) rolls?.stuntsAwaited = null;
+  }
+
+  void _onAttackMoved(DiceRollResult result, AttackRolled attack) {
+    final moved = _dice.moveAttack(
+      result.id,
+      attackId: attack.attackId,
+      target: attack.target,
+    );
+    if (moved != null) widget.turnRolls?.stuntsAwaited = moved;
+    widget.targetTests?.askAttack(attack);
+  }
+
+  // The hero may have been closed while the attack waited: its answer has come
+  // since then, or is still to come.
+  void _restoreAwaitedStunts() {
+    final awaited = widget.turnRolls?.stuntsAwaited;
+    final attackId = awaited?.roll.askedAttackId;
+    if (awaited == null || attackId == null) return;
+
+    _dice.restoreStunts(awaited);
+    if (widget.targetTests?.answerTo(attackId) case (:final isHit)) {
+      _onAttackAnswered(attackId, isHit);
+    }
   }
 
   void _rebuild() {
@@ -209,17 +261,24 @@ class _GameScreenState extends State<GameScreen> {
   ]);
 
   // The test [roll] is made for, or null for a roll of no test.
+  // A magic mishap covers the sheet, so until it is over every roll is its own.
+  // A reroll belongs to the roll it replaces.
   ({TestRequest request, TestSide side})? _testOf(DiceRoll roll) =>
-      _awaitedTests.firstWhereOrNull(
-        (test) => TargetTestService.matches(
-          roll,
-          test.request.focusIdsOf(test.side),
-          _character.attributes,
-        ),
-      );
+      _followUps.mishap != null || roll.reroll != null
+      ? null
+      : _awaitedTests.firstWhereOrNull(
+          (test) => TargetTestService.matches(
+            roll,
+            test.request.focusIdsOf(test.side),
+            _character.attributes,
+          ),
+        );
 
-  // A hero with a test to make may make only that one.
+  // A hero with a test to make may make only that one. A magic mishap comes
+  // first, and so may a reroll, which the next roll would take away.
   bool _allowsRoll(DiceRoll roll) {
+    if (_followUps.mishap != null || roll.reroll != null) return true;
+
     final awaited = _awaitedTests;
     if (awaited.isEmpty || _testOf(roll) != null) return true;
 
@@ -238,6 +297,10 @@ class _GameScreenState extends State<GameScreen> {
   // the dice panel itself included.
   void _recordRoll(DiceRollResult result) {
     if (!_hasCharacter) return;
+
+    if (result.roll.canGenerateStunts) {
+      widget.turnRolls?.stuntsAwaited = result.isAwaitingAnswer ? result : null;
+    }
 
     final record = RollRecord.local(
       characterId: _character.id,
@@ -294,6 +357,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     widget.targetTests?.removeListener(_rebuild);
+    unawaited(_answers?.cancel());
     _followUps.dispose();
     _dice.removeListener(_updateStuntsOnRoll);
     _dice.dispose();
@@ -364,13 +428,16 @@ class _GameScreenState extends State<GameScreen> {
       });
     }
 
-    if (!result.hasStunts) return result;
-
-    final stuntCount = result.stuntCount ?? 0;
-
-    _celebrate((l10n) => l10n.stuntCount(stuntCount));
+    _celebrateStunts(result);
 
     return result;
+  }
+
+  void _celebrateStunts(DiceRollResult result) {
+    if (!result.hasStunts) return;
+
+    final stuntCount = result.stuntCount ?? 0;
+    _celebrate((l10n) => l10n.stuntCount(stuntCount));
   }
 
   void _celebrate(String Function(AppLocalizations l10n) text) {
@@ -430,6 +497,12 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _startStuntEffect(CombatEffectKind kind) {
+    final bought = widget.turnRolls?.stuntEffects;
+    if (_dice.stuntRollId case final rollId?) {
+      bought?[kind] = rollId;
+    } else {
+      bought?.remove(kind);
+    }
     _onCharacterChanged(
       _character.copyWith(
         combat: _character.combat..addEffect(CombatEffect(kind)),
@@ -624,6 +697,12 @@ class _GameScreenState extends State<GameScreen> {
                       setState(() => _attributesFolded = folded),
                   coveredHeight: _dicePanelHeight,
                   statsOf: widget.resolvesAttacks ? _targets.statsOf : null,
+                  isTargetHere: _targets.isTargetHere,
+                  asksForHit: widget.resolvesAttacks
+                      ? _targets.asksForHit
+                      : null,
+                  onAskForHit: _targets.askForHit,
+                  answerTo: _targets.answerTo,
                   onTargetHit: widget.resolvesAttacks
                       ? _targets.hitTarget
                       : null,
@@ -641,7 +720,16 @@ class _GameScreenState extends State<GameScreen> {
                   onTargetsHit: widget.resolvesAttacks
                       ? _targets.hitTargets
                       : null,
-                  onTurnReset: _targets.cancelTests,
+                  onTurnReset: _targets.startTurn,
+                  onEncounterEnd: _targets.cancelTests,
+                  isTargetDown: _targets.isTargetDown,
+                  canCancelCast: _targets.canCancelCast,
+                  awaitedTargetsOf: _targets.awaitedTargetsOf,
+                  onRollCancelled: _onRollCancelled,
+                  onAttackMoved: _onAttackMoved,
+                  actorCell: _targets.actorCell,
+                  onReturnToken: _targets.returnActorTo,
+                  turnRolls: widget.turnRolls,
                   layoutBuilder: (sheet, turn) => BattleMapSwitcher(
                     showsMap: _showsBattleMap,
                     onCloseMap: _closeBattleMap,

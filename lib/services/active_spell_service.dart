@@ -130,26 +130,29 @@ class ActiveSpellService {
           ? null
           : maxSteps - paidRounds,
       endsWithEncounter: duration.kind == SpellDurationKind.encounter,
+      castId: result.id,
     );
   }
 
   // Puts [cast] in effect. A spell cast again on the same target replaces the
   // old one; an attack may be on another enemy, so it does not.
   static void start(ActiveSpell cast, Character character) {
-    final isAttack = findSpellById(cast.spellId)?.type == SpellType.attack;
     final combat = character.combat;
 
     for (final active in combat.spells) {
-      final isSame =
-          !isAttack &&
-          active.spellId == cast.spellId &&
-          active.onSelf == cast.onSelf;
-
-      if (isSame || _excludes(active.spellId, cast.spellId)) {
-        combat.removeSpell(active);
-      }
+      if (replaces(cast, active)) combat.removeSpell(active);
     }
     combat.addSpell(cast);
+  }
+
+  static bool replaces(ActiveSpell cast, ActiveSpell active) {
+    final isAttack = findSpellById(cast.spellId)?.type == SpellType.attack;
+    final isSame =
+        !isAttack &&
+        active.spellId == cast.spellId &&
+        active.onSelf == cast.onSelf;
+
+    return isSame || _excludes(active.spellId, cast.spellId);
   }
 
   // Death Magic and Death Syphon cancel each other.

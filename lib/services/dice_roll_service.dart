@@ -7,11 +7,15 @@ class DiceRollService {
   DiceRollResult createResult({
     required DiceRoll roll,
     required List<int> diceResults,
+    ({bool? isHit})? answer,
+    String? id,
   }) {
     // Validate the raw dice results before processing them.
     final validatedResult = DiceRollResult(
+      id: id,
       roll: roll,
       diceResults: diceResults,
+      answer: answer,
     );
 
     var hasStunts = false;
@@ -21,10 +25,12 @@ class DiceRollService {
     switch (roll.type) {
       case DiceRollType.attack:
       case DiceRollType.spellcasting:
-        // A roll that misses its target number generates no stunt points.
+        // A roll that misses its target number generates no stunt points, and
+        // an attack that waits for its answer has none yet.
         hasStunts =
             roll.canGenerateStunts &&
             _hasStunts(validatedResult.diceResults) &&
+            !validatedResult.isAwaitingAnswer &&
             validatedResult.isSuccess != false;
 
         // TODO: Change the number of stunt points from the spells of others:
@@ -58,11 +64,13 @@ class DiceRollService {
     }
 
     return DiceRollResult(
+      id: validatedResult.id,
       roll: roll,
       diceResults: validatedResult.diceResults,
       hasStunts: hasStunts,
       stuntCount: stuntCount,
       attributeValue: attributeValue,
+      answer: answer,
     );
   }
 

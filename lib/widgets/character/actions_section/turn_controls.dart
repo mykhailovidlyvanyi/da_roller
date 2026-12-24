@@ -40,6 +40,9 @@ class TurnControls extends StatelessWidget {
   // The turn or the encounter is over: what was rolled no longer counts.
   final VoidCallback onTurnReset;
 
+  // Called first when the encounter ends: what still waits is given up.
+  final VoidCallback? onEncounterEnd;
+
   // Which side the buttons keep to.
   final WrapAlignment alignment;
 
@@ -52,6 +55,7 @@ class TurnControls extends StatelessWidget {
     required this.effectsOn,
     required this.onRollInitiative,
     required this.onTurnReset,
+    this.onEncounterEnd,
     this.alignment = WrapAlignment.start,
   });
 
@@ -128,6 +132,7 @@ class TurnControls extends StatelessWidget {
         icon: Icons.flag_outlined,
         tooltip: l10n.endEncounterTooltip,
         onPressed: () {
+          onEncounterEnd?.call();
           onTurnReset();
           onCombatChanged(combat..endEncounter());
         },

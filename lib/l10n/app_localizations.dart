@@ -2067,6 +2067,12 @@ abstract class AppLocalizations {
   /// **'Roll damage'**
   String get rollDamage;
 
+  /// No description provided for @rollDamageOfFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll damage against {target}. Attacks waiting for their damage: {count}'**
+  String rollDamageOfFirst(String target, int count);
+
   /// No description provided for @removeWeapon.
   ///
   /// In en, this message translates to:
@@ -5065,6 +5071,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Roll the attack first: damage is dealt only on a hit'**
   String get damageNeedsAttack;
+
+  /// No description provided for @damageAwaitsAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the GM to tell whether the attack hit'**
+  String get damageAwaitsAnswer;
+
+  /// No description provided for @damageAwaitsHero.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the device of the player ({name}) to tell whether the attack hit'**
+  String damageAwaitsHero(String name);
+
+  /// No description provided for @attackAwaitsGm.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack: waiting for the GM ({name})'**
+  String attackAwaitsGm(String name);
+
+  /// No description provided for @attackAwaitsPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack: waiting for the player ({name})'**
+  String attackAwaitsPlayer(String name);
+
+  /// No description provided for @castAwaitsTests.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell}: waiting for the test ({names})'**
+  String castAwaitsTests(String spell, String names);
+
+  /// No description provided for @castTargetGone.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell}: the target is gone'**
+  String castTargetGone(String spell);
+
+  /// No description provided for @cancelAwaited.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelAwaited;
+
+  /// No description provided for @cancelAwaitedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes it back while nobody has answered: gives back the Mana, the ammunition and, in the same turn, the action'**
+  String get cancelAwaitedTooltip;
+
+  /// No description provided for @moveAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveAttack;
+
+  /// No description provided for @moveAttackTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the attack from {from} to {to}: the roll stays the same'**
+  String moveAttackTooltip(String from, String to);
+
+  /// No description provided for @rollHistoryCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'cancelled'**
+  String get rollHistoryCancelled;
 
   /// No description provided for @damageAttackMissed.
   ///

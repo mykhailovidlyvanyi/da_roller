@@ -15,6 +15,7 @@ import 'package:da_roller/data/l10n/talent/talent_description_translations.dart'
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
+import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
@@ -119,9 +120,16 @@ class ActionsSection extends StatefulWidget {
   // Rolls the damage of an attack. [onRoll] when null.
   final void Function(GameAction action, DiceRoll roll)? onRollDamage;
 
-  // Whether the damage of the attacks rolled this turn is rolled too, by
-  // [attackKey].
-  final Map<String, EffectRollStage> damageStages;
+  // The attacks rolled this turn, by [attackKey].
+  final TurnAttacks? attacks;
+
+  // See CharacterController.isTargetHere.
+  final IsTargetHere? isTargetHere;
+
+  // The attack made with the action whose target is down, so its roll may go to
+  // [target], and what moves it there.
+  final TurnAttack? Function(GameAction action)? movableAttackOf;
+  final void Function(TurnAttack attack, RollTarget target)? onMoveAttack;
 
   // The buttons above the lists, see TurnControls.
   final Widget turnControls;
@@ -163,7 +171,10 @@ class ActionsSection extends StatefulWidget {
     required this.turnControls,
     required this.turnNumber,
     this.onRollDamage,
-    this.damageStages = const {},
+    this.attacks,
+    this.isTargetHere,
+    this.movableAttackOf,
+    this.onMoveAttack,
     this.only,
     this.onHighlight,
     this.target,
@@ -938,7 +949,7 @@ class _ActionsSectionState extends State<ActionsSection> {
     final l10n = context.l10n;
 
     if (action.attack case final attack?) {
-      final damage = _damageRoll(action, attack);
+      final damage = _damageOfCurrent(action, attack);
       final manualDamage = _manualDamage(action, attack);
 
       return [
@@ -968,28 +979,23 @@ class _ActionsSectionState extends State<ActionsSection> {
           reasons: _reasons(action),
           onPressed: _canTake(action) ? () => _attack(action, attack) : null,
         ),
+        ?_moveButton(action),
         if (damage != null)
           _button(
             key: 'action-damage-${action.id}',
             caption: l10n.damage,
-            tooltip: l10n.rollDamage,
+            tooltip: _damageTooltip(action),
             icon: Icons.heart_broken,
             color: AppColors.damageRoll,
             reasons: [
               if (!action.canRollEffect)
                 _blockText(action.block!)
               else
-                ?switch (widget.damageStages[ActionsSection.attackKey(
-                  action,
-                )]) {
-                  EffectRollStage.ready => null,
-                  EffectRollStage.done => l10n.damageAlreadyRolled,
-                  EffectRollStage.failed => l10n.damageAttackMissed,
-                  null => l10n.damageNeedsAttack,
-                },
+                ..._damageNotes(action),
             ],
             onPressed: action.canRollEffect
-                ? () => _rollDamage(action, damage)
+                // The map may have changed since the button was built.
+                ? () => _rollDamage(action, _damageOfCurrent(action, attack)!)
                 : null,
           )
         // As wide as the damage button, so the text beside it does not wrap
@@ -1037,6 +1043,95 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
 
     return _performButtons(action);
+  }
+
+  // Moves the roll of an attack whose target is down to the picked one.
+  Widget? _moveButton(GameAction action) {
+    final l10n = context.l10n;
+    final attack = widget.movableAttackOf?.call(action);
+    final target = widget.target?.token;
+    if (attack == null ||
+        target == null ||
+        target.tokenId == attack.target!.tokenId ||
+        _targetNote(action) != null) {
+      return null;
+    }
+
+    return _button(
+      key: 'action-move-attack-${action.id}',
+      caption: l10n.moveAttack,
+      tooltip: l10n.moveAttackTooltip(attack.target!.name, target.name),
+      icon: Icons.redo,
+      color: AppColors.attackRoll,
+      reasons: const [],
+      onPressed: () => widget.onMoveAttack?.call(attack, target),
+    );
+  }
+
+  // Why there is no damage to roll. An older attack may still wait for its
+  // answer when the last one is over, so it has a note of its own.
+  List<String> _damageNotes(GameAction action) {
+    final l10n = context.l10n;
+    final current = _currentAttack(action);
+    final stage = current?.stage;
+    if (stage == EffectRollStage.ready) return const [];
+
+    final awaited = current != null && current.isAwaited
+        ? current
+        : widget.attacks
+              ?.awaitedOf(
+                ActionsSection.attackKey(action),
+                isTargetHere: widget.isTargetHere,
+              )
+              .firstOrNull;
+
+    return [
+      ?switch (stage) {
+        EffectRollStage.done => l10n.damageAlreadyRolled,
+        EffectRollStage.failed => l10n.damageAttackMissed,
+        null => l10n.damageNeedsAttack,
+        EffectRollStage.awaited || EffectRollStage.ready => null,
+      },
+      if (awaited != null) _awaitedNote(awaited),
+    ];
+  }
+
+  // Whose device has to tell whether the attack hit.
+  String _awaitedNote(TurnAttack attack) {
+    final l10n = context.l10n;
+    final target = attack.target;
+
+    return target?.characterId == null
+        ? l10n.damageAwaitsAnswer
+        : l10n.damageAwaitsHero(target!.name);
+  }
+
+  // The attack the damage button is for, see TurnAttacks.currentOf.
+  TurnAttack? _currentAttack(GameAction action) => widget.attacks?.currentOf(
+    ActionsSection.attackKey(action),
+    isTargetHere: widget.isTargetHere,
+  );
+
+  DiceRoll? _damageOfCurrent(GameAction action, ActionAttack attack) =>
+      _damageRoll(
+        action,
+        attack,
+        expertStrike: _currentAttack(action)?.expertStrike,
+      );
+
+  // The button rolls the damage of the first hit that waits for it. When that
+  // is not the last attack of the weapon, it tells whose damage it is.
+  String _damageTooltip(GameAction action) {
+    final key = ActionsSection.attackKey(action);
+    final waiting =
+        widget.attacks?.waitingOf(key, isTargetHere: widget.isTargetHere) ??
+        const [];
+    final first = waiting.firstOrNull;
+    final target = first?.target;
+
+    return target == null || first == widget.attacks?.lastOf(key)
+        ? context.l10n.rollDamage
+        : context.l10n.rollDamageOfFirst(target.name, waiting.length);
   }
 
   // Takes an action without a roll. One with a choice has a button for each.
@@ -1175,7 +1270,13 @@ class _ActionsSectionState extends State<ActionsSection> {
     );
   }
 
-  DiceRoll? _damageRoll(GameAction action, ActionAttack attack) {
+  // [expertStrike] is the trade of an attack already rolled, the chosen one
+  // when null.
+  DiceRoll? _damageRoll(
+    GameAction action,
+    ActionAttack attack, {
+    int? expertStrike,
+  }) {
     final l10n = context.l10n;
 
     final roll = ActionRollService.damageRoll(
@@ -1190,7 +1291,7 @@ class _ActionsSectionState extends State<ActionsSection> {
         ? null
         : ExpertStrikeService.damageRoll(
             roll,
-            _expertStrikeOf(attack),
+            expertStrike ?? _expertStrikeOf(attack),
             _expertStrikeName,
           );
   }

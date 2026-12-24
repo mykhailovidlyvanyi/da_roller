@@ -8,11 +8,13 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/device_target_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 
@@ -52,17 +54,28 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   late final _gameTable = GameTableController(
     rollHistory: _rollHistory,
     battleMap: _battleMap,
+    targetTests: _targetTests,
   );
+
+  // What the others at the table do to the heroes and the NPCs of this device.
+  late final DeviceTargetController _deviceTargets;
 
   // The phone may have slept, and missed what the table did.
   late final AppLifecycleListener _lifecycle;
 
-  // The tests the heroes and the NPCs of this device make against each other.
-  // TODO: Send them through the table too, so heroes of other devices take part.
-  final _targetTests = TargetTestsController();
+  // The tests the heroes and the NPCs of this device and of its table make
+  // against each other.
+  late final _targetTests = TargetTestsController(isHere: _isHere);
 
   // The heroes of this device, for the attacks of the NPCs on them.
   final _heroes = DeviceHeroes();
+
+  bool _isHere(TestParty party) {
+    if (party.characterId case final id?) return _heroes.byId(id) != null;
+
+    final token = _battleMap.map.tokenById(party.tokenId);
+    return token != null && _npcRoster.npcById(token.sourceId) != null;
+  }
 
   @override
   void initState() {
@@ -71,12 +84,21 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     _ownsPreferences = widget.preferences == null;
     _preferences = widget.preferences ?? UserPreferencesController();
     _preferences.load();
+    _deviceTargets = DeviceTargetController(
+      battleMap: _battleMap,
+      npcs: _npcRoster,
+      heroById: _heroes.byId,
+      tests: _targetTests,
+      rollHistory: _rollHistory,
+      gameTable: _gameTable,
+    );
     _lifecycle = AppLifecycleListener(onShow: _gameTable.refresh);
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _deviceTargets.dispose();
     _gameTable.dispose();
     _npcRoster.dispose();
     _battleMap.dispose();

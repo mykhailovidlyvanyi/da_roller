@@ -1315,6 +1315,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rollDamage => 'Roll damage';
 
   @override
+  String rollDamageOfFirst(String target, int count) {
+    return 'Roll damage against $target. Attacks waiting for their damage: $count';
+  }
+
+  @override
   String get removeWeapon => 'Remove weapon';
 
   @override
@@ -3105,6 +3110,53 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get damageNeedsAttack =>
       'Roll the attack first: damage is dealt only on a hit';
+
+  @override
+  String get damageAwaitsAnswer =>
+      'Waiting for the GM to tell whether the attack hit';
+
+  @override
+  String damageAwaitsHero(String name) {
+    return 'Waiting for the device of the player ($name) to tell whether the attack hit';
+  }
+
+  @override
+  String attackAwaitsGm(String name) {
+    return 'Attack: waiting for the GM ($name)';
+  }
+
+  @override
+  String attackAwaitsPlayer(String name) {
+    return 'Attack: waiting for the player ($name)';
+  }
+
+  @override
+  String castAwaitsTests(String spell, String names) {
+    return '$spell: waiting for the test ($names)';
+  }
+
+  @override
+  String castTargetGone(String spell) {
+    return '$spell: the target is gone';
+  }
+
+  @override
+  String get cancelAwaited => 'Cancel';
+
+  @override
+  String get cancelAwaitedTooltip =>
+      'Takes it back while nobody has answered: gives back the Mana, the ammunition and, in the same turn, the action';
+
+  @override
+  String get moveAttack => 'Move';
+
+  @override
+  String moveAttackTooltip(String from, String to) {
+    return 'Move the attack from $from to $to: the roll stays the same';
+  }
+
+  @override
+  String get rollHistoryCancelled => 'cancelled';
 
   @override
   String get damageAttackMissed =>
