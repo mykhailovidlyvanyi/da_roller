@@ -322,13 +322,13 @@ class _DmScreenState extends State<DmScreen> {
     );
     if (allowance == null) return;
 
+    final combat = character.combat;
+    _roster
+        .turnRollsOf(tokenId)
+        .countWalk(combat, () => combat.walk(meters, allowance));
     _updateCopy(
       tokenId,
-      npc.copyWith(
-        character: character.copyWith(
-          combat: character.combat..walk(meters, allowance),
-        ),
-      ),
+      npc.copyWith(character: character.copyWith(combat: combat)),
     );
   };
 
@@ -390,6 +390,27 @@ class _DmScreenState extends State<DmScreen> {
 
     _roster.stuntsAwaited = null;
     if (_roster.selected?.id == _stuntsNpcId) _celebrateStunts(result);
+  }
+
+  void _onRollCancelled(DiceRollResult result, {String? attackId}) {
+    widget.targetTests?.cancelRoll(result.id, attackId: attackId);
+    _dice.cancelRoll(result.id);
+    _followUps.forgetRoll(result.id);
+    if (_roster.stuntsAwaited?.result.id == result.id) {
+      _roster.stuntsAwaited = null;
+    }
+  }
+
+  void _onAttackMoved(DiceRollResult result, AttackRolled attack) {
+    final moved = _dice.moveAttack(
+      result.id,
+      attackId: attack.attackId,
+      target: attack.target,
+    );
+    if (_stuntsNpcId case final npcId? when moved != null) {
+      _roster.stuntsAwaited = (npcId: npcId, result: moved);
+    }
+    widget.targetTests?.askAttack(attack);
   }
 
   // The screen may have been closed while the attack waited, see
@@ -564,6 +585,7 @@ class _DmScreenState extends State<DmScreen> {
     );
     if (result == null) return;
 
+    _roster.turnRollsOf(request.partyOf(side).tokenId).testsMade++;
     _endNextTestEffects(request.partyOf(side).tokenId);
     widget.targetTests?.submitRoll(
       request.id,
@@ -1024,6 +1046,8 @@ class _DmScreenState extends State<DmScreen> {
       turnRolls: openToken == null ? null : _roster.turnRollsOf(openToken.id),
       onMapGrimoireChanged: (isOpen) =>
           setState(() => _isMapGrimoireOpen = isOpen),
+      onRollCancelled: _onRollCancelled,
+      onAttackMoved: _onAttackMoved,
       layoutBuilder: (sheet, turn) => _buildSwitcher(
         // An NPC in the form acts on the map all the same.
         selected.isSaved

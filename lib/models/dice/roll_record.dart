@@ -43,6 +43,9 @@ class HealthNote extends HistoryEntry {
 // One roll in the roll history. Holds only what the history shows, so rolls
 // of other players can be built from what they send, without a DiceRoll.
 class RollRecord extends HistoryEntry {
+  // DiceRollResult.id. Null for a roll of an older version of the app.
+  final String? id;
+
   final String characterId;
 
   // Name of the character at the time of the roll.
@@ -80,7 +83,11 @@ class RollRecord extends HistoryEntry {
   // are hidden from the players. Such a roll is never sent to the table.
   final bool isGmOnly;
 
+  // Whether the one who rolled took the attack or the cast back.
+  final bool isCancelled;
+
   RollRecord({
+    this.id,
     required this.characterId,
     required this.characterName,
     required this.origin,
@@ -94,6 +101,7 @@ class RollRecord extends HistoryEntry {
     this.askedAttackId,
     this.isHit,
     this.isGmOnly = false,
+    this.isCancelled = false,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (diceResults.isEmpty) {
       throw ArgumentError('A roll needs at least one die.');
@@ -112,6 +120,7 @@ class RollRecord extends HistoryEntry {
     bool isGmOnly = false,
   }) {
     return RollRecord(
+      id: result.id,
       characterId: characterId,
       characterName: characterName,
       origin: RollOrigin.local,
@@ -129,20 +138,35 @@ class RollRecord extends HistoryEntry {
   }
 
   // This attack with the answer to it.
-  RollRecord answered({required bool isHit}) => RollRecord(
+  RollRecord answered({required bool isHit}) => _copy(isHit: isHit);
+
+  RollRecord cancelled() => _copy(isHit: isHit, isCancelled: true);
+
+  // This attack made against [target] instead, under another id.
+  RollRecord moved({required String attackId, required RollTarget target}) =>
+      _copy(isHit: null, askedAttackId: attackId, target: target);
+
+  RollRecord _copy({
+    required bool? isHit,
+    String? askedAttackId,
+    RollTarget? target,
+    bool? isCancelled,
+  }) => RollRecord(
+    id: id,
     characterId: characterId,
     characterName: characterName,
     origin: origin,
     subject: subject,
-    target: target,
+    target: target ?? this.target,
     diceResults: diceResults,
     totalModifier: totalModifier,
     targetNumber: targetNumber,
     hidesTargetNumber: hidesTargetNumber,
     reroll: reroll,
-    askedAttackId: askedAttackId,
+    askedAttackId: askedAttackId ?? this.askedAttackId,
     isHit: isHit,
     isGmOnly: isGmOnly,
+    isCancelled: isCancelled ?? this.isCancelled,
   );
 
   bool get isRemote => origin == RollOrigin.remote;

@@ -55,7 +55,11 @@ class OpenTestsWanted extends TargetTestEvent {
   @override
   final String id;
 
-  const OpenTestsWanted(this.id);
+  // The tests this device still has open: it may have missed that one was given
+  // up, and those who gave it up tell again.
+  final List<String> openIds;
+
+  const OpenTestsWanted(this.id, {this.openIds = const []});
 }
 
 // An attack on a token whose sheet is on another device. That one knows the
@@ -68,11 +72,16 @@ class AttackRolled extends TargetTestEvent {
   final int total;
   final bool isMelee;
 
+  // The attacks whose roll was moved to [target], oldest first, as when their own
+  // ones had died.
+  final List<String> replacedIds;
+
   const AttackRolled({
     required this.attackId,
     required this.target,
     required this.total,
     required this.isMelee,
+    this.replacedIds = const [],
   });
 
   // Not that of the attack alone, which is the id of its damage.
@@ -90,6 +99,43 @@ class AttackAnswered extends TargetTestEvent {
 
   @override
   String get id => 'answered $attackId';
+}
+
+// The tests of the others that a device still has open, told to one who has come
+// to the table: those given up are cancelled again.
+class OpenTestsKnown extends TargetTestEvent {
+  @override
+  final String id;
+
+  final List<String> openIds;
+
+  const OpenTestsKnown(this.id, {required this.openIds});
+}
+
+// The one who made an attack or a cast took it back while it waited. The tests
+// of a cast are given up with TestCancelled.
+class RollCancelled extends TargetTestEvent {
+  // RollRecord.id.
+  final String rollId;
+
+  // Null for a cast.
+  final String? attackId;
+
+  const RollCancelled(this.rollId, {this.attackId});
+
+  @override
+  String get id => 'cancelled roll $rollId';
+}
+
+// The device with the sheet of the target took the damage, so the one that dealt
+// it does not send it again.
+class DamageTaken extends TargetTestEvent {
+  final String damageId;
+
+  const DamageTaken(this.damageId);
+
+  @override
+  String get id => 'taken $damageId';
 }
 
 // Damage dealt to a hero or an NPC, sent to the device that holds their sheet:

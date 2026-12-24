@@ -11,6 +11,9 @@ import 'package:da_roller/services/target_test_json_codec.dart';
 abstract class TargetTestExchange {
   Stream<TargetTestEvent> get events;
 
+  // This device may have missed some of them, as after a time offline.
+  Stream<void> get gaps;
+
   // Throws when the event could not be sent.
   Future<void> send(TargetTestEvent event);
 
@@ -25,6 +28,9 @@ class TableTargetTestExchange implements TargetTestExchange {
 
   @override
   Stream<TargetTestEvent> get events => _session.targetTestEvents;
+
+  @override
+  Stream<void> get gaps => _session.gaps;
 
   @override
   Future<void> send(TargetTestEvent event) =>
@@ -44,6 +50,9 @@ class LocalTargetTestExchange implements TargetTestExchange {
 
   @override
   Stream<TargetTestEvent> get events => _events.stream;
+
+  @override
+  Stream<void> get gaps => const Stream.empty();
 
   @override
   Future<void> send(TargetTestEvent event) async {

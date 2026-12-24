@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,7 @@ import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
@@ -42,11 +44,17 @@ import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
+import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 
 import '../helpers/npcs.dart';
 import '../helpers/talents.dart';
+import '../repositories/fake_battle_map_table.dart';
 import '../repositories/fake_game_table_repository.dart';
+
+// What happens between a Charge and the moment it is taken back.
+enum _Change { none, undo, test, slow, closed, lost }
 
 // Brings every event to all the devices, through JSON.
 class _Bus {
@@ -72,6 +80,9 @@ class _BusExchange implements TargetTestExchange {
 
   @override
   Stream<TargetTestEvent> get events => _bus._events.stream;
+
+  @override
+  Stream<void> get gaps => const Stream.empty();
 
   @override
   Future<void> send(TargetTestEvent event) async => _bus.bring(event);
@@ -260,6 +271,128 @@ void main() {
       },
     );
 
+    test('takes the damage dealt while it was away, once', () async {
+      player.connect(bus.join());
+      player.dealDamage(target: _genlock, damage: 9, damageId: 'd1');
+      await delivered();
+      gm.npcs.addAll([gm.npc]);
+      await gm.sit(bus);
+      await delivered();
+
+      // The token comes after the damage.
+      _addGenlock(gm.map);
+      await delivered();
+      expect(gm.health, 13);
+      expect(bus.sent.whereType<DamageTaken>().single.damageId, 'd1');
+
+      bus.bring(bus.sent.whereType<DamageDealt>().first);
+      await delivered();
+      expect(gm.health, 13);
+    });
+
+    test('does not answer an attack taken back or moved, and marks it in the '
+        'history', () async {
+      await gm.sit(bus);
+      gm.npcs.addAll([gm.npc]);
+      player.connect(bus.join());
+      RollRecord record(String id, String attackId) => RollRecord(
+        id: id,
+        characterId: 'aria',
+        characterName: 'Aria',
+        origin: RollOrigin.remote,
+        diceResults: const [1, 2, 3],
+        totalModifier: 0,
+        target: const RollTarget(name: 'Hurlock', tokenId: 'h'),
+        askedAttackId: attackId,
+      );
+      gm.history
+        ..add(record('r1', 'a1'))
+        ..add(record('r2', 'a2'));
+      player
+        ..askAttack(attack('a1', 15))
+        ..askAttack(attack('a2', 15))
+        ..cancelRoll('r1', attackId: 'a1')
+        ..askAttack(
+          const AttackRolled(
+            attackId: 'a3',
+            target: _genlock,
+            total: 15,
+            isMelee: true,
+            replacedIds: ['a2'],
+          ),
+        );
+      await delivered();
+      _addGenlock(gm.map);
+      await delivered();
+
+      expect(
+        bus.sent.whereType<AttackAnswered>().map((event) => event.attackId),
+        ['a3'],
+      );
+      final [first, second] = gm.history.records.toList();
+      expect((first.isCancelled, first.isSuccess), (true, null));
+      expect(second.target, _genlock);
+      expect(second.isSuccess, isTrue);
+    });
+
+    test('a reroll replaces the damage the game master has missed', () async {
+      gm.npcs.addAll([gm.npc]);
+      _addGenlock(gm.map);
+      await gm.sit(bus);
+      player.dealDamage(target: _genlock, damage: 9, damageId: 'd1');
+      await delivered();
+      player.dealDamage(target: _genlock, damage: 5, replacesId: 'd1');
+      await delivered();
+      player.connect(bus.join());
+      await delivered();
+
+      expect(bus.sent.whereType<DamageDealt>().single.damage, 5);
+      expect(gm.health, 17);
+    });
+
+    test('hears again of what was taken back or moved twice while it was '
+        'away', () async {
+      RollRecord record(String id, String attackId) => RollRecord(
+        id: id,
+        characterId: 'aria',
+        characterName: 'Aria',
+        origin: RollOrigin.remote,
+        diceResults: const [1, 2, 3],
+        totalModifier: 0,
+        target: const RollTarget(name: 'Hurlock', tokenId: 'h'),
+        askedAttackId: attackId,
+      );
+      gm.history
+        ..add(record('r1', 'a1'))
+        ..add(record('r2', 'a2'));
+      player.connect(bus.join());
+      player
+        ..askAttack(attack('a1', 15))
+        ..askAttack(attack('a2', 15))
+        ..cancelRoll('r1', attackId: 'a1');
+      for (final replaced in [
+        ['a2'],
+        ['a2', 'a3'],
+      ]) {
+        player.askAttack(
+          AttackRolled(
+            attackId: 'a${replaced.length + 2}',
+            target: _genlock,
+            total: 15,
+            isMelee: true,
+            replacedIds: replaced,
+          ),
+        );
+      }
+      await delivered();
+
+      await gm.sit(bus);
+      await delivered();
+      final [first, second] = gm.history.records.toList();
+      expect(first.isCancelled, isTrue);
+      expect((second.askedAttackId, second.target), ('a4', _genlock));
+    });
+
     test('leaves an attack on an NPC it has lost to the GM', () async {
       _addGenlock(gm.map);
       await gm.sit(bus);
@@ -275,6 +408,8 @@ void main() {
     late BattleMapController map;
     late RollHistoryController history;
     late NpcRosterController npcs;
+    // Aria as her screen left her.
+    late Character latest;
 
     setUp(() {
       map = BattleMapController();
@@ -328,7 +463,7 @@ void main() {
                 equippedMeleeWeaponId: greatsword.id,
               ),
             ),
-            onCharacterChanged: (_) {},
+            onCharacterChanged: (character) => latest = character,
             onBackToCharacters: () {},
             rollHistory: history,
             battleMap: map,
@@ -395,6 +530,227 @@ void main() {
       await tap(tester, find.byTooltip(RegExp('^You can reroll. The second')));
       expect(dealt().last.replacesId, asked.attackId);
       expect(dealt().last.damage, history.records.last.total);
+    });
+
+    testWidgets('tells after a moment whom an attack waits for, and takes it '
+        'back with its action', (tester) async {
+      await face(tester, dice: () => [3, 3, 5]);
+      await tap(tester, onMap('action-attack-melee_attack'));
+      final asked = bus.sent.whereType<AttackRolled>().single;
+      final line = onMap('awaited-${asked.attackId}');
+      expect(line, findsNothing);
+
+      await tester.pump(AwaitedActions.delay);
+      expect(line, findsOneWidget);
+      expect(find.text('Attack: waiting for the GM (Genlock)'), findsWidgets);
+      await tap(tester, onMap('cancel-awaited-${asked.attackId}'));
+      expect(line, findsNothing);
+      final cancelled = bus.sent.whereType<RollCancelled>().single;
+      expect(cancelled.attackId, asked.attackId);
+      expect(cancelled.rollId, history.records.single.id);
+
+      // Too late.
+      bus.bring(AttackAnswered(asked.attackId, isHit: true));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Show stunts'), findsNothing);
+      await tap(tester, onMap('action-damage-melee_attack'));
+      expect(dealt(), isEmpty);
+    });
+
+    for (final (name, isTaken, change) in [
+      ('walks back with its action', false, _Change.none),
+      (
+        'stays with its action spent when its cell is taken',
+        true,
+        _Change.none,
+      ),
+      ('gives its action when the walk was undone before', false, _Change.undo),
+      ('walks back after a test', false, _Change.test),
+      ('walks back before the table confirms the walk', false, _Change.slow),
+      ('gives its action though the sheet was closed', false, _Change.closed),
+      ('gives its action when the table seemed lost', false, _Change.lost),
+    ]) {
+      testWidgets('a Charge taken back $name', (tester) async {
+        final rolls = TurnRolls();
+        await face(tester, dice: () => [3, 3, 5], turnRolls: rolls);
+        final table = FakeBattleMapTable().join('aria');
+        map.connect(table);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        CharacterCombat combat() =>
+            tester.widget<TurnControls>(find.byType(TurnControls).first).combat;
+        final hero = map.map.tokens.firstWhere(
+          (token) => token.id != 'genlock',
+        );
+        final start = hero.cell;
+        HexCell beside(int columns) =>
+            HexCell(start.column + columns, start.row);
+        HexCell heroCell() => map.map.tokenById(hero.id)!.cell;
+        map.perform(
+          MoveBattleMapToken(tokenId: 'genlock', to: beside(3)),
+          by: _gm,
+        );
+        await tap(tester, onMap('roll-initiative'));
+        await tap(tester, onMap('action-attack-charge'));
+        final asked = bus.sent.whereType<AttackRolled>().single;
+        expect(combat().majorActionsUsed, 1);
+        await tap(tester, find.byKey(const ValueKey('map-actions-tab-major')));
+
+        final token = find.byWidgetPredicate(
+          (widget) =>
+              widget is BattleMapTokenView && widget.token.id == hero.id,
+        );
+        final genlock = find.byWidgetPredicate(
+          (widget) =>
+              widget is BattleMapTokenView && widget.token.id == 'genlock',
+        );
+        final from = tester.getCenter(token);
+        final step = (tester.getCenter(genlock) - from) / 3;
+        final gesture = await tester.startGesture(
+          from,
+          kind: PointerDeviceKind.mouse,
+        );
+        if (change == _Change.slow) table.hold();
+        await gesture.moveTo(from + step * 2);
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(heroCell(), beside(2));
+        expect(
+          combat().metersLeft == combat().metersPaid,
+          change == _Change.slow,
+        );
+
+        if (isTaken) {
+          map
+            ..perform(
+              AddBattleMapToken(
+                tokenId: 'other',
+                kind: BattleMapTokenKind.npc,
+                sourceId: 'genlock-npc',
+                name: 'Hurlock',
+              ),
+              by: _gm,
+            )
+            ..perform(
+              MoveBattleMapToken(tokenId: 'other', to: start),
+              by: _gm,
+            );
+        }
+        switch (change) {
+          case _Change.undo:
+            map.undo(by: _gm);
+          case _Change.test:
+            await tap(tester, onMap('compact-value-STRENGTH'));
+            expect(history.records, hasLength(3));
+          case _Change.closed:
+            table.hold();
+          case _Change.lost:
+            table
+              ..hold()
+              ..losesAnswers = true;
+          case _Change.none || _Change.slow:
+            break;
+        }
+        await tester.pump(AwaitedActions.delay);
+        await tap(tester, onMap('cancel-awaited-${asked.attackId}'));
+        if (change == _Change.closed) {
+          await tester.pumpWidget(const SizedBox());
+          table.release();
+          await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: GameScreen(
+                character: latest,
+                onCharacterChanged: (character) => latest = character,
+                onBackToCharacters: () {},
+                rollHistory: history,
+                battleMap: map,
+                npcs: npcs,
+                targetTests: player,
+                turnRolls: rolls,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        } else {
+          table.release();
+          await tester.pumpAndSettle();
+        }
+
+        expect(heroCell(), isTaken ? beside(2) : start);
+        expect(combat().majorActionsUsed, isTaken ? 1 : 0);
+        if (!isTaken) expect(combat().metersPaid, 0);
+      });
+    }
+
+    testWidgets('an All-Out Attack taken back leaves the effect of the next '
+        'one', (tester) async {
+      await face(tester, dice: () => [3, 3, 5]);
+      Iterable<CombatEffectKind> effects() =>
+          latest.combat.effects.map((effect) => effect.kind);
+      await tap(tester, onMap('roll-initiative'));
+      await tap(tester, onMap('action-attack-all_out_attack'));
+      await tap(tester, onMap('new-turn'));
+      expect(effects(), isEmpty);
+      await tap(tester, onMap('action-attack-all_out_attack'));
+      await tester.pump(AwaitedActions.delay);
+      final [first, second] = [
+        for (final asked in bus.sent.whereType<AttackRolled>()) asked.attackId,
+      ];
+
+      await tap(tester, onMap('cancel-awaited-$first'));
+      expect(effects(), [CombatEffectKind.allOutAttack]);
+      await tap(tester, onMap('cancel-awaited-$second'));
+      expect(effects(), isEmpty);
+    });
+
+    testWidgets('moves the roll to another target when its own is down', (
+      tester,
+    ) async {
+      await face(tester, dice: () => [3, 3, 5]);
+      await tap(tester, onMap('action-attack-melee_attack'));
+      final asked = bus.sent.whereType<AttackRolled>().single;
+      // It hit, so nothing is given back any more.
+      bus.bring(AttackAnswered(asked.attackId, isHit: true));
+      await tester.pumpAndSettle();
+      final cell = map.map.tokenById('genlock')!.cell;
+      map
+        ..perform(
+          AddBattleMapToken(
+            tokenId: 'other',
+            kind: BattleMapTokenKind.npc,
+            sourceId: 'genlock-npc',
+            name: 'Hurlock',
+            health: 20,
+            maxHealth: 20,
+          ),
+          by: _gm,
+        )
+        ..perform(const RemoveBattleMapToken('genlock'), by: _gm)
+        ..perform(
+          MoveBattleMapToken(tokenId: 'other', to: cell),
+          by: _gm,
+        );
+      await tester.pumpAndSettle();
+      await tap(tester, find.byTooltip('Hurlock'));
+      if (onMap('action-move-attack-melee_attack').evaluate().isEmpty) {
+        await tap(tester, find.byKey(const ValueKey('map-actions-tab-major')));
+      }
+      await tap(tester, onMap('action-move-attack-melee_attack'));
+
+      final moved = bus.sent.whereType<AttackRolled>().last;
+      expect(moved.replacedIds, [asked.attackId]);
+      expect((moved.target.name, moved.total), ('Hurlock', asked.total));
+      expect(onMap('action-move-attack-melee_attack'), findsNothing);
+      await tester.pump(AwaitedActions.delay);
+      expect(onMap('awaited-${moved.attackId}'), findsOneWidget);
+      expect(onMap('cancel-awaited-${moved.attackId}'), findsNothing);
+
+      bus.bring(AttackAnswered(moved.attackId, isHit: true));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Show stunts'), findsOneWidget);
+      await tap(tester, onMap('action-damage-melee_attack'));
+      expect(dealt().single.target.tokenId, 'other');
     });
 
     testWidgets('gets the stunt points of a hit with its answer, none for a '

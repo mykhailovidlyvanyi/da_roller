@@ -3121,6 +3121,44 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String attackAwaitsGm(String name) {
+    return 'Attack: waiting for the GM ($name)';
+  }
+
+  @override
+  String attackAwaitsPlayer(String name) {
+    return 'Attack: waiting for the player ($name)';
+  }
+
+  @override
+  String castAwaitsTests(String spell, String names) {
+    return '$spell: waiting for the test ($names)';
+  }
+
+  @override
+  String castTargetGone(String spell) {
+    return '$spell: the target is gone';
+  }
+
+  @override
+  String get cancelAwaited => 'Cancel';
+
+  @override
+  String get cancelAwaitedTooltip =>
+      'Takes it back while nobody has answered: gives back the Mana, the ammunition and, in the same turn, the action';
+
+  @override
+  String get moveAttack => 'Move';
+
+  @override
+  String moveAttackTooltip(String from, String to) {
+    return 'Move the attack from $from to $to: the roll stays the same';
+  }
+
+  @override
+  String get rollHistoryCancelled => 'cancelled';
+
+  @override
   String get damageAttackMissed =>
       'The attack missed: damage is dealt only on a hit';
 

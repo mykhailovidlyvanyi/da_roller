@@ -126,6 +126,11 @@ class ActionsSection extends StatefulWidget {
   // See CharacterController.isTargetHere.
   final IsTargetHere? isTargetHere;
 
+  // The attack made with the action whose target is down, so its roll may go to
+  // [target], and what moves it there.
+  final TurnAttack? Function(GameAction action)? movableAttackOf;
+  final void Function(TurnAttack attack, RollTarget target)? onMoveAttack;
+
   // The buttons above the lists, see TurnControls.
   final Widget turnControls;
 
@@ -168,6 +173,8 @@ class ActionsSection extends StatefulWidget {
     this.onRollDamage,
     this.attacks,
     this.isTargetHere,
+    this.movableAttackOf,
+    this.onMoveAttack,
     this.only,
     this.onHighlight,
     this.target,
@@ -972,6 +979,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           reasons: _reasons(action),
           onPressed: _canTake(action) ? () => _attack(action, attack) : null,
         ),
+        ?_moveButton(action),
         if (damage != null)
           _button(
             key: 'action-damage-${action.id}',
@@ -1035,6 +1043,29 @@ class _ActionsSectionState extends State<ActionsSection> {
     }
 
     return _performButtons(action);
+  }
+
+  // Moves the roll of an attack whose target is down to the picked one.
+  Widget? _moveButton(GameAction action) {
+    final l10n = context.l10n;
+    final attack = widget.movableAttackOf?.call(action);
+    final target = widget.target?.token;
+    if (attack == null ||
+        target == null ||
+        target.tokenId == attack.target!.tokenId ||
+        _targetNote(action) != null) {
+      return null;
+    }
+
+    return _button(
+      key: 'action-move-attack-${action.id}',
+      caption: l10n.moveAttack,
+      tooltip: l10n.moveAttackTooltip(attack.target!.name, target.name),
+      icon: Icons.redo,
+      color: AppColors.attackRoll,
+      reasons: const [],
+      onPressed: () => widget.onMoveAttack?.call(attack, target),
+    );
   }
 
   // Why there is no damage to roll. An older attack may still wait for its

@@ -12,6 +12,7 @@ import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -178,9 +179,78 @@ class TargetActionResolver {
     }
   }
 
-  // A new turn, or the end of the encounter: the tests are given up.
+  // Whether a cast may be taken back: none of its targets has rolled one of
+  // [testIds] yet, so nobody knows how it goes. One whose target is gone, and its
+  // test with it, may be taken back too.
+  bool canCancelCast(List<String> testIds) =>
+      testIds.isNotEmpty && !testIds.any(tests!.hasTargetRolled);
+
+  // The names of the targets of the last cast of [spellId] who still have to
+  // roll.
+  List<String> awaitedTargetsOf(String spellId) => [
+    for (final request in _spellTestsOf(spellId))
+      if (tests!.isAwaiting(request.id, TestSide.target)) request.target.name,
+  ];
+
+  // The end of the encounter: the tests are given up.
   void cancelTests() {
     if (actorId() case final id?) tests?.cancelAllBy(id);
+  }
+
+  // A new turn: the casts whose targets have all rolled are over. The others
+  // wait on, as the attacks do.
+  void startTurn() {
+    final id = actorId();
+    final tests = this.tests;
+    if (id == null || tests == null) return;
+
+    final spellIds = {
+      for (final request in tests.involving(id))
+        if (request.initiator.actorId == id)
+          if (request.source case SpellTestSource(:final spellId)) spellId,
+    };
+    for (final spellId in spellIds) {
+      final isOver = _spellTestsOf(spellId)
+          .every((request) => tests.outcomeOf(request.id) is TestWon);
+      if (isOver) closeSpellTests(spellId);
+    }
+  }
+
+  // Whether [target] is dead or gone, as far as this device knows.
+  bool isTargetDown(RollTarget target) {
+    final token = battleMap?.map.tokenById(target.tokenId);
+    if (token == null) return true;
+
+    return switch (target.characterId) {
+      null => (token.health ?? 1) <= 0,
+      final id => heroById?.call(id)?.combat.currentHealth == 0,
+    };
+  }
+
+  // Where the token of the one who acts stands.
+  HexCell? actorCell() => _actorToken?.cell;
+
+  // Puts that token back on [cell]. [onSettled] hears whether it stands there.
+  // It may hear true after false, see BattleMapController.perform.
+  void returnActorTo(HexCell cell, void Function(bool isBack) onSettled) {
+    final token = _actorToken;
+    final id = actorId();
+    if (token == null || id == null) return onSettled(false);
+    // As after an undo of the walk: its metres are spent all the same.
+    if (token.cell == cell) return onSettled(true);
+
+    final battleMap = this.battleMap!;
+    final isMoved = battleMap.perform(
+      MoveBattleMapToken(tokenId: token.id, to: cell),
+      by: isGameMaster
+          ? const BattleMapActor.gameMaster()
+          : BattleMapActor.hero(id),
+      // The walk itself may be refused too: the token stands there without the
+      // way back then.
+      onSettled: (isBack, _) =>
+          onSettled(isBack || battleMap.map.tokenById(token.id)?.cell == cell),
+    );
+    if (!isMoved) onSettled(false);
   }
 
   // Whether the token of [target] is still on the battle map.
@@ -224,10 +294,10 @@ class TargetActionResolver {
   }
 
   // Takes the damage another device dealt to an NPC of this one. Does nothing
-  // for any other target.
-  void takeDamage(DamageDealt event) {
+  // and returns false for any other target.
+  bool takeDamage(DamageDealt event) {
     final target = event.target;
-    if (target.characterId != null) return;
+    if (target.characterId != null || statsOf(target) == null) return false;
 
     final replacesId = event.replacesId;
     if (replacesId != null && _hits.containsKey(replacesId)) {
@@ -235,6 +305,7 @@ class TargetActionResolver {
     } else {
       _hit(event.id, target, event.damage, isPenetrating: event.isPenetrating);
     }
+    return true;
   }
 
   void _hit(

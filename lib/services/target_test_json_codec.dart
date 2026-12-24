@@ -37,18 +37,37 @@ class TargetTestJsonCodec {
           'type': 'test.cancelled',
           'requestId': requestId,
         },
-        OpenTestsWanted(:final id) => {'type': 'test.wanted', 'id': id},
+        OpenTestsWanted(:final id, :final openIds) => {
+          'type': 'test.wanted',
+          'id': id,
+          if (openIds.isNotEmpty) 'openIds': openIds,
+        },
         AttackRolled() => {
           'type': 'attack.rolled',
           'attackId': event.attackId,
           'target': _encodeTarget(event.target),
           'total': event.total,
           if (event.isMelee) 'isMelee': true,
+          if (event.replacedIds.isNotEmpty) 'replacedIds': event.replacedIds,
         },
         AttackAnswered(:final attackId, :final isHit) => {
           'type': 'attack.answered',
           'attackId': attackId,
           'isHit': ?isHit,
+        },
+        OpenTestsKnown(:final id, :final openIds) => {
+          'type': 'test.known',
+          'id': id,
+          'openIds': openIds,
+        },
+        RollCancelled(:final rollId, :final attackId) => {
+          'type': 'roll.cancelled',
+          'rollId': rollId,
+          'attackId': ?attackId,
+        },
+        DamageTaken(:final damageId) => {
+          'type': 'test.damageTaken',
+          'damageId': damageId,
         },
         DamageDealt() => {
           'type': 'test.damage',
@@ -78,7 +97,10 @@ class TargetTestJsonCodec {
         _ => null,
       },
       'test.wanted' => switch (json['id']) {
-        final String id => OpenTestsWanted(id),
+        final String id => OpenTestsWanted(
+          id,
+          openIds: _stringList(json['openIds']) ?? const [],
+        ),
         _ => null,
       },
       'attack.rolled' => _decodeAttack(json),
@@ -87,6 +109,24 @@ class TargetTestJsonCodec {
           attackId,
           isHit: isHit,
         ),
+        _ => null,
+      },
+      'test.known' => switch ((json['id'], _stringList(json['openIds']))) {
+        (final String id, final openIds?) => OpenTestsKnown(
+          id,
+          openIds: openIds,
+        ),
+        _ => null,
+      },
+      'roll.cancelled' => switch ((json['rollId'], json['attackId'])) {
+        (final String rollId, final String? attackId) => RollCancelled(
+          rollId,
+          attackId: attackId,
+        ),
+        _ => null,
+      },
+      'test.damageTaken' => switch (json['damageId']) {
+        final String damageId => DamageTaken(damageId),
         _ => null,
       },
       'test.damage' => _decodeDamage(json),
@@ -263,6 +303,7 @@ class TargetTestJsonCodec {
           target: target,
           total: total,
           isMelee: json['isMelee'] == true,
+          replacedIds: _stringList(json['replacedIds']) ?? const [],
         ),
       _ => null,
     };

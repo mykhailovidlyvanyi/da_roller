@@ -1,5 +1,7 @@
 //lib/models/dice/dice_roll_result.dart
 
+import 'package:uuid/uuid.dart';
+
 import 'package:da_roller/models/dice/dice_roll.dart';
 
 // Rolls the dice on the dice panel and returns the result, or null when no
@@ -7,6 +9,10 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 typedef RollDice = Future<DiceRollResult?> Function(DiceRoll roll);
 
 class DiceRollResult {
+  // Stays the same when the answer to an attack comes. The roll history of the
+  // others knows the roll by it too.
+  final String id;
+
   final DiceRoll roll;
   final List<int> diceResults;
 
@@ -19,13 +25,15 @@ class DiceRollResult {
   final ({bool? isHit})? answer;
 
   DiceRollResult({
+    String? id,
     required this.roll,
     required List<int> diceResults,
     this.hasStunts = false,
     this.stuntCount,
     this.attributeValue,
     this.answer,
-  }) : diceResults = List.unmodifiable(diceResults) {
+  }) : id = id ?? const Uuid().v4(),
+       diceResults = List.unmodifiable(diceResults) {
     if (diceResults.length != roll.diceCount) {
       throw ArgumentError(
         'Expected ${roll.diceCount} dice results, '

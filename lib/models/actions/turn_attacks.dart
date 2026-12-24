@@ -3,6 +3,7 @@
 import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
+import 'package:da_roller/models/actions/spent_action.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 
 // One attack rolled this turn. Another one is an attack of its own, even with
@@ -20,6 +21,19 @@ class TurnAttack {
   // The trade of Expert Strike it was rolled with: its damage takes the same.
   final int expertStrike;
 
+  // What it took, to give back when it is cancelled. Null for an attack no
+  // other device tells of.
+  final SpentAction? spent;
+
+  // The ids of the same roll against its earlier targets, see [TurnAttacks.move].
+  final List<String> replacedIds;
+
+  // Whether one of them had its answer, so nothing is given back any more.
+  final bool wasAnswered;
+
+  // Which Defence of the target counts.
+  final bool isMelee;
+
   // Null when the app cannot tell whether it hit, or not yet.
   bool? get isHit => _isHit;
   bool? _isHit;
@@ -32,6 +46,10 @@ class TurnAttack {
     required bool? isHit,
     this.expertStrike = 0,
   }) : id = const Uuid().v4(),
+       spent = null,
+       replacedIds = const [],
+       wasAnswered = false,
+       isMelee = true,
        _isHit = isHit,
        _stage = _stageOf(isHit);
 
@@ -41,7 +59,23 @@ class TurnAttack {
     required this.key,
     required this.target,
     this.expertStrike = 0,
+    this.spent,
+    this.isMelee = true,
+    this.replacedIds = const [],
+    this.wasAnswered = false,
   }) : _stage = EffectRollStage.awaited;
+
+  // The same roll against [target]: it is asked anew whether it hits.
+  TurnAttack _movedTo(RollTarget target) => TurnAttack.asked(
+    id: const Uuid().v4(),
+    key: key,
+    target: target,
+    expertStrike: expertStrike,
+    spent: spent,
+    isMelee: isMelee,
+    replacedIds: [...replacedIds, id],
+    wasAnswered: wasAnswered || !isAwaited,
+  );
 
   static EffectRollStage _stageOf(bool? isHit) =>
       isHit ?? true ? EffectRollStage.ready : EffectRollStage.failed;
@@ -71,6 +105,36 @@ class TurnAttacks {
             other.key == attack.key && other.isHit == null && !other.isAwaited,
       )
       ..add(attack);
+  }
+
+  // Every attack that has no answer yet, oldest first.
+  List<TurnAttack> get awaited => [
+    for (final attack in _attacks)
+      if (attack.isAwaited) attack,
+  ];
+
+  // The first attack of the weapon whose roll may go to another target: its own
+  // one is down and its damage is not rolled.
+  TurnAttack? movableOf(
+    String key, {
+    required bool Function(RollTarget target) isTargetDown,
+  }) => _attacks
+      .where(
+        (attack) =>
+            attack.key == key &&
+            attack.spent != null &&
+            (attack.isAwaited || attack.stage == EffectRollStage.ready) &&
+            isTargetDown(attack.target!),
+      )
+      .firstOrNull;
+
+  // Takes back an attack that has no answer yet.
+  bool cancel(TurnAttack attack) => attack.isAwaited && _attacks.remove(attack);
+
+  // Puts the roll of [attack] against [target] in its place and returns it.
+  TurnAttack? move(TurnAttack attack, RollTarget target) {
+    final index = _attacks.indexOf(attack);
+    return index < 0 ? null : _attacks[index] = attack._movedTo(target);
   }
 
   // Counts the answers that have come to the attacks that wait for one.

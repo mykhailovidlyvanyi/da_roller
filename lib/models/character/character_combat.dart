@@ -271,6 +271,12 @@ class CharacterCombat {
     _bonusMana = _bonusValue(_bonusMana, value);
   }
 
+  /// Gives back bonus Mana spent on what was cancelled. It is not a new one, so
+  /// a dying character gets it too.
+  void returnBonusMana(int amount) {
+    if (amount > 0) _bonusMana += amount;
+  }
+
   // A bonus never goes below 0 and never grows while dying.
   int _bonusValue(int current, int value) {
     if (value < 0) return 0;

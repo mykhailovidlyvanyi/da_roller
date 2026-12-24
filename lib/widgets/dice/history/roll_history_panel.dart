@@ -278,7 +278,15 @@ class RollHistoryRow extends StatelessWidget {
               text: '${record.total}',
               style: valueStyle.copyWith(color: AppColors.diceTotal),
             ),
-            if (isSuccess != null) ...[
+            if (record.isCancelled)
+              TextSpan(
+                text: ' - ${l10n.rollHistoryCancelled}',
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontStyle: FontStyle.italic,
+                ),
+              )
+            else if (isSuccess != null) ...[
               const TextSpan(text: ' - '),
               TextSpan(
                 text: isSuccess ? l10n.diceSuccess : l10n.diceFailure,

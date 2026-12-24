@@ -44,6 +44,11 @@ class _FakeTable implements TargetTestExchange {
   @override
   Stream<TargetTestEvent> get events => _events.stream;
 
+  final gapsController = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get gaps => gapsController.stream;
+
   @override
   Future<void> send(TargetTestEvent event) async {
     if (hangs) return Completer<void>().future;
@@ -219,7 +224,11 @@ void main() {
 
     test('counts an event that comes twice once', () async {
       final dealt = <DamageDealt>[];
-      tests.damageDealt.listen(dealt.add);
+      // As the device with the sheet does.
+      tests.damageDealt.listen((event) {
+        dealt.add(event);
+        tests.confirmDamage(event.id);
+      });
       final id = tests.request(
         initiator: _aria,
         target: _bran,
@@ -274,34 +283,159 @@ void main() {
       expect(tests.requestById(id), isNull);
     });
 
-    test('leaving gives up the tests, and the table hears of those of this '
-        'device', () async {
+    test('leaving keeps the tests of this device and forgets those of the '
+        'others until they ask again', () async {
       final id = requestLightning();
-      table.receive(
-        const TestRequested(
-          TestRequest(
-            id: 'theirs',
-            initiator: _bran,
-            target: _aria,
-            focusIds: ['strength_might'],
-            difficulty: TestAgainst(12),
-            source: SpellTestSource('lightning'),
-          ),
+      const theirs = TestRequested(
+        TestRequest(
+          id: 'theirs',
+          initiator: _bran,
+          target: _aria,
+          focusIds: ['strength_might'],
+          difficulty: TestAgainst(12),
+          source: SpellTestSource('lightning'),
         ),
       );
+      table.receive(theirs);
       await delivered();
-      expect(tests.awaitingRollOf('aria').single.id, 'theirs');
 
       await tests.disconnect();
-
       expect(tests.awaitingRollOf('aria'), isEmpty);
-      expect(tests.requestById(id), isNull);
-      expect(table.sent.whereType<TestCancelled>().single.requestId, id);
+      expect(tests.requestById(id), isNotNull);
+      expect(table.sent.whereType<TestCancelled>(), isEmpty);
 
-      requestLightning();
+      table.sent.clear();
+      tests.connect(table);
+      table.receive(theirs);
       await delivered();
-      expect(table.sent, hasLength(2));
-      expect(tests.awaitedFrom('aria'), hasLength(1));
+      expect(table.sent.whereType<TestRequested>().first.request.id, id);
+      expect(tests.awaitingRollOf('aria').single.id, 'theirs');
+    });
+
+    test('tells at the next table what was taken back away from it', () async {
+      final id = requestLightning();
+      await delivered();
+      await tests.disconnect();
+      tests
+        ..cancel(id)
+        ..cancelRoll('roll', attackId: 'a1');
+      await delivered();
+      table.sent.clear();
+
+      tests.connect(table);
+      await delivered();
+      expect(table.sent.whereType<TestCancelled>().single.requestId, id);
+      expect(table.sent.whereType<RollCancelled>().single.attackId, 'a1');
+      expect(table.sent.whereType<TestRequested>(), isEmpty);
+    });
+
+    test(
+      'one who comes back tells again what the others have missed',
+      () async {
+        final bran = TargetTestsController(
+          isHere: (party) => party.characterId == 'bran',
+        );
+        addTearDown(bran.dispose);
+        final cancelled = <String>[];
+        bran.rollsCancelled.listen((event) => cancelled.add(event.rollId));
+        bran.connect(table);
+        final id = requestLightning();
+        await delivered();
+        expect(bran.requestById(id), isNotNull);
+
+        // Heard by the table, but not by Bran, who was offline.
+        final deaf = _FakeTable();
+        addTearDown(deaf.close);
+        tests.connect(deaf);
+        tests
+          ..cancel(id)
+          ..cancelRoll('roll', attackId: 'a1');
+        await delivered();
+        await tests.disconnect();
+        expect(bran.requestById(id), isNotNull);
+
+        tests.connect(table);
+        await delivered();
+        expect(bran.requestById(id), isNull);
+        expect(cancelled, ['roll']);
+      },
+    );
+
+    test(
+      'ignores an answer to an attack that was taken back or moved',
+      () async {
+        AttackRolled attack(String id, {List<String> replacedIds = const []}) =>
+            AttackRolled(
+              attackId: id,
+              target: const RollTarget(name: 'Genlock', tokenId: 'g'),
+              total: 15,
+              isMelee: true,
+              replacedIds: replacedIds,
+            );
+        tests
+          ..askAttack(attack('a1'))
+          ..askAttack(attack('a2'))
+          ..askAttack(attack('a3', replacedIds: ['a2']))
+          ..cancelRoll('roll', attackId: 'a1');
+        await delivered();
+        for (final id in ['a1', 'a2', 'a3']) {
+          table.receive(AttackAnswered(id, isHit: true));
+        }
+        await delivered();
+
+        expect(tests.answerTo('a1'), isNull);
+        expect(tests.answerTo('a2'), isNull);
+        expect(tests.answerTo('a3'), (isHit: true));
+      },
+    );
+
+    test('after a gap asks again for all that has no answer, and tells its own '
+        'rolls to one who asks again', () async {
+      final id = requestLightning();
+      const target = RollTarget(name: 'Genlock', tokenId: 'g');
+      tests
+        ..askAttack(
+          const AttackRolled(
+            attackId: 'a1',
+            target: target,
+            total: 15,
+            isMelee: true,
+          ),
+        )
+        ..dealDamage(target: target, damage: 5, damageId: 'd1')
+        ..dealDamage(target: target, damage: 6, damageId: 'd2');
+      await delivered();
+      table.receive(const DamageTaken('d1'));
+      const theirs = TestRequested(
+        TestRequest(
+          id: 'theirs',
+          initiator: _bran,
+          target: _aria,
+          focusIds: ['strength_might'],
+          difficulty: TestAgainst(12),
+          source: SpellTestSource('lightning'),
+        ),
+      );
+      table.receive(theirs);
+      await delivered();
+      tests.submitRoll('theirs', TestSide.target, _roll([3, 3, 3]));
+      await delivered();
+      table.sent.clear();
+
+      table.gapsController.add(null);
+      await delivered();
+      expect(
+        table.sent.whereType<OpenTestsWanted>().single.openIds,
+        contains('theirs'),
+      );
+      expect(table.sent.whereType<TestRequested>().single.request.id, id);
+      expect(table.sent.whereType<AttackRolled>().single.attackId, 'a1');
+      expect(table.sent.whereType<DamageDealt>().single.id, 'd2');
+
+      table.sent.clear();
+      table.receive(theirs);
+      await delivered();
+      expect(table.sent.whereType<TestRolled>().single.requestId, 'theirs');
     });
 
     test('keeps a settled test after leaving, as the damage still counts on '
@@ -321,7 +455,6 @@ void main() {
       await tests.disconnect();
 
       expect(tests.outcomeOf(id), const TestWon(TestSide.target));
-      expect(table.sent.whereType<TestCancelled>().single.requestId, id);
     });
 
     test('damage to a hero of this device stays here', () async {
@@ -404,8 +537,8 @@ void main() {
       },
     );
 
-    test('hears of a test it gave up out of reach again, to give it up once '
-        'more', () async {
+    test('gives a test up at the next table when this one was out of '
+        'reach', () async {
       final gm = TargetTestsController()..connect(table);
       addTearDown(gm.dispose);
       final id = requestLightning();
@@ -416,12 +549,11 @@ void main() {
       await delivered();
       await gm.disconnect();
       table.isDown = false;
+      expect(tests.requestById(id), isNotNull);
       gm.connect(table);
       await delivered();
-      expect(gm.requestById(id), isNotNull);
 
-      gm.cancel(id);
-      await delivered();
+      expect(gm.requestById(id), isNull);
       expect(tests.requestById(id), isNull);
     });
 
@@ -455,38 +587,6 @@ void main() {
       },
     );
 
-    test('tells those who wait for a hero of this device that they leave, and '
-        'nobody else', () async {
-      final tests = TargetTestsController(
-        isHere: (party) => party.characterId == 'aria',
-      )..connect(table);
-      addTearDown(tests.dispose);
-      TestRequested asked(String id, TestParty target) => TestRequested(
-        TestRequest(
-          id: id,
-          initiator: const TestParty(name: 'Emissary', tokenId: 'e'),
-          target: target,
-          focusIds: const ['strength_might'],
-          difficulty: const TestAgainst(12),
-          source: const SpellTestSource('lightning'),
-        ),
-      );
-      table
-        ..receive(asked('of-aria', _aria))
-        ..receive(asked('of-bran', _bran))
-        ..receive(asked('rolled', _aria));
-      await delivered();
-      tests.submitRoll('rolled', TestSide.target, _roll([6, 6, 6]));
-      await delivered();
-
-      await tests.disconnect();
-
-      expect(
-        table.sent.whereType<TestCancelled>().map((event) => event.requestId),
-        ['of-aria'],
-      );
-    });
-
     testWidgets('does not hold the one who leaves a table out of reach', (
       tester,
     ) async {
@@ -506,6 +606,45 @@ void main() {
 
     TargetTestEvent? sendAndRead(TargetTestEvent event) =>
         codec.decode(jsonDecode(jsonEncode(codec.encode(event))));
+
+    test('reads back what is taken back, moved and taken', () {
+      final cancelled =
+          sendAndRead(const RollCancelled('r', attackId: 'a'))!
+              as RollCancelled;
+      expect((cancelled.rollId, cancelled.attackId), ('r', 'a'));
+      expect(
+        (sendAndRead(const RollCancelled('r'))! as RollCancelled).attackId,
+        isNull,
+      );
+      expect(
+        (sendAndRead(const DamageTaken('d'))! as DamageTaken).damageId,
+        'd',
+      );
+      final moved =
+          sendAndRead(
+                const AttackRolled(
+                  attackId: 'b',
+                  target: RollTarget(name: 'Genlock', tokenId: 'g'),
+                  total: 15,
+                  isMelee: true,
+                  replacedIds: ['a'],
+                ),
+              )!
+              as AttackRolled;
+      expect(moved.replacedIds, ['a']);
+      expect(
+        (sendAndRead(const OpenTestsWanted('w', openIds: ['t']))!
+                as OpenTestsWanted)
+            .openIds,
+        ['t'],
+      );
+      expect(
+        (sendAndRead(const OpenTestsKnown('k', openIds: ['t']))!
+                as OpenTestsKnown)
+            .openIds,
+        ['t'],
+      );
+    });
 
     test('reads back a request', () {
       const request = TestRequest(

@@ -27,6 +27,10 @@ class ActiveSpell {
   // minutes or hours has neither this nor rounds: the player ends it.
   final bool endsWithEncounter;
 
+  // DiceRollResult.id of the cast, to end the spell when the cast is cancelled.
+  // Not saved.
+  final String? castId;
+
   const ActiveSpell({
     required this.spellId,
     this.step = 0,
@@ -35,6 +39,7 @@ class ActiveSpell {
     this.upkeep,
     this.extensionsLeft,
     this.endsWithEncounter = false,
+    this.castId,
   });
 
   bool get canExtend => upkeep != null && extensionsLeft != 0;
@@ -50,6 +55,7 @@ class ActiveSpell {
       upkeep: upkeep,
       extensionsLeft: extensionsLeft ?? this.extensionsLeft,
       endsWithEncounter: endsWithEncounter,
+      castId: castId,
     );
   }
 }

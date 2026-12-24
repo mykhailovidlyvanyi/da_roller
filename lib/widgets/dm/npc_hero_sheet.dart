@@ -13,6 +13,7 @@ import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 
 // A saved NPC on the hero sheet: the attributes column on the left in its
@@ -42,6 +43,10 @@ class NpcHeroSheet extends StatelessWidget {
   final TurnRolls? turnRolls;
   final Widget Function(Widget sheet, HeroTurn turn)? layoutBuilder;
   final ValueChanged<bool>? onMapGrimoireChanged;
+  final void Function(DiceRollResult result, {String? attackId})?
+  onRollCancelled;
+  final void Function(DiceRollResult result, AttackRolled attack)?
+  onAttackMoved;
 
   // Goes back to the form.
   final VoidCallback onEdit;
@@ -62,6 +67,8 @@ class NpcHeroSheet extends StatelessWidget {
     this.turnRolls,
     this.layoutBuilder,
     this.onMapGrimoireChanged,
+    this.onRollCancelled,
+    this.onAttackMoved,
   });
 
   @override
@@ -105,7 +112,15 @@ class NpcHeroSheet extends StatelessWidget {
       castTestOf: tests?.castTestOf,
       castSecondaryTestsOf: tests?.castSecondaryTestsOf,
       onSpellTestsClosed: tests?.closeSpellTests,
-      onTurnReset: tests?.cancelTests,
+      onTurnReset: tests?.startTurn,
+      onEncounterEnd: tests?.cancelTests,
+      isTargetDown: hits?.isTargetDown,
+      canCancelCast: tests?.canCancelCast,
+      awaitedTargetsOf: tests?.awaitedTargetsOf,
+      onRollCancelled: onRollCancelled,
+      onAttackMoved: onAttackMoved,
+      actorCell: targets?.actorCell,
+      onReturnToken: targets?.returnActorTo,
       turnRolls: turnRolls,
       layoutBuilder: layoutBuilder,
       onMapGrimoireChanged: onMapGrimoireChanged,

@@ -8,9 +8,11 @@ class DiceRollService {
     required DiceRoll roll,
     required List<int> diceResults,
     ({bool? isHit})? answer,
+    String? id,
   }) {
     // Validate the raw dice results before processing them.
     final validatedResult = DiceRollResult(
+      id: id,
       roll: roll,
       diceResults: diceResults,
       answer: answer,
@@ -62,6 +64,7 @@ class DiceRollService {
     }
 
     return DiceRollResult(
+      id: validatedResult.id,
       roll: roll,
       diceResults: validatedResult.diceResults,
       hasStunts: hasStunts,

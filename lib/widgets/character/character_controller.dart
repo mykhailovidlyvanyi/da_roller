@@ -2,8 +2,12 @@
 
 import 'dart:math';
 
+import 'package:collection/collection.dart';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/actions/spent_action.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
 import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
@@ -67,7 +71,9 @@ import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/services/target_stats_service.dart';
+import 'package:da_roller/services/spent_action_service.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
+import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
 import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
@@ -148,7 +154,15 @@ class CharacterController extends StatefulWidget {
     this.onSpellTestsClosed,
     this.onTargetsHit,
     this.onTurnReset,
+    this.onEncounterEnd,
     this.turnRolls,
+    this.isTargetDown,
+    this.canCancelCast,
+    this.awaitedTargetsOf,
+    this.onRollCancelled,
+    this.onAttackMoved,
+    this.actorCell,
+    this.onReturnToken,
   });
 
   // What was rolled this turn, when it outlives this sheet, as for the copies
@@ -192,9 +206,35 @@ class CharacterController extends StatefulWidget {
   final void Function(List<TargetHit> hits, {required bool isPenetrating})?
   onTargetsHit;
 
-  // A new turn of the hero, or the end of the encounter: the tests they asked
-  // for are given up.
+  // A new turn of the hero: the tests of their casts that are settled are over.
   final VoidCallback? onTurnReset;
+
+  // The end of the encounter: all the tests they asked for are given up.
+  final VoidCallback? onEncounterEnd;
+
+  // Whether the target of an attack is dead or gone, so the roll may go to
+  // another one.
+  final bool Function(RollTarget target)? isTargetDown;
+
+  // Whether a cast, by the tests it asked for, may still be taken back, and the
+  // names of the targets of the last cast of a spell who have to roll.
+  final bool Function(List<String> testIds)? canCancelCast;
+  final List<String> Function(String spellId)? awaitedTargetsOf;
+
+  // An attack, with its TurnAttack.id, or a cast was taken back.
+  final void Function(DiceRollResult result, {String? attackId})?
+  onRollCancelled;
+
+  // The attack of [result] was moved to another target and asks for a new
+  // answer.
+  final void Function(DiceRollResult result, AttackRolled attack)?
+  onAttackMoved;
+
+  // Where the token of the hero stands on the battle map, and what puts it back
+  // there and tells whether it went.
+  final HexCell? Function()? actorCell;
+  final void Function(HexCell cell, void Function(bool isBack) onSettled)?
+  onReturnToken;
 
   // What protects the token an attack is made against, see TargetStats. An
   // attack on a target with no stats, such as a hero, is left to the GM: it
@@ -271,6 +311,29 @@ class _CharacterControllerState extends State<CharacterController> {
   void initState() {
     super.initState();
     _character = widget.character;
+    _rolls.onTokenBack = _takeTokensBack;
+    if (_rolls.tokensBack.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _takeTokensBack());
+    }
+  }
+
+  @override
+  void dispose() {
+    // The next sheet of the hero may be there already.
+    if (_rolls.onTokenBack == _takeTokensBack) _rolls.onTokenBack = null;
+    super.dispose();
+  }
+
+  // Gives the actions of the cancelled Charges back.
+  void _takeTokensBack() {
+    if (!mounted || _rolls.tokensBack.isEmpty) return;
+
+    final combat = _character.combat;
+    for (final spent in _rolls.tokensBack) {
+      SpentActionService.refundAction(combat, spent, _rolls, isBack: true);
+    }
+    _rolls.tokensBack.clear();
+    _updateCombat(combat);
   }
 
   @override
@@ -426,7 +489,11 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // Every roll of the sheet goes through here, so the effects of actions count
   // whichever block it was made from.
-  Future<DiceRollResult?> _roll(DiceRoll roll) async {
+  // [onRolled] comes before the roll changes anything on the sheet.
+  Future<DiceRollResult?> _roll(
+    DiceRoll roll, {
+    ValueChanged<DiceRollResult>? onRolled,
+  }) async {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     final result = await widget.onRoll(
@@ -444,6 +511,9 @@ class _CharacterControllerState extends State<CharacterController> {
 
     // Nothing was rolled while other dice were still rolling.
     if (result == null || !mounted) return result;
+
+    onRolled?.call(result);
+    if (CombatEffectService.isTest(roll)) _rolls.testsMade++;
 
     if (_activeResistanceId != null && _canResist(roll)) {
       setState(() => _activeResistanceId = null);
@@ -472,6 +542,9 @@ class _CharacterControllerState extends State<CharacterController> {
     if (manaCost > _character.combat.availableMana) return null;
 
     DiceRollResult? result;
+    CharacterCombat? before;
+    ({String? ammunitionId, String? unloadedWeaponId})? shot;
+    TurnAttack Function(SpentAction spent)? asked;
 
     if (roll != null) {
       final attack = action.attack;
@@ -497,18 +570,25 @@ class _CharacterControllerState extends State<CharacterController> {
             );
 
       result = attack?.weapon is RangedWeapon
-          ? await _rollRangedAttack(made)
-          : await _roll(made);
+          ? await _rollRangedAttack(
+              made,
+              onRolled: (_) => before = _character.combat.copyWith(),
+              onShot: (spent) => shot = spent,
+            )
+          : await _roll(
+              made,
+              onRolled: (_) => before = _character.combat.copyWith(),
+            );
 
       if (result == null || !mounted) return result;
       if (askedId != null) {
-        _rolls.attacks.add(
-          TurnAttack.asked(
-            id: askedId,
-            key: ActionsSection.attackKey(action),
-            target: target,
-            expertStrike: expertStrike,
-          ),
+        asked = (spent) => TurnAttack.asked(
+          id: askedId,
+          key: ActionsSection.attackKey(action),
+          target: target,
+          expertStrike: expertStrike,
+          spent: spent,
+          isMelee: attack!.weapon is MeleeWeapon,
         );
         widget.onAskForHit?.call(
           AttackRolled(
@@ -552,8 +632,27 @@ class _CharacterControllerState extends State<CharacterController> {
         case final allowance?) {
       combat.settleMove(allowance);
     }
-    if (effect != null) combat.addEffect(effect);
+    // An object of its own: that of the action is the same for every attack, and
+    // a cancelled one must not end the effect of the next, see
+    // SpentActionService.
+    if (effect != null) {
+      combat.addEffect(CombatEffect(effect.kind, amount: effect.amount));
+    }
     if (effect?.kind == CombatEffectKind.prepare) combat.endTurn();
+    _rolls.actionsMade++;
+    if (asked != null) {
+      _rolls.attacks.add(
+        asked(
+          _spentOn(
+            result!,
+            before!,
+            unloadedWeaponId: shot?.unloadedWeaponId,
+            ammunitionId: shot?.ammunitionId,
+            isCharge: action.distance != null,
+          ),
+        ),
+      );
+    }
     _updateCharacter(
       _character.copyWith(
         combat: combat,
@@ -562,6 +661,161 @@ class _CharacterControllerState extends State<CharacterController> {
     );
 
     return result;
+  }
+
+  // What the action of [result] took, now that it is done.
+  SpentAction _spentOn(
+    DiceRollResult result,
+    CharacterCombat before, {
+    String? unloadedWeaponId,
+    String? ammunitionId,
+    bool isCharge = false,
+    List<String> testIds = const [],
+  }) => SpentAction(
+    result: result,
+    before: before,
+    after: _character.combat.copyWith(),
+    turnNumber: _rolls.turnNumber,
+    roundsPassed: _rolls.roundsPassed,
+    actionsMade: _rolls.actionsMade,
+    testsMade: _rolls.testsMade,
+    unloadedWeaponId: unloadedWeaponId,
+    ammunitionId: ammunitionId,
+    isCharge: isCharge,
+    testIds: testIds,
+    cell: widget.actorCell?.call(),
+  );
+
+  // Takes back an attack that has no answer yet. One that hit an earlier target
+  // gives nothing back.
+  void _cancelAttack(TurnAttack attack, {bool returnsToken = true}) {
+    _settleAttacks();
+    final spent = attack.spent;
+    if (spent == null || !_rolls.attacks.cancel(attack)) return;
+
+    if (attack.wasAnswered) {
+      widget.onRollCancelled?.call(spent.result, attackId: attack.id);
+      return;
+    }
+    _refund(spent, attackId: attack.id, returnsToken: returnsToken);
+  }
+
+  bool _canCancelCast(SpentAction cast) =>
+      widget.canCancelCast?.call(cast.testIds) ?? false;
+
+  // Takes back the last cast of [spellId] while no target has rolled. False when
+  // it is too late.
+  bool _cancelCast(String spellId) {
+    final spent = _rolls.casts[spellId];
+    if (spent == null || !_canCancelCast(spent)) return false;
+
+    widget.onSpellTestsClosed?.call(spellId);
+    _rolls
+      ..casts.remove(spellId)
+      ..spellStages.remove(spellId)
+      ..spellTargets.remove(spellId)
+      ..spellSecondaries.remove(spellId)
+      ..castDragonDice.remove(spellId);
+    _refund(spent);
+    return true;
+  }
+
+  void _refund(
+    SpentAction spent, {
+    String? attackId,
+    bool returnsToken = true,
+  }) {
+    widget.onRollCancelled?.call(spent.result, attackId: attackId);
+
+    final combat = _character.combat;
+    final cell = spent.cell;
+    final cellNow = widget.actorCell?.call();
+    final isAway = cell != null && cellNow != null && cellNow != cell;
+    final walksBack =
+        returnsToken &&
+        cell != null &&
+        widget.onReturnToken != null &&
+        SpentActionService.canWalkBack(combat, spent, _rolls, isAway: isAway);
+
+    final refunded = SpentActionService.refund(_character, spent, _rolls);
+    if (!walksBack) {
+      SpentActionService.refundAction(combat, spent, _rolls, isAway: isAway);
+    }
+    _updateCharacter(refunded);
+    if (!walksBack) return;
+
+    var isRefunded = false;
+    widget.onReturnToken!(cell, (isBack) {
+      if (!isBack || isRefunded) return;
+
+      isRefunded = true;
+      _rolls.addTokenBack(spent);
+    });
+  }
+
+  // The encounter is over, so nobody waits any more. The tokens stay.
+  void _cancelAwaited() {
+    for (final attack in _rolls.attacks.awaited) {
+      _cancelAttack(attack, returnsToken: false);
+    }
+    _rolls.casts.keys.toList().forEach(_cancelCast);
+    widget.onEncounterEnd?.call();
+  }
+
+  void _moveAttack(TurnAttack attack, RollTarget target) {
+    final spent = attack.spent;
+    final moved = _rolls.attacks.move(attack, target);
+    if (spent == null || moved == null) return;
+
+    setState(() {});
+    widget.onAttackMoved?.call(
+      spent.result,
+      AttackRolled(
+        attackId: moved.id,
+        target: target,
+        total: spent.result.total,
+        isMelee: moved.isMelee,
+        replacedIds: moved.replacedIds,
+      ),
+    );
+  }
+
+  // Whose answer the attacks and the casts wait for.
+  List<AwaitedAction> _awaitedActions(List<Spell> spells) {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    String nameOf(String spellId) =>
+        switch (spells.firstWhereOrNull((spell) => spell.id == spellId)) {
+          final spell? => getSpellName(spell, languageCode),
+          null => spellId,
+        };
+
+    return [
+      for (final attack in _rolls.attacks.awaited)
+        if (attack.target case final target?)
+          (
+            id: attack.id,
+            text: target.characterId == null
+                ? l10n.attackAwaitsGm(target.name)
+                : l10n.attackAwaitsPlayer(target.name),
+            onCancel: attack.wasAnswered ? null : () => _cancelAttack(attack),
+          ),
+      for (final MapEntry(key: spellId, value: spent) in _rolls.casts.entries)
+        if ((
+              widget.awaitedTargetsOf?.call(spellId) ?? const <String>[],
+              _canCancelCast(spent),
+            )
+            case (final names, final canCancel)
+            when names.isNotEmpty || canCancel)
+          (
+            id: spent.result.id,
+            text: names.isEmpty
+                ? l10n.castTargetGone(nameOf(spellId))
+                : l10n.castAwaitsTests(nameOf(spellId), names.join(', ')),
+            onCancel: canCancel ? () => _cancelCast(spellId) : null,
+          ),
+    ];
   }
 
   // The only way a spell is cast, whichever block it was made from. A failed
@@ -592,6 +846,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final arcs = hasSecondaries
         ? secondaries.take(casting.stepOf(spell)).toList()
         : const <RollTarget>[];
+    CharacterCombat? before;
     final result = await _roll(
       casting
           .castingRoll(
@@ -600,6 +855,11 @@ class _CharacterControllerState extends State<CharacterController> {
             focusLabel: l10n.focus,
           )
           .withTarget(target),
+      onRolled: (_) {
+        // This cast takes the place of the one before, which may still wait.
+        _cancelCast(spell.id);
+        before = _character.combat.copyWith();
+      },
     );
 
     // Nothing was cast while other dice were still rolling.
@@ -624,25 +884,35 @@ class _CharacterControllerState extends State<CharacterController> {
     }
 
     widget.onSpellTestsClosed?.call(spell.id);
+    _rolls.casts.remove(spell.id);
+    final testIds = <String?>[];
     if (isCast && spell.test?.isAskedOnCast == true) {
       final spellpower =
           casting.spellpower(spell) + spell.test!.spellpowerModifier;
       final dragonDie = _rolls.castDragonDice[spell.id];
       if (target != null) {
-        widget.onRequestTest?.call(spell, target, spellpower, dragonDie);
+        testIds.add(
+          widget.onRequestTest?.call(spell, target, spellpower, dragonDie),
+        );
       }
       for (final arc in arcs) {
-        widget.onRequestTest?.call(
-          spell,
-          arc,
-          spellpower,
-          dragonDie,
-          isSecondary: true,
+        testIds.add(
+          widget.onRequestTest?.call(
+            spell,
+            arc,
+            spellpower,
+            dragonDie,
+            isSecondary: true,
+          ),
         );
       }
     }
     final combat = _character.combat..spendMana(manaCost);
     if (casting.takesMajorAction(spell)) combat.useAction(ActionCost.major);
+    _rolls.actionsMade++;
+    if (testIds.nonNulls.toList() case final testIds when testIds.isNotEmpty) {
+      _rolls.casts[spell.id] = _spentOn(result, before!, testIds: testIds);
+    }
     _updateCombat(combat);
   }
 
@@ -701,6 +971,7 @@ class _CharacterControllerState extends State<CharacterController> {
     }
 
     // The tests are used up with the damage they changed.
+    _rolls.casts.remove(spell.id);
     if (castTest != null || secondaryTests.isNotEmpty) {
       widget.onSpellTestsClosed?.call(spell.id);
     }
@@ -841,9 +1112,14 @@ class _CharacterControllerState extends State<CharacterController> {
     onRollEffect: _rollSpellEffect,
   );
 
-  void _resetTurnRolls() {
-    setState(_rolls.startTurn);
+  void _resetTurnRolls({bool passesRound = true}) {
+    setState(() => _rolls.startTurn(passesRound: passesRound));
     widget.onTurnReset?.call();
+    _rolls.casts.removeWhere(
+      (spellId, spent) =>
+          !_canCancelCast(spent) &&
+          (widget.awaitedTargetsOf?.call(spellId).isEmpty ?? true),
+    );
   }
 
   // The encounter starts with its initiative roll.
@@ -851,7 +1127,7 @@ class _CharacterControllerState extends State<CharacterController> {
     final result = await _roll(roll);
     if (result == null || !mounted) return;
 
-    _resetTurnRolls();
+    _resetTurnRolls(passesRound: false);
     _updateCombat(_character.combat..startEncounter());
   }
 
@@ -866,7 +1142,9 @@ class _CharacterControllerState extends State<CharacterController> {
     );
     if (allowance == null) return;
 
-    _updateCombat(_character.combat..walk(meters, allowance));
+    final combat = _character.combat;
+    _rolls.countWalk(combat, () => combat.walk(meters, allowance));
+    _updateCombat(combat);
   }
 
   ValueChanged<int> _walkerOf(int turnNumber) =>
@@ -887,7 +1165,12 @@ class _CharacterControllerState extends State<CharacterController> {
     if (wasOverMap) widget.onMapGrimoireChanged?.call(false);
   }
 
-  Future<DiceRollResult?> _rollRangedAttack(DiceRoll roll) async {
+  // [onShot] hears what the shot took.
+  Future<DiceRollResult?> _rollRangedAttack(
+    DiceRoll roll, {
+    ValueChanged<DiceRollResult>? onRolled,
+    ValueChanged<({String? ammunitionId, String? unloadedWeaponId})>? onShot,
+  }) async {
     final weapon = _character.rangedWeaponInHands;
 
     if (weapon == null) return null;
@@ -903,15 +1186,20 @@ class _CharacterControllerState extends State<CharacterController> {
         .firstOrNull;
     if (!weapon.canShoot(ammunition)) return null;
 
-    final result = await _roll(roll);
+    final result = await _roll(roll, onRolled: onRolled);
 
     // Nothing was shot while other dice were still rolling.
     if (result == null || !mounted) return result;
 
     if (weapon.ammunitionType != null) _spendAmmunition(ammunitionId);
     if (needsReload) {
+      _rolls.lastShots[weapon.id] = result.id;
       _updateCombat(_character.combat..unloadWeapon(weapon.id));
     }
+    onShot?.call((
+      ammunitionId: weapon.ammunitionType == null ? null : ammunitionId,
+      unloadedWeaponId: needsReload ? weapon.id : null,
+    ));
 
     return result;
   }
@@ -1207,7 +1495,12 @@ class _CharacterControllerState extends State<CharacterController> {
       ...widget.extraSpells,
     ];
 
-    final characterSheet = _buildSheet(spells: spells, casting: casting);
+    final awaited = _awaitedActions(spells);
+    final characterSheet = _buildSheet(
+      spells: spells,
+      casting: casting,
+      awaited: awaited,
+    );
 
     final sheet = _withGrimoire(
       characterSheet,
@@ -1241,7 +1534,7 @@ class _CharacterControllerState extends State<CharacterController> {
           ),
         ),
       ),
-      controls: _buildTurnControls(WrapAlignment.end),
+      controls: _buildTurnControls(awaited, isOnMap: true),
       actionList: (cost, onReach, target) => Builder(
         builder: (context) => characterSheet.actionList(
           context,
@@ -1334,8 +1627,12 @@ class _CharacterControllerState extends State<CharacterController> {
     );
   }
 
-  Widget _buildTurnControls([WrapAlignment alignment = WrapAlignment.start]) {
-    return TurnControls(
+  // The buttons of the turn, with what waits for the others under them.
+  Widget _buildTurnControls(
+    List<AwaitedAction> awaited, {
+    bool isOnMap = false,
+  }) {
+    final controls = TurnControls(
       attributes: CharacterSheet.rollAttributes(
         _character.attributes,
         dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
@@ -1349,13 +1646,27 @@ class _CharacterControllerState extends State<CharacterController> {
       effectsOn: _effectsOn,
       onRollInitiative: _rollInitiative,
       onTurnReset: _resetTurnRolls,
-      alignment: alignment,
+      onEncounterEnd: _cancelAwaited,
+      alignment: isOnMap ? WrapAlignment.end : WrapAlignment.start,
+    );
+    final alignment = isOnMap
+        ? CrossAxisAlignment.end
+        : CrossAxisAlignment.start;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: alignment,
+      children: [
+        controls,
+        AwaitedActions(actions: awaited, alignment: alignment),
+      ],
     );
   }
 
   CharacterSheet _buildSheet({
     required List<Spell> spells,
     required SpellCasting casting,
+    required List<AwaitedAction> awaited,
   }) {
     return CharacterSheet(
       attributesFolded: widget.attributesFolded,
@@ -1453,8 +1764,16 @@ class _CharacterControllerState extends State<CharacterController> {
       onRollDamage: _rollDamage,
       attacks: _rolls.attacks,
       isTargetHere: widget.isTargetHere,
+      movableAttackOf: (action) => switch (widget.isTargetDown) {
+        final isTargetDown? => _rolls.attacks.movableOf(
+          ActionsSection.attackKey(action),
+          isTargetDown: isTargetDown,
+        ),
+        null => null,
+      },
+      onMoveAttack: _moveAttack,
       testHighlight: widget.testHighlight,
-      turnControls: _buildTurnControls(),
+      turnControls: _buildTurnControls(awaited),
       turnNumber: _rolls.turnNumber,
       expertStrike: _expertStrike,
       onExpertStrikeChanged: (value) =>

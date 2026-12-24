@@ -3132,6 +3132,44 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String attackAwaitsGm(String name) {
+    return 'Атака: чекаємо на майстра ($name)';
+  }
+
+  @override
+  String attackAwaitsPlayer(String name) {
+    return 'Атака: чекаємо на гравця ($name)';
+  }
+
+  @override
+  String castAwaitsTests(String spell, String names) {
+    return '$spell: чекаємо на тест ($names)';
+  }
+
+  @override
+  String castTargetGone(String spell) {
+    return '$spell: ціль зникла';
+  }
+
+  @override
+  String get cancelAwaited => 'Скасувати';
+
+  @override
+  String get cancelAwaitedTooltip =>
+      'Скасовує, доки ніхто не відповів: повертає ману, боєприпаси і, в той самий хід, дію';
+
+  @override
+  String get moveAttack => 'Перенести';
+
+  @override
+  String moveAttackTooltip(String from, String to) {
+    return 'Перенести атаку з $from на $to: кидок лишається той самий';
+  }
+
+  @override
+  String get rollHistoryCancelled => 'скасовано';
+
+  @override
   String get damageAttackMissed =>
       'Атака не влучила: шкоду завдає лише влучання';
 

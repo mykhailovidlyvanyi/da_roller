@@ -20,6 +20,7 @@ import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
 import 'package:da_roller/widgets/common/pulsing_highlight.dart';
 
 // Two heroes of one device: Aria casts a spell on Bran, who makes its test on
@@ -37,6 +38,8 @@ void main() {
     map = BattleMapController();
     history = RollHistoryController();
     tests = TargetTestsController();
+    // As DeviceTargetController does.
+    tests.rollsCancelled.listen((event) => history.cancelRoll(event.rollId));
     dice = [6, 6, 6];
     aria = Character(
       info: const CharacterInfo(name: 'Aria', characterClassId: 'mage'),
@@ -208,14 +211,131 @@ void main() {
     expect(tests.requestById(request.id), isNull);
   });
 
-  testWidgets('a new turn of the caster gives up the test', (tester) async {
+  testWidgets('a new turn of the caster keeps the test, and taking the cast '
+      'back gives the Mana but no action of the old turn', (tester) async {
     await castOnBran(tester, 'lightning');
-    expect(tests.awaitingRollOf(bran.id), hasLength(1));
+    final request = tests.awaitingRollOf(bran.id).single;
+    final mana = aria.combat.currentMana!;
+    expect(mana, lessThan(30));
 
     await tester.tap(onMap('new-turn'));
     await tester.pumpAndSettle();
+    expect(tests.awaitingRollOf(bran.id).single, request);
+
+    await tester.pump(AwaitedActions.delay);
+    expect(find.textContaining('waiting for the test (Bran)'), findsWidgets);
+    await tester.tap(find.text('Cancel').first);
+    await tester.pumpAndSettle();
+    expect(tests.awaitingRollOf(bran.id), isEmpty);
+    expect(aria.combat.currentMana, 30);
+    expect(aria.combat.majorActionsUsed, 0);
+    expect(history.records.single.isCancelled, isTrue);
+    expect(find.textContaining('waiting for the test'), findsNothing);
+  });
+
+  testWidgets('a cast gives its Mana back when the same spell is cast again '
+      'before the target rolls, not after', (tester) async {
+    await castOnBran(tester, 'lightning');
+    final cost = 30 - aria.combat.currentMana!;
+    final first = tests.awaitingRollOf(bran.id).single;
+
+    await tester.tap(onMap('action-cast-lightning'));
+    await tester.pumpAndSettle();
+    final second = tests.awaitingRollOf(bran.id).single;
+    expect(second.id, isNot(first.id));
+    expect(aria.combat.currentMana, 30 - cost);
+    expect(history.records.first.isCancelled, isTrue);
+
+    tests.submitRoll(
+      second.id,
+      TestSide.target,
+      TestRoll(record: history.records.last, attributeValue: 0, focusBonus: 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(onMap('action-cast-lightning'));
+    await tester.pumpAndSettle();
+    expect(aria.combat.currentMana, 30 - 2 * cost);
+    expect(history.records.last.isCancelled, isFalse);
+  });
+
+  testWidgets('a cast whose target is gone before the test can be taken back, '
+      'in a later turn too', (tester) async {
+    await castOnBran(tester, 'lightning');
+    // As the device of the game master does when the token leaves the map.
+    tests.cancel(tests.awaitingRollOf(bran.id).single.id);
+    await tester.pumpAndSettle();
+    await tester.tap(onMap('new-turn'));
+    await tester.pumpAndSettle();
+    await tester.pump(AwaitedActions.delay);
+    expect(find.textContaining('the target is gone'), findsWidgets);
+
+    await tester.tap(find.text('Cancel').first);
+    await tester.pumpAndSettle();
+    expect(aria.combat.currentMana, 30);
+    expect(find.textContaining('the target is gone'), findsNothing);
+  });
+
+  testWidgets('a cast cannot be taken back once its target has rolled, though '
+      'the target is gone since', (tester) async {
+    await castOnBran(tester, 'lightning');
+    final request = tests.awaitingRollOf(bran.id).single;
+    tests.submitRoll(
+      request.id,
+      TestSide.target,
+      TestRoll(record: history.records.last, attributeValue: 0, focusBonus: 0),
+    );
+    await tester.pumpAndSettle();
+    final mana = aria.combat.currentMana;
+    tests.cancel(request.id);
+    await tester.pumpAndSettle();
+    await tester.pump(AwaitedActions.delay);
+    expect(find.text('Cancel'), findsNothing);
+    await tester.tap(onMap('end-encounter'));
+    await tester.pumpAndSettle();
+    expect(aria.combat.currentMana, mana);
+  });
+
+  testWidgets('a cast cannot be taken back after a tie, though the caster has '
+      'rolled again', (tester) async {
+    await castOnBran(tester, 'levitate');
+    final request = tests.awaitingRollOf(bran.id).single;
+    await tester.pump(AwaitedActions.delay);
+    expect(find.text('Cancel'), findsWidgets);
+
+    TestRoll roll() => TestRoll(
+      record: RollRecord(
+        characterId: 'c',
+        characterName: 'c',
+        origin: RollOrigin.local,
+        diceResults: const [3, 3, 3],
+        totalModifier: 0,
+      ),
+      attributeValue: 0,
+      focusBonus: 0,
+    );
+    for (final side in [
+      TestSide.initiator,
+      TestSide.target,
+      TestSide.initiator,
+    ]) {
+      tests.submitRoll(request.id, side, roll());
+      await tester.pumpAndSettle();
+    }
+    await tester.pump(AwaitedActions.delay);
+    expect(tests.wasTied(request.id), isFalse);
+    expect(tests.awaitingRollOf(bran.id), hasLength(1));
+    expect(find.textContaining('waiting for the test (Bran)'), findsWidgets);
+    expect(find.text('Cancel'), findsNothing);
+  });
+
+  testWidgets('the end of the encounter gives the Mana of a cast that waits '
+      'back', (tester) async {
+    await castOnBran(tester, 'lightning');
+    await tester.tap(onMap('end-encounter'));
+    await tester.pumpAndSettle();
 
     expect(tests.awaitingRollOf(bran.id), isEmpty);
+    expect(aria.combat.currentMana, 30);
   });
 
   testWidgets('both sides of Levitate make the opposed test, in any order, '

@@ -358,6 +358,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     _heroHits[event.id] = taken.hit;
     _updateCharacter(taken.hero);
     _rollHistory.add(taken.note);
+    widget.targetTests?.confirmDamage(event.id);
   }
 
   void _returnToCharacterSelection() {

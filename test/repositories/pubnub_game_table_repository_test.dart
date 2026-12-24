@@ -333,10 +333,11 @@ void main() {
     await talk();
     expect(gm.tests.outcomeOf(id), const TestWon(TestSide.target));
 
+    // It waits on while the one who asked is away, see TargetTestsController.
     final leaving = gm.table.leave();
     await talk();
     await leaving;
-    expect(aria.tests.requestById(id), isNull);
+    expect(aria.tests.requestById(id), isNotNull);
   });
 
   _testFast('two who come at the same time get one map, though Presence is '

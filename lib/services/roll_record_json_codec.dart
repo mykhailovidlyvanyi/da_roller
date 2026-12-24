@@ -22,6 +22,7 @@ class RollRecordJsonCodec {
   Map<String, dynamic> encode(RollRecord record) {
     return {
       'v': version,
+      'id': ?record.id,
       'characterId': record.characterId,
       'characterName': record.characterName,
       'subject': ?_subjectOrNull(record.subject),
@@ -63,6 +64,10 @@ class RollRecordJsonCodec {
 
     try {
       return RollRecord(
+        id: switch (json['id']) {
+          final String id => id,
+          _ => null,
+        },
         characterId: characterId,
         characterName: characterName,
         origin: origin,

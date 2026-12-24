@@ -357,7 +357,7 @@ void main() {
     expect(dealt.last.damage, lessThan(dealt.first.damage));
   });
 
-  testWidgets('a spell asks a hero for the test, and a new turn gives it up', (
+  testWidgets('a spell asks a hero for the test, and a new turn keeps it', (
     tester,
   ) async {
     await openMap(tester);
@@ -373,7 +373,7 @@ void main() {
     expect(combatOf('w2').currentMana, 20);
 
     await tap(tester, onMap('new-turn'));
-    expect(tests.requestById(request.id), isNull);
+    expect(tests.awaitingRollOf(aria.id).single.id, request.id);
   });
 
   testWidgets('a test asked by a copy goes when it leaves the map', (
@@ -421,8 +421,10 @@ void main() {
       },
     );
 
+    final testsBefore = roster.turnRollsOf('w2').testsMade;
     await tap(tester, rollOf(TestSide.target).first);
     expect(rollOf(TestSide.target), findsNothing);
+    expect(roster.turnRollsOf('w2').testsMade, testsBefore + 1);
     dice = [6, 6, 6];
     await tap(tester, rollOf(TestSide.initiator).first);
 
