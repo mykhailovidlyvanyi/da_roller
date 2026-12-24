@@ -79,6 +79,9 @@ class BattleMapView extends StatefulWidget {
   // the whole field starts beside it.
   final double coveredLeft;
 
+  // The same for the height covered at the bottom.
+  final double coveredBottom;
+
   const BattleMapView({
     super.key,
     required this.controller,
@@ -96,6 +99,7 @@ class BattleMapView extends StatefulWidget {
     this.onPick,
     this.pickZone,
     this.coveredLeft = 0,
+    this.coveredBottom = 0,
   });
 
   @override
@@ -125,13 +129,14 @@ class _BattleMapViewState extends State<BattleMapView> {
     final map = HexLayout.mapSize;
     final left = widget.coveredLeft;
     final width = view.width - left;
-    final scale = min(width / map.width, view.height / map.height) * 0.96;
+    final height = view.height - widget.coveredBottom;
+    final scale = min(width / map.width, height / map.height) * 0.96;
 
     // All three axes, as the zoom is read from the largest of them.
     return TransformationController(
       Matrix4.translationValues(
         left + (width - map.width * scale) / 2,
-        (view.height - map.height * scale) / 2,
+        (height - map.height * scale) / 2,
         0,
       )..scaleByDouble(scale, scale, scale, 1),
     );

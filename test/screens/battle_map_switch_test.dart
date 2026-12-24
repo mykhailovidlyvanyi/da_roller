@@ -144,7 +144,7 @@ void main() {
     );
   });
 
-  testWidgets('the turn buttons are on the map too, on the right above the '
+  testWidgets('the initiative roll is at the top of the map, and the turn buttons above the '
       'dice panel', (tester) async {
     Finder key(String value) => find.byKey(ValueKey(value));
     Future<void> tap(Finder finder) async {
@@ -156,21 +156,24 @@ void main() {
     await pumpHero(tester);
     await openMap(tester);
 
+    // In the middle of the top bar.
     final button = tester.getRect(key('roll-initiative'));
-    final panel = tester.getRect(find.byType(DicePanel));
-    // Beside the handle of the roll history, which is at the edge.
-    final handle = tester.getRect(find.byTooltip('Show the roll history'));
-    expect(handle.right, moreOrLessEquals(panel.right));
-    expect(button.right, moreOrLessEquals(handle.left - 12));
-    expect(button.bottom, lessThanOrEqualTo(panel.top));
+    expect(button.center.dx, moreOrLessEquals(640, epsilon: 1));
     expect(
-      button.top,
-      greaterThanOrEqualTo(tester.getRect(find.byType(BattleMapView)).bottom),
+      button.bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(BattleMapView)).top),
     );
 
     await tap(key('roll-initiative'));
     expect(history.records.single.subject, isA<InitiativeRollSubject>());
     expect(key('roll-initiative'), findsNothing);
+    // Beside the handle of the roll history, which is at the edge.
+    final panel = tester.getRect(find.byType(DicePanel));
+    final handle = tester.getRect(find.byTooltip('Show the roll history'));
+    final newTurn = tester.getRect(key('new-turn'));
+    expect(handle.right, moreOrLessEquals(panel.right));
+    expect(newTurn.right, lessThan(handle.left));
+    expect(newTurn.bottom, lessThanOrEqualTo(panel.top));
     expect(key('action-counter'), findsOneWidget);
     expect(key('end-round'), findsNothing);
 

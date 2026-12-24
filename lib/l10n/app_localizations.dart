@@ -4629,6 +4629,156 @@ abstract class AppLocalizations {
   /// **'reroll: {talent}'**
   String rollHistoryRerollTalent(String talent);
 
+  /// No description provided for @endTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'End turn'**
+  String get endTurn;
+
+  /// No description provided for @endTurnTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The next one in the initiative order acts'**
+  String get endTurnTooltip;
+
+  /// No description provided for @turnAwaitsBeginning.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the fight to begin'**
+  String get turnAwaitsBeginning;
+
+  /// No description provided for @turnOfOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn: {name}'**
+  String turnOfOther(String name);
+
+  /// No description provided for @initiativeRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {round}'**
+  String initiativeRound(int round);
+
+  /// No description provided for @initiativeGathering.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolling initiative'**
+  String get initiativeGathering;
+
+  /// No description provided for @initiativeYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get initiativeYourTurn;
+
+  /// No description provided for @initiativeNoRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'no roll'**
+  String get initiativeNoRoll;
+
+  /// No description provided for @initiativeBeginWhenReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin the fight when ready'**
+  String get initiativeBeginWhenReady;
+
+  /// No description provided for @initiativeBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin the fight'**
+  String get initiativeBegin;
+
+  /// No description provided for @initiativeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next turn'**
+  String get initiativeNext;
+
+  /// No description provided for @initiativeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the previous turn (actions and effects are not restored)'**
+  String get initiativeBack;
+
+  /// No description provided for @initiativeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End the fight'**
+  String get initiativeEnd;
+
+  /// No description provided for @initiativeEndQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'End the fight for everyone? The initiative order is lost, and the attacks and spells that wait for an answer are cancelled.'**
+  String get initiativeEndQuestion;
+
+  /// No description provided for @initiativeRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {roll} = {total}'**
+  String initiativeRoll(String name, String roll, int total);
+
+  /// No description provided for @initiativeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {total}'**
+  String initiativeTotal(String name, int total);
+
+  /// No description provided for @initiativeCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {total} (set by the GM)'**
+  String initiativeCorrected(String name, int total);
+
+  /// No description provided for @initiativeTie.
+  ///
+  /// In en, this message translates to:
+  /// **'Tie'**
+  String get initiativeTie;
+
+  /// No description provided for @initiativeTieTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A tie the rules do not settle: drag one of them or keep this order'**
+  String get initiativeTieTooltip;
+
+  /// No description provided for @initiativeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the place: {name}'**
+  String initiativeEdit(String name);
+
+  /// No description provided for @initiativeSetTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the total'**
+  String get initiativeSetTotal;
+
+  /// No description provided for @initiativeSettleTie.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this order'**
+  String get initiativeSettleTie;
+
+  /// No description provided for @initiativeSeize.
+  ///
+  /// In en, this message translates to:
+  /// **'Seize the initiative'**
+  String get initiativeSeize;
+
+  /// No description provided for @stuntSeized.
+  ///
+  /// In en, this message translates to:
+  /// **'First'**
+  String get stuntSeized;
+
+  /// No description provided for @stuntSeizeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the token first in the initiative order'**
+  String get stuntSeizeTooltip;
+
   /// No description provided for @newTurn.
   ///
   /// In en, this message translates to:

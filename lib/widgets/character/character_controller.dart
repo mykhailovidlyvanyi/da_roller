@@ -6,6 +6,7 @@ import 'package:collection/collection.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/controllers/turn_runner.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/actions/spent_action.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
@@ -40,6 +41,7 @@ import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
+import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/equipment/armor.dart';
 import 'package:da_roller/models/equipment/equipment_slot.dart';
@@ -75,13 +77,15 @@ import 'package:da_roller/services/spent_action_service.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
 import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
+import 'package:da_roller/widgets/battle_map/initiative_strip.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
 // The hero as they are now and their turn for the battle map: the folded
-// attributes column of the sheet, without the arrow, the buttons of the turn, the lists of the actions as they are on the sheet, which tell the
+// attributes column of the sheet, without the arrow, the buttons of the turn, the roll that
+// joins the fight on the map and the end of the turn in it, the lists of the actions as they are on the sheet, which tell the
 // zones their highlighted action reaches, see ActionReachService and
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
@@ -92,6 +96,8 @@ typedef HeroTurn = ({
   ValueChanged<CharacterCombat> onCombatChanged,
   Widget attributes,
   Widget controls,
+  InitiativeButton? initiative,
+  VoidCallback? onEndTurn,
   ActionPanelBuilder actionList,
   int turnNumber,
   MoveAllowance? moveAllowance,
@@ -156,6 +162,7 @@ class CharacterController extends StatefulWidget {
     this.onTurnReset,
     this.onEncounterEnd,
     this.turnRolls,
+    this.sharedTurn,
     this.isTargetDown,
     this.canCancelCast,
     this.awaitedTargetsOf,
@@ -168,6 +175,10 @@ class CharacterController extends StatefulWidget {
   // What was rolled this turn, when it outlives this sheet, as for the copies
   // of an NPC. The sheet keeps its own when null.
   final TurnRolls? turnRolls;
+
+  // The turn in the fight on the battle map, see EncounterTurnsController. Null
+  // when the character counts the turns by themselves.
+  final SharedTurn? sharedTurn;
 
   // What the tests against the hero ask them to roll, lit in the folded
   // attributes column.
@@ -710,12 +721,7 @@ class _CharacterControllerState extends State<CharacterController> {
     if (spent == null || !_canCancelCast(spent)) return false;
 
     widget.onSpellTestsClosed?.call(spellId);
-    _rolls
-      ..casts.remove(spellId)
-      ..spellStages.remove(spellId)
-      ..spellTargets.remove(spellId)
-      ..spellSecondaries.remove(spellId)
-      ..castDragonDice.remove(spellId);
+    _rolls.forgetCast(spellId);
     _refund(spent);
     return true;
   }
@@ -1113,12 +1119,14 @@ class _CharacterControllerState extends State<CharacterController> {
   );
 
   void _resetTurnRolls({bool passesRound = true}) {
-    setState(() => _rolls.startTurn(passesRound: passesRound));
-    widget.onTurnReset?.call();
-    _rolls.casts.removeWhere(
-      (spellId, spent) =>
-          !_canCancelCast(spent) &&
-          (widget.awaitedTargetsOf?.call(spellId).isEmpty ?? true),
+    setState(
+      () => TurnRunner.resetRolls(
+        _rolls,
+        passesRound: passesRound,
+        onTurnReset: widget.onTurnReset,
+        canCancelCast: widget.canCancelCast,
+        awaitedTargetsOf: widget.awaitedTargetsOf,
+      ),
     );
   }
 
@@ -1535,6 +1543,8 @@ class _CharacterControllerState extends State<CharacterController> {
         ),
       ),
       controls: _buildTurnControls(awaited, isOnMap: true),
+      initiative: _initiativeOnMap,
+      onEndTurn: widget.sharedTurn?.onEnd,
       actionList: (cost, onReach, target) => Builder(
         builder: (context) => characterSheet.actionList(
           context,
@@ -1628,15 +1638,35 @@ class _CharacterControllerState extends State<CharacterController> {
   }
 
   // The buttons of the turn, with what waits for the others under them.
+  // As rolls use them, the armour penalty included.
+  List<CharacterAttribute> get _rollAttributes => CharacterSheet.rollAttributes(
+    _character.attributes,
+    dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
+  );
+
+  // For the top bar of the battle map. Null once the hero has rolled, and while
+  // they have no token there.
+  InitiativeButton? get _initiativeOnMap {
+    final shared = widget.sharedTurn;
+    if (shared?.stage == SharedTurnStage.away ||
+        !TurnControls.canRollInitiative(_character.combat, shared)) {
+      return null;
+    }
+
+    final (:roll, :tooltip) = TurnControls.initiativeOf(
+      context,
+      attributes: _rollAttributes,
+      effectsOn: _effectsOn,
+    );
+    return (tooltip: tooltip, onRoll: () => _rollInitiative(roll));
+  }
+
   Widget _buildTurnControls(
     List<AwaitedAction> awaited, {
     bool isOnMap = false,
   }) {
     final controls = TurnControls(
-      attributes: CharacterSheet.rollAttributes(
-        _character.attributes,
-        dexterityPenalty: ArmorPenaltyService.dexterityPenalty(_character),
-      ),
+      attributes: _rollAttributes,
       combat: _character.combat,
       meters: CharacterActionsService.metersThisTurn(
         _character,
@@ -1647,7 +1677,8 @@ class _CharacterControllerState extends State<CharacterController> {
       onRollInitiative: _rollInitiative,
       onTurnReset: _resetTurnRolls,
       onEncounterEnd: _cancelAwaited,
-      alignment: isOnMap ? WrapAlignment.end : WrapAlignment.start,
+      sharedTurn: widget.sharedTurn,
+      isOnMap: isOnMap,
     );
     final alignment = isOnMap
         ? CrossAxisAlignment.end

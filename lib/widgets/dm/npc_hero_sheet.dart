@@ -12,6 +12,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
@@ -41,6 +42,7 @@ class NpcHeroSheet extends StatelessWidget {
 
   // See CharacterController.
   final TurnRolls? turnRolls;
+  final SharedTurn? sharedTurn;
   final Widget Function(Widget sheet, HeroTurn turn)? layoutBuilder;
   final ValueChanged<bool>? onMapGrimoireChanged;
   final void Function(DiceRollResult result, {String? attackId})?
@@ -65,6 +67,7 @@ class NpcHeroSheet extends StatelessWidget {
     this.targets,
     this.resolvesAttacks = true,
     this.turnRolls,
+    this.sharedTurn,
     this.layoutBuilder,
     this.onMapGrimoireChanged,
     this.onRollCancelled,
@@ -122,6 +125,7 @@ class NpcHeroSheet extends StatelessWidget {
       actorCell: targets?.actorCell,
       onReturnToken: targets?.returnActorTo,
       turnRolls: turnRolls,
+      sharedTurn: sharedTurn,
       layoutBuilder: layoutBuilder,
       onMapGrimoireChanged: onMapGrimoireChanged,
     );

@@ -29,6 +29,9 @@ import 'package:da_roller/widgets/common/tap_tooltip.dart';
 //
 // Favourite stunts have a star before the cost. The order does not depend on
 // the stars, so a row stays where it is when its star is tapped.
+// The stunt that changes the initiative order of the battle map.
+const seizeTheInitiativeId = 'seize_the_initiative';
+
 class StuntsTable extends StatelessWidget {
   final String title;
   final List<Stunt> stunts;
@@ -44,6 +47,11 @@ class StuntsTable extends StatelessWidget {
 
   // The effects that last already.
   final Set<CombatEffectKind> activeEffects;
+
+  // Puts the one who rolled first in the initiative order. Null when they are not
+  // in it. [isFirst] tells that they have done it already.
+  final VoidCallback? onSeizeInitiative;
+  final bool isFirst;
 
   // Lower costs from talents and class powers, by stunt id.
   final Map<String, StuntCostReduction> costReductions;
@@ -69,6 +77,8 @@ class StuntsTable extends StatelessWidget {
     this.stuntPointBonuses = const [],
     this.onStartEffect,
     this.activeEffects = const {},
+    this.onSeizeInitiative,
+    this.isFirst = false,
     this.costReductions = const {},
     this.stuntSources = const {},
     this.favoriteStuntIds = const [],
@@ -183,6 +193,8 @@ class StuntsTable extends StatelessWidget {
                       owner: stunt.isCustom ? customStuntOwner : null,
                       onStartEffect: onStartEffect,
                       activeEffects: activeEffects,
+                      onSeizeInitiative: onSeizeInitiative,
+                      isFirst: isFirst,
                     ),
                   ],
                 ],
@@ -217,6 +229,8 @@ class _StuntRow extends StatelessWidget {
 
   final ValueChanged<CombatEffectKind>? onStartEffect;
   final Set<CombatEffectKind> activeEffects;
+  final VoidCallback? onSeizeInitiative;
+  final bool isFirst;
 
   const _StuntRow({
     required this.stunt,
@@ -231,29 +245,35 @@ class _StuntRow extends StatelessWidget {
     required this.owner,
     required this.onStartEffect,
     required this.activeEffects,
+    required this.onSeizeInitiative,
+    required this.isFirst,
   });
 
   // Starts the effect of the stunt. Off while it lasts or costs too much.
   Widget? _buildEffectButton(AppLocalizations l10n) {
+    if (!stunt.isCustom && stunt.id == seizeTheInitiativeId) {
+      return onSeizeInitiative == null
+          ? null
+          : Tooltip(
+              message: l10n.stuntSeizeTooltip,
+              child: _button(
+                label: isFirst ? l10n.stuntSeized : l10n.stuntApply,
+                isActive: isFirst,
+                onPressed: onSeizeInitiative!,
+              ),
+            );
+    }
+
     final kind = stunt.isCustom ? null : CombatEffectKind.ofStunt(stunt.id);
     final onStartEffect = this.onStartEffect;
     if (kind == null || onStartEffect == null) return null;
 
     final isActive = activeEffects.contains(kind);
 
-    final button = Padding(
-      padding: const EdgeInsets.only(left: 8, top: 4),
-      child: TextButton(
-        key: ValueKey('start-effect-${stunt.id}'),
-        onPressed: isActive || !isAffordable ? null : () => onStartEffect(kind),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.action,
-          disabledForegroundColor: isActive
-              ? AppColors.added
-              : AppColors.disabled,
-        ),
-        child: Text(isActive ? l10n.stuntInEffect : l10n.stuntApply),
-      ),
+    final button = _button(
+      label: isActive ? l10n.stuntInEffect : l10n.stuntApply,
+      isActive: isActive,
+      onPressed: () => onStartEffect(kind),
     );
 
     // Its bonus comes only after a test, and when the GM gives it.
@@ -261,6 +281,25 @@ class _StuntRow extends StatelessWidget {
         ? Tooltip(message: l10n.stayAwareApplyTooltip, child: button)
         : button;
   }
+
+  Widget _button({
+    required String label,
+    required bool isActive,
+    required VoidCallback onPressed,
+  }) => Padding(
+    padding: const EdgeInsets.only(left: 8, top: 4),
+    child: TextButton(
+      key: ValueKey('start-effect-${stunt.id}'),
+      onPressed: isActive || !isAffordable ? null : onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.action,
+        disabledForegroundColor: isActive
+            ? AppColors.added
+            : AppColors.disabled,
+      ),
+      child: Text(label),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

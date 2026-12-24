@@ -2818,6 +2818,97 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get endTurn => 'End turn';
+
+  @override
+  String get endTurnTooltip => 'The next one in the initiative order acts';
+
+  @override
+  String get turnAwaitsBeginning => 'Waiting for the fight to begin';
+
+  @override
+  String turnOfOther(String name) {
+    return 'Turn: $name';
+  }
+
+  @override
+  String initiativeRound(int round) {
+    return 'Round $round';
+  }
+
+  @override
+  String get initiativeGathering => 'Rolling initiative';
+
+  @override
+  String get initiativeYourTurn => 'Your turn';
+
+  @override
+  String get initiativeNoRoll => 'no roll';
+
+  @override
+  String get initiativeBeginWhenReady => 'Begin the fight when ready';
+
+  @override
+  String get initiativeBegin => 'Begin the fight';
+
+  @override
+  String get initiativeNext => 'Next turn';
+
+  @override
+  String get initiativeBack =>
+      'Back to the previous turn (actions and effects are not restored)';
+
+  @override
+  String get initiativeEnd => 'End the fight';
+
+  @override
+  String get initiativeEndQuestion =>
+      'End the fight for everyone? The initiative order is lost, and the attacks and spells that wait for an answer are cancelled.';
+
+  @override
+  String initiativeRoll(String name, String roll, int total) {
+    return '$name: $roll = $total';
+  }
+
+  @override
+  String initiativeTotal(String name, int total) {
+    return '$name: $total';
+  }
+
+  @override
+  String initiativeCorrected(String name, int total) {
+    return '$name: $total (set by the GM)';
+  }
+
+  @override
+  String get initiativeTie => 'Tie';
+
+  @override
+  String get initiativeTieTooltip =>
+      'A tie the rules do not settle: drag one of them or keep this order';
+
+  @override
+  String initiativeEdit(String name) {
+    return 'Change the place: $name';
+  }
+
+  @override
+  String get initiativeSetTotal => 'Set the total';
+
+  @override
+  String get initiativeSettleTie => 'Keep this order';
+
+  @override
+  String get initiativeSeize => 'Seize the initiative';
+
+  @override
+  String get stuntSeized => 'First';
+
+  @override
+  String get stuntSeizeTooltip =>
+      'Puts the token first in the initiative order';
+
+  @override
   String get newTurn => 'New turn';
 
   @override

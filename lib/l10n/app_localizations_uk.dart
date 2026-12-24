@@ -2831,6 +2831,96 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get endTurn => 'Завершити хід';
+
+  @override
+  String get endTurnTooltip => 'Далі ходить наступний у порядку ініціативи';
+
+  @override
+  String get turnAwaitsBeginning => 'Чекаємо на початок бою';
+
+  @override
+  String turnOfOther(String name) {
+    return 'Зараз ходить: $name';
+  }
+
+  @override
+  String initiativeRound(int round) {
+    return 'Раунд $round';
+  }
+
+  @override
+  String get initiativeGathering => 'Кидаємо ініціативу';
+
+  @override
+  String get initiativeYourTurn => 'Ваш хід';
+
+  @override
+  String get initiativeNoRoll => 'не кинув';
+
+  @override
+  String get initiativeBeginWhenReady => 'Почніть бій за готовністю';
+
+  @override
+  String get initiativeBegin => 'Почати бій';
+
+  @override
+  String get initiativeNext => 'Наступний хід';
+
+  @override
+  String get initiativeBack =>
+      'Назад до попереднього ходу (дії та ефекти не відновлюються)';
+
+  @override
+  String get initiativeEnd => 'Завершити бій';
+
+  @override
+  String get initiativeEndQuestion =>
+      'Завершити бій для всіх? Порядок ініціативи зникне, а атаки й заклинання, що чекають на відповідь, буде скасовано.';
+
+  @override
+  String initiativeRoll(String name, String roll, int total) {
+    return '$name: $roll = $total';
+  }
+
+  @override
+  String initiativeTotal(String name, int total) {
+    return '$name: $total';
+  }
+
+  @override
+  String initiativeCorrected(String name, int total) {
+    return '$name: $total (встановив ГМ)';
+  }
+
+  @override
+  String get initiativeTie => 'Нічия';
+
+  @override
+  String get initiativeTieTooltip =>
+      'Нічия, яку правила не вирішують: перетягніть одного з них або залиште цей порядок';
+
+  @override
+  String initiativeEdit(String name) {
+    return 'Змінити місце: $name';
+  }
+
+  @override
+  String get initiativeSetTotal => 'Змінити результат';
+
+  @override
+  String get initiativeSettleTie => 'Залишити цей порядок';
+
+  @override
+  String get initiativeSeize => 'Перехопити ініціативу';
+
+  @override
+  String get stuntSeized => 'Перший';
+
+  @override
+  String get stuntSeizeTooltip => 'Ставить токен першим у порядку ініціативи';
+
+  @override
   String get newTurn => 'Новий хід';
 
   @override

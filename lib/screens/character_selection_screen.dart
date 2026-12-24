@@ -8,6 +8,7 @@ import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
+import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
@@ -66,6 +67,9 @@ class CharacterSelectionScreen extends StatefulWidget {
   // Lets the screen of the game master find the heroes of this device.
   final DeviceHeroes? heroes;
 
+  // Keeps the turns of the heroes in step with the fight on the battle map.
+  final EncounterTurnsController? turns;
+
   const CharacterSelectionScreen({
     super.key,
     this.battleMap,
@@ -74,6 +78,7 @@ class CharacterSelectionScreen extends StatefulWidget {
     this.gameTable,
     this.targetTests,
     this.heroes,
+    this.turns,
     this.fileService = const CharacterFileService(),
   });
 
@@ -119,7 +124,10 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
   @override
   void dispose() {
-    widget.heroes?.source = null;
+    widget.heroes
+      ?..source = null
+      ..onChanged = null
+      ..turnRolls = null;
     unawaited(_damageSubscription?.cancel());
     if (widget.gameTable == null) _gameTable.dispose();
     if (widget.rollHistory == null) _rollHistory.dispose();
@@ -129,7 +137,10 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   @override
   void initState() {
     super.initState();
-    widget.heroes?.source = _characterById;
+    widget.heroes
+      ?..source = _characterById
+      ..onChanged = _updateCharacter
+      ..turnRolls = _turnRollsOf;
     _damageSubscription = widget.targetTests?.damageDealt.listen(_takeDamage);
 
     _characters = [
@@ -293,7 +304,8 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           npcs: widget.npcs,
           heroById: _characterById,
           targetTests: widget.targetTests,
-          turnRolls: _turnRolls.putIfAbsent(character.id, TurnRolls.new),
+          turnRolls: _turnRollsOf(character.id),
+          turns: widget.turns,
         ),
       ),
     );
@@ -327,6 +339,9 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       }
     });
   }
+
+  TurnRolls _turnRollsOf(String id) =>
+      _turnRolls.putIfAbsent(id, TurnRolls.new);
 
   Character? _characterById(String id) =>
       _characters.where((character) => character.id == id).firstOrNull;

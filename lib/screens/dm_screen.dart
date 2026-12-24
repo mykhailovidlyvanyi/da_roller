@@ -16,6 +16,7 @@ import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
@@ -89,6 +90,10 @@ class DmScreen extends StatefulWidget {
   // The battle map this device shares. Without it there is no button to it.
   final BattleMapController? battleMap;
 
+  // Keeps the turns of the NPCs in step with the fight on the battle map.
+  // Without it the game master counts them on the sheets.
+  final EncounterTurnsController? turns;
+
   // The tests asked of the NPCs on the map, which the game master rolls.
   // Without it there are none.
   final TargetTestsController? targetTests;
@@ -110,6 +115,7 @@ class DmScreen extends StatefulWidget {
     this.rollHistory,
     this.gameTable,
     this.battleMap,
+    this.turns,
     this.targetTests,
     this.heroById,
     this.resolvesAttacks = BattleRules.resolvesAttacks,
@@ -222,6 +228,7 @@ class _DmScreenState extends State<DmScreen> {
     _answers = widget.targetTests?.attacksAnswered.listen(
       (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
     );
+    _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _restoreAwaitedStunts();
     for (final listenable in _testSources) {
       listenable?.addListener(_cancelGoneTests);
@@ -232,11 +239,16 @@ class _DmScreenState extends State<DmScreen> {
     _openNpcId = _roster.selected?.id;
     _roster.addListener(_closeCopyOfOther);
     _activeToken.addListener(_forgetMapGrimoire);
+    widget.battleMap?.addListener(_followTurn);
+    _dice.addListener(_followTurn);
   }
 
   @override
   void dispose() {
+    widget.battleMap?.removeListener(_followTurn);
+    _dice.removeListener(_followTurn);
     unawaited(_answers?.cancel());
+    unawaited(_cancelledRolls?.cancel());
     _roster.removeListener(_closeCopyOfOther);
     _roster.removeListener(_followUps.forgetGone);
     widget.battleMap?.removeListener(_followUps.forgetGone);
@@ -290,6 +302,33 @@ class _DmScreenState extends State<DmScreen> {
         : null;
   }
 
+  // The turn the active token has followed already, so another one the game
+  // master chooses in it stays.
+  ({String fightId, int turn})? _followedTurn;
+
+  // The NPC whose turn comes acts on the battle map. The turn of a hero leaves
+  // the choice as it is. The sheets never change by themselves: a turn that came
+  // while they were open is followed once the map is.
+  void _followTurn() {
+    final map = widget.battleMap?.map;
+    final encounter = map?.encounter;
+    if (!_showsBattleMap || _dice.isRolling) return;
+    if (encounter == null || !encounter.hasBegun) return;
+
+    final turn = (fightId: encounter.id, turn: encounter.turn);
+    if (turn == _followedTurn) return;
+    _followedTurn = turn;
+
+    final token = map?.currentToken;
+    if (token?.kind != BattleMapTokenKind.npc) return;
+    final index = _roster.npcs.indexWhere((npc) => npc.id == token?.sourceId);
+    if (index < 0) return;
+
+    // The token first: another open NPC would take back one that is not its own.
+    _activeToken.value = token?.id;
+    _roster.select(index);
+  }
+
   void _updateCopy(String tokenId, Npc changed) {
     final combat = changed.character.combat;
 
@@ -339,9 +378,11 @@ class _DmScreenState extends State<DmScreen> {
     DiceRoll roll, {
     String? tokenId,
     String? tokenName,
+    bool isTest = false,
   }) async {
     if (_dice.isRolling) return null;
 
+    final release = widget.turns?.hold();
     _rollingNpcId = npc.id;
     _rollingTokenName = tokenName;
     if (roll.canGenerateStunts) _stuntsNpcId = npc.id;
@@ -349,6 +390,16 @@ class _DmScreenState extends State<DmScreen> {
 
     try {
       final result = await _dice.roll(roll);
+
+      if (result != null && !isTest) {
+        widget.turns?.reportRoll(
+          result,
+          tokenId: tokenId,
+          by: const BattleMapActor.gameMaster(),
+          hidesDetails:
+              _roster.npcById(npc.id)?.hidesRollDetails ?? npc.hidesRollDetails,
+        );
+      }
 
       if (mounted && result != null) {
         final owner = _rollOwnerOf(npc.id, tokenId: tokenId);
@@ -371,6 +422,7 @@ class _DmScreenState extends State<DmScreen> {
     } finally {
       _rollingNpcId = null;
       _rollingTokenName = null;
+      release?.call();
     }
   }
 
@@ -381,6 +433,12 @@ class _DmScreenState extends State<DmScreen> {
   }
 
   StreamSubscription<AttackAnswered>? _answers;
+  StreamSubscription<String>? _cancelledRolls;
+
+  void _forgetRoll(String rollId) {
+    _dice.cancelRoll(rollId);
+    _followUps.forgetRoll(rollId);
+  }
 
   // The stunt points of an attack come only once it is known to hit. They stay
   // out of sight while another NPC is open, see _stuntsNpcId.
@@ -394,8 +452,7 @@ class _DmScreenState extends State<DmScreen> {
 
   void _onRollCancelled(DiceRollResult result, {String? attackId}) {
     widget.targetTests?.cancelRoll(result.id, attackId: attackId);
-    _dice.cancelRoll(result.id);
-    _followUps.forgetRoll(result.id);
+    _forgetRoll(result.id);
     if (_roster.stuntsAwaited?.result.id == result.id) {
       _roster.stuntsAwaited = null;
     }
@@ -581,6 +638,7 @@ class _DmScreenState extends State<DmScreen> {
       ),
       tokenId: request.partyOf(side).tokenId,
       tokenName: roller,
+      isTest: true,
     );
     if (result == null) return;
 
@@ -701,7 +759,10 @@ class _DmScreenState extends State<DmScreen> {
     );
   }
 
-  void _openBattleMap() => setState(() => _showsBattleMap = true);
+  void _openBattleMap() {
+    setState(() => _showsBattleMap = true);
+    _followTurn();
+  }
 
   void _closeBattleMap() => setState(() => _showsBattleMap = false);
 
@@ -1043,6 +1104,10 @@ class _DmScreenState extends State<DmScreen> {
       targets: _targets,
       resolvesAttacks: widget.resolvesAttacks,
       turnRolls: openToken == null ? null : _roster.turnRollsOf(openToken.id),
+      sharedTurn: widget.turns?.turnOf(
+        openToken?.id,
+        by: const BattleMapActor.gameMaster(),
+      ),
       onMapGrimoireChanged: (isOpen) =>
           setState(() => _isMapGrimoireOpen = isOpen),
       onRollCancelled: _onRollCancelled,
@@ -1088,6 +1153,7 @@ class _DmScreenState extends State<DmScreen> {
             ? null
             : _buildStatus(acting.token, acting.npc, acting.turn),
         turnControls: turn?.controls,
+        initiative: turn?.initiative,
         actionPanelOf: turn == null
             ? null
             : (cost, onReach, target) => KeyedSubtree(
@@ -1177,6 +1243,11 @@ class _DmScreenState extends State<DmScreen> {
                       favoriteStuntIds: npc?.favoriteStuntIds ?? const [],
                       customStuntOwner: npc == null ? null : _displayName(npc),
                       stuntPoints: stunts.stuntPoints,
+                      onSeizeInitiative: widget.turns?.seizeOf(
+                        token?.id,
+                        by: const BattleMapActor.gameMaster(),
+                      ),
+                      isFirst: widget.turns?.hasSeized(token?.id) ?? false,
                       costReductions: npc == null
                           ? const {}
                           : StuntCostService.reductions(

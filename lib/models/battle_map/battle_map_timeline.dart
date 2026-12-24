@@ -7,11 +7,12 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 
-// The map before a step, and the event that step was.
+// The map before a step, without the fight on it, and the event that step was.
 typedef _Step = ({int step, String eventId, BattleMap map});
 
 // The battle map with the steps that led to it, for the game master to take
-// back.
+// back. What happens in the fight is no step: an undo brings the tokens back and
+// leaves the turns as they are.
 class BattleMapTimeline {
   static const int maxSteps = 50;
 
@@ -65,7 +66,11 @@ class BattleMapTimeline {
         final next = _map.apply(action, by: by);
         if (next == null) return false;
 
-        _push(next, step, event.id);
+        if (action is EncounterAction) {
+          _map = next;
+        } else {
+          _push(next, step, event.id);
+        }
       case BattleMapStateSent(:final map, :final undoneId):
         _applyState(map, undoneId, step, event.id);
       case BattleMapRequested() || BattleMapCompared() || BattleMapAnswered():
@@ -77,7 +82,11 @@ class BattleMapTimeline {
   }
 
   void _push(BattleMap next, int step, String eventId) {
-    _previous.add((step: step, eventId: eventId, map: _map));
+    _previous.add((
+      step: step,
+      eventId: eventId,
+      map: _map.withEncounter(null),
+    ));
     if (_previous.length > maxSteps) _previous.removeAt(0);
     _map = next;
   }
@@ -94,16 +103,23 @@ class BattleMapTimeline {
       final before = _previous[undone].map;
       _undone.addAll(_previous.skip(undone).map((step) => step.step));
       _previous.removeRange(undone, _previous.length);
-      _map = before;
-    } else if (map != _map) {
-      _push(map, step, eventId);
+      _map = before.withEncounter(_map.encounter);
+      return;
     }
+
+    // An undo of a step that is not known here.
+    final next = undoneId == null ? map : map.withEncounter(_map.encounter);
+    if (next != _map) _push(next, step, eventId);
   }
 
   // A deleted NPC leaves the earlier maps too, or an undo would bring back a
   // token of nobody. The steps that changed only its tokens go with it.
   bool _forgetNpc(String npcId, BattleMapActor by) {
-    final maps = [for (final step in _previous) step.map, _map];
+    final current = _map.withoutNpc(npcId);
+    final maps = [
+      for (final step in _previous) step.map,
+      _map.withEncounter(null),
+    ];
     if (!by.isGameMaster || maps.every((map) => map.copiesOf(npcId).isEmpty)) {
       return false;
     }
@@ -118,7 +134,7 @@ class BattleMapTimeline {
       last = next;
     }
 
-    _map = last;
+    _map = current;
     _previous
       ..clear()
       ..addAll(left);

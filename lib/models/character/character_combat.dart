@@ -507,11 +507,12 @@ class CharacterCombat {
   }
 
   /// Starts the next turn of the character. The round Guard Up was taken in
-  /// is over by then.
-  void startTurn() {
+  /// is over by then. The first turn of an encounter does not take a round off
+  /// the spells.
+  void startTurn({bool passesRound = true}) {
     _endEffects(const {EffectDuration.round, EffectDuration.nextTurn});
     _ageNextTestEffects();
-    _passSpellRound();
+    if (passesRound) _passSpellRound();
     _resetTurn();
   }
 

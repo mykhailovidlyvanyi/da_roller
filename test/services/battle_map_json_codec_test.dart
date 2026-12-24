@@ -8,7 +8,9 @@ import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/services/battle_map_json_codec.dart';
 
@@ -44,6 +46,29 @@ BattleMap _map() => [
     ),
 ].fold(const BattleMap(), (map, action) => map.apply(action, by: _gm)!);
 
+InitiativeRoll _roll(int dragon, {bool hidesDetails = false}) => InitiativeRoll(
+  dice: [6, 1, dragon],
+  modifier: 5,
+  focusBonus: 2,
+  dexterity: 3,
+  hidesDetails: hidesDetails,
+);
+
+// The second round of a fight, with all the marks a combatant may have.
+BattleMap _fight() => [
+  RollInitiative(encounterId: 'f1', tokenId: 't1', roll: _roll(3)),
+  RollInitiative(tokenId: 'n1', roll: _roll(3, hidesDetails: true)),
+  RollInitiative(tokenId: 'n2', roll: _roll(5)),
+  const SettleInitiativeTie('t1'),
+  const SetInitiative(tokenId: 'n2', total: 4),
+  const BeginEncounter(),
+  const EndTurn(1),
+  const EndTurn(2),
+  const EndTurn(3),
+  const SeizeInitiative('n1'),
+  const EndTurn(4),
+].fold(_map(), (map, action) => map.apply(action, by: _gm)!);
+
 void main() {
   group('BattleMapJsonCodec', () {
     final actions = <BattleMapAction>[
@@ -69,6 +94,17 @@ void main() {
       const RemoveBattleMapToken('t1'),
       const RemoveNpcFromBattleMap('genlock'),
       const ClearBattleMap(),
+      RollInitiative(tokenId: 't1', roll: _roll(3), isReroll: true),
+      RollInitiative(tokenId: 't1', roll: _roll(3, hidesDetails: true)),
+      const BeginEncounter(),
+      const EndEncounter(),
+      const EndTurn(4),
+      const StepTurnBack(4),
+      const SeizeInitiative('t1'),
+      const SetInitiative(tokenId: 't1', total: 14),
+      const PlaceInOrder(tokenId: 't1', beforeId: 't2'),
+      const PlaceInOrder(tokenId: 't1'),
+      const SettleInitiativeTie('t1'),
     ];
 
     for (final action in actions) {
@@ -167,22 +203,77 @@ void main() {
       ]);
     });
 
+    test('keeps the fight on the map', () {
+      final map = _fight();
+      expect(map.encounter!.round, 2);
+      expect(map.encounter!.previousEndedIds, isNotEmpty);
+
+      final json = _json(BattleMapStateSent(id: 's1', map: map, revision: 7));
+      final state = _codec.decode(json) as BattleMapStateSent;
+
+      expect(state.map, map);
+      expect(state.map.checksum, map.checksum);
+    });
+
+    test('refuses a map with a broken fight', () {
+      void expectRefused(void Function(Map<String, dynamic> fight) change) {
+        final json = _json(
+          BattleMapStateSent(id: 's1', map: _fight(), revision: 1),
+        );
+        change(json['fight'] as Map<String, dynamic>);
+
+        expect(_codec.decode(json), isNull);
+      }
+
+      expectRefused((fight) => fight['c'] = 3);
+      expectRefused((fight) => fight['e'] = [-1]);
+      expectRefused((fight) => fight.remove('r'));
+      expectRefused((fight) => (fight['o'] as List)[0] = ['t1']);
+      expectRefused(
+        (fight) => (fight['o'] as List)[1] = (fight['o'] as List)[0],
+      );
+      expectRefused(
+        (fight) =>
+            (((fight['o'] as List)[0] as List)[1] as List)[0] = [7, 1, 1],
+      );
+    });
+
     // PubNub takes up to 32 KB, the address the message goes in included.
     test('fits a large fight into one message', () {
       String uuid(int i) => '3f2504e0-4f89-41d3-9a0c-${'$i'.padLeft(12, '0')}';
-      final map = BattleMap.ofTokens([
-        for (var i = 0; i < 60; i++)
-          BattleMapToken(
-            id: uuid(i),
-            kind: BattleMapTokenKind.npc,
-            sourceId: uuid(i),
-            name: 'Генлок-розвідник',
-            number: i + 1,
-            cell: HexCell(i % BattleMap.columns, i ~/ BattleMap.columns),
-            health: 100,
-            maxHealth: 100,
-          ),
-      ])!;
+      final map = BattleMap.ofTokens(
+        [
+          for (var i = 0; i < 60; i++)
+            BattleMapToken(
+              id: uuid(i),
+              kind: BattleMapTokenKind.npc,
+              sourceId: uuid(i),
+              name: 'Генлок-розвідник',
+              number: i + 1,
+              cell: HexCell(i % BattleMap.columns, i ~/ BattleMap.columns),
+              health: 100,
+              maxHealth: 100,
+            ),
+        ],
+        encounter: Encounter(
+          id: uuid(4),
+          round: 12,
+          turn: 700,
+          currentId: uuid(59),
+          endedIds: [for (var i = 0; i < 59; i++) uuid(i)],
+          previousEndedIds: [for (var i = 0; i < 60; i++) uuid(i)],
+          combatants: [
+            for (var i = 0; i < 60; i++)
+              Combatant(
+                tokenId: uuid(i),
+                roll: _roll(3, hidesDetails: true),
+                turns: 12,
+                startedRound: 12,
+                setTotal: 10,
+              ),
+          ],
+        ),
+      )!;
       final json = jsonEncode(
         _codec.encode(
           BattleMapAnswered(

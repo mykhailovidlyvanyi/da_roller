@@ -98,6 +98,15 @@ class TurnRolls {
   // encounter does not.
   int roundsPassed = 0;
 
+  // Takes back the last cast of a spell.
+  void forgetCast(String spellId) {
+    casts.remove(spellId);
+    spellStages.remove(spellId);
+    spellTargets.remove(spellId);
+    spellSecondaries.remove(spellId);
+    castDragonDice.remove(spellId);
+  }
+
   void startTurn({bool passesRound = true}) {
     if (passesRound) roundsPassed++;
     spellStages.clear();
