@@ -15,15 +15,20 @@ import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_info.dart';
+import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 
 import '../helpers/npcs.dart';
 import '../helpers/token_taps.dart';
+import '../repositories/fake_battle_map_table.dart';
 
 const _gm = BattleMapActor.gameMaster();
 
@@ -40,9 +45,13 @@ void main() {
     map = BattleMapController();
     npcs = NpcRosterController()..addAll([sampleNpc()]);
     history = RollHistoryController();
-    hero = Character(info: const CharacterInfo(name: 'Aria'));
+    hero = Character(
+      status: CharacterStatus.completed,
+      info: const CharacterInfo(name: 'Aria'),
+    );
     heroes = DeviceHeroes()
       ..source = ((id) => id == hero.id ? hero : null)
+      ..everyone = (() => [hero])
       ..onChanged = ((changed) => hero = changed)
       ..turnRolls = ((_) => rolls);
     turns = EncounterTurnsController(
@@ -62,6 +71,13 @@ void main() {
   Finder key(String value) => find.byKey(ValueKey(value));
   Finder inStrip(Finder finder) =>
       find.descendant(of: key('initiative-strip'), matching: finder);
+
+  bool isActive(WidgetTester tester, Finder button) =>
+      switch (tester.widget(button)) {
+        IconButton(:final onPressed) => onPressed != null,
+        ButtonStyleButton(:final onPressed) => onPressed != null,
+        final other => throw StateError('$other is no button'),
+      };
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
@@ -193,9 +209,18 @@ void main() {
     expect(inStrip(find.text('Your turn')), findsOneWidget);
     expect(key('new-turn'), findsNothing);
 
+    // The major action is left.
     await tap(tester, inStrip(key('end-turn')));
+    await tap(tester, find.text('Cancel'));
+    expect(map.map.currentToken!.id, own);
+    await tap(tester, inStrip(key('end-turn')));
+    await tap(tester, key('end-turn-confirm'));
     expect(map.map.currentToken!.id, npc);
-    expect(key('end-turn'), findsNothing);
+    // They stay in their places, and tell why they do nothing.
+    for (final button in ['end-turn', 'rewind-turn']) {
+      expect(isActive(tester, inStrip(key(button))), isFalse);
+    }
+    expect(inStrip(find.byTooltip('Turn: Warden')), findsOneWidget);
     expect(inStrip(find.text('Warden')), findsOneWidget);
     expect(key('action-counter').hitTestable(), findsNothing);
   });
@@ -247,6 +272,7 @@ void main() {
 
     // The turn of a hero leaves the choice as it is.
     await tap(tester, key('initiative-next'));
+    await tap(tester, key('end-turn-confirm'));
     expect(markOf(first), BattleMapTokenMark.roller);
 
     // Passed while the sheets were open.
@@ -324,6 +350,7 @@ void main() {
       expect(inStrip(find.text('Next turn')), findsOneWidget);
 
       await tap(tester, key('initiative-next'));
+      await tap(tester, key('end-turn-confirm'));
       expect(inStrip(find.text('Round 2')), findsOneWidget);
       await tap(tester, key('initiative-back'));
       expect(inStrip(find.text('Round 1')), findsOneWidget);
@@ -334,6 +361,274 @@ void main() {
       expect(hero.combat.isInEncounter, isFalse);
     },
   );
+
+  testWidgets('a rewind of the turn shows on the open sheet', (tester) async {
+    build();
+    final own = addHero();
+    final npc = addNpc();
+    roll(own, [5, 5, 5]);
+    roll(npc, [1, 1, 1]);
+    map.perform(const BeginEncounter(), by: _gm);
+    await pumpHero(tester);
+    final start = map.map.tokenById(own)!.cell;
+
+    for (var time = 1; time <= 2; time++) {
+      if (key('action-perform-defend').evaluate().isEmpty) {
+        await tap(tester, key('map-actions-tab-major'));
+      }
+      await tap(tester, key('action-perform-defend'));
+      expect(hero.combat.effects, isNotEmpty);
+      map.perform(
+        MoveBattleMapToken(tokenId: own, to: const HexCell(9, 9)),
+        by: _gm,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('0/1 major', findRichText: true),
+        findsOneWidget,
+      );
+
+      await tap(tester, inStrip(key('rewind-turn')));
+      await tap(tester, key('rewind-turn-confirm'));
+      expect(hero.combat.majorActionsUsed, 0);
+      expect(hero.combat.effects, isEmpty);
+      expect(
+        find.textContaining('0/1 major', findRichText: true),
+        findsNothing,
+      );
+      expect(map.map.tokenById(own)!.cell, start);
+    }
+
+    // Nothing is lost with a turn whose major action is used.
+    await tap(tester, key('action-perform-defend'));
+    await tap(tester, inStrip(key('end-turn')));
+    expect(map.map.currentToken!.id, npc);
+    expect(isActive(tester, inStrip(key('rewind-turn'))), isFalse);
+  });
+
+  Finder spinner() => key('awaited-spinner');
+
+  testWidgets(
+    'a spinner in the button waits for the table',
+    (tester) async {
+      build();
+      final own = addHero();
+      roll(own, [5, 5, 5]);
+      map.perform(const BeginEncounter(), by: _gm);
+      final exchange = FakeBattleMapTable().join('aria');
+      map.connect(exchange);
+      await pumpHero(tester);
+      map.perform(EndTurn(map.map.encounter!.turn), by: _gm);
+      await tester.pumpAndSettle();
+
+      // What the button paints, not the room for the finger.
+      Rect paintedOf(Finder button) => tester.getRect(
+        find.descendant(of: button, matching: find.byType(Material)).first,
+      );
+      Future<void> check(Finder Function(String name) find) async {
+        for (final name in ['rewind-turn', 'end-turn']) {
+          final button = find(name);
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          final before = (tester.getRect(button), paintedOf(button));
+          final turn = map.map.encounter!.turn;
+          exchange.hold();
+          await tap(tester, button);
+          await tester.tap(key('$name-confirm'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(spinner(), findsWidgets);
+          expect((tester.getRect(button), paintedOf(button)), before);
+          expect(map.map.encounter!.turn, turn);
+          exchange.release();
+          await tester.pumpAndSettle();
+          expect(spinner(), findsNothing);
+          expect(map.map.encounter!.turn, turn + 1);
+        }
+      }
+
+      await check((name) => inStrip(key(name)));
+      await tap(tester, find.byType(BackButton));
+      await check((name) => key(name));
+
+      exchange.isBroken = true;
+      await tap(tester, key('rewind-turn'));
+      await tap(tester, key('rewind-turn-confirm'));
+      expect(
+        find.text('The turn was not taken back. Try again'),
+        findsOneWidget,
+      );
+      await tap(tester, key('end-turn'));
+      await tap(tester, key('end-turn-confirm'));
+      expect(find.text('The turn was not ended. Try again'), findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets('the end of the fight waits for the table', (tester) async {
+    build();
+    roll(addHero(), [5, 5, 5]);
+    map.perform(const BeginEncounter(), by: _gm);
+    final exchange = FakeBattleMapTable().join('gm');
+    map.connect(exchange);
+    await pumpGameMaster(tester);
+    final before = tester.getRect(key('initiative-end'));
+
+    exchange.isBroken = true;
+    await tap(tester, key('initiative-end'));
+    await tap(tester, key('initiative-end-confirm'));
+    expect(find.text('The fight was not ended. Try again'), findsOneWidget);
+    expect(hero.combat.isInEncounter, isTrue);
+
+    exchange
+      ..isBroken = false
+      ..hold();
+    await tap(tester, key('initiative-end'));
+    await tester.tap(key('initiative-end-confirm'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(spinner(), findsOneWidget);
+    expect(tester.getRect(key('initiative-end')), before);
+
+    exchange.release();
+    await tester.pumpAndSettle();
+    expect(map.map.encounter, isNull);
+    expect(hero.combat.isInEncounter, isFalse);
+  });
+
+  testWidgets('a dialog open during a rewind changes only its own value', (
+    tester,
+  ) async {
+    build();
+    final own = addHero();
+    final npc = addNpc();
+    roll(npc, [6, 6, 6]);
+    roll(own, [1, 1, 1]);
+    map.perform(const BeginEncounter(), by: _gm);
+    await pumpHero(tester);
+    await tap(tester, find.byType(BackButton));
+    hero.combat.takeDamage(10);
+
+    final card = key('combat_defence');
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    await tester.enterText(key('combat-value-custom'), '1');
+    await tester.pump();
+    turns.rewindOf(by: _gm)!.ask(() {});
+    await tester.pumpAndSettle();
+    await tap(tester, key('combat-value-save'));
+    await tap(tester, key('combat-value-confirm'));
+
+    expect(hero.combat.currentHealth, 30);
+    expect(hero.combat.customValue(CombatStat.defence), 1);
+  });
+
+  testWidgets('a rewind shows in the open form of an NPC', (tester) async {
+    build();
+    npcs.setSaved(npcs.npcs.first.id, saved: false);
+    roll(addNpc(), [6, 6, 6]);
+    map.perform(const BeginEncounter(), by: _gm);
+    await pumpGameMaster(tester);
+    await tap(tester, find.byType(BackButton));
+    String shown() => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: key('npc-defense'),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .controller
+        .text;
+    final before = shown();
+
+    await tester.ensureVisible(key('npc-defense'));
+    await tester.enterText(key('npc-defense'), '19');
+    await tester.pumpAndSettle();
+    expect(npcs.npcs.first.defenseOverride, 19);
+    expect(shown(), '19');
+    turns.rewindOf(by: _gm)!.ask(() {});
+    await tester.pumpAndSettle();
+    expect(shown(), before);
+  });
+
+  testWidgets('the game master takes back the turn of an NPC that hit another '
+      'one', (tester) async {
+    build();
+    final first = addNpc();
+    final second = addNpc();
+    roll(first, [5, 5, 5]);
+    roll(second, [1, 1, 1]);
+    map
+      ..perform(
+        MoveBattleMapToken(tokenId: first, to: const HexCell(12, 8)),
+        by: _gm,
+      )
+      ..perform(
+        MoveBattleMapToken(tokenId: second, to: const HexCell(13, 8)),
+        by: _gm,
+      )
+      ..perform(const BeginEncounter(), by: _gm);
+    await pump(
+      tester,
+      DmScreen(
+        roster: npcs,
+        rollHistory: history,
+        battleMap: map,
+        heroById: heroes.byId,
+        turns: turns,
+        diceRoller: (roll) async => [6, 6, 6].take(roll.diceCount).toList(),
+      ),
+      size: const Size(1600, 1600),
+    );
+    await tap(tester, find.byTooltip('Hide the list of NPCs and characters'));
+
+    for (var time = 1; time <= 2; time++) {
+      await tester.targetAt(
+        tester.getCenter(
+          find.descendant(
+            of: find.byType(BattleMapView),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is BattleMapTokenView && widget.token.id == second,
+            ),
+          ),
+        ),
+      );
+      if (key('action-attack-melee_attack').evaluate().isEmpty) {
+        await tap(tester, key('map-actions-tab-major'));
+      }
+      await tap(tester, key('action-attack-melee_attack'));
+      await tap(tester, key('action-damage-melee_attack'));
+      expect(map.map.tokenById(second)!.health, lessThan(30));
+      expect(npcs.turnRollsOf(first).attacks.isEmpty, isFalse);
+      expect(history.entries.last.isRewound, isFalse);
+      DicePanel panel() => tester.widget<DicePanel>(find.byType(DicePanel));
+      expect(panel().controller.stuntPoints, isNotNull);
+
+      await tap(tester, inStrip(key('rewind-turn')));
+      await tap(tester, key('rewind-turn-confirm'));
+      expect(map.map.tokenById(second)!.health, 30);
+      expect(npcs.turnRollsOf(first).attacks.isEmpty, isTrue);
+      expect(panel().controller.stuntPoints, isNull);
+      expect(panel().controller.currentResult, isNull);
+      expect(
+        npcs
+            .copyOf(map.map.tokenById(first)!)!
+            .character
+            .combat
+            .majorActionsUsed,
+        0,
+      );
+      expect(history.entries.every((entry) => entry.isRewound), isTrue);
+    }
+  });
 
   for (final (width, isTitled, isInBar) in [
     (1280.0, true, true),
@@ -444,6 +739,7 @@ void main() {
     await tap(tester, key('initiative-begin'));
     // The turn of an NPC is that of the game master.
     await tap(tester, inStrip(find.text('End turn')));
+    await tap(tester, key('end-turn-confirm'));
     expect(map.map.currentToken!.id, first);
   });
 

@@ -10,6 +10,10 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 // The map before a step, without the fight on it, and the event that step was.
 typedef _Step = ({int step, String eventId, BattleMap map});
 
+// The map when the turn that goes on started, with the fight on it, and the steps
+// that had led to it.
+typedef _TurnStart = ({BattleMap map, List<_Step> previous});
+
 // The battle map with the steps that led to it, for the game master to take
 // back. What happens in the fight is no step: an undo brings the tokens back and
 // leaves the turns as they are.
@@ -22,16 +26,42 @@ class BattleMapTimeline {
   final List<_Step> _previous;
   final Set<int> _undone;
 
-  BattleMapTimeline() : this._(const BattleMap(), [], {});
+  // May be that of an earlier turn, see [turnStart].
+  _TurnStart? _turnStart;
 
-  BattleMapTimeline._(this._map, this._previous, this._undone);
+  BattleMapTimeline() : this._(const BattleMap(), [], {}, null);
+
+  BattleMapTimeline._(this._map, this._previous, this._undone, this._turnStart);
 
   BattleMapTimeline copy() =>
-      BattleMapTimeline._(_map, [..._previous], {..._undone});
+      BattleMapTimeline._(_map, [..._previous], {..._undone}, _turnStart);
 
-  // Goes on from the map of another device, with none of the steps to it.
-  BattleMapTimeline startingFrom(BattleMap map) =>
-      BattleMapTimeline._(map, [], {..._undone});
+  // Goes on from the map of another device, with none of the steps to it. The
+  // start of the turn is still good while that turn goes on.
+  BattleMapTimeline startingFrom(BattleMap map) => BattleMapTimeline._(
+    map,
+    [],
+    {..._undone},
+    switch (_turnStart) {
+      final start? => (map: start.map, previous: const []),
+      null => null,
+    },
+  );
+
+  // The map when the turn that goes on started. Null while there is no turn, and
+  // when this device was not there then.
+  BattleMap? get turnStart {
+    final start = _turnStart?.map;
+
+    return start != null && _turnOf(start) == _turnOf(_map) ? start : null;
+  }
+
+  void forgetTurnStart() => _turnStart = null;
+
+  static String? _turnOf(BattleMap map) => switch (map.encounter) {
+    final fight? when fight.hasBegun => fight.turnId,
+    _ => null,
+  };
 
   BattleMap get map => _map;
 
@@ -56,6 +86,17 @@ class BattleMapTimeline {
   // Makes [event] the step [step]. Returns false and leaves the map as it is
   // when the action is refused.
   bool apply(BattleMapEvent event, int step) {
+    final turn = _turnOf(_map);
+    if (!_apply(event, step)) return false;
+
+    final next = _turnOf(_map);
+    if (next != null && next != turn) {
+      _turnStart = (map: _map, previous: [..._previous]);
+    }
+    return true;
+  }
+
+  bool _apply(BattleMapEvent event, int step) {
     switch (event) {
       case BattleMapActionSent(
         action: RemoveNpcFromBattleMap(:final npcId),
@@ -66,6 +107,7 @@ class BattleMapTimeline {
         final next = _map.apply(action, by: by);
         if (next == null) return false;
 
+        if (action is RewindTurn) _rewindSteps();
         if (action is EncounterAction) {
           _map = next;
         } else {
@@ -79,6 +121,18 @@ class BattleMapTimeline {
     // It may have been refused on a map that was not that of the table.
     _undone.remove(step);
     return true;
+  }
+
+  // The steps of the turn go with it, and those of before it that were taken back
+  // in it stand again.
+  void _rewindSteps() {
+    final before = turnStart == null ? const <_Step>[] : _turnStart!.previous;
+    _undone
+      ..addAll(_previous.map((step) => step.step))
+      ..removeAll(before.map((step) => step.step));
+    _previous
+      ..clear()
+      ..addAll(before);
   }
 
   void _push(BattleMap next, int step, String eventId) {
@@ -138,6 +192,16 @@ class BattleMapTimeline {
     _previous
       ..clear()
       ..addAll(left);
+    if (_turnStart case final start?) {
+      final ids = {for (final step in start.previous) step.eventId};
+      _turnStart = (
+        map: start.map.withoutNpc(npcId),
+        previous: [
+          for (final step in left)
+            if (ids.contains(step.eventId)) step,
+        ],
+      );
+    }
     return true;
   }
 }

@@ -11,6 +11,13 @@ import 'package:da_roller/models/dice/roll_target.dart';
 class RollHistoryController extends ChangeNotifier {
   final List<HistoryEntry> _entries = [];
 
+  // The turn each of [_entries] was added in, see Encounter.turnId. Null out of a
+  // fight.
+  final List<String?> _turnIds = [];
+
+  // The turn that goes on in the fight on the battle map.
+  String? turnId;
+
   // Which attacks hit, as other devices told, by TurnAttack.id. An answer may
   // come before the roll it is for.
   final Map<String, bool> _hits = {};
@@ -49,8 +56,25 @@ class RollHistoryController extends ChangeNotifier {
   // note of this device.
   void add(HistoryEntry entry) {
     _entries.add(_answered(entry));
+    _turnIds.add(turnId);
     notifyListeners();
   }
+
+  // The turn [turnId] was taken back, with all that was rolled in it.
+  void rewindTurn(String turnId) {
+    var hasChanged = false;
+    for (final (index, entry) in _entries.indexed) {
+      if (_turnIds[index] != turnId || entry.isRewound) continue;
+
+      _entries[index] = entry.rewound();
+      hasChanged = true;
+    }
+    if (hasChanged) notifyListeners();
+  }
+
+  // Whether the roll [rollId] was made in a turn that was taken back.
+  bool isRewound(String rollId) =>
+      records.any((record) => record.id == rollId && record.isRewound);
 
   // Another device told whether the attack [attackId] hit. Null is no answer:
   // the GM decides.

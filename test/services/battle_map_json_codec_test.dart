@@ -100,6 +100,7 @@ void main() {
       const EndEncounter(),
       const EndTurn(4),
       const StepTurnBack(4),
+      RewindTurn(5, start: _fight()),
       const SeizeInitiative('t1'),
       const SetInitiative(tokenId: 't1', total: 14),
       const PlaceInOrder(tokenId: 't1', beforeId: 't2'),
@@ -116,6 +117,18 @@ void main() {
         expect(_json(decoded), json);
       });
     }
+
+    test('keeps the turns that were taken back', () {
+      final start = _fight();
+      final turn = start.encounter!.turn;
+      final map = start.apply(RewindTurn(turn, start: start), by: _gm)!;
+      final decoded = _codec.decode(
+        _json(BattleMapStateSent(id: 's1', map: map, revision: 1)),
+      ) as BattleMapStateSent;
+
+      expect(decoded.map, map);
+      expect(decoded.map.encounter!.rewoundTurns, [turn]);
+    });
 
     test('reads the fields of a move', () {
       final decoded = _codec.decode(

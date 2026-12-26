@@ -65,6 +65,19 @@ class TurnAttack {
     this.wasAnswered = false,
   }) : _stage = EffectRollStage.awaited;
 
+  // In an object of its own: the answer changes this one in place.
+  TurnAttack._copyOf(TurnAttack other)
+    : id = other.id,
+      key = other.key,
+      target = other.target,
+      expertStrike = other.expertStrike,
+      spent = other.spent,
+      replacedIds = other.replacedIds,
+      wasAnswered = other.wasAnswered,
+      isMelee = other.isMelee,
+      _isHit = other._isHit,
+      _stage = other._stage;
+
   // The same roll against [target]: it is asked anew whether it hits.
   TurnAttack _movedTo(RollTarget target) => TurnAttack.asked(
     id: const Uuid().v4(),
@@ -95,6 +108,16 @@ class TurnAttacks {
   final List<TurnAttack> _attacks = [];
 
   bool get isEmpty => _attacks.isEmpty;
+
+  // Takes the attacks of [other] in place of its own.
+  void takeFrom(TurnAttacks other) {
+    final attacks = [
+      for (final attack in other._attacks) TurnAttack._copyOf(attack),
+    ];
+    _attacks
+      ..clear()
+      ..addAll(attacks);
+  }
 
   void add(TurnAttack attack) {
     // The player who attacks again without the damage of one the app could not
@@ -199,5 +222,5 @@ class TurnAttacks {
   }
 
   // An attack without an answer outlives its turn: the hit still counts.
-  void startTurn() => _attacks.removeWhere((attack) => !attack.isAwaited);
+  void endTurn() => _attacks.removeWhere((attack) => !attack.isAwaited);
 }

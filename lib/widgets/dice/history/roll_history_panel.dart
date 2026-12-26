@@ -283,9 +283,11 @@ class RollHistoryRow extends StatelessWidget {
               text: '${record.total}',
               style: valueStyle.copyWith(color: AppColors.diceTotal),
             ),
-            if (record.isCancelled)
+            if (record.isRewound || record.isCancelled)
               TextSpan(
-                text: ' - ${l10n.rollHistoryCancelled}',
+                text: record.isRewound
+                    ? ' - ${l10n.rollHistoryRewound}'
+                    : ' - ${l10n.rollHistoryCancelled}',
                 style: const TextStyle(
                   color: AppColors.muted,
                   fontStyle: FontStyle.italic,
@@ -349,6 +351,14 @@ class HealthNoteRow extends StatelessWidget {
               text: '${note.after}',
               style: valueStyle.copyWith(color: AppColors.health),
             ),
+            if (note.isRewound)
+              TextSpan(
+                text: ' - ${l10n.rollHistoryRewound}',
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
           ],
         ),
       ),

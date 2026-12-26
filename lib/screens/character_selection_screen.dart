@@ -126,6 +126,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   void dispose() {
     widget.heroes
       ?..source = null
+      ..everyone = null
       ..onChanged = null
       ..turnRolls = null;
     unawaited(_damageSubscription?.cancel());
@@ -139,6 +140,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     super.initState();
     widget.heroes
       ?..source = _characterById
+      ..everyone = (() => [..._characters])
       ..onChanged = _updateCharacter
       ..turnRolls = _turnRollsOf;
     _damageSubscription = widget.targetTests?.damageDealt.listen(_takeDamage);

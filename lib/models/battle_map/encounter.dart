@@ -1,5 +1,7 @@
 //lib/models/battle_map/encounter.dart
 
+import 'dart:math';
+
 import 'package:collection/collection.dart';
 
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
@@ -119,6 +121,12 @@ class Encounter {
   final List<String> endedIds;
   final List<String> previousEndedIds;
 
+  // The turns that were taken back, by [turn], oldest first: a device that was
+  // away takes its own part of them back when it hears of them.
+  final List<int> rewoundTurns;
+
+  static const int _maxRewoundTurns = 10;
+
   Encounter({
     required this.id,
     Iterable<Combatant> combatants = const [],
@@ -127,11 +135,18 @@ class Encounter {
     this.currentId,
     Iterable<String> endedIds = const [],
     Iterable<String> previousEndedIds = const [],
+    Iterable<int> rewoundTurns = const [],
   }) : combatants = List.unmodifiable(combatants),
        endedIds = List.unmodifiable(endedIds),
-       previousEndedIds = List.unmodifiable(previousEndedIds);
+       previousEndedIds = List.unmodifiable(previousEndedIds),
+       rewoundTurns = List.unmodifiable(rewoundTurns);
 
   bool get hasBegun => round > 0;
+
+  // The turn that goes on, told apart from those of other fights too.
+  String get turnId => turnIdOf(turn);
+
+  String turnIdOf(int turn) => '$id:$turn';
 
   Combatant? combatantOf(String tokenId) =>
       combatants.firstWhereOrNull((one) => one.tokenId == tokenId);
@@ -252,6 +267,7 @@ class Encounter {
       currentId: tokenIds.contains(currentId) ? null : currentId,
       endedIds: endedIds.where(isLeft),
       previousEndedIds: previousEndedIds.where(isLeft),
+      rewoundTurns: rewoundTurns,
     );
   }
 
@@ -301,6 +317,18 @@ class Encounter {
     );
   }
 
+  // The same turn from its start, as this fight was then, under a number of its
+  // own. Null when this one was not at the start of the turn of [now].
+  Encounter? rewoundFrom(Encounter now) {
+    if (!hasBegun || id != now.id || turn != now.turn) return null;
+
+    final rewound = [...now.rewoundTurns, turn];
+    return _withTurn(
+      currentId: currentId,
+      rewoundTurns: rewound.skip(max(0, rewound.length - _maxRewoundTurns)),
+    );
+  }
+
   // Passes the turn on when the one who had it has left the map, and gives it to
   // somebody when nobody could act before.
   Encounter settled({required TokenTest isPresent, required TokenTest canAct}) {
@@ -319,6 +347,7 @@ class Encounter {
     String? currentId,
     Iterable<String>? endedIds,
     Iterable<String>? previousEndedIds,
+    Iterable<int>? rewoundTurns,
   }) => Encounter(
     id: id,
     combatants: combatants,
@@ -327,6 +356,7 @@ class Encounter {
     currentId: currentId,
     endedIds: endedIds ?? this.endedIds,
     previousEndedIds: previousEndedIds ?? this.previousEndedIds,
+    rewoundTurns: rewoundTurns ?? this.rewoundTurns,
   );
 
   // Gives the turn to the first one that has not acted in this round, or to the
@@ -355,6 +385,7 @@ class Encounter {
       currentId: next.tokenId,
       endedIds: isNewRound ? const [] : endedIds,
       previousEndedIds: isNewRound ? endedIds : previousEndedIds,
+      rewoundTurns: rewoundTurns,
     );
   }
 
@@ -366,6 +397,7 @@ class Encounter {
     currentId: currentId,
     endedIds: endedIds,
     previousEndedIds: previousEndedIds,
+    rewoundTurns: rewoundTurns,
   );
 
   // All there is of it, in a form JSON takes, to compare it with that of another
@@ -377,6 +409,7 @@ class Encounter {
     currentId,
     endedIds,
     previousEndedIds,
+    rewoundTurns,
     for (final combatant in combatants) combatant._signature,
   ];
 

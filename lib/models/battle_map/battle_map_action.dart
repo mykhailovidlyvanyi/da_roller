@@ -2,6 +2,7 @@
 
 import 'package:uuid/uuid.dart';
 
+import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
@@ -94,7 +95,8 @@ class ClearBattleMap extends BattleMapAction {
 }
 
 // One change of the fight on the map, see Encounter. The game master cannot undo
-// it as they do the others: an undo leaves the fight as it is.
+// it as they do the others: an undo leaves the fight as it is. Only RewindTurn
+// changes the tokens too.
 sealed class EncounterAction extends BattleMapAction {
   const EncounterAction();
 }
@@ -120,7 +122,7 @@ class RollInitiative extends EncounterAction {
 }
 
 // Begins the first round. Only the game master may do this and what follows, but
-// for the end of a turn and Seize the Initiative.
+// for the end of a turn, its rewind and Seize the Initiative.
 class BeginEncounter extends EncounterAction {
   const BeginEncounter();
 }
@@ -141,6 +143,18 @@ class StepTurnBack extends EncounterAction {
   final int turn;
 
   const StepTurnBack(this.turn);
+}
+
+// Takes back all that was done in the turn [turn], by the others too, and starts
+// it again. The one whose turn it is may too.
+class RewindTurn extends EncounterAction {
+  final int turn;
+
+  // The map as it was when the turn started, with the fight on it: a device that
+  // came in the middle of the turn does not know it.
+  final BattleMap start;
+
+  const RewindTurn(this.turn, {required this.start});
 }
 
 // The stunt: the one who holds the token puts it first.

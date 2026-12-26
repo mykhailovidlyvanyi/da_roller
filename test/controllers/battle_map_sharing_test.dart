@@ -1839,4 +1839,37 @@ void main() {
       expectSame([gm, b]);
     });
   });
+
+  testWidgets('A rewind of a turn comes out the same on every device, on one '
+      'that came in the middle of it too', (tester) async {
+    final gm = await join(
+      tester,
+      'gm',
+      before: [
+        _hero('alistair'),
+        _npc('n1'),
+        _initiative('alistair', 5),
+        _initiative('n1', 0),
+        const BeginEncounter(),
+      ],
+    );
+    final b = await join(tester, 'b');
+    gm.map.perform(EndTurn(gm.map.map.encounter!.turn), by: _gm);
+    await tester.pump();
+    final start = gm.map.map;
+    b.map.perform(_move('alistair', 9, 9), by: _gm);
+    await tester.pump();
+    final late = await join(tester, 'late');
+    expect(late.map.canRewindTurn, isFalse);
+    late.map.perform(_move('n1', 15, 15), by: _gm);
+    await tester.pump();
+
+    expect(gm.map.rewindTurn(by: _gm), isTrue);
+    await tester.pump();
+    expectSame([gm, b, late]);
+    expect(late.map.map.tokens, unorderedEquals(start.tokens));
+    expect(late.map.canUndo, isFalse);
+    // They were all there when it started again.
+    expect(late.map.canRewindTurn, isTrue);
+  });
 }

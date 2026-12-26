@@ -239,7 +239,7 @@ class BattleMap {
     final mayAct =
         by.isGameMaster ||
         switch (action) {
-          EndTurn() => controls(fight.currentId),
+          EndTurn() || RewindTurn() => controls(fight.currentId),
           SeizeInitiative(:final tokenId) => controls(tokenId),
           _ => false,
         };
@@ -255,6 +255,10 @@ class BattleMap {
       StepTurnBack(:final turn) => _withFight(
         fight.steppedBack(turn, isPresent: _isPresent),
       ),
+      RewindTurn(:final turn, :final start) =>
+        turn == fight.turn
+            ? start._withFight(start.encounter?.rewoundFrom(fight))
+            : null,
       SeizeInitiative(:final tokenId) => _withFight(fight.withSeized(tokenId)),
       SetInitiative(:final tokenId, :final total) => _withFight(
         fight.withTotal(tokenId, total),

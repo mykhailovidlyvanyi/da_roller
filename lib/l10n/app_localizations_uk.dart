@@ -2834,6 +2834,38 @@ class AppLocalizationsUk extends AppLocalizations {
   String get endTurn => 'Завершити хід';
 
   @override
+  String get rewindTurn => 'Відмотати хід';
+
+  @override
+  String get endTurnQuestion =>
+      'Основну дію ще не використано, або хтось іще має відповісти чи кинути кубики. Те, на що ще чекають, не спрацює. Точно завершити хід?';
+
+  @override
+  String get endTurnFailed => 'Не вдалося завершити хід. Спробуйте ще раз';
+
+  @override
+  String get initiativeEndFailed =>
+      'Не вдалося завершити бій. Спробуйте ще раз';
+
+  @override
+  String get turnStartUnknown =>
+      'Цей пристрій не бачив початку ходу. Кнопка запрацює з наступного';
+
+  @override
+  String get turnOfNobody => 'Зараз нічий хід';
+
+  @override
+  String get rewindTurnFailed => 'Не вдалося відмотати хід. Спробуйте ще раз';
+
+  @override
+  String get rewindTurnTooltip =>
+      'Усе повернеться до стану на початку цього ходу';
+
+  @override
+  String get rewindTurnQuestion =>
+      'Відмотати весь хід? Здоров\'я, мана, боєприпаси, ефекти, заклинання, дії, поле бою та порядок ініціативи повернуться до початку ходу для всіх. Зникне й те, що за цей хід зробили інші.';
+
+  @override
   String get endTurnTooltip => 'Далі ходить наступний у порядку ініціативи';
 
   @override
@@ -3258,6 +3290,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rollHistoryCancelled => 'скасовано';
+
+  @override
+  String get rollHistoryRewound => 'відмотано';
 
   @override
   String get damageAttackMissed =>

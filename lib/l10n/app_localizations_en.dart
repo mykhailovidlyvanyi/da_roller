@@ -2821,6 +2821,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get endTurn => 'End turn';
 
   @override
+  String get rewindTurn => 'Take the turn back';
+
+  @override
+  String get endTurnQuestion =>
+      'The major action is not used yet, or somebody still has to answer or roll. What is still awaited comes to nothing. End the turn all the same?';
+
+  @override
+  String get endTurnFailed => 'The turn was not ended. Try again';
+
+  @override
+  String get initiativeEndFailed => 'The fight was not ended. Try again';
+
+  @override
+  String get turnStartUnknown =>
+      'This device did not see the start of the turn. The button works again from the next one';
+
+  @override
+  String get turnOfNobody => 'Nobody\'s turn';
+
+  @override
+  String get rewindTurnFailed => 'The turn was not taken back. Try again';
+
+  @override
+  String get rewindTurnTooltip =>
+      'Everything goes back to how it was at the start of this turn';
+
+  @override
+  String get rewindTurnQuestion =>
+      'Take the whole turn back? Health, Mana, ammunition, effects, spells, actions, the battle map and the initiative order go back to the start of the turn, for everyone. What the others did in this turn goes too.';
+
+  @override
   String get endTurnTooltip => 'The next one in the initiative order acts';
 
   @override
@@ -3248,6 +3279,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rollHistoryCancelled => 'cancelled';
+
+  @override
+  String get rollHistoryRewound => 'taken back';
 
   @override
   String get damageAttackMissed =>

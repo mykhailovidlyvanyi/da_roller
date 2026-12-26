@@ -62,10 +62,19 @@ class _AmmunitionStorageSectionState extends State<AmmunitionStorageSection> {
 
     final updatedStacks = [...widget.storage.stacks];
 
-    if (index == null) {
+    if (existingStack == null) {
       updatedStacks.add(updatedStack);
     } else {
-      updatedStacks[index] = updatedStack;
+      // The list may have changed while the editor was open.
+      final now = updatedStacks.indexWhere(
+        (stack) => stack.id == existingStack.id,
+      );
+      if (now == -1) return;
+
+      updatedStacks[now] = updatedStack.editedOn(
+        updatedStacks[now],
+        before: existingStack,
+      );
     }
 
     widget.onStorageChanged(AmmunitionStorage(stacks: updatedStacks));

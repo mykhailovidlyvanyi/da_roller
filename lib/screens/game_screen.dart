@@ -199,12 +199,22 @@ class _GameScreenState extends State<GameScreen> {
     );
     widget.turns?.addListener(_followTurns);
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
+    _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
     _restoreAwaitedStunts();
     _renameAtTable();
   }
 
   StreamSubscription<AttackAnswered>? _answers;
   StreamSubscription<String>? _cancelledRolls;
+  StreamSubscription<void>? _rewinds;
+
+  // The turn was taken back, and what the dice panel shows of it goes too.
+  void _forgetRewound() {
+    _dice.forgetRolls(_rollHistory.isRewound);
+    _followUps.forgetRolls(_rollHistory.isRewound);
+    setState(() => _showConfetti = false);
+    _restoreAwaitedStunts();
+  }
 
   void _forgetRoll(String rollId) {
     _dice.cancelRoll(rollId);
@@ -389,6 +399,7 @@ class _GameScreenState extends State<GameScreen> {
     unawaited(_answers?.cancel());
     widget.turns?.removeListener(_followTurns);
     unawaited(_cancelledRolls?.cancel());
+    unawaited(_rewinds?.cancel());
     _followUps.dispose();
     _dice.removeListener(_updateStuntsOnRoll);
     _dice.dispose();
@@ -807,6 +818,7 @@ class _GameScreenState extends State<GameScreen> {
                         turnControls: turn.controls,
                         initiative: turn.initiative,
                         onEndTurn: turn.onEndTurn,
+                        onRewind: turn.onRewind,
                         actionPanelOf: turn.actionList,
                         turnNumber: turn.turnNumber,
                         moveAllowance: turn.moveAllowance,

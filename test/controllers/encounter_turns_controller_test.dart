@@ -223,7 +223,11 @@ void main() {
     map.perform(const BeginEncounter(), by: _gm);
     expect(stage(), SharedTurnStage.own);
 
-    turns.turnOf(heroToken, by: BattleMapActor.hero(hero.id)).onEnd!();
+    hero.combat.useAction(ActionCost.major);
+    turns
+        .turnOf(heroToken, by: BattleMapActor.hero(hero.id))
+        .onEnd!
+        .ask(confirm: () async => false, onFailed: () {});
     expect(stage(), SharedTurnStage.waiting);
     expect(turns.turnOf(heroToken, by: _gm).currentName, 'Warden');
   });

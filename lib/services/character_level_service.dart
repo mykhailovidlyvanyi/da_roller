@@ -593,6 +593,32 @@ class CharacterLevelService {
     );
   }
 
+  // Gives [now] the levels that made [raised] of [start]. What the fight has done
+  // to the character meanwhile stays: Health, Mana, effects, ammunition.
+  static Character withLevelsOf(
+    Character now,
+    Character raised, {
+    required Character start,
+  }) {
+    final combat = now.combat;
+    final healthGain = raised.combat.maxHealth - start.combat.maxHealth;
+    final manaGain = (raised.combat.maxMana ?? 0) - (start.combat.maxMana ?? 0);
+    int? withMana(int? mana) => mana == null ? null : mana + manaGain;
+
+    return raised.copyWith(
+      combat: combat.copyWith(
+        maxHealth: combat.maxHealth + healthGain,
+        currentHealth: combat.currentHealth + healthGain,
+        mana: (
+          max: withMana(combat.maxMana),
+          current: withMana(combat.currentMana),
+        ),
+      ),
+      inventory: now.inventory,
+      equipment: now.equipment,
+    );
+  }
+
   // Keeps the Health of the level with its parts. The history grows only
   // while it matches the character level; a character made without the
   // Class step keeps it as it is.

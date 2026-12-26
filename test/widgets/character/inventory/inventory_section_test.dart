@@ -672,6 +672,33 @@ void main() {
     expect(stacks.single.quantity, 25);
   });
 
+  testWidgets('an editor of ammunition leaves the shots made meanwhile', (
+    tester,
+  ) async {
+    AmmunitionStack arrows(int quantity) => AmmunitionStack(
+      id: 'quiver',
+      ammunition: const Ammunition(name: 'Test Arrows'),
+      quantity: quantity,
+    );
+    void carry(int quantity) => inventory = inventory.copyWith(
+      ammunitionStorage: AmmunitionStorage(stacks: [arrows(quantity)]),
+    );
+    carry(5);
+    await pumpSection(tester);
+
+    await tester.tap(find.text('Test Arrows'));
+    await tester.pumpAndSettle();
+    // The turn is taken back, and its shot with it.
+    carry(6);
+    await pumpSection(tester);
+    await tester.enterText(fieldLabelled('Name'), 'Fire Arrows');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final stack = inventory.ammunitionStorage.stacks.single;
+    expect((stack.ammunition.name, stack.quantity), ('Fire Arrows', 6));
+  });
+
   testWidgets('edits a catalog item before adding it', (tester) async {
     await pumpSection(tester);
 

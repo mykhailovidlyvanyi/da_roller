@@ -1269,7 +1269,7 @@ class _TextField extends StatelessWidget {
 
 // A whole number field. An empty field reports null: 0 for most values,
 // "worked out" for the ratings that can be set by hand.
-class _NumberField extends StatelessWidget {
+class _NumberField extends StatefulWidget {
   final String? label;
   final int? value;
   final String hint;
@@ -1286,19 +1286,53 @@ class _NumberField extends StatelessWidget {
   });
 
   @override
+  State<_NumberField> createState() => _NumberFieldState();
+}
+
+class _NumberFieldState extends State<_NumberField> {
+  late final _controller = TextEditingController(text: _textOf(widget));
+
+  static String _textOf(_NumberField field) {
+    final value = field.value;
+    return value == null || value == 0 && field.hint == '0' ? '' : '$value';
+  }
+
+  // Whether the new value comes from what is typed here, and not from outside, as
+  // when the turn is taken back.
+  bool _isTyped = false;
+
+  @override
+  void didUpdateWidget(_NumberField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value && !_isTyped) {
+      _controller.text = _textOf(widget);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final value = this.value;
+    final signed = widget.signed;
 
     return TextFormField(
-      initialValue: value == null || value == 0 && hint == '0' ? '' : '$value',
+      controller: _controller,
       textAlign: TextAlign.center,
       keyboardType: TextInputType.numberWithOptions(signed: signed),
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(signed ? r'^-?\d*' : r'^\d*')),
         LengthLimitingTextInputFormatter(4),
       ],
-      decoration: _decoration(label: label, hint: hint),
-      onChanged: (text) => onChanged(int.tryParse(text)),
+      decoration: _decoration(label: widget.label, hint: widget.hint),
+      onChanged: (text) {
+        _isTyped = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _isTyped = false);
+        widget.onChanged(int.tryParse(text));
+      },
     );
   }
 }

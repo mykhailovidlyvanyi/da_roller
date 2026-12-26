@@ -85,7 +85,7 @@ import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
 // The hero as they are now and their turn for the battle map: the folded
 // attributes column of the sheet, without the arrow, the buttons of the turn, the roll that
-// joins the fight on the map and the end of the turn in it, the lists of the actions as they are on the sheet, which tell the
+// joins the fight on the map and the end and the rewind of the turn in it, the lists of the actions as they are on the sheet, which tell the
 // zones their highlighted action reaches, see ActionReachService and
 // ActionsSection.onHighlight, and take only the actions that reach the
 // target, the turn they are in, how far the hero can walk,
@@ -97,7 +97,8 @@ typedef HeroTurn = ({
   Widget attributes,
   Widget controls,
   InitiativeButton? initiative,
-  VoidCallback? onEndTurn,
+  TurnEnd? onEndTurn,
+  TurnRewind? onRewind,
   ActionPanelBuilder actionList,
   int turnNumber,
   MoveAllowance? moveAllowance,
@@ -373,11 +374,14 @@ class _CharacterControllerState extends State<CharacterController> {
   // The level up screen saves nothing itself: it returns the raised
   // character on Level up and null otherwise.
   Future<void> _openLevelUp() async {
-    final character = await LevelUpScreen.open(context, character: _character);
+    final start = _character;
+    final raised = await LevelUpScreen.open(context, character: start);
 
-    if (character == null || !mounted) return;
+    if (raised == null || !mounted) return;
 
-    _updateCharacter(character);
+    _updateCharacter(
+      CharacterLevelService.withLevelsOf(_character, raised, start: start),
+    );
     widget.onLeveledUp?.call();
   }
 
@@ -1545,6 +1549,7 @@ class _CharacterControllerState extends State<CharacterController> {
       controls: _buildTurnControls(awaited, isOnMap: true),
       initiative: _initiativeOnMap,
       onEndTurn: widget.sharedTurn?.onEnd,
+      onRewind: widget.sharedTurn?.onRewind,
       actionList: (cost, onReach, target) => Builder(
         builder: (context) => characterSheet.actionList(
           context,

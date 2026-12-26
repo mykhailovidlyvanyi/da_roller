@@ -107,14 +107,63 @@ class TurnRolls {
     castDragonDice.remove(spellId);
   }
 
+  // To bring back with [restore].
+  TurnRolls copy() => TurnRolls()
+    .._takeFrom(this)
+    ..turnNumber = turnNumber;
+
+  // Goes back to [earlier], a [copy] of this, as the open sheet keeps this one. The
+  // turn gets a number of its own: a walk the table tells of later is not of it.
+  void restore(TurnRolls earlier) {
+    _takeFrom(earlier);
+    turnNumber++;
+  }
+
+  void _takeFrom(TurnRolls other) {
+    void take<K, V>(Map<K, V> own, Map<K, V> others) => own
+      ..clear()
+      ..addAll(others);
+
+    take(spellSteps, other.spellSteps);
+    take(spellStages, other.spellStages);
+    take(spellSecondaries, other.spellSecondaries);
+    take(castDragonDice, other.castDragonDice);
+    take(spellTargets, other.spellTargets);
+    take(casts, other.casts);
+    take(lastShots, other.lastShots);
+    take(stuntEffects, other.stuntEffects);
+    attacks.takeFrom(other.attacks);
+    cancelledEffects
+      ..clear()
+      ..addAll(other.cancelledEffects);
+    cancelledCasts
+      ..clear()
+      ..addAll(other.cancelledCasts);
+    tokensBack
+      ..clear()
+      ..addAll(other.tokensBack);
+    expertStrike = other.expertStrike;
+    stuntsAwaited = other.stuntsAwaited;
+    actionsMade = other.actionsMade;
+    testsMade = other.testsMade;
+    turnStart = other.turnStart;
+    roundsPassed = other.roundsPassed;
+  }
+
   void startTurn({bool passesRound = true}) {
     if (passesRound) roundsPassed++;
+    endTurn();
+    turnStart = null;
+    turnNumber++;
+  }
+
+  // The hits and the casts of the turn are over: their damage may still be rolled,
+  // but it is dealt to nobody.
+  void endTurn() {
     spellStages.clear();
-    attacks.startTurn();
+    attacks.endTurn();
     spellSecondaries.clear();
     castDragonDice.clear();
     spellTargets.clear();
-    turnStart = null;
-    turnNumber++;
   }
 }

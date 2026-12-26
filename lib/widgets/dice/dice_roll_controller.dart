@@ -213,6 +213,30 @@ class DiceRollController extends ChangeNotifier {
     _notify();
   }
 
+  // Drops the last roll, and the one the stunt points came from, when [isForgotten]
+  // tells so of its id.
+  void forgetRolls(bool Function(String rollId) isForgotten) {
+    if (_isRolling) return;
+
+    final stunts = _stuntResult;
+    final current = _currentResult;
+    if (stunts != null && isForgotten(stunts.id)) _stuntResult = null;
+    if (current != null && isForgotten(current.id)) {
+      _currentRoll = null;
+      _currentResult = null;
+      _diceCount = _minimumDisplayedDice;
+      _modifier = null;
+      _modifierLabel = '';
+      _extraModifier = null;
+      _extraModifierLabel = '';
+      _bonusModifier = null;
+      _bonusModifierLabel = '';
+      _selectedSingleDieIndex = null;
+      _results = _emptyResults();
+    }
+    _notify();
+  }
+
   // The attack [rollId] was moved to [target] under the id [attackId] and waits
   // for a new answer. Returns its result while the stunt points are its own.
   DiceRollResult? moveAttack(

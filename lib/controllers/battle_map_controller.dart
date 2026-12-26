@@ -76,6 +76,12 @@ class BattleMapController extends ChangeNotifier {
   // The same with [_pending] on top, for the screens.
   BattleMapTimeline _shown = BattleMapTimeline();
 
+  // What the listeners were told of the turn last.
+  ({EncounterAction? awaited, String? confirmedId, bool canRewind}) _shownTurn =
+      (awaited: null, confirmedId: null, canRewind: false);
+
+  int _joins = 0;
+
   // What this device did that has not come back yet, oldest first.
   final List<_Sent> _pending = [];
 
@@ -166,6 +172,13 @@ class BattleMapController extends ChangeNotifier {
     _isFound = false;
     // What was done to it alone gives an empty map no weight at the table.
     if (_confirmed.map.tokens.isEmpty) _revision = 0;
+    // A turn of the table may have the number of one this device went through
+    // alone, and has started in another way.
+    if (exchange.isShared) {
+      _joins++;
+      _confirmed.forgetTurnStart();
+      _shown.forgetTurnStart();
+    }
 
     _exchange = exchange;
     _listen();
@@ -182,6 +195,14 @@ class BattleMapController extends ChangeNotifier {
   }) {
     final placed = action is AddBattleMapToken ? map.placed(action) : action;
     if (placed == null) return false;
+    // It would come to the table after the end or the rewind of the turn, and
+    // count in the new one.
+    if (awaited != null &&
+        (action is MoveBattleMapToken ||
+            action is StepTurnBack ||
+            _changesSheets(action))) {
+      return false;
+    }
 
     return _do(
       BattleMapActionSent(id: _uuid.v4(), action: placed, by: by, seen: _seen),
@@ -192,7 +213,7 @@ class BattleMapController extends ChangeNotifier {
   // Takes back the last action, whoever made it. Only the game master may.
   bool undo({required BattleMapActor by}) {
     final last = _shown.lastStep;
-    if (!by.isGameMaster || last == null) return false;
+    if (!by.isGameMaster || last == null || awaited != null) return false;
 
     return _do(
       BattleMapStateSent(
@@ -204,12 +225,58 @@ class BattleMapController extends ChangeNotifier {
     );
   }
 
+  bool get canRewindTurn => _shown.turnStart != null;
+
+  // Takes back all that was done in the turn that goes on. The one whose turn it
+  // is and the game master may. [onSettled] hears whether it stands.
+  bool rewindTurn({required BattleMapActor by, BattleMapSettled? onSettled}) {
+    final start = _shown.turnStart;
+
+    return start != null &&
+        perform(
+          RewindTurn(start.encounter!.turn, start: start),
+          by: by,
+          onSettled: onSettled,
+        );
+  }
+
+  // The end or the rewind of the turn, or the end of the fight, that this device
+  // waits for the table to take. Such an action shows only then, as the sheets
+  // change with the map and could not be brought back if it did not stand.
+  EncounterAction? get awaited =>
+      _pending.map((sent) => _heldBack(sent.event)).nonNulls.firstOrNull;
+
+  static bool _changesSheets(BattleMapAction action) =>
+      action is EndTurn || action is RewindTurn || action is EndEncounter;
+
+  static EncounterAction? _heldBack(BattleMapEvent event) => switch (event) {
+    BattleMapActionSent(:final EncounterAction action)
+        when _changesSheets(action) =>
+      action,
+    _ => null,
+  };
+
+  // Grows each time this device comes to a table.
+  int get joins => _joins;
+
+  // The turn that goes on for the whole table, see Encounter.turnId. A turn that
+  // passes with a token taken off the map shows here before the others have it.
+  // Null while no fight goes on.
+  String? get confirmedTurnId => switch (_confirmed.map.encounter) {
+    final fight? when fight.hasBegun => fight.turnId,
+    _ => null,
+  };
+
   bool _do(BattleMapEvent event, [BattleMapSettled? onSettled]) {
     final next = _shown.copy();
     if (!next.apply(event, _lastStep + 1)) return false;
 
     _pending.add(_Sent(event, ++_lastStep, onSettled));
-    _show(next);
+    if (_heldBack(event) != null) {
+      _refresh();
+    } else {
+      _show(next);
+    }
     _send(event);
     return true;
   }
@@ -430,14 +497,23 @@ class BattleMapController extends ChangeNotifier {
   void _refresh() {
     final next = _confirmed.copy();
     for (final sent in _pending) {
-      next.apply(sent.event, sent.step);
+      if (_heldBack(sent.event) == null) next.apply(sent.event, sent.step);
     }
     _show(next);
   }
 
   void _show(BattleMapTimeline next) {
-    final hasChanged = next.map != _shown.map || next.canUndo != _shown.canUndo;
+    final turn = (
+      awaited: awaited,
+      confirmedId: confirmedTurnId,
+      canRewind: next.turnStart != null,
+    );
+    final hasChanged =
+        next.map != _shown.map ||
+        next.canUndo != _shown.canUndo ||
+        turn != _shownTurn;
     _shown = next;
+    _shownTurn = turn;
     if (hasChanged) notifyListeners();
   }
 

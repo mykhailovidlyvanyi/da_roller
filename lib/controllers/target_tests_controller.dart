@@ -57,6 +57,9 @@ class TargetTestsController extends ChangeNotifier {
   // They stay when the table is left, and ask again at the next one.
   final Map<String, AttackRolled> _awaitedAttacks = {};
 
+  // The turns they were made in, by the same ids.
+  final Map<String, String?> _attackTurnIds = {};
+
   // Every answer so far, by the id of the attack.
   final Map<String, ({bool? isHit})> _answers = {};
 
@@ -86,6 +89,9 @@ class TargetTestsController extends ChangeNotifier {
   final List<TestCancelled> _cancelledAway = [];
 
   bool _isDisposed = false;
+
+  // The turn that goes on in the fight on the battle map, see Encounter.turnId.
+  String? turnId;
 
   // Whether a hero or an NPC is played on this device. Nobody else at the table
   // rolls for them.
@@ -353,11 +359,56 @@ class TargetTestsController extends ChangeNotifier {
     }
   }
 
+  // The turn [turnId] was taken back: the tests asked for in it are over. Every
+  // device closes them by itself, and the one that asked tells the others: a test
+  // of dice that still rolled came to them after they had gone back.
+  void rewindTurn(String turnId) {
+    final ids = [
+      for (final MapEntry(key: id, value: test) in _tests.entries)
+        if (test.turnId == turnId) id,
+    ];
+    if (ids.isEmpty) return;
+
+    for (final id in ids) {
+      if (_tests[id]!.isOwn) cancel(id);
+      _tests.remove(id);
+    }
+    notifyListeners();
+  }
+
+  // What this device asked for in a turn that is none of [turnIds]. What still has
+  // no answer comes to nothing; [settledIds] are the tests of spells that have
+  // been rolled.
+  ({List<String> testIds, List<String> settledIds, List<String> attackIds})
+  askedOutside(Set<String> turnIds) {
+    bool isOver(String? turnId) => turnId != null && !turnIds.contains(turnId);
+
+    final tests = _tests.values.where(
+      (test) => test.isOwn && isOver(test.turnId),
+    );
+    return (
+      testIds: [
+        for (final test in tests)
+          if (test.outcome is! TestWon) test.request.id,
+      ],
+      settledIds: [
+        for (final test in tests)
+          if (test.outcome is TestWon && test.request.source is SpellTestSource)
+            test.request.id,
+      ],
+      attackIds: [
+        for (final id in _awaitedAttacks.keys)
+          if (isOver(_attackTurnIds[id])) id,
+      ],
+    );
+  }
+
   // Asks the device with the sheet of the target whether the attack hit.
   // One that replaces another takes its place: that one gets no answer.
   void askAttack(AttackRolled attack) {
     attack.replacedIds.forEach(_forgetAttack);
     _awaitedAttacks[attack.attackId] = attack;
+    _attackTurnIds[attack.attackId] = turnId;
     _send(attack);
   }
 
@@ -437,7 +488,7 @@ class TargetTestsController extends ChangeNotifier {
 
     switch (event) {
       case TestRequested(:final request):
-        _tests[request.id] = _OpenTest(request, isOwn: isOwn);
+        _tests[request.id] = _OpenTest(request, isOwn: isOwn, turnId: turnId);
       case TestRolled(:final requestId, :final side):
         final test = _tests[requestId];
         // A side rolls once, whoever rolls for it.
@@ -556,10 +607,13 @@ class _OpenTest {
 
   // Whether this device asked for it.
   final bool isOwn;
+
+  // The turn it was asked for in.
+  final String? turnId;
   final Map<TestSide, TestRolled> rolls = {};
   bool wasTied = false;
 
-  _OpenTest(this.request, {required this.isOwn});
+  _OpenTest(this.request, {required this.isOwn, required this.turnId});
 
   TestOutcome get outcome => TargetTestService.outcomeOf(request, {
     for (final MapEntry(key: side, value: event) in rolls.entries)

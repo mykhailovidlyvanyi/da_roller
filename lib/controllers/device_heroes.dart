@@ -9,6 +9,11 @@ class DeviceHeroes {
   // Set by the list while it is there.
   Character? Function(String characterId)? source;
 
+  // All of them, those off the battle map too. Set together with [source].
+  List<Character> Function()? everyone;
+
+  List<Character> get all => everyone?.call() ?? const [];
+
   // Null for a hero of another device.
   Character? byId(String characterId) => source?.call(characterId);
 

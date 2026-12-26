@@ -11,7 +11,12 @@ enum RollOrigin { local, remote }
 
 // One line of the roll history: a roll, or a note of this device only.
 sealed class HistoryEntry {
-  const HistoryEntry();
+  // Whether the turn it was made in was taken back.
+  final bool isRewound;
+
+  const HistoryEntry({this.isRewound = false});
+
+  HistoryEntry rewound();
 }
 
 // The Health a token lost to a hit, as its sheet or token had it with any
@@ -37,7 +42,19 @@ class HealthNote extends HistoryEntry {
     required this.damage,
     required this.armor,
     required this.after,
+    super.isRewound,
   });
+
+  @override
+  HealthNote rewound() => HealthNote(
+    name: name,
+    characterId: characterId,
+    before: before,
+    damage: damage,
+    armor: armor,
+    after: after,
+    isRewound: true,
+  );
 }
 
 // What a roll sent without its details still tells.
@@ -112,6 +129,7 @@ class RollRecord extends HistoryEntry {
     this.hidesDetails = false,
     this.sumOnly,
     this.isCancelled = false,
+    super.isRewound,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (sumOnly case final sum?) {
       if (diceResults.isNotEmpty || totalModifier != 0 || sum.diceCount < 1) {
@@ -159,6 +177,9 @@ class RollRecord extends HistoryEntry {
 
   RollRecord cancelled() => _copy(isHit: isHit, isCancelled: true);
 
+  @override
+  RollRecord rewound() => _copy(isHit: isHit, isRewound: true);
+
   // This attack made against [target] instead, under another id.
   RollRecord moved({required String attackId, required RollTarget target}) =>
       _copy(isHit: null, askedAttackId: attackId, target: target);
@@ -174,6 +195,7 @@ class RollRecord extends HistoryEntry {
     String? askedAttackId,
     RollTarget? target,
     bool? isCancelled,
+    bool? isRewound,
   }) => RollRecord(
     id: id,
     characterId: characterId,
@@ -191,6 +213,7 @@ class RollRecord extends HistoryEntry {
     isHit: isHit,
     hidesDetails: hidesDetails,
     isCancelled: isCancelled ?? this.isCancelled,
+    isRewound: isRewound ?? this.isRewound,
   );
 
   bool get isRemote => origin == RollOrigin.remote;
