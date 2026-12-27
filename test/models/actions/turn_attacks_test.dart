@@ -87,7 +87,7 @@ void main() {
     expect(attacks.currentOf('sword'), hit);
 
     attacks
-      ..startTurn()
+      ..endTurn()
       ..settle((_) => null);
     expect(attacks.currentOf('sword'), asked);
 
@@ -102,7 +102,7 @@ void main() {
     final miss = attack(target: ogre, isHit: false);
     final attacks = TurnAttacks()
       ..add(asked)
-      ..startTurn()
+      ..endTurn()
       ..add(miss);
     expect(attacks.currentOf('sword'), miss);
     expect(attacks.awaitedOf('sword'), [asked]);
@@ -129,7 +129,7 @@ void main() {
       ..add(attack(key: 'bow', isHit: null));
     expect(attacks.currentOf('sword'), sword);
 
-    attacks.startTurn();
+    attacks.endTurn();
     expect(attacks.finish(sword), isFalse);
     expect(attacks.currentOf('sword'), isNull);
   });

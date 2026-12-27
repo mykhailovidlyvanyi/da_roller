@@ -1806,6 +1806,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get levelUpMaxLevelTooltip => 'Персонаж уже на найвищому рівні';
 
   @override
+  String get levelUpInFightTooltip => 'Рівень не можна підняти під час бою';
+
+  @override
   String levelUpTitle(String name, int level) {
     return 'Вітаємо! $name досягає $level рівня';
   }
@@ -2834,6 +2837,41 @@ class AppLocalizationsUk extends AppLocalizations {
   String get endTurn => 'Завершити хід';
 
   @override
+  String get rewindTurn => 'Відмотати хід';
+
+  @override
+  String get endTurnQuestion =>
+      'Основну дію ще не використано, або хтось іще має відповісти чи кинути кубики. Те, на що ще чекають, не спрацює. Точно завершити хід?';
+
+  @override
+  String get endTurnFailed => 'Не вдалося завершити хід. Спробуйте ще раз';
+
+  @override
+  String get initiativeEndFailed =>
+      'Не вдалося завершити бій. Спробуйте ще раз';
+
+  @override
+  String get turnStartUnknown =>
+      'Цей пристрій не бачив початку ходу. Кнопка запрацює з наступного';
+
+  @override
+  String get turnChangeAwaited => 'Зачекайте, доки завершиться попередня дія';
+
+  @override
+  String get turnOfNobody => 'Зараз нічий хід';
+
+  @override
+  String get rewindTurnFailed => 'Не вдалося відмотати хід. Спробуйте ще раз';
+
+  @override
+  String get rewindTurnTooltip =>
+      'Усе повернеться до стану на початку цього ходу';
+
+  @override
+  String get rewindTurnQuestion =>
+      'Відмотати весь хід? Здоров\'я, мана, боєприпаси, ефекти, заклинання, дії, поле бою та порядок ініціативи повернуться до початку ходу для всіх. Зникне й те, що за цей хід зробили інші.';
+
+  @override
   String get endTurnTooltip => 'Далі ходить наступний у порядку ініціативи';
 
   @override
@@ -2876,7 +2914,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get initiativeEndQuestion =>
-      'Завершити бій для всіх? Порядок ініціативи зникне, а атаки й заклинання, що чекають на відповідь, буде скасовано.';
+      'Завершити бій для всіх? Порядок ініціативи зникне, а все, що чекає на відповідь, не спрацює.';
 
   @override
   String initiativeRoll(String name, String roll, int total) {
@@ -3237,27 +3275,10 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String castTargetGone(String spell) {
-    return '$spell: ціль зникла';
-  }
-
-  @override
-  String get cancelAwaited => 'Скасувати';
-
-  @override
-  String get cancelAwaitedTooltip =>
-      'Скасовує, доки ніхто не відповів: повертає ману, боєприпаси і, в той самий хід, дію';
-
-  @override
-  String get moveAttack => 'Перенести';
-
-  @override
-  String moveAttackTooltip(String from, String to) {
-    return 'Перенести атаку з $from на $to: кидок лишається той самий';
-  }
-
-  @override
   String get rollHistoryCancelled => 'скасовано';
+
+  @override
+  String get rollHistoryRewound => 'відмотано';
 
   @override
   String get damageAttackMissed =>

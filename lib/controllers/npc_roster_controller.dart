@@ -24,6 +24,10 @@ class NpcRosterController extends ChangeNotifier {
   // for all, as the NPCs share the dice panel.
   ({String npcId, DiceRollResult result})? stuntsAwaited;
 
+  // Hears how much bonus Health the hits of the turn [turnId] took from the copy
+  // [tokenId], below 0 when a reroll gave some back.
+  void Function(String tokenId, int bonusLost, String? turnId)? onBonusLost;
+
   List<Npc> get npcs => List.unmodifiable(_npcs);
 
   // Index of the open tab; 0 when there are no NPCs.

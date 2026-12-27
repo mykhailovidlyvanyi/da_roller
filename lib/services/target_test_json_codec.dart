@@ -19,6 +19,7 @@ class TargetTestJsonCodec {
   Map<String, dynamic> encode(TargetTestEvent event) {
     return {
       'v': version,
+      'turnId': ?event.turnId,
       ...switch (event) {
         TestRequested(:final request) => {
           'type': 'test.requested',
@@ -48,7 +49,6 @@ class TargetTestJsonCodec {
           'target': _encodeTarget(event.target),
           'total': event.total,
           if (event.isMelee) 'isMelee': true,
-          if (event.replacedIds.isNotEmpty) 'replacedIds': event.replacedIds,
         },
         AttackAnswered(:final attackId, :final isHit) => {
           'type': 'attack.answered',
@@ -208,6 +208,7 @@ class TargetTestJsonCodec {
         difficulty: difficulty,
         source: source,
       ),
+      turnId: _turnIdOf(json),
     );
   }
 
@@ -303,7 +304,7 @@ class TargetTestJsonCodec {
           target: target,
           total: total,
           isMelee: json['isMelee'] == true,
-          replacedIds: _stringList(json['replacedIds']) ?? const [],
+          turnId: _turnIdOf(json),
         ),
       _ => null,
     };
@@ -334,8 +335,14 @@ class TargetTestJsonCodec {
       damage: damage,
       isPenetrating: json['isPenetrating'] == true,
       replacesId: replacesId as String?,
+      turnId: _turnIdOf(json),
     );
   }
+
+  String? _turnIdOf(Map<dynamic, dynamic> json) => switch (json['turnId']) {
+    final String id => id,
+    _ => null,
+  };
 
   List<String>? _stringList(Object? json) {
     if (json is! List || json.any((value) => value is! String)) return null;

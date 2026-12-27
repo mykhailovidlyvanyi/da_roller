@@ -121,9 +121,20 @@ class RollFollowUpController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The roll [rollId] was taken back, so it cannot be made again.
+  // The roll [rollId] came to nothing, so it cannot be made again.
   void forgetRoll(String rollId) {
     if (_reroll?.offer.result.id == rollId) dismissReroll();
+  }
+
+  // The same for every roll [isForgotten] tells of, with the mishap it caused.
+  void forgetRolls(bool Function(String rollId) isForgotten) {
+    bool isOver(DiceRollResult? result) =>
+        result != null && isForgotten(result.id);
+
+    if (isOver(_reroll?.offer.result)) _reroll = null;
+    if (isOver(_talentReminder?.reminder.result)) _talentReminder = null;
+    if (isOver(_mishap?.castingRoll)) _mishap = null;
+    notifyListeners();
   }
 
   void dismissReroll() {

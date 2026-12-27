@@ -14,7 +14,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 2;
+  static const int version = 3;
 
   const BattleMapJsonCodec();
 
@@ -25,6 +25,7 @@ class BattleMapJsonCodec {
       BattleMapActionSent() => {
         'type': 'map.action',
         'by': ?event.by.characterId,
+        'turnId': ?event.turnId,
         'seen': ?_encodeSeen(event.seen),
         'action': _encodeAction(event.action),
       },
@@ -154,6 +155,12 @@ class BattleMapJsonCodec {
         EndEncounter() => {'type': 'endFight'},
         EndTurn(:final turn) => {'type': 'endTurn', 'turn': turn},
         StepTurnBack(:final turn) => {'type': 'stepBack', 'turn': turn},
+        RewindTurn(:final turn, :final start) => {
+          'type': 'rewind',
+          'turn': turn,
+          'tokens': _encodeTokens(start),
+          'fight': ?_encodeEncounter(start.encounter),
+        },
         SeizeInitiative(:final tokenId) => {
           'type': 'seize',
           'tokenId': tokenId,
@@ -187,7 +194,7 @@ class BattleMapJsonCodec {
   // Short as the tokens are: id, round, turn, and the combatants in their order,
   // each with the token, the roll, the turns, the round of the last one, the
   // total set by hand and the flags. The other lists and the one whose turn it is
-  // are places in that order.
+  // are places in that order, and the turns taken back are by their numbers.
   Map<String, dynamic>? _encodeEncounter(Encounter? encounter) {
     if (encounter == null) return null;
 
@@ -200,6 +207,7 @@ class BattleMapJsonCodec {
       if (encounter.currentId case final id?) 'c': ids.indexOf(id),
       'e': [for (final id in encounter.endedIds) ids.indexOf(id)],
       'p': [for (final id in encounter.previousEndedIds) ids.indexOf(id)],
+      if (encounter.rewoundTurns.isNotEmpty) 'b': encounter.rewoundTurns,
       'o': [
         for (final one in encounter.combatants)
           [
@@ -237,7 +245,10 @@ class BattleMapJsonCodec {
   ) {
     final action = _decodeAction(json['action']);
     final characterId = json['by'];
-    if (action == null || characterId is! String?) return null;
+    final turnId = json['turnId'];
+    if (action == null || characterId is! String? || turnId is! String?) {
+      return null;
+    }
 
     return BattleMapActionSent(
       id: id,
@@ -245,6 +256,7 @@ class BattleMapJsonCodec {
       by: characterId == null
           ? const BattleMapActor.gameMaster()
           : BattleMapActor.hero(characterId),
+      turnId: turnId,
       seen: _decodeSeen(json['seen']),
     );
   }
@@ -370,6 +382,13 @@ class BattleMapJsonCodec {
         final int turn => StepTurnBack(turn),
         _ => null,
       },
+      ('rewind', _) => switch ((
+        json['turn'],
+        _decodeMap(json['tokens'], json['fight']),
+      )) {
+        (final int turn, final start?) => RewindTurn(turn, start: start),
+        _ => null,
+      },
       ('seize', final String tokenId) => SeizeInitiative(tokenId),
       ('setInitiative', final String tokenId) => switch (json['total']) {
         final int total => SetInitiative(tokenId: tokenId, total: total),
@@ -476,6 +495,8 @@ class BattleMapJsonCodec {
     final turn = json['t'];
     final order = json['o'];
     final current = json['c'];
+    final rewound = json['b'] ?? const <int>[];
+    if (rewound is! List || rewound.any((turn) => turn is! int)) return null;
     if (id is! String || round is! int || turn is! int || order is! List) {
       return null;
     }
@@ -504,6 +525,7 @@ class BattleMapJsonCodec {
       currentId: current == null ? null : ids[current as int],
       endedIds: ended,
       previousEndedIds: previousEnded,
+      rewoundTurns: rewound.cast<int>(),
     );
   }
 

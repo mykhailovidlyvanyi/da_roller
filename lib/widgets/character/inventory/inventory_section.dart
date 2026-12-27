@@ -164,6 +164,14 @@ class InventorySection extends StatelessWidget {
     this.showArmorStrain = false,
   });
 
+  // The section after a dialog: shots and a turn taken back change the ammunition
+  // while it is open.
+  static InventorySection _now(BuildContext context) =>
+      switch (context.widget) {
+        final InventorySection now => now,
+        _ => context.findAncestorWidgetOfExactType<InventorySection>()!,
+      };
+
   Future<void> _addMeleeWeapon(BuildContext context) async {
     final weapon = await MeleeWeaponEditor.show(
       context,
@@ -188,9 +196,10 @@ class InventorySection extends StatelessWidget {
 
     if (stack == null || !context.mounted) return;
 
-    final updatedStacks = [...inventory.ammunitionStorage.stacks, stack];
+    final now = _now(context);
+    final updatedStacks = [...now.inventory.ammunitionStorage.stacks, stack];
 
-    onAmmunitionStorageChanged(AmmunitionStorage(stacks: updatedStacks));
+    now.onAmmunitionStorageChanged(AmmunitionStorage(stacks: updatedStacks));
   }
 
   Future<void> _addArmor(BuildContext context) async {
@@ -420,8 +429,12 @@ class InventorySection extends StatelessWidget {
 
     if (!_pay(result.paid)) return;
 
-    onAmmunitionStorageChanged(
-      InventoryCatalogService.addAmmunition(inventory.ammunitionStorage, stack),
+    final now = _now(context);
+    now.onAmmunitionStorageChanged(
+      InventoryCatalogService.addAmmunition(
+        now.inventory.ammunitionStorage,
+        stack,
+      ),
     );
   }
 
@@ -571,11 +584,14 @@ class InventorySection extends StatelessWidget {
 
     if (updatedStack == null || !context.mounted) return;
 
-    final updatedStacks = inventory.ammunitionStorage.stacks.map((item) {
-      return item.id == stack.id ? updatedStack : item;
+    final now = _now(context);
+    final updatedStacks = now.inventory.ammunitionStorage.stacks.map((item) {
+      return item.id == stack.id
+          ? updatedStack.editedOn(item, before: stack)
+          : item;
     }).toList();
 
-    onAmmunitionStorageChanged(AmmunitionStorage(stacks: updatedStacks));
+    now.onAmmunitionStorageChanged(AmmunitionStorage(stacks: updatedStacks));
   }
 
   Future<void> _editMiscellaneousItem(

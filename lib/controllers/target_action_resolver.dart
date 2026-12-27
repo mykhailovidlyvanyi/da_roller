@@ -12,7 +12,6 @@ import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
-import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -179,11 +178,13 @@ class TargetActionResolver {
     }
   }
 
-  // Whether a cast may be taken back: none of its targets has rolled one of
-  // [testIds] yet, so nobody knows how it goes. One whose target is gone, and its
-  // test with it, may be taken back too.
-  bool canCancelCast(List<String> testIds) =>
-      testIds.isNotEmpty && !testIds.any(tests!.hasTargetRolled);
+  // Whether none of [testIds], those of a cast, has come to an end.
+  bool isCastOpen(List<String> testIds) =>
+      testIds.isNotEmpty &&
+      testIds.every(
+        (id) =>
+            tests!.requestById(id) != null && tests!.outcomeOf(id) is! TestWon,
+      );
 
   // The names of the targets of the last cast of [spellId] who still have to
   // roll.
@@ -216,43 +217,6 @@ class TargetActionResolver {
     }
   }
 
-  // Whether [target] is dead or gone, as far as this device knows.
-  bool isTargetDown(RollTarget target) {
-    final token = battleMap?.map.tokenById(target.tokenId);
-    if (token == null) return true;
-
-    return switch (target.characterId) {
-      null => (token.health ?? 1) <= 0,
-      final id => heroById?.call(id)?.combat.currentHealth == 0,
-    };
-  }
-
-  // Where the token of the one who acts stands.
-  HexCell? actorCell() => _actorToken?.cell;
-
-  // Puts that token back on [cell]. [onSettled] hears whether it stands there.
-  // It may hear true after false, see BattleMapController.perform.
-  void returnActorTo(HexCell cell, void Function(bool isBack) onSettled) {
-    final token = _actorToken;
-    final id = actorId();
-    if (token == null || id == null) return onSettled(false);
-    // As after an undo of the walk: its metres are spent all the same.
-    if (token.cell == cell) return onSettled(true);
-
-    final battleMap = this.battleMap!;
-    final isMoved = battleMap.perform(
-      MoveBattleMapToken(tokenId: token.id, to: cell),
-      by: isGameMaster
-          ? const BattleMapActor.gameMaster()
-          : BattleMapActor.hero(id),
-      // The walk itself may be refused too: the token stands there without the
-      // way back then.
-      onSettled: (isBack, _) =>
-          onSettled(isBack || battleMap.map.tokenById(token.id)?.cell == cell),
-    );
-    if (!isMoved) onSettled(false);
-  }
-
   // Whether the token of [target] is still on the battle map.
   bool isTargetHere(RollTarget target) =>
       battleMap?.map.tokenById(target.tokenId) != null;
@@ -276,6 +240,17 @@ class TargetActionResolver {
   // A hero of this device. Nobody acts against their own token.
   Character? _heroOf(BattleMapToken token) => heroById?.call(token.sourceId);
 
+  // The turn was taken back while the dice of this device rolled: the sheets go
+  // back after them, but the map has done so already.
+  bool get _isTurnRewound =>
+      battleMap?.map.encounter?.isRewound(tests?.turnId) ?? false;
+
+  // The turn the dice of this device are rolled in.
+  String? get _turnId => switch (tests) {
+    final tests? => tests.turnId,
+    null => battleMap?.turnId,
+  };
+
   // Takes the damage of a hit, less the armour of the target, off its Health,
   // and notes it in the history of this device. [attackId] is TurnAttack.id,
   // null for a spell.
@@ -284,12 +259,19 @@ class TargetActionResolver {
     required bool isPenetrating,
     String? attackId,
   }) {
-    if (_sendHit(damage, isPenetrating: isPenetrating, damageId: attackId)) {
+    if (_isTurnRewound ||
+        _sendHit(damage, isPenetrating: isPenetrating, damageId: attackId)) {
       return;
     }
 
     if (damage.roll.target case final target?) {
-      _hit(damage, target, damage.total, isPenetrating: isPenetrating);
+      _hit(
+        damage,
+        target,
+        damage.total,
+        isPenetrating: isPenetrating,
+        turnId: _turnId,
+      );
     }
   }
 
@@ -301,9 +283,21 @@ class TargetActionResolver {
 
     final replacesId = event.replacesId;
     if (replacesId != null && _hits.containsKey(replacesId)) {
-      _replaceHit(replacesId, event.id, target, event.damage);
+      _replaceHit(
+        replacesId,
+        event.id,
+        target,
+        event.damage,
+        turnId: event.turnId,
+      );
     } else {
-      _hit(event.id, target, event.damage, isPenetrating: event.isPenetrating);
+      _hit(
+        event.id,
+        target,
+        event.damage,
+        isPenetrating: event.isPenetrating,
+        turnId: event.turnId,
+      );
     }
     return true;
   }
@@ -313,12 +307,13 @@ class TargetActionResolver {
     RollTarget target,
     int damage, {
     required bool isPenetrating,
+    required String? turnId,
   }) {
     final stats = statsOf(target);
     if (stats == null) return;
 
     final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
-    final health = _changeHealth(target, -healthLost);
+    final health = _changeHealth(target, -healthLost, turnId: turnId);
     if (health == null) return;
 
     _hits[key] = (
@@ -334,6 +329,7 @@ class TargetActionResolver {
       damage: damage,
       armor: stats.armorAgainst(isPenetrating: isPenetrating),
       after: health.after,
+      turnId: turnId,
     );
   }
 
@@ -342,6 +338,9 @@ class TargetActionResolver {
   // on its token, and the device of another NPC gets it from the table. A reroll
   // of the shared roll changes none of them.
   void hitTargets(List<TargetHit> hits, {required bool isPenetrating}) {
+    if (_isTurnRewound) return;
+
+    final turnId = _turnId;
     for (final (:target, :damage) in hits) {
       if (_isElsewhere(target)) {
         tests?.dealDamage(
@@ -356,7 +355,7 @@ class TargetActionResolver {
       if (stats == null) continue;
 
       final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
-      final health = _changeHealth(target, -healthLost);
+      final health = _changeHealth(target, -healthLost, turnId: turnId);
       if (health == null) continue;
 
       _noteHealth(
@@ -365,6 +364,7 @@ class TargetActionResolver {
         damage: damage,
         armor: stats.armorAgainst(isPenetrating: isPenetrating),
         after: health.after,
+        turnId: turnId,
       );
     }
   }
@@ -374,6 +374,8 @@ class TargetActionResolver {
   // counts from the Health before the first roll. An undo of the hit on the map
   // has given the Health back already, but not the bonus.
   void rerollHit(DiceRollResult first, DiceRollResult reroll) {
+    if (_isTurnRewound) return;
+
     final sent = _sentHits.remove(first);
     if (sent != null) {
       _sendHit(reroll, isPenetrating: sent.isPenetrating, replacesId: sent.id);
@@ -381,11 +383,17 @@ class TargetActionResolver {
     }
 
     if (reroll.roll.target case final target?) {
-      _replaceHit(first, reroll, target, reroll.total);
+      _replaceHit(first, reroll, target, reroll.total, turnId: _turnId);
     }
   }
 
-  void _replaceHit(Object first, Object key, RollTarget target, int damage) {
+  void _replaceHit(
+    Object first,
+    Object key,
+    RollTarget target,
+    int damage, {
+    required String? turnId,
+  }) {
     final hit = _hits[first];
     if (hit == null) return;
 
@@ -402,6 +410,7 @@ class TargetActionResolver {
     final health = _changeHealth(
       target,
       stillLost - healthLost,
+      turnId: turnId,
       replaced: (healthLost: stillLost, bonusLost: hit.bonusLost),
     );
     if (health == null) return;
@@ -424,6 +433,7 @@ class TargetActionResolver {
       damage: damage,
       armor: stats.armorAgainst(isPenetrating: hit.isPenetrating),
       after: health.after,
+      turnId: turnId,
     );
   }
 
@@ -477,6 +487,7 @@ class TargetActionResolver {
   ({int before, int after, int bonusLost, int? step})? _changeHealth(
     RollTarget target,
     int change, {
+    required String? turnId,
     ({int healthLost, int bonusLost})? replaced,
   }) {
     final battleMap = this.battleMap;
@@ -507,13 +518,16 @@ class TargetActionResolver {
           change: change + bonusLost,
         ),
         by: actor,
+        turnId: () => turnId,
       );
       final step = isChanged ? battleMap.lastStep : null;
       final hit = battleMap.map.tokenById(token.id) ?? token;
       final npc = bonusLost == 0 ? null : npcs?.copyOf(hit);
       if (npc != null) {
         npc.character.combat.bonusHealth = bonus - bonusLost;
-        npcs?.updateCopy(token.id, npc);
+        npcs
+          ?..updateCopy(token.id, npc)
+          ..onBonusLost?.call(token.id, bonusLost, turnId);
       }
 
       return (
@@ -558,6 +572,7 @@ class TargetActionResolver {
     required int damage,
     required int armor,
     required int after,
+    required String? turnId,
   }) {
     rollHistory.add(
       HealthNote(
@@ -568,6 +583,7 @@ class TargetActionResolver {
         armor: armor,
         after: after,
       ),
+      turnId: () => turnId,
     );
   }
 }

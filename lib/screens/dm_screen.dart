@@ -229,6 +229,7 @@ class _DmScreenState extends State<DmScreen> {
       (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
     );
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
+    _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
     _restoreAwaitedStunts();
     for (final listenable in _testSources) {
       listenable?.addListener(_cancelGoneTests);
@@ -249,6 +250,7 @@ class _DmScreenState extends State<DmScreen> {
     _dice.removeListener(_followTurn);
     unawaited(_answers?.cancel());
     unawaited(_cancelledRolls?.cancel());
+    unawaited(_rewinds?.cancel());
     _roster.removeListener(_closeCopyOfOther);
     _roster.removeListener(_followUps.forgetGone);
     widget.battleMap?.removeListener(_followUps.forgetGone);
@@ -361,10 +363,7 @@ class _DmScreenState extends State<DmScreen> {
     );
     if (allowance == null) return;
 
-    final combat = character.combat;
-    _roster
-        .turnRollsOf(tokenId)
-        .countWalk(combat, () => combat.walk(meters, allowance));
+    final combat = character.combat..walk(meters, allowance);
     _updateCopy(
       tokenId,
       npc.copyWith(character: character.copyWith(combat: combat)),
@@ -434,6 +433,15 @@ class _DmScreenState extends State<DmScreen> {
 
   StreamSubscription<AttackAnswered>? _answers;
   StreamSubscription<String>? _cancelledRolls;
+  StreamSubscription<void>? _rewinds;
+
+  // The turn was taken back, and what the dice panel shows of it goes too.
+  void _forgetRewound() {
+    _dice.forgetRolls(_rollHistory.isRewound);
+    _followUps.forgetRolls(_rollHistory.isRewound);
+    setState(() => _confettiStunts = null);
+    _restoreAwaitedStunts();
+  }
 
   void _forgetRoll(String rollId) {
     _dice.cancelRoll(rollId);
@@ -450,24 +458,12 @@ class _DmScreenState extends State<DmScreen> {
     if (_roster.selected?.id == _stuntsNpcId) _celebrateStunts(result);
   }
 
-  void _onRollCancelled(DiceRollResult result, {String? attackId}) {
-    widget.targetTests?.cancelRoll(result.id, attackId: attackId);
-    _forgetRoll(result.id);
-    if (_roster.stuntsAwaited?.result.id == result.id) {
+  void _onRollDropped(String rollId, {String? attackId}) {
+    widget.targetTests?.cancelRoll(rollId, attackId: attackId);
+    _forgetRoll(rollId);
+    if (_roster.stuntsAwaited?.result.id == rollId) {
       _roster.stuntsAwaited = null;
     }
-  }
-
-  void _onAttackMoved(DiceRollResult result, AttackRolled attack) {
-    final moved = _dice.moveAttack(
-      result.id,
-      attackId: attack.attackId,
-      target: attack.target,
-    );
-    if (_stuntsNpcId case final npcId? when moved != null) {
-      _roster.stuntsAwaited = (npcId: npcId, result: moved);
-    }
-    widget.targetTests?.askAttack(attack);
   }
 
   // The screen may have been closed while the attack waited, see
@@ -538,6 +534,7 @@ class _DmScreenState extends State<DmScreen> {
           : DmScreen.rollerName(tokenName ?? _displayName(npc)),
       result: result,
       hidesDetails: npc?.hidesRollDetails ?? false,
+      turnId: _rollHistory.turnId,
     );
 
     _rollHistory.add(record);
@@ -642,7 +639,6 @@ class _DmScreenState extends State<DmScreen> {
     );
     if (result == null) return;
 
-    _roster.turnRollsOf(request.partyOf(side).tokenId).testsMade++;
     _endNextTestEffects(request.partyOf(side).tokenId);
     widget.targetTests?.submitRoll(
       request.id,
@@ -878,6 +874,7 @@ class _DmScreenState extends State<DmScreen> {
         _roster,
         widget.battleMap,
         widget.targetTests,
+        widget.turns,
         _activeToken,
         _followUps,
       ]),
@@ -1110,8 +1107,7 @@ class _DmScreenState extends State<DmScreen> {
       ),
       onMapGrimoireChanged: (isOpen) =>
           setState(() => _isMapGrimoireOpen = isOpen),
-      onRollCancelled: _onRollCancelled,
-      onAttackMoved: _onAttackMoved,
+      onRollDropped: _onRollDropped,
       layoutBuilder: (sheet, turn) => _buildSwitcher(
         // An NPC in the form acts on the map all the same.
         selected.isSaved
@@ -1154,6 +1150,8 @@ class _DmScreenState extends State<DmScreen> {
             : _buildStatus(acting.token, acting.npc, acting.turn),
         turnControls: turn?.controls,
         initiative: turn?.initiative,
+        onEndTurn: widget.turns?.endOf(by: const BattleMapActor.gameMaster()),
+        onRewind: widget.turns?.rewindOf(by: const BattleMapActor.gameMaster()),
         actionPanelOf: turn == null
             ? null
             : (cost, onReach, target) => KeyedSubtree(

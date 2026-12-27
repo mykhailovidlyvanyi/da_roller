@@ -182,13 +182,16 @@ class CombatSection extends StatelessWidget {
   }
 
   // A number that opens its sources on a double tap. [onChanged] gets what
-  // the player saved there. [change] is the part of it that effects give.
+  // the player saved there, and the section as it is by then: the turn may have
+  // been taken back while the dialog was open. [change] is the part of it that
+  // effects give.
   Widget _stat(
     BuildContext context, {
     Key? key,
     required String title,
     required CombatValueBreakdown breakdown,
-    required ValueChanged<CombatValueChange> onChanged,
+    required void Function(CombatSection now, CombatValueChange change)
+    onChanged,
     String? tooltip,
     int change = 0,
     Color? valueColor,
@@ -210,7 +213,9 @@ class CombatSection extends StatelessWidget {
           ),
         );
 
-        if (change != null && context.mounted) onChanged(change);
+        if (change == null || !context.mounted) return;
+
+        onChanged(context.widget as CombatSection, change);
       },
     );
   }
@@ -269,9 +274,9 @@ class CombatSection extends StatelessWidget {
         custom: combat.customValue(stat),
         minimum: minimum,
       ),
-      onChanged: (change) {
-        combat.setCustomValue(stat, change.custom);
-        onChanged(combat);
+      onChanged: (now, change) {
+        now.combat.setCustomValue(stat, change.custom);
+        now.onChanged(now.combat);
       },
     );
   }
@@ -696,9 +701,9 @@ class CombatSection extends StatelessWidget {
                     combat.maxHealth,
                     sources: _maxHealthSources(l10n, languageCode),
                   ),
-                  onChanged: (change) {
-                    combat.maxHealth = change.total ?? 0;
-                    onChanged(combat);
+                  onChanged: (now, change) {
+                    now.combat.maxHealth = change.total ?? 0;
+                    now.onChanged(now.combat);
                   },
                 ),
                 _stat(
@@ -712,10 +717,11 @@ class CombatSection extends StatelessWidget {
                     customLabel: l10n.combatSourceLost,
                     maximum: combat.maxHealth,
                   ),
-                  onChanged: (change) {
+                  onChanged: (now, change) {
                     // Damage may have come while the dialog was open.
-                    combat.currentHealth += (change.total ?? 0) - shownHealth;
-                    onChanged(combat);
+                    now.combat.currentHealth +=
+                        (change.total ?? 0) - shownHealth;
+                    now.onChanged(now.combat);
                   },
                 ),
                 _bonus(
@@ -791,9 +797,9 @@ class CombatSection extends StatelessWidget {
                       sources: _maxManaSources(l10n, languageCode),
                       isOptional: true,
                     ),
-                    onChanged: (change) {
-                      combat.maxMana = change.total;
-                      onChanged(combat);
+                    onChanged: (now, change) {
+                      now.combat.maxMana = change.total;
+                      now.onChanged(now.combat);
                     },
                   ),
                   _stat(
@@ -811,9 +817,9 @@ class CombatSection extends StatelessWidget {
                       maximum: combat.maxMana,
                       isOptional: true,
                     ),
-                    onChanged: (change) {
-                      combat.currentMana = change.total;
-                      onChanged(combat);
+                    onChanged: (now, change) {
+                      now.combat.currentMana = change.total;
+                      now.onChanged(now.combat);
                     },
                   ),
                   _bonus(

@@ -25,6 +25,7 @@ BattleMapActionSent _sent(BattleMapAction action, {BattleMapActor by = _gm}) =>
       id: 'a1',
       action: action,
       by: by,
+      turnId: 'f1:3',
       seen: (eventId: 'e1', revision: 7, checksum: 42, isGuess: true),
     );
 
@@ -100,6 +101,7 @@ void main() {
       const EndEncounter(),
       const EndTurn(4),
       const StepTurnBack(4),
+      RewindTurn(5, start: _fight()),
       const SeizeInitiative('t1'),
       const SetInitiative(tokenId: 't1', total: 14),
       const PlaceInOrder(tokenId: 't1', beforeId: 't2'),
@@ -116,6 +118,31 @@ void main() {
         expect(_json(decoded), json);
       });
     }
+
+    test('keeps the turn of an action', () {
+      BattleMapActionSent throughJson(BattleMapActionSent event) =>
+          _codec.decode(_json(event))! as BattleMapActionSent;
+
+      expect(throughJson(_sent(const EndEncounter())).turnId, 'f1:3');
+      const before = BattleMapActionSent(
+        id: 'a2',
+        action: BeginEncounter(),
+        by: _gm,
+      );
+      expect(throughJson(before).turnId, isNull);
+    });
+
+    test('keeps the turns that were taken back', () {
+      final start = _fight();
+      final turn = start.encounter!.turn;
+      final map = start.apply(RewindTurn(turn, start: start), by: _gm)!;
+      final decoded = _codec.decode(
+        _json(BattleMapStateSent(id: 's1', map: map, revision: 1)),
+      ) as BattleMapStateSent;
+
+      expect(decoded.map, map);
+      expect(decoded.map.encounter!.rewoundTurns, [turn]);
+    });
 
     test('reads the fields of a move', () {
       final decoded = _codec.decode(

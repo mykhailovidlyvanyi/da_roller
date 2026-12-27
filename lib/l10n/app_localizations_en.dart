@@ -1797,6 +1797,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelUpMaxLevelTooltip => 'The character is at the highest level';
 
   @override
+  String get levelUpInFightTooltip =>
+      'The level cannot be raised during a fight';
+
+  @override
   String levelUpTitle(String name, int level) {
     return 'Congratulations! $name reaches level $level';
   }
@@ -2821,6 +2825,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get endTurn => 'End turn';
 
   @override
+  String get rewindTurn => 'Take the turn back';
+
+  @override
+  String get endTurnQuestion =>
+      'The major action is not used yet, or somebody still has to answer or roll. What is still awaited comes to nothing. End the turn all the same?';
+
+  @override
+  String get endTurnFailed => 'The turn was not ended. Try again';
+
+  @override
+  String get initiativeEndFailed => 'The fight was not ended. Try again';
+
+  @override
+  String get turnStartUnknown =>
+      'This device did not see the start of the turn. The button works again from the next one';
+
+  @override
+  String get turnChangeAwaited => 'Wait until the last action is done';
+
+  @override
+  String get turnOfNobody => 'Nobody\'s turn';
+
+  @override
+  String get rewindTurnFailed => 'The turn was not taken back. Try again';
+
+  @override
+  String get rewindTurnTooltip =>
+      'Everything goes back to how it was at the start of this turn';
+
+  @override
+  String get rewindTurnQuestion =>
+      'Take the whole turn back? Health, Mana, ammunition, effects, spells, actions, the battle map and the initiative order go back to the start of the turn, for everyone. What the others did in this turn goes too.';
+
+  @override
   String get endTurnTooltip => 'The next one in the initiative order acts';
 
   @override
@@ -2863,7 +2901,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get initiativeEndQuestion =>
-      'End the fight for everyone? The initiative order is lost, and the attacks and spells that wait for an answer are cancelled.';
+      'End the fight for everyone? The initiative order is lost, and whatever waits for an answer comes to nothing.';
 
   @override
   String initiativeRoll(String name, String roll, int total) {
@@ -3227,27 +3265,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String castTargetGone(String spell) {
-    return '$spell: the target is gone';
-  }
-
-  @override
-  String get cancelAwaited => 'Cancel';
-
-  @override
-  String get cancelAwaitedTooltip =>
-      'Takes it back while nobody has answered: gives back the Mana, the ammunition and, in the same turn, the action';
-
-  @override
-  String get moveAttack => 'Move';
-
-  @override
-  String moveAttackTooltip(String from, String to) {
-    return 'Move the attack from $from to $to: the roll stays the same';
-  }
-
-  @override
   String get rollHistoryCancelled => 'cancelled';
+
+  @override
+  String get rollHistoryRewound => 'taken back';
 
   @override
   String get damageAttackMissed =>

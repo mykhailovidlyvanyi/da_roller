@@ -223,6 +223,25 @@ void main() {
       expect(key.currentState!.results[2], isNull);
     });
 
+    testWidgets('a roll ends with an error when the dice are closed', (
+      tester,
+    ) async {
+      final key = GlobalKey<DiceGroupState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: DiceGroup(key: key)),
+        ),
+      );
+
+      final roll = key.currentState!.roll(
+        const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),
+      );
+      final isEnded = expectLater(roll, throwsStateError);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpWidget(const SizedBox());
+      await isEnded;
+    });
+
     testWidgets('a d3 roll gives only values from 1 to 3', (tester) async {
       final key = GlobalKey<DiceGroupState>();
 

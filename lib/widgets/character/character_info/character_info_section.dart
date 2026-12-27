@@ -26,9 +26,10 @@ class CharacterInfoSection extends StatefulWidget {
   // Shown read-only; a dash while the character has no level.
   final int? level;
 
-  // Opens the level up screen. Null disables the button, for example at
-  // the highest level.
+  // Opens the level up screen. Null disables the button: in a fight, and at the
+  // highest level.
   final VoidCallback? onLevelUp;
+  final bool isInFight;
 
   const CharacterInfoSection({
     super.key,
@@ -36,6 +37,7 @@ class CharacterInfoSection extends StatefulWidget {
     required this.onChanged,
     this.level,
     this.onLevelUp,
+    this.isInFight = false,
   });
 
   @override
@@ -185,7 +187,9 @@ class _CharacterInfoSectionState extends State<CharacterInfoSection> {
             IconButton.filledTonal(
               key: const ValueKey('level-up-button'),
               onPressed: widget.onLevelUp,
-              tooltip: widget.onLevelUp == null
+              tooltip: widget.isInFight
+                  ? l10n.levelUpInFightTooltip
+                  : widget.onLevelUp == null
                   ? l10n.levelUpMaxLevelTooltip
                   : l10n.levelUp,
               icon: const Icon(Icons.keyboard_double_arrow_up),

@@ -15,6 +15,8 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/awaited_button.dart';
+import 'package:da_roller/widgets/battle_map/turn_dialogs.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 // Follows the encounter of the hero: the initiative roll that starts it, then
@@ -22,6 +24,8 @@ import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 // the actions left in this turn. The same block is on the sheet and on the
 // battle map.
 class TurnControls extends StatelessWidget {
+  static const _border = BorderSide(color: AppColors.border);
+
   // Attributes as rolls use them, the armour penalty included.
   final List<CharacterAttribute> attributes;
 
@@ -78,7 +82,11 @@ class TurnControls extends StatelessWidget {
           : switch (sharedTurn) {
               // The top bar of the map has the button.
               _ when canRollInitiative(combat, sharedTurn) => [
-                if (!isOnMap) _buildInitiative(context),
+                if (!isOnMap) ...[
+                  _buildInitiative(context),
+                  if (sharedTurn case final shared?)
+                    ..._buildTurnButtons(context.l10n, shared),
+                ],
               ],
               null || SharedTurn(stage: SharedTurnStage.away) => _buildTurn(
                 context.l10n,
@@ -111,16 +119,7 @@ class TurnControls extends StatelessWidget {
     };
 
     return [
-      if (shared.onEnd case final onEnd?)
-        _button(
-          key: 'end-turn',
-          label: l10n.endTurn,
-          icon: Icons.skip_next,
-          tooltip: shared.stage == SharedTurnStage.own
-              ? l10n.endTurnTooltip
-              : l10n.newTurnTooltip,
-          onPressed: onEnd,
-        ),
+      ..._buildTurnButtons(l10n, shared),
       if (note != null)
         Text(
           note,
@@ -130,6 +129,52 @@ class TurnControls extends StatelessWidget {
       _buildActionCounter(l10n),
     ];
   }
+
+  // They stay in the turn of another one too, and only do nothing then.
+  List<Widget> _buildTurnButtons(AppLocalizations l10n, SharedTurn shared) => [
+    if (shared.onEnd case final onEnd?)
+      Builder(
+        builder: (context) => AwaitedButton(
+          isWaiting: onEnd.isWaiting,
+          color: AppColors.action,
+          builder: (color) => _button(
+            key: 'end-turn',
+            label: l10n.endTurn,
+            icon: Icons.skip_next,
+            tooltip: switch (onEnd.block) {
+              final block? => turnBlockText(l10n, block),
+              null when shared.stage == SharedTurnStage.own =>
+                l10n.endTurnTooltip,
+              null => l10n.newTurnTooltip,
+            },
+            color: color,
+            onPressed: onEnd.block == null
+                ? () => endTurn(context, onEnd)
+                : null,
+          ),
+        ),
+      ),
+    if (shared.onRewind case final onRewind?)
+      Builder(
+        builder: (context) => AwaitedButton(
+          isWaiting: onRewind.isWaiting,
+          color: AppColors.action,
+          builder: (color) => _button(
+            key: 'rewind-turn',
+            label: l10n.rewindTurn,
+            icon: rewindTurnIcon,
+            tooltip: switch (onRewind.block) {
+              final block? => turnBlockText(l10n, block),
+              null => l10n.rewindTurnTooltip,
+            },
+            color: color,
+            onPressed: onRewind.block == null
+                ? () => rewindTurn(context, onRewind)
+                : null,
+          ),
+        ),
+      ),
+  ];
 
   static bool canRollInitiative(CharacterCombat combat, SharedTurn? shared) =>
       shared == null || shared.stage == SharedTurnStage.away
@@ -227,7 +272,8 @@ class TurnControls extends StatelessWidget {
     required String label,
     required IconData icon,
     required String tooltip,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
+    Color color = AppColors.action,
   }) {
     return Tooltip(
       message: tooltip,
@@ -236,10 +282,7 @@ class TurnControls extends StatelessWidget {
         onPressed: onPressed,
         icon: Icon(icon, size: 16),
         label: Text(label),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.action,
-          side: const BorderSide(color: AppColors.border),
-        ),
+        style: OutlinedButton.styleFrom(foregroundColor: color, side: _border),
       ),
     );
   }

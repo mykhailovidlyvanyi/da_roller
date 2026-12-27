@@ -239,7 +239,7 @@ class BattleMap {
     final mayAct =
         by.isGameMaster ||
         switch (action) {
-          EndTurn() => controls(fight.currentId),
+          EndTurn() || RewindTurn() => controls(fight.currentId),
           SeizeInitiative(:final tokenId) => controls(tokenId),
           _ => false,
         };
@@ -255,6 +255,13 @@ class BattleMap {
       StepTurnBack(:final turn) => _withFight(
         fight.steppedBack(turn, isPresent: _isPresent),
       ),
+      // TODO: Consider keeping tokens without a sheet off the map. A device that was
+      // away when an NPC was deleted still has its token in [start], so the
+      // rewind brings it back to everyone. It can only be removed by hand.
+      RewindTurn(:final turn, :final start) =>
+        turn == fight.turn
+            ? start._withFight(start.encounter?.rewoundFrom(fight))
+            : null,
       SeizeInitiative(:final tokenId) => _withFight(fight.withSeized(tokenId)),
       SetInitiative(:final tokenId, :final total) => _withFight(
         fight.withTotal(tokenId, total),

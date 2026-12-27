@@ -75,15 +75,6 @@ class DeviceTargetController {
   }
 
   void _onAttack(AttackRolled attack) {
-    for (final replacesId in attack.replacedIds) {
-      _unanswered.remove(replacesId);
-      rollHistory.moveAttack(
-        replacesId,
-        newId: attack.attackId,
-        target: attack.target,
-      );
-    }
-
     // Asked again: the first answer may have been lost. It stays the same,
     // though the Defence may have changed since.
     if (tests.answerTo(attack.attackId) case final answer?) {
@@ -112,7 +103,10 @@ class DeviceTargetController {
 
     // Taken once, though a hit is heard of here as every change of the map.
     _untaken.remove(damage.id);
-    if (_targets.takeDamage(damage) || _isLost(damage.target)) {
+    // The map may have heard of the rewind before the tests did.
+    if ((battleMap.map.encounter?.isRewound(damage.turnId) ?? false) ||
+        _targets.takeDamage(damage) ||
+        _isLost(damage.target)) {
       tests.confirmDamage(damage.id);
     } else if (gameTable.isGameMaster) {
       _untaken[damage.id] = damage;
@@ -126,6 +120,9 @@ class DeviceTargetController {
       return;
     }
 
+    _unanswered.removeWhere(
+      (_, attack) => battleMap.map.encounter?.isRewound(attack.turnId) ?? false,
+    );
     for (final attack in _unanswered.values.toList()) {
       _answer(attack);
     }
@@ -144,6 +141,9 @@ class DeviceTargetController {
 
   // False when it is not for this device to answer.
   bool _answer(AttackRolled attack) {
+    // Nobody waits for it any more.
+    if (battleMap.map.encounter?.isRewound(attack.turnId) ?? false) return true;
+
     final stats = _targets.statsOf(attack.target);
     if (stats != null) {
       final defence = stats.defenceAgainst(isMelee: attack.isMelee);

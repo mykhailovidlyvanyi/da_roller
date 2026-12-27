@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
@@ -42,9 +43,6 @@ class TargetTestsController extends ChangeNotifier {
   // Open tests by request id, oldest first.
   final Map<String, _OpenTest> _tests = {};
 
-  // The tests whose target has rolled, see [hasTargetRolled].
-  final Set<String> _targetRolled = {};
-
   // Sync: each one already comes a moment after it was sent.
   final _damage = StreamController<DamageDealt>.broadcast(sync: true);
 
@@ -60,8 +58,7 @@ class TargetTestsController extends ChangeNotifier {
   // Every answer so far, by the id of the attack.
   final Map<String, ({bool? isHit})> _answers = {};
 
-  // The attacks that were taken back or moved to another target: an answer to
-  // one comes too late.
+  // The attacks that came to nothing: an answer to one comes too late.
   final Set<String> _cancelledAttacks = {};
   final _rollsCancelled = StreamController<RollCancelled>.broadcast(sync: true);
 
@@ -73,19 +70,40 @@ class TargetTestsController extends ChangeNotifier {
   final Set<String> _ownDamage = {};
   final Set<String> _takenDamage = {};
 
+  // What came of a turn this device is not in yet, by the ids of the events: its
+  // map may be late, or its dice still roll. It waits for that turn.
+  final Map<String, ({TargetTestEvent event, bool isOwn})> _early = {};
+
   // The tests asked for on this device, the rolls made on it and the tests given
   // up here. Those who may have missed the last two are told again.
   final Set<String> _ownTests = {};
   final Set<String> _ownRolls = {};
   final Set<String> _cancelledTests = {};
 
-  // The attacks and casts taken back here, for those who may have missed it.
+  // The attacks and casts that came to nothing here, for those who may have
+  // missed it.
   final List<RollCancelled> _ownCancelledRolls = [];
 
   // The tests given up here while this device was away, for the next table.
   final List<TestCancelled> _cancelledAway = [];
 
   bool _isDisposed = false;
+
+  // The turn that goes on in the fight on the battle map, see Encounter.turnId.
+  String? _turnId;
+
+  String? get turnId => _turnId;
+
+  set turnId(String? value) {
+    if (value == _turnId) return;
+
+    _turnId = value;
+    if (_early.isNotEmpty) unawaited(Future.microtask(_applyEarly));
+  }
+
+  // The turns of the fight that were taken back: what still comes from them counts
+  // for nothing.
+  Set<String> rewoundTurnIds = const {};
 
   // Whether a hero or an NPC is played on this device. Nobody else at the table
   // rolls for them.
@@ -136,7 +154,7 @@ class TargetTestsController extends ChangeNotifier {
   List<TargetTestEvent> _ownTestsForOthers() => [
     for (final test in _tests.values)
       if (test.isOwn && _waitsForOthers(test.request)) ...[
-        TestRequested(test.request),
+        TestRequested(test.request, turnId: test.turnId),
         ...test.rolls.values,
       ],
   ];
@@ -158,6 +176,8 @@ class TargetTestsController extends ChangeNotifier {
     _resendTimer?.cancel();
     _cancelledAway.addAll(last.whereType<TestCancelled>());
     _unsent.clear();
+    // The others have not heard that it was taken, and send it again.
+    _early.clear();
     _table = null;
     for (final test in _tests.values.toList()) {
       if (test.isOwn) continue;
@@ -237,7 +257,7 @@ class TargetTestsController extends ChangeNotifier {
 
   Stream<AttackAnswered> get attacksAnswered => _attacksAnswered.stream;
 
-  // The attacks and casts that were taken back, those of this device too.
+  // The attacks and casts that came to nothing, those of this device too.
   Stream<RollCancelled> get rollsCancelled => _rollsCancelled.stream;
 
   // Null while the attack waits for its answer.
@@ -301,10 +321,6 @@ class TargetTestsController extends ChangeNotifier {
   TestRoll? rollOf(String requestId, TestSide side) =>
       _tests[requestId]?.rolls[side]?.roll;
 
-  // Whether the target has rolled at all, though a tie may ask for it again or
-  // the test is over.
-  bool hasTargetRolled(String requestId) => _targetRolled.contains(requestId);
-
   // Whether the last rolls of the test were a tie, so both roll again.
   bool wasTied(String requestId) => _tests[requestId]?.wasTied ?? false;
 
@@ -326,7 +342,7 @@ class TargetTestsController extends ChangeNotifier {
     );
 
     _ownTests.add(request.id);
-    _send(TestRequested(request));
+    _send(TestRequested(request, turnId: turnId));
     return request.id;
   }
 
@@ -353,18 +369,66 @@ class TargetTestsController extends ChangeNotifier {
     }
   }
 
+  // The turn [turnId] was taken back: the tests asked for in it are over, and
+  // nobody has to take its damage any more. Every device closes them by itself,
+  // and the one that asked for a test tells the others: that of dice that still
+  // rolled came to them after they had gone back. The attacks, and with [leavesOwn]
+  // the tests of this device, are left to [askedOutside]: the sheets still have
+  // them.
+  void rewindTurn(String turnId, {bool leavesOwn = false}) {
+    _untakenDamage.removeWhere((_, damage) => damage.turnId == turnId);
+
+    final ids = [
+      for (final MapEntry(key: id, value: test) in _tests.entries)
+        if (test.turnId == turnId && !(leavesOwn && test.isOwn)) id,
+    ];
+    if (ids.isEmpty) return;
+
+    for (final id in ids) {
+      if (_tests[id]!.isOwn) cancel(id);
+      _tests.remove(id);
+    }
+    notifyListeners();
+  }
+
+  // What this device asked for in a turn that is none of [turnIds], or before the
+  // fight. What still has no answer comes to nothing; [settledIds] are the tests
+  // of spells that have been rolled.
+  ({List<String> testIds, List<String> settledIds, List<String> attackIds})
+  askedOutside(Set<String> turnIds) {
+    bool isOver(String? turnId) => !turnIds.contains(turnId);
+
+    final tests = _tests.values.where(
+      (test) => test.isOwn && isOver(test.turnId),
+    );
+    return (
+      testIds: [
+        for (final test in tests)
+          if (test.outcome is! TestWon) test.request.id,
+      ],
+      settledIds: [
+        for (final test in tests)
+          if (test.outcome is TestWon && test.request.source is SpellTestSource)
+            test.request.id,
+      ],
+      attackIds: [
+        for (final attack in _awaitedAttacks.values)
+          if (isOver(attack.turnId)) attack.attackId,
+      ],
+    );
+  }
+
   // Asks the device with the sheet of the target whether the attack hit.
-  // One that replaces another takes its place: that one gets no answer.
   void askAttack(AttackRolled attack) {
-    attack.replacedIds.forEach(_forgetAttack);
-    _awaitedAttacks[attack.attackId] = attack;
-    _send(attack);
+    final asked = attack.inTurn(turnId);
+    _awaitedAttacks[attack.attackId] = asked;
+    _send(asked);
   }
 
   void answerAttack(String attackId, bool? isHit) =>
       _send(AttackAnswered(attackId, isHit: isHit));
 
-  // Takes back the attack or the cast [rollId] while it waits.
+  // The attack or the cast [rollId] came to nothing while it waited.
   void cancelRoll(String rollId, {String? attackId}) {
     if (attackId != null) _forgetAttack(attackId);
     final cancelled = RollCancelled(rollId, attackId: attackId);
@@ -379,13 +443,17 @@ class TargetTestsController extends ChangeNotifier {
 
   // The damage [damageId] was taken off a sheet of this device.
   void confirmDamage(String damageId) {
-    _takenDamage.add(damageId);
+    if (!_takenDamage.add(damageId)) return;
+
     if (_ownDamage.contains(damageId)) {
       _untakenDamage.remove(damageId);
     } else {
       _send(DamageTaken(damageId));
     }
   }
+
+  bool _isRewound(TargetTestEvent event) =>
+      rewoundTurnIds.contains(event.turnId);
 
   // Sends [damage] to the device of [target], which may be this one, and
   // returns its id, so a reroll can replace it. Damage with the same [damageId]
@@ -405,18 +473,10 @@ class TargetTestsController extends ChangeNotifier {
       damage: damage,
       isPenetrating: isPenetrating,
       replacesId: replacesId,
+      turnId: turnId,
     );
     // Nobody else has the sheet of a hero of this device.
-    final isForOthers =
-        target.characterId == null ||
-        !(isHere?.call(
-              TestParty(
-                characterId: target.characterId,
-                name: target.name,
-                tokenId: target.tokenId,
-              ),
-            ) ??
-            false);
+    final isForOthers = target.characterId == null || !_isTargetHere(target);
 
     _ownDamage.add(id);
     // It is enough by itself, for one who has missed the first one too.
@@ -426,8 +486,40 @@ class TargetTestsController extends ChangeNotifier {
     return id;
   }
 
+  bool _isTargetHere(RollTarget target) =>
+      isHere?.call(
+        TestParty(
+          characterId: target.characterId,
+          name: target.name,
+          tokenId: target.tokenId,
+        ),
+      ) ??
+      false;
+
+  void _applyEarly() {
+    final early = _early.values.toList();
+    _early.clear();
+    for (final (:event, :isOwn) in early) {
+      _apply(event, isOwn: isOwn);
+    }
+  }
+
   void _apply(TargetTestEvent event, {bool isOwn = false}) {
     if (_isDisposed) return;
+    if (_isRewound(event)) {
+      // Or the one who dealt it would send it again.
+      if (event case DamageDealt(:final id, :final target)
+          when !_ownDamage.contains(id) && _isTargetHere(target)) {
+        _sendToTable([DamageTaken(id)]);
+      }
+      return;
+    }
+    if (event.turnId case final eventTurnId?
+        when event is! TestRequested &&
+            Encounter.isLaterTurn(eventTurnId, than: turnId)) {
+      _early[event.id] = (event: event, isOwn: isOwn);
+      return;
+    }
     // The roll came before its test, which brings it again.
     if (event is TestRolled && !_tests.containsKey(event.requestId)) return;
     if (!_seenIds.add(event.id)) {
@@ -437,14 +529,17 @@ class TargetTestsController extends ChangeNotifier {
 
     switch (event) {
       case TestRequested(:final request):
-        _tests[request.id] = _OpenTest(request, isOwn: isOwn);
+        _tests[request.id] = _OpenTest(
+          request,
+          isOwn: isOwn,
+          turnId: event.turnId,
+        );
       case TestRolled(:final requestId, :final side):
         final test = _tests[requestId];
         // A side rolls once, whoever rolls for it.
         if (test == null || test.rolls[side] != null) return;
 
         test.rolls[side] = event;
-        if (side == TestSide.target) _targetRolled.add(requestId);
         test.wasTied = false;
 
         // Nothing settles a tie: both roll again.
@@ -499,7 +594,6 @@ class TargetTestsController extends ChangeNotifier {
   ];
 
   void _hearAttack(AttackRolled attack) {
-    attack.replacedIds.forEach(_forgetAttack);
     if (_cancelledAttacks.contains(attack.attackId)) return;
 
     _attacksRolled.add(attack);
@@ -556,10 +650,13 @@ class _OpenTest {
 
   // Whether this device asked for it.
   final bool isOwn;
+
+  // The turn it was asked for in.
+  final String? turnId;
   final Map<TestSide, TestRolled> rolls = {};
   bool wasTied = false;
 
-  _OpenTest(this.request, {required this.isOwn});
+  _OpenTest(this.request, {required this.isOwn, required this.turnId});
 
   TestOutcome get outcome => TargetTestService.outcomeOf(request, {
     for (final MapEntry(key: side, value: event) in rolls.entries)

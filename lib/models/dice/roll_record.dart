@@ -11,7 +11,12 @@ enum RollOrigin { local, remote }
 
 // One line of the roll history: a roll, or a note of this device only.
 sealed class HistoryEntry {
-  const HistoryEntry();
+  // Whether the turn it was made in was taken back.
+  final bool isRewound;
+
+  const HistoryEntry({this.isRewound = false});
+
+  HistoryEntry rewound();
 }
 
 // The Health a token lost to a hit, as its sheet or token had it with any
@@ -37,7 +42,19 @@ class HealthNote extends HistoryEntry {
     required this.damage,
     required this.armor,
     required this.after,
+    super.isRewound,
   });
+
+  @override
+  HealthNote rewound() => HealthNote(
+    name: name,
+    characterId: characterId,
+    before: before,
+    damage: damage,
+    armor: armor,
+    after: after,
+    isRewound: true,
+  );
 }
 
 // What a roll sent without its details still tells.
@@ -95,6 +112,9 @@ class RollRecord extends HistoryEntry {
   // Whether the one who rolled took the attack or the cast back.
   final bool isCancelled;
 
+  // The turn it was rolled in, see Encounter.turnId. Null out of a fight.
+  final String? turnId;
+
   RollRecord({
     this.id,
     required this.characterId,
@@ -112,6 +132,8 @@ class RollRecord extends HistoryEntry {
     this.hidesDetails = false,
     this.sumOnly,
     this.isCancelled = false,
+    this.turnId,
+    super.isRewound,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (sumOnly case final sum?) {
       if (diceResults.isNotEmpty || totalModifier != 0 || sum.diceCount < 1) {
@@ -135,6 +157,7 @@ class RollRecord extends HistoryEntry {
     required String characterName,
     required DiceRollResult result,
     bool hidesDetails = false,
+    String? turnId,
   }) {
     return RollRecord(
       id: result.id,
@@ -151,6 +174,7 @@ class RollRecord extends HistoryEntry {
       askedAttackId: result.roll.askedAttackId,
       isHit: result.answer?.isHit,
       hidesDetails: hidesDetails,
+      turnId: turnId,
     );
   }
 
@@ -159,9 +183,8 @@ class RollRecord extends HistoryEntry {
 
   RollRecord cancelled() => _copy(isHit: isHit, isCancelled: true);
 
-  // This attack made against [target] instead, under another id.
-  RollRecord moved({required String attackId, required RollTarget target}) =>
-      _copy(isHit: null, askedAttackId: attackId, target: target);
+  @override
+  RollRecord rewound() => _copy(isHit: isHit, isRewound: true);
 
   // This roll as the players get it: the dice and the modifiers do not leave
   // the device of the game master.
@@ -171,26 +194,27 @@ class RollRecord extends HistoryEntry {
   RollRecord _copy({
     required bool? isHit,
     RollSum? sumOnly,
-    String? askedAttackId,
-    RollTarget? target,
     bool? isCancelled,
+    bool? isRewound,
   }) => RollRecord(
     id: id,
     characterId: characterId,
     characterName: characterName,
     origin: origin,
     subject: subject,
-    target: target ?? this.target,
+    target: target,
     diceResults: sumOnly == null ? diceResults : const [],
     totalModifier: sumOnly == null ? totalModifier : 0,
     sumOnly: sumOnly ?? this.sumOnly,
     targetNumber: targetNumber,
     hidesTargetNumber: hidesTargetNumber,
     reroll: reroll,
-    askedAttackId: askedAttackId ?? this.askedAttackId,
+    askedAttackId: askedAttackId,
     isHit: isHit,
     hidesDetails: hidesDetails,
     isCancelled: isCancelled ?? this.isCancelled,
+    turnId: turnId,
+    isRewound: isRewound ?? this.isRewound,
   );
 
   bool get isRemote => origin == RollOrigin.remote;

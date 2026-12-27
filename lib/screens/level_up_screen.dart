@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
@@ -50,12 +51,16 @@ import 'package:da_roller/widgets/dice/panel/dice_panel.dart';
 class LevelUpScreen extends StatefulWidget {
   final Character character;
 
+  // While a fight goes on the level waits, see EncounterTurnsController.isFightOn.
+  final EncounterTurnsController? turns;
+
   // Rolls the dice instead of the dice panel. Tests use it.
   final DiceRollController? diceController;
 
   const LevelUpScreen({
     super.key,
     required this.character,
+    this.turns,
     this.diceController,
   });
 
@@ -64,9 +69,12 @@ class LevelUpScreen extends StatefulWidget {
   static Future<Character?> open(
     BuildContext context, {
     required Character character,
+    EncounterTurnsController? turns,
   }) {
     return Navigator.of(context).push<Character>(
-      MaterialPageRoute(builder: (_) => LevelUpScreen(character: character)),
+      MaterialPageRoute(
+        builder: (_) => LevelUpScreen(character: character, turns: turns),
+      ),
     );
   }
 
@@ -198,10 +206,12 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     _ownsDice = widget.diceController == null;
     _dice = widget.diceController ?? DiceRollController();
     _dice.addListener(_onDiceChanged);
+    widget.turns?.addListener(_onTurnsChanged);
   }
 
   @override
   void dispose() {
+    widget.turns?.removeListener(_onTurnsChanged);
     _dice.removeListener(_onDiceChanged);
     if (_ownsDice) _dice.dispose();
     _attributeAnimations.dispose();
@@ -228,6 +238,8 @@ class _LevelUpScreenState extends State<LevelUpScreen>
   void _onDiceChanged() {
     if (mounted) setState(() {});
   }
+
+  void _onTurnsChanged() => setState(() {});
 
   // The level on screen. The screen opens only for a character with a
   // level, see CharacterLevelService.canLevelUp.
@@ -478,7 +490,9 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     manaRoll: _manaRoll,
   );
 
-  bool get _canSave => _isComplete && !_dice.isRolling;
+  bool get _isInFight => widget.turns?.isFightOn ?? false;
+
+  bool get _canSave => _isComplete && !_dice.isRolling && !_isInFight;
 
   bool get _canLevelUpOnceMore =>
       _canSave && _level < CharacterLevelService.maxLevel;
@@ -1451,6 +1465,8 @@ class _LevelUpScreenState extends State<LevelUpScreen>
     // Why Level up is disabled, or null while it works.
     final saveReason = _dice.isRolling
         ? l10n.levelUpDiceRollingTooltip
+        : _isInFight
+        ? l10n.levelUpInFightTooltip
         : stillToDo;
 
     final buttons = Row(

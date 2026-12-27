@@ -27,7 +27,8 @@ class ActiveSpell {
   // minutes or hours has neither this nor rounds: the player ends it.
   final bool endsWithEncounter;
 
-  // DiceRollResult.id of the cast, to end the spell when the cast is cancelled.
+  // DiceRollResult.id of the cast, to end the spell when the cast comes to
+  // nothing.
   // Not saved.
   final String? castId;
 

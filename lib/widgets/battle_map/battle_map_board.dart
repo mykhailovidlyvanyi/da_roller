@@ -17,6 +17,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
@@ -56,9 +57,13 @@ class BattleMapBoard extends StatefulWidget {
   // rolled already.
   final InitiativeButton? initiative;
 
-  // Ends the turn of the hero, in the top bar too. Null while they have none, and
-  // for the game master, who passes every turn there.
-  final VoidCallback? onEndTurn;
+  // Ends the turn of the hero, and for the game master that of anyone, in the top
+  // bar too. Null before the fight has begun.
+  final TurnEnd? onEndTurn;
+
+  // Takes back the turn that goes on, in the top bar as well. Null before the fight
+  // has begun.
+  final TurnRewind? onRewind;
 
   // What the panels of the major, minor and free actions show, in the row of
   // [turnControls], given what to call with the zones of the action they
@@ -96,6 +101,7 @@ class BattleMapBoard extends StatefulWidget {
     this.turnControls,
     this.initiative,
     this.onEndTurn,
+    this.onRewind,
     this.actionPanelOf,
     this.turnNumber = 0,
     this.moveAllowance,
@@ -114,11 +120,12 @@ class BattleMapBoard extends StatefulWidget {
     this.status,
     this.turnControls,
     this.initiative,
+    this.onEndTurn,
+    this.onRewind,
     this.actionPanelOf,
     this.moveAllowance,
     this.onWalked,
   }) : characterId = null,
-       onEndTurn = null,
        characterName = '',
        turnNumber = 0;
 
@@ -518,6 +525,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
             onTokenTap: _tapInOrder,
             button: widget.initiative,
             onEndTurn: widget.onEndTurn,
+            onRewind: widget.onRewind,
             isWide: !hasOrder || width >= _wideWidth,
           );
     final isInBar = width >= _narrowWidth;

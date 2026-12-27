@@ -14,9 +14,12 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/encounter.dart';
+import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/awaited_button.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/initiative_total_dialog.dart';
+import 'package:da_roller/widgets/battle_map/turn_dialogs.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 enum _Edit { setTotal, settleTie, seize }
@@ -59,9 +62,12 @@ class InitiativeStrip extends StatefulWidget {
   // they are, or when nobody acts.
   final InitiativeButton? button;
 
-  // Ends the turn of the hero. Null while they have none, and for the game
-  // master, who passes every turn with a button of their own.
-  final VoidCallback? onEndTurn;
+  // Ends the turn of the hero, and for the game master that of anyone. Null before
+  // the fight has begun.
+  final TurnEnd? onEndTurn;
+
+  // Takes back the turn that goes on. Null before the fight has begun.
+  final TurnRewind? onRewind;
 
   // Whether the buttons of the roll and of the end of the turn have their text.
   final bool isWide;
@@ -75,6 +81,7 @@ class InitiativeStrip extends StatefulWidget {
     required this.onTokenTap,
     this.button,
     this.onEndTurn,
+    this.onRewind,
     this.isWide = false,
   });
 
@@ -138,26 +145,25 @@ class _InitiativeStripState extends State<InitiativeStrip> {
 
   Future<void> _end() async {
     final l10n = context.l10n;
-    final isConfirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceRaised,
-        title: Text(l10n.initiativeEnd),
-        content: Text(l10n.initiativeEndQuestion),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const ValueKey('initiative-end-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.initiativeEnd),
-          ),
-        ],
-      ),
+    final id = _map.encounter?.id;
+    final onFailed = failureTeller(context, l10n.initiativeEndFailed);
+    final isConfirmed = await confirmAction(
+      context,
+      title: l10n.initiativeEnd,
+      question: l10n.initiativeEndQuestion,
+      confirmKey: 'initiative-end-confirm',
     );
-    if (mounted && (isConfirmed ?? false)) _perform(const EndEncounter());
+    if (!mounted || !isConfirmed || _map.encounter?.id != id) return;
+
+    final controller = widget.controller;
+    controller.perform(
+      const EndEncounter(),
+      by: _gameMaster,
+      onSettled: (stands, _) {
+        // Unless another device has ended it.
+        if (!stands && controller.map.encounter?.id == id) onFailed();
+      },
+    );
   }
 
   Future<void> _edit(_Edit edit, Combatant combatant, String name) async {
@@ -227,15 +233,44 @@ class _InitiativeStripState extends State<InitiativeStrip> {
                     tooltip: button.tooltip,
                     onPressed: button.onRoll,
                   ),
-                if (widget.onEndTurn case final onEndTurn?)
+                if (widget.onRewind case final onRewind?)
+                  AwaitedButton(
+                    isWaiting: onRewind.isWaiting,
+                    color: AppColors.secondary,
+                    builder: (color) => IconButton(
+                      key: const ValueKey('rewind-turn'),
+                      tooltip: [
+                        context.l10n.rewindTurn,
+                        switch (onRewind.block) {
+                          final block? => turnBlockText(context.l10n, block),
+                          null => context.l10n.rewindTurnTooltip,
+                        },
+                      ].join('\n'),
+                      color: color,
+                      icon: const Icon(
+                        rewindTurnIcon,
+                        size: InitiativeStrip._iconSize,
+                      ),
+                      onPressed: onRewind.block == null
+                          ? () => rewindTurn(context, onRewind)
+                          : null,
+                    ),
+                  ),
+                if (widget.onEndTurn case final onEndTurn? when !_isGameMaster)
                   _buildAction(
                     key: 'end-turn',
                     icon: Icons.skip_next,
                     label: context.l10n.endTurn,
-                    tooltip: encounter?.hasBegun ?? false
-                        ? context.l10n.endTurnTooltip
-                        : context.l10n.newTurnTooltip,
-                    onPressed: onEndTurn,
+                    tooltip: switch (onEndTurn.block) {
+                      final block? => turnBlockText(context.l10n, block),
+                      null when encounter?.hasBegun ?? false =>
+                        context.l10n.endTurnTooltip,
+                      null => context.l10n.newTurnTooltip,
+                    },
+                    isWaiting: onEndTurn.isWaiting,
+                    onPressed: onEndTurn.block == null
+                        ? () => endTurn(context, onEndTurn)
+                        : null,
                   ),
                 if (encounter != null && _isGameMaster)
                   ..._buildButtons(encounter),
@@ -288,7 +323,28 @@ class _InitiativeStripState extends State<InitiativeStrip> {
     required IconData icon,
     required String label,
     String? tooltip,
-    required VoidCallback onPressed,
+    bool isWaiting = false,
+    required VoidCallback? onPressed,
+  }) => AwaitedButton(
+    isWaiting: isWaiting,
+    color: AppColors.onAction,
+    builder: (color) => _buildMainButton(
+      key: key,
+      icon: icon,
+      label: label,
+      tooltip: tooltip,
+      color: color,
+      onPressed: onPressed,
+    ),
+  );
+
+  Widget _buildMainButton({
+    required String key,
+    required IconData icon,
+    required String label,
+    required String? tooltip,
+    required Color color,
+    required VoidCallback? onPressed,
   }) {
     if (!widget.isWide) {
       return IconButton.filled(
@@ -297,10 +353,10 @@ class _InitiativeStripState extends State<InitiativeStrip> {
         onPressed: onPressed,
         style: IconButton.styleFrom(
           backgroundColor: AppColors.action,
-          foregroundColor: AppColors.onAction,
+          foregroundColor: color,
         ),
         // The top bar would make it white.
-        color: AppColors.onAction,
+        color: onPressed == null ? null : color,
         icon: Icon(icon, size: InitiativeStrip._iconSize),
       );
     }
@@ -312,7 +368,7 @@ class _InitiativeStripState extends State<InitiativeStrip> {
       label: Text(label),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.action,
-        foregroundColor: AppColors.onAction,
+        foregroundColor: color,
       ),
     );
 
@@ -633,6 +689,9 @@ class _InitiativeStripState extends State<InitiativeStrip> {
     // The game master ends the turn of an NPC as their own, and passes that of
     // a hero in place of the player.
     final isNpcTurn = _map.currentToken?.kind == BattleMapTokenKind.npc;
+    final isTurnAwaited =
+        (widget.onEndTurn?.isWaiting ?? false) ||
+        (widget.onRewind?.isWaiting ?? false);
 
     return [
       if (hasBegun)
@@ -651,7 +710,16 @@ class _InitiativeStripState extends State<InitiativeStrip> {
           key: 'initiative-next',
           icon: Icons.skip_next,
           label: isNpcTurn ? l10n.endTurn : l10n.initiativeNext,
-          onPressed: () => _perform(EndTurn(encounter.turn)),
+          tooltip: switch (widget.onEndTurn?.block) {
+            final block? => turnBlockText(l10n, block),
+            null => null,
+          },
+          isWaiting: widget.onEndTurn?.isWaiting ?? false,
+          onPressed: switch (widget.onEndTurn) {
+            TurnEnd(block: _?) => null,
+            final onEndTurn? => () => endTurn(context, onEndTurn),
+            null => () => _perform(EndTurn(encounter.turn)),
+          },
         )
       else
         _buildAction(
@@ -660,12 +728,22 @@ class _InitiativeStripState extends State<InitiativeStrip> {
           label: l10n.initiativeBegin,
           onPressed: () => _perform(const BeginEncounter()),
         ),
-      IconButton(
-        key: const ValueKey('initiative-end'),
-        tooltip: l10n.initiativeEnd,
+      AwaitedButton(
+        isWaiting: widget.controller.awaited is EndEncounter,
         color: AppColors.error,
-        icon: const Icon(Icons.flag_outlined, size: InitiativeStrip._iconSize),
-        onPressed: _end,
+        builder: (color) => IconButton(
+          key: const ValueKey('initiative-end'),
+          tooltip: [
+            l10n.initiativeEnd,
+            if (isTurnAwaited) l10n.turnChangeAwaited,
+          ].join('\n'),
+          color: color,
+          icon: const Icon(
+            Icons.flag_outlined,
+            size: InitiativeStrip._iconSize,
+          ),
+          onPressed: isTurnAwaited ? null : _end,
+        ),
       ),
     ];
   }

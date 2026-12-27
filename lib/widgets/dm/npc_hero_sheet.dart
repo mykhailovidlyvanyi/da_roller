@@ -8,13 +8,13 @@ import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/data/stunts/spell_stunts.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
+import 'package:da_roller/controllers/turn_runner.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/models/dm/npc.dart';
-import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 
 // A saved NPC on the hero sheet: the attributes column on the left in its
@@ -45,10 +45,7 @@ class NpcHeroSheet extends StatelessWidget {
   final SharedTurn? sharedTurn;
   final Widget Function(Widget sheet, HeroTurn turn)? layoutBuilder;
   final ValueChanged<bool>? onMapGrimoireChanged;
-  final void Function(DiceRollResult result, {String? attackId})?
-  onRollCancelled;
-  final void Function(DiceRollResult result, AttackRolled attack)?
-  onAttackMoved;
+  final OnRollDropped? onRollDropped;
 
   // Goes back to the form.
   final VoidCallback onEdit;
@@ -70,8 +67,7 @@ class NpcHeroSheet extends StatelessWidget {
     this.sharedTurn,
     this.layoutBuilder,
     this.onMapGrimoireChanged,
-    this.onRollCancelled,
-    this.onAttackMoved,
+    this.onRollDropped,
   });
 
   @override
@@ -117,13 +113,9 @@ class NpcHeroSheet extends StatelessWidget {
       onSpellTestsClosed: tests?.closeSpellTests,
       onTurnReset: tests?.startTurn,
       onEncounterEnd: tests?.cancelTests,
-      isTargetDown: hits?.isTargetDown,
-      canCancelCast: tests?.canCancelCast,
+      isCastOpen: tests?.isCastOpen,
       awaitedTargetsOf: tests?.awaitedTargetsOf,
-      onRollCancelled: onRollCancelled,
-      onAttackMoved: onAttackMoved,
-      actorCell: targets?.actorCell,
-      onReturnToken: targets?.returnActorTo,
+      onRollDropped: onRollDropped,
       turnRolls: turnRolls,
       sharedTurn: sharedTurn,
       layoutBuilder: layoutBuilder,

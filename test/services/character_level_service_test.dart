@@ -192,6 +192,30 @@ void main() {
     });
   });
 
+  test('a level leaves what the fight has done meanwhile', () {
+    final start = warrior();
+    final raised = start.copyWith(
+      level: 2,
+      combat: start.combat.copyWith(maxHealth: 41, currentHealth: 25),
+    );
+    // Taken back while the screen was open.
+    final now = start.copyWith(
+      combat: start.combat.copyWith(currentHealth: 30)..isProne = true,
+      equipment: start.equipment.copyWith(isBowInHands: true),
+    );
+    final result = CharacterLevelService.withLevelsOf(
+      now,
+      raised,
+      start: start,
+    );
+
+    expect(result.level, 2);
+    expect((result.combat.currentHealth, result.combat.maxHealth), (35, 41));
+    expect(result.combat.maxMana, isNull);
+    expect(result.combat.isProne, isTrue);
+    expect(result.equipment.isBowInHands, isTrue);
+  });
+
   group('levelUp', () {
     test('raises the level, adds the advance and the Health', () {
       final result = CharacterLevelService.levelUp(

@@ -9,7 +9,6 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
-import 'package:da_roller/models/actions/spent_action.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
@@ -24,6 +23,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 
 import '../helpers/npcs.dart';
 
@@ -119,6 +119,19 @@ void main() {
     expect(hero.combat.majorActionsUsed, 0);
   });
 
+  test('takes a round off the spells from the second turn on', () {
+    hero.combat.addSpell(
+      const ActiveSpell(spellId: 'rock_armor', roundsLeft: 3),
+    );
+    int? roundsLeft() => hero.combat.spells.single.roundsLeft;
+
+    begin();
+    expect(roundsLeft(), 3);
+    next();
+    next();
+    expect(roundsLeft(), 2);
+  });
+
   test('ends the effects of the round for everyone', () {
     final kind = CombatEffectKind.values.firstWhere(
       (kind) => kind.duration == EffectDuration.round,
@@ -179,11 +192,9 @@ void main() {
     expect(npcCombat().isInEncounter, isFalse);
   });
 
-  test('gives back what an attack without an answer took when the encounter '
-      'ends', () async {
+  test('drops an attack without an answer when the encounter ends, and gives '
+      'nothing back', () async {
     begin();
-    hero.combat.currentMana = 10;
-    final before = hero.combat.copyWith();
     hero.combat.currentMana = 7;
     const attack = DiceRoll(type: DiceRollType.attack, diceCount: 3);
     final result = DiceRollResult(roll: attack, diceResults: const [1, 2, 3]);
@@ -192,22 +203,14 @@ void main() {
         id: 'a1',
         key: 'sword',
         target: RollTarget(tokenId: npcToken, name: 'Warden'),
-        spent: SpentAction(
-          result: result,
-          before: before,
-          after: hero.combat.copyWith(),
-          turnNumber: rolls.turnNumber,
-          roundsPassed: rolls.roundsPassed,
-          actionsMade: rolls.actionsMade,
-          testsMade: rolls.testsMade,
-        ),
+        result: result,
       ),
     );
     final cancelled = <String>[];
     turns.cancelledRolls.listen(cancelled.add);
 
     map.perform(const EndEncounter(), by: _gm);
-    expect(hero.combat.currentMana, 10);
+    expect(hero.combat.currentMana, 7);
     expect(rolls.attacks.awaited, isEmpty);
     expect(cancelled, [result.id]);
   });
@@ -223,7 +226,11 @@ void main() {
     map.perform(const BeginEncounter(), by: _gm);
     expect(stage(), SharedTurnStage.own);
 
-    turns.turnOf(heroToken, by: BattleMapActor.hero(hero.id)).onEnd!();
+    hero.combat.useAction(ActionCost.major);
+    turns
+        .turnOf(heroToken, by: BattleMapActor.hero(hero.id))
+        .onEnd!
+        .ask(confirm: () async => false, onFailed: () {});
     expect(stage(), SharedTurnStage.waiting);
     expect(turns.turnOf(heroToken, by: _gm).currentName, 'Warden');
   });
