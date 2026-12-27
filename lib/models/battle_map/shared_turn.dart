@@ -42,17 +42,27 @@ typedef TurnRewind = ({
 });
 
 // Why a button of the turn does nothing now.
-class TurnBlock {
-  // Whether this device was not there at the start of the turn, so it does not
-  // know what to go back to. Otherwise it is the turn of another one.
-  final bool isStartUnknown;
+sealed class TurnBlock {
+  const TurnBlock();
+}
 
-  // Whose turn it is. Null when nobody acts.
+// It is the turn of another one: [currentName], null when nobody acts.
+class OtherTurnBlock extends TurnBlock {
   final String? currentName;
 
-  const TurnBlock.startUnknown() : isStartUnknown = true, currentName = null;
+  const OtherTurnBlock(this.currentName);
+}
 
-  const TurnBlock.otherTurn(this.currentName) : isStartUnknown = false;
+// This device was not there at the start of the turn, so it does not know what to
+// go back to.
+class StartUnknownBlock extends TurnBlock {
+  const StartUnknownBlock();
+}
+
+// The end of the turn, its rewind or the end of the fight, whichever was asked
+// first, still waits.
+class AwaitedBlock extends TurnBlock {
+  const AwaitedBlock();
 }
 
 // How the fight on the battle map stands for one character: it tells when their

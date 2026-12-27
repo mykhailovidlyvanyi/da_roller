@@ -148,6 +148,40 @@ class Encounter {
 
   String turnIdOf(int turn) => '$id:$turn';
 
+  // Whether the turn [turnId] was taken back.
+  bool isRewound(String? turnId) =>
+      rewoundTurns.any((turn) => turnIdOf(turn) == turnId);
+
+  // Whether the turn [turnId] comes after the turn [than] of the same fight.
+  static bool isLaterTurn(String turnId, {required String? than}) {
+    if (than == null) return false;
+
+    final (fight, turn) = _splitTurnId(turnId);
+    final (otherFight, otherTurn) = _splitTurnId(than);
+    return fight == otherFight && turn > otherTurn;
+  }
+
+  // Whether what was done in the turn [turnId] was done before the turn [other]
+  // started: in an earlier one, before the fight or in another one.
+  static bool isBefore(String? turnId, String other) {
+    if (turnId == null) return true;
+
+    final (fight, turn) = _splitTurnId(turnId);
+    final (otherFight, otherTurn) = _splitTurnId(other);
+    return fight != otherFight || turn < otherTurn;
+  }
+
+  static (String fight, int turn) _splitTurnId(String turnId) {
+    final index = turnId.lastIndexOf(':');
+
+    return index < 0
+        ? (turnId, 0)
+        : (
+            turnId.substring(0, index),
+            int.tryParse(turnId.substring(index + 1)) ?? 0,
+          );
+  }
+
   Combatant? combatantOf(String tokenId) =>
       combatants.firstWhereOrNull((one) => one.tokenId == tokenId);
 

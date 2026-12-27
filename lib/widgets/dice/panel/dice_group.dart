@@ -87,6 +87,16 @@ class DiceGroupState extends State<DiceGroup> {
     }
   }
 
+  @override
+  void dispose() {
+    // The dice are gone with their animation: whoever waits for them must not
+    // wait forever.
+    _rollCompleter?.completeError(
+      StateError('The dice were closed during the roll.'),
+    );
+    super.dispose();
+  }
+
   /// Universal method for executing any dice roll.
   Future<List<int>> roll(DiceRoll roll) {
     if (_isRolling) {

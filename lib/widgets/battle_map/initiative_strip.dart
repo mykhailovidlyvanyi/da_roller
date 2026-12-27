@@ -689,6 +689,9 @@ class _InitiativeStripState extends State<InitiativeStrip> {
     // The game master ends the turn of an NPC as their own, and passes that of
     // a hero in place of the player.
     final isNpcTurn = _map.currentToken?.kind == BattleMapTokenKind.npc;
+    final isTurnAwaited =
+        (widget.onEndTurn?.isWaiting ?? false) ||
+        (widget.onRewind?.isWaiting ?? false);
 
     return [
       if (hasBegun)
@@ -707,10 +710,15 @@ class _InitiativeStripState extends State<InitiativeStrip> {
           key: 'initiative-next',
           icon: Icons.skip_next,
           label: isNpcTurn ? l10n.endTurn : l10n.initiativeNext,
+          tooltip: switch (widget.onEndTurn?.block) {
+            final block? => turnBlockText(l10n, block),
+            null => null,
+          },
           isWaiting: widget.onEndTurn?.isWaiting ?? false,
-          onPressed: () => switch (widget.onEndTurn) {
-            final onEndTurn? => endTurn(context, onEndTurn),
-            null => _perform(EndTurn(encounter.turn)),
+          onPressed: switch (widget.onEndTurn) {
+            TurnEnd(block: _?) => null,
+            final onEndTurn? => () => endTurn(context, onEndTurn),
+            null => () => _perform(EndTurn(encounter.turn)),
           },
         )
       else
@@ -725,13 +733,16 @@ class _InitiativeStripState extends State<InitiativeStrip> {
         color: AppColors.error,
         builder: (color) => IconButton(
           key: const ValueKey('initiative-end'),
-          tooltip: l10n.initiativeEnd,
+          tooltip: [
+            l10n.initiativeEnd,
+            if (isTurnAwaited) l10n.turnChangeAwaited,
+          ].join('\n'),
           color: color,
           icon: const Icon(
             Icons.flag_outlined,
             size: InitiativeStrip._iconSize,
           ),
-          onPressed: _end,
+          onPressed: isTurnAwaited ? null : _end,
         ),
       ),
     ];

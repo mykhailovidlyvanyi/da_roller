@@ -245,21 +245,11 @@ class _GameScreenState extends State<GameScreen> {
     _celebrateStunts(result);
   }
 
-  void _onRollCancelled(DiceRollResult result, {String? attackId}) {
-    widget.targetTests?.cancelRoll(result.id, attackId: attackId);
-    _forgetRoll(result.id);
+  void _onRollDropped(String rollId, {String? attackId}) {
+    widget.targetTests?.cancelRoll(rollId, attackId: attackId);
+    _forgetRoll(rollId);
     final rolls = widget.turnRolls;
-    if (rolls?.stuntsAwaited?.id == result.id) rolls?.stuntsAwaited = null;
-  }
-
-  void _onAttackMoved(DiceRollResult result, AttackRolled attack) {
-    final moved = _dice.moveAttack(
-      result.id,
-      attackId: attack.attackId,
-      target: attack.target,
-    );
-    if (moved != null) widget.turnRolls?.stuntsAwaited = moved;
-    widget.targetTests?.askAttack(attack);
+    if (rolls?.stuntsAwaited?.id == rollId) rolls?.stuntsAwaited = null;
   }
 
   // The hero may have been closed while the attack waited: its answer has come
@@ -345,6 +335,7 @@ class _GameScreenState extends State<GameScreen> {
       characterId: _character.id,
       characterName: _character.info.name,
       result: result,
+      turnId: _rollHistory.turnId,
     );
 
     _rollHistory.add(record);
@@ -550,12 +541,6 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _startStuntEffect(CombatEffectKind kind) {
-    final bought = widget.turnRolls?.stuntEffects;
-    if (_dice.stuntRollId case final rollId?) {
-      bought?[kind] = rollId;
-    } else {
-      bought?.remove(kind);
-    }
     _onCharacterChanged(
       _character.copyWith(
         combat: _character.combat..addEffect(CombatEffect(kind)),
@@ -780,15 +765,12 @@ class _GameScreenState extends State<GameScreen> {
                       : null,
                   onTurnReset: _targets.startTurn,
                   onEncounterEnd: _targets.cancelTests,
-                  isTargetDown: _targets.isTargetDown,
-                  canCancelCast: _targets.canCancelCast,
+                  isCastOpen: _targets.isCastOpen,
                   awaitedTargetsOf: _targets.awaitedTargetsOf,
-                  onRollCancelled: _onRollCancelled,
-                  onAttackMoved: _onAttackMoved,
-                  actorCell: _targets.actorCell,
-                  onReturnToken: _targets.returnActorTo,
+                  onRollDropped: _onRollDropped,
                   turnRolls: widget.turnRolls,
                   sharedTurn: widget.turns?.turnOf(_tokenId, by: _actor),
+                  turns: widget.turns,
                   layoutBuilder: (sheet, turn) => BattleMapSwitcher(
                     showsMap: _showsBattleMap,
                     onCloseMap: _closeBattleMap,

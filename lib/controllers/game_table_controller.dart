@@ -173,6 +173,11 @@ class GameTableController extends ChangeNotifier {
     _players = const [];
     _isGameMaster = false;
     _status = GameTableStatus.away;
+    // TODO: Consider how a player who leaves in the middle of a fight goes on. The
+    // fight stays on their map and nobody there can end it, so they cannot level up
+    // and wait for the turn of another one. It could be paused while they are away,
+    // but not removed: the sheets would lose their effects, and the first one back
+    // at an empty table would bring the others a map without the fight.
     // The app that closes takes the map with it.
     if (!_isDisposed) _battleMap?.connect(LocalBattleMapExchange());
     final lastTests = _isDisposed ? null : _targetTests?.disconnect();

@@ -10,6 +10,9 @@ import 'package:da_roller/models/battle_map/initiative_roll.dart';
 // One change of the battle map. BattleMap.apply decides whether it is
 // allowed and what comes out of it.
 sealed class BattleMapAction {
+  // Whether it counts even when the turn it was made in was taken back.
+  bool get isLasting => false;
+
   const BattleMapAction();
 }
 
@@ -84,6 +87,9 @@ class RemoveBattleMapToken extends BattleMapAction {
 // Takes every copy of a deleted NPC off the map. Nothing brings them back, see
 // BattleMapController.
 class RemoveNpcFromBattleMap extends BattleMapAction {
+  @override
+  bool get isLasting => true;
+
   final String npcId;
 
   const RemoveNpcFromBattleMap(this.npcId);
@@ -91,6 +97,9 @@ class RemoveNpcFromBattleMap extends BattleMapAction {
 
 // Takes every token off the map.
 class ClearBattleMap extends BattleMapAction {
+  @override
+  bool get isLasting => true;
+
   const ClearBattleMap();
 }
 
@@ -128,6 +137,9 @@ class BeginEncounter extends EncounterAction {
 }
 
 class EndEncounter extends EncounterAction {
+  @override
+  bool get isLasting => true;
+
   const EndEncounter();
 }
 

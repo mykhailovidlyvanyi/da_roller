@@ -25,6 +25,7 @@ class BattleMapJsonCodec {
       BattleMapActionSent() => {
         'type': 'map.action',
         'by': ?event.by.characterId,
+        'turnId': ?event.turnId,
         'seen': ?_encodeSeen(event.seen),
         'action': _encodeAction(event.action),
       },
@@ -244,7 +245,10 @@ class BattleMapJsonCodec {
   ) {
     final action = _decodeAction(json['action']);
     final characterId = json['by'];
-    if (action == null || characterId is! String?) return null;
+    final turnId = json['turnId'];
+    if (action == null || characterId is! String? || turnId is! String?) {
+      return null;
+    }
 
     return BattleMapActionSent(
       id: id,
@@ -252,6 +256,7 @@ class BattleMapJsonCodec {
       by: characterId == null
           ? const BattleMapActor.gameMaster()
           : BattleMapActor.hero(characterId),
+      turnId: turnId,
       seen: _decodeSeen(json['seen']),
     );
   }

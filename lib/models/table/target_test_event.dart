@@ -12,12 +12,19 @@ sealed class TargetTestEvent {
   // One event that comes twice, as when it was sent again, has the same id and
   // counts once.
   String get id;
+
+  // The turn it was made in, see Encounter.turnId, for what is worth nothing once
+  // that turn is taken back. Null out of a fight, and for the rest.
+  String? get turnId => null;
 }
 
 class TestRequested extends TargetTestEvent {
   final TestRequest request;
 
-  const TestRequested(this.request);
+  @override
+  final String? turnId;
+
+  const TestRequested(this.request, {this.turnId});
 
   @override
   String get id => request.id;
@@ -72,17 +79,24 @@ class AttackRolled extends TargetTestEvent {
   final int total;
   final bool isMelee;
 
-  // The attacks whose roll was moved to [target], oldest first, as when their own
-  // ones had died.
-  final List<String> replacedIds;
+  @override
+  final String? turnId;
 
   const AttackRolled({
     required this.attackId,
     required this.target,
     required this.total,
     required this.isMelee,
-    this.replacedIds = const [],
+    this.turnId,
   });
+
+  AttackRolled inTurn(String? turnId) => AttackRolled(
+    attackId: attackId,
+    target: target,
+    total: total,
+    isMelee: isMelee,
+    turnId: turnId,
+  );
 
   // Not that of the attack alone, which is the id of its damage.
   @override
@@ -152,11 +166,16 @@ class DamageDealt extends TargetTestEvent {
   // what that one took first.
   final String? replacesId;
 
+  // That of its roll: the damage may come when the next turn goes on.
+  @override
+  final String? turnId;
+
   const DamageDealt({
     required this.id,
     required this.target,
     required this.damage,
     this.isPenetrating = false,
     this.replacesId,
+    this.turnId,
   });
 }

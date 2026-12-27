@@ -361,33 +361,26 @@ void main() {
       },
     );
 
-    test(
-      'ignores an answer to an attack that was taken back or moved',
-      () async {
-        AttackRolled attack(String id, {List<String> replacedIds = const []}) =>
-            AttackRolled(
-              attackId: id,
-              target: const RollTarget(name: 'Genlock', tokenId: 'g'),
-              total: 15,
-              isMelee: true,
-              replacedIds: replacedIds,
-            );
-        tests
-          ..askAttack(attack('a1'))
-          ..askAttack(attack('a2'))
-          ..askAttack(attack('a3', replacedIds: ['a2']))
-          ..cancelRoll('roll', attackId: 'a1');
-        await delivered();
-        for (final id in ['a1', 'a2', 'a3']) {
-          table.receive(AttackAnswered(id, isHit: true));
-        }
-        await delivered();
+    test('ignores an answer to an attack that came to nothing', () async {
+      AttackRolled attack(String id) => AttackRolled(
+        attackId: id,
+        target: const RollTarget(name: 'Genlock', tokenId: 'g'),
+        total: 15,
+        isMelee: true,
+      );
+      tests
+        ..askAttack(attack('a1'))
+        ..askAttack(attack('a2'))
+        ..cancelRoll('roll', attackId: 'a1');
+      await delivered();
+      for (final id in ['a1', 'a2']) {
+        table.receive(AttackAnswered(id, isHit: true));
+      }
+      await delivered();
 
-        expect(tests.answerTo('a1'), isNull);
-        expect(tests.answerTo('a2'), isNull);
-        expect(tests.answerTo('a3'), (isHit: true));
-      },
-    );
+      expect(tests.answerTo('a1'), isNull);
+      expect(tests.answerTo('a2'), (isHit: true));
+    });
 
     test('after a gap asks again for all that has no answer, and tells its own '
         'rolls to one who asks again', () async {
@@ -607,7 +600,7 @@ void main() {
     TargetTestEvent? sendAndRead(TargetTestEvent event) =>
         codec.decode(jsonDecode(jsonEncode(codec.encode(event))));
 
-    test('reads back what is taken back, moved and taken', () {
+    test('reads back what came to nothing and what is taken', () {
       final cancelled =
           sendAndRead(const RollCancelled('r', attackId: 'a'))!
               as RollCancelled;
@@ -620,18 +613,6 @@ void main() {
         (sendAndRead(const DamageTaken('d'))! as DamageTaken).damageId,
         'd',
       );
-      final moved =
-          sendAndRead(
-                const AttackRolled(
-                  attackId: 'b',
-                  target: RollTarget(name: 'Genlock', tokenId: 'g'),
-                  total: 15,
-                  isMelee: true,
-                  replacedIds: ['a'],
-                ),
-              )!
-              as AttackRolled;
-      expect(moved.replacedIds, ['a']);
       expect(
         (sendAndRead(const OpenTestsWanted('w', openIds: ['t']))!
                 as OpenTestsWanted)

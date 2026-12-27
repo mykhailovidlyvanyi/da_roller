@@ -493,11 +493,92 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(spinner(), findsOneWidget);
     expect(tester.getRect(key('initiative-end')), before);
+    expect(isActive(tester, key('initiative-next')), isFalse);
+    expect(isActive(tester, inStrip(key('rewind-turn'))), isFalse);
 
     exchange.release();
     await tester.pumpAndSettle();
     expect(map.map.encounter, isNull);
     expect(hero.combat.isInEncounter, isFalse);
+  });
+
+  testWidgets('the fight does not end while the end of a turn waits', (
+    tester,
+  ) async {
+    build();
+    roll(addHero(), [5, 5, 5]);
+    map.perform(const BeginEncounter(), by: _gm);
+    final exchange = FakeBattleMapTable().join('gm');
+    map.connect(exchange);
+    await pumpGameMaster(tester);
+    map.perform(EndTurn(map.map.encounter!.turn), by: _gm);
+    await tester.pumpAndSettle();
+    bool canEnd() => isActive(tester, key('initiative-end'));
+    expect(canEnd(), isTrue);
+
+    exchange.hold();
+    turns
+        .endOf(by: _gm)!
+        .ask(confirm: () async => true, onFailed: () => fail('not ended'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(canEnd(), isFalse);
+    expect(isActive(tester, inStrip(key('rewind-turn'))), isFalse);
+
+    exchange.release();
+    await tester.pumpAndSettle();
+    expect(canEnd(), isTrue);
+    expect(isActive(tester, inStrip(key('rewind-turn'))), isTrue);
+  });
+
+  testWidgets('no hero levels up while a fight goes on', (tester) async {
+    build();
+    hero = hero.copyWith(level: 1);
+    // The hero is not in the order.
+    roll(addNpc(), [5, 5, 5]);
+    await pumpHero(tester);
+    await tap(tester, find.byType(BackButton));
+    bool canLevelUp() => isActive(tester, key('level-up-button'));
+    expect(canLevelUp(), isTrue);
+
+    map.perform(const BeginEncounter(), by: _gm);
+    await tester.pumpAndSettle();
+    expect(canLevelUp(), isFalse);
+    expect(
+      find.byTooltip('The level cannot be raised during a fight'),
+      findsOneWidget,
+    );
+
+    map.perform(const EndEncounter(), by: _gm);
+    await tester.pumpAndSettle();
+    expect(canLevelUp(), isTrue);
+
+    // The fight of a hero without a token.
+    await tap(tester, key('roll-initiative'));
+    expect(canLevelUp(), isFalse);
+  });
+
+  testWidgets('an open level up waits for the end of the fight', (
+    tester,
+  ) async {
+    build();
+    hero = hero.copyWith(level: 1);
+    roll(addNpc(), [5, 5, 5]);
+    await pumpHero(tester);
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, key('level-up-button'));
+    Finder waiting() =>
+        find.byTooltip('The level cannot be raised during a fight');
+    expect(waiting(), findsNothing);
+
+    map.perform(const BeginEncounter(), by: _gm);
+    await tester.pumpAndSettle();
+    // Level up and Level up once more.
+    expect(waiting(), findsNWidgets(2));
+
+    map.perform(const EndEncounter(), by: _gm);
+    await tester.pumpAndSettle();
+    expect(waiting(), findsNothing);
   });
 
   testWidgets('a dialog open during a rewind changes only its own value', (

@@ -112,6 +112,9 @@ class RollRecord extends HistoryEntry {
   // Whether the one who rolled took the attack or the cast back.
   final bool isCancelled;
 
+  // The turn it was rolled in, see Encounter.turnId. Null out of a fight.
+  final String? turnId;
+
   RollRecord({
     this.id,
     required this.characterId,
@@ -129,6 +132,7 @@ class RollRecord extends HistoryEntry {
     this.hidesDetails = false,
     this.sumOnly,
     this.isCancelled = false,
+    this.turnId,
     super.isRewound,
   }) : diceResults = List.unmodifiable(diceResults) {
     if (sumOnly case final sum?) {
@@ -153,6 +157,7 @@ class RollRecord extends HistoryEntry {
     required String characterName,
     required DiceRollResult result,
     bool hidesDetails = false,
+    String? turnId,
   }) {
     return RollRecord(
       id: result.id,
@@ -169,6 +174,7 @@ class RollRecord extends HistoryEntry {
       askedAttackId: result.roll.askedAttackId,
       isHit: result.answer?.isHit,
       hidesDetails: hidesDetails,
+      turnId: turnId,
     );
   }
 
@@ -180,10 +186,6 @@ class RollRecord extends HistoryEntry {
   @override
   RollRecord rewound() => _copy(isHit: isHit, isRewound: true);
 
-  // This attack made against [target] instead, under another id.
-  RollRecord moved({required String attackId, required RollTarget target}) =>
-      _copy(isHit: null, askedAttackId: attackId, target: target);
-
   // This roll as the players get it: the dice and the modifiers do not leave
   // the device of the game master.
   RollRecord withoutDetails() =>
@@ -192,8 +194,6 @@ class RollRecord extends HistoryEntry {
   RollRecord _copy({
     required bool? isHit,
     RollSum? sumOnly,
-    String? askedAttackId,
-    RollTarget? target,
     bool? isCancelled,
     bool? isRewound,
   }) => RollRecord(
@@ -202,17 +202,18 @@ class RollRecord extends HistoryEntry {
     characterName: characterName,
     origin: origin,
     subject: subject,
-    target: target ?? this.target,
+    target: target,
     diceResults: sumOnly == null ? diceResults : const [],
     totalModifier: sumOnly == null ? totalModifier : 0,
     sumOnly: sumOnly ?? this.sumOnly,
     targetNumber: targetNumber,
     hidesTargetNumber: hidesTargetNumber,
     reroll: reroll,
-    askedAttackId: askedAttackId ?? this.askedAttackId,
+    askedAttackId: askedAttackId,
     isHit: isHit,
     hidesDetails: hidesDetails,
     isCancelled: isCancelled ?? this.isCancelled,
+    turnId: turnId,
     isRewound: isRewound ?? this.isRewound,
   );
 

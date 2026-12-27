@@ -27,7 +27,6 @@ import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
 
-import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
@@ -151,6 +150,7 @@ class CharacterSheet extends StatelessWidget {
 
   // Opens the level up screen. Null at the highest level.
   final VoidCallback? onLevelUp;
+  final bool isInFight;
 
   final List<CharacterAttribute> attributes;
   final ValueChanged<List<CharacterAttribute>> onAttributesChanged;
@@ -246,10 +246,6 @@ class CharacterSheet extends StatelessWidget {
   final TurnAttacks? attacks;
   final IsTargetHere? isTargetHere;
 
-  /// See ActionsSection.
-  final TurnAttack? Function(GameAction action)? movableAttackOf;
-  final void Function(TurnAttack attack, RollTarget target)? onMoveAttack;
-
   // What the tests against the hero ask them to roll, lit in the folded
   // attributes column.
   final TestHighlight testHighlight;
@@ -305,6 +301,7 @@ class CharacterSheet extends StatelessWidget {
     required this.onInfoChanged,
     this.level,
     this.onLevelUp,
+    this.isInFight = false,
     required this.attributes,
     required this.onAttributesChanged,
     required this.combat,
@@ -340,8 +337,6 @@ class CharacterSheet extends StatelessWidget {
     this.onRollDamage,
     this.attacks,
     this.isTargetHere,
-    this.movableAttackOf,
-    this.onMoveAttack,
     this.testHighlight = TestHighlight.none,
     this.turnControls = const SizedBox.shrink(),
     this.turnNumber = 0,
@@ -628,8 +623,6 @@ class CharacterSheet extends StatelessWidget {
       onRollDamage: onRollDamage,
       attacks: attacks,
       isTargetHere: isTargetHere,
-      movableAttackOf: movableAttackOf,
-      onMoveAttack: onMoveAttack,
       turnControls: turnControls,
       turnNumber: turnNumber,
       expertStrike: expertStrike,
@@ -718,6 +711,7 @@ class CharacterSheet extends StatelessWidget {
                     onChanged: onInfoChanged,
                     level: level,
                     onLevelUp: onLevelUp,
+                    isInFight: isInFight,
                   ),
                   const SizedBox(height: 24),
                   CollapsibleSection(

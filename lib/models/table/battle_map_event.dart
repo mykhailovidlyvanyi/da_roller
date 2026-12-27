@@ -30,6 +30,10 @@ class BattleMapActionSent extends BattleMapEvent {
   final BattleMapAction action;
   final BattleMapActor by;
 
+  // The turn it belongs to, see Encounter.turnId: for the Health a hit takes that
+  // of the hit. Null out of a fight, and before it has begun.
+  final String? turnId;
+
   // After the last event the device had received. Null while it does not have
   // the map of the table yet.
   final BattleMapSeen? seen;
@@ -38,6 +42,7 @@ class BattleMapActionSent extends BattleMapEvent {
     required super.id,
     required this.action,
     required this.by,
+    this.turnId,
     this.seen,
   });
 }

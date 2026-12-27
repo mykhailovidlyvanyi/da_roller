@@ -367,14 +367,12 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     final hero = characterId == null ? null : _characterById(characterId);
     if (hero == null) return;
 
-    final taken = HeroDamageService.apply(
-      hero,
-      event,
-      replaced: _heroHits[event.replacesId],
-    );
+    final replaced = _heroHits[event.replacesId];
+    widget.turns?.addToStarts(event, replaced: replaced);
+    final taken = HeroDamageService.apply(hero, event, replaced: replaced);
     _heroHits[event.id] = taken.hit;
     _updateCharacter(taken.hero);
-    _rollHistory.add(taken.note);
+    _rollHistory.add(taken.note, turnId: () => event.turnId);
     widget.targetTests?.confirmDamage(event.id);
   }
 

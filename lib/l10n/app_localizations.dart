@@ -2937,6 +2937,12 @@ abstract class AppLocalizations {
   /// **'The character is at the highest level'**
   String get levelUpMaxLevelTooltip;
 
+  /// No description provided for @levelUpInFightTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The level cannot be raised during a fight'**
+  String get levelUpInFightTooltip;
+
   /// No description provided for @levelUpTitle.
   ///
   /// In en, this message translates to:
@@ -4665,6 +4671,12 @@ abstract class AppLocalizations {
   /// **'This device did not see the start of the turn. The button works again from the next one'**
   String get turnStartUnknown;
 
+  /// No description provided for @turnChangeAwaited.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the last action is done'**
+  String get turnChangeAwaited;
+
   /// No description provided for @turnOfNobody.
   ///
   /// In en, this message translates to:
@@ -4764,7 +4776,7 @@ abstract class AppLocalizations {
   /// No description provided for @initiativeEndQuestion.
   ///
   /// In en, this message translates to:
-  /// **'End the fight for everyone? The initiative order is lost, and the attacks and spells that wait for an answer are cancelled.'**
+  /// **'End the fight for everyone? The initiative order is lost, and whatever waits for an answer comes to nothing.'**
   String get initiativeEndQuestion;
 
   /// No description provided for @initiativeRoll.
@@ -5305,36 +5317,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{spell}: waiting for the test ({names})'**
   String castAwaitsTests(String spell, String names);
-
-  /// No description provided for @castTargetGone.
-  ///
-  /// In en, this message translates to:
-  /// **'{spell}: the target is gone'**
-  String castTargetGone(String spell);
-
-  /// No description provided for @cancelAwaited.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get cancelAwaited;
-
-  /// No description provided for @cancelAwaitedTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Takes it back while nobody has answered: gives back the Mana, the ammunition and, in the same turn, the action'**
-  String get cancelAwaitedTooltip;
-
-  /// No description provided for @moveAttack.
-  ///
-  /// In en, this message translates to:
-  /// **'Move'**
-  String get moveAttack;
-
-  /// No description provided for @moveAttackTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Move the attack from {from} to {to}: the roll stays the same'**
-  String moveAttackTooltip(String from, String to);
 
   /// No description provided for @rollHistoryCancelled.
   ///

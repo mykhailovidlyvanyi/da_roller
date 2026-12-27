@@ -10,7 +10,6 @@ import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
-import 'package:da_roller/models/actions/spent_action.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
@@ -425,23 +424,6 @@ void main() {
   });
 
   group('the end of a turn', () {
-    SpentAction spent(
-      DiceRollResult result, {
-      List<String> testIds = const [],
-    }) {
-      final own = rolls[aria.id]!;
-      return SpentAction(
-        result: result,
-        before: combat().copyWith(),
-        after: combat().copyWith(),
-        turnNumber: own.turnNumber,
-        roundsPassed: own.roundsPassed,
-        actionsMade: own.actionsMade,
-        testsMade: own.testsMade,
-        testIds: testIds,
-      );
-    }
-
     DiceRollResult result() => DiceRollResult(
       roll: const DiceRoll(type: DiceRollType.attack, diceCount: 3),
       diceResults: const [4, 4, 4],
@@ -472,7 +454,7 @@ void main() {
           id: 'a1',
           key: 'sword',
           target: _attack.target,
-          spent: spent(attack),
+          result: attack,
         ),
       );
       tests.askAttack(_attack);
@@ -488,12 +470,179 @@ void main() {
       expect(tests.answerTo('a1'), isNull);
     });
 
+    test('drops an attack made before the fight when it begins', () {
+      map.perform(const EndEncounter(), by: _gm);
+      final attack = result();
+      rolls[aria.id]!.attacks.add(
+        TurnAttack.asked(
+          id: 'a1',
+          key: 'sword',
+          target: _attack.target,
+          result: attack,
+        ),
+      );
+      tests.askAttack(_attack);
+      final dropped = <String>[];
+      turns.cancelledRolls.listen(dropped.add);
+      roll('aria', 5);
+      roll('bran', 4);
+      roll('warden', 2);
+      expect(rolls[aria.id]!.attacks.awaited, hasLength(1));
+
+      map.perform(const BeginEncounter(), by: _gm);
+      expect(rolls[aria.id]!.attacks.awaited, isEmpty);
+      expect(dropped, [attack.id]);
+    });
+
+    test('leaves nothing of before the fight ready for its damage', () async {
+      map.perform(const EndEncounter(), by: _gm);
+      roll('bran', 5);
+      roll('aria', 4);
+      final id = askBy(aria, 'aria', bran);
+      await pumpEventQueue();
+      rollTest(id, 6);
+      await pumpEventQueue();
+      rolls[aria.id]!
+        ..spellStages['sleep'] = EffectRollStage.ready
+        ..attacks.add(TurnAttack(key: 'sword', target: null, isHit: true));
+
+      map.perform(const BeginEncounter(), by: _gm);
+      expect(map.map.currentToken!.id, 'bran');
+      expect(rolls[aria.id]!.spellStages, isEmpty);
+      expect(rolls[aria.id]!.attacks.isEmpty, isTrue);
+    });
+
+    for (final (name, end) in [
+      ('the end of the fight', [const EndEncounter()]),
+      ('the clearing of the map', [const ClearBattleMap()]),
+      (
+        'the end of the fight without their token',
+        [const RemoveBattleMapToken('cara'), const EndEncounter()],
+      ),
+    ]) {
+      test('$name drops what one without initiative waits for', () async {
+        final cara = Character(
+          status: CharacterStatus.completed,
+          info: const CharacterInfo(name: 'Cara'),
+        );
+        characters[cara.id] = cara;
+        add('cara', hero: cara);
+        final attack = result();
+        final cast = result();
+        final testId = askBy(cara, 'cara', bran);
+        await pumpEventQueue();
+        rolls.putIfAbsent(cara.id, TurnRolls.new)
+          ..attacks.add(
+            TurnAttack.asked(
+              id: 'a1',
+              key: 'sword',
+              target: _attack.target,
+              result: attack,
+            ),
+          )
+          ..casts['sleep'] = (rollId: cast.id, testIds: [testId]);
+        cara.combat.addSpell(
+          ActiveSpell(spellId: 'sleep', roundsLeft: 3, castId: cast.id),
+        );
+        tests.askAttack(_attack);
+        final dropped = <String>[];
+        turns.cancelledRolls.listen(dropped.add);
+
+        for (final action in end) {
+          map.perform(action, by: _gm);
+        }
+        await pumpEventQueue();
+        expect(dropped, unorderedEquals([attack.id, cast.id]));
+        expect(rolls[cara.id]!.attacks.awaited, isEmpty);
+        expect(rolls[cara.id]!.casts, isEmpty);
+        expect(characters[cara.id]!.combat.spells, isEmpty);
+        expect(tests.awaitingRollOf(bran.id), isEmpty);
+        tests.answerAttack('a1', true);
+        expect(tests.answerTo('a1'), isNull);
+      });
+    }
+
+    test('leaves no hit of one without initiative ready when the fight '
+        'ends', () {
+      final cara = Character(
+        status: CharacterStatus.completed,
+        info: const CharacterInfo(name: 'Cara'),
+      );
+      characters[cara.id] = cara;
+      add('cara', hero: cara);
+      rolls
+          .putIfAbsent(cara.id, TurnRolls.new)
+          .attacks
+          .add(TurnAttack(key: 'sword', target: null, isHit: true));
+
+      map.perform(const EndEncounter(), by: _gm);
+      expect(rolls[cara.id]!.attacks.isEmpty, isTrue);
+    });
+
+    test('drops a cast of before the fight whose caster has not rolled, though '
+        'they are the first', () async {
+      map.perform(const EndEncounter(), by: _gm);
+      roll('aria', 5);
+      roll('bran', 4);
+      final cast = result();
+      final id = tests.request(
+        initiator: TestParty(
+          characterId: aria.id,
+          name: 'Aria',
+          tokenId: 'aria',
+        ),
+        target: TestParty(characterId: bran.id, name: 'Bran', tokenId: 'bran'),
+        focusIds: const ['strength_might'],
+        difficulty: const TestOpposed(['magic_primal']),
+        source: const SpellTestSource('levitate'),
+      );
+      await pumpEventQueue();
+      rollTest(id, 3);
+      await pumpEventQueue();
+      expect(tests.requestById(id), isNotNull);
+      rolls[aria.id]!.casts['levitate'] = (rollId: cast.id, testIds: [id]);
+      combat().addSpell(
+        ActiveSpell(spellId: 'levitate', roundsLeft: 3, castId: cast.id),
+      );
+      final dropped = <String>[];
+      turns.cancelledRolls.listen(dropped.add);
+
+      map.perform(const BeginEncounter(), by: _gm);
+      expect(map.map.currentToken!.id, 'aria');
+      expect(dropped, [cast.id]);
+      expect(combat().spells, isEmpty);
+    });
+
+    test('keeps a cast one of whose targets has rolled when the fight '
+        'ends', () async {
+      final cara = Character(
+        status: CharacterStatus.completed,
+        info: const CharacterInfo(name: 'Cara'),
+      );
+      final first = askBy(aria, 'aria', bran);
+      final second = askBy(aria, 'aria', cara);
+      await pumpEventQueue();
+      rollTest(second, 1);
+      await pumpEventQueue();
+      rolls[aria.id]!.casts['sleep'] = (
+        rollId: result().id,
+        testIds: [first, second],
+      );
+      final dropped = <String>[];
+      turns.cancelledRolls.listen(dropped.add);
+
+      map.perform(const EndEncounter(), by: _gm);
+      await pumpEventQueue();
+      expect(dropped, isEmpty);
+      expect(tests.awaitingRollOf(bran.id), isEmpty);
+    });
+
     test('drops a cast nobody has rolled against', () async {
       final cast = result();
       final testId = askBy(aria, 'aria', bran);
       await pumpEventQueue();
       rolls[aria.id]!
-        ..casts['sleep'] = spent(cast, testIds: [testId])
+        ..casts['sleep'] = (rollId: cast.id, testIds: [testId])
         ..spellStages['sleep'] = EffectRollStage.ready;
       combat().addSpell(
         ActiveSpell(spellId: 'sleep', roundsLeft: 3, castId: cast.id),
@@ -523,7 +672,7 @@ void main() {
       rollTest(second, 1);
       await pumpEventQueue();
       rolls[aria.id]!
-        ..casts['sleep'] = spent(result(), testIds: [first, second])
+        ..casts['sleep'] = (rollId: result().id, testIds: [first, second])
         ..spellStages['sleep'] = EffectRollStage.ready
         ..spellTargets['sleep'] = const RollTarget(
           tokenId: 'bran',
@@ -536,7 +685,7 @@ void main() {
         ActiveSpell(
           spellId: 'sleep',
           roundsLeft: 3,
-          castId: rolls[aria.id]!.casts['sleep']!.result.id,
+          castId: rolls[aria.id]!.casts['sleep']!.rollId,
         ),
       );
       next();
@@ -571,15 +720,7 @@ void main() {
           id: 'a1',
           key: 'sword',
           target: const RollTarget(tokenId: 'warden', name: 'Warden'),
-          spent: SpentAction(
-            result: result(),
-            before: CharacterCombat(maxMana: 20, currentMana: 20),
-            after: combat().copyWith(),
-            turnNumber: 1,
-            roundsPassed: 0,
-            actionsMade: 0,
-            testsMade: 0,
-          ),
+          result: result(),
         ),
       );
       tests.askAttack(_attack);
@@ -880,7 +1021,7 @@ void main() {
       map.connect(exchange);
       await pumpEventQueue();
       final block = turns.rewindOf(by: _gm)!.block;
-      expect(block!.isStartUnknown, isTrue);
+      expect(block, isA<StartUnknownBlock>());
       expect(turns.endOf(by: _gm)!.block, isNull);
 
       next();
@@ -952,17 +1093,64 @@ void main() {
     expect(map.map.tokenById('warden')!.health, 30);
   });
 
+  test('only one change of the turn waits at a time', () async {
+    final exchange = FakeBattleMapTable().join('gm');
+    map.connect(exchange);
+    await pumpEventQueue();
+    next();
+    await pumpEventQueue();
+    TurnEnd end() => turns.endOf(by: _gm)!;
+    TurnRewind back() => turns.rewindOf(by: _gm)!;
+    void askEnd() =>
+        end().ask(confirm: () async => true, onFailed: () => failures++);
+    expect((end().block, back().block), (null, null));
+
+    // For the dice, then for the table.
+    exchange.hold();
+    final release = turns.hold();
+    askEnd();
+    for (var step = 1; step <= 2; step++) {
+      expect((end().isWaiting, end().block), (true, null));
+      expect(back().block, isA<AwaitedBlock>());
+      if (step == 1) {
+        release();
+        await pumpEventQueue();
+        expect(map.awaited, isA<EndTurn>());
+      }
+    }
+    exchange.release();
+    await pumpEventQueue();
+    expect((end().block, back().block), (null, null));
+
+    exchange.hold();
+    rewind();
+    expect((back().isWaiting, back().block), (true, null));
+    expect(end().block, isA<AwaitedBlock>());
+    exchange.release();
+    await pumpEventQueue();
+
+    exchange.hold();
+    map.perform(const EndEncounter(), by: _gm);
+    expect(end().block, isA<AwaitedBlock>());
+    expect(back().block, isA<AwaitedBlock>());
+    exchange.release();
+    await pumpEventQueue();
+    expect(map.map.encounter, isNull);
+  });
+
   test('of another one is for the game master alone', () {
     TurnBlock? blockOf(Character hero) =>
         turns.rewindOf(by: BattleMapActor.hero(hero.id))!.block;
+    Matcher isTurnOf(String name) =>
+        isA<OtherTurnBlock>().having((one) => one.currentName, 'name', name);
 
     expect(blockOf(aria), isNull);
-    expect(blockOf(bran)!.currentName, 'Aria');
+    expect(blockOf(bran), isTurnOf('Aria'));
     next();
-    expect(blockOf(aria)!.currentName, 'Bran');
+    expect(blockOf(aria), isTurnOf('Bran'));
     expect(
-      turns.endOf(by: BattleMapActor.hero(aria.id))!.block!.currentName,
-      'Bran',
+      turns.endOf(by: BattleMapActor.hero(aria.id))!.block,
+      isTurnOf('Bran'),
     );
     expect(turns.rewindOf(by: _gm)!.block, isNull);
     // Nor on the sheet of somebody else.

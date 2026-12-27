@@ -1,10 +1,13 @@
 //lib/controllers/turn_runner.dart
 
 import 'package:da_roller/controllers/target_action_resolver.dart';
-import 'package:da_roller/models/actions/spent_action.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/character/character.dart';
-import 'package:da_roller/services/spent_action_service.dart';
+import 'package:da_roller/models/character/character_combat.dart';
+
+// Hears of an attack, with its TurnAttack.id, or a cast that came to nothing. [rollId]
+// is DiceRollResult.id.
+typedef OnRollDropped = void Function(String rollId, {String? attackId});
 
 // The start of a turn and the end of an encounter of one character, the same
 // whether its sheet is open or not.
@@ -15,17 +18,18 @@ class TurnRunner {
   // device stays.
   static void resetRolls(
     TurnRolls rolls, {
-    bool passesRound = true,
     void Function()? onTurnReset,
-    bool Function(List<String> testIds)? canCancelCast,
     List<String> Function(String spellId)? awaitedTargetsOf,
+    bool Function(List<String> testIds)? isCastOpen,
   }) {
-    rolls.startTurn(passesRound: passesRound);
+    rolls.startTurn();
     onTurnReset?.call();
+    // The caster may have to roll too, so the test is open though no target is
+    // awaited.
     rolls.casts.removeWhere(
-      (spellId, spent) =>
-          !(canCancelCast?.call(spent.testIds) ?? false) &&
-          (awaitedTargetsOf?.call(spellId).isEmpty ?? true),
+      (spellId, cast) =>
+          (awaitedTargetsOf?.call(spellId).isEmpty ?? true) &&
+          !(isCastOpen?.call(cast.testIds) ?? false),
     );
   }
 
@@ -35,7 +39,7 @@ class TurnRunner {
     TurnRolls rolls,
     TargetActionResolver? targets,
   ) {
-    _resetRolls(rolls, targets, passesRound: false);
+    _resetRolls(rolls, targets);
     character.combat.startEncounter();
   }
 
@@ -47,60 +51,82 @@ class TurnRunner {
     TargetActionResolver? targets, {
     bool isFirst = false,
   }) {
-    _resetRolls(rolls, targets, passesRound: !isFirst);
+    _resetRolls(rolls, targets);
     character.combat.startTurn(passesRound: !isFirst);
   }
 
-  // Nobody waits for an answer any more: the attacks and casts without one are
-  // taken back. [onCancelled] hears of each of them.
-  static Character endEncounter(
+  static void endEncounter(
     Character character,
     TurnRolls rolls,
     TargetActionResolver? targets, {
-    required void Function(SpentAction spent, String? attackId) onCancelled,
+    required OnRollDropped onDropped,
   }) {
-    var left = character;
     final hasTests = targets?.tests != null;
-
-    if (hasTests) rolls.attacks.settle(targets!.answerTo);
-    for (final attack in rolls.attacks.awaited) {
-      final spent = attack.spent;
-      if (spent == null || !rolls.attacks.cancel(attack)) continue;
-
-      onCancelled(spent, attack.id);
-      if (!attack.wasAnswered) {
-        left = SpentActionService.refund(left, spent, rolls);
-      }
-    }
-    for (final MapEntry(key: spellId, value: spent)
-        in rolls.casts.entries.toList()) {
-      if (!hasTests || !targets!.canCancelCast(spent.testIds)) continue;
-
-      targets.closeSpellTests(spellId);
-      rolls.forgetCast(spellId);
-      onCancelled(spent, null);
-      left = SpentActionService.refund(left, spent, rolls);
-    }
+    dropAwaited(
+      character.combat,
+      rolls,
+      answerTo: hasTests ? targets!.answerTo : null,
+      isCastOpen: hasTests ? targets!.isCastOpen : null,
+      onDropped: onDropped,
+    );
     if (hasTests) targets!.cancelTests();
 
-    _resetRolls(rolls, targets, passesRound: true);
-    left.combat.endEncounter();
-    return left;
+    _resetRolls(rolls, targets);
+    character.combat.endEncounter();
   }
 
-  static void _resetRolls(
-    TurnRolls rolls,
-    TargetActionResolver? targets, {
-    required bool passesRound,
+  // Nobody waits for an answer any more: the attacks without one and the casts
+  // whose tests are open come to nothing. What they took stays spent.
+  static void dropAwaited(
+    CharacterCombat combat,
+    TurnRolls rolls, {
+    required ({bool? isHit})? Function(String attackId)? answerTo,
+    required bool Function(List<String> testIds)? isCastOpen,
+    required OnRollDropped onDropped,
   }) {
-    final hasTests = targets?.tests != null;
+    if (answerTo != null) rolls.attacks.settle(answerTo);
+    for (final attack in rolls.attacks.awaited) {
+      if (!rolls.attacks.cancel(attack)) continue;
 
-    resetRolls(
-      rolls,
-      passesRound: passesRound,
-      onTurnReset: targets?.startTurn,
-      canCancelCast: hasTests ? targets!.canCancelCast : null,
-      awaitedTargetsOf: hasTests ? targets!.awaitedTargetsOf : null,
-    );
+      onDropped(attack.result?.id ?? attack.id, attackId: attack.id);
+    }
+    for (final spellId in rolls.casts.keys.toList()) {
+      dropCast(
+        combat,
+        rolls,
+        spellId,
+        isCastOpen: isCastOpen,
+        onDropped: onDropped,
+      );
+    }
   }
+
+  // The same for the last cast of [spellId]. One that has worked on somebody
+  // stands.
+  static void dropCast(
+    CharacterCombat combat,
+    TurnRolls rolls,
+    String spellId, {
+    required bool Function(List<String> testIds)? isCastOpen,
+    required OnRollDropped onDropped,
+  }) {
+    final cast = rolls.casts[spellId];
+    if (cast == null || !(isCastOpen?.call(cast.testIds) ?? false)) return;
+
+    rolls.forgetCast(spellId);
+    for (final spell in combat.spells) {
+      if (spell.castId == cast.rollId) combat.removeSpell(spell);
+    }
+    onDropped(cast.rollId);
+  }
+
+  static void _resetRolls(TurnRolls rolls, TargetActionResolver? targets) =>
+      resetRolls(
+        rolls,
+        onTurnReset: targets?.startTurn,
+        awaitedTargetsOf: targets?.tests == null
+            ? null
+            : targets!.awaitedTargetsOf,
+        isCastOpen: targets?.tests == null ? null : targets!.isCastOpen,
+      );
 }

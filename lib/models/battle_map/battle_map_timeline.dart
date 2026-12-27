@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 
 // The map before a step, without the fight on it, and the event that step was.
@@ -53,12 +54,14 @@ class BattleMapTimeline {
   BattleMap? get turnStart {
     final start = _turnStart?.map;
 
-    return start != null && _turnOf(start) == _turnOf(_map) ? start : null;
+    return start != null && turnOf(start) == turnOf(_map) ? start : null;
   }
 
   void forgetTurnStart() => _turnStart = null;
 
-  static String? _turnOf(BattleMap map) => switch (map.encounter) {
+  // The turn that goes on on [map], see Encounter.turnId. Null out of a fight, and
+  // before it has begun.
+  static String? turnOf(BattleMap map) => switch (map.encounter) {
     final fight? when fight.hasBegun => fight.turnId,
     _ => null,
   };
@@ -86,14 +89,44 @@ class BattleMapTimeline {
   // Makes [event] the step [step]. Returns false and leaves the map as it is
   // when the action is refused.
   bool apply(BattleMapEvent event, int step) {
-    final turn = _turnOf(_map);
+    if (_isTakenBack(event)) return false;
+
+    final turn = turnOf(_map);
     if (!_apply(event, step)) return false;
 
-    final next = _turnOf(_map);
+    final next = turnOf(_map);
     if (next != null && next != turn) {
       _turnStart = (map: _map, previous: [..._previous]);
+    } else if (next != null && event is BattleMapActionSent) {
+      _addToStart(event, step, next);
     }
     return true;
+  }
+
+  // It came after the rewind of its turn.
+  bool _isTakenBack(BattleMapEvent event) =>
+      event is BattleMapActionSent &&
+      !event.action.isLasting &&
+      (_map.encounter?.isRewound(event.turnId) ?? false);
+
+  // What was done to a token before the turn that goes on, and came late, stays
+  // when that turn is taken back.
+  void _addToStart(BattleMapActionSent event, int step, String turnId) {
+    if (event.action is EncounterAction ||
+        event.action is RemoveNpcFromBattleMap ||
+        turnStart == null ||
+        !Encounter.isBefore(event.turnId, turnId)) {
+      return;
+    }
+
+    final (:map, :previous) = _turnStart!;
+    final next = map.apply(event.action, by: event.by);
+    if (next == null || turnOf(next) != turnId) return;
+
+    _turnStart = (
+      map: next,
+      previous: [...previous, _stepFrom(map, step, event.id)],
+    );
   }
 
   bool _apply(BattleMapEvent event, int step) {
@@ -123,6 +156,10 @@ class BattleMapTimeline {
     return true;
   }
 
+  // TODO: Consider making the rewind one step that the game master can undo, with
+  // the sheets of every device. An undo sent just before the rewind came would
+  // then take back the rewind; now [_applyState] does not find its step and puts
+  // back the map of the middle of the turn, while the sheets are at its start.
   // The steps of the turn go with it, and those of before it that were taken back
   // in it stand again.
   void _rewindSteps() {
@@ -135,12 +172,11 @@ class BattleMapTimeline {
       ..addAll(before);
   }
 
+  static _Step _stepFrom(BattleMap map, int step, String eventId) =>
+      (step: step, eventId: eventId, map: map.withEncounter(null));
+
   void _push(BattleMap next, int step, String eventId) {
-    _previous.add((
-      step: step,
-      eventId: eventId,
-      map: _map.withEncounter(null),
-    ));
+    _previous.add(_stepFrom(_map, step, eventId));
     if (_previous.length > maxSteps) _previous.removeAt(0);
     _map = next;
   }

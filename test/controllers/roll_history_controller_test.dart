@@ -77,9 +77,8 @@ void main() {
       expect(history.records, hasLength(3));
     });
 
-    test('answers, moves and takes back an attack without details', () {
+    test('answers and cancels an attack without details', () {
       final history = RollHistoryController();
-      const b = RollTarget(name: 'B', tokenId: 'token-b', characterId: 'b');
 
       history.add(
         _record(
@@ -91,10 +90,8 @@ void main() {
           hidesDetails: true,
         ).withoutDetails(),
       );
-      history.moveAttack('first', newId: 'second', target: b);
-      history.answerAttack('second', true);
+      history.answerAttack('first', true);
 
-      expect(history.records.single.target, b);
       expect(history.records.single.isSuccess, isTrue);
       expect(history.records.single.total, 17);
 

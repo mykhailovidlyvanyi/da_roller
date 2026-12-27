@@ -25,6 +25,7 @@ BattleMapActionSent _sent(BattleMapAction action, {BattleMapActor by = _gm}) =>
       id: 'a1',
       action: action,
       by: by,
+      turnId: 'f1:3',
       seen: (eventId: 'e1', revision: 7, checksum: 42, isGuess: true),
     );
 
@@ -117,6 +118,19 @@ void main() {
         expect(_json(decoded), json);
       });
     }
+
+    test('keeps the turn of an action', () {
+      BattleMapActionSent throughJson(BattleMapActionSent event) =>
+          _codec.decode(_json(event))! as BattleMapActionSent;
+
+      expect(throughJson(_sent(const EndEncounter())).turnId, 'f1:3');
+      const before = BattleMapActionSent(
+        id: 'a2',
+        action: BeginEncounter(),
+        by: _gm,
+      );
+      expect(throughJson(before).turnId, isNull);
+    });
 
     test('keeps the turns that were taken back', () {
       final start = _fight();

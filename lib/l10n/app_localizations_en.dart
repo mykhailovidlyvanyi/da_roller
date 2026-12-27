@@ -1797,6 +1797,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelUpMaxLevelTooltip => 'The character is at the highest level';
 
   @override
+  String get levelUpInFightTooltip =>
+      'The level cannot be raised during a fight';
+
+  @override
   String levelUpTitle(String name, int level) {
     return 'Congratulations! $name reaches level $level';
   }
@@ -2838,6 +2842,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device did not see the start of the turn. The button works again from the next one';
 
   @override
+  String get turnChangeAwaited => 'Wait until the last action is done';
+
+  @override
   String get turnOfNobody => 'Nobody\'s turn';
 
   @override
@@ -2894,7 +2901,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get initiativeEndQuestion =>
-      'End the fight for everyone? The initiative order is lost, and the attacks and spells that wait for an answer are cancelled.';
+      'End the fight for everyone? The initiative order is lost, and whatever waits for an answer comes to nothing.';
 
   @override
   String initiativeRoll(String name, String roll, int total) {
@@ -3255,26 +3262,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String castAwaitsTests(String spell, String names) {
     return '$spell: waiting for the test ($names)';
-  }
-
-  @override
-  String castTargetGone(String spell) {
-    return '$spell: the target is gone';
-  }
-
-  @override
-  String get cancelAwaited => 'Cancel';
-
-  @override
-  String get cancelAwaitedTooltip =>
-      'Takes it back while nobody has answered: gives back the Mana, the ammunition and, in the same turn, the action';
-
-  @override
-  String get moveAttack => 'Move';
-
-  @override
-  String moveAttackTooltip(String from, String to) {
-    return 'Move the attack from $from to $to: the roll stays the same';
   }
 
   @override

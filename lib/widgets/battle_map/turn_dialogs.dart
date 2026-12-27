@@ -42,14 +42,12 @@ Future<void> rewindTurn(BuildContext context, TurnRewind rewind) async {
 }
 
 // Why the button is blocked.
-String turnBlockText(AppLocalizations l10n, TurnBlock block) {
-  if (block.isStartUnknown) return l10n.turnStartUnknown;
-
-  return switch (block.currentName) {
-    final name? => l10n.turnOfOther(name),
-    null => l10n.turnOfNobody,
-  };
-}
+String turnBlockText(AppLocalizations l10n, TurnBlock block) => switch (block) {
+  OtherTurnBlock(currentName: final name?) => l10n.turnOfOther(name),
+  OtherTurnBlock() => l10n.turnOfNobody,
+  StartUnknownBlock() => l10n.turnStartUnknown,
+  AwaitedBlock() => l10n.turnChangeAwaited,
+};
 
 // [title] names the button that does it too.
 Future<bool> confirmAction(

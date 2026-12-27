@@ -423,15 +423,44 @@ void main() {
       },
     );
 
-    final testsBefore = roster.turnRollsOf('w2').testsMade;
     await tap(tester, rollOf(TestSide.target).first);
     expect(rollOf(TestSide.target), findsNothing);
-    expect(roster.turnRollsOf('w2').testsMade, testsBefore + 1);
     dice = [6, 6, 6];
     await tap(tester, rollOf(TestSide.initiator).first);
 
     expect(tests.outcomeOf(id), const TestWon(TestSide.initiator));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an opposed spell of an NPC who rolls initiative before their '
+      'side of the test comes to nothing with the encounter', (tester) async {
+    await openMap(tester);
+    await activate(tester, 'w2');
+    await target(tester, 'w1');
+    await cast(tester, 'levitate');
+    final castId = roster.turnRollsOf('w2').casts['levitate']!.rollId;
+    final id = tests.askedByNpcs.single.id;
+    await tap(
+      tester,
+      find
+          .byWidgetPredicate(
+            (widget) => switch (widget.key) {
+              ValueKey(:final String value) => value.startsWith(
+                'npc-test-roll-$id-target-',
+              ),
+              _ => false,
+            },
+          )
+          .first,
+    );
+    final cancelled = <String>[];
+    tests.rollsCancelled.listen((event) => cancelled.add(event.rollId));
+
+    await tap(tester, onMap('roll-initiative'));
+    expect(tests.requestById(id), isNotNull);
+    await tap(tester, onMap('end-encounter'));
+    expect(cancelled, [castId]);
+    expect(tests.requestById(id), isNull);
   });
 
   testWidgets('a custom attack spell with no range hits the target', (

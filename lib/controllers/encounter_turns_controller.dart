@@ -11,7 +11,6 @@ import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/turn_runner.dart';
-import 'package:da_roller/models/actions/spent_action.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
@@ -25,6 +24,8 @@ import 'package:da_roller/models/character/character_turn_state.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/services/initiative_service.dart';
 
 // How far a character of this device has got in the fight.
@@ -56,6 +57,8 @@ typedef _TurnState = ({
   List<({BattleMapToken token, CharacterTurnState state, TurnRolls rolls})>
   copies,
   ({String npcId, DiceRollResult result})? npcStunts,
+  // What late damage took from the heroes as they were then, by its id.
+  Map<String, HeroHit> lateHits,
 });
 
 // Keeps the turns of the heroes and the NPCs of this device in step with the
@@ -133,6 +136,7 @@ class EncounterTurnsController extends ChangeNotifier {
     this.tests,
   }) {
     battleMap.addListener(_onMapChanged);
+    npcs.onBonusLost = _takeBonusFromStarts;
   }
 
   // How the fight stands for the one with this token.
@@ -181,8 +185,10 @@ class EncounterTurnsController extends ChangeNotifier {
     if (encounter == null || !encounter.hasBegun) return null;
 
     return (
-      isWaiting: _asked?.isRewind == false || battleMap.awaited is EndTurn,
-      block: _otherTurn(by, tokenId),
+      isWaiting: _isEndAwaited,
+      block:
+          _otherTurn(by, tokenId) ??
+          (_isAwaited && !_isEndAwaited ? const AwaitedBlock() : null),
       ask: ({required confirm, required onFailed}) => _ask((
         isRewind: false,
         turnId: encounter.turnId,
@@ -193,13 +199,27 @@ class EncounterTurnsController extends ChangeNotifier {
     );
   }
 
+  // Whether it waits for the dice or for the table.
+  bool get _isEndAwaited =>
+      _asked?.isRewind == false || battleMap.awaited is EndTurn;
+
+  bool get _isRewindAwaited =>
+      _asked?.isRewind == true || battleMap.awaited is RewindTurn;
+
+  // Of the end of the turn, its rewind and the end of the fight only one may wait.
+  bool get _isAwaited => _asked != null || battleMap.awaited != null;
+
+  // Whether the turns of a fight go on, for those out of the order too: a rewind
+  // takes back every hero.
+  bool get isFightOn => battleMap.map.encounter?.hasBegun ?? false;
+
   TurnBlock? _otherTurn(BattleMapActor by, String? tokenId) {
     final current = battleMap.map.currentToken;
     final isOwn = tokenId == null
         ? by.isGameMaster || current != null && by.controls(current)
         : current?.id == tokenId;
 
-    return isOwn ? null : TurnBlock.otherTurn(current?.label);
+    return isOwn ? null : OtherTurnBlock(current?.label);
   }
 
   // Whether the one with this token has the major action left, or waits for
@@ -229,10 +249,14 @@ class EncounterTurnsController extends ChangeNotifier {
     if (encounter == null || !encounter.hasBegun) return null;
 
     return (
-      isWaiting: _asked?.isRewind == true || battleMap.awaited is RewindTurn,
+      isWaiting: _isRewindAwaited,
       block:
           _otherTurn(by, tokenId) ??
-          (battleMap.canRewindTurn ? null : const TurnBlock.startUnknown()),
+          (_isAwaited && !_isRewindAwaited
+              ? const AwaitedBlock()
+              : battleMap.canRewindTurn
+              ? null
+              : const StartUnknownBlock()),
       ask: (onFailed) => _ask((
         isRewind: true,
         turnId: encounter.turnId,
@@ -492,17 +516,19 @@ class EncounterTurnsController extends ChangeNotifier {
   }
 
   // The turn is over for the whole table: a test that was not rolled in it and an
-  // attack without an answer come to nothing. The device that asked for them tells
+  // attack without an answer come to nothing. At the end of the fight all of them
+  // do, those of who has no initiative too. The device that asked for them tells
   // the others. Returns whether there were any.
   bool _dropAwaited() {
     final tests = this.tests;
     final shown = battleMap.map.encounter;
     final confirmedId = battleMap.confirmedTurnId;
-    if (tests == null || shown == null || confirmedId == null) return false;
+    final isFightOver = _openTurnId != null && !(shown?.hasBegun ?? false);
+    if (tests == null) return false;
+    if (!isFightOver && (shown == null || confirmedId == null)) return false;
 
     final (:testIds, :settledIds, :attackIds) = tests.askedOutside({
-      shown.turnId,
-      confirmedId,
+      if (!isFightOver) ...[shown!.turnId, confirmedId!],
     });
     settledIds.forEach(tests.cancel);
     if (testIds.isEmpty && attackIds.isEmpty) return false;
@@ -512,40 +538,51 @@ class EncounterTurnsController extends ChangeNotifier {
       _droppedTests[id] = tests.requestById(id)!;
     }
 
-    void drop(BattleMapToken token) {
-      final rolls = _sheetOf(token)?.rolls;
-      if (rolls == null) return;
-
+    void drop(TurnRolls rolls, void Function(void Function(Character)) change) {
       rolls.attacks.settle(tests.answerTo);
       for (final attack in rolls.attacks.awaited) {
         if (!attackIds.remove(attack.id)) continue;
 
         rolls.attacks.cancel(attack);
-        _onDropped(rolls, attack.spent?.result.id ?? attack.id, attack.id);
+        _onDropped(rolls, attack.result?.id ?? attack.id, attackId: attack.id);
       }
       if (rolls.casts.values.any(_isDropped)) {
         final castIds = [
           for (final cast in rolls.casts.values)
-            if (_isWhollyDropped(cast)) cast.result.id,
+            if (_isWhollyDropped(cast)) cast.rollId,
         ];
-        _change(token, (character, rolls, _) {
-          _dropCasts(character.combat, rolls);
-          return character;
-        });
+        change((character) => _dropCasts(character.combat, rolls));
         for (final id in castIds) {
-          _onDropped(rolls, id, null);
+          _onDropped(rolls, id);
         }
       }
     }
 
     // Those whose token was taken off the map too.
-    final tokens = {
+    for (final hero in heroes.all) {
+      if (heroes.turnRollsOf(hero.id) case final rolls?) {
+        drop(rolls, (change) {
+          change(hero);
+          heroes.update(hero);
+        });
+      }
+    }
+    final npcTokens = {
       for (final (:token, encounterId: _, turns: _, round: _)
           in _progress.values)
         token.id: token,
       for (final token in battleMap.map.tokens) token.id: token,
-    };
-    tokens.values.forEach(drop);
+    }.values.where((token) => token.kind == BattleMapTokenKind.npc);
+    for (final token in npcTokens) {
+      if (_sheetOf(token) case (character: _, :final rolls)?) {
+        drop(rolls, (change) {
+          _change(token, (character, _, _) {
+            change(character);
+            return character;
+          });
+        });
+      }
+    }
     // Of those whose sheet is gone.
     for (final id in attackIds) {
       tests.cancelRoll(id, attackId: id);
@@ -554,10 +591,10 @@ class EncounterTurnsController extends ChangeNotifier {
     return true;
   }
 
-  bool _isDropped(SpentAction cast) =>
+  bool _isDropped(AwaitedCast cast) =>
       cast.testIds.any(_droppedTests.containsKey);
 
-  bool _isWhollyDropped(SpentAction cast) =>
+  bool _isWhollyDropped(AwaitedCast cast) =>
       cast.testIds.isNotEmpty && cast.testIds.every(_droppedTests.containsKey);
 
   // A spell works on those of its targets who have rolled, and is over when
@@ -572,28 +609,25 @@ class EncounterTurnsController extends ChangeNotifier {
 
       rolls.forgetCast(spellId);
       for (final spell in combat.spells) {
-        if (spell.castId == cast.result.id) combat.removeSpell(spell);
+        if (spell.castId == cast.rollId) combat.removeSpell(spell);
       }
     }
   }
 
-  // The turn is over for the whole table: the damage of its hits and casts that
-  // was not rolled is not ready any more, whoever made them. Returns whether a turn
-  // was over.
+  // The turn is over for the whole table, or the time before the fight, or the
+  // fight: the damage of the hits and casts that was not rolled is not ready any
+  // more, whoever made them. Returns whether it was over.
   bool _closeTurn(Encounter? encounter) {
-    if (encounter == null || !encounter.hasBegun) {
-      _openTurnId = null;
-      return false;
-    }
+    final turnId = encounter != null && encounter.hasBegun
+        ? encounter.turnId
+        : null;
+    if (turnId == _openTurnId) return false;
+    if (turnId != null && turnId != battleMap.confirmedTurnId) return false;
 
-    final turnId = encounter.turnId;
-    if (turnId == _openTurnId || turnId != battleMap.confirmedTurnId) {
-      return false;
-    }
-
-    final isFirst = _openTurnId == null;
+    // TODO: Consider holding "begin the fight" back until the table confirms it,
+    // with a spinner, as the end of a turn. Now the game master sees the first
+    // turn at once, and what an NPC hits before the confirmation is cleared here.
     _openTurnId = turnId;
-    if (isFirst) return false;
 
     for (final hero in heroes.all) {
       heroes.turnRollsOf(hero.id)?.endTurn();
@@ -670,8 +704,63 @@ class EncounterTurnsController extends ChangeNotifier {
               ),
       ],
       npcStunts: npcs.stuntsAwaited,
+      lateHits: {},
     ));
     if (_states.length > _maxStates) _states.removeAt(0);
+  }
+
+  // The remembered starts of the turns that came after the turn [turnId]: what was
+  // done in it and came late has to be in them, as those turns do not take it back.
+  Iterable<_TurnState> _startsAfter(String? turnId) => _states.where(
+    (state) => Encounter.isBefore(turnId, '${state.encounterId}:${state.turn}'),
+  );
+
+  // Takes damage that came after its turn off the hero in the remembered starts
+  // of the later ones. The sheet itself takes it by HeroDamageService, where
+  // [replaced] is what the damage it replaces took.
+  void addToStarts(DamageDealt damage, {HeroHit? replaced}) {
+    final id = damage.target.characterId;
+    final hero = id == null ? null : heroes.byId(id);
+    if (hero == null) return;
+
+    for (final state in _startsAfter(damage.turnId)) {
+      final index = state.heroes.indexWhere((one) => one.id == id);
+      if (index < 0) continue;
+
+      final one = state.heroes[index];
+      final taken = HeroDamageService.apply(
+        one.state.applyTo(hero),
+        damage,
+        replaced: state.lateHits[damage.replacesId] ?? replaced,
+      );
+      state.lateHits[damage.id] = taken.hit;
+      state.heroes[index] = (
+        id: one.id,
+        state: CharacterTurnState.of(taken.hero),
+        rolls: one.rolls,
+      );
+    }
+  }
+
+  // The same for the bonus Health of the copy of an NPC. The map keeps the rest of
+  // its Health.
+  void _takeBonusFromStarts(String tokenId, int bonusLost, String? turnId) {
+    for (final state in _startsAfter(turnId)) {
+      final index = state.copies.indexWhere((one) => one.token.id == tokenId);
+      if (index < 0) continue;
+
+      final one = state.copies[index];
+      final sheet = _sheetOf(one.token);
+      if (sheet == null) continue;
+
+      final character = one.state.applyTo(sheet.character);
+      character.combat.bonusHealth -= bonusLost;
+      state.copies[index] = (
+        token: one.token,
+        state: CharacterTurnState.of(character),
+        rolls: one.rolls,
+      );
+    }
   }
 
   ({Character character, TurnRolls rolls})? _sheetOf(BattleMapToken token) {
@@ -702,18 +791,22 @@ class EncounterTurnsController extends ChangeNotifier {
     _rewoundIds
       ..clear()
       ..addAll(encounter.rewoundTurns.map(encounter.turnIdOf));
+    tests?.rewoundTurnIds = {..._rewoundIds};
+    rollHistory.rewoundTurnIds = {..._rewoundIds};
     if (turns.isEmpty) return false;
 
-    for (final turn in turns) {
-      rollHistory.rewindTurn(encounter.turnIdOf(turn));
-      tests?.rewindTurn(encounter.turnIdOf(turn));
-    }
     final index = _states.indexWhere(
       (state) =>
           state.encounterId == encounter.id && turns.contains(state.turn),
     );
-    if (index >= 0) _restore(_states[index]);
-    if (index >= 0) _states.removeRange(index, _states.length);
+    for (final turn in turns) {
+      rollHistory.rewindTurn(encounter.turnIdOf(turn));
+      tests?.rewindTurn(encounter.turnIdOf(turn), leavesOwn: index < 0);
+    }
+    if (index >= 0) {
+      _restore(_states[index]);
+      _states.removeRange(index, _states.length);
+    }
     _turnsRewound.add(null);
     return index >= 0;
   }
@@ -777,16 +870,19 @@ class EncounterTurnsController extends ChangeNotifier {
     Character character,
     TurnRolls rolls,
     TargetActionResolver targets,
-  ) => TurnRunner.endEncounter(
-    character,
-    rolls,
-    targets,
-    onCancelled: (spent, attackId) =>
-        _onDropped(rolls, spent.result.id, attackId),
-  );
+  ) {
+    TurnRunner.endEncounter(
+      character,
+      rolls,
+      targets,
+      onDropped: (rollId, {attackId}) =>
+          _onDropped(rolls, rollId, attackId: attackId),
+    );
+    return character;
+  }
 
   // The attack or the cast [rollId] waits for nobody any more.
-  void _onDropped(TurnRolls rolls, String rollId, String? attackId) {
+  void _onDropped(TurnRolls rolls, String rollId, {String? attackId}) {
     tests?.cancelRoll(rollId, attackId: attackId);
     _droppedRollIds.add(rollId);
     if (rolls.stuntsAwaited?.id == rollId) rolls.stuntsAwaited = null;
@@ -842,6 +938,7 @@ class EncounterTurnsController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    npcs.onBonusLost = null;
     battleMap.removeListener(_onMapChanged);
     unawaited(_cancelledRolls.close());
     unawaited(_turnsRewound.close());

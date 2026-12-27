@@ -188,9 +188,11 @@ class BattleMapController extends ChangeNotifier {
   // Returns false and leaves the map as it is when the action is refused.
   // [onSettled] hears once, at once on a device with no table. It hears again
   // only when an action that seemed not to come to the others stands after all.
+  // It belongs to the turn that goes on, unless [turnId] gives another one.
   bool perform(
     BattleMapAction action, {
     required BattleMapActor by,
+    String? Function()? turnId,
     BattleMapSettled? onSettled,
   }) {
     final placed = action is AddBattleMapToken ? map.placed(action) : action;
@@ -205,7 +207,13 @@ class BattleMapController extends ChangeNotifier {
     }
 
     return _do(
-      BattleMapActionSent(id: _uuid.v4(), action: placed, by: by, seen: _seen),
+      BattleMapActionSent(
+        id: _uuid.v4(),
+        action: placed,
+        by: by,
+        turnId: turnId == null ? this.turnId : turnId(),
+        seen: _seen,
+      ),
       onSettled,
     );
   }
@@ -256,16 +264,19 @@ class BattleMapController extends ChangeNotifier {
     _ => null,
   };
 
+  // The turn that goes on on [map].
+  String? get turnId => _turnOf(_shown);
+
   // Grows each time this device comes to a table.
   int get joins => _joins;
 
   // The turn that goes on for the whole table, see Encounter.turnId. A turn that
   // passes with a token taken off the map shows here before the others have it.
   // Null while no fight goes on.
-  String? get confirmedTurnId => switch (_confirmed.map.encounter) {
-    final fight? when fight.hasBegun => fight.turnId,
-    _ => null,
-  };
+  String? get confirmedTurnId => _turnOf(_confirmed);
+
+  static String? _turnOf(BattleMapTimeline timeline) =>
+      BattleMapTimeline.turnOf(timeline.map);
 
   bool _do(BattleMapEvent event, [BattleMapSettled? onSettled]) {
     final next = _shown.copy();

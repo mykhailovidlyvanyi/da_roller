@@ -4,15 +4,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
-// An attack or a cast that waits for another player. [onCancel] is null when it
-// cannot be taken back any more.
-typedef AwaitedAction = ({String id, String text, VoidCallback? onCancel});
+// An attack or a cast that waits for another player.
+typedef AwaitedAction = ({String id, String text});
 
-// What the hero waits for, each with a button to take it back. An answer mostly
-// comes at once, so a line shows only when it takes longer.
+// What the hero waits for. An answer mostly comes at once, so a line shows only
+// when it takes longer.
 class AwaitedActions extends StatefulWidget {
   static const delay = Duration(seconds: 1);
 
@@ -68,8 +66,6 @@ class _AwaitedActionsState extends State<AwaitedActions> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: widget.alignment,
@@ -93,15 +89,6 @@ class _AwaitedActionsState extends State<AwaitedActions> {
                     fontSize: 13,
                   ),
                 ),
-                if (action.onCancel case final onCancel?)
-                  Tooltip(
-                    message: l10n.cancelAwaitedTooltip,
-                    child: TextButton(
-                      key: ValueKey('cancel-awaited-${action.id}'),
-                      onPressed: onCancel,
-                      child: Text(l10n.cancelAwaited),
-                    ),
-                  ),
               ],
             ),
       ],
