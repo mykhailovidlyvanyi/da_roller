@@ -191,6 +191,12 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
       spacing: 8,
       children: [
         // The picked targets pay for the steps themselves.
+        //
+        // TODO: Rework the picking of several targets here. Hallucination over the
+        // battle map shows two ways at once: this stepper, which only changes the
+        // cost, and the names below, which do pick the targets. The first pick
+        // hides the stepper and moves the rest up, so the next tap may land on the
+        // cast button. Show the stepper only when there is nobody to pick by name.
         if (spell.scaling != null &&
             !(spell.isPaidPerTarget &&
                 (_targets.isNotEmpty ||
