@@ -50,6 +50,7 @@ import 'package:da_roller/widgets/character/notes_section/notes_section.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
 import 'package:da_roller/data/weapon_groups.dart';
+import 'package:da_roller/models/battle_map/area_pick_request.dart';
 
 import 'package:da_roller/widgets/character/weapon_proficiencies_section/weapon_proficiencies_section.dart';
 
@@ -583,12 +584,14 @@ class CharacterSheet extends StatelessWidget {
     ActionCost cost, {
     ValueChanged<GameAction?>? onHighlight,
     ActionTarget? target,
+    AreaPickStarter? onPickArea,
     VoidCallback? onOpenGrimoire,
   }) => _actionsSection(
     context,
     only: cost,
     onHighlight: onHighlight,
     target: target,
+    onPickArea: onPickArea,
     openGrimoire: onOpenGrimoire,
   );
 
@@ -597,6 +600,7 @@ class CharacterSheet extends StatelessWidget {
     ActionCost? only,
     ValueChanged<GameAction?>? onHighlight,
     ActionTarget? target,
+    AreaPickStarter? onPickArea,
     VoidCallback? openGrimoire,
   }) {
     final languageCode = Localizations.localeOf(context).languageCode;
@@ -605,6 +609,7 @@ class CharacterSheet extends StatelessWidget {
       only: only,
       onHighlight: onHighlight,
       target: target,
+      onPickArea: onPickArea,
       actions: actions,
       casting: casting,
       onOpenGrimoire: spells.isEmpty

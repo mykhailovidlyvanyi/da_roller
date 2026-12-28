@@ -7,6 +7,7 @@ import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
 void main() {
@@ -23,7 +24,14 @@ void main() {
     armorStrain: armorStrain,
     steps: steps,
     targetTestOf: (_) => targetTest,
-    secondaryTestsOf: (_) => secondaryTests,
+    secondaryTestsOf: (_) => [
+      for (final (index, stage) in secondaryTests.indexed)
+        (
+          target: RollTarget(name: 'Target $index', tokenId: 't$index'),
+          stage: stage,
+          castDragonDie: null,
+        ),
+    ],
     onStepChanged: (_, _) {},
     onCast: (_, {target, secondaries = const []}) {},
     onRollEffect: (_) {},

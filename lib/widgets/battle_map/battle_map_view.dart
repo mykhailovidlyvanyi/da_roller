@@ -69,11 +69,22 @@ class BattleMapView extends StatefulWidget {
   final Map<String, int> targetNumbers;
 
   // While it is set, a tap on a token picks it for a spell instead of making
-  // it active, see SecondaryTargetPicking.
+  // it active, see SecondaryTargetPicking and AreaPick.
   final ValueChanged<BattleMapToken>? onPick;
 
-  // Where the picked tokens can stand, lit as a zone around [center].
-  final ({HexCell center, int meters})? pickZone;
+  // The same for a tap on the field, for a spell with an area.
+  final ValueChanged<HexCell>? onCellPick;
+
+  // Where the picked tokens can stand or the area can be placed, lit as a zone
+  // around [center].
+  final ({HexCell center, int meters, bool isHelpful})? pickZone;
+
+  // The hexagons a spell being cast covers.
+  final Set<HexCell> areaCells;
+
+  // The tokens it works on, which alone have a ring then. Null while no spell is
+  // being placed.
+  final Set<String>? areaTokenIds;
 
   // The width something over the view covers on the left when it first shows:
   // the whole field starts beside it.
@@ -97,7 +108,10 @@ class BattleMapView extends StatefulWidget {
     this.turnStart,
     this.targetNumbers = const {},
     this.onPick,
+    this.onCellPick,
     this.pickZone,
+    this.areaCells = const {},
+    this.areaTokenIds,
     this.coveredLeft = 0,
     this.coveredBottom = 0,
   });
@@ -150,6 +164,13 @@ class _BattleMapViewState extends State<BattleMapView> {
     if (onTokenTap != null) return onTokenTap(token.id);
 
     widget.onActiveChanged(widget.activeTokenId == token.id ? null : token.id);
+  }
+
+  void _tapField(Offset point) {
+    final onCellPick = widget.onCellPick;
+    if (onCellPick != null) return onCellPick(HexLayout.cellAt(point));
+
+    _clearActive();
   }
 
   void _clearActive() {
@@ -242,7 +263,7 @@ class _BattleMapViewState extends State<BattleMapView> {
       children: [
         Positioned.fill(
           child: GestureDetector(
-            onTap: _clearActive,
+            onTapUp: (details) => _tapField(details.localPosition),
             child: const RepaintBoundary(
               child: CustomPaint(painter: BattleMapGridPainter()),
             ),
@@ -262,7 +283,26 @@ class _BattleMapViewState extends State<BattleMapView> {
                 painter: BattleMapReachPainter(
                   hero: zone.center,
                   turnStart: zone.center,
-                  zones: [ReachZone(ReachKind.farAttack, zone.meters)],
+                  zones: [
+                    ReachZone(
+                      zone.isHelpful
+                          ? ReachKind.farSupport
+                          : ReachKind.farAttack,
+                      zone.meters,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (widget.areaCells.isNotEmpty)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: const ValueKey('map-area'),
+                painter: BattleMapAreaPainter(
+                  cells: widget.areaCells,
+                  isHelpful: widget.pickZone?.isHelpful ?? false,
                 ),
               ),
             ),
@@ -388,12 +428,16 @@ class _BattleMapViewState extends State<BattleMapView> {
     Offset center, {
     bool isDragged = false,
   }) {
+    final areaTokenIds = widget.areaTokenIds;
     final view = BattleMapTokenView(
       token: token,
       size: _tokenSize,
-      isActive: token.id == widget.activeTokenId,
+      isActive:
+          areaTokenIds?.contains(token.id) ?? token.id == widget.activeTokenId,
       showsHealth: widget.actor.isGameMaster,
-      activeColor: widget.actor.isGameMaster
+      activeColor: areaTokenIds != null
+          ? AppColors.mapTarget
+          : widget.actor.isGameMaster
           ? BattleMapTokenView.gmActiveColorOf(token.kind)
           : AppColors.mapActive,
       targetNumber: widget.targetNumbers[token.id],

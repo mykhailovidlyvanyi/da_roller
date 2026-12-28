@@ -972,9 +972,14 @@ void main() {
     );
 
     // Penetrating damage takes no armour of a stat block into account.
-    targets.hitTargets(const [
-      (target: _genlock, damage: 6),
-    ], isPenetrating: true);
+    targets.hitTargets(
+      DiceRollResult(
+        roll: const DiceRoll(type: DiceRollType.damage, diceCount: 1),
+        diceResults: const [6],
+      ),
+      const [(target: _genlock, share: (dice: 1, bonus: 0))],
+      isPenetrating: true,
+    );
     await delivered();
     expect(gm.health, 14);
 

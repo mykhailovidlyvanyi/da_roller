@@ -854,6 +854,66 @@ abstract class AppLocalizations {
   /// **'Done picking the targets'**
   String get spellPickSecondaryDone;
 
+  /// No description provided for @areaPickButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a place'**
+  String get areaPickButton;
+
+  /// No description provided for @areaPickTargetsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick targets'**
+  String get areaPickTargetsButton;
+
+  /// No description provided for @areaPickTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on the map whom the spell works on. The Mana is spent only when you cast it ({cost} Mana)'**
+  String areaPickTooltip(int cost);
+
+  /// No description provided for @areaPickPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a hexagon to place the area'**
+  String get areaPickPlace;
+
+  /// No description provided for @areaPickTargetPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a token to place the area around it'**
+  String get areaPickTargetPlace;
+
+  /// No description provided for @areaPickDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a hexagon to pick the direction'**
+  String get areaPickDirection;
+
+  /// No description provided for @areaPickMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap another hexagon to move the area'**
+  String get areaPickMove;
+
+  /// No description provided for @areaPickChangeTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a token in the area to add it or take it out'**
+  String get areaPickChangeTargets;
+
+  /// No description provided for @areaPickTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the tokens to pick up to {count} targets'**
+  String areaPickTargets(int count);
+
+  /// No description provided for @castTestResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell}: test failed - {failed}; passed - {passed}'**
+  String castTestResults(String spell, String failed, String passed);
+
   /// No description provided for @spellpowerValue.
   ///
   /// In en, this message translates to:

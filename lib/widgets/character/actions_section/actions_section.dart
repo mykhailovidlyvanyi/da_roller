@@ -17,6 +17,7 @@ import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/battle_map/area_pick_request.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -142,6 +143,9 @@ class ActionsSection extends StatefulWidget {
   // The rolls of the actions that reach it are made against it.
   final ActionTarget? target;
 
+  // See SpellCastButtons.onPickArea.
+  final AreaPickStarter? onPickArea;
+
   // Changes when a turn or an encounter starts or ends: what was rolled
   // before no longer counts.
   final int turnNumber;
@@ -171,6 +175,7 @@ class ActionsSection extends StatefulWidget {
     this.only,
     this.onHighlight,
     this.target,
+    this.onPickArea,
   });
 
   // The same action can be made with another weapon after the sets in the
@@ -413,10 +418,15 @@ class _ActionsSectionState extends State<ActionsSection> {
   bool _isTooLate(GameAction action) =>
       action.isBeforeMajorAction && widget.combat.majorActionsUsed > 0;
 
+  // The target of [action]. A spell whose area or targets are picked on the map
+  // apart has none.
+  ActionTarget? _targetOf(GameAction action) =>
+      action.spell?.isPickedOnMap ?? false ? null : widget.target;
+
   // Why [action] cannot be made on the target, or null when it can or is
   // made on no one.
   String? _targetNote(GameAction action) {
-    final target = widget.target;
+    final target = _targetOf(action);
     if (target == null) return null;
 
     final l10n = context.l10n;
@@ -434,7 +444,7 @@ class _ActionsSectionState extends State<ActionsSection> {
   // Who the rolls of [action] are made against: the target, when the action
   // reaches it.
   RollTarget? _rollTargetOf(GameAction action) {
-    final target = widget.target;
+    final target = _targetOf(action);
 
     return target != null && target.reachOf(action) == TargetReach.inReach
         ? target.token
@@ -629,7 +639,10 @@ class _ActionsSectionState extends State<ActionsSection> {
             const SizedBox(width: 4),
           ],
         ),
-        if (spell != null && spell.scaling != null)
+        // The targets picked on the map pay for the steps themselves.
+        if (spell != null &&
+            spell.scaling != null &&
+            !(spell.isPaidPerTarget && widget.onPickArea != null))
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 12, 6),
             child: SpellPowerStepper(
@@ -1030,6 +1043,7 @@ class _ActionsSectionState extends State<ActionsSection> {
           target: _rollTargetOf(action),
           secondaryTargets: _secondaryTargetsOf(action, spell),
           picking: widget.target?.picking,
+          onPickArea: widget.onPickArea,
         ),
       ];
     }

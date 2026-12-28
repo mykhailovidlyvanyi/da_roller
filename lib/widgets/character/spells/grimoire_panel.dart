@@ -4,9 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/battle_map/area_pick_request.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/character/spells/cast_test_results.dart';
 import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spell_list_details.dart';
@@ -24,7 +27,8 @@ import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 //
 // Of the targets it knows only the caster and, for the spells that are cast
 // nowhere else, those they reach on the battle map, see
-// SpellCasting.isCastInGrimoire. What another spell cast here does to others is
+// SpellCasting.isCastInGrimoire. Over the map the cast of a spell with an area
+// goes on to the picking there. What another spell cast here does to others is
 // left to the players and the GM.
 class GrimoirePanel extends StatefulWidget {
   static const double _margin = 16;
@@ -37,12 +41,16 @@ class GrimoirePanel extends StatefulWidget {
   final SpellCasting casting;
   final VoidCallback onClose;
 
+  // See SpellCastButtons.onPickArea. Null when the grimoire is not over the map.
+  final AreaPickStarter? onPickArea;
+
   const GrimoirePanel({
     super.key,
     required this.spells,
     this.initialSpellId,
     required this.casting,
     required this.onClose,
+    this.onPickArea,
   });
 
   @override
@@ -53,8 +61,9 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
   late String? _viewedSpellId =
       widget.initialSpellId ?? widget.spells.firstOrNull?.id;
 
-  // The target picked for the viewed spell.
-  RollTarget? _target;
+  // The targets picked for the viewed spell, in order: more than one only for a
+  // spell with PickedTargets.
+  List<RollTarget> _targets = const [];
 
   // Holds the focus while the grimoire is open, so Escape reaches it.
   final _focusScope = FocusScopeNode(debugLabel: 'Grimoire');
@@ -146,7 +155,7 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
                 onViewSpell: (spellId) {
                   setState(() {
                     _viewedSpellId = spellId;
-                    _target = null;
+                    _targets = const [];
                   });
                 },
                 actionBuilder: _buildCasting,
@@ -160,39 +169,67 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
 
   // The power step and the buttons of the viewed spell.
   Widget _buildCasting(Spell spell) {
-    final casting = widget.casting;
+    final isMultiple = spell.area is PickedTargets;
+    final casting = isMultiple
+        ? widget.casting.withTargets(spell, _targets.length)
+        : widget.casting;
     final l10n = context.l10n;
     final targets = casting.isCastInGrimoire(spell)
         ? casting.targetsInReach(spell)
         : const <RollTarget>[];
     // They may have moved away or left the map since they were picked.
-    final target = _target;
-    final targetNote = target == null || targets.contains(target)
+    final gone = _targets.where((target) => !targets.contains(target));
+    final targetNote = gone.isEmpty
         ? null
-        : l10n.spellCastTargetGone(target.name);
+        : l10n.spellCastTargetGone(
+            [for (final target in gone) target.name].join(', '),
+          );
     final note = targetNote ?? spellCastNote(l10n, casting, spell);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        if (spell.scaling != null)
+        // The picked targets pay for the steps themselves.
+        //
+        // TODO: Rework the picking of several targets here. Hallucination over the
+        // battle map shows two ways at once: this stepper, which only changes the
+        // cost, and the names below, which do pick the targets. The first pick
+        // hides the stepper and moves the rest up, so the next tap may land on the
+        // cast button. Show the stepper only when there is nobody to pick by name.
+        if (spell.scaling != null &&
+            !(spell.isPaidPerTarget &&
+                (_targets.isNotEmpty ||
+                    widget.onPickArea != null &&
+                        spell.isPickedOnMap &&
+                        !casting.isCastInGrimoire(spell))))
           SpellPowerStepper(
             spell: spell,
             casting: casting,
             keyPrefix: 'grimoire',
             alignment: MainAxisAlignment.start,
           ),
-        if (targets.isNotEmpty || target != null)
-          _buildTargets(l10n, {...targets, ?target}),
+        if (targets.isNotEmpty || _targets.isNotEmpty)
+          _buildTargets(l10n, {
+            ...targets,
+            ..._targets,
+          }, max: isMultiple ? casting.maxTargetsOf(spell) : null),
         SpellCastButtons(
           spell: spell,
           casting: casting,
           keyPrefix: 'grimoire',
           style: SpellCastButtonStyle.labelled,
-          target: target,
+          target: isMultiple ? null : _targets.firstOrNull,
+          secondaryTargets: isMultiple ? _targets : const [],
           targetNote: targetNote,
+          onPickArea: widget.onPickArea,
         ),
+        if (CastTestResults.of(spell, casting) case final tests?)
+          CastTestResults(
+            spell: spell,
+            tests: tests,
+            keyPrefix: 'grimoire-cast-results',
+          ),
         Text.rich(
           spellResistSpan(
             l10n,
@@ -219,30 +256,52 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
     );
   }
 
-  // A tap picks the target of the cast, and one more takes it back.
-  Widget _buildTargets(AppLocalizations l10n, Set<RollTarget> targets) {
+  // A tap picks the target of the cast, or one more of up to [max] of them, and
+  // one more tap takes it back.
+  Widget _buildTargets(
+    AppLocalizations l10n,
+    Set<RollTarget> targets, {
+    required int? max,
+  }) {
+    void pick(RollTarget target, bool isPicked) => setState(() {
+      _targets = [
+        if (max != null || !isPicked)
+          for (final picked in _targets)
+            if (picked != target) picked,
+        if (isPicked) target,
+      ];
+    });
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          '${l10n.spellCastTarget}:',
+          max == null
+              ? '${l10n.spellCastTarget}:'
+              : '${l10n.spellSecondaryTargets(_targets.length)}:',
           style: const TextStyle(color: AppColors.muted, fontSize: 13),
         ),
         for (final target in targets)
           ChoiceChip(
             key: ValueKey('grimoire-target-${target.tokenId}'),
             label: Text(target.name),
-            selected: target == _target,
+            selected: _targets.contains(target),
             showCheckmark: false,
             selectedColor: AppColors.surface,
             backgroundColor: AppColors.background,
             side: BorderSide(
-              color: target == _target ? AppColors.selected : AppColors.border,
+              color: _targets.contains(target)
+                  ? AppColors.selected
+                  : AppColors.border,
             ),
-            onSelected: (isPicked) =>
-                setState(() => _target = isPicked ? target : null),
+            onSelected:
+                max != null &&
+                    _targets.length >= max &&
+                    !_targets.contains(target)
+                ? null
+                : (isPicked) => pick(target, isPicked),
           ),
       ],
     );

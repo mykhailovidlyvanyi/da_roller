@@ -1,5 +1,7 @@
 //lib/services/spell_roll_service.dart
 
+import 'dart:math';
+
 import 'package:collection/collection.dart';
 
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -7,6 +9,8 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_test.dart';
+import 'package:da_roller/models/table/cast_test.dart';
 
 // The rolls of a spell:
 // - the spellcasting roll: 3d6 + Magic + the focus of the spell's school,
@@ -88,21 +92,51 @@ class SpellRollService {
         (attribute == null ? 0 : attributeValue(attributes, attribute));
   }
 
-  // The damage or healing roll at the power step, or null for a spell
-  // without one. [subject] replaces the usual one, such as for the effect
-  // of a magic mishap, and [roll] the dice of the step, such as the lesser
-  // damage of a target who resisted the spell.
   // The damage of the first [dice] dice of [result], with all its modifiers,
   // as a target takes it who gets only a share of one roll.
   static int damageOfFirstDice(DiceRollResult result, int dice) {
-    final all = result.diceResults.fold(0, (sum, die) => sum + die);
     final share = result.diceResults
         .take(dice < 0 ? 0 : dice)
         .fold(0, (sum, die) => sum + die);
 
-    return result.total - all + share;
+    return share + result.roll.totalModifier;
   }
 
+  // What a target takes of [result], the roll of [spellRoll] all the targets of a
+  // cast share. [dice] is how many of its dice are theirs, all when null, and
+  // [resisted] what passing the test left them, null for one who failed it. A
+  // lesser damage takes the first dice of the same roll and only its own bonuses,
+  // with those of the effects on the roll. Null for one who takes nothing.
+  static DamageShare? shareOf(
+    DiceRollResult result, {
+    required SpellRoll spellRoll,
+    required List<CharacterAttribute> attributes,
+    ResistedEffect? resisted,
+    int? dice,
+  }) {
+    final own = dice ?? result.diceResults.length;
+
+    return switch (resisted) {
+      null || SameDamage() => (dice: own, bonus: 0),
+      NoDamage() => null,
+      OneDieLess() => (dice: own - 1, bonus: 0),
+      ReducedDamage(:final roll) => (
+        dice: own - spellRoll.diceCount + roll.diceCount,
+        bonus:
+            effectModifier(roll, attributes) -
+            effectModifier(spellRoll, attributes),
+      ),
+    };
+  }
+
+  // The damage [share] is of [result], see [shareOf].
+  static int damageOfShare(DiceRollResult result, DamageShare share) =>
+      max(0, damageOfFirstDice(result, share.dice) + share.bonus);
+
+  // The damage or healing roll at the power step, or null for a spell
+  // without one. [subject] replaces the usual one, such as for the effect
+  // of a magic mishap, and [roll] the dice of the step, such as the lesser
+  // damage of a target who resisted the spell.
   static DiceRoll? createEffectRoll({
     required Spell spell,
     required int step,

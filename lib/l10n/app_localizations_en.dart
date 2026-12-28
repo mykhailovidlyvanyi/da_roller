@@ -560,6 +560,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellPickSecondaryDone => 'Done picking the targets';
 
   @override
+  String get areaPickButton => 'Pick a place';
+
+  @override
+  String get areaPickTargetsButton => 'Pick targets';
+
+  @override
+  String areaPickTooltip(int cost) {
+    return 'Pick on the map whom the spell works on. The Mana is spent only when you cast it ($cost Mana)';
+  }
+
+  @override
+  String get areaPickPlace => 'Tap a hexagon to place the area';
+
+  @override
+  String get areaPickTargetPlace => 'Tap a token to place the area around it';
+
+  @override
+  String get areaPickDirection => 'Tap a hexagon to pick the direction';
+
+  @override
+  String get areaPickMove => 'Tap another hexagon to move the area';
+
+  @override
+  String get areaPickChangeTargets =>
+      'Tap a token in the area to add it or take it out';
+
+  @override
+  String areaPickTargets(int count) {
+    return 'Tap the tokens to pick up to $count targets';
+  }
+
+  @override
+  String castTestResults(String spell, String failed, String passed) {
+    return '$spell: test failed - $failed; passed - $passed';
+  }
+
+  @override
   String spellpowerValue(int power) {
     return 'Spellpower $power';
   }

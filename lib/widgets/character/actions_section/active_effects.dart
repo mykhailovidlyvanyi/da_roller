@@ -115,6 +115,10 @@ class ActiveEffects extends StatelessWidget {
     );
   }
 
+  // TODO: Give the chips of two casts of one spell different keys. An attack spell
+  // cast again does not replace the first one, see ActiveSpellService.start, so
+  // two Hallucinations in effect fail with "Duplicate keys found" and most of the
+  // sheet turns into the red error screen of a debug build.
   Widget _spellChip(
     SpellInEffect inEffect,
     AppLocalizations l10n,

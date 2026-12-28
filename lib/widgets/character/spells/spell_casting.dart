@@ -1,5 +1,7 @@
 //lib/widgets/character/spells/spell_casting.dart
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
@@ -10,7 +12,9 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
+import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/own_bonus_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
@@ -51,15 +55,15 @@ class SpellCasting {
   // The Dragon Die of the last cast of [spell], or null when it is not known.
   final int? Function(Spell spell) castDragonDieOf;
 
-  // How the tests of the secondary targets of the last cast of [spell]
-  // stand, see Spell.secondaryTargets. Empty for none.
-  final List<TargetTestStage> Function(Spell spell) secondaryTestsOf;
+  // The tests of the last cast of [spell] on those it covers or went on to, see
+  // Spell.area and Spell.secondaryTargets. Empty for none.
+  final List<CastTest> Function(Spell spell) secondaryTestsOf;
 
   final void Function(Spell spell, int step) onStepChanged;
 
   // Makes the casting roll, against [target] when it is cast on a token of
   // the battle map and on to [secondaries], then spends the Mana and the
-  // action.
+  // action. All those in the area of a spell are [secondaries], with no [target].
   final void Function(
     Spell spell, {
     RollTarget? target,
@@ -76,6 +80,9 @@ class SpellCasting {
   // Who on the battle map the spell reaches from the caster now, for a spell
   // whose target is picked in the grimoire, see [isCastInGrimoire].
   final List<RollTarget> Function(Spell spell) targetsInReach;
+
+  // This casting as it is by now, for what outlives the build it was made for.
+  final SpellCasting Function()? latest;
 
   const SpellCasting({
     required this.attributes,
@@ -94,6 +101,7 @@ class SpellCasting {
     required this.onRollEffect,
     this.selfTarget,
     this.targetsInReach = _noTargets,
+    this.latest,
   });
 
   static List<RollEffect> _noEffects(DiceRoll roll) => const [];
@@ -104,7 +112,48 @@ class SpellCasting {
 
   static int? _noDragonDie(Spell spell) => null;
 
-  static List<TargetTestStage> _noSecondaryTests(Spell spell) => const [];
+  static List<CastTest> _noSecondaryTests(Spell spell) => const [];
+
+  // This casting with the power step of [spell] that [targets] picked for it pay
+  // for, see PickedTargets. A spell not paid for by its targets keeps its step.
+  SpellCasting withTargets(Spell spell, int targets) {
+    if (!spell.isPaidPerTarget || targets == 0) return this;
+
+    return SpellCasting(
+      attributes: attributes,
+      combat: combat,
+      armorStrain: armorStrain,
+      cheaperSchools: cheaperSchools,
+      spellsInEffect: spellsInEffect,
+      effectsOn: effectsOn,
+      steps: {...steps, spell.id: targets - 1},
+      effectStages: effectStages,
+      targetTestOf: targetTestOf,
+      castDragonDieOf: castDragonDieOf,
+      secondaryTestsOf: secondaryTestsOf,
+      onStepChanged: onStepChanged,
+      onCast: onCast,
+      onRollEffect: onRollEffect,
+      selfTarget: selfTarget,
+      targetsInReach: targetsInReach,
+      latest: latest,
+    );
+  }
+
+  // How many targets can be picked for [spell] one by one now. Null for any
+  // other spell.
+  int? maxTargetsOf(Spell spell) => switch (spell.area) {
+    PickedTargets(perMagic: final perMagic?) => max(
+      0,
+      perMagic *
+          SpellRollService.attributeValue(
+            attributes,
+            SpellRollService.magicAttribute,
+          ),
+    ),
+    PickedTargets() => 1 + maxAffordableStep(spell),
+    _ => null,
+  };
 
   int stepOf(Spell spell) => steps[spell.id] ?? 0;
 
@@ -175,18 +224,24 @@ class SpellCasting {
           ? null
           : EffectRollStage.ready);
 
-  // Why the damage cannot be rolled yet or at all: a target has not made
-  // their test, the first one or one of the secondary targets, who share the
-  // roll, or the first one passed a test that leaves them no damage. Null
-  // when it can.
-  TargetTestStage? effectBlockOf(Spell spell) => switch (targetTestOf(spell)) {
-    _ when secondaryTestsOf(spell).contains(TargetTestStage.awaited) =>
-      TargetTestStage.awaited,
-    TargetTestStage.awaited => TargetTestStage.awaited,
-    TargetTestStage.passed when spell.test?.onSuccess is NoDamage =>
-      TargetTestStage.passed,
-    _ => null,
-  };
+  // Why the damage cannot be rolled yet or at all: one of the targets, who share
+  // the roll, has not made their test, or all of them passed a test that leaves
+  // them no damage. Null when it can.
+  TargetTestStage? effectBlockOf(Spell spell) {
+    final stages = [
+      ?targetTestOf(spell),
+      for (final test in secondaryTestsOf(spell)) test.stage,
+    ];
+    if (stages.contains(TargetTestStage.awaited)) {
+      return TargetTestStage.awaited;
+    }
+
+    return stages.isNotEmpty &&
+            spell.test?.onSuccess is NoDamage &&
+            stages.every((stage) => stage == TargetTestStage.passed)
+        ? TargetTestStage.passed
+        : null;
+  }
 
   // The damage or healing of the spell at its step for the target of the last
   // cast, who may take less for passing their test.

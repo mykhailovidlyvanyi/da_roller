@@ -38,6 +38,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
+import 'package:da_roller/models/battle_map/area_pick_request.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/battle_map/shared_turn.dart';
@@ -78,6 +79,7 @@ import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
 import 'package:da_roller/widgets/battle_map/initiative_strip.dart';
 import 'package:da_roller/widgets/character/attributes/compact_attributes_panel.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
+import 'package:da_roller/widgets/character/spells/cast_test_results.dart';
 import 'package:da_roller/widgets/character/spells/grimoire_panel.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 
@@ -153,6 +155,7 @@ class CharacterController extends StatefulWidget {
     this.answerTo,
     this.onTargetHit,
     this.onTargetHealed,
+    this.onTargetsHealed,
     this.onTargetRevived,
     this.selfTarget,
     this.targetsInReach,
@@ -189,7 +192,7 @@ class CharacterController extends StatefulWidget {
 
   // Asks [target], a hero or an NPC, for the test of [spell], cast with [spellpower]
   // and [castDragonDie], and returns the id of the request, or null when none
-  // was made. A secondary target, see Spell.secondaryTargets, is asked apart
+  // was made. A secondary target, see TurnRolls.spellSecondaries, is asked apart
   // from the first one.
   final String? Function(
     Spell spell,
@@ -215,9 +218,13 @@ class CharacterController extends StatefulWidget {
   // ([secondary] false) or of the others (true) is rolled.
   final void Function(String spellId, {bool? secondary})? onSpellTestsClosed;
 
-  // Called with the damage each of [hits] takes from one roll, as the
-  // secondary targets of a spell share one, to take it off their Health.
-  final void Function(List<TargetHit> hits, {required bool isPenetrating})?
+  // Called with what each of [hits] takes of [damage], one roll that the targets
+  // of a spell share, to take it off their Health.
+  final void Function(
+    DiceRollResult damage,
+    List<TargetHit> hits, {
+    required bool isPenetrating,
+  })?
   onTargetsHit;
 
   // A new turn of the hero: the tests of their casts that are settled are over.
@@ -263,6 +270,10 @@ class CharacterController extends StatefulWidget {
   // give it to them.
   final ValueChanged<DiceRollResult>? onTargetHealed;
 
+  // The same for a healing each of [targets] gets in full.
+  final void Function(DiceRollResult healing, List<RollTarget> targets)?
+  onTargetsHealed;
+
   // Called with the Health a cast gives to a dying target without a roll, to
   // which their own [targetAttribute] is added.
   final void Function(
@@ -296,8 +307,9 @@ class _CharacterControllerState extends State<CharacterController> {
   late final TurnRolls _rolls = widget.turnRolls ?? TurnRolls();
 
   // The open grimoire and the spell it opened on, null for the first one. It
-  // is over the sheet or over the battle map, wherever it was opened.
-  ({String? spellId, bool isOverMap})? _grimoire;
+  // is over the sheet or over the battle map, wherever it was opened. Over the map
+  // it can go on to [onPickArea], see SpellCastButtons.
+  ({String? spellId, bool isOverMap, AreaPickStarter? onPickArea})? _grimoire;
 
   // The resistance the player turned on for the next test, by its id.
   String? _activeResistanceId;
@@ -703,22 +715,22 @@ class _CharacterControllerState extends State<CharacterController> {
           : min(secondaries.length, maxStep);
     }
 
-    final casting = _casting;
+    final casting = _casting.withTargets(spell, secondaries.length);
     if (casting.blockOf(spell) != null) return;
 
-    // The one picked in the grimoire has moved away since it was built.
-    if (casting.isCastInGrimoire(spell) &&
-        target != null &&
-        target != casting.selfTarget &&
-        !casting.targetsInReach(spell).contains(target)) {
-      return setState(() {});
+    // One picked in the grimoire has moved away since it was built.
+    if (casting.isCastInGrimoire(spell)) {
+      final inReach = {...casting.targetsInReach(spell), ?casting.selfTarget};
+      if (![?target, ...secondaries].every(inReach.contains)) {
+        return setState(() {});
+      }
     }
 
     // What the cast pays for. The targets may change while the dice roll.
     final manaCost = casting.costOf(spell);
-    final hasSecondaries =
-        spell.secondaryTargets != null && casting.stepOf(spell) > 0;
-    final arcs = hasSecondaries
+    final arcs = spell.area != null
+        ? secondaries
+        : spell.secondaryTargets != null
         ? secondaries.take(casting.stepOf(spell)).toList()
         : const <RollTarget>[];
     final result = await _roll(
@@ -754,7 +766,7 @@ class _CharacterControllerState extends State<CharacterController> {
         ? EffectRollStage.ready
         : EffectRollStage.failed;
 
-    if (hasSecondaries) {
+    if (arcs.isNotEmpty) {
       _rolls.spellSecondaries[spell.id] = arcs;
     } else {
       _rolls.spellSecondaries.remove(spell.id);
@@ -835,14 +847,14 @@ class _CharacterControllerState extends State<CharacterController> {
     final spellRoll = casting.effectOf(spell);
     final isDamage = spellRoll?.kind == SpellRollKind.damage;
     final isPenetrating = spellRoll?.isPenetrating ?? false;
-    final secondary = spell.secondaryTargets;
+    final isShared = spell.secondaryTargets != null || spell.area != null;
     final result = await _rollEffect(
       roll.withTarget(_rolls.spellTargets[spell.id]),
       _rolls.spellStages,
       spell.id,
-      // The targets of a spell with secondary targets take their share of
-      // the roll below.
-      damage: isDamage && secondary == null
+      // The targets of a spell with several take their share of the roll
+      // below.
+      damage: isDamage && !isShared
           ? (
               isPenetrating: isPenetrating,
               isDrained: spell.healing is DrainedHealing,
@@ -851,13 +863,17 @@ class _CharacterControllerState extends State<CharacterController> {
     );
     if (result == null) return;
 
-    if (spell.healing is RolledHealing && result.roll.target != null) {
-      widget.onTargetHealed?.call(result);
+    if (spell.healing is RolledHealing) {
+      if (result.roll.target != null) widget.onTargetHealed?.call(result);
+      if (_rolls.spellSecondaries[spell.id] case final targets?) {
+        widget.onTargetsHealed?.call(result, targets);
+      }
     }
 
-    if (isDamage && secondary != null) {
+    if (isDamage && isShared) {
       _hitAll(
         spell,
+        spellRoll!,
         result,
         first: castTest,
         firstTarget: _rolls.spellTargets[spell.id],
@@ -873,12 +889,13 @@ class _CharacterControllerState extends State<CharacterController> {
     }
   }
 
-  // One roll for every target of a spell with secondary targets, such as
-  // Chain Lightning: the first target takes all its dice, a secondary one as
-  // many as Spell.secondaryTargets rolls, and one who passed the test leaves
-  // out one die more, see OneDieLess.
+  // One roll for every target of a spell with several. The first target of one
+  // such as Chain Lightning takes all its dice, and a secondary one as many as
+  // Spell.secondaryTargets rolls. Those in an area take all of them. Who passed
+  // the test takes less, see SpellRollService.shareOf.
   void _hitAll(
     Spell spell,
+    SpellRoll spellRoll,
     DiceRollResult result, {
     required CastTest? first,
     required RollTarget? firstTarget,
@@ -890,25 +907,28 @@ class _CharacterControllerState extends State<CharacterController> {
       for (final test in secondaryTests)
         if (test.stage == TargetTestStage.passed) test.target.tokenId,
     };
-    final secondaryDice =
-        spell.secondaryTargets?.roll.diceCount ?? result.diceResults.length;
 
-    TargetHit hit(RollTarget target, int dice) => (
-      target: target,
-      damage: SpellRollService.damageOfFirstDice(
+    TargetHit? hit(RollTarget target, {int? dice}) {
+      final share = SpellRollService.shareOf(
         result,
-        passed.contains(target.tokenId) ? dice - 1 : dice,
-      ),
-    );
+        spellRoll: spellRoll,
+        attributes: _character.attributes,
+        resisted: passed.contains(target.tokenId)
+            ? spell.test?.onSuccess
+            : null,
+        dice: dice,
+      );
+      return share == null ? null : (target: target, share: share);
+    }
 
     final hits = [
-      if (firstTarget != null) hit(firstTarget, result.diceResults.length),
+      if (firstTarget != null) ?hit(firstTarget),
       for (final target
           in _rolls.spellSecondaries[spell.id] ?? const <RollTarget>[])
-        hit(target, secondaryDice),
+        ?hit(target, dice: spell.secondaryTargets?.roll.diceCount),
     ];
     if (hits.isNotEmpty) {
-      widget.onTargetsHit?.call(hits, isPenetrating: isPenetrating);
+      widget.onTargetsHit?.call(result, hits, isPenetrating: isPenetrating);
     }
   }
 
@@ -984,7 +1004,9 @@ class _CharacterControllerState extends State<CharacterController> {
     return result;
   }
 
-  SpellCasting get _casting => SpellCasting(
+  SpellCasting get _casting => _castingNow();
+
+  SpellCasting _castingNow() => SpellCasting(
     attributes: _character.attributes,
     combat: _character.combat,
     armorStrain: _character.armorStrain,
@@ -993,11 +1015,8 @@ class _CharacterControllerState extends State<CharacterController> {
     effectsOn: _effectsOn,
     steps: _rolls.spellSteps,
     effectStages: _rolls.spellStages,
-    secondaryTestsOf: (spell) => [
-      for (final test
-          in widget.castSecondaryTestsOf?.call(spell.id) ?? const <CastTest>[])
-        test.stage,
-    ],
+    secondaryTestsOf: (spell) =>
+        widget.castSecondaryTestsOf?.call(spell.id) ?? const [],
     castDragonDieOf: (spell) =>
         _rolls.castDragonDice[spell.id] ??
         widget.castTestOf?.call(spell.id)?.castDragonDie,
@@ -1012,6 +1031,7 @@ class _CharacterControllerState extends State<CharacterController> {
     onRollEffect: _rollSpellEffect,
     selfTarget: widget.selfTarget,
     targetsInReach: widget.targetsInReach ?? (_) => const [],
+    latest: _castingNow,
   );
 
   void _resetTurnRolls() {
@@ -1052,11 +1072,16 @@ class _CharacterControllerState extends State<CharacterController> {
       (meters) => _walk(meters, turnNumber: turnNumber);
 
   void _openGrimoire(String? spellId) {
-    setState(() => _grimoire = (spellId: spellId, isOverMap: false));
+    setState(
+      () => _grimoire = (spellId: spellId, isOverMap: false, onPickArea: null),
+    );
   }
 
-  void _openGrimoireOverMap() {
-    setState(() => _grimoire = (spellId: null, isOverMap: true));
+  void _openGrimoireOverMap(AreaPickStarter? onPickArea) {
+    setState(
+      () =>
+          _grimoire = (spellId: null, isOverMap: true, onPickArea: onPickArea),
+    );
     widget.onMapGrimoireChanged?.call(true);
   }
 
@@ -1387,10 +1412,24 @@ class _CharacterControllerState extends State<CharacterController> {
     ];
 
     final awaited = _awaitedActions(spells);
+    final results = [
+      for (final spell in spells)
+        if (CastTestResults.of(spell, casting) case final tests?)
+          CastTestResults(
+            spell: spell,
+            tests: tests,
+            // With no damage to roll nothing else ends them out of a fight.
+            onClose: spell.roll == null
+                ? () =>
+                      setState(() => widget.onSpellTestsClosed?.call(spell.id))
+                : null,
+          ),
+    ];
     final characterSheet = _buildSheet(
       spells: spells,
       casting: casting,
       awaited: awaited,
+      results: results,
     );
 
     final sheet = _withGrimoire(
@@ -1425,11 +1464,11 @@ class _CharacterControllerState extends State<CharacterController> {
           ),
         ),
       ),
-      controls: _buildTurnControls(awaited, isOnMap: true),
+      controls: _buildTurnControls(awaited, results: results, isOnMap: true),
       initiative: _initiativeOnMap,
       onEndTurn: widget.sharedTurn?.onEnd,
       onRewind: widget.sharedTurn?.onRewind,
-      actionList: (cost, onReach, target) => Builder(
+      actionList: (cost, onReach, target, onPickArea) => Builder(
         builder: (context) => characterSheet.actionList(
           context,
           cost,
@@ -1442,7 +1481,8 @@ class _CharacterControllerState extends State<CharacterController> {
                     speedOverride: widget.speedOverride,
                   ),
           ),
-          onOpenGrimoire: _openGrimoireOverMap,
+          onOpenGrimoire: () => _openGrimoireOverMap(onPickArea),
+          onPickArea: onPickArea,
           target: target == null
               ? null
               : (
@@ -1514,6 +1554,13 @@ class _CharacterControllerState extends State<CharacterController> {
                 initialSpellId: _grimoire?.spellId,
                 casting: casting,
                 onClose: _closeGrimoire,
+                onPickArea: switch (_grimoire?.onPickArea) {
+                  final start? => (request) {
+                    _closeGrimoire();
+                    start(request);
+                  },
+                  null => null,
+                },
               ),
             ),
         ],
@@ -1547,6 +1594,7 @@ class _CharacterControllerState extends State<CharacterController> {
 
   Widget _buildTurnControls(
     List<AwaitedAction> awaited, {
+    required List<Widget> results,
     bool isOnMap = false,
   }) {
     final controls = TurnControls(
@@ -1574,6 +1622,7 @@ class _CharacterControllerState extends State<CharacterController> {
       children: [
         controls,
         AwaitedActions(actions: awaited, alignment: alignment),
+        ...results,
       ],
     );
   }
@@ -1582,6 +1631,7 @@ class _CharacterControllerState extends State<CharacterController> {
     required List<Spell> spells,
     required SpellCasting casting,
     required List<AwaitedAction> awaited,
+    required List<Widget> results,
   }) {
     return CharacterSheet(
       attributesFolded: widget.attributesFolded,
@@ -1681,7 +1731,7 @@ class _CharacterControllerState extends State<CharacterController> {
       attacks: _rolls.attacks,
       isTargetHere: widget.isTargetHere,
       testHighlight: widget.testHighlight,
-      turnControls: _buildTurnControls(awaited),
+      turnControls: _buildTurnControls(awaited, results: results),
       turnNumber: _rolls.turnNumber,
       expertStrike: _expertStrike,
       onExpertStrikeChanged: (value) =>

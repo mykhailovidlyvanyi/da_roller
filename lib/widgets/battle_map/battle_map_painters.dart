@@ -1,6 +1,5 @@
 //lib/widgets/battle_map/battle_map_painters.dart
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/actions/reach_zone.dart';
@@ -9,6 +8,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 
 // The empty field: hexagons, with the spawn zones tinted.
 class BattleMapGridPainter extends CustomPainter {
@@ -99,6 +99,38 @@ class BattleMapReachPainter extends CustomPainter {
       oldDelegate.hero != hero ||
       oldDelegate.turnStart != turnStart ||
       !listEquals(oldDelegate.zones, zones);
+}
+
+// The hexagons a spell being placed covers, each with an outline.
+class BattleMapAreaPainter extends CustomPainter {
+  final Set<HexCell> cells;
+
+  // Blue, as the reach of a helpful spell.
+  final bool isHelpful;
+
+  const BattleMapAreaPainter({required this.cells, required this.isHelpful});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final color = isHelpful ? AppColors.mapSupport : AppColors.mapReach;
+    final surface = Paint()..color = color.withValues(alpha: 0.3);
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = color.withValues(alpha: 0.8);
+
+    for (final cell in cells) {
+      final path = HexLayout.pathOf(cell);
+      canvas
+        ..drawPath(path, surface)
+        ..drawPath(path, outline);
+    }
+  }
+
+  @override
+  bool shouldRepaint(BattleMapAreaPainter oldDelegate) =>
+      oldDelegate.isHelpful != isHelpful ||
+      !setEquals(oldDelegate.cells, cells);
 }
 
 // A stretch of the way of a token, up to [end]: 0 is where the token stood, 1

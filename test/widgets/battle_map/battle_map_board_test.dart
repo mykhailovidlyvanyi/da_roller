@@ -97,7 +97,7 @@ void main() {
     characterName: 'Alistair',
     actionPanelOf: actionPanelOf == null
         ? null
-        : (cost, onReach, target) {
+        : (cost, onReach, target, onPickArea) {
             reporters[cost] = onReach;
             targets[cost] = target;
             return actionPanelOf(cost);

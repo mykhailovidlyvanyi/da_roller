@@ -10,5 +10,9 @@ typedef CastTest = ({
   int? castDragonDie,
 });
 
-// The damage one of the targets of a roll takes from it.
-typedef TargetHit = ({RollTarget target, int damage});
+// How much of a roll shared by several targets one of them takes: its first
+// [dice] dice with all its bonuses, and [bonus] more, below 0 for a target whose
+// lesser damage leaves some of them out.
+typedef DamageShare = ({int dice, int bonus});
+
+typedef TargetHit = ({RollTarget target, DamageShare share});
