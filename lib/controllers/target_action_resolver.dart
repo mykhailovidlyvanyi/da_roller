@@ -26,6 +26,7 @@ import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/healing_service.dart';
+import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
 
@@ -155,8 +156,8 @@ class TargetActionResolver {
 
   // Asks [target], a hero or an NPC, for the test of [spell], from the token
   // of the one who acts, and returns the id of the request. The game master
-  // rolls for an NPC. Null when the one who acts has no token or there is no
-  // table of tests.
+  // rolls for an NPC. Null when the one who acts has no token, there is no
+  // table of tests, or the target makes no test, see SpellTest.sparesAllies.
   String? requestSpellTest(
     Spell spell,
     RollTarget target,
@@ -168,6 +169,11 @@ class TargetActionResolver {
     final test = spell.test;
     final token = _actorToken;
     if (tests == null || test == null || token == null) return null;
+    if (test.sparesAllies &&
+        (token.kind == BattleMapTokenKind.npc) ==
+            (target.characterId == null)) {
+      return null;
+    }
 
     return tests.request(
       initiator: TestParty(
@@ -413,39 +419,53 @@ class TargetActionResolver {
     return healthLost;
   }
 
-  // The damage each target takes from one roll, as the secondary targets of
-  // a spell share one. A hero gets it on their own sheet, an NPC of this device
-  // on its token, and the device of another NPC gets it from the table. A reroll
-  // of the shared roll changes none of them.
-  void hitTargets(List<TargetHit> hits, {required bool isPenetrating}) {
+  // The rolls several targets shared, by DiceRollResult.id, for their rerolls.
+  final Map<String, ({List<TargetHit> hits, bool isPenetrating})> _sharedHits =
+      {};
+  final Map<String, List<RollTarget>> _sharedHealings = {};
+
+  // The id of what [target] gets from the roll it shares with others.
+  static String _shareIdOf(DiceRollResult roll, RollTarget target) =>
+      '${roll.id} ${target.tokenId}';
+
+  // Nobody has an NPC whose token has left the map since the cast.
+  bool _isGone(RollTarget target) =>
+      target.characterId == null && !isTargetHere(target);
+
+  // The damage each target takes from [damage], as the targets of an area and the
+  // secondary targets of a spell share one roll. A hero gets it on their own
+  // sheet, an NPC of this device on its token, and the device of another NPC gets
+  // it from the table. [replaced] is the roll it is made again for.
+  void hitTargets(
+    DiceRollResult damage,
+    List<TargetHit> hits, {
+    required bool isPenetrating,
+    DiceRollResult? replaced,
+  }) {
     if (_isTurnRewound) return;
 
+    _sharedHits[damage.id] = (hits: hits, isPenetrating: isPenetrating);
+    final tests = this.tests;
     final turnId = _turnId;
-    for (final (:target, :damage) in hits) {
-      if (_isElsewhere(target)) {
-        tests?.dealDamage(
+    for (final (:target, :share) in hits) {
+      if (_isGone(target)) continue;
+
+      final id = _shareIdOf(damage, target);
+      final replacesId = replaced == null ? null : _shareIdOf(replaced, target);
+      final amount = SpellRollService.damageOfShare(damage, share);
+      if (tests != null && _isElsewhere(target)) {
+        tests.dealDamage(
           target: target,
-          damage: damage,
+          damage: amount,
           isPenetrating: isPenetrating,
+          damageId: id,
+          replacesId: replacesId,
         );
-        continue;
+      } else if (replacesId != null) {
+        _replaceHit(replacesId, id, target, amount, turnId: turnId);
+      } else {
+        _hit(id, target, amount, isPenetrating: isPenetrating, turnId: turnId);
       }
-
-      final stats = statsOf(target);
-      if (stats == null) continue;
-
-      final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
-      final health = _changeHealth(target, -healthLost, turnId: turnId);
-      if (health == null) continue;
-
-      _noteHealth(
-        target,
-        before: health.before,
-        damage: damage,
-        armor: stats.armorAgainst(isPenetrating: isPenetrating),
-        after: health.after,
-        turnId: turnId,
-      );
     }
   }
 
@@ -458,6 +478,14 @@ class TargetActionResolver {
 
     if (_healingRolls.remove(first.id)) {
       healTarget(reroll, replacesId: first.id);
+      return;
+    }
+    if (_sharedHealings.remove(first.id) case final targets?) {
+      healTargets(reroll, targets, replaced: first);
+      return;
+    }
+    if (_sharedHits.remove(first.id) case (:final hits, :final isPenetrating)) {
+      hitTargets(reroll, hits, isPenetrating: isPenetrating, replaced: first);
       return;
     }
 
@@ -558,6 +586,31 @@ class TargetActionResolver {
         turnId: _turnId,
       ),
     );
+  }
+
+  // Gives each of [targets] all that [healing] rolled. [replaced] is the roll it is
+  // made again for.
+  void healTargets(
+    DiceRollResult healing,
+    List<RollTarget> targets, {
+    DiceRollResult? replaced,
+  }) {
+    if (_isTurnRewound) return;
+
+    _sharedHealings[healing.id] = targets;
+    for (final target in targets) {
+      if (_isGone(target)) continue;
+
+      _giveHealth(
+        HealthGiven(
+          id: _shareIdOf(healing, target),
+          target: target,
+          amount: healing.total,
+          replacesId: replaced == null ? null : _shareIdOf(replaced, target),
+          turnId: _turnId,
+        ),
+      );
+    }
   }
 
   // Gives [target] [amount] Health + their own [targetAttribute], if they are

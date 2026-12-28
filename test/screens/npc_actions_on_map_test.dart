@@ -63,7 +63,12 @@ void main() {
       ..addAll([
         warden.copyWith(
           character: warden.character.copyWith(
-            spellIds: const ['lightning', 'levitate', 'chain_lightning'],
+            spellIds: const [
+              'lightning',
+              'levitate',
+              'chain_lightning',
+              'fireball',
+            ],
           ),
         ),
       ]);
@@ -461,6 +466,71 @@ void main() {
     await tap(tester, onMap('end-encounter'));
     expect(cancelled, [castId]);
     expect(tests.requestById(id), isNull);
+  });
+
+  testWidgets('an area spell of a copy asks a hero and the NPCs in it, the '
+      'caster among them', (tester) async {
+    await openMap(tester);
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    final button = onMap('action-pick-area-fireball');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tap(tester, button);
+    // Neither the target nor the active token changes.
+    await tap(tester, token('aria'));
+    await tap(tester, onMap('area-pick-cast'));
+    // 11 and the strain of the armour.
+    expect(combatOf('w1').currentMana, 4);
+    expect(
+      {for (final request in tests.askedByNpcs) request.target.tokenId},
+      {'w1', 'w2', 'aria'},
+    );
+
+    for (final request in tests.askedByNpcs) {
+      tests.submitRoll(
+        request.id,
+        TestSide.target,
+        TestRoll(
+          record: history.records.last,
+          attributeValue: 0,
+          focusBonus: 0,
+        ),
+      );
+    }
+    await tester.pumpAndSettle();
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    final roll = onMap('action-effect-roll-fireball');
+    await tester.ensureVisible(roll);
+    await tester.pumpAndSettle();
+    await tap(tester, roll);
+
+    final total = history.records.last.total;
+    expect(total, 6 + 5 + 6 + 6);
+    expect(dealt.single.target.characterId, aria.id);
+    expect(dealt.single.damage, total);
+    // Less the armour.
+    final health = map.map.tokenById('w1')!.health!;
+    expect(health, allOf(greaterThan(60 - total), lessThan(60)));
+    expect(map.map.tokenById('w2')!.health, health);
+  });
+
+  testWidgets('a new turn of a copy gives up the area it was picking', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-spells'));
+    final button = onMap('action-pick-area-fireball');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tap(tester, button);
+    await tap(tester, token('w2'));
+    expect(onMap('area-pick-bar'), findsOne);
+
+    await tap(tester, onMap('new-turn'));
+    expect(onMap('area-pick-bar'), findsNothing);
   });
 
   testWidgets('a custom attack spell with no range hits the target', (

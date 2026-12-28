@@ -30,7 +30,7 @@ class TurnRolls {
   final Map<String, EffectRollStage> spellStages = {};
 
   // Who the last cast of a spell went on to after its first target, see
-  // Spell.secondaryTargets.
+  // Spell.secondaryTargets, or all those in its area, see Spell.area.
   final Map<String, List<RollTarget>> spellSecondaries = {};
 
   // The Dragon Die of the last cast of a spell, for the damage that adds it.

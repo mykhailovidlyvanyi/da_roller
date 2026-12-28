@@ -10,6 +10,7 @@ import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -405,5 +406,21 @@ void main() {
     test('is none for a spell on the caster only', () {
       expect(spell('arcane_shield').reach, isEmpty);
     });
+  });
+
+  test('a spell whose area is picked on the map can be placed within its '
+      'reach', () {
+    for (final spell in spells.where((spell) => spell.isPickedOnMap)) {
+      if (spell.area is CircleAroundCaster) continue;
+
+      expect(
+        spell.reach.any(
+          (zone) =>
+              zone.kind == ReachKind.attack || zone.kind == ReachKind.support,
+        ),
+        isTrue,
+        reason: spell.id,
+      );
+    }
   });
 }

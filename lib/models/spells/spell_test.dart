@@ -91,6 +91,10 @@ class SpellTest {
   // lasts.
   final bool repeats;
 
+  // The allies of the caster make no test, as in Entropic Cloud, which helps
+  // them.
+  final bool sparesAllies;
+
   const SpellTest({
     required this.focusIds,
     this.timing = SpellTestTiming.onCast,
@@ -98,6 +102,7 @@ class SpellTest {
     this.spellpowerModifier = 0,
     this.onSuccess = const SameDamage(),
     this.repeats = false,
+    this.sparesAllies = false,
   });
 
   // Whether the app asks the target for the test once the spell is cast.

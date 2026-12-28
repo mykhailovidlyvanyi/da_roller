@@ -147,8 +147,8 @@ void main() {
     });
 
     test('takes the bonus alone when that is enough', () {
-      resolver.hitTargets(const [
-        (target: target, damage: 3),
+      resolver.hitTargets(damage(3), const [
+        (target: target, share: (dice: 1, bonus: 0)),
       ], isPenetrating: true);
 
       expect(state(), (20, 2));

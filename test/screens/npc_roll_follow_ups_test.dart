@@ -18,6 +18,8 @@ import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/character/character_sheet.dart';
 
 import '../helpers/npcs.dart';
@@ -310,7 +312,18 @@ void main() {
     await tap(tester, onMap('roll-initiative'));
     await tap(tester, onMap('map-actions-tab-major'));
     await tap(tester, onMap('actions-spells'));
-    await tap(tester, onMap('action-cast-grease'));
+    await tap(tester, onMap('action-pick-area-grease'));
+    // The mage stands in the area too.
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(BattleMapView),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is BattleMapTokenView && widget.token.id == 'w2',
+        ),
+      ),
+    );
+    await tap(tester, onMap('area-pick-cast'));
 
     expect(key('magic-mishap-self-discipline').hitTestable(), findsOne);
     expect(find.byType(BackButton).hitTestable(), findsNothing);

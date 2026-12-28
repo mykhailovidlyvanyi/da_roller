@@ -2,6 +2,7 @@
 
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
@@ -17,6 +18,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     test: SpellTest(focusIds: ['strength_might'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('pit')],
+    area: PickedTargets(affects: AreaSide.enemies, perMagic: 1),
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
@@ -49,6 +51,7 @@ const List<Spell> spells = [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.expert),
     ],
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.target),
+    area: PickedTargets(affects: AreaSide.everyone),
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
   // TODO: find the range of the spell in the rulebook, its text gives
@@ -88,6 +91,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('winters_grasp')],
     scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
+    area: CircleAroundCaster(10, affects: AreaSide.allies),
     reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
@@ -100,6 +104,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('flame_blast')],
     scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
+    area: CircleAroundCaster(10, affects: AreaSide.allies),
     reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
@@ -112,6 +117,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('force_field')],
     scaling: SpellScaling(stepCost: 3, unit: SpellScalingUnit.minute),
+    area: CircleAroundCaster(10, affects: AreaSide.allies),
     reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
@@ -155,6 +161,7 @@ const List<Spell> spells = [
     test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('flaming_weapons')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC'),
+    area: CircleAtPoint(4),
     reach: [
       ReachZone(ReachKind.attack, 50),
       ReachZone(ReachKind.farAttack, 54),
@@ -221,10 +228,10 @@ const List<Spell> spells = [
       timing: SpellTestTiming.endOfCasterTurn,
     ),
     prerequisites: [SpellPrerequisiteSpell('force_field')],
+    area: CircleAroundCaster(6, affects: AreaSide.enemies),
     reach: [ReachZone(ReachKind.attack, 6)],
   ),
-  // TODO: find the range of the spell in the rulebook, its text gives
-  // none, and fill its reach.
+  // Anywhere the caster can see.
   Spell(
     id: 'shock',
     school: SpellSchool.primal,
@@ -237,6 +244,8 @@ const List<Spell> spells = [
       onSuccess: ReducedDamage(SpellRoll.damage(1, isPenetrating: true)),
     ),
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+    area: CircleAtPoint(3, affects: AreaSide.enemies),
+    reach: [ReachZone.inSight(ReachKind.attack)],
   ),
   Spell(
     id: 'mana_clash',
@@ -272,6 +281,7 @@ const List<Spell> spells = [
     ),
     prerequisites: [SpellPrerequisiteSpell('frost_weapons')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    area: StripFromCaster(8),
     reach: [ReachZone(ReachKind.attack, 8)],
   ),
   Spell(
@@ -339,7 +349,10 @@ const List<Spell> spells = [
       SpellPrerequisiteSpecialization('spirit_healer', TalentLevel.novice),
     ],
     roll: SpellRoll.healing(1),
+    healing: RolledHealing(),
+    canTargetSelf: true,
     scaling: SpellScaling(stepCost: 3, maxSteps: 2, dicePerStep: 1),
+    area: PickedTargets(affects: AreaSide.allies, perMagic: 2),
     reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
@@ -401,6 +414,7 @@ const List<Spell> spells = [
     targetNumber: 19,
     test: SpellTest(focusIds: ['willpower_self_discipline'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('horror')],
+    area: CircleAtPoint(10, affects: AreaSide.enemies),
     reach: [
       ReachZone(ReachKind.attack, 30),
       ReachZone(ReachKind.farAttack, 40),
@@ -499,6 +513,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 20,
     prerequisites: [SpellPrerequisiteSpell('anti_magic_ward')],
+    area: CircleAroundCaster(20),
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
   Spell(
@@ -509,6 +524,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 12,
     test: SpellTest(focusIds: ['strength_might']),
+    area: CircleAtPoint(2),
     reach: [
       ReachZone(ReachKind.attack, 50),
       ReachZone(ReachKind.farAttack, 52),
@@ -523,6 +539,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     test: SpellTest(focusIds: ['strength_might']),
     prerequisites: [SpellPrerequisiteSpell('fist_of_the_maker')],
+    area: CircleAtPoint(4),
     reach: [
       ReachZone(ReachKind.attack, 20),
       ReachZone(ReachKind.farAttack, 24),
@@ -547,6 +564,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('grease')],
+    area: CircleAtPoint(4),
     reach: [
       ReachZone(ReachKind.support, 50),
       ReachZone(ReachKind.farSupport, 54),
@@ -617,6 +635,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteTalent('primal_magic', TalentLevel.expert),
     ],
+    area: CircleAtPoint(2),
   ),
   Spell(
     id: 'weakness',
@@ -642,6 +661,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('keeper', TalentLevel.novice),
     ],
+    area: CircleAroundCaster(4, affects: AreaSide.enemies),
     reach: [ReachZone(ReachKind.attack, 4)],
   ),
   Spell(
@@ -673,6 +693,7 @@ const List<Spell> spells = [
       timing: SpellTestTiming.onTrigger,
     ),
     prerequisites: [SpellPrerequisiteSpell('glyph_of_repulsion')],
+    area: CircleAtPoint(10),
   ),
   Spell(
     id: 'glyph_of_preservation',
@@ -705,6 +726,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     test: SpellTest(focusIds: ['constitution_stamina', 'dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('glyph_of_warding')],
+    area: CircleAroundCaster(10, affects: AreaSide.enemies),
     reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
@@ -725,6 +747,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('glyph_of_paralysis')],
+    area: CircleAtPoint(3, affects: AreaSide.allies),
   ),
   Spell(
     id: 'grease',
@@ -736,6 +759,7 @@ const List<Spell> spells = [
     test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('spell_wisp')],
     roll: SpellRoll.damage(1, isPenetrating: true),
+    area: CircleAtPoint(5),
     reach: [
       ReachZone(ReachKind.attack, 30),
       ReachZone(ReachKind.farAttack, 35),
@@ -773,6 +797,7 @@ const List<Spell> spells = [
       maxSteps: 1,
       unit: SpellScalingUnit.round,
     ),
+    area: CircleAtPoint(6),
     reach: [
       ReachZone(ReachKind.attack, 50),
       ReachZone(ReachKind.farAttack, 56),
@@ -809,6 +834,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('drain_life')],
+    area: CircleAroundCaster(6),
     reach: [ReachZone(ReachKind.support, 6)],
   ),
   Spell(
@@ -820,6 +846,7 @@ const List<Spell> spells = [
     targetNumber: 14,
     test: SpellTest(focusIds: ['magic_entropy']),
     prerequisites: [SpellPrerequisiteSpell('vulnerability_hex')],
+    area: CircleAtPoint(10, affects: AreaSide.enemies, isAroundTarget: true),
     reach: [
       ReachZone(ReachKind.attack, 30),
       ReachZone(ReachKind.farAttack, 40),
@@ -937,6 +964,7 @@ const List<Spell> spells = [
       timing: SpellTestTiming.inArea,
     ),
     prerequisites: [SpellPrerequisiteSpell('paralyze')],
+    area: CircleAroundCaster(10, affects: AreaSide.enemies),
     reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
@@ -985,6 +1013,7 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('cone_of_cold')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
+    area: CircleAtPoint(5),
     reach: [
       ReachZone(ReachKind.attack, 50),
       ReachZone(ReachKind.farAttack, 55),
@@ -1005,6 +1034,7 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('curse_of_mortality')],
     roll: SpellRoll.damage(3, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
+    area: CircleAtPoint(5),
     reach: [
       ReachZone(ReachKind.attack, 50),
       ReachZone(ReachKind.farAttack, 55),
@@ -1017,10 +1047,11 @@ const List<Spell> spells = [
     manaCost: 20,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    test: SpellTest(focusIds: ['magic_entropy']),
+    test: SpellTest(focusIds: ['magic_entropy'], sparesAllies: true),
     prerequisites: [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.master),
     ],
+    area: CircleAroundCaster(20),
     reach: [ReachZone(ReachKind.support, 20)],
   ),
   Spell(
@@ -1052,6 +1083,7 @@ const List<Spell> spells = [
     targetNumber: 21,
     test: SpellTest(focusIds: ['constitution_stamina'], repeats: true),
     prerequisites: [SpellPrerequisiteSpell('miasma')],
+    area: CircleAroundCaster(30, affects: AreaSide.enemies),
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
@@ -1097,6 +1129,7 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('keeper', TalentLevel.expert),
     ],
+    area: PickedTargets(affects: AreaSide.enemies, perMagic: 1),
     reach: [ReachZone(ReachKind.attack, 8)],
   ),
   Spell(
@@ -1164,6 +1197,7 @@ const List<Spell> spells = [
       SpellPrerequisiteSpecialization('force_mage', TalentLevel.novice),
     ],
     roll: SpellRoll.damage(1, isPenetrating: true),
+    area: CircleAtPoint(4),
     reach: [
       ReachZone(ReachKind.attack, 24),
       ReachZone(ReachKind.farAttack, 28),
@@ -1177,6 +1211,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('mana_drain')],
+    area: CircleAroundCaster(16),
     reach: [ReachZone(ReachKind.support, 16)],
   ),
   Spell(
@@ -1191,6 +1226,7 @@ const List<Spell> spells = [
       SpellPrerequisiteSpecialization('force_mage', TalentLevel.novice),
       SpellPrerequisiteSpell('telekinetic_burst'),
     ],
+    area: CircleAtPoint(6),
     reach: [
       ReachZone(ReachKind.attack, 30),
       ReachZone(ReachKind.farAttack, 36),
@@ -1222,6 +1258,7 @@ const List<Spell> spells = [
       onSuccess: ReducedDamage(SpellRoll.damage(1, bonus: 1)),
     ),
     roll: SpellRoll.damage(2, bonus: 1),
+    area: StripFromCaster(8),
     reach: [ReachZone(ReachKind.attack, 8)],
   ),
   Spell(
@@ -1271,6 +1308,7 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('rejuvenate')],
     roll: SpellRoll.healing(1),
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.target),
+    area: PickedTargets(affects: AreaSide.allies),
     reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
@@ -1298,6 +1336,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 14,
     prerequisites: [SpellPrerequisiteSpell('mana_drain')],
+    area: CircleAroundCaster(10, affects: AreaSide.allies),
     reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
@@ -1325,6 +1364,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('walking_bomb')],
+    area: CircleAroundCaster(6),
     reach: [ReachZone(ReachKind.support, 6)],
   ),
   Spell(
@@ -1342,6 +1382,7 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('lightning')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
+    area: CircleAtPoint(4),
     reach: [
       ReachZone(ReachKind.attack, 40),
       ReachZone(ReachKind.farAttack, 44),
@@ -1358,6 +1399,7 @@ const List<Spell> spells = [
     test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('stonefist')],
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.round),
+    area: CircleAtPoint(6),
     reach: [
       ReachZone(ReachKind.attack, 30),
       ReachZone(ReachKind.farAttack, 36),

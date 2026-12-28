@@ -31,6 +31,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
@@ -671,6 +672,193 @@ void main() {
         expect(gm.history.entries.single.isRewound, isFalse);
       },
     );
+  });
+
+  group('one roll for several targets', () {
+    // Aria is in the area herself.
+    late List<RollTarget> all;
+    setUp(() => all = [aria.spells.selfTarget!, _targetOf(bran), _genlock]);
+
+    DiceRollResult roll(List<int> dice) => DiceRollResult(
+      roll: DiceRoll(
+        type: DiceRollType.damage,
+        diceCount: dice.length,
+        modifier: 1,
+      ),
+      diceResults: dice,
+    );
+
+    // The Genlock passed its test and takes the first die + 1.
+    List<TargetHit> hits() => [
+      for (final target in all)
+        (target: target, share: (dice: target == _genlock ? 1 : 2, bonus: 0)),
+    ];
+
+    void hitAll(DiceRollResult result) =>
+        aria.spells.hitTargets(result, hits(), isPenetrating: true);
+
+    void expectHealth(int ofAria, int ofBran, int? ofGenlock) => expect(
+      (aria.health, bran.health, gm.genlockHealth),
+      (ofAria, ofBran, ofGenlock),
+    );
+
+    Future<void> sendAgain() async {
+      for (final device in [gm, aria, bran]) {
+        device.bus.sent.whereType<HealthEvent>().toList().forEach(events.bring);
+      }
+      await pumpEventQueue();
+    }
+
+    test('hurts each by their share, once', () async {
+      hitAll(roll([4, 5]));
+      await pumpEventQueue();
+      expectHealth(20, 20, 15);
+      expect(aria.genlockHealth, 15);
+
+      await sendAgain();
+      expectHealth(20, 20, 15);
+    });
+
+    test('takes the armour of each off its own share', () async {
+      final npc = gm.npcs.copyOf(gm.map.map.tokenById('genlock')!)!;
+      gm.npcs.updateCopy('genlock', npc.copyWith(armorRatingOverride: () => 3));
+      aria.spells.hitTargets(roll([4, 5]), hits(), isPenetrating: false);
+      await pumpEventQueue();
+      expectHealth(20, 20, 18);
+    });
+
+    test(
+      'changes for all of them with its reroll, and with one more',
+      () async {
+        final first = roll([4, 5]);
+        final second = roll([1, 1]);
+        hitAll(first);
+        await pumpEventQueue();
+        aria.spells.rerollHit(first, second);
+        await pumpEventQueue();
+        expectHealth(27, 27, 18);
+
+        aria.spells.rerollHit(second, roll([6, 6]));
+        await pumpEventQueue();
+        expectHealth(17, 17, 13);
+        await sendAgain();
+        expectHealth(17, 17, 13);
+      },
+    );
+
+    test('by the game master changes with its reroll', () async {
+      final first = roll([4, 5]);
+      gm.spells.hitTargets(first, hits(), isPenetrating: true);
+      await pumpEventQueue();
+      expectHealth(20, 20, 15);
+
+      gm.spells.rerollHit(first, roll([1, 1]));
+      await pumpEventQueue();
+      expectHealth(27, 27, 18);
+    });
+
+    test('is taken back with its turn from all of them', () async {
+      hurt(bran, _genlock, 2);
+      await pumpEventQueue();
+      gm.next();
+      await pumpEventQueue();
+      final first = roll([4, 5]);
+      bran.spells.hitTargets(first, hits(), isPenetrating: true);
+      bran.spells.rerollHit(first, roll([2, 2]));
+      await pumpEventQueue();
+      expectHealth(25, 25, 15);
+
+      gm.rewind();
+      await pumpEventQueue();
+      expectHealth(30, 30, 18);
+      await sendAgain();
+      expectHealth(30, 30, 18);
+    });
+
+    test('hurts nobody when its turn is taken back while it rolls', () async {
+      final release = aria.turns.hold();
+      gm.rewind();
+      await pumpEventQueue();
+      hitAll(roll([4, 5]));
+      aria.spells.healTargets(roll([4, 5]), all);
+      release();
+      await pumpEventQueue();
+      expectHealth(30, 30, 20);
+    });
+
+    test('that comes after its turn stays when the next one is taken '
+        'back', () async {
+      final release = aria.turns.hold();
+      gm.next();
+      await pumpEventQueue();
+      hitAll(roll([4, 5]));
+      release();
+      await pumpEventQueue();
+      expectHealth(20, 20, 15);
+
+      bran.rewind();
+      await pumpEventQueue();
+      expectHealth(20, 20, 15);
+    });
+
+    test('waits for a device that is away and hurts the others', () async {
+      bran.bus.isAway = true;
+      final first = roll([4, 5]);
+      hitAll(first);
+      aria.spells.rerollHit(first, roll([1, 1]));
+      await pumpEventQueue();
+      expectHealth(27, 30, 18);
+
+      for (var time = 1; time <= 2; time++) {
+        bran.bus.comeBack();
+        await pumpEventQueue();
+        expectHealth(27, 27, 18);
+      }
+    });
+
+    test('leaves out an NPC whose token is gone', () async {
+      gm.map.perform(const RemoveBattleMapToken('genlock'), by: _gm);
+      await pumpEventQueue();
+      hitAll(roll([4, 5]));
+      await pumpEventQueue();
+      expectHealth(20, 20, null);
+      expect([
+        for (final hit in aria.bus.sent.whereType<DamageDealt>()) hit.target,
+      ], isNot(contains(_genlock)));
+    });
+
+    test('heals each in full, and changes with its reroll', () async {
+      hitAll(roll([6, 6]));
+      await pumpEventQueue();
+      expectHealth(17, 17, 13);
+
+      final first = roll([6, 5]);
+      aria.spells.healTargets(first, all);
+      await pumpEventQueue();
+      expectHealth(29, 29, 20);
+      await sendAgain();
+      expectHealth(29, 29, 20);
+
+      aria.spells.rerollHit(first, roll([1, 1]));
+      await pumpEventQueue();
+      expectHealth(20, 20, 16);
+      await sendAgain();
+      expectHealth(20, 20, 16);
+    });
+
+    test('that heals goes with its turn', () async {
+      hitAll(roll([6, 6]));
+      await pumpEventQueue();
+      gm.next();
+      await pumpEventQueue();
+      bran.spells.healTargets(roll([6, 3]), all);
+      await pumpEventQueue();
+      expectHealth(27, 27, 20);
+
+      gm.rewind();
+      await pumpEventQueue();
+      expectHealth(17, 17, 13);
+    });
   });
 
   group('Health given', () {

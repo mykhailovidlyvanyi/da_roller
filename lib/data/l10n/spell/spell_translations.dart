@@ -147,9 +147,9 @@ const Map<String, Map<String, String>> spellTranslations = {
         'spell twice to get a wave every round.',
     'spell.shock.name': 'Shock',
     'spell.shock.description':
-        'Electricity arcs from your hands or staff, striking a 6 by 6 yard '
-        'area. Enemies in the area take 1d6 + Magic penetrating damage. '
-        'Targets who succeed on a Constitution (Stamina) test against your '
+        'Electricity arcs from your hands or staff, striking an area with a 3 '
+        'yard radius centered anywhere you can see. Enemies in the area take '
+        '1d6 + Magic penetrating damage. Targets who succeed on a Constitution (Stamina) test against your '
         'spellpower take only 1d6 penetrating damage.',
     'spell.mana_clash.name': 'Mana Clash',
     'spell.mana_clash.description':
@@ -1014,9 +1014,9 @@ const Map<String, Map<String, String>> spellTranslations = {
         'це заклинання двічі, щоб хвиля була щораунду.',
     'spell.shock.name': 'Шок',
     'spell.shock.description':
-        'Електрика зривається з ваших рук чи посоха й уражає ділянку 6 на 6 '
-        'метрів. Вороги на ній отримують 1d6 + Магія проникної шкоди. Цілі, '
-        'що пройшли перевірку СТАТУРИ (ВИТРИВАЛІСТЬ) проти вашої сили '
+        'Електрика зривається з ваших рук чи посоха й уражає ділянку радіусом '
+        '3 метри з центром будь-де в полі вашого зору. Вороги на ній отримують '
+        '1d6 + Магія проникної шкоди. Цілі, що пройшли перевірку СТАТУРИ (ВИТРИВАЛІСТЬ) проти вашої сили '
         'заклинань, отримують лише 1d6 проникної шкоди.',
     'spell.mana_clash.name': 'Зіткнення мани',
     'spell.mana_clash.description':

@@ -568,6 +568,44 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellPickSecondaryDone => 'Завершити вибір цілей';
 
   @override
+  String get areaPickButton => 'Вибрати місце';
+
+  @override
+  String get areaPickTargetsButton => 'Вибрати цілі';
+
+  @override
+  String areaPickTooltip(int cost) {
+    return 'Обери на мапі, на кого подіє заклинання. Мана витратиться лише тоді, коли сотвориш його ($cost мани)';
+  }
+
+  @override
+  String get areaPickPlace => 'Торкнись гексагона, щоб поставити область';
+
+  @override
+  String get areaPickTargetPlace =>
+      'Торкнись жетона, щоб поставити область навколо нього';
+
+  @override
+  String get areaPickDirection => 'Торкнись гексагона, щоб вибрати напрямок';
+
+  @override
+  String get areaPickMove => 'Торкнись іншого гексагона, щоб перенести область';
+
+  @override
+  String get areaPickChangeTargets =>
+      'Торкнись жетона в області, щоб додати або прибрати ціль';
+
+  @override
+  String areaPickTargets(int count) {
+    return 'Торкнись жетонів, щоб вибрати до $count цілей';
+  }
+
+  @override
+  String castTestResults(String spell, String failed, String passed) {
+    return '$spell: провалили перевірку - $failed; пройшли - $passed';
+  }
+
+  @override
   String spellpowerValue(int power) {
     return 'Сила заклинань $power';
   }

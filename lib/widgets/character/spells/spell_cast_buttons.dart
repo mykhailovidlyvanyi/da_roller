@@ -1,13 +1,18 @@
 //lib/widgets/character/spells/spell_cast_buttons.dart
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/battle_map/area_pick_request.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
@@ -115,9 +120,15 @@ class SpellCastButtons extends StatelessWidget {
   final RollTarget? target;
 
   // Who a spell with Spell.secondaryTargets goes on to after [target], and
-  // how they are picked on the map. Null picking hides the pick button.
+  // how they are picked on the map. Null picking hides the pick button. For a
+  // spell with PickedTargets, all its targets.
   final List<RollTarget> secondaryTargets;
   final SecondaryTargetPicking? picking;
+
+  // Lets the caster pick the area of the spell on the battle map. A button for it
+  // takes the place of the cast button then, or in the grimoire the cast button
+  // does it.
+  final AreaPickStarter? onPickArea;
 
   const SpellCastButtons({
     super.key,
@@ -130,11 +141,13 @@ class SpellCastButtons extends StatelessWidget {
     this.target,
     this.secondaryTargets = const [],
     this.picking,
+    this.onPickArea,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final areaButton = _areaButton(l10n);
     final cost = casting.costOf(spell);
     final isBlocked = casting.blockOf(spell) != null || targetNote != null;
     final note = casting.blockOf(spell) == null
@@ -148,28 +161,35 @@ class SpellCastButtons extends StatelessWidget {
         casting.isActionUsed(spell) || casting.isTooLongForFight(spell);
     final rollLabel = isHealing ? l10n.spellRollHealing : l10n.rollDamage;
 
-    final castButton = _button(
-      key: '$keyPrefix-cast-${spell.id}',
-      label: '${l10n.spellCast} (${l10n.actionManaCost(cost)})',
-      caption: l10n.spellCast,
-      tooltip: actionTooltip(
-        l10n,
-        l10n.spellCastTooltip(cost),
-        reasons: [?note],
-        stillWorks: !isBlocked,
-      ),
-      icon: Icons.auto_fix_high,
-      color: AppColors.mana,
-      looksDisabled: isLate || targetNote != null,
-      onPressed: isBlocked
-          ? null
-          : () => casting.onCast(
-              spell,
-              target: target,
-              secondaries: secondaryTargets,
-            ),
-    );
-    final underCast = [?_selfButton(l10n, isLate: isLate), ?_pickButton(l10n)];
+    final castButton =
+        areaButton ??
+        _button(
+          key: '$keyPrefix-cast-${spell.id}',
+          label: '${l10n.spellCast} (${l10n.actionManaCost(cost)})',
+          caption: l10n.spellCast,
+          tooltip: actionTooltip(
+            l10n,
+            l10n.spellCastTooltip(cost),
+            reasons: [?note],
+            stillWorks: !isBlocked,
+          ),
+          icon: Icons.auto_fix_high,
+          color: AppColors.mana,
+          looksDisabled: isLate || targetNote != null,
+          onPressed: isBlocked
+              ? null
+              : () => casting.onCast(
+                  spell,
+                  target: target,
+                  secondaries: secondaryTargets,
+                ),
+        );
+    // On the map the caster picks themselves by their token.
+    final underCast = [
+      if (areaButton == null || style == SpellCastButtonStyle.labelled)
+        ?_selfButton(l10n, isLate: isLate),
+      ?_pickButton(l10n),
+    ];
 
     final buttons = [
       // The targets are picked before the cast, under its button.
@@ -230,6 +250,83 @@ class SpellCastButtons extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: buttons,
           );
+  }
+
+  // Goes to the battle map, where the caster picks the area of the spell or its
+  // targets and casts it. Null when there is nothing to pick or nowhere to do it.
+  Widget? _areaButton(AppLocalizations l10n) {
+    final onPickArea = this.onPickArea;
+    final area = spell.area;
+    if (onPickArea == null ||
+        area == null ||
+        !spell.isPickedOnMap ||
+        casting.isCastInGrimoire(spell)) {
+      return null;
+    }
+
+    AreaPickTerms termsOf(int targets) {
+      final now = (casting.latest?.call() ?? casting).withTargets(
+        spell,
+        max(1, targets),
+      );
+      return (
+        cost: now.costOf(spell),
+        isBlocked: now.blockOf(spell) != null,
+        isLate: now.isActionUsed(spell),
+        note: spellCastNote(l10n, now, spell),
+      );
+    }
+
+    // With one target, whatever step the sheet has for it.
+    final first = casting.withTargets(spell, 1);
+    final isBlocked = first.blockOf(spell) != null;
+    final isLate = casting.isActionUsed(spell);
+    final isInGrimoire = style == SpellCastButtonStyle.labelled;
+    final caption = area is PickedTargets
+        ? l10n.areaPickTargetsButton
+        : l10n.areaPickButton;
+
+    return Builder(
+      builder: (context) => _button(
+        key: isInGrimoire
+            ? '$keyPrefix-cast-${spell.id}'
+            : '$keyPrefix-pick-area-${spell.id}',
+        label:
+            '${l10n.spellCast} (${l10n.actionManaCost(first.costOf(spell))})',
+        caption: caption,
+        tooltip: actionTooltip(
+          l10n,
+          l10n.areaPickTooltip(first.costOf(spell)),
+          reasons: [?spellCastNote(l10n, first, spell)],
+          stillWorks: !isBlocked,
+        ),
+        icon: isInGrimoire
+            ? Icons.auto_fix_high
+            : area is PickedTargets
+            ? Icons.group_add
+            : Icons.my_location,
+        color: AppColors.mana,
+        looksDisabled: isLate,
+        onPressed: isBlocked
+            ? null
+            : () => onPickArea(
+                AreaPickRequest(
+                  spellName: getSpellName(
+                    spell,
+                    Localizations.localeOf(context).languageCode,
+                  ),
+                  area: area,
+                  reach: spell.reach,
+                  maxTargets: () =>
+                      (casting.latest?.call() ?? casting).maxTargetsOf(spell),
+                  canPickSelf: spell.canTargetSelf,
+                  termsOf: termsOf,
+                  onCast: (targets) =>
+                      casting.onCast(spell, secondaries: targets),
+                ),
+              ),
+      ),
+    );
   }
 
   // Casts the spell on the caster, whoever the target on the map is. The table of

@@ -1,6 +1,7 @@
 //lib/models/spells/spell.dart
 
 import 'package:da_roller/models/actions/reach_zone.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/spells/spell_prerequisite.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
 
@@ -236,6 +237,9 @@ class Spell {
   // The targets after the first one, or null for a spell with one target.
   final SpellSecondaryTargets? secondaryTargets;
 
+  // Whom the cast covers, or null for a spell with one target, or with none.
+  final SpellArea? area;
+
   // How far the spell reaches from the caster, as the battle map shows it,
   // see ActionReachService. Empty for a spell on the caster only, one out of
   // combat, or one whose range the rulebook text does not give.
@@ -262,6 +266,7 @@ class Spell {
     this.canTargetSelf = false,
     this.scaling,
     this.secondaryTargets,
+    this.area,
     this.reach = const [],
     this.customName,
     this.customDescription,
@@ -273,6 +278,17 @@ class Spell {
   String get descriptionId => 'spell.$id.description';
 
   bool get hasTest => test != null;
+
+  // Whether the caster picks the area or the targets on the battle map. Not
+  // while nothing tells how far the spell reaches.
+  bool get isPickedOnMap => area != null && reach.isNotEmpty;
+
+  // Whether each target after the first one is a power step of the spell, see
+  // PickedTargets.
+  bool get isPaidPerTarget => switch (area) {
+    PickedTargets(:final isPaidPerTarget) => isPaidPerTarget,
+    _ => false,
+  };
 
   // The highest power step: 0 for a spell cast one way only, null when
   // only the Mana of the caster limits it.

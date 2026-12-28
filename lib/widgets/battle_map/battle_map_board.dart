@@ -11,6 +11,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
+import 'package:da_roller/models/battle_map/area_pick_request.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
@@ -19,6 +20,8 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/area_pick.dart';
+import 'package:da_roller/widgets/battle_map/area_pick_bar.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
@@ -29,6 +32,7 @@ typedef ActionPanelBuilder = Widget Function(
   ActionCost cost,
   ValueChanged<List<ReachZone>> onReach,
   BattleMapTarget? target,
+  AreaPickStarter? onPickArea,
 );
 
 // The battle map with its top bar, shown in place of the hero sheet or of the
@@ -67,8 +71,9 @@ class BattleMapBoard extends StatefulWidget {
 
   // What the panels of the major, minor and free actions show, in the row of
   // [turnControls], given what to call with the zones of the action they
-  // highlight, see BattleMapView, and the token the action is made against, see
-  // BattleMapTarget.
+  // highlight, see BattleMapView, the token the action is made against, see
+  // BattleMapTarget, and what lets the one who acts pick the area of a spell on
+  // the map, null while they have no token there.
   final ActionPanelBuilder? actionPanelOf;
 
   // Changes when a turn of the one who acts starts or ends: the hexagon their
@@ -123,11 +128,11 @@ class BattleMapBoard extends StatefulWidget {
     this.onEndTurn,
     this.onRewind,
     this.actionPanelOf,
+    this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
   }) : characterId = null,
-       characterName = '',
-       turnNumber = 0;
+       characterName = '';
 
   @override
   State<BattleMapBoard> createState() => _BattleMapBoardState();
@@ -188,6 +193,10 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   ({String pickerId, int meters, int max, ValueChanged<int> onCount})?
   get _picker => _isPicking ? _picks : null;
 
+  // What the one who acts picks for a spell with an area, see AreaPickRequest. It
+  // is given up with their turn, with their token and when a panel rises.
+  AreaPick? _area;
+
   // Where the hero stood when their turn started, or when they came on the map
   // later, and which turn that was. That of an NPC is in its TurnRolls.
   ({int turnNumber, HexCell cell})? _heroTurnStart;
@@ -206,6 +215,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
       oldWidget.controller.removeListener(_dropGoneTargets);
       widget.controller.addListener(_dropGoneTargets);
     }
+    if (oldWidget.turnNumber != widget.turnNumber) _area = null;
   }
 
   @override
@@ -221,6 +231,8 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   // A picked token that left the map, or is no longer near enough to the
   // first target, is a target no more, so it is not paid for.
   void _dropGoneTargets() {
+    if (_area != null && _actingToken == null) setState(() => _area = null);
+
     final picks = _picks;
     if (picks == null) return;
 
@@ -249,15 +261,63 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
   BattleMapController get controller => widget.controller;
 
   void _toggle(ActionCost cost) {
-    setState(() => _opened = _opened == cost ? null : cost);
+    setState(() {
+      _opened = _opened == cost ? null : cost;
+      _area = null;
+    });
     _reach.value = const [];
+  }
+
+  // The panel goes down, so the whole map can be tapped.
+  void _startArea(AreaPickRequest request) {
+    // The token may have left the map under an open grimoire.
+    if (!mounted || _actingToken == null) return;
+
+    _forgetFirstTap();
+    _clearPicks();
+    setState(() {
+      _opened = null;
+      _area = AreaPick(request);
+    });
+    _reach.value = const [];
+  }
+
+  void _closeArea() => setState(() => _area = null);
+
+  // On those the spell covers now: who leaves while the dice roll is a target all
+  // the same.
+  void _castArea(AreaPick pick, BattleMapToken caster) {
+    final targets = [
+      for (final token in pick.targetsOn(controller.map, caster))
+        AreaPick.rollTargetOf(token),
+    ];
+    _closeArea();
+    pick.request.onCast(targets);
+  }
+
+  void _pickAreaToken(BattleMapToken token) {
+    final caster = _actingToken;
+    if (caster == null) return;
+
+    setState(() => _area = _area?.tapToken(token, controller.map, caster));
+  }
+
+  void _pickAreaCell(HexCell cell) {
+    final caster = _actingToken;
+    if (caster == null) return;
+
+    setState(() => _area = _area?.tapCell(cell, controller.map, caster));
   }
 
   // From here or from the sheet of the game master.
   void _onActiveChanged() {
     _forgetFirstTap();
-    // The zones of the one who acted before.
-    if (widget.roster != null) _reach.value = const [];
+    // The zones and the area of the one who acted before. A hero stays the one who
+    // acts, whoever is active.
+    if (widget.roster != null) {
+      _reach.value = const [];
+      _area = null;
+    }
     _clearPicks();
     setState(_dropWrongTarget);
   }
@@ -577,6 +637,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
 
   // The same as a tap on the token on the field.
   void _tapInOrder(BattleMapToken token) {
+    if (_area != null) return _pickAreaToken(token);
     if (_picker != null) return _pick(token, _actingToken);
     if (widget.roster != null) return _tapAsGameMaster(token.id);
 
@@ -607,6 +668,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                 final acting = _actingToken;
                 final turnStart = _turnStartOf(acting);
                 final target = _targetOf(acting, turnStart);
+                final area = acting == null ? null : _area;
 
                 return Stack(
                   fit: StackFit.expand,
@@ -622,16 +684,37 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                         for (final (index, id) in _secondaryIds.indexed)
                           id: index + 2,
                       },
-                      onPick: _picker == null
+                      onPick: area != null
+                          ? _pickAreaToken
+                          : _picker == null
                           ? null
                           : (token) => _pick(token, acting),
+                      onCellPick: area == null ? null : _pickAreaCell,
                       pickZone: switch ((_picker, target)) {
+                        _ when area != null => (
+                          center: acting!.cell,
+                          meters: area.metersToPick ?? 0,
+                          isHelpful: area.isHelpful,
+                        ),
                         (final picker?, final target?) => (
                           center: target.cell,
                           meters: picker.meters,
+                          isHelpful: false,
                         ),
                         _ => null,
                       },
+                      areaCells: area == null
+                          ? const {}
+                          : area.cellsOn(controller.map, acting!),
+                      areaTokenIds: area == null
+                          ? null
+                          : {
+                              for (final token in area.targetsOn(
+                                controller.map,
+                                acting!,
+                              ))
+                                token.id,
+                            },
                       actingTokenId: acting?.id,
                       moveAllowance: widget.moveAllowance,
                       onWalked: widget.onWalked,
@@ -675,14 +758,19 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                                     width: panelWidth,
                                     opened: _opened,
                                     // A panel on its way down is not heard.
-                                    panelOf: (cost) =>
-                                        actionPanelOf(cost, (zones) {
-                                          if (_opened == cost) {
-                                            _reach.value = zones;
-                                          }
-                                        }, target),
+                                    panelOf: (cost) => actionPanelOf(
+                                      cost,
+                                      (zones) {
+                                        if (_opened == cost) {
+                                          _reach.value = zones;
+                                        }
+                                      },
+                                      target,
+                                      acting == null ? null : _startArea,
+                                    ),
                                   ),
                                 ),
+                              if (area != null) _buildAreaBar(area, acting!),
                             ],
                           ),
                         ),
@@ -750,6 +838,30 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
             ),
           ),
       ],
+    );
+  }
+
+  // Beside the open list of the game master, which lies over the field.
+  Widget _buildAreaBar(AreaPick area, BattleMapToken caster) {
+    final hasPanel = widget.roster != null && _isGmPanelOpen;
+
+    return Positioned(
+      left: hasPanel ? BattleMapGmPanel.width + _side : _side,
+      right: _side,
+      bottom: 0,
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AreaPickBar.maxWidth),
+          child: AreaPickBar(
+            pick: area,
+            map: controller.map,
+            caster: caster,
+            onCancel: _closeArea,
+            onCast: () => _castArea(area, caster),
+          ),
+        ),
+      ),
     );
   }
 

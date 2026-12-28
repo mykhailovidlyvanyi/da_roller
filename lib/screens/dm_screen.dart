@@ -1165,10 +1165,11 @@ class _DmScreenState extends State<DmScreen> {
         onRewind: widget.turns?.rewindOf(by: const BattleMapActor.gameMaster()),
         actionPanelOf: turn == null
             ? null
-            : (cost, onReach, target) => KeyedSubtree(
+            : (cost, onReach, target, onPickArea) => KeyedSubtree(
                 key: ValueKey('actions-of-${acting?.token.id}'),
-                child: turn.actionList(cost, onReach, target),
+                child: turn.actionList(cost, onReach, target, onPickArea),
               ),
+        turnNumber: turn?.turnNumber ?? 0,
         moveAllowance: turn?.moveAllowance,
         onWalked: acting == null
             ? null

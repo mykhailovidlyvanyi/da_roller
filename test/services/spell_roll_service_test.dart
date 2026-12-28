@@ -196,5 +196,47 @@ void main() {
         isNull,
       );
     });
+
+    group('the share of one roll', () {
+      // What a target takes of [dice], with [resisted] for one who passed.
+      int damage(String spellId, List<int> dice, {bool hasPassed = false}) {
+        final spell = findSpellById(spellId)!;
+        final attributes = _attributes();
+        final result = DiceRollResult(
+          roll: SpellRollService.createEffectRoll(
+            spell: spell,
+            step: 0,
+            attributes: attributes,
+            attributeLabel: 'Attribute',
+            bonusLabel: 'Bonus',
+          )!,
+          diceResults: dice,
+        );
+        final share = SpellRollService.shareOf(
+          result,
+          spellRoll: spell.rollAt(0)!,
+          attributes: attributes,
+          resisted: hasPassed ? spell.test!.onSuccess : null,
+        );
+        return share == null
+            ? 0
+            : SpellRollService.damageOfShare(result, share);
+      }
+
+      test('of Flame Blast is 2d6 + 1, or the first die + 1', () {
+        expect(damage('flame_blast', [4, 6]), 11);
+        expect(damage('flame_blast', [4, 6], hasPassed: true), 5);
+      });
+
+      test('of Shock is 1d6 + Magic, or the same die alone', () {
+        expect(damage('shock', [4]), 7);
+        expect(damage('shock', [4], hasPassed: true), 4);
+      });
+
+      test('is nothing for one who passed the test of Fist of the Maker', () {
+        expect(damage('fist_of_the_maker', [4]), greaterThan(0));
+        expect(damage('fist_of_the_maker', [4], hasPassed: true), 0);
+      });
+    });
   });
 }

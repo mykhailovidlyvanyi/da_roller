@@ -109,6 +109,7 @@ class NpcHeroSheet extends StatelessWidget {
       onTargetHit: hits?.hitTarget,
       onTargetsHit: hits?.hitTargets,
       onTargetHealed: hits?.healTarget,
+      onTargetsHealed: hits?.healTargets,
       onTargetRevived: hits?.reviveTarget,
       // The NPC itself has no token, see TargetActionResolver.takeHealth.
       selfTarget: hits == null

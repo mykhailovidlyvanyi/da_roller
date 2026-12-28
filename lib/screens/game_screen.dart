@@ -767,6 +767,9 @@ class _GameScreenState extends State<GameScreen> {
                   onTargetHealed: widget.resolvesAttacks
                       ? _targets.healTarget
                       : null,
+                  onTargetsHealed: widget.resolvesAttacks
+                      ? _targets.healTargets
+                      : null,
                   onTargetRevived: widget.resolvesAttacks
                       ? _targets.reviveTarget
                       : null,
