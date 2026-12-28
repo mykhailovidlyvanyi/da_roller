@@ -5,7 +5,8 @@ import 'package:da_roller/models/table/target_test.dart';
 
 // What one character does to another one at the table, sent to every device
 // there: the request of a test, its rolls, its end, an attack and whether it
-// hit, and the damage they lead to. Each device works out the rest from them by itself.
+// hit, the damage they lead to and the Health given. Each device works out the
+// rest from them by itself.
 sealed class TargetTestEvent {
   const TargetTestEvent();
 
@@ -152,18 +153,47 @@ class DamageTaken extends TargetTestEvent {
   String get id => 'taken $damageId';
 }
 
+// The same for the Health given. [isRefused] when it was for the dying only and
+// the target is not dying: nothing has changed then.
+class HealthTaken extends TargetTestEvent {
+  final String givenId;
+  final bool isRefused;
+
+  const HealthTaken(this.givenId, {this.isRefused = false});
+
+  @override
+  String get id => 'taken $givenId';
+}
+
+// What changes the Health of [target] on the device that holds their sheet. It is
+// sent again until that device tells that it took it.
+sealed class HealthEvent extends TargetTestEvent {
+  const HealthEvent();
+
+  RollTarget get target;
+
+  // The one this replaces, as a reroll does: what that one did is taken back
+  // first.
+  String? get replacesId;
+}
+
 // Damage dealt to a hero or an NPC, sent to the device that holds their sheet:
 // that one takes the armour off and the rest off their Health, so no device
 // changes the sheet of another one.
-class DamageDealt extends TargetTestEvent {
+class DamageDealt extends HealthEvent {
   @override
   final String id;
+  @override
   final RollTarget target;
   final int damage;
   final bool isPenetrating;
 
-  // The damage this one replaces, as a reroll does: the target gets back
-  // what that one took first.
+  // Who regains all that gets through the armour, see DrainedHealing. The device
+  // of the target gives it to them with HealthGiven, as only that one knows how
+  // much it is. Null for other damage.
+  final RollTarget? drainedBy;
+
+  @override
   final String? replacesId;
 
   // That of its roll: the damage may come when the next turn goes on.
@@ -175,6 +205,41 @@ class DamageDealt extends TargetTestEvent {
     required this.target,
     required this.damage,
     this.isPenetrating = false,
+    this.drainedBy,
+    this.replacesId,
+    this.turnId,
+  });
+}
+
+// Health given to a hero or an NPC, up to their maximum. Armour and bonus Health
+// have no part in it.
+class HealthGiven extends HealthEvent {
+  @override
+  final String id;
+  @override
+  final RollTarget target;
+  final int amount;
+
+  // An attribute of the target added to [amount], as CharacterAttribute.name.
+  // Null for none.
+  final String? targetAttribute;
+
+  // Whether only a dying target regains it.
+  final bool isForDying;
+
+  @override
+  final String? replacesId;
+
+  // That of the cast, as for damage.
+  @override
+  final String? turnId;
+
+  const HealthGiven({
+    required this.id,
+    required this.target,
+    required this.amount,
+    this.targetAttribute,
+    this.isForDying = false,
     this.replacesId,
     this.turnId,
   });

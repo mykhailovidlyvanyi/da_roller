@@ -627,6 +627,84 @@ void main() {
       );
     });
 
+    test('reads back Health given and whether it was taken', () {
+      final given =
+          sendAndRead(
+                const HealthGiven(
+                  id: 'h1',
+                  target: RollTarget(
+                    name: 'Bran',
+                    tokenId: 'b',
+                    characterId: 'bran',
+                  ),
+                  amount: 12,
+                  targetAttribute: 'CONSTITUTION',
+                  isForDying: true,
+                  replacesId: 'h0',
+                  turnId: 't1',
+                ),
+              )!
+              as HealthGiven;
+      expect((given.id, given.amount, given.turnId), ('h1', 12, 't1'));
+      expect(given.target.characterId, 'bran');
+      expect(given.targetAttribute, 'CONSTITUTION');
+      expect(given.isForDying, isTrue);
+      expect(given.replacesId, 'h0');
+
+      for (final isRefused in [true, false]) {
+        final taken =
+            sendAndRead(HealthTaken('h1', isRefused: isRefused))!
+                as HealthTaken;
+        expect((taken.givenId, taken.isRefused), ('h1', isRefused));
+      }
+    });
+
+    test('reads back who drained the damage', () {
+      const mage = RollTarget(name: 'Aria', tokenId: 'a', characterId: 'aria');
+      DamageDealt read(RollTarget? drainedBy) =>
+          sendAndRead(
+                DamageDealt(
+                  id: 'd1',
+                  target: const RollTarget(name: 'Genlock', tokenId: 'g'),
+                  damage: 5,
+                  drainedBy: drainedBy,
+                ),
+              )!
+              as DamageDealt;
+
+      expect(read(mage).drainedBy, mage);
+      expect(read(null).drainedBy, isNull);
+    });
+
+    test('leaves out Health it cannot read', () {
+      final json = codec.encode(
+        const HealthGiven(
+          id: 'h1',
+          target: RollTarget(name: 'Genlock', tokenId: 'g'),
+          amount: 5,
+        ),
+      );
+      expect(codec.decode(json), isA<HealthGiven>());
+      for (final garbage in <String, Object?>{
+        'id': 7,
+        'target': 'Genlock',
+        'amount': '5',
+        'targetAttribute': 3,
+        'replacesId': ['h0'],
+      }.entries) {
+        expect(
+          codec.decode({...json, garbage.key: garbage.value}),
+          isNull,
+          reason: garbage.key,
+        );
+      }
+      expect(codec.decode({...json, 'amount': -5}), isNull);
+      expect(
+        codec.decode({'v': json['v'], 'type': 'test.healthTaken'}),
+        isNull,
+      );
+    });
+
     test('reads back a request', () {
       const request = TestRequest(
         id: 'r1',

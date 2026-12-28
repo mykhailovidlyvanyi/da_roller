@@ -142,4 +142,18 @@ void main() {
 
     expect(opened, ['heal', null]);
   });
+
+  testWidgets('a spell longer than an action is cast in the grimoire', (
+    tester,
+  ) async {
+    await pumpSection(tester, spellIds: ['regeneration', 'heal']);
+
+    await tester.tap(
+      find.byKey(const ValueKey('spell-open-grimoire-regeneration')),
+    );
+    await tester.tap(find.byKey(const ValueKey('spell-cast-heal')));
+
+    expect(opened, ['regeneration']);
+    expect(casts, ['heal']);
+  });
 }

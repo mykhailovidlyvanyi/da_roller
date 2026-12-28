@@ -251,6 +251,22 @@
     "placeholders": { "cost": { "type": "int" } }
   },
   "spellRollHealing": "Roll healing",
+  "spellCastOnSelf": "On yourself",
+  "spellCastOnSelfTooltip": "Cast the spell on yourself ({cost} Mana)",
+  "@spellCastOnSelfTooltip": {
+    "placeholders": { "cost": { "type": "int" } }
+  },
+  "spellCastTarget": "Target",
+  "spellCastTargetGone": "{name} is out of reach now",
+  "@spellCastTargetGone": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "spellCastOutOfFight": "The casting takes longer than a turn: only out of a fight",
+  "spellCastFromGrimoire": "Cast from the grimoire",
+  "revivalRefused": "{name} is not dying: their Health has not changed",
+  "@revivalRefused": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "spellStrengthen": "Strengthen: +{cost} Mana",
   "@spellStrengthen": {
     "placeholders": { "cost": { "type": "int" } }
@@ -284,6 +300,8 @@
   "diceHitTooltip": "The total reached the Defence of the target",
   "diceMissTooltip": "The total fell short of the Defence of the target",
   "healthNoteLabel": "Health",
+  "healthNoteFull": "maximum",
+  "healthNoteNotDying": "no change, not dying",
   "diceSuccess": "Success",
   "diceFailure": "Failure",
   "diceSuccessTooltip": "The total reached the target number {target}",

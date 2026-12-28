@@ -70,6 +70,13 @@ class SpellCasting {
   // Rolls the damage or healing of the spell.
   final ValueChanged<Spell> onRollEffect;
 
+  // The caster as a target. Null when nobody can be healed here.
+  final RollTarget? selfTarget;
+
+  // Who on the battle map the spell reaches from the caster now, for a spell
+  // whose target is picked in the grimoire, see [isCastInGrimoire].
+  final List<RollTarget> Function(Spell spell) targetsInReach;
+
   const SpellCasting({
     required this.attributes,
     required this.combat,
@@ -85,9 +92,13 @@ class SpellCasting {
     required this.onStepChanged,
     required this.onCast,
     required this.onRollEffect,
+    this.selfTarget,
+    this.targetsInReach = _noTargets,
   });
 
   static List<RollEffect> _noEffects(DiceRoll roll) => const [];
+
+  static List<RollTarget> _noTargets(Spell spell) => const [];
 
   static TargetTestStage? _noTest(Spell spell) => null;
 
@@ -197,6 +208,15 @@ class SpellCasting {
   // no action of the turn.
   bool takesMajorAction(Spell spell) =>
       spell.castingTime == SpellCastingTime.majorAction;
+
+  // Such a spell is cast only in the grimoire. The custom ones of the NPCs are
+  // cast anywhere.
+  bool isCastInGrimoire(Spell spell) =>
+      !takesMajorAction(spell) && !spell.isCustom;
+
+  // It takes longer than a turn. It still can be cast, as the GM may allow it.
+  bool isTooLongForFight(Spell spell) =>
+      isCastInGrimoire(spell) && combat.isInEncounter;
 
   // The action the spell takes is already used. The spell still can be cast, as
   // the GM may allow more.

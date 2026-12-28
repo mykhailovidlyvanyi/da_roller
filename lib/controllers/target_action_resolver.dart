@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
@@ -10,6 +11,7 @@ import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -17,18 +19,20 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
+import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
 
 // What the attacks and spells of one character do to the tokens they are made
-// against on the battle map: what protects a target, the Health a hit takes,
-// and the tests of spells. The same for a hero and for the NPCs of the game
-// master.
+// against on the battle map: what protects a target, the Health a hit takes and
+// a spell gives, and the tests of spells. The same for a hero and for the NPCs
+// of the game master.
 class TargetActionResolver {
   final BattleMapController? battleMap;
   final NpcRosterController? npcs;
@@ -45,6 +49,11 @@ class TargetActionResolver {
   final String? Function() actorId;
   final bool isGameMaster;
 
+  // Hears of a target that is not dying and got no Health meant for the dying.
+  // Only for one this resolver heals by itself, see
+  // TargetTestsController.healthRefused for the others.
+  final ValueChanged<RollTarget>? onHealthRefused;
+
   TargetActionResolver({
     required this.battleMap,
     required this.npcs,
@@ -54,6 +63,7 @@ class TargetActionResolver {
     required this.rollHistory,
     required this.actorId,
     this.isGameMaster = false,
+    this.onHealthRefused,
   });
 
   // The damage that took Health off the tokens of the battle map, by its roll,
@@ -69,12 +79,21 @@ class TargetActionResolver {
       int bonusLost,
       int healthBefore,
       int? step,
+      RollTarget? drainedBy,
     })
   >
   _hits = {};
 
   // The same for the damage sent to other devices, with its id.
-  final Map<DiceRollResult, ({bool isPenetrating, String id})> _sentHits = {};
+  final Map<
+    DiceRollResult,
+    ({bool isPenetrating, String id, RollTarget? drainedBy})
+  >
+  _sentHits = {};
+
+  // The Health this resolver gave by itself, by HealthGiven.id, with the step on
+  // the map as in [_hits].
+  final Map<String, ({Healing healing, int? step})> _healings = {};
 
   BattleMapToken? get _actorToken {
     final id = actorId();
@@ -85,6 +104,53 @@ class TargetActionResolver {
         : isGameMaster
         ? map.tokenById(id)
         : map.heroToken(id);
+  }
+
+  // The hero who acts now. Null for an NPC.
+  String? get _casterId => isGameMaster ? null : actorId();
+
+  // Who acts now, as the target of their own spell. A hero needs no token for it,
+  // as their Health is on their sheet. Null for an NPC without one.
+  RollTarget? get selfTarget {
+    if (_actorToken case final token?) return _targetOf(token);
+
+    final casterId = _casterId;
+    final hero = casterId == null ? null : heroById?.call(casterId);
+    return hero == null
+        ? null
+        : RollTarget(
+            name: hero.info.name,
+            tokenId: hero.id,
+            characterId: hero.id,
+          );
+  }
+
+  static RollTarget _targetOf(BattleMapToken token) => RollTarget(
+    name: token.label,
+    tokenId: token.id,
+    characterId: token.kind == BattleMapTokenKind.hero ? token.sourceId : null,
+  );
+
+  // The others on the battle map [spell] reaches from the one who acts, nearest
+  // first.
+  List<RollTarget> targetsInReach(Spell spell) {
+    final actor = _actorToken;
+    final map = battleMap?.map;
+    if (actor == null || map == null) return const [];
+
+    int metersTo(BattleMapToken token) =>
+        BattleMap.metersBetween(actor.cell, token.cell);
+
+    final tokens = [
+      for (final token in map.tokens)
+        if (token.id != actor.id &&
+            spell.reach.any(
+              (zone) =>
+                  zone.kind.reachesTarget && metersTo(token) <= zone.meters,
+            ))
+          token,
+    ]..sort((a, b) => metersTo(a).compareTo(metersTo(b)));
+    return [for (final token in tokens) _targetOf(token)];
   }
 
   // Asks [target], a hero or an NPC, for the test of [spell], from the token
@@ -253,68 +319,80 @@ class TargetActionResolver {
 
   // Takes the damage of a hit, less the armour of the target, off its Health,
   // and notes it in the history of this device. [attackId] is TurnAttack.id,
-  // null for a spell.
+  // null for a spell. With [isDrained] the one who acts regains what the target
+  // took, see DrainedHealing.
   void hitTarget(
     DiceRollResult damage, {
     required bool isPenetrating,
     String? attackId,
+    bool isDrained = false,
   }) {
+    final drainedBy = isDrained ? selfTarget : null;
     if (_isTurnRewound ||
-        _sendHit(damage, isPenetrating: isPenetrating, damageId: attackId)) {
+        _sendHit(
+          damage,
+          isPenetrating: isPenetrating,
+          damageId: attackId,
+          drainedBy: drainedBy,
+        )) {
       return;
     }
 
     if (damage.roll.target case final target?) {
-      _hit(
+      final dealt = _hit(
         damage,
         target,
         damage.total,
         isPenetrating: isPenetrating,
         turnId: _turnId,
+        drainedBy: drainedBy,
       );
+      _giveDrained(damage, dealt, drainedBy);
     }
   }
 
-  // Takes the damage another device dealt to an NPC of this one. Does nothing
-  // and returns false for any other target.
-  bool takeDamage(DamageDealt event) {
+  // Takes the damage another device dealt to an NPC of this one, and returns how
+  // much got through its armour. Does nothing and returns null for any other
+  // target.
+  int? takeDamage(DamageDealt event) {
     final target = event.target;
-    if (target.characterId != null || statsOf(target) == null) return false;
+    if (target.characterId != null || statsOf(target) == null) return null;
 
     final replacesId = event.replacesId;
     if (replacesId != null && _hits.containsKey(replacesId)) {
-      _replaceHit(
+      return _replaceHit(
         replacesId,
         event.id,
         target,
         event.damage,
         turnId: event.turnId,
       );
-    } else {
-      _hit(
-        event.id,
-        target,
-        event.damage,
-        isPenetrating: event.isPenetrating,
-        turnId: event.turnId,
-      );
     }
-    return true;
+    return _hit(
+      event.id,
+      target,
+      event.damage,
+      isPenetrating: event.isPenetrating,
+      turnId: event.turnId,
+    );
   }
 
-  void _hit(
+  // Returns how much of the damage got through the armour, though the target may
+  // have had less Health, and 0 when it did nothing. So does [_replaceHit].
+  int _hit(
     Object key,
     RollTarget target,
     int damage, {
     required bool isPenetrating,
     required String? turnId,
+    RollTarget? drainedBy,
   }) {
     final stats = statsOf(target);
-    if (stats == null) return;
+    if (stats == null) return 0;
 
     final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
     final health = _changeHealth(target, -healthLost, turnId: turnId);
-    if (health == null) return;
+    if (health == null) return 0;
 
     _hits[key] = (
       isPenetrating: isPenetrating,
@@ -322,6 +400,7 @@ class TargetActionResolver {
       bonusLost: health.bonusLost,
       healthBefore: health.before,
       step: health.step,
+      drainedBy: drainedBy,
     );
     _noteHealth(
       target,
@@ -331,6 +410,7 @@ class TargetActionResolver {
       after: health.after,
       turnId: turnId,
     );
+    return healthLost;
   }
 
   // The damage each target takes from one roll, as the secondary targets of
@@ -369,25 +449,43 @@ class TargetActionResolver {
     }
   }
 
-  // A reroll of the damage of a hit replaces it: the target gets back
-  // what the first roll took, then loses what the new one deals. The note
-  // counts from the Health before the first roll. An undo of the hit on the map
+  // A reroll of the damage of a hit, or of the healing of a spell, replaces it:
+  // the target gets back what the first roll took, then loses what the new one
+  // deals. The note counts from the Health before the first roll. An undo of the hit on the map
   // has given the Health back already, but not the bonus.
   void rerollHit(DiceRollResult first, DiceRollResult reroll) {
     if (_isTurnRewound) return;
 
-    final sent = _sentHits.remove(first);
-    if (sent != null) {
-      _sendHit(reroll, isPenetrating: sent.isPenetrating, replacesId: sent.id);
+    if (_healingRolls.remove(first.id)) {
+      healTarget(reroll, replacesId: first.id);
       return;
     }
 
+    final sent = _sentHits.remove(first);
+    if (sent != null) {
+      _sendHit(
+        reroll,
+        isPenetrating: sent.isPenetrating,
+        replacesId: sent.id,
+        drainedBy: sent.drainedBy,
+      );
+      return;
+    }
+
+    final drainedBy = _hits[first]?.drainedBy;
     if (reroll.roll.target case final target?) {
-      _replaceHit(first, reroll, target, reroll.total, turnId: _turnId);
+      final dealt = _replaceHit(
+        first,
+        reroll,
+        target,
+        reroll.total,
+        turnId: _turnId,
+      );
+      _giveDrained(reroll, dealt, drainedBy, replaced: first);
     }
   }
 
-  void _replaceHit(
+  int _replaceHit(
     Object first,
     Object key,
     RollTarget target,
@@ -395,10 +493,10 @@ class TargetActionResolver {
     required String? turnId,
   }) {
     final hit = _hits[first];
-    if (hit == null) return;
+    if (hit == null) return 0;
 
     final stats = statsOf(target);
-    if (stats == null) return;
+    if (stats == null) return 0;
 
     final healthLost = stats.healthLost(
       damage,
@@ -413,7 +511,7 @@ class TargetActionResolver {
       turnId: turnId,
       replaced: (healthLost: stillLost, bonusLost: hit.bonusLost),
     );
-    if (health == null) return;
+    if (health == null) return 0;
 
     final healthBefore = isUndone
         ? health.before + hit.bonusLost
@@ -426,6 +524,7 @@ class TargetActionResolver {
       bonusLost: hit.bonusLost + health.bonusLost,
       healthBefore: healthBefore,
       step: health.step,
+      drainedBy: hit.drainedBy,
     );
     _noteHealth(
       target,
@@ -435,7 +534,202 @@ class TargetActionResolver {
       after: health.after,
       turnId: turnId,
     );
+    return healthLost;
   }
+
+  // -- Health given -----------------------------------------------------------
+
+  // The healing rolls that gave Health, by DiceRollResult.id, for their rerolls.
+  final Set<String> _healingRolls = {};
+
+  // Gives the target of the roll the Health it rolled. [replacesId] is the
+  // DiceRollResult.id of the roll it is made again for.
+  void healTarget(DiceRollResult healing, {String? replacesId}) {
+    final target = healing.roll.target;
+    if (target == null || _isTurnRewound) return;
+
+    _healingRolls.add(healing.id);
+    _giveHealth(
+      HealthGiven(
+        id: healing.id,
+        target: target,
+        amount: healing.total,
+        replacesId: replacesId,
+        turnId: _turnId,
+      ),
+    );
+  }
+
+  // Gives [target] [amount] Health + their own [targetAttribute], if they are
+  // dying, see RevivingHealing.
+  void reviveTarget(
+    RollTarget target,
+    int amount, {
+    required String targetAttribute,
+  }) {
+    if (_isTurnRewound) return;
+
+    _giveHealth(
+      HealthGiven(
+        id: const Uuid().v4(),
+        target: target,
+        amount: amount,
+        targetAttribute: targetAttribute,
+        isForDying: true,
+        turnId: _turnId,
+      ),
+    );
+  }
+
+  // Gives [mage] what the damage [roll] of this device drained from an NPC of
+  // this device.
+  void _giveDrained(
+    DiceRollResult roll,
+    int dealt,
+    RollTarget? mage, {
+    DiceRollResult? replaced,
+  }) {
+    if (mage == null || (dealt == 0 && replaced == null)) return;
+
+    _giveHealth(
+      HealthGiven(
+        id: TargetTestsController.drainedIdOf(roll.id),
+        target: mage,
+        amount: dealt,
+        replacesId: replaced == null
+            ? null
+            : TargetTestsController.drainedIdOf(replaced.id),
+        turnId: _turnId,
+      ),
+    );
+  }
+
+  // As with damage, the device with the sheet of the target takes it, and a hero
+  // gets it on their own sheet even here.
+  void _giveHealth(HealthGiven given) {
+    final tests = this.tests;
+    final target = given.target;
+    if (tests != null &&
+        (target.characterId != null || _npcOf(target) == null)) {
+      return tests.giveHealth(given, casterId: _casterId);
+    }
+
+    if (takeHealth(given) == false) {
+      rollHistory.add(
+        NotDyingNote(name: target.name, casterId: _casterId),
+        turnId: () => given.turnId,
+      );
+      onHealthRefused?.call(target);
+    }
+  }
+
+  // The copy of an NPC of this device, or the NPC itself when the sheet its new
+  // copies start from is the target.
+  Npc? _npcOf(RollTarget target) => switch (_npcTokenOf(target)) {
+    final token? => npcs?.copyOf(token),
+    null => npcs?.npcById(target.tokenId),
+  };
+
+  BattleMapToken? _npcTokenOf(RollTarget target) {
+    final token = battleMap?.map.tokenById(target.tokenId);
+    return token?.kind == BattleMapTokenKind.npc ? token : null;
+  }
+
+  // Gives Health to an NPC of this device, or to a hero of it when there are no
+  // [tests]. Null when the target is not here, and false when it is refused, see
+  // HealingService.amountFor.
+  bool? takeHealth(HealthGiven given) {
+    final target = given.target;
+    if (target.characterId case final characterId?) {
+      final hero = heroById?.call(characterId);
+      return hero == null
+          ? null
+          : _healSheet(hero, given, (healed) => onHeroChanged?.call(healed));
+    }
+
+    final npc = _npcOf(target);
+    if (npc == null) return null;
+
+    final token = _npcTokenOf(target);
+    return token == null
+        ? _healSheet(
+            npc.character,
+            given,
+            (healed) => npcs?.update(npc.copyWith(character: healed)),
+          )
+        : _healToken(token, npc.character, given);
+  }
+
+  bool _healSheet(
+    Character character,
+    HealthGiven given,
+    ValueChanged<Character> onHealed,
+  ) {
+    final healed = HealingService.apply(
+      character,
+      given,
+      replaced: _healings[given.replacesId]?.healing,
+    );
+    if (healed == null) return false;
+
+    _healings.remove(given.replacesId);
+    _healings[given.id] = (healing: healed.healing, step: null);
+    onHealed(healed.hero);
+    _addHealingNote(healed.note, given);
+    return true;
+  }
+
+  // The Health of a copy is on its token, see [_changeHealth].
+  bool _healToken(BattleMapToken token, Character copy, HealthGiven given) {
+    final battleMap = this.battleMap!;
+    final amount = HealingService.amountFor(copy, given);
+    if (amount == null) return false;
+
+    final replaced = _healings.remove(given.replacesId);
+    final step = replaced?.step;
+    final isUndone = step != null && battleMap.isUndone(step);
+    final int firstGained = isUndone ? 0 : replaced?.healing.gained ?? 0;
+    final before = token.health ?? 0;
+    final wanted = HealingService.healthAfter(
+      health: before,
+      maxHealth: token.maxHealth ?? 0,
+      amount: amount,
+      replaced: firstGained,
+    );
+    final isChanged = battleMap.perform(
+      ChangeBattleMapTokenHealth(tokenId: token.id, change: wanted - before),
+      by: isGameMaster
+          ? const BattleMapActor.gameMaster()
+          : BattleMapActor.hero(actorId() ?? ''),
+      turnId: () => given.turnId,
+    );
+    final after = battleMap.map.tokenById(token.id)?.health ?? before;
+    final bonus = copy.combat.bonusHealth;
+    final Healing healing = (
+      gained: after - max(0, before - firstGained),
+      healthBefore: replaced == null || isUndone
+          ? before + bonus
+          : replaced.healing.healthBefore,
+    );
+    _healings[given.id] = (
+      healing: healing,
+      step: isChanged ? battleMap.lastStep : null,
+    );
+    _addHealingNote(
+      HealthNote.healed(
+        name: given.target.name,
+        before: healing.healthBefore,
+        healing: amount,
+        after: after + bonus,
+        isFull: after == token.maxHealth,
+      ),
+      given,
+    );
+    return true;
+  }
+
+  void _addHealingNote(HealthNote note, HealthGiven given) =>
+      rollHistory.add(note, turnId: () => given.turnId);
 
   // Whether the sheet of [target] is not for this device to change: a hero gets
   // the damage on their own sheet even here, see [tests].
@@ -461,6 +755,7 @@ class TargetActionResolver {
     required bool isPenetrating,
     String? replacesId,
     String? damageId,
+    RollTarget? drainedBy,
   }) {
     final tests = this.tests;
     final target = damage.roll.target;
@@ -472,10 +767,15 @@ class TargetActionResolver {
       target: target,
       damage: damage.total,
       isPenetrating: isPenetrating,
+      drainedBy: drainedBy,
       replacesId: replacesId,
       damageId: damageId,
     );
-    _sentHits[damage] = (isPenetrating: isPenetrating, id: id);
+    _sentHits[damage] = (
+      isPenetrating: isPenetrating,
+      id: id,
+      drainedBy: drainedBy,
+    );
     return true;
   }
 

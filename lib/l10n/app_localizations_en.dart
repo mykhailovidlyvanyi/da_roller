@@ -587,6 +587,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellRollHealing => 'Roll healing';
 
   @override
+  String get spellCastOnSelf => 'On yourself';
+
+  @override
+  String spellCastOnSelfTooltip(int cost) {
+    return 'Cast the spell on yourself ($cost Mana)';
+  }
+
+  @override
+  String get spellCastTarget => 'Target';
+
+  @override
+  String spellCastTargetGone(String name) {
+    return '$name is out of reach now';
+  }
+
+  @override
+  String get spellCastOutOfFight =>
+      'The casting takes longer than a turn: only out of a fight';
+
+  @override
+  String get spellCastFromGrimoire => 'Cast from the grimoire';
+
+  @override
+  String revivalRefused(String name) {
+    return '$name is not dying: their Health has not changed';
+  }
+
+  @override
   String spellStrengthen(int cost) {
     return 'Strengthen: +$cost Mana';
   }
@@ -685,6 +713,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthNoteLabel => 'Health';
+
+  @override
+  String get healthNoteFull => 'maximum';
+
+  @override
+  String get healthNoteNotDying => 'no change, not dying';
 
   @override
   String get diceSuccess => 'Success';

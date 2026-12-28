@@ -17,9 +17,6 @@ import 'package:da_roller/widgets/battle_map/effects/map_effect.dart';
 //   are made by then: the effect only shows their result, and never rolls when
 //   it hits;
 // - show over the token the damage dealt or the Health restored;
-// - let Drain Life heal by all the damage dealt, even when the target had less
-//   Health left, up to the maximum of the caster, and by 0 when no damage was
-//   dealt;
 // - send the action to the other players, so that everyone sees the effect;
 // - keep the walking bomb on its token, with a test at the start of its turn
 //   and a burst that the game master confirms;

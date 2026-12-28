@@ -122,4 +122,22 @@ void main() {
     expect(dying.blockOf(lightning), ActionBlock.dying);
     expect(dying.canRollEffect, isFalse);
   });
+
+  test('a long spell is cast in the grimoire, and in a fight it is told but '
+      'not blocked', () {
+    expect(casting().isCastInGrimoire(rockArmor), isTrue);
+    expect(casting().isCastInGrimoire(lightning), isFalse);
+    expect(casting().isTooLongForFight(rockArmor), isFalse);
+
+    final fighting = casting(
+      combat: CharacterCombat(
+        maxMana: 30,
+        currentMana: 30,
+        isInEncounter: true,
+      ),
+    );
+    expect(fighting.isTooLongForFight(rockArmor), isTrue);
+    expect(fighting.isTooLongForFight(lightning), isFalse);
+    expect(fighting.blockOf(rockArmor), isNull);
+  });
 }

@@ -37,7 +37,7 @@ class RollHistoryController extends ChangeNotifier {
 
   // What the history of a character shows: its own rolls, the rolls of
   // other players and the rolls made against it, and the notes of the
-  // Health it lost. Other rolls of the other characters on this device are
+  // Health it lost or regained and of its casts that changed nothing. Other rolls of the other characters on this device are
   // left out.
   List<HistoryEntry> entriesFor(String characterId) => List.unmodifiable(
     _entries.where(
@@ -47,6 +47,7 @@ class RollHistoryController extends ChangeNotifier {
               entry.characterId == characterId ||
               entry.target?.characterId == characterId,
         HealthNote() => entry.characterId == characterId,
+        NotDyingNote() => entry.casterId == characterId,
       },
     ),
   );

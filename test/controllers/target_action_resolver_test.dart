@@ -230,4 +230,125 @@ void main() {
       expect(note(), (25, 22));
     });
   });
+
+  DiceRollResult healing(RollTarget target, int amount) => DiceRollResult(
+    roll: DiceRoll(
+      type: DiceRollType.damage,
+      diceCount: 1,
+      modifier: amount - 1,
+      target: target,
+    ),
+    diceResults: [1],
+  );
+
+  test('a hero of this device without a table of tests is healed at once', () {
+    const target = RollTarget(
+      name: 'Bran',
+      tokenId: 'bran',
+      characterId: 'bran',
+    );
+    var bran = Character(
+      combat: CharacterCombat(maxHealth: 30, currentHealth: 28),
+    );
+    final history = RollHistoryController();
+    addTearDown(history.dispose);
+    final resolver = TargetActionResolver(
+      battleMap: null,
+      npcs: null,
+      heroById: (_) => bran,
+      onHeroChanged: (hero) => bran = hero,
+      tests: null,
+      rollHistory: history,
+      actorId: () => 'aria',
+    );
+
+    final first = healing(target, 5);
+    resolver.healTarget(first);
+    expect(bran.combat.currentHealth, 30);
+    resolver.rerollHit(first, healing(target, 1));
+    expect(bran.combat.currentHealth, 29);
+  });
+
+  test('the sheet of an NPC heals itself without a token, its copies stay as '
+      'they are', () {
+    final npc = Npc(id: 'warden')
+        .withHealthAndMana(maxHealth: 20, maxMana: null);
+    npc.character.combat.currentHealth = 5;
+    final roster = NpcRosterController()..addAll([npc]);
+    final map = BattleMapController()
+      ..perform(
+        AddBattleMapToken(
+          tokenId: 'w1',
+          kind: BattleMapTokenKind.npc,
+          sourceId: 'warden',
+          name: 'Warden',
+          health: 7,
+          maxHealth: 20,
+        ),
+        by: const BattleMapActor.gameMaster(),
+      );
+    final history = RollHistoryController();
+    addTearDown(() {
+      history.dispose();
+      map.dispose();
+      roster.dispose();
+    });
+    TargetActionResolver(
+      battleMap: map,
+      npcs: roster,
+      heroById: null,
+      tests: null,
+      rollHistory: history,
+      actorId: () => null,
+      isGameMaster: true,
+    ).healTarget(
+      healing(const RollTarget(name: 'Warden', tokenId: 'warden'), 6),
+    );
+
+    expect(roster.npcs.single.character.combat.currentHealth, 11);
+    expect(map.map.tokenById('w1')!.health, 7);
+  });
+
+  test('a reroll of healing undone on the map gives its own alone', () {
+    const target = RollTarget(name: 'Warden', tokenId: 'w1');
+    final roster = NpcRosterController()
+      ..addAll([
+        Npc(id: 'warden').withHealthAndMana(maxHealth: 20, maxMana: null),
+      ]);
+    final map = BattleMapController()
+      ..perform(
+        AddBattleMapToken(
+          tokenId: 'w1',
+          kind: BattleMapTokenKind.npc,
+          sourceId: 'warden',
+          name: 'Warden',
+          health: 5,
+          maxHealth: 20,
+        ),
+        by: const BattleMapActor.gameMaster(),
+      );
+    final history = RollHistoryController();
+    addTearDown(() {
+      history.dispose();
+      map.dispose();
+      roster.dispose();
+    });
+    final resolver = TargetActionResolver(
+      battleMap: map,
+      npcs: roster,
+      heroById: null,
+      tests: null,
+      rollHistory: history,
+      actorId: () => null,
+      isGameMaster: true,
+    );
+    final first = healing(target, 6);
+    resolver.healTarget(first);
+    expect(map.map.tokenById('w1')!.health, 11);
+    map.undo(by: const BattleMapActor.gameMaster());
+    expect(map.map.tokenById('w1')!.health, 5);
+
+    resolver.rerollHit(first, healing(target, 2));
+    expect(map.map.tokenById('w1')!.health, 7);
+  });
 }

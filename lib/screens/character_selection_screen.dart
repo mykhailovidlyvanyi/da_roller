@@ -36,6 +36,7 @@ import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
 
 import 'package:da_roller/services/character_file_service.dart';
+import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 
@@ -113,10 +114,14 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       );
 
   StreamSubscription<DamageDealt>? _damageSubscription;
+  StreamSubscription<HealthGiven>? _healthSubscription;
 
   // What the damage dealt to the heroes of this device took, by its id, so a
   // reroll of it can replace it.
   final Map<String, HeroHit> _heroHits = {};
+
+  // The same for the Health given to them.
+  final Map<String, Healing> _heroHealings = {};
 
   // What the heroes rolled this turn, by their ids: an attack may wait for its
   // answer while their sheet is closed.
@@ -130,6 +135,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       ..onChanged = null
       ..turnRolls = null;
     unawaited(_damageSubscription?.cancel());
+    unawaited(_healthSubscription?.cancel());
     if (widget.gameTable == null) _gameTable.dispose();
     if (widget.rollHistory == null) _rollHistory.dispose();
     super.dispose();
@@ -144,6 +150,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       ..onChanged = _updateCharacter
       ..turnRolls = _turnRollsOf;
     _damageSubscription = widget.targetTests?.damageDealt.listen(_takeDamage);
+    _healthSubscription = widget.targetTests?.healthGiven.listen(_takeHealth);
 
     _characters = [
       Character(
@@ -373,7 +380,26 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     _heroHits[event.id] = taken.hit;
     _updateCharacter(taken.hero);
     _rollHistory.add(taken.note, turnId: () => event.turnId);
-    widget.targetTests?.confirmDamage(event.id);
+    widget.targetTests
+      ?..giveDrained(event, taken.dealt)
+      ..confirmDamage(event.id);
+  }
+
+  // The same for Health.
+  void _takeHealth(HealthGiven event) {
+    final characterId = event.target.characterId;
+    final hero = characterId == null ? null : _characterById(characterId);
+    if (hero == null) return;
+
+    final replaced = _heroHealings[event.replacesId];
+    widget.turns?.addHealthToStarts(event, replaced: replaced);
+    final healed = HealingService.apply(hero, event, replaced: replaced);
+    if (healed != null) {
+      _heroHealings[event.id] = healed.healing;
+      _updateCharacter(healed.hero);
+      _rollHistory.add(healed.note, turnId: () => event.turnId);
+    }
+    widget.targetTests?.confirmHealth(event.id, isRefused: healed == null);
   }
 
   void _returnToCharacterSelection() {

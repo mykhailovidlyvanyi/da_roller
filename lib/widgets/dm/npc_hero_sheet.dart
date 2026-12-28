@@ -12,6 +12,7 @@ import 'package:da_roller/controllers/turn_runner.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/models/dm/npc.dart';
@@ -107,6 +108,15 @@ class NpcHeroSheet extends StatelessWidget {
       answerTo: hits?.answerTo,
       onTargetHit: hits?.hitTarget,
       onTargetsHit: hits?.hitTargets,
+      onTargetHealed: hits?.healTarget,
+      onTargetRevived: hits?.reviveTarget,
+      // The NPC itself has no token, see TargetActionResolver.takeHealth.
+      selfTarget: hits == null
+          ? null
+          : openCopyId == null
+          ? RollTarget(name: npc.name, tokenId: npc.id)
+          : hits.selfTarget,
+      targetsInReach: hits?.targetsInReach,
       onRequestTest: tests?.requestSpellTest,
       castTestOf: tests?.castTestOf,
       castSecondaryTestsOf: tests?.castSecondaryTestsOf,

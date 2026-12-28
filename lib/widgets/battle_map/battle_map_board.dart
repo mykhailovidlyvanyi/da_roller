@@ -788,6 +788,13 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     BuildContext context,
     BattleMapActor actor,
   ) => [
+    // TODO: Remove the undo, as the rewind of the turn takes back all that was
+    // done on all devices. The undo knows only the map, so it takes back half of
+    // what changed a sheet too. For example, a hero with 10 Health drains 6 from
+    // an NPC with Drain Life: the undo gives the NPC its 6 back, but the hero
+    // keeps 16. If the mage is an NPC, the first undo takes the healing back and
+    // only the second one the damage. Out of a fight there is no turn to rewind,
+    // so decide first how a wrong move or a cleared map is taken back there.
     IconButton(
       tooltip: context.l10n.battleMapUndo,
       icon: const Icon(Icons.undo),

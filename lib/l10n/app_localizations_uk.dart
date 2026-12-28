@@ -595,6 +595,34 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellRollHealing => 'Кинути лікування';
 
   @override
+  String get spellCastOnSelf => 'На себе';
+
+  @override
+  String spellCastOnSelfTooltip(int cost) {
+    return 'Сотворити заклинання на себе ($cost мани)';
+  }
+
+  @override
+  String get spellCastTarget => 'Ціль';
+
+  @override
+  String spellCastTargetGone(String name) {
+    return '$name уже поза досяжністю';
+  }
+
+  @override
+  String get spellCastOutOfFight =>
+      'Творіння триває довше за хід: лише поза боєм';
+
+  @override
+  String get spellCastFromGrimoire => 'Творити з ґримуару';
+
+  @override
+  String revivalRefused(String name) {
+    return '$name не при смерті: Здоров\'я не змінилося';
+  }
+
+  @override
   String spellStrengthen(int cost) {
     return 'Посилити: +$cost мани';
   }
@@ -695,6 +723,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get healthNoteLabel => 'Здоров\'я';
+
+  @override
+  String get healthNoteFull => 'максимум';
+
+  @override
+  String get healthNoteNotDying => 'без змін, не при смерті';
 
   @override
   String get diceSuccess => 'Успіх';

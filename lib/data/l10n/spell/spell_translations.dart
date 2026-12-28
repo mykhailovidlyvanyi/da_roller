@@ -802,9 +802,9 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.regeneration.name': 'Regeneration',
     'spell.regeneration.description':
         'Serious wounds close and broken bones knit as you speed up the '
-        'natural healing of a target, doing in an hour what would normally '
-        'take weeks. The target regains 3d6 + Magic Health and is healed of '
-        'any major injuries, such as broken bones or damaged organs. '
+        'natural healing of a target you touch, or your own, doing in an hour '
+        'what would normally take weeks. The target regains 3d6 + Magic '
+        'Health and is healed of any major injuries, such as broken bones or damaged organs. '
         'Powerful as it is, this magic does not regrow severed body parts. '
         'It also cannot cure diseases or poisons, though it can ease some '
         'symptoms.',
@@ -1673,7 +1673,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.regeneration.name': 'Регенерація',
     'spell.regeneration.description':
         'Тяжкі рани затягуються, а зламані кістки зростаються: ви '
-        'прискорюєте природне загоєння цілі й за годину робите те, що '
+        'прискорюєте природне загоєння цілі, якої торкаєтеся, або своє, й за '
+        'годину робите те, що '
         "зазвичай забрало б тижні. Ціль відновлює 3d6 + Магія Здоров'я й "
         'виліковується від будь-яких тяжких травм, як-от переламів чи '
         'ушкоджених органів. Хоч яка потужна ця магія, вона не відрощує '

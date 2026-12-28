@@ -871,4 +871,82 @@ void main() {
     // Back at the top, over the map again.
     expect(tester.getTopLeft(find.byType(NpcTestsPanel)).dy, lessThan(100));
   });
+
+  group('a Warden that heals', () {
+    setUp(() {
+      final npc = roster.npcs.single;
+      roster.update(
+        npc.copyWith(
+          character: npc.character.copyWith(
+            spellIds: const ['heal', 'regeneration'],
+          ),
+        ),
+      );
+    });
+
+    Future<void> heal(WidgetTester tester, {String button = 'cast'}) async {
+      await tap(tester, onMap('map-actions-tab-major'));
+      await tap(tester, onMap('actions-spells'));
+      dice = [6, 5, 4];
+      await tap(tester, onMap('action-$button-heal'));
+      dice = [5];
+      await tap(tester, onMap('action-effect-roll-heal'));
+    }
+
+    int healthOf(String id) => map.map.tokenById(id)!.health!;
+    void hurt(String id, int health) => map.perform(
+      SetBattleMapTokenHealth(tokenId: id, health: health, maxHealth: 60),
+      by: gameMaster,
+    );
+
+    testWidgets('gives Health to another copy with none left, not to '
+        'itself', (tester) async {
+      hurt('w1', 20);
+      hurt('w2', 0);
+      await openMap(tester);
+      await target(tester, 'w2');
+      await heal(tester);
+      expect((healthOf('w1'), healthOf('w2')), (20, 5));
+      expect(roster.npcs.single.character.combat.currentHealth, 60);
+    });
+
+    testWidgets('gives Health to itself, whoever the target is', (
+      tester,
+    ) async {
+      hurt('w1', 20);
+      hurt('w2', 20);
+      await openMap(tester);
+      await target(tester, 'w2');
+      await heal(tester, button: 'cast-self');
+      expect((healthOf('w1'), healthOf('w2')), (25, 20));
+    });
+
+    testWidgets('sends the Health of a hero to their sheet', (tester) async {
+      final given = <HealthGiven>[];
+      tests.healthGiven.listen(given.add);
+      await openMap(tester);
+      await target(tester, 'aria');
+      await heal(tester);
+      expect(given.single.target.characterId, aria.id);
+      expect(given.single.amount, 5);
+      expect(aria.combat.currentHealth, 30);
+    });
+
+    testWidgets('casts Regeneration from the grimoire on the copy in '
+        'touch', (tester) async {
+      hurt('w2', 10);
+      await openMap(tester);
+      await tap(tester, onMap('map-actions-tab-major'));
+      await tap(tester, onMap('actions-open-grimoire'));
+      Finder key(String name) => find.byKey(ValueKey(name));
+      await tap(tester, key('spell_option_regeneration'));
+      await tap(tester, key('grimoire-target-w2'));
+      dice = [6, 5, 4];
+      await tap(tester, key('grimoire-cast-regeneration'));
+      dice = [1, 2, 3];
+      await tap(tester, key('grimoire-effect-roll-regeneration'));
+      // 6 + 6 of Magic.
+      expect(healthOf('w2'), 22);
+    });
+  });
 }

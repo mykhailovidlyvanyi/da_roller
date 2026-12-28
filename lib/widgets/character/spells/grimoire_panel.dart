@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/spells/spell_cast_buttons.dart';
@@ -21,8 +22,10 @@ import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 // and the rolls made here are in sight. It stays open after them. The close
 // button, a tap beside it and Escape close it.
 //
-// It knows no target, over the battle map too: what a spell cast here does to
-// others is left to the players and the GM.
+// Of the targets it knows only the caster and, for the spells that are cast
+// nowhere else, those they reach on the battle map, see
+// SpellCasting.isCastInGrimoire. What another spell cast here does to others is
+// left to the players and the GM.
 class GrimoirePanel extends StatefulWidget {
   static const double _margin = 16;
 
@@ -49,6 +52,9 @@ class GrimoirePanel extends StatefulWidget {
 class _GrimoirePanelState extends State<GrimoirePanel> {
   late String? _viewedSpellId =
       widget.initialSpellId ?? widget.spells.firstOrNull?.id;
+
+  // The target picked for the viewed spell.
+  RollTarget? _target;
 
   // Holds the focus while the grimoire is open, so Escape reaches it.
   final _focusScope = FocusScopeNode(debugLabel: 'Grimoire');
@@ -138,7 +144,10 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
                 spells: widget.spells,
                 viewedSpellId: _viewedSpellId,
                 onViewSpell: (spellId) {
-                  setState(() => _viewedSpellId = spellId);
+                  setState(() {
+                    _viewedSpellId = spellId;
+                    _target = null;
+                  });
                 },
                 actionBuilder: _buildCasting,
               ),
@@ -153,7 +162,15 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
   Widget _buildCasting(Spell spell) {
     final casting = widget.casting;
     final l10n = context.l10n;
-    final note = spellCastNote(l10n, casting, spell);
+    final targets = casting.isCastInGrimoire(spell)
+        ? casting.targetsInReach(spell)
+        : const <RollTarget>[];
+    // They may have moved away or left the map since they were picked.
+    final target = _target;
+    final targetNote = target == null || targets.contains(target)
+        ? null
+        : l10n.spellCastTargetGone(target.name);
+    final note = targetNote ?? spellCastNote(l10n, casting, spell);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,11 +183,15 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
             keyPrefix: 'grimoire',
             alignment: MainAxisAlignment.start,
           ),
+        if (targets.isNotEmpty || target != null)
+          _buildTargets(l10n, {...targets, ?target}),
         SpellCastButtons(
           spell: spell,
           casting: casting,
           keyPrefix: 'grimoire',
           style: SpellCastButtonStyle.labelled,
+          target: target,
+          targetNote: targetNote,
         ),
         Text.rich(
           spellResistSpan(
@@ -193,6 +214,35 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
             note,
             key: const ValueKey('grimoire-cast-note'),
             style: const TextStyle(color: AppColors.warning, fontSize: 12),
+          ),
+      ],
+    );
+  }
+
+  // A tap picks the target of the cast, and one more takes it back.
+  Widget _buildTargets(AppLocalizations l10n, Set<RollTarget> targets) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          '${l10n.spellCastTarget}:',
+          style: const TextStyle(color: AppColors.muted, fontSize: 13),
+        ),
+        for (final target in targets)
+          ChoiceChip(
+            key: ValueKey('grimoire-target-${target.tokenId}'),
+            label: Text(target.name),
+            selected: target == _target,
+            showCheckmark: false,
+            selectedColor: AppColors.surface,
+            backgroundColor: AppColors.background,
+            side: BorderSide(
+              color: target == _target ? AppColors.selected : AppColors.border,
+            ),
+            onSelected: (isPicked) =>
+                setState(() => _target = isPicked ? target : null),
           ),
       ],
     );
