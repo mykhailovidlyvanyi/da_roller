@@ -4,7 +4,13 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
 
 // What an action or a spell in effect adds to a roll. [name] is shown.
-typedef RollEffect = ({String name, int bonus, int extraDice});
+// [isPenetrating] when the bonus is damage that pierces armour by itself.
+typedef RollEffect = ({
+  String name,
+  int bonus,
+  int extraDice,
+  bool isPenetrating,
+});
 
 // Nothing adds to the rolls of [weapon].
 List<RollEffect> noRollEffects(Weapon weapon) => const [];
@@ -18,6 +24,7 @@ extension RollEffectsOnRoll on DiceRoll {
     this,
     (roll, effect) => roll
         .withBonus(effect.bonus, effect.name)
-        .withExtraDice(effect.extraDice),
+        .withExtraDice(effect.extraDice)
+        .withPenetratingBonus(effect.isPenetrating ? effect.bonus : 0),
   );
 }

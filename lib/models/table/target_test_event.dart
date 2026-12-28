@@ -165,12 +165,53 @@ class HealthTaken extends TargetTestEvent {
   String get id => 'taken $givenId';
 }
 
-// What changes the Health of [target] on the device that holds their sheet. It is
-// sent again until that device tells that it took it.
-sealed class HealthEvent extends TargetTestEvent {
-  const HealthEvent();
+// What changes the sheet of [target] on the device that holds it. It is sent
+// again until that device tells that it took it.
+sealed class SheetEvent extends TargetTestEvent {
+  const SheetEvent();
 
   RollTarget get target;
+}
+
+// A spell knocked [target] down. The same on every device for one cast and target,
+// so it counts once.
+class KnockedDown extends SheetEvent {
+  // DiceRollResult.id of the cast.
+  final String castId;
+  @override
+  final RollTarget target;
+
+  // Whether they lose the action they prepared too.
+  final bool losesPrepared;
+
+  // That of the cast, as for damage.
+  @override
+  final String? turnId;
+
+  const KnockedDown({
+    required this.castId,
+    required this.target,
+    this.losesPrepared = false,
+    this.turnId,
+  });
+
+  @override
+  String get id => 'knocked $castId ${target.tokenId}';
+}
+
+// The device with the sheet of the target has laid them down.
+class KnockTaken extends TargetTestEvent {
+  final String knockId;
+
+  const KnockTaken(this.knockId);
+
+  @override
+  String get id => 'taken $knockId';
+}
+
+// What changes the Health of [target].
+sealed class HealthEvent extends SheetEvent {
+  const HealthEvent();
 
   // The one this replaces, as a reroll does: what that one did is taken back
   // first.
@@ -187,6 +228,10 @@ class DamageDealt extends HealthEvent {
   final RollTarget target;
   final int damage;
   final bool isPenetrating;
+
+  // How much of [damage] pierces armour when the rest does not, see
+  // DiceRoll.penetratingBonus.
+  final int penetrating;
 
   // Who regains all that gets through the armour, see DrainedHealing. The device
   // of the target gives it to them with HealthGiven, as only that one knows how
@@ -205,6 +250,7 @@ class DamageDealt extends HealthEvent {
     required this.target,
     required this.damage,
     this.isPenetrating = false,
+    this.penetrating = 0,
     this.drainedBy,
     this.replacesId,
     this.turnId,

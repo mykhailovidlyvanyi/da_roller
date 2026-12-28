@@ -1,0 +1,698 @@
+//lib/controllers/spell_effects_controller.dart
+
+import 'dart:async';
+
+import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+
+import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/device_heroes.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/target_tests_controller.dart';
+import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/models/battle_map/battle_map.dart';
+import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
+import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
+import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
+import 'package:da_roller/models/spells/spell_cast.dart';
+import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/spell_effect_service.dart';
+import 'package:da_roller/services/spell_roll_service.dart';
+import 'package:da_roller/services/target_test_service.dart';
+
+// A cast whose targets are still rolling their tests.
+class _OpenCast {
+  final SpellCast cast;
+  final SpellEffectRule rule;
+  final BattleMapToken caster;
+  final BattleMapActor by;
+
+  // The turn it was cast in, for the map and for those it knocks down.
+  final String? turnId;
+
+  // The effect of the cast on a target.
+  final SpellEffect Function(String targetId, {required bool isResisted})
+  effectOn;
+
+  // Whether the sheet of the caster keeps track of the spell.
+  final bool hasRecord;
+
+  // The main target of a cast with one, else null.
+  final String? mainId;
+
+  // The tests that go on, by the tokens of the targets.
+  final Map<String, String> openTests;
+
+  // Those of the tests this device already knows of: a request takes a moment to
+  // come, even its own.
+  final Set<String> knownTests = {};
+
+  // Those who have rolled, and whether they passed, until it is dealt with.
+  final Map<String, bool> rolled = {};
+
+  bool hasPut = false;
+  bool isOver = false;
+
+  _OpenCast({
+    required this.cast,
+    required this.rule,
+    required this.caster,
+    required this.by,
+    required this.turnId,
+    required this.effectOn,
+    required this.hasRecord,
+    required this.mainId,
+    required this.openTests,
+  });
+}
+
+// Keeps what the spells do to their targets on the tokens of the battle map, and
+// the sheets of this device in step with it, whatever screen is open: a cast puts
+// its effects there once the targets have rolled their tests, its upkeep makes them
+// longer, and its end on the sheet of the caster ends them. The heroes and the
+// copies of the NPCs get their numbers from what is on their tokens.
+//
+// It tells its listeners when it has changed a hero. It must hear of the changes of
+// the map before EncounterTurnsController does, so a turn that starts finds the
+// effects as they are in it.
+class SpellEffectsController extends ChangeNotifier {
+  final BattleMapController battleMap;
+  final NpcRosterController npcs;
+  final DeviceHeroes heroes;
+  final TargetTestsController? tests;
+
+  final List<_OpenCast> _open = [];
+
+  // The casts of each sheet of this device whose effects are on the map, with the
+  // rounds they had when it was kept last, by the token of an NPC or the id of a
+  // hero.
+  final Map<String, Map<String, int?>> _kept = {};
+
+  // The tokens whose own spells were put on the map as they came to it.
+  final Set<String> _met = {};
+
+  bool _isTidying = false;
+  bool _isFollowingMap = false;
+  bool _isDisposed = false;
+
+  SpellEffectsController({
+    required this.battleMap,
+    required this.npcs,
+    required this.heroes,
+    this.tests,
+  }) {
+    battleMap.addListener(_onMapChanged);
+    tests?.addListener(_onTestsChanged);
+    heroes
+      ..prepare = _withEffects
+      ..onKept = _onHeroKept;
+    npcs
+      ..prepareCopy = ((npc, token) =>
+          npc.copyWith(character: _withEffectsOf(npc.character, token.id)))
+      ..onCopyKept = _onKept;
+  }
+
+  // -- The sheets -------------------------------------------------------------
+
+  Character _withEffects(Character hero) =>
+      _withEffectsOf(hero, battleMap.map.heroToken(hero.id)?.id);
+
+  // [character] with what is on their token now, the same object when nothing has
+  // changed.
+  Character _withEffectsOf(Character character, String? tokenId) {
+    final map = battleMap.map;
+    final effects = tokenId == null || map.tokenById(tokenId) == null
+        ? null
+        : SpellEffectService.effectsOn(map, tokenId);
+    final isSame = const ListEquality<TokenEffect>().equals(
+      character.combat.tokenEffects,
+      effects,
+    );
+
+    return ActiveSpellService.withSpellBonuses(
+      isSame
+          ? character
+          : character.copyWith(
+              combat: character.combat.copyWith()..tokenEffects = effects,
+            ),
+    );
+  }
+
+  void _onHeroKept(Character hero) => _onKept(hero.id, hero);
+
+  // The sheet has changed: what it tells of its casts goes to the map. Not at once,
+  // as the map may be telling of a change itself.
+  void _onKept(String sheetId, Character character) {
+    final before = _kept[sheetId] ?? const {};
+    final now = {
+      for (final spell in character.combat.spells)
+        if (spell.isOnMap) ?spell.castId: spell.roundsLeft,
+    };
+    _kept[sheetId] = now;
+    // What is cast from now on goes to the map by itself.
+    if (!_isFollowingMap) {
+      if (_tokenOf(sheetId)?.id case final tokenId?) _met.add(tokenId);
+    }
+
+    for (final MapEntry(key: castId, value: rounds) in before.entries) {
+      if (!now.containsKey(castId)) {
+        _later(() => _endCast(sheetId, castId));
+      } else if (now[castId] case final left? when left != rounds) {
+        // The map counts the rounds of a fight by itself.
+        if (left > (rounds ?? 0) || !_isFightOn) {
+          _later(() => _setRounds(sheetId, castId));
+        }
+      }
+    }
+  }
+
+  bool get _isFightOn => battleMap.map.encounter?.hasBegun ?? false;
+
+  void _later(VoidCallback change) {
+    unawaited(
+      Future.microtask(() {
+        if (!_isDisposed) change();
+      }),
+    );
+  }
+
+  // The token of a sheet of this device, or null when it is not on the map.
+  BattleMapToken? _tokenOf(String sheetId) =>
+      battleMap.map.heroToken(sheetId) ?? battleMap.map.tokenById(sheetId);
+
+  static BattleMapActor _actorOf(BattleMapToken token) => switch (token.kind) {
+    BattleMapTokenKind.hero => BattleMapActor.hero(token.sourceId),
+    BattleMapTokenKind.npc => const BattleMapActor.gameMaster(),
+  };
+
+  // Null when the sheet is not on this device.
+  Character? _characterOf(BattleMapToken token) => switch (token.kind) {
+    BattleMapTokenKind.hero => heroes.byId(token.sourceId),
+    BattleMapTokenKind.npc => npcs.copyOf(token)?.character,
+  };
+
+  // Changes the combat state of the one [token] stands for in place.
+  void _changeSheet(BattleMapToken token, void Function(Character) change) {
+    switch (token.kind) {
+      case BattleMapTokenKind.hero:
+        final hero = heroes.byId(token.sourceId);
+        if (hero == null) return;
+
+        change(hero);
+        heroes.update(hero.copyWith());
+        notifyListeners();
+      case BattleMapTokenKind.npc:
+        final npc = npcs.copyOf(token);
+        if (npc == null) return;
+
+        change(npc.character);
+        npcs.updateCopy(token.id, npc);
+    }
+  }
+
+  // The caster has ended the spell, or could not pay for it.
+  void _endCast(String sheetId, String castId) {
+    final token = _tokenOf(sheetId);
+    if (token == null || !_isOnMap(castId)) return;
+
+    battleMap.perform(RemoveSpellEffects(castId), by: _actorOf(token));
+  }
+
+  void _setRounds(String sheetId, String castId) {
+    final token = _tokenOf(sheetId);
+    final record = token == null ? null : _recordOf(token, castId);
+    final rounds = record?.roundsLeft;
+    final effect = battleMap.map.effects.firstWhereOrNull(
+      (effect) => effect.castId == castId,
+    );
+    if (token == null || rounds == null || effect == null) return;
+    if ((battleMap.map.roundsLeftOf(effect) ?? effect.rounds) == rounds) return;
+
+    battleMap.perform(
+      SetSpellEffectRounds(
+        castId: castId,
+        rounds: rounds,
+        hasUpkeep: _hasUpkeep(record!),
+      ),
+      by: _actorOf(token),
+    );
+  }
+
+  static bool _hasUpkeep(ActiveSpell record) =>
+      record.upkeep != null && record.extensionsLeft != 0;
+
+  ActiveSpell? _recordOf(BattleMapToken token, String castId) =>
+      _characterOf(token)?.combat.spells
+          .firstWhereOrNull((spell) => spell.castId == castId);
+
+  bool _isOnMap(String castId) =>
+      battleMap.map.effects.any((effect) => effect.castId == castId);
+
+  // -- The map ----------------------------------------------------------------
+
+  void _onMapChanged() {
+    if (_isDisposed) return;
+
+    var hasChanged = false;
+    _isFollowingMap = true;
+    for (final hero in heroes.all) {
+      final now = _withEffects(hero);
+      if (identical(now, hero)) continue;
+
+      heroes.update(now);
+      hasChanged = true;
+    }
+    _isFollowingMap = false;
+    if (hasChanged) notifyListeners();
+    _tidyLater();
+  }
+
+  void _tidyLater() {
+    if (_isTidying) return;
+
+    _isTidying = true;
+    _later(() {
+      _isTidying = false;
+      _tidy();
+    });
+  }
+
+  // Once all who follow the map have dealt with its change.
+  void _tidy() {
+    final map = battleMap.map;
+    final encounter = map.encounter;
+    _open.removeWhere((open) => encounter?.isRewound(open.turnId) ?? false);
+    _met.removeWhere((id) => map.tokenById(id) == null);
+
+    for (final token in map.tokens) {
+      final character = _characterOf(token);
+      if (character == null) continue;
+
+      _dropGone(token, character);
+      if (_met.add(token.id)) _putOwn(token, character);
+    }
+    _dropOfAbsent();
+  }
+
+  // The effects of the cast are gone from all its targets, as when the game master
+  // has ended them or a later cast took their place: there is nothing to keep up.
+  void _dropGone(BattleMapToken token, Character character) {
+    final gone = [
+      for (final spell in character.combat.spells)
+        if (spell.isOnMap && !_isOnMap(spell.castId ?? '')) spell,
+    ];
+    if (gone.isEmpty) return;
+
+    _changeSheet(token, (character) {
+      gone.forEach(character.combat.removeSpell);
+    });
+  }
+
+  // The same for the heroes whose token has left the map with what was on it.
+  void _dropOfAbsent() {
+    for (final hero in heroes.all) {
+      if (battleMap.map.heroToken(hero.id) != null) continue;
+
+      final gone = [
+        for (final spell in hero.combat.spells)
+          if (spell.isOnMap && !_isOnMap(spell.castId ?? '')) spell,
+      ];
+      if (gone.isEmpty) continue;
+
+      gone.forEach(hero.combat.removeSpell);
+      heroes.update(hero.copyWith());
+      notifyListeners();
+    }
+  }
+
+  // The spells one had on themselves before their token came to the map.
+  void _putOwn(BattleMapToken token, Character character) {
+    for (final record in character.combat.spells) {
+      final spell = findSpellById(record.spellId);
+      if (spell == null ||
+          spell.type == SpellType.attack ||
+          !ActiveSpellService.isPutOnTokens(record.spellId) ||
+          !record.onSelf ||
+          record.isOnMap ||
+          record.needsUpkeep) {
+        continue;
+      }
+
+      final castId = record.castId ?? const Uuid().v4();
+      final effectOn = _effectMaker(
+        castId: castId,
+        spell: spell,
+        step: record.step,
+        record: record,
+        token: token,
+        caster: character,
+      );
+      final isPut = battleMap.perform(
+        PutSpellEffects([effectOn(token.id, isResisted: false)]),
+        by: _actorOf(token),
+      );
+      if (isPut) {
+        _changeSheet(
+          token,
+          (character) => character.combat.putSpellOnMap(record, castId),
+        );
+      }
+    }
+  }
+
+  // -- Casts ------------------------------------------------------------------
+
+  // What a cast of [spell] gives each of its targets, with the numbers of [caster]
+  // as they are now. [record] is what the sheet of the caster keeps of it, null for
+  // a spell it keeps no track of.
+  static SpellEffect Function(String targetId, {required bool isResisted})
+  _effectMaker({
+    required String castId,
+    required Spell spell,
+    required int step,
+    required ActiveSpell? record,
+    required BattleMapToken token,
+    required Character caster,
+  }) {
+    // The spell itself adds to it by its rule, and one cast before gives way to
+    // this one.
+    final bonus = ActiveSpellService.spellsInEffect(caster)
+        .where((one) => one.spell.id != spell.id)
+        .total((modifiers) => modifiers.spellpower);
+    final rounds = record == null
+        ? spellEffectRules[spell.id]?.rounds
+        : record.roundsLeft;
+    final span = record?.isOfMinutes ?? false
+        ? SpellEffectSpan.minutes
+        : rounds != null
+        ? SpellEffectSpan.rounds
+        : record?.endsWithEncounter ?? false
+        ? SpellEffectSpan.encounter
+        : SpellEffectSpan.untilRemoved;
+
+    return (targetId, {required isResisted}) => SpellEffect(
+      castId: castId,
+      spellId: spell.id,
+      step: step,
+      casterId: token.id,
+      targetId: targetId,
+      magic: SpellRollService.attributeValue(
+        caster.attributes,
+        SpellRollService.magicAttribute,
+      ),
+      spellpower: SpellRollService.spellpower(spell, caster.attributes) + bonus,
+      isResisted: isResisted,
+      span: span,
+      rounds: rounds,
+      hasUpkeep: record != null && _hasUpkeep(record),
+    );
+  }
+
+  // The one with the token [casterId] has cast a spell. Without a token it stays on
+  // their sheet alone.
+  void cast(
+    SpellCast cast, {
+    required String? casterId,
+    required Character character,
+  }) {
+    final spell = cast.spell;
+    final rule = spell.isCustom ? null : spellEffectRules[spell.id];
+    final map = battleMap.map;
+    final token = casterId == null ? null : map.tokenById(casterId);
+    if (rule == null || rule.isZone || token == null) return;
+
+    // The turn was taken back while the dice rolled.
+    final turnId = tests?.turnId ?? battleMap.turnId;
+    if (map.encounter?.isRewound(turnId) ?? false) return;
+
+    final targets = _targetsOf(cast, rule, token);
+    if (targets.isEmpty) return;
+
+    final record = character.combat.spells.firstWhereOrNull(
+      (record) => record.castId == cast.id,
+    );
+    if (rule.fall == SpellFall.everyone) {
+      for (final target in targets) {
+        _knockDown(cast.id, target, rule, turnId);
+      }
+    }
+
+    final hasTest = spell.test?.isAskedOnCast ?? false;
+    final open = _OpenCast(
+      cast: cast,
+      rule: rule,
+      caster: token,
+      by: _actorOf(token),
+      turnId: turnId,
+      effectOn: _effectMaker(
+        castId: cast.id,
+        spell: spell,
+        step: cast.step,
+        record: record,
+        token: token,
+        caster: character,
+      ),
+      hasRecord: record != null,
+      mainId: rule.isEndedByMainTarget ? targets.first.id : null,
+      openTests: hasTest
+          ? {for (final target in targets) target.id: ?cast.testIds[target.id]}
+          : {},
+    );
+    if (hasTest) {
+      if (open.openTests.isEmpty) return;
+
+      _open.add(open);
+    } else {
+      open.rolled.addAll({for (final target in targets) target.id: false});
+    }
+    _settle(open);
+  }
+
+  List<BattleMapToken> _targetsOf(
+    SpellCast cast,
+    SpellEffectRule rule,
+    BattleMapToken caster,
+  ) {
+    final map = battleMap.map;
+    // It lasts on the caster, and reaches the others from there.
+    if (rule.auraRadius != null) return [caster];
+
+    final spell = cast.spell;
+    final picked = [
+      for (final target in [?cast.target, ...cast.secondaries])
+        ?_tokenOfTarget(target),
+    ];
+    // Nobody was picked on the map: a spell that helps works on the allies in its
+    // circle, or on the caster. Whom an attack is on only the player knows.
+    if (picked.isEmpty) {
+      if (spell.type == SpellType.attack) return const [];
+
+      if (spell.area case CircleAroundCaster(:final radius)) {
+        picked.addAll(
+          map.tokens.where(
+            (token) =>
+                token.kind == caster.kind &&
+                BattleMap.metersBetween(token.cell, caster.cell) <= radius,
+          ),
+        );
+      }
+    }
+    if ((picked.isEmpty || rule.includesCaster) && !picked.contains(caster)) {
+      picked.add(caster);
+    }
+    return picked;
+  }
+
+  // A hero picked without the map has no token in the target.
+  BattleMapToken? _tokenOfTarget(RollTarget target) =>
+      battleMap.map.tokenById(target.tokenId) ??
+      switch (target.characterId) {
+        final id? => battleMap.map.heroToken(id),
+        null => null,
+      };
+
+  void _onTestsChanged() {
+    if (_isDisposed) return;
+
+    // At once, as a settled test may be closed right after. What comes of it has to
+    // wait: the map may be telling of a change now.
+    for (final open in _open) {
+      if (_readTests(open)) _later(() => _settle(open));
+    }
+  }
+
+  // Whether something has changed.
+  bool _readTests(_OpenCast open) {
+    final tests = this.tests!;
+    var hasChanged = false;
+
+    for (final MapEntry(key: targetId, value: testId)
+        in open.openTests.entries.toList()) {
+      final outcome = tests.outcomeOf(testId);
+      if (outcome != null) open.knownTests.add(testId);
+      if (outcome is! TestWon) {
+        // It is gone once nobody waits for it any more: it came to nothing.
+        if (outcome != null || !open.knownTests.contains(testId)) continue;
+      }
+
+      open.openTests.remove(targetId);
+      if (outcome case TestWon(:final winner)) {
+        open.rolled[targetId] = winner == TestSide.target;
+      }
+      hasChanged = true;
+    }
+    return hasChanged;
+  }
+
+  void _settle(_OpenCast open) {
+    if (open.isOver) return;
+
+    final isRewound = battleMap.map.encounter?.isRewound(open.turnId) ?? false;
+    // The caster has ended the spell already.
+    final isEnded =
+        open.hasRecord && _recordOf(open.caster, open.cast.id) == null;
+    if (isRewound || isEnded) {
+      _close(open);
+      return;
+    }
+
+    if (open.mainId case final mainId?) {
+      if (open.openTests.containsKey(mainId)) return;
+
+      if (open.rolled[mainId] == true) {
+        final others = [...open.openTests.values];
+        open.openTests.clear();
+        open.rolled.removeWhere((id, _) => id != mainId);
+        for (final testId in others) {
+          tests?.cancel(testId);
+        }
+      } else {
+        // Whoever else passes is free of it.
+        open.rolled.removeWhere((id, hasPassed) => hasPassed);
+      }
+    }
+
+    _applyTo(open);
+    if (open.openTests.isNotEmpty) return;
+
+    _close(open);
+    // It works on nobody.
+    if (open.hasRecord && !open.hasPut) {
+      _changeSheet(open.caster, (character) {
+        final record = _recordIn(character, open.cast.id);
+        if (record != null) character.combat.removeSpell(record);
+      });
+    }
+  }
+
+  void _close(_OpenCast open) {
+    open.isOver = true;
+    _open.remove(open);
+  }
+
+  // What the cast does to those who have rolled.
+  void _applyTo(_OpenCast open) {
+    final rule = open.rule;
+    final rolled = {...open.rolled};
+    open.rolled.clear();
+
+    if (rule.fall == SpellFall.thoseWhoFail) {
+      for (final MapEntry(key: targetId, value: hasPassed) in rolled.entries) {
+        final target = battleMap.map.tokenById(targetId);
+        if (hasPassed || target == null) continue;
+
+        _knockDown(open.cast.id, target, rule, open.turnId);
+      }
+    }
+
+    final effects = [
+      for (final MapEntry(key: targetId, value: hasPassed) in rolled.entries)
+        if ((hasPassed ? rule.resisted : rule.modifiers) != null)
+          open.effectOn(targetId, isResisted: hasPassed),
+    ];
+    if (effects.isEmpty) return;
+
+    final isPut = battleMap.perform(
+      PutSpellEffects(effects),
+      by: open.by,
+      turnId: () => open.turnId,
+    );
+    if (!isPut) return;
+
+    open.hasPut = true;
+    if (!open.hasRecord) return;
+
+    _changeSheet(open.caster, (character) {
+      final record = _recordIn(character, open.cast.id);
+      if (record != null && !record.isOnMap) {
+        character.combat.putSpellOnMap(record, open.cast.id);
+      }
+    });
+  }
+
+  static ActiveSpell? _recordIn(Character character, String castId) => character
+      .combat
+      .spells
+      .firstWhereOrNull((spell) => spell.castId == castId);
+
+  void _knockDown(
+    String castId,
+    BattleMapToken target,
+    SpellEffectRule rule,
+    String? turnId,
+  ) => tests?.knockDown(
+    KnockedDown(
+      castId: castId,
+      target: RollTarget(
+        name: target.label,
+        tokenId: target.id,
+        characterId: target.kind == BattleMapTokenKind.hero
+            ? target.sourceId
+            : null,
+      ),
+      losesPrepared: rule.losesPrepared,
+      turnId: turnId,
+    ),
+  );
+
+  // -- Ending by hand ---------------------------------------------------------
+
+  // Ends the effect on its target. Null when [by] may not: only the game master
+  // ends the spells of others.
+  VoidCallback? endOf(TokenEffect one, {required BattleMapActor by}) {
+    final caster = battleMap.map.tokenById(one.effect.casterId);
+    if (!by.isGameMaster && (caster == null || !by.controls(caster))) {
+      return null;
+    }
+
+    return () => battleMap.perform(
+      RemoveSpellEffects(one.effect.castId, targetId: one.effect.targetId),
+      by: by,
+    );
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    battleMap.removeListener(_onMapChanged);
+    tests?.removeListener(_onTestsChanged);
+    heroes
+      ..prepare = null
+      ..onKept = null;
+    npcs
+      ..prepareCopy = null
+      ..onCopyKept = null;
+    super.dispose();
+  }
+}

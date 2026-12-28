@@ -141,6 +141,12 @@ class TestRequest {
 
   bool get isOpposed => difficulty is TestOpposed;
 
+  // Whether [side] rolls against the spellpower of the caster of a spell.
+  bool isAgainstSpellpowerOf(TestSide side) =>
+      side == TestSide.target &&
+      source is SpellTestSource &&
+      difficulty is TestAgainst;
+
   TestParty partyOf(TestSide side) =>
       side == TestSide.initiator ? initiator : target;
 

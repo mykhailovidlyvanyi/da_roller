@@ -3196,6 +3196,64 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellOnOther => 'на іншому';
 
   @override
+  String effectStrength(String bonus) {
+    return '$bonus до Сили';
+  }
+
+  @override
+  String effectDexterity(String bonus) {
+    return '$bonus до Спритності';
+  }
+
+  @override
+  String effectTestsAgainstSpellpower(String bonus) {
+    return '$bonus до перевірок проти сили заклинань';
+  }
+
+  @override
+  String effectPenetratingMeleeDamage(String bonus) {
+    return '$bonus проникної шкоди в ближньому бою';
+  }
+
+  @override
+  String effectLightningAttack(int cost) {
+    return 'Блискавична атака за $cost ОТ';
+  }
+
+  @override
+  String get effectNoMajorAction => 'без основної дії';
+
+  @override
+  String get effectNoMoveOrAttack => 'без руху й атак';
+
+  @override
+  String get effectNoActions => 'без дій';
+
+  @override
+  String get effectImmuneToDamage => 'не отримує шкоди';
+
+  @override
+  String get effectOverruled => 'діє сильніше таке саме';
+
+  @override
+  String get effectAwaitsUpkeep => 'чекає на підтримку';
+
+  @override
+  String effectCastBy(String name) {
+    return 'від: $name';
+  }
+
+  @override
+  String actionForbiddenBySpell(String spell) {
+    return 'Не дозволяє заклинання: $spell';
+  }
+
+  @override
+  String battleMapEndEffect(String spell) {
+    return 'Завершити ефект: $spell';
+  }
+
+  @override
   String get spellTargetTooltip => 'Змінити, на кому заклинання';
 
   @override

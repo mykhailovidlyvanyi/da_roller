@@ -7,7 +7,9 @@ import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -159,6 +161,9 @@ class CharacterSheet extends StatelessWidget {
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
 
+  // See CharacterController.endSpell.
+  final VoidCallback? Function(TokenEffect effect)? endSpell;
+
   // Rolls one hour of rest for Mana on the dice panel.
   final VoidCallback? onRestManaHour;
 
@@ -307,6 +312,7 @@ class CharacterSheet extends StatelessWidget {
     required this.onAttributesChanged,
     required this.combat,
     required this.onCombatChanged,
+    this.endSpell,
     this.onRestManaHour,
     required this.weaponProficiencies,
     required this.talents,
@@ -423,6 +429,7 @@ class CharacterSheet extends StatelessWidget {
   static List<RollEffect> testEffects({
     required RollEffect? resistanceEffect,
     required List<ActiveEffect> activeEffects,
+    required List<SpellInEffect> spellsInEffect,
     required String languageCode,
   }) => [
     ?resistanceEffect,
@@ -435,6 +442,16 @@ class CharacterSheet extends StatelessWidget {
           name: getCombatEffectName(active.effect.kind, languageCode),
           bonus: active.modifiers.tests,
           extraDice: 0,
+          isPenetrating: false,
+        ),
+    for (final (:spell, :modifiers, active: _, hasChoiceOfTarget: _, onToken: _)
+        in spellsInEffect)
+      if (modifiers.tests != 0)
+        (
+          name: getSpellName(spell, languageCode),
+          bonus: modifiers.tests,
+          extraDice: 0,
+          isPenetrating: false,
         ),
   ];
 
@@ -568,6 +585,7 @@ class CharacterSheet extends StatelessWidget {
                 : getTalentName('talent.${bonus.sourceId}.name', languageCode),
             bonus: bonus.bonus,
             extraDice: 0,
+            isPenetrating: false,
           ),
       ];
 
@@ -621,6 +639,7 @@ class CharacterSheet extends StatelessWidget {
       ),
       combat: combat,
       onCombatChanged: onCombatChanged,
+      endSpell: endSpell,
       attackBonusesOf: (weapon) => _attackBonusesOf(weapon, languageCode),
       damageBonusesOf: (weapon) => _damageBonusesOf(weapon, languageCode),
       activeEffects: activeEffects,
@@ -664,6 +683,7 @@ class CharacterSheet extends StatelessWidget {
     final testEffects = CharacterSheet.testEffects(
       resistanceEffect: resistanceEffect,
       activeEffects: activeEffects,
+      spellsInEffect: spellsInEffect,
       languageCode: languageCode,
     );
     return Row(

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/combat_stat.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
 
@@ -74,6 +75,11 @@ class CharacterCombat {
   /// character walks on.
   bool canMoveBecomeRun;
 
+  /// The spells on the token of the character on the battle map, whoever cast
+  /// them. Null without a token: then only the spells of their own count. Not
+  /// saved, as the map keeps them, see SpellEffectsController.
+  List<TokenEffect>? tokenEffects;
+
   CharacterCombat({
     this.shieldActive = true,
     int maxHealth = 30,
@@ -99,6 +105,7 @@ class CharacterCombat {
     this.metersPaid = 0,
     this.runMetersPaid = 0,
     this.canMoveBecomeRun = false,
+    this.tokenEffects,
     Set<String> unloadedWeaponIds = const {},
     Map<CombatStat, int> customValues = const {},
   }) : _isMounted = isMounted,
@@ -152,6 +159,7 @@ class CharacterCombat {
     runMetersPaid: runMetersPaid,
     canMoveBecomeRun: canMoveBecomeRun,
     unloadedWeaponIds: unloadedWeaponIds,
+    tokenEffects: tokenEffects,
   );
 
   /// Whether the character rides a horse or another mount. Nobody is mounted
@@ -370,6 +378,12 @@ class CharacterCombat {
   void removeEffect(CombatEffectKind kind) =>
       _keepEffects((effect) => effect.kind != kind);
 
+  /// Knocked down by a spell, which may break the action prepared too.
+  void fall({bool losesPrepared = false}) {
+    isProne = true;
+    if (losesPrepared) removeEffect(CombatEffectKind.prepare);
+  }
+
   /// Takes an action of [cost] out of the turn. A free one takes nothing, and
   /// out of an encounter there is no turn to take it from.
   void useAction(ActionCost cost) {
@@ -511,14 +525,17 @@ class CharacterCombat {
   }
 
   /// Ends the effects of the encounter and reloads every weapon. Spells of
-  /// minutes and hours go on.
+  /// minutes and hours go on, and those of the battle map end with their effects
+  /// there.
   void endEncounter() {
     isInEncounter = false;
     _effects = const [];
     _unloadedWeaponIds = const {};
     _spells = List.unmodifiable(
       _spells.where(
-        (spell) => spell.roundsLeft == null && !spell.endsWithEncounter,
+        (spell) =>
+            (spell.roundsLeft == null || spell.isOfMinutes) &&
+            !spell.endsWithEncounter,
       ),
     );
     _resetTurn();
@@ -551,6 +568,10 @@ class CharacterCombat {
     );
     return true;
   }
+
+  /// Its effects are on the battle map now, by [castId].
+  void putSpellOnMap(ActiveSpell spell, String castId) =>
+      _replaceSpell(spell, spell.copyWith(castId: castId, isOnMap: true));
 
   void _replaceSpell(ActiveSpell spell, ActiveSpell changed) =>
       _spells = List.unmodifiable([

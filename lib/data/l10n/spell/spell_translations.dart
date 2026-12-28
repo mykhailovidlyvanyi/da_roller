@@ -50,7 +50,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'concentrate on it.',
     'spell.haste.name': 'Haste',
     'spell.haste.description':
-        'This spell turns the mage or an ally into a blur on the battlefield, '
+        'This spell turns the mage or an ally within 30 yards into a blur on the battlefield, '
         'moving and attacking with blinding speed. The target gets +10 '
         'Speed. In addition, the Lightning Attack stunt costs them 2 SP, and '
         'they can buy it several times in a round (these extra attacks do '
@@ -66,7 +66,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'from this spell. You can cast this spell only on yourself.',
     'spell.frost_weapons.name': 'Frost Weapons',
     'spell.frost_weapons.description':
-        'The readied melee weapons of all allies within 10 yards of you '
+        'The readied melee weapons of you and all allies within 10 yards of you '
         'give off freezing cold and deal +2 penetrating damage. The cold '
         'lasts one minute. You can extend the spell when you cast it by '
         'spending 3 MP per extra minute. The spell does not damage the '
@@ -736,7 +736,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'held until they break free, but take no more damage on later turns.',
     'spell.anti_magic_ward.name': 'Anti-Magic Ward',
     'spell.anti_magic_ward.description':
-        'You protect an ally against harmful magic until the end of the '
+        'You protect yourself or an ally within 10 yards against harmful magic until the end of the '
         'encounter, giving them +5 on all tests made to resist spellpower.',
     'spell.life_ward.name': 'Life Ward',
     'spell.life_ward.description':
@@ -914,7 +914,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'зосереджуватися на ній.',
     'spell.haste.name': 'Прискорення',
     'spell.haste.description':
-        'Заклинання перетворює мага чи союзника на розмиту тінь на полі бою, '
+        'Заклинання перетворює мага чи союзника в межах 30 метрів на розмиту тінь на полі бою, '
         'що рухається й атакує з неймовірною швидкістю. Ціль отримує +10 до '
         'Швидкості. Крім того, трюк Блискавична атака коштує їй 2 очки '
         'трюків, і вона може купувати його кілька разів за раунд (ці '
@@ -931,8 +931,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'заклинання можна накласти лише на себе.',
     'spell.frost_weapons.name': 'Крижана зброя',
     'spell.frost_weapons.description':
-        'Приготована зброя ближнього бою всіх союзників у межах 10 метрів '
-        'від вас дихає морозом і завдає +2 проникної шкоди. Холод триває '
+        'Приготована зброя ближнього бою, ваша й усіх союзників у межах 10 метрів '
+        'від вас, дихає морозом і завдає +2 проникної шкоди. Холод триває '
         'одну хвилину. Накладаючи заклинання, ви можете продовжити його, '
         'витративши 3 ОМ за кожну додаткову хвилину. Заклинання не шкодить '
         "зброї й може бути накладене на полум'яну та телекінетичну зброю. "
@@ -1607,8 +1607,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'доки не вирвуться, але надалі шкоди не отримують.',
     'spell.anti_magic_ward.name': 'Антимагічний захист',
     'spell.anti_magic_ward.description':
-        'Ви захищаєте союзника від шкідливої магії до кінця сутички, даючи '
-        'йому +5 до всіх перевірок, щоб опиратися силі заклинань.',
+        'Ви захищаєте себе чи союзника в межах 10 метрів від шкідливої магії до кінця сутички, даючи '
+        '+5 до всіх перевірок, щоб опиратися силі заклинань.',
     'spell.life_ward.name': 'Охорона життя',
     'spell.life_ward.description':
         'Ви створюєте захисну ауру навколо союзника в межах 10 метрів. Коли '

@@ -318,12 +318,26 @@ class CharacterActionsService {
   }) {
     final combat = character.combat;
     if (!combat.isInEncounter) return null;
+    final spells = ActiveSpellService.spellsInEffect(character);
     if (combat.isDying) return const MoveAllowance(move: 0, run: 0);
 
+    final hasNoMajorAction = spells.forbiddingMajorActions.isNotEmpty;
     final speed = max(0, _speed(character, speedOverride));
+    if (spells.forbiddingMoves.isNotEmpty) {
+      // What is paid for already was allowed by the game master.
+      return MoveAllowance(
+        left: combat.metersLeft + _restOfHalfMove(combat, speed),
+        leftOfRun: combat.runMetersLeft,
+        move: 0,
+        run: 0,
+      );
+    }
     final run = combat.isProne ? 0 : max(0, combat.calculateRun(speed));
 
-    final runInstead = combat.canMoveBecomeRun && combat.majorActionsUsed == 0
+    final runInstead =
+        !hasNoMajorAction &&
+            combat.canMoveBecomeRun &&
+            combat.majorActionsUsed == 0
         ? max(0, run - speed)
         : 0;
 
@@ -334,13 +348,15 @@ class CharacterActionsService {
       run: run,
       // The minor action comes back from a Move that becomes a Run. Once it
       // went on something else, walking takes the major one first.
-      canMove: runInstead > 0
+      canMove: hasNoMajorAction
+          ? combat.hasMinorAction && combat.minorActionsUsed == 0
+          : runInstead > 0
           ? combat.minorActionsUsed <= 1
           : combat.hasMinorAction &&
                 (run == 0 ||
                     combat.minorActionsUsed == 0 ||
                     combat.majorActionsUsed > 0),
-      canRun: combat.hasMajorAction,
+      canRun: combat.hasMajorAction && !hasNoMajorAction,
       runInstead: runInstead,
     );
   }
@@ -419,6 +435,7 @@ class CharacterActionsService {
 
     return [
       ..._offHandStuntAttack(character),
+      ..._lightningAttacks(character),
       if (_dropsFreely(character)) _dropOrStand(character, speed),
       if (_mountsFreely(character)) _mountOrDismount(character, speed),
       if (_hasTalent(character, 'creation_magic', TalentLevel.novice))
@@ -512,6 +529,28 @@ class CharacterActionsService {
           if (_hasTalent(character, 'dual_weapon_style', TalentLevel.expert))
             _rankId('dual_weapon_style', TalentLevel.expert),
         ],
+      ),
+    ];
+  }
+
+  // The second attack of Lightning Attack while Haste lets it be bought several
+  // times a round, see SpellModifiers.lightningAttackCost.
+  static List<GameAction> _lightningAttacks(Character character) {
+    final isHasted = ActiveSpellService.spellsInEffect(character)
+        .any((one) => one.modifiers.lightningAttackCost != null);
+    if (!isHasted) return const [];
+
+    final ranged = character.rangedWeaponInHands;
+    final melee = _meleeWeapon(character);
+
+    return [
+      GameAction(
+        id: 'lightning_attack',
+        cost: ActionCost.free,
+        block: ranged == null
+            ? _meleeBlock(character)
+            : _rangedBlock(character, ranged),
+        attack: ActionAttack(weapon: ranged ?? melee, givesStuntPoints: false),
       ),
     ];
   }
@@ -705,8 +744,11 @@ class CharacterActionsService {
   // The same Speed as in the combat block.
   static int _speed(Character character, int? override) {
     final combat = character.combat;
+    final spells = ActiveSpellService.spellsInEffect(character);
     final speed = override != null
-        ? override + combat.customValue(CombatStat.speed)
+        ? override +
+              combat.customValue(CombatStat.speed) +
+              spells.total((m) => m.dexterity)
         : combat.calculateSpeed(
             race: character.info.race,
             dexterity: character.attributes
@@ -715,8 +757,7 @@ class CharacterActionsService {
             armorPenalty: ArmorPenaltyService.speedPenalty(character),
           );
 
-    return speed +
-        ActiveSpellService.spellsInEffect(character).total((m) => m.speed);
+    return speed + spells.total((m) => m.speed);
   }
 
   static bool _hasTalent(

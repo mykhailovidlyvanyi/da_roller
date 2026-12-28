@@ -51,6 +51,9 @@ class BattleMapTokenView extends StatelessWidget {
   // after the active token, shown in a badge. Null shows none.
   final int? targetNumber;
 
+  // Whether a spell lasts on it, which a star in the other corner tells.
+  final bool hasSpells;
+
   // Shown in the same badge when there is no number.
   final BattleMapTokenMark? mark;
 
@@ -62,6 +65,7 @@ class BattleMapTokenView extends StatelessWidget {
     this.showsHealth = false,
     this.activeColor = AppColors.mapActive,
     this.targetNumber,
+    this.hasSpells = false,
     this.mark,
   });
 
@@ -100,7 +104,9 @@ class BattleMapTokenView extends StatelessWidget {
         showsHealth && health != null && maxHealth != null && maxHealth > 0;
     final number = targetNumber;
     final mark = this.mark;
-    if (!showsBar && number == null && mark == null) return circle;
+    if (!showsBar && !hasSpells && number == null && mark == null) {
+      return circle;
+    }
 
     final barHeight = size * 0.12;
     final badge = size * 0.42;
@@ -109,6 +115,25 @@ class BattleMapTokenView extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         circle,
+        if (hasSpells)
+          Positioned(
+            key: ValueKey('token-spells-${token.id}'),
+            left: -badge * 0.25,
+            top: -badge * 0.25,
+            width: badge,
+            height: badge,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.background,
+              ),
+              child: Icon(
+                Icons.auto_awesome,
+                size: badge * 0.75,
+                color: AppColors.mana,
+              ),
+            ),
+          ),
         if (number != null)
           Positioned(
             key: ValueKey('token-target-number-${token.id}'),

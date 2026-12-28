@@ -11,6 +11,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/device_target_controller.dart';
 import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/app_languages.dart';
@@ -64,6 +65,9 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // The turns of the heroes and the NPCs of this device in the fight on the map.
   late final EncounterTurnsController _turns;
 
+  // What their spells do to the tokens on the map.
+  late final SpellEffectsController _spellEffects;
+
   // The phone may have slept, and missed what the table did.
   late final AppLifecycleListener _lifecycle;
 
@@ -88,6 +92,14 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     _ownsPreferences = widget.preferences == null;
     _preferences = widget.preferences ?? UserPreferencesController();
     _preferences.load();
+    // First of those who follow the map: the others find the effects on the sheets
+    // as they are in the new turn.
+    _spellEffects = SpellEffectsController(
+      battleMap: _battleMap,
+      npcs: _npcRoster,
+      heroes: _heroes,
+      tests: _targetTests,
+    );
     _deviceTargets = DeviceTargetController(
       battleMap: _battleMap,
       npcs: _npcRoster,
@@ -111,6 +123,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     _lifecycle.dispose();
     _deviceTargets.dispose();
     _turns.dispose();
+    _spellEffects.dispose();
     _gameTable.dispose();
     _npcRoster.dispose();
     _battleMap.dispose();
@@ -150,6 +163,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               targetTests: _targetTests,
               heroes: _heroes,
               turns: _turns,
+              spellEffects: _spellEffects,
             ),
             // Opened by the hidden button of the character selection screen, or
             // by its address: "#/dm" on the web.
@@ -162,6 +176,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
                 targetTests: _targetTests,
                 heroById: _heroes.byId,
                 turns: _turns,
+                spellEffects: _spellEffects,
               ),
             },
           );

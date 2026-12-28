@@ -91,6 +91,10 @@ class DiceRoll {
   // other roll.
   final String? askedAttackId;
 
+  // How much of the damage pierces armour, though the rest of it does not, such as
+  // that of Frost Weapons. It is in [totalModifier] already.
+  final int penetratingBonus;
+
   const DiceRoll({
     required this.type,
     required this.diceCount,
@@ -110,6 +114,7 @@ class DiceRoll {
     this.subject,
     this.target,
     this.askedAttackId,
+    this.penetratingBonus = 0,
   }) : assert(diceCount > 0),
        assert(diceSides == 6 || diceSides == 3),
        assert(
@@ -139,6 +144,16 @@ class DiceRoll {
       bonusModifierLabel: current == 0 ? label : '$bonusModifierLabel + $label',
     );
   }
+
+  // This damage with [bonus] of it, added already, piercing armour.
+  DiceRoll withPenetratingBonus(int bonus) => bonus == 0
+      ? this
+      : _copy(
+          diceCount: diceCount,
+          bonusModifier: bonusModifier,
+          bonusModifierLabel: bonusModifierLabel,
+          penetratingBonus: penetratingBonus + bonus,
+        );
 
   // This roll with [count] more dice of the same kind.
   DiceRoll withExtraDice(int count) => count == 0
@@ -210,6 +225,7 @@ class DiceRoll {
     int? targetNumber,
     bool? hidesTargetNumber,
     String? askedAttackId,
+    int? penetratingBonus,
   }) {
     return DiceRoll(
       type: type,
@@ -230,6 +246,7 @@ class DiceRoll {
       subject: subject,
       target: target ?? this.target,
       askedAttackId: askedAttackId ?? this.askedAttackId,
+      penetratingBonus: penetratingBonus ?? this.penetratingBonus,
     );
   }
 }

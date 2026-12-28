@@ -25,6 +25,27 @@ void main() {
       expect(stats.healthLost(9, isPenetrating: true), 7);
       expect(stats.healthLost(3), 0);
     });
+
+    test('takes the armour off the piercing part of the damage last', () {
+      const armored = TargetStats(defence: 10, armor: 5);
+      expect(armored.healthLost(10, penetrating: 2), 5);
+      expect(armored.healthLost(4, penetrating: 2), 2);
+      // Half of the armour of a master works against piercing damage too, but
+      // no part of it twice.
+      expect(stats.healthLost(10, penetrating: 2), 6);
+      expect(stats.healthLost(5, penetrating: 4), 3);
+      expect(stats.armorAgainst(10, penetrating: 2), 4);
+    });
+
+    test('takes no damage at all under Force Field', () {
+      const shielded = TargetStats(
+        defence: 10,
+        armor: 0,
+        isImmuneToDamage: true,
+      );
+      expect(shielded.healthLost(30, isPenetrating: true), 0);
+      expect(shielded.armorAgainst(30), 30);
+    });
   });
 
   group('TargetStatsService.ofNpc', () {

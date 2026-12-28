@@ -50,6 +50,7 @@ class TargetTestsController extends ChangeNotifier {
   // Sync: each one already comes a moment after it was sent.
   final _damage = StreamController<DamageDealt>.broadcast(sync: true);
   final _health = StreamController<HealthGiven>.broadcast(sync: true);
+  final _knocks = StreamController<KnockedDown>.broadcast(sync: true);
   final _healthRefused = StreamController<HealthRefusal>.broadcast(sync: true);
 
   final _attacksRolled = StreamController<AttackRolled>.broadcast(sync: true);
@@ -68,14 +69,14 @@ class TargetTestsController extends ChangeNotifier {
   final Set<String> _cancelledAttacks = {};
   final _rollsCancelled = StreamController<RollCancelled>.broadcast(sync: true);
 
-  // The damage this device dealt and the Health it gave to those of the others,
-  // until their device tells that it took it, by its id, oldest first. It stays as
-  // the attacks do.
-  final Map<String, HealthEvent> _untaken = {};
+  // The damage this device dealt, the Health it gave and the falls it caused to
+  // those of the others, until their device tells that it took it, by its id,
+  // oldest first. It stays as the attacks do.
+  final Map<String, SheetEvent> _untaken = {};
 
-  // The damage and the Health that came from this device, and what was taken here,
-  // with the word of it.
-  final Set<String> _ownHealthEvents = {};
+  // Those that came from this device, and what was taken here, with the word of
+  // it.
+  final Set<String> _ownSheetEvents = {};
   final Map<String, TargetTestEvent> _taken = {};
 
   // What this device gave to the dying only, by its id: it may be refused.
@@ -265,6 +266,9 @@ class TargetTestsController extends ChangeNotifier {
 
   // Health given, for the device that holds the sheet of the target.
   Stream<HealthGiven> get healthGiven => _health.stream;
+
+  // Those a spell knocks down, for the device that holds their sheet.
+  Stream<KnockedDown> get knockedDown => _knocks.stream;
 
   // The Health this device gave that changed nothing, see HealthTaken.isRefused.
   Stream<HealthRefusal> get healthRefused => _healthRefused.stream;
@@ -470,11 +474,14 @@ class TargetTestsController extends ChangeNotifier {
     isRefused: isRefused,
   );
 
+  // The one hit by the fall [knockId] lies on a sheet of this device.
+  void confirmKnock(String knockId) => _confirm(KnockTaken(knockId), knockId);
+
   void _confirm(TargetTestEvent taken, String id, {bool isRefused = false}) {
     if (_taken.containsKey(id)) return;
 
     _taken[id] = taken;
-    if (_ownHealthEvents.contains(id)) {
+    if (_ownSheetEvents.contains(id)) {
       _onTaken(id, isRefused: isRefused);
     } else {
       _send(taken);
@@ -497,18 +504,20 @@ class TargetTestsController extends ChangeNotifier {
     required RollTarget target,
     required int damage,
     bool isPenetrating = false,
+    int penetrating = 0,
     RollTarget? drainedBy,
     String? replacesId,
     String? damageId,
   }) {
     final id = damageId ?? const Uuid().v4();
 
-    _sendHealthEvent(
+    _sendSheetEvent(
       DamageDealt(
         id: id,
         target: target,
         damage: damage,
         isPenetrating: isPenetrating,
+        penetrating: penetrating,
         drainedBy: drainedBy,
         replacesId: replacesId,
         turnId: turnId,
@@ -523,8 +532,11 @@ class TargetTestsController extends ChangeNotifier {
     if (given.isForDying) {
       _forDying[given.id] = (given: given, casterId: casterId);
     }
-    _sendHealthEvent(given);
+    _sendSheetEvent(given);
   }
+
+  // The same for a fall.
+  void knockDown(KnockedDown knock) => _sendSheetEvent(knock);
 
   // Gives the one who drained [damage] all that got through the armour of its
   // target, which this device has just worked out. It belongs to the turn of the
@@ -549,14 +561,14 @@ class TargetTestsController extends ChangeNotifier {
   // is worked out.
   static String drainedIdOf(String damageId) => 'drained $damageId';
 
-  void _sendHealthEvent(HealthEvent event) {
+  void _sendSheetEvent(SheetEvent event) {
     // Nobody else has the sheet of a hero of this device.
     final isForOthers =
         event.target.characterId == null || !_isTargetHere(event.target);
 
-    _ownHealthEvents.add(event.id);
+    _ownSheetEvents.add(event.id);
     // It is enough by itself, for one who has missed the first one too.
-    _untaken.remove(event.replacesId);
+    if (event is HealthEvent) _untaken.remove(event.replacesId);
     if (isForOthers) _untaken[event.id] = event;
     _send(event, toTable: isForOthers);
   }
@@ -583,12 +595,13 @@ class TargetTestsController extends ChangeNotifier {
     if (_isDisposed) return;
     if (_isRewound(event)) {
       // Or the one who dealt it would send it again.
-      if (event case HealthEvent(:final id, :final target)
-          when !_ownHealthEvents.contains(id) && _isTargetHere(target)) {
+      if (event case SheetEvent(:final id, :final target)
+          when !_ownSheetEvents.contains(id) && _isTargetHere(target)) {
         _sendToTable([
           switch (event) {
             DamageDealt() => DamageTaken(id),
             HealthGiven() => HealthTaken(id),
+            KnockedDown() => KnockTaken(id),
           },
         ]);
       }
@@ -668,6 +681,11 @@ class TargetTestsController extends ChangeNotifier {
         _damage.add(event);
       case HealthGiven():
         _health.add(event);
+      case KnockedDown():
+        _knocks.add(event);
+      case KnockTaken(:final knockId):
+        _onTaken(knockId);
+        return;
     }
 
     notifyListeners();
@@ -702,7 +720,7 @@ class TargetTestsController extends ChangeNotifier {
           for (final roll in rolls)
             if (_ownRolls.contains(roll.id)) roll,
         ]);
-      case HealthEvent(:final id) when !_ownHealthEvents.contains(id):
+      case SheetEvent(:final id) when !_ownSheetEvents.contains(id):
         if (_taken[id] case final taken?) {
           _sendToTable([taken]);
         } else {
@@ -711,6 +729,8 @@ class TargetTestsController extends ChangeNotifier {
               _damage.add(event);
             case HealthGiven():
               _health.add(event);
+            case KnockedDown():
+              _knocks.add(event);
           }
         }
       default:
@@ -729,6 +749,7 @@ class TargetTestsController extends ChangeNotifier {
     unawaited(_rollsCancelled.close());
     unawaited(_damage.close());
     unawaited(_health.close());
+    unawaited(_knocks.close());
     unawaited(_healthRefused.close());
     unawaited(_attacksRolled.close());
     unawaited(_attacksAnswered.close());

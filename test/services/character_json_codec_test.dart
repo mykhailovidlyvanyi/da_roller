@@ -128,7 +128,13 @@ Character _fullCharacter() {
           upkeep: 10,
           extensionsLeft: 3,
         ),
-        ActiveSpell(spellId: 'heroic_aura', endsWithEncounter: true),
+        ActiveSpell(
+          spellId: 'heroic_aura',
+          endsWithEncounter: true,
+          isOfMinutes: true,
+          castId: 'cast',
+          isOnMap: true,
+        ),
       ],
       isInEncounter: true,
       majorActionsUsed: 1,
@@ -340,6 +346,14 @@ void main() {
       expect(character.combat.effects.single.amount, 2);
       expect(character.combat.effects.single.isFromEarlierTurn, isTrue);
       final [haste, aura] = character.combat.spells;
+      expect(
+        (aura.castId, aura.isOnMap, aura.isOfMinutes),
+        ('cast', true, true),
+      );
+      expect(
+        (haste.castId, haste.isOnMap, haste.isOfMinutes),
+        (null, false, false),
+      );
       expect((haste.spellId, haste.step, haste.onSelf), ('haste', 1, false));
       expect(
         (haste.roundsLeft, haste.upkeep, haste.extensionsLeft),

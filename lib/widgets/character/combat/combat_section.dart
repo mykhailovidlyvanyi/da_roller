@@ -156,7 +156,7 @@ class CombatSection extends StatelessWidget {
   }
 
   void _applyDamage(int? damageTaken) {
-    if (damageTaken != null) {
+    if (damageTaken != null && !spellsInEffect.isImmuneToDamage) {
       final damage = damageTaken - _armorAgainstDamage;
 
       combat.takeDamage(damage);
@@ -319,6 +319,8 @@ class CombatSection extends StatelessWidget {
     final base = override != null
         ? <CombatValueSource>[
             (label: l10n.combatSourceStatBlock, value: override),
+            // The stat block knows nothing of the Dexterity a spell changes.
+            ..._spellSources(languageCode, (m) => m.dexterity),
           ]
         : <CombatValueSource>[
             (label: l10n.combatSourceBase, value: 10),
@@ -380,7 +382,7 @@ class CombatSection extends StatelessWidget {
     if (override != null) {
       return [
         (label: l10n.combatSourceStatBlock, value: override),
-        ..._spellSources(languageCode, (m) => m.speed),
+        ..._spellSources(languageCode, (m) => m.speed + m.dexterity),
       ];
     }
 

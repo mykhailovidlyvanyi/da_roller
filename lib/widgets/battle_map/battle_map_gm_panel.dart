@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
@@ -122,6 +124,64 @@ class BattleMapGmPanel extends StatelessWidget {
     );
   }
 
+  // The spells on the token, each with a cross that ends it there: the sheets of the
+  // heroes are not on this device. Null without any.
+  Widget? _spellsOn(BattleMapToken token) {
+    final effects = controller.map.effectsOn(token.id);
+    if (effects.isEmpty) return null;
+
+    return Builder(
+      builder: (context) {
+        final l10n = context.l10n;
+        final languageCode = Localizations.localeOf(context).languageCode;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final effect in effects)
+              if (findSpellById(effect.spellId) case final spell?)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        getSpellName(spell, languageCode),
+                        key: ValueKey('token-effect-${effect.id}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.mana,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: ValueKey('end-token-effect-${effect.id}'),
+                      tooltip: l10n.battleMapEndEffect(
+                        getSpellName(spell, languageCode),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 32,
+                        height: 32,
+                      ),
+                      icon: const Icon(Icons.close, size: 15),
+                      onPressed: () => controller.perform(
+                        RemoveSpellEffects(
+                          effect.castId,
+                          targetId: effect.targetId,
+                        ),
+                        by: _gameMaster,
+                      ),
+                    ),
+                  ],
+                ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _tokenRow(AppLocalizations l10n, BattleMapToken token) {
     return ListTile(
       key: ValueKey(token.id),
@@ -140,6 +200,7 @@ class BattleMapGmPanel extends StatelessWidget {
         ),
       ),
       title: Text(token.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: _spellsOn(token),
       trailing: IconButton(
         tooltip: l10n.battleMapRemoveToken(token.label),
         icon: const Icon(Icons.close),

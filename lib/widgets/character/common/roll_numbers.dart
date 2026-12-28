@@ -80,7 +80,7 @@ List<NumberSource> rollSources(
   ])
     if (value != 0)
       (value: formatSignedModifier(value), label: label ?? '', change: 0),
-  for (final (:name, :bonus, :extraDice) in effects) ...[
+  for (final (:name, :bonus, :extraDice, isPenetrating: _) in effects) ...[
     if (bonus != 0)
       (value: formatSignedModifier(bonus), label: name, change: bonus),
     if (extraDice != 0)

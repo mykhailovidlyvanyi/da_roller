@@ -54,8 +54,6 @@ const List<Spell> spells = [
     area: PickedTargets(affects: AreaSide.everyone),
     reach: [ReachZone(ReachKind.attack, 30)],
   ),
-  // TODO: find the range of the spell in the rulebook, its text gives
-  // none, and fill its reach.
   Spell(
     id: 'haste',
     school: SpellSchool.creation,
@@ -66,6 +64,8 @@ const List<Spell> spells = [
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('heroic_defense')],
     scaling: SpellScaling(stepCost: 10, unit: SpellScalingUnit.round),
+    canTargetSelf: true,
+    reach: [ReachZone(ReachKind.support, 30)],
   ),
   Spell(
     id: 'rock_armor',
@@ -150,6 +150,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('heroic_offense')],
     reach: [ReachZone(ReachKind.support, 30)],
+    canTargetSelf: true,
   ),
   Spell(
     id: 'fireball',
@@ -215,6 +216,7 @@ const List<Spell> spells = [
     prerequisites: [SpellPrerequisiteSpell('mind_blast')],
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.round),
     reach: [ReachZone(ReachKind.support, 25)],
+    canTargetSelf: true,
   ),
   Spell(
     id: 'repulsion_field',
@@ -381,6 +383,7 @@ const List<Spell> spells = [
       baseAmount: null,
     ),
     reach: [ReachZone(ReachKind.support, 30)],
+    canTargetSelf: true,
   ),
   Spell(
     id: 'dispel_magic',
@@ -1062,6 +1065,7 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 11,
     reach: [ReachZone(ReachKind.support, 2)],
+    canTargetSelf: true,
   ),
   Spell(
     id: 'paralyze',
@@ -1147,8 +1151,6 @@ const List<Spell> spells = [
     roll: SpellRoll.damage(1, attribute: 'MAGIC'),
     reach: [ReachZone(ReachKind.attack, 20)],
   ),
-  // TODO: find the range of the spell in the rulebook, its text gives
-  // none, and fill its reach.
   Spell(
     id: 'anti_magic_ward',
     school: SpellSchool.spirit,
@@ -1157,6 +1159,8 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('dispel_magic')],
+    reach: [ReachZone(ReachKind.support, 10)],
+    canTargetSelf: true,
   ),
   Spell(
     id: 'life_ward',

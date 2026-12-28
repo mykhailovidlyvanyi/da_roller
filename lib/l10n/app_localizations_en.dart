@@ -3182,6 +3182,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellOnOther => 'on someone else';
 
   @override
+  String effectStrength(String bonus) {
+    return '$bonus Strength';
+  }
+
+  @override
+  String effectDexterity(String bonus) {
+    return '$bonus Dexterity';
+  }
+
+  @override
+  String effectTestsAgainstSpellpower(String bonus) {
+    return '$bonus to tests against spellpower';
+  }
+
+  @override
+  String effectPenetratingMeleeDamage(String bonus) {
+    return '$bonus penetrating melee damage';
+  }
+
+  @override
+  String effectLightningAttack(int cost) {
+    return 'Lightning Attack for $cost SP';
+  }
+
+  @override
+  String get effectNoMajorAction => 'no major action';
+
+  @override
+  String get effectNoMoveOrAttack => 'no moving or attacking';
+
+  @override
+  String get effectNoActions => 'no actions';
+
+  @override
+  String get effectImmuneToDamage => 'takes no damage';
+
+  @override
+  String get effectOverruled => 'a stronger one is in effect';
+
+  @override
+  String get effectAwaitsUpkeep => 'waits for its upkeep';
+
+  @override
+  String effectCastBy(String name) {
+    return 'from $name';
+  }
+
+  @override
+  String actionForbiddenBySpell(String spell) {
+    return 'Not allowed by a spell: $spell';
+  }
+
+  @override
+  String battleMapEndEffect(String spell) {
+    return 'End the effect: $spell';
+  }
+
+  @override
   String get spellTargetTooltip => 'Change who the spell is on';
 
   @override

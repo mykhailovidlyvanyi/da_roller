@@ -6,6 +6,7 @@ import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
 
 // One change of the battle map. BattleMap.apply decides whether it is
 // allowed and what comes out of it.
@@ -101,6 +102,40 @@ class ClearBattleMap extends BattleMapAction {
   bool get isLasting => true;
 
   const ClearBattleMap();
+}
+
+// Puts the effects of one cast on its targets, each in place of that of an earlier
+// cast of the same caster. The one who holds the token of the caster may.
+class PutSpellEffects extends BattleMapAction {
+  final List<SpellEffect> effects;
+
+  PutSpellEffects(Iterable<SpellEffect> effects)
+    : effects = List.unmodifiable(effects);
+}
+
+// Tells how many rounds the cast [castId] still has on all its targets, as when
+// its upkeep is paid. The one who holds the token of the caster may.
+class SetSpellEffectRounds extends BattleMapAction {
+  final String castId;
+  final int rounds;
+
+  // See SpellEffect.hasUpkeep.
+  final bool hasUpkeep;
+
+  const SetSpellEffectRounds({
+    required this.castId,
+    required this.rounds,
+    required this.hasUpkeep,
+  });
+}
+
+// Ends the cast [castId] on [targetId], or on all its targets when it is null. The
+// one who holds the token of the caster may.
+class RemoveSpellEffects extends BattleMapAction {
+  final String castId;
+  final String? targetId;
+
+  const RemoveSpellEffects(this.castId, {this.targetId});
 }
 
 // One change of the fight on the map, see Encounter. The game master cannot undo

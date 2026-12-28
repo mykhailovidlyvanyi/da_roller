@@ -1395,6 +1395,7 @@ void main() {
         active: ActiveSpell(spellId: id),
         spell: findSpellById(id)!,
         modifiers: modifiers,
+        onToken: null,
         hasChoiceOfTarget: false,
       );
 
@@ -1450,6 +1451,25 @@ void main() {
         await open(tester, 'combat_defence');
 
         expect(sourceRow('Stat block', '14'), findsOneWidget);
+      });
+
+      testWidgets('a spell on Dexterity changes a set Defence too', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            defenceOverride: 14,
+            spellsInEffect: [
+              spell('weakness', const SpellModifiers(dexterity: -1)),
+            ],
+          ),
+        );
+        expect(valueOf(tester, 'combat_defence'), 13);
+
+        await open(tester, 'combat_defence');
+
+        expect(sourceRow('Stat block', '14'), findsOneWidget);
+        expect(sourceRow('Weakness', '-1'), findsOneWidget);
       });
 
       testWidgets('spells add to the set Speed of an NPC', (tester) async {

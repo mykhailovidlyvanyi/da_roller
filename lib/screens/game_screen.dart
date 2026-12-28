@@ -14,6 +14,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
+import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/models/table/target_test.dart';
@@ -25,9 +26,11 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/stunts/stunt.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
@@ -101,6 +104,10 @@ class GameScreen extends StatefulWidget {
   // Without it they count them by themselves.
   final EncounterTurnsController? turns;
 
+  // Puts what the hero casts on the battle map, and what is on their token on the
+  // sheet. Without it a spell stays on the sheet of its caster.
+  final SpellEffectsController? spellEffects;
+
   // Rolls the dice in place of the dice animation, so tests choose them.
   @visibleForTesting
   final DiceRoller? diceRoller;
@@ -119,6 +126,7 @@ class GameScreen extends StatefulWidget {
     this.resolvesAttacks = BattleRules.resolvesAttacks,
     this.turnRolls,
     this.turns,
+    this.spellEffects,
     this.diceRoller,
   });
 
@@ -211,6 +219,7 @@ class _GameScreenState extends State<GameScreen> {
       (refusal) => _tellNotDying(refusal.given.target),
     );
     widget.turns?.addListener(_followTurns);
+    widget.spellEffects?.addListener(_followTurns);
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
     _restoreAwaitedStunts();
@@ -235,7 +244,8 @@ class _GameScreenState extends State<GameScreen> {
     _followUps.forgetRoll(rollId);
   }
 
-  // A turn of the hero has come, or the encounter is over.
+  // A turn of the hero has come, the encounter is over, or a spell on them has
+  // changed.
   void _followTurns() {
     if (!mounted) return;
 
@@ -244,6 +254,9 @@ class _GameScreenState extends State<GameScreen> {
       _character = widget.heroById?.call(_character.id) ?? _character;
     });
   }
+
+  VoidCallback? _endOfSpell(TokenEffect effect) =>
+      widget.spellEffects?.endOf(effect, by: _actor);
 
   BattleMapActor get _actor => BattleMapActor.hero(_character.id);
 
@@ -404,6 +417,7 @@ class _GameScreenState extends State<GameScreen> {
     unawaited(_answers?.cancel());
     unawaited(_refusals?.cancel());
     widget.turns?.removeListener(_followTurns);
+    widget.spellEffects?.removeListener(_followTurns);
     unawaited(_cancelledRolls?.cancel());
     unawaited(_rewinds?.cancel());
     _followUps.dispose();
@@ -423,6 +437,12 @@ class _GameScreenState extends State<GameScreen> {
     if (isRenamed) _renameAtTable();
 
     widget.onCharacterChanged?.call(character);
+
+    // With what the spells on their token add to it now.
+    final kept = widget.heroById?.call(character.id);
+    if (kept != null && !identical(kept, _character)) {
+      setState(() => _character = kept);
+    }
   }
 
   Future<DiceRollResult?> _executeRoll(DiceRoll roll) async {
@@ -436,6 +456,17 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  // The sheet does not know what the test is against, so it has added the rest only.
+  DiceRoll _againstSpellpower(DiceRoll roll) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return ActiveSpellService.againstSpellpower(
+      roll,
+      character: _character,
+      nameOf: (spell) => getSpellName(spell, languageCode),
+    );
+  }
+
   Future<DiceRollResult?> _rollDice(DiceRoll roll) async {
     setState(() {
       _showConfetti = false;
@@ -444,7 +475,13 @@ class _GameScreenState extends State<GameScreen> {
     final test = _testOf(roll);
     final made = test == null
         ? roll
-        : TargetTestService.asTestRoll(roll, test.request, test.side);
+        : TargetTestService.asTestRoll(
+            test.request.isAgainstSpellpowerOf(test.side)
+                ? _againstSpellpower(roll)
+                : roll,
+            test.request,
+            test.side,
+          );
     final DiceRollResult? result;
 
     try {
@@ -791,6 +828,12 @@ class _GameScreenState extends State<GameScreen> {
                   onTargetsHit: widget.resolvesAttacks
                       ? _targets.hitTargets
                       : null,
+                  onSpellCast: (cast) => widget.spellEffects?.cast(
+                    cast,
+                    casterId: _tokenId,
+                    character: _character,
+                  ),
+                  endSpell: _endOfSpell,
                   onTurnReset: _targets.startTurn,
                   onEncounterEnd: _targets.cancelTests,
                   isCastOpen: _targets.isCastOpen,

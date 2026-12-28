@@ -21,6 +21,9 @@ import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_effects_controller.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/models/spells/spell_cast.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
@@ -33,6 +36,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/npc_file_service.dart';
@@ -95,6 +99,10 @@ class DmScreen extends StatefulWidget {
   // Without it the game master counts them on the sheets.
   final EncounterTurnsController? turns;
 
+  // Puts what the NPCs cast on the battle map. Without it a spell stays on the
+  // sheet of its caster.
+  final SpellEffectsController? spellEffects;
+
   // The tests asked of the NPCs on the map, which the game master rolls.
   // Without it there are none.
   final TargetTestsController? targetTests;
@@ -117,6 +125,7 @@ class DmScreen extends StatefulWidget {
     this.gameTable,
     this.battleMap,
     this.turns,
+    this.spellEffects,
     this.targetTests,
     this.heroById,
     this.resolvesAttacks = BattleRules.resolvesAttacks,
@@ -352,6 +361,17 @@ class _DmScreenState extends State<DmScreen> {
         maxHealth: combat.maxHealth,
       ),
       by: const BattleMapActor.gameMaster(),
+    );
+  }
+
+  void _castOnMap(String tokenId, SpellCast cast) {
+    final npc = _npcOfToken(tokenId);
+    if (npc == null) return;
+
+    widget.spellEffects?.cast(
+      cast,
+      casterId: tokenId,
+      character: npc.character,
     );
   }
 
@@ -636,10 +656,15 @@ class _DmScreenState extends State<DmScreen> {
     final result = await _roll(
       npc,
       TargetTestService.asTestRoll(
-        CombatEffectService.applyTo(
-          roll,
+        ActiveSpellService.withTestEffects(
+          CombatEffectService.applyTo(
+            roll,
+            character: npc.character,
+            nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
+          ),
           character: npc.character,
-          nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
+          nameOf: (spell) => getSpellName(spell, languageCode),
+          isAgainstSpellpower: request.isAgainstSpellpowerOf(side),
         ),
         request,
         side,
@@ -1119,6 +1144,13 @@ class _DmScreenState extends State<DmScreen> {
       onMapGrimoireChanged: (isOpen) =>
           setState(() => _isMapGrimoireOpen = isOpen),
       onRollDropped: _onRollDropped,
+      onSpellCast: openToken == null
+          ? null
+          : (cast) => _castOnMap(openToken.id, cast),
+      endSpell: (effect) => widget.spellEffects?.endOf(
+        effect,
+        by: const BattleMapActor.gameMaster(),
+      ),
       layoutBuilder: (sheet, turn) => _buildSwitcher(
         // An NPC in the form acts on the map all the same.
         selected.isSaved

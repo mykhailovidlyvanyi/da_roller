@@ -120,11 +120,20 @@ class AreaPick {
     }
 
     final cells = cellsOn(map, caster);
+    // The one in the middle first, as the others may depend on them.
+    final main = switch (area) {
+      CircleAtPoint(isAroundTarget: true) => place,
+      _ => null,
+    };
+    bool isTarget(BattleMapToken token) =>
+        cells.contains(token.cell) &&
+        _isMarked(token, caster) != changedIds.contains(token.id);
+
     return [
       for (final token in map.tokens)
-        if (cells.contains(token.cell) &&
-            _isMarked(token, caster) != changedIds.contains(token.id))
-          token,
+        if (token.cell == main && isTarget(token)) token,
+      for (final token in map.tokens)
+        if (token.cell != main && isTarget(token)) token,
     ];
   }
 

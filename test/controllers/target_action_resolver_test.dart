@@ -115,12 +115,13 @@ void main() {
       roster.dispose();
     });
 
-    DiceRollResult damage(int amount) => DiceRollResult(
+    DiceRollResult damage(int amount, {int penetrating = 0}) => DiceRollResult(
       roll: DiceRoll(
         type: DiceRollType.damage,
         diceCount: 1,
         modifier: amount - 1,
         target: target,
+        penetratingBonus: penetrating,
       ),
       diceResults: [1],
     );
@@ -168,6 +169,17 @@ void main() {
       resolver.rerollHit(second, third);
       expect(state(), (17, 0));
       expect(note(), (25, 17));
+    });
+
+    test('the piercing part of the damage pierces armour in a reroll too', () {
+      roster.update(roster.npcs.single.copyWith(armorRatingOverride: () => 5));
+      final first = damage(9, penetrating: 2);
+      resolver.hitTarget(first, isPenetrating: false);
+      // 2 of the 9 and what is above 5 of the other 7: 4 of the 5 of the bonus.
+      expect(state(), (20, 1));
+
+      resolver.rerollHit(first, damage(4, penetrating: 2));
+      expect(state(), (20, 3));
     });
 
     test('a reroll replaces the damage of its own hit, not of the last', () {

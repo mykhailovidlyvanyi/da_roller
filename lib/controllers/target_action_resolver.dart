@@ -350,6 +350,7 @@ class TargetActionResolver {
         target,
         damage.total,
         isPenetrating: isPenetrating,
+        penetrating: damage.roll.penetratingBonus,
         turnId: _turnId,
         drainedBy: drainedBy,
       );
@@ -371,6 +372,7 @@ class TargetActionResolver {
         event.id,
         target,
         event.damage,
+        penetrating: event.penetrating,
         turnId: event.turnId,
       );
     }
@@ -379,6 +381,7 @@ class TargetActionResolver {
       target,
       event.damage,
       isPenetrating: event.isPenetrating,
+      penetrating: event.penetrating,
       turnId: event.turnId,
     );
   }
@@ -390,13 +393,18 @@ class TargetActionResolver {
     RollTarget target,
     int damage, {
     required bool isPenetrating,
+    int penetrating = 0,
     required String? turnId,
     RollTarget? drainedBy,
   }) {
     final stats = statsOf(target);
     if (stats == null) return 0;
 
-    final healthLost = stats.healthLost(damage, isPenetrating: isPenetrating);
+    final healthLost = stats.healthLost(
+      damage,
+      isPenetrating: isPenetrating,
+      penetrating: penetrating,
+    );
     final health = _changeHealth(target, -healthLost, turnId: turnId);
     if (health == null) return 0;
 
@@ -412,7 +420,11 @@ class TargetActionResolver {
       target,
       before: health.before,
       damage: damage,
-      armor: stats.armorAgainst(isPenetrating: isPenetrating),
+      armor: stats.armorAgainst(
+        damage,
+        isPenetrating: isPenetrating,
+        penetrating: penetrating,
+      ),
       after: health.after,
       turnId: turnId,
     );
@@ -507,6 +519,7 @@ class TargetActionResolver {
         reroll,
         target,
         reroll.total,
+        penetrating: reroll.roll.penetratingBonus,
         turnId: _turnId,
       );
       _giveDrained(reroll, dealt, drainedBy, replaced: first);
@@ -518,6 +531,7 @@ class TargetActionResolver {
     Object key,
     RollTarget target,
     int damage, {
+    int penetrating = 0,
     required String? turnId,
   }) {
     final hit = _hits[first];
@@ -529,6 +543,7 @@ class TargetActionResolver {
     final healthLost = stats.healthLost(
       damage,
       isPenetrating: hit.isPenetrating,
+      penetrating: penetrating,
     );
     final step = hit.step;
     final isUndone = step != null && (battleMap?.isUndone(step) ?? false);
@@ -558,7 +573,11 @@ class TargetActionResolver {
       target,
       before: healthBefore,
       damage: damage,
-      armor: stats.armorAgainst(isPenetrating: hit.isPenetrating),
+      armor: stats.armorAgainst(
+        damage,
+        isPenetrating: hit.isPenetrating,
+        penetrating: penetrating,
+      ),
       after: health.after,
       turnId: turnId,
     );
@@ -713,6 +732,18 @@ class TargetActionResolver {
         : _healToken(token, npc.character, given);
   }
 
+  // Knocks an NPC of this device down. False for any other target.
+  bool takeFall(KnockedDown event) {
+    final token = _npcTokenOf(event.target);
+    final npc = token == null ? null : npcs?.copyOf(token);
+    if (token == null || npc == null) return false;
+
+    npcs!.onFall?.call(event);
+    npc.character.combat.fall(losesPrepared: event.losesPrepared);
+    npcs!.updateCopy(token.id, npc);
+    return true;
+  }
+
   bool _healSheet(
     Character character,
     HealthGiven given,
@@ -820,6 +851,7 @@ class TargetActionResolver {
       target: target,
       damage: damage.total,
       isPenetrating: isPenetrating,
+      penetrating: damage.roll.penetratingBonus,
       drainedBy: drainedBy,
       replacesId: replacesId,
       damageId: damageId,

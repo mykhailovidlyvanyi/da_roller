@@ -5,9 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/dm/npc_copy.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 
 // The game master's NPCs, one tab each, kept while the app runs.
 class NpcRosterController extends ChangeNotifier {
@@ -28,6 +31,14 @@ class NpcRosterController extends ChangeNotifier {
   // [tokenId], below 0 when a reroll gave some back.
   void Function(String tokenId, int bonusLost, String? turnId)? onBonusLost;
 
+  // Hears of a spell that knocks a copy down, before the copy changes.
+  void Function(KnockedDown knock)? onFall;
+
+  // Set by SpellEffectsController: gives a copy what the spells on its token do, and
+  // hears of every change of its sheet.
+  Npc Function(Npc npc, BattleMapToken token)? prepareCopy;
+  void Function(String tokenId, Character character)? onCopyKept;
+
   List<Npc> get npcs => List.unmodifiable(_npcs);
 
   // Index of the open tab; 0 when there are no NPCs.
@@ -46,7 +57,8 @@ class NpcRosterController extends ChangeNotifier {
     final npc = npcById(token.sourceId);
     if (npc == null) return null;
 
-    return (_copies[token.id] ??= NpcCopy.of(npc)).applyTo(npc, token);
+    final copy = (_copies[token.id] ??= NpcCopy.of(npc)).applyTo(npc, token);
+    return prepareCopy?.call(copy, token) ?? copy;
   }
 
   // Keeps [changed], what [copyOf] gave for the token and the sheet changed:
@@ -59,6 +71,7 @@ class NpcRosterController extends ChangeNotifier {
     final split = NpcCopy.split(changed, npc: npc);
     _copies[tokenId] = split.copy;
     update(split.npc);
+    onCopyKept?.call(tokenId, changed.character);
   }
 
   // What the copy [tokenId] rolled this turn. It stays while another one acts.
@@ -100,11 +113,15 @@ class NpcRosterController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Replaces the NPC with the same id.
+  // Replaces the NPC with the same id. What spells add to its attributes is not its
+  // own, see CharacterAttribute.spellBonus.
   void update(Npc npc) {
     final index = _npcs.indexWhere((n) => n.id == npc.id);
     if (index == -1) return;
-    _npcs[index] = npc;
+    final character = ActiveSpellService.withoutSpellBonuses(npc.character);
+    _npcs[index] = identical(character, npc.character)
+        ? npc
+        : npc.copyWith(character: character);
     notifyListeners();
   }
 

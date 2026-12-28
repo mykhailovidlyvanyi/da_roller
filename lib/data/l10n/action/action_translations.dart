@@ -35,6 +35,8 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.off_hand_attack.name': 'Off-Hand Attack',
     'action.off_hand_stunt_attack.name': 'Off-Hand Attack (Stunt)',
     'action.off_hand_stunt_attack.description': 'You attack with your off-hand weapon when a stunt such as Lightning Attack gives you a second attack. It generates no stunt points.',
+    'action.lightning_attack.name': 'Lightning Attack (Haste)',
+    'action.lightning_attack.description': 'You make the second attack the Lightning Attack stunt gives you. While Haste lasts you can buy it several times a round. It generates no stunt points.',
     'action.reload.name': 'Reload',
     'action.reload.description':
         'You load your ranged weapon or ready the next one to throw.',
@@ -106,6 +108,8 @@ const Map<String, Map<String, String>> actionTranslations = {
     'action.off_hand_attack.name': 'Атака додатковою зброєю',
     'action.off_hand_stunt_attack.name': 'Атака додатковою зброєю (трюк)',
     'action.off_hand_stunt_attack.description': 'Ви атакуєте додатковою зброєю, коли трюк, наприклад «Блискавична атака», дає вам другу атаку. Вона не дає очок трюків.',
+    'action.lightning_attack.name': 'Блискавична атака (Прискорення)',
+    'action.lightning_attack.description': 'Ви робите другу атаку, яку дає трюк «Блискавична атака». Поки діє Прискорення, його можна купувати кілька разів за раунд. Ця атака не дає очок трюків.',
     'action.reload.name': 'Перезаряджання',
     'action.reload.description':
         'Ви заряджаєте зброю дальнього бою або готуєте наступну метальну.',

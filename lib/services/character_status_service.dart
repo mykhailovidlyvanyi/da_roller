@@ -102,23 +102,23 @@ class CharacterStatusService {
     final talents = character.talents;
     final spells = ActiveSpellService.spellsInEffect(character);
 
-    final base =
-        override ??
-        combat.calculateDefence(
-          character.attributes
-                  .firstWhere((attribute) => attribute.name == 'DEXTERITY')
-                  .value -
-              ArmorPenaltyService.dexterityPenalty(character),
-          shieldBonus: ShieldDefenceService.bonus(
-            shield: character.shieldInHands,
-            talents: talents,
-          ),
-          mountedBonus: MountedCombatService.defenceBonus(
-            isMounted: combat.isMounted,
-            talents: talents,
-          ),
-          talentBonus: OwnBonusService.defenceBonus(talents),
-        );
+    final base = override != null
+        ? override + spells.total((m) => m.dexterity)
+        : combat.calculateDefence(
+            character.attributes
+                    .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+                    .value -
+                ArmorPenaltyService.dexterityPenalty(character),
+            shieldBonus: ShieldDefenceService.bonus(
+              shield: character.shieldInHands,
+              talents: talents,
+            ),
+            mountedBonus: MountedCombatService.defenceBonus(
+              isMounted: combat.isMounted,
+              talents: talents,
+            ),
+            talentBonus: OwnBonusService.defenceBonus(talents),
+          );
 
     // A spell that sets Defence does not stack with the ones that add to it.
     final withSpells = max(

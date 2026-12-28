@@ -95,7 +95,12 @@ class CombatEffectService {
       final bonus = modifiers.tests + (isAttack ? modifiers.attack : 0);
 
       if (bonus != 0) {
-        effects.add((name: nameOf(effect), bonus: bonus, extraDice: 0));
+        effects.add((
+          name: nameOf(effect),
+          bonus: bonus,
+          extraDice: 0,
+          isPenetrating: false,
+        ));
       }
     }
 
@@ -114,7 +119,12 @@ class CombatEffectService {
 
     for (final effect in character.combat.effects) {
       if (effect.kind != CombatEffectKind.stayAware || hasBonus) continue;
-      effects.add((name: nameOf(effect), bonus: stayAwareBonus, extraDice: 0));
+      effects.add((
+        name: nameOf(effect),
+        bonus: stayAwareBonus,
+        extraDice: 0,
+        isPenetrating: false,
+      ));
     }
 
     return effects;

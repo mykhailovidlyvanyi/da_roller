@@ -21,6 +21,10 @@ class CharacterAttribute {
   // See attributeAdvanceCosts.
   final int advanceProgress;
 
+  // What the spells in effect add now. Not saved: it is worked out anew from them,
+  // see ActiveSpellService.withSpellBonuses.
+  final int spellBonus;
+
   const CharacterAttribute({
     required this.name,
     this.baseValue,
@@ -28,12 +32,14 @@ class CharacterAttribute {
     this.customValue,
     this.focuses = const [],
     this.advanceProgress = 0,
+    this.spellBonus = 0,
   });
 
   int get value =>
       (baseValue ?? 0) +
       bonuses.values.fold<int>(0, (sum, bonus) => sum + bonus) +
-      (customValue ?? 0);
+      (customValue ?? 0) +
+      spellBonus;
 
   CharacterAttribute copyWith({
     String? name,
@@ -42,6 +48,7 @@ class CharacterAttribute {
     int? customValue,
     List<CharacterFocusAssignment>? focuses,
     int? advanceProgress,
+    int? spellBonus,
   }) {
     return CharacterAttribute(
       name: name ?? this.name,
@@ -50,6 +57,7 @@ class CharacterAttribute {
       customValue: customValue ?? this.customValue,
       focuses: focuses ?? this.focuses,
       advanceProgress: advanceProgress ?? this.advanceProgress,
+      spellBonus: spellBonus ?? this.spellBonus,
     );
   }
 
@@ -61,6 +69,7 @@ class CharacterAttribute {
       customValue: customValue,
       focuses: focuses,
       advanceProgress: advanceProgress,
+      spellBonus: spellBonus,
     );
   }
 
@@ -73,7 +82,8 @@ class CharacterAttribute {
       _bonusesEquality.equals(other.bonuses, bonuses) &&
       other.customValue == customValue &&
       _focusesEquality.equals(other.focuses, focuses) &&
-      other.advanceProgress == advanceProgress;
+      other.advanceProgress == advanceProgress &&
+      other.spellBonus == spellBonus;
 
   @override
   int get hashCode => Object.hash(
@@ -83,5 +93,6 @@ class CharacterAttribute {
     customValue,
     _focusesEquality.hash(focuses),
     advanceProgress,
+    spellBonus,
   );
 }

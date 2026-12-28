@@ -193,12 +193,12 @@ class BattleMapTimeline {
       final before = _previous[undone].map;
       _undone.addAll(_previous.skip(undone).map((step) => step.step));
       _previous.removeRange(undone, _previous.length);
-      _map = before.withEncounter(_map.encounter);
+      _map = before.broughtBack(_map.encounter);
       return;
     }
 
     // An undo of a step that is not known here.
-    final next = undoneId == null ? map : map.withEncounter(_map.encounter);
+    final next = undoneId == null ? map : map.broughtBack(_map.encounter);
     if (next != _map) _push(next, step, eventId);
   }
 

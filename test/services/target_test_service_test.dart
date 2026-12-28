@@ -12,6 +12,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/services/target_test_service.dart';
@@ -207,6 +208,52 @@ void main() {
           outcome(_roll([5, 1, 2]), _roll([2, 1, 5])),
           const TestWon(TestSide.initiator),
         );
+      });
+
+      test('a fall and mixed damage pass between the devices', () {
+        const codec = TargetTestJsonCodec();
+        const target = RollTarget(
+          name: 'Bran',
+          tokenId: 't',
+          characterId: 'bran',
+        );
+        TargetTestEvent? passed(
+          TargetTestEvent event, [
+          Map<String, Object?> change = const {},
+        ]) {
+          final json = jsonDecode(jsonEncode(codec.encode(event))) as Map;
+          return codec.decode({...json, ...change});
+        }
+
+        const knock = KnockedDown(
+          castId: 'c',
+          target: target,
+          losesPrepared: true,
+          turnId: 'f:1',
+        );
+        final fallen = passed(knock)! as KnockedDown;
+        expect((fallen.id, fallen.turnId), (knock.id, 'f:1'));
+        expect(fallen.losesPrepared, isTrue);
+        expect(fallen.target.characterId, 'bran');
+        expect((passed(const KnockTaken('k'))! as KnockTaken).knockId, 'k');
+        const damage = DamageDealt(
+          id: 'd',
+          target: target,
+          damage: 9,
+          penetrating: 2,
+        );
+        expect((passed(damage)! as DamageDealt).penetrating, 2);
+
+        for (final change in <Map<String, Object?>>[
+          {'castId': 7},
+          {'castId': null},
+          {'target': 'bran'},
+        ]) {
+          expect(passed(knock, change), isNull, reason: '$change');
+        }
+        expect(passed(const KnockTaken('k'), {'knockId': 1}), isNull);
+        expect(passed(damage, {'penetrating': -1}), isNull);
+        expect(passed(damage, {'penetrating': 'two'}), isNull);
       });
 
       test('settles a tie on another device when a side hides its details', () {

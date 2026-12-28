@@ -5205,6 +5205,90 @@ abstract class AppLocalizations {
   /// **'on someone else'**
   String get spellOnOther;
 
+  /// No description provided for @effectStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} Strength'**
+  String effectStrength(String bonus);
+
+  /// No description provided for @effectDexterity.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} Dexterity'**
+  String effectDexterity(String bonus);
+
+  /// No description provided for @effectTestsAgainstSpellpower.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to tests against spellpower'**
+  String effectTestsAgainstSpellpower(String bonus);
+
+  /// No description provided for @effectPenetratingMeleeDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} penetrating melee damage'**
+  String effectPenetratingMeleeDamage(String bonus);
+
+  /// No description provided for @effectLightningAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Lightning Attack for {cost} SP'**
+  String effectLightningAttack(int cost);
+
+  /// No description provided for @effectNoMajorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'no major action'**
+  String get effectNoMajorAction;
+
+  /// No description provided for @effectNoMoveOrAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'no moving or attacking'**
+  String get effectNoMoveOrAttack;
+
+  /// No description provided for @effectNoActions.
+  ///
+  /// In en, this message translates to:
+  /// **'no actions'**
+  String get effectNoActions;
+
+  /// No description provided for @effectImmuneToDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'takes no damage'**
+  String get effectImmuneToDamage;
+
+  /// No description provided for @effectOverruled.
+  ///
+  /// In en, this message translates to:
+  /// **'a stronger one is in effect'**
+  String get effectOverruled;
+
+  /// No description provided for @effectAwaitsUpkeep.
+  ///
+  /// In en, this message translates to:
+  /// **'waits for its upkeep'**
+  String get effectAwaitsUpkeep;
+
+  /// No description provided for @effectCastBy.
+  ///
+  /// In en, this message translates to:
+  /// **'from {name}'**
+  String effectCastBy(String name);
+
+  /// No description provided for @actionForbiddenBySpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed by a spell: {spell}'**
+  String actionForbiddenBySpell(String spell);
+
+  /// No description provided for @battleMapEndEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'End the effect: {spell}'**
+  String battleMapEndEffect(String spell);
+
   /// No description provided for @spellTargetTooltip.
   ///
   /// In en, this message translates to:

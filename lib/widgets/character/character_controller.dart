@@ -22,6 +22,8 @@ import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:uuid/uuid.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
+import 'package:da_roller/models/spells/spell_cast.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -173,7 +175,16 @@ class CharacterController extends StatefulWidget {
     this.isCastOpen,
     this.awaitedTargetsOf,
     this.onRollDropped,
+    this.onSpellCast,
+    this.endSpell,
   });
+
+  // Hears of every spell cast with success, once the sheet keeps it.
+  final ValueChanged<SpellCast>? onSpellCast;
+
+  // What ends a spell on the token of the character that is not kept on this sheet.
+  // Null when they may not end it.
+  final VoidCallback? Function(TokenEffect effect)? endSpell;
 
   // What was rolled this turn, when it outlives this sheet, as for the copies
   // of an NPC. The sheet keeps its own when null.
@@ -328,6 +339,7 @@ class _CharacterControllerState extends State<CharacterController> {
       ),
       bonus: resistance.bonus,
       extraDice: 0,
+      isPenetrating: false,
     );
   }
 
@@ -338,7 +350,7 @@ class _CharacterControllerState extends State<CharacterController> {
   @override
   void initState() {
     super.initState();
-    _character = widget.character;
+    _character = ActiveSpellService.withSpellBonuses(widget.character);
   }
 
   @override
@@ -348,13 +360,13 @@ class _CharacterControllerState extends State<CharacterController> {
     // A new character, or one the screen changed itself, such as the Mana a
     // magic mishap takes.
     if (!identical(oldWidget.character, widget.character)) {
-      _character = widget.character;
+      _character = ActiveSpellService.withSpellBonuses(widget.character);
     }
   }
 
   void _updateCharacter(Character character) {
     setState(() {
-      _character = character;
+      _character = ActiveSpellService.withSpellBonuses(character);
     });
 
     widget.onCharacterChanged(_character);
@@ -377,7 +389,8 @@ class _CharacterControllerState extends State<CharacterController> {
   // The level up screen saves nothing itself: it returns the raised
   // character on Level up and null otherwise.
   Future<void> _openLevelUp() async {
-    final start = _character;
+    // A level is not paid for with what a spell adds for a while.
+    final start = ActiveSpellService.withoutSpellBonuses(_character);
     final raised = await LevelUpScreen.open(
       context,
       character: start,
@@ -775,25 +788,31 @@ class _CharacterControllerState extends State<CharacterController> {
     widget.onSpellTestsClosed?.call(spell.id);
     _rolls.casts.remove(spell.id);
     final testIds = <String?>[];
+    final testIdsByToken = <String, String>{};
     if (isCast && spell.test?.isAskedOnCast == true) {
       final spellpower =
           casting.spellpower(spell) + spell.test!.spellpowerModifier;
       final dragonDie = _rolls.castDragonDice[spell.id];
       if (target != null) {
-        testIds.add(
-          widget.onRequestTest?.call(spell, target, spellpower, dragonDie),
+        final id = widget.onRequestTest?.call(
+          spell,
+          target,
+          spellpower,
+          dragonDie,
         );
+        testIds.add(id);
+        if (id != null) testIdsByToken[target.tokenId] = id;
       }
       for (final arc in arcs) {
-        testIds.add(
-          widget.onRequestTest?.call(
-            spell,
-            arc,
-            spellpower,
-            dragonDie,
-            isSecondary: true,
-          ),
+        final id = widget.onRequestTest?.call(
+          spell,
+          arc,
+          spellpower,
+          dragonDie,
+          isSecondary: true,
         );
+        testIds.add(id);
+        if (id != null) testIdsByToken[arc.tokenId] = id;
       }
     }
     final combat = _character.combat..spendMana(manaCost);
@@ -814,6 +833,17 @@ class _CharacterControllerState extends State<CharacterController> {
             ),
         targetAttribute: healing.targetAttribute,
       );
+    }
+
+    if (isCast) {
+      widget.onSpellCast?.call((
+        id: result.id,
+        spell: spell,
+        step: casting.stepOf(spell),
+        target: target,
+        secondaries: arcs,
+        testIds: testIdsByToken,
+      ));
     }
   }
 
@@ -1460,6 +1490,7 @@ class _CharacterControllerState extends State<CharacterController> {
           testEffects: CharacterSheet.testEffects(
             resistanceEffect: _resistanceEffect,
             activeEffects: CombatEffectService.activeEffects(_character),
+            spellsInEffect: ActiveSpellService.spellsInEffect(_character),
             languageCode: Localizations.localeOf(context).languageCode,
           ),
         ),
@@ -1634,6 +1665,7 @@ class _CharacterControllerState extends State<CharacterController> {
     required List<Widget> results,
   }) {
     return CharacterSheet(
+      endSpell: widget.endSpell,
       attributesFolded: widget.attributesFolded,
       onAttributesFoldedChanged: widget.onAttributesFoldedChanged,
       onRoll: _roll,
