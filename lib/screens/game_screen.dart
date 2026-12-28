@@ -27,6 +27,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/services/class_stunt_service.dart';
 import 'package:da_roller/services/stunt_cost_service.dart';
 
@@ -146,7 +147,16 @@ class _GameScreenState extends State<GameScreen> {
     tests: widget.targetTests,
     rollHistory: _rollHistory,
     actorId: () => _hasCharacter ? _character.id : null,
+    onHealthRefused: _tellNotDying,
   );
+
+  void _tellNotDying(RollTarget target) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.revivalRefused(target.name))),
+    );
+  }
 
   // The stunt points the stunts panel shows and the table they buy from.
   // Null while the panel is closed. It follows the stunt points of the dice
@@ -197,6 +207,9 @@ class _GameScreenState extends State<GameScreen> {
     _answers = widget.targetTests?.attacksAnswered.listen(
       (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
     );
+    _refusals = widget.targetTests?.healthRefused.listen(
+      (refusal) => _tellNotDying(refusal.given.target),
+    );
     widget.turns?.addListener(_followTurns);
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
@@ -205,6 +218,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   StreamSubscription<AttackAnswered>? _answers;
+  StreamSubscription<HealthRefusal>? _refusals;
   StreamSubscription<String>? _cancelledRolls;
   StreamSubscription<void>? _rewinds;
 
@@ -388,6 +402,7 @@ class _GameScreenState extends State<GameScreen> {
   void dispose() {
     widget.targetTests?.removeListener(_rebuild);
     unawaited(_answers?.cancel());
+    unawaited(_refusals?.cancel());
     widget.turns?.removeListener(_followTurns);
     unawaited(_cancelledRolls?.cancel());
     unawaited(_rewinds?.cancel());
@@ -749,6 +764,16 @@ class _GameScreenState extends State<GameScreen> {
                   onTargetHit: widget.resolvesAttacks
                       ? _targets.hitTarget
                       : null,
+                  onTargetHealed: widget.resolvesAttacks
+                      ? _targets.healTarget
+                      : null,
+                  onTargetRevived: widget.resolvesAttacks
+                      ? _targets.reviveTarget
+                      : null,
+                  selfTarget: widget.resolvesAttacks
+                      ? _targets.selfTarget
+                      : null,
+                  targetsInReach: _targets.targetsInReach,
                   testHighlight: _testHighlight,
                   onRequestTest: widget.targetTests == null
                       ? null

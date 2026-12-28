@@ -20,20 +20,27 @@ sealed class HistoryEntry {
 }
 
 // The Health a token lost to a hit, as its sheet or token had it with any
-// bonus Health: [before] - ([damage] - [armor]) = [after]. Kept on this device
+// bonus Health: [before] - ([damage] - [armor]) = [after], or regained:
+// [before] + [healing] = [after], less when it is [isFull]. Kept on this device
 // and never sent to the table. Seen by the game master and, for a hero, by
 // that hero; the players never see the Health of an NPC.
 class HealthNote extends HistoryEntry {
   // The label of the token at the time of the hit.
   final String name;
 
-  // The hero who was hit; null for an NPC.
+  // The hero who was hit or healed; null for an NPC.
   final String? characterId;
 
   final int before;
   final int damage;
   final int armor;
   final int after;
+
+  // Null for damage.
+  final int? healing;
+
+  // Whether the healing has brought all the Health back.
+  final bool isFull;
 
   const HealthNote({
     required this.name,
@@ -43,18 +50,56 @@ class HealthNote extends HistoryEntry {
     required this.armor,
     required this.after,
     super.isRewound,
-  });
+  }) : healing = null,
+       isFull = false;
+
+  const HealthNote.healed({
+    required this.name,
+    this.characterId,
+    required this.before,
+    required int this.healing,
+    required this.after,
+    required this.isFull,
+    super.isRewound,
+  }) : damage = 0,
+       armor = 0;
 
   @override
-  HealthNote rewound() => HealthNote(
-    name: name,
-    characterId: characterId,
-    before: before,
-    damage: damage,
-    armor: armor,
-    after: after,
-    isRewound: true,
-  );
+  HealthNote rewound() => switch (healing) {
+    final healing? => HealthNote.healed(
+      name: name,
+      characterId: characterId,
+      before: before,
+      healing: healing,
+      after: after,
+      isFull: isFull,
+      isRewound: true,
+    ),
+    null => HealthNote(
+      name: name,
+      characterId: characterId,
+      before: before,
+      damage: damage,
+      armor: armor,
+      after: after,
+      isRewound: true,
+    ),
+  };
+}
+
+// A cast meant for the dying changed nothing, as its target [name] was not dying.
+// Kept on the device of the one who cast it, and does not tell their Health.
+class NotDyingNote extends HistoryEntry {
+  final String name;
+
+  // The hero who cast it; null for an NPC.
+  final String? casterId;
+
+  const NotDyingNote({required this.name, this.casterId, super.isRewound});
+
+  @override
+  NotDyingNote rewound() =>
+      NotDyingNote(name: name, casterId: casterId, isRewound: true);
 }
 
 // What a roll sent without its details still tells.

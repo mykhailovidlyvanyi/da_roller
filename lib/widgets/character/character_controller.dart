@@ -152,6 +152,10 @@ class CharacterController extends StatefulWidget {
     this.onAskForHit,
     this.answerTo,
     this.onTargetHit,
+    this.onTargetHealed,
+    this.onTargetRevived,
+    this.selfTarget,
+    this.targetsInReach,
     this.testHighlight = TestHighlight.none,
     this.onRequestTest,
     this.castTestOf,
@@ -245,13 +249,32 @@ class CharacterController extends StatefulWidget {
 
   // Called with the damage of a hit or of a cast that hit, rolled against
   // the target of the roll, to take it off the Health of the target.
-  // [attackId] is TurnAttack.id, null for a spell.
+  // [attackId] is TurnAttack.id, null for a spell. With [isDrained] the character
+  // regains what the target took.
   final void Function(
     DiceRollResult damage, {
     required bool isPenetrating,
     String? attackId,
+    bool isDrained,
   })?
   onTargetHit;
+
+  // Called with the healing of a cast, rolled against the target of the roll, to
+  // give it to them.
+  final ValueChanged<DiceRollResult>? onTargetHealed;
+
+  // Called with the Health a cast gives to a dying target without a roll, to
+  // which their own [targetAttribute] is added.
+  final void Function(
+    RollTarget target,
+    int amount, {
+    required String targetAttribute,
+  })?
+  onTargetRevived;
+
+  // See SpellCasting.
+  final RollTarget? selfTarget;
+  final List<RollTarget> Function(Spell spell)? targetsInReach;
 
   // What a game master's NPC changes on the sheet, see CharacterSheet: its
   // own header and powers, its custom spells, and the Defence, Speed and
@@ -683,6 +706,14 @@ class _CharacterControllerState extends State<CharacterController> {
     final casting = _casting;
     if (casting.blockOf(spell) != null) return;
 
+    // The one picked in the grimoire has moved away since it was built.
+    if (casting.isCastInGrimoire(spell) &&
+        target != null &&
+        target != casting.selfTarget &&
+        !casting.targetsInReach(spell).contains(target)) {
+      return setState(() {});
+    }
+
     // What the cast pays for. The targets may change while the dice roll.
     final manaCost = casting.costOf(spell);
     final hasSecondaries =
@@ -759,6 +790,19 @@ class _CharacterControllerState extends State<CharacterController> {
       _rolls.casts[spell.id] = (rollId: result.id, testIds: testIds);
     }
     _updateCombat(combat);
+
+    if (spell.healing case final RevivingHealing healing
+        when isCast && target != null) {
+      widget.onTargetRevived?.call(
+        target,
+        healing.base +
+            SpellRollService.attributeValue(
+              _character.attributes,
+              healing.casterAttribute,
+            ),
+        targetAttribute: healing.targetAttribute,
+      );
+    }
   }
 
   Future<void> _rollSpellEffect(Spell spell) async {
@@ -799,10 +843,17 @@ class _CharacterControllerState extends State<CharacterController> {
       // The targets of a spell with secondary targets take their share of
       // the roll below.
       damage: isDamage && secondary == null
-          ? (isPenetrating: isPenetrating)
+          ? (
+              isPenetrating: isPenetrating,
+              isDrained: spell.healing is DrainedHealing,
+            )
           : null,
     );
     if (result == null) return;
+
+    if (spell.healing is RolledHealing && result.roll.target != null) {
+      widget.onTargetHealed?.call(result);
+    }
 
     if (isDamage && secondary != null) {
       _hitAll(
@@ -915,7 +966,7 @@ class _CharacterControllerState extends State<CharacterController> {
     DiceRoll roll,
     Map<String, EffectRollStage> stages,
     String key, {
-    ({bool isPenetrating})? damage,
+    ({bool isPenetrating, bool isDrained})? damage,
   }) async {
     final result = await _roll(roll);
     if (result == null || !mounted) return null;
@@ -924,7 +975,11 @@ class _CharacterControllerState extends State<CharacterController> {
     setState(() => stages[key] = EffectRollStage.done);
 
     if (damage != null && roll.target != null) {
-      widget.onTargetHit?.call(result, isPenetrating: damage.isPenetrating);
+      widget.onTargetHit?.call(
+        result,
+        isPenetrating: damage.isPenetrating,
+        isDrained: damage.isDrained,
+      );
     }
     return result;
   }
@@ -955,6 +1010,8 @@ class _CharacterControllerState extends State<CharacterController> {
     },
     onCast: _cast,
     onRollEffect: _rollSpellEffect,
+    selfTarget: widget.selfTarget,
+    targetsInReach: widget.targetsInReach ?? (_) => const [],
   );
 
   void _resetTurnRolls() {

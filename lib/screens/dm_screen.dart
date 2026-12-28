@@ -28,6 +28,7 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
@@ -173,7 +174,12 @@ class _DmScreenState extends State<DmScreen> {
     rollHistory: _rollHistory,
     actorId: () => _openToken?.id,
     isGameMaster: true,
+    onHealthRefused: _tellNotDying,
   );
+
+  void _tellNotDying(RollTarget target) {
+    if (mounted) _showMessage(context.l10n.revivalRefused(target.name));
+  }
 
   // The magic mishap, reroll and talent reminder of the last roll, each of the
   // copy that rolled. A mishap dims the screen as it does for a player.
@@ -228,6 +234,9 @@ class _DmScreenState extends State<DmScreen> {
     _answers = widget.targetTests?.attacksAnswered.listen(
       (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
     );
+    _refusals = widget.targetTests?.healthRefused.listen(
+      (refusal) => _tellNotDying(refusal.given.target),
+    );
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
     _restoreAwaitedStunts();
@@ -249,6 +258,7 @@ class _DmScreenState extends State<DmScreen> {
     widget.battleMap?.removeListener(_followTurn);
     _dice.removeListener(_followTurn);
     unawaited(_answers?.cancel());
+    unawaited(_refusals?.cancel());
     unawaited(_cancelledRolls?.cancel());
     unawaited(_rewinds?.cancel());
     _roster.removeListener(_closeCopyOfOther);
@@ -432,6 +442,7 @@ class _DmScreenState extends State<DmScreen> {
   }
 
   StreamSubscription<AttackAnswered>? _answers;
+  StreamSubscription<HealthRefusal>? _refusals;
   StreamSubscription<String>? _cancelledRolls;
   StreamSubscription<void>? _rewinds;
 

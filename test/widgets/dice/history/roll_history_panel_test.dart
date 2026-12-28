@@ -262,6 +262,57 @@ void main() {
       );
     });
 
+    testWidgets('reads a note of regained Health as its sum', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          RollHistoryPanel(
+            entries: [
+              HealthNote.healed(
+                name: 'Bran',
+                before: 20,
+                healing: 5,
+                after: 25,
+                isFull: false,
+              ),
+              HealthNote.healed(
+                name: 'Cara',
+                before: 28,
+                healing: 5,
+                after: 30,
+                isFull: true,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Bran - Health: 20 + 5 = 25', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Cara - Health: 28 + 5 = 30 (maximum)', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tells that a cast for the dying changed nothing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const RollHistoryPanel(
+            entries: [NotDyingNote(name: 'Bran', casterId: 'aria')],
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Bran - Health: no change, not dying', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('shows the game master the number of a hidden Defence', (
       tester,
     ) async {

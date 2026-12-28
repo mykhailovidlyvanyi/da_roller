@@ -9,16 +9,18 @@ import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 
 // Works out what the others at the table do to the heroes and the NPCs of this
-// device: tells them whether an attack hit, and takes the damage off the Health
-// of the token of an NPC. The list of the characters takes that of a hero off
-// their sheet. The Defence and the armour never leave this device. It works
-// whatever screen is open.
+// device: tells them whether an attack hit, and changes the Health of the token
+// of an NPC by the damage dealt and the Health given. The list of the characters
+// does so to that of a hero. The Defence and the armour never leave this device.
+// It works whatever screen is open.
 //
-// On every device it also writes the answers into the roll history.
+// On every device it also writes the answers into the roll history, and the casts
+// for the dying that changed nothing.
 class DeviceTargetController {
   final BattleMapController battleMap;
   final NpcRosterController npcs;
@@ -47,9 +49,9 @@ class DeviceTargetController {
   // The attacks this device has answered.
   final Set<String> _answered = {};
 
-  // The damage to NPCs that came before their tokens, as when the game master is
-  // back at the table, by its id, oldest first.
-  final Map<String, DamageDealt> _untaken = {};
+  // The damage and the Health for NPCs that came before their tokens, as when the
+  // game master is back at the table, by its id, oldest first.
+  final Map<String, HealthEvent> _untaken = {};
   bool _isTakingLate = false;
   bool _isDisposed = false;
 
@@ -67,7 +69,9 @@ class DeviceTargetController {
       tests.attacksRolled.listen(_onAttack),
       tests.attacksAnswered.listen(_onAnswer),
       tests.rollsCancelled.listen(_onCancelled),
-      tests.damageDealt.listen(_onDamage),
+      tests.damageDealt.listen(_onHealthEvent),
+      tests.healthGiven.listen(_onHealthEvent),
+      tests.healthRefused.listen(_onRefused),
     ];
     for (final source in [battleMap, npcs, gameTable]) {
       source.addListener(_answerLate);
@@ -92,26 +96,58 @@ class DeviceTargetController {
     rollHistory.answerAttack(answer.attackId, answer.isHit);
   }
 
+  void _onRefused(HealthRefusal refusal) => rollHistory.add(
+    NotDyingNote(name: refusal.given.target.name, casterId: refusal.casterId),
+    turnId: () => refusal.given.turnId,
+  );
+
   void _onCancelled(RollCancelled cancelled) {
     _unanswered.remove(cancelled.attackId);
     rollHistory.cancelRoll(cancelled.rollId);
   }
 
-  // The list of the characters takes the damage of a hero.
-  void _onDamage(DamageDealt damage) {
-    if (damage.target.characterId != null) return;
+  // The list of the characters takes that of a hero.
+  void _onHealthEvent(HealthEvent event) {
+    if (event.target.characterId != null) return;
 
     // Taken once, though a hit is heard of here as every change of the map.
-    _untaken.remove(damage.id);
+    _untaken.remove(event.id);
     // The map may have heard of the rewind before the tests did.
-    if ((battleMap.map.encounter?.isRewound(damage.turnId) ?? false) ||
-        _targets.takeDamage(damage) ||
-        _isLost(damage.target)) {
-      tests.confirmDamage(damage.id);
+    if (battleMap.map.encounter?.isRewound(event.turnId) ?? false) {
+      _letGo(event);
+    } else if (_take(event)) {
+      return;
+    } else if (_isLost(event.target)) {
+      _letGo(event);
     } else if (gameTable.isGameMaster) {
-      _untaken[damage.id] = damage;
+      _untaken[event.id] = event;
     }
   }
+
+  // False when the target is not an NPC of this device.
+  bool _take(HealthEvent event) {
+    switch (event) {
+      case DamageDealt():
+        final dealt = _targets.takeDamage(event);
+        if (dealt == null) return false;
+
+        tests
+          ..giveDrained(event, dealt)
+          ..confirmDamage(event.id);
+      case HealthGiven():
+        final isHealed = _targets.takeHealth(event);
+        if (isHealed == null) return false;
+
+        tests.confirmHealth(event.id, isRefused: !isHealed);
+    }
+    return true;
+  }
+
+  // Nothing has to change, so it is not sent again.
+  void _letGo(HealthEvent event) => switch (event) {
+    DamageDealt() => tests.confirmDamage(event.id),
+    HealthGiven() => tests.confirmHealth(event.id),
+  };
 
   void _answerLate() {
     if (!gameTable.isSeated) {
@@ -136,7 +172,7 @@ class DeviceTargetController {
     _isTakingLate = true;
     await null;
     _isTakingLate = false;
-    if (!_isDisposed) _untaken.values.toList().forEach(_onDamage);
+    if (!_isDisposed) _untaken.values.toList().forEach(_onHealthEvent);
   }
 
   // False when it is not for this device to answer.

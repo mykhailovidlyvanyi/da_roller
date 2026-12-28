@@ -17,8 +17,9 @@ class HeroDamageService {
 
   // The hero after [event], with what it took and the note for the roll
   // history. A reroll that replaces [replaced] gives back what that one took
-  // first, and the note counts from the Health before it.
-  static ({Character hero, HeroHit hit, HealthNote note}) apply(
+  // first, and the note counts from the Health before it. [dealt] is all that
+  // got through the armour, though the hero may have had less Health.
+  static ({Character hero, HeroHit hit, int dealt, HealthNote note}) apply(
     Character hero,
     DamageDealt event, {
     HeroHit? replaced,
@@ -50,6 +51,7 @@ class HeroDamageService {
         bonusLost: firstBonusLost + bonusBefore - combat.bonusHealth,
         healthBefore: healthBefore,
       ),
+      dealt: healthLost,
       note: HealthNote(
         name: event.target.name,
         characterId: hero.id,

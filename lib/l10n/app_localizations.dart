@@ -896,6 +896,48 @@ abstract class AppLocalizations {
   /// **'Roll healing'**
   String get spellRollHealing;
 
+  /// No description provided for @spellCastOnSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'On yourself'**
+  String get spellCastOnSelf;
+
+  /// No description provided for @spellCastOnSelfTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast the spell on yourself ({cost} Mana)'**
+  String spellCastOnSelfTooltip(int cost);
+
+  /// No description provided for @spellCastTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get spellCastTarget;
+
+  /// No description provided for @spellCastTargetGone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is out of reach now'**
+  String spellCastTargetGone(String name);
+
+  /// No description provided for @spellCastOutOfFight.
+  ///
+  /// In en, this message translates to:
+  /// **'The casting takes longer than a turn: only out of a fight'**
+  String get spellCastOutOfFight;
+
+  /// No description provided for @spellCastFromGrimoire.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast from the grimoire'**
+  String get spellCastFromGrimoire;
+
+  /// No description provided for @revivalRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not dying: their Health has not changed'**
+  String revivalRefused(String name);
+
   /// No description provided for @spellStrengthen.
   ///
   /// In en, this message translates to:
@@ -1009,6 +1051,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Health'**
   String get healthNoteLabel;
+
+  /// No description provided for @healthNoteFull.
+  ///
+  /// In en, this message translates to:
+  /// **'maximum'**
+  String get healthNoteFull;
+
+  /// No description provided for @healthNoteNotDying.
+  ///
+  /// In en, this message translates to:
+  /// **'no change, not dying'**
+  String get healthNoteNotDying;
 
   /// No description provided for @diceSuccess.
   ///

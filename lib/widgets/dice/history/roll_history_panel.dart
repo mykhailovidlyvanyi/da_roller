@@ -172,7 +172,18 @@ class RollHistoryPanel extends StatelessWidget {
                             record: record,
                             isGameMaster: isGameMaster,
                           ),
-                          final HealthNote note => HealthNoteRow(note: note),
+                          final HealthNote note => HealthNoteRow(
+                            name: note.name,
+                            isRewound: note.isRewound,
+                            result: _healthResult(context.l10n, note),
+                          ),
+                          final NotDyingNote note => HealthNoteRow(
+                            name: note.name,
+                            isRewound: note.isRewound,
+                            result: [
+                              TextSpan(text: context.l10n.healthNoteNotDying),
+                            ],
+                          ),
                         },
                   ),
           ),
@@ -316,18 +327,40 @@ class RollHistoryRow extends StatelessWidget {
   }
 }
 
-class HealthNoteRow extends StatelessWidget {
-  final HealthNote note;
+List<InlineSpan> _healthResult(AppLocalizations l10n, HealthNote note) => [
+  TextSpan(
+    text: switch (note.healing) {
+      final healing? => '${note.before} + $healing = ',
+      null => '${note.before} - (${note.damage} - ${note.armor}) = ',
+    },
+  ),
+  TextSpan(
+    text: '${note.after}',
+    style: const TextStyle(
+      color: AppColors.health,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+  if (note.isFull) TextSpan(text: ' (${l10n.healthNoteFull})'),
+];
 
-  const HealthNoteRow({super.key, required this.note});
+class HealthNoteRow extends StatelessWidget {
+  final String name;
+  final bool isRewound;
+
+  // What comes after the name.
+  final List<InlineSpan> result;
+
+  const HealthNoteRow({
+    super.key,
+    required this.name,
+    required this.isRewound,
+    required this.result,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const valueStyle = TextStyle(
-      color: AppColors.foreground,
-      fontWeight: FontWeight.bold,
-    );
 
     return Padding(
       key: const ValueKey('health-note'),
@@ -337,21 +370,15 @@ class HealthNoteRow extends StatelessWidget {
           style: const TextStyle(color: AppColors.secondary, fontSize: 13),
           children: [
             TextSpan(
-              text: note.name,
+              text: name,
               style: const TextStyle(
                 color: AppColors.foreground,
                 fontWeight: FontWeight.bold,
               ),
             ),
             TextSpan(text: ' - ${l10n.healthNoteLabel}: '),
-            TextSpan(
-              text: '${note.before} - (${note.damage} - ${note.armor}) = ',
-            ),
-            TextSpan(
-              text: '${note.after}',
-              style: valueStyle.copyWith(color: AppColors.health),
-            ),
-            if (note.isRewound)
+            ...result,
+            if (isRewound)
               TextSpan(
                 text: ' - ${l10n.rollHistoryRewound}',
                 style: const TextStyle(

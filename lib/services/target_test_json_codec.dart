@@ -10,7 +10,7 @@ import 'package:da_roller/services/roll_record_json_codec.dart';
 class TargetTestJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 1;
+  static const int version = 2;
 
   static const _rolls = RollRecordJsonCodec();
 
@@ -69,12 +69,28 @@ class TargetTestJsonCodec {
           'type': 'test.damageTaken',
           'damageId': damageId,
         },
+        HealthTaken(:final givenId, :final isRefused) => {
+          'type': 'test.healthTaken',
+          'givenId': givenId,
+          if (isRefused) 'isRefused': true,
+        },
+        HealthGiven() => {
+          'type': 'test.health',
+          'id': event.id,
+          'target': _encodeTarget(event.target),
+          'amount': event.amount,
+          'targetAttribute': ?event.targetAttribute,
+          if (event.isForDying) 'isForDying': true,
+          'replacesId': ?event.replacesId,
+        },
         DamageDealt() => {
           'type': 'test.damage',
           'id': event.id,
           'target': _encodeTarget(event.target),
           'damage': event.damage,
           if (event.isPenetrating) 'isPenetrating': true,
+          if (event.drainedBy case final mage?)
+            'drainedBy': _encodeTarget(mage),
           'replacesId': ?event.replacesId,
         },
       },
@@ -130,6 +146,14 @@ class TargetTestJsonCodec {
         _ => null,
       },
       'test.damage' => _decodeDamage(json),
+      'test.healthTaken' => switch (json['givenId']) {
+        final String givenId => HealthTaken(
+          givenId,
+          isRefused: json['isRefused'] == true,
+        ),
+        _ => null,
+      },
+      'test.health' => _decodeHealth(json),
       _ => null,
     };
   }
@@ -334,9 +358,39 @@ class TargetTestJsonCodec {
       target: target,
       damage: damage,
       isPenetrating: json['isPenetrating'] == true,
+      drainedBy: _decodeTarget(json['drainedBy']),
       replacesId: replacesId as String?,
       turnId: _turnIdOf(json),
     );
+  }
+
+  HealthGiven? _decodeHealth(Map<dynamic, dynamic> json) {
+    final target = _decodeTarget(json['target']);
+
+    return switch ((
+      json['id'],
+      json['amount'],
+      json['targetAttribute'],
+      json['replacesId'],
+    )) {
+      (
+        final String id,
+        final int amount,
+        final String? targetAttribute,
+        final String? replacesId,
+      )
+          when target != null && amount >= 0 =>
+        HealthGiven(
+          id: id,
+          target: target,
+          amount: amount,
+          targetAttribute: targetAttribute,
+          isForDying: json['isForDying'] == true,
+          replacesId: replacesId,
+          turnId: _turnIdOf(json),
+        ),
+      _ => null,
+    };
   }
 
   String? _turnIdOf(Map<dynamic, dynamic> json) => switch (json['turnId']) {

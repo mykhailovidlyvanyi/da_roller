@@ -322,6 +322,8 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 10,
     roll: SpellRoll.healing(1),
+    healing: RolledHealing(),
+    canTargetSelf: true,
     scaling: SpellScaling(stepCost: 1, maxSteps: 2, dicePerStep: 1),
     reach: [ReachZone(ReachKind.support, 2)],
   ),
@@ -426,6 +428,7 @@ const List<Spell> spells = [
       onSuccess: ReducedDamage(SpellRoll.damage(1, isPenetrating: true)),
     ),
     roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+    healing: DrainedHealing(),
     reach: [ReachZone(ReachKind.attack, 10)],
   ),
   Spell(
@@ -1242,6 +1245,9 @@ const List<Spell> spells = [
       SpellPrerequisiteTalent('creation_magic', TalentLevel.master),
     ],
     roll: SpellRoll.healing(3, attribute: 'MAGIC'),
+    healing: RolledHealing(),
+    canTargetSelf: true,
+    reach: [ReachZone(ReachKind.support, 2)],
   ),
   Spell(
     id: 'rejuvenate',
@@ -1304,6 +1310,11 @@ const List<Spell> spells = [
     prerequisites: [
       SpellPrerequisiteSpecialization('spirit_healer', TalentLevel.expert),
     ],
+    healing: RevivingHealing(
+      10,
+      targetAttribute: 'CONSTITUTION',
+      casterAttribute: 'MAGIC',
+    ),
     reach: [ReachZone(ReachKind.support, 2)],
   ),
   Spell(

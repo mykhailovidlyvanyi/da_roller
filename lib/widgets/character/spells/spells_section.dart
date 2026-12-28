@@ -15,7 +15,8 @@ import 'package:da_roller/widgets/character/spells/spell_power_stepper.dart';
 
 // The spells of the character on the sheet: one row per spell with its
 // short stats, the power step, the casting button, which spends the Mana and
-// the action and rolls, and the damage or healing roll. The Grimoire button
+// the action and rolls, and the damage or healing roll. A spell that takes longer
+// than an action is cast in the grimoire instead. The Grimoire button
 // and a tap on a spell name open the full descriptions.
 class SpellsSection extends StatelessWidget {
   static const double _rowHeight = 64;
@@ -165,12 +166,23 @@ class SpellsSection extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Center(
-              child: SpellCastButtons(
-                spell: spell,
-                casting: casting,
-                keyPrefix: 'spell',
-                keepsRollRoom: true,
-              ),
+              child: casting.isCastInGrimoire(spell)
+                  ? IconButton(
+                      key: ValueKey('spell-open-grimoire-${spell.id}'),
+                      onPressed: () => onOpenGrimoire(spell.id),
+                      tooltip: l10n.spellCastFromGrimoire,
+                      icon: const Icon(
+                        Icons.auto_stories_outlined,
+                        size: 19,
+                        color: AppColors.action,
+                      ),
+                    )
+                  : SpellCastButtons(
+                      spell: spell,
+                      casting: casting,
+                      keyPrefix: 'spell',
+                      keepsRollRoom: true,
+                    ),
             ),
           ),
         ],

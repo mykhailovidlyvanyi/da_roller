@@ -23,6 +23,7 @@ import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -34,6 +35,7 @@ import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/repositories/target_test_exchange.dart';
+import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/services/roll_record_json_codec.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
@@ -114,7 +116,21 @@ class _Device {
   late FakeBattleMapExchange mapExchange;
   late _BusExchange bus;
   final _hits = <String, HeroHit>{};
+  final _healings = <String, Healing>{};
+  final refused = <String>[];
   int failures = 0;
+
+  // The spells of the hero, or of the Genlock.
+  late final spells = TargetActionResolver(
+    battleMap: map,
+    npcs: npcs,
+    heroById: (id) => id == hero?.id ? hero : null,
+    tests: tests,
+    rollHistory: history,
+    actorId: () => hero?.id ?? 'genlock',
+    isGameMaster: hero == null,
+    onHealthRefused: (target) => refused.add(target.name),
+  );
 
   _Device({this.hero}) {
     if (hero == null) {
@@ -161,8 +177,27 @@ class _Device {
       _hits[event.id] = taken.hit;
       hero = taken.hero;
       history.add(taken.note, turnId: () => event.turnId);
-      tests.confirmDamage(event.id);
+      tests
+        ..giveDrained(event, taken.dealt)
+        ..confirmDamage(event.id);
     });
+    tests.healthGiven.listen((event) {
+      final own = hero;
+      if (own == null || event.target.characterId != own.id) return;
+
+      final replaced = _healings[event.replacesId];
+      turns.addHealthToStarts(event, replaced: replaced);
+      final healed = HealingService.apply(own, event, replaced: replaced);
+      if (healed != null) {
+        _healings[event.id] = healed.healing;
+        hero = healed.hero;
+        history.add(healed.note, turnId: () => event.turnId);
+      }
+      tests.confirmHealth(event.id, isRefused: healed == null);
+    });
+    tests.healthRefused.listen(
+      (refusal) => refused.add(refusal.given.target.name),
+    );
   }
 
   Future<void> sit(FakeBattleMapTable maps, _Bus events, String id) async {
@@ -180,6 +215,9 @@ class _Device {
   int get health => hero!.combat.currentHealth;
   String? get currentId => map.map.currentToken?.id;
   int? get genlockHealth => map.map.tokenById('genlock')?.health;
+  Iterable<HealthNote> get healings => history.entries
+      .whereType<HealthNote>()
+      .where((note) => note.healing != null);
   Iterable<DamageTaken> get taken => bus.sent.whereType<DamageTaken>();
 
   void next() => map.perform(EndTurn(map.map.encounter!.turn), by: _gm);
@@ -200,12 +238,27 @@ Character _hero(String name) => Character(
   id: name.toLowerCase(),
   status: CharacterStatus.completed,
   info: CharacterInfo(name: name),
+  attributes: [
+    CharacterAttribute(name: 'CONSTITUTION', baseValue: 2),
+    CharacterAttribute(name: 'DEXTERITY', baseValue: 0),
+  ],
   combat: CharacterCombat(
     maxHealth: 30,
     currentHealth: 30,
     maxMana: 20,
     currentMana: 20,
   ),
+);
+
+// Dice that come to [total] against [target].
+DiceRollResult _rolled(RollTarget target, int total) => DiceRollResult(
+  roll: DiceRoll(
+    type: DiceRollType.damage,
+    diceCount: 1,
+    modifier: total - 1,
+    target: target,
+  ),
+  diceResults: const [1],
 );
 
 RollTarget _targetOf(_Device device) => RollTarget(
@@ -618,6 +671,418 @@ void main() {
         expect(gm.history.entries.single.isRewound, isFalse);
       },
     );
+  });
+
+  group('Health given', () {
+    void setHealth(_Device device, int health) =>
+        device.hero!.combat.currentHealth = health;
+    void setGenlock(int health) => gm.map.perform(
+      SetBattleMapTokenHealth(
+        tokenId: 'genlock',
+        health: health,
+        maxHealth: 20,
+      ),
+      by: _gm,
+    );
+
+    // The damage and the Health of each device that were sent, all once more.
+    Future<void> sendAgain() async {
+      for (final device in [gm, aria, bran]) {
+        device.bus.sent.whereType<HealthEvent>().toList().forEach(events.bring);
+      }
+      await pumpEventQueue();
+    }
+
+    // As a player who ends the turn does it.
+    Future<void> nextTurn() async {
+      gm.next();
+      await pumpEventQueue();
+    }
+
+    test('reaches a hero of another device, an NPC and the mage', () async {
+      setHealth(aria, 10);
+      setHealth(bran, 10);
+      setGenlock(5);
+      await pumpEventQueue();
+
+      aria.spells.healTarget(_rolled(_targetOf(bran), 6));
+      aria.spells.healTarget(_rolled(_genlock, 7));
+      aria.spells.healTarget(_rolled(aria.spells.selfTarget!, 4));
+      await pumpEventQueue();
+      expect((aria.health, bran.health, gm.genlockHealth), (14, 16, 12));
+      expect(aria.genlockHealth, 12);
+
+      final note = bran.healings.single;
+      expect((note.before, note.healing, note.after), (10, 6, 16));
+      expect(aria.healings.single.name, 'aria');
+
+      await sendAgain();
+      expect((aria.health, bran.health, gm.genlockHealth), (14, 16, 12));
+    });
+
+    test('of an NPC reaches a hero and, on its own device, an NPC', () async {
+      setHealth(bran, 10);
+      setGenlock(0);
+      await pumpEventQueue();
+
+      gm.spells.healTarget(_rolled(_targetOf(bran), 6));
+      gm.spells.healTarget(_rolled(_genlock, 7));
+      await pumpEventQueue();
+      expect((bran.health, gm.genlockHealth), (16, 7));
+      // Taken here, so the table hears of it only by the map.
+      expect(
+        gm.bus.sent.whereType<HealthGiven>().single.target.characterId,
+        'bran',
+      );
+      expect(bran.genlockHealth, 7);
+    });
+
+    test('a reroll takes back what the first roll really gave', () async {
+      setHealth(bran, 28);
+      setGenlock(18);
+      await pumpEventQueue();
+
+      for (final target in [_targetOf(bran), _genlock]) {
+        final first = _rolled(target, 5);
+        aria.spells.healTarget(first);
+        await pumpEventQueue();
+        aria.spells.rerollHit(first, _rolled(target, 1));
+        await pumpEventQueue();
+      }
+      expect((bran.health, gm.genlockHealth), (29, 19));
+      await sendAgain();
+      expect((bran.health, gm.genlockHealth), (29, 19));
+    });
+
+    test('a reroll by the game master counts from before the first', () async {
+      setGenlock(18);
+      final first = _rolled(_genlock, 5);
+      gm.spells
+        ..healTarget(first)
+        ..rerollHit(first, _rolled(_genlock, 1));
+      expect(gm.genlockHealth, 19);
+      expect(
+        [for (final note in gm.healings) (note.before, note.after)],
+        [(18, 20), (18, 19)],
+      );
+    });
+
+    test('goes with its turn', () async {
+      hurt(aria, _targetOf(bran), 10);
+      hurt(aria, _genlock, 10);
+      await pumpEventQueue();
+      await nextTurn();
+      bran.spells.healTarget(_rolled(_targetOf(bran), 6));
+      bran.spells.healTarget(_rolled(_genlock, 6));
+      await pumpEventQueue();
+      expect((bran.health, gm.genlockHealth), (26, 16));
+
+      gm.rewind();
+      await pumpEventQueue();
+      expect((bran.health, gm.genlockHealth), (20, 10));
+      // It is not given anew.
+      await sendAgain();
+      expect((bran.health, gm.genlockHealth), (20, 10));
+      expect(bran.healings.single.isRewound, isTrue);
+    });
+
+    test('rolled while its turn is taken back is let go', () async {
+      hurt(aria, _targetOf(bran), 10);
+      await pumpEventQueue();
+      await nextTurn();
+      final release = bran.turns.hold();
+      gm.rewind();
+      await pumpEventQueue();
+      bran.spells.healTarget(_rolled(_targetOf(bran), 6));
+      release();
+      await pumpEventQueue();
+      expect(bran.health, 20);
+    });
+
+    test('that comes after its turn stays when the next one is taken '
+        'back', () async {
+      hurt(aria, _targetOf(bran), 10);
+      hurt(aria, _genlock, 10);
+      await pumpEventQueue();
+      final release = aria.turns.hold();
+      await nextTurn();
+      for (final target in [_targetOf(bran), _genlock]) {
+        final first = _rolled(target, 6);
+        aria.spells
+          ..healTarget(first)
+          ..rerollHit(first, _rolled(target, 4));
+      }
+      await pumpEventQueue();
+      release();
+      await pumpEventQueue();
+      expect((bran.health, gm.genlockHealth), (24, 14));
+
+      for (var time = 1; time <= 2; time++) {
+        hurt(bran, _genlock, 5);
+        await pumpEventQueue();
+        bran.rewind();
+        await pumpEventQueue();
+        expect((bran.health, gm.genlockHealth), (24, 14));
+      }
+    });
+
+    test('waits for a device that is away, and counts once', () async {
+      setHealth(bran, 10);
+      bran.bus.isAway = true;
+      aria.spells.healTarget(_rolled(_targetOf(bran), 6));
+      await pumpEventQueue();
+      expect(bran.health, 10);
+
+      bran.bus.comeBack();
+      await pumpEventQueue();
+      expect(bran.health, 16);
+
+      bran.bus.comeBack();
+      await pumpEventQueue();
+      expect(bran.health, 16);
+    });
+
+    group('by Drain Life', () {
+      test('is all that got through the armour, though the target had less '
+          'Health', () async {
+        setHealth(aria, 10);
+        setGenlock(3);
+        await pumpEventQueue();
+        aria.spells.hitTarget(
+          _rolled(_genlock, 9),
+          isPenetrating: true,
+          isDrained: true,
+        );
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (19, 0));
+
+        await sendAgain();
+        expect((aria.health, gm.genlockHealth), (19, 0));
+      });
+
+      test('stops at the maximum of the mage', () async {
+        setHealth(aria, 28);
+        aria.spells.hitTarget(
+          _rolled(_targetOf(bran), 9),
+          isPenetrating: true,
+          isDrained: true,
+        );
+        await pumpEventQueue();
+        expect((aria.health, bran.health), (30, 21));
+      });
+
+      test('reaches a hero whose token has left the map', () async {
+        setHealth(aria, 10);
+        gm.map.perform(const RemoveBattleMapToken('aria'), by: _gm);
+        await pumpEventQueue();
+        aria.spells.hitTarget(
+          _rolled(_genlock, 6),
+          isPenetrating: true,
+          isDrained: true,
+        );
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (16, 14));
+      });
+
+      test('is nothing when the armour stops all of it', () async {
+        final npc = gm.npcs.copyOf(gm.map.map.tokenById('genlock')!)!;
+        gm.npcs.updateCopy(
+          'genlock',
+          npc.copyWith(armorRatingOverride: () => 5),
+        );
+        setHealth(aria, 10);
+        aria.spells.hitTarget(
+          _rolled(_genlock, 4),
+          isPenetrating: false,
+          isDrained: true,
+        );
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (10, 20));
+        expect(gm.bus.sent.whereType<HealthGiven>(), isEmpty);
+        expect(gm.taken, hasLength(1));
+      });
+
+      test('goes to an NPC that drains a hero, and to one that drains '
+          'another', () async {
+        gm.map.perform(
+          AddBattleMapToken(
+            tokenId: 'genlock-2',
+            kind: BattleMapTokenKind.npc,
+            sourceId: 'genlock-npc',
+            name: 'Genlock',
+            health: 20,
+            maxHealth: 20,
+          ),
+          by: _gm,
+        );
+        setGenlock(2);
+        await pumpEventQueue();
+        gm.spells.hitTarget(
+          _rolled(_targetOf(bran), 6),
+          isPenetrating: true,
+          isDrained: true,
+        );
+        await pumpEventQueue();
+        expect((bran.health, gm.genlockHealth), (24, 8));
+
+        final first = _rolled(
+          const RollTarget(name: 'Genlock 2', tokenId: 'genlock-2'),
+          5,
+        );
+        gm.spells.hitTarget(first, isPenetrating: true, isDrained: true);
+        int other() => gm.map.map.tokenById('genlock-2')!.health!;
+        expect((gm.genlockHealth, other()), (13, 15));
+
+        gm.spells.rerollHit(first, _rolled(first.roll.target!, 2));
+        expect((gm.genlockHealth, other()), (10, 18));
+      });
+
+      test('changes with the reroll of the damage', () async {
+        setHealth(aria, 10);
+        for (final target in [_targetOf(bran), _genlock]) {
+          final first = _rolled(target, 8);
+          aria.spells.hitTarget(first, isPenetrating: true, isDrained: true);
+          await pumpEventQueue();
+          aria.spells.rerollHit(first, _rolled(target, 3));
+          await pumpEventQueue();
+        }
+        expect((aria.health, bran.health, gm.genlockHealth), (16, 27, 17));
+
+        await sendAgain();
+        expect((aria.health, bran.health, gm.genlockHealth), (16, 27, 17));
+      });
+
+      test('goes with its turn for both', () async {
+        hurt(aria, _targetOf(bran), 10);
+        await pumpEventQueue();
+        await nextTurn();
+        for (final target in [_targetOf(aria), _genlock]) {
+          bran.spells.hitTarget(
+            _rolled(target, 4),
+            isPenetrating: true,
+            isDrained: true,
+          );
+        }
+        await pumpEventQueue();
+        expect((aria.health, bran.health, gm.genlockHealth), (26, 28, 16));
+
+        aria.rewind();
+        await pumpEventQueue();
+        expect((aria.health, bran.health, gm.genlockHealth), (30, 20, 20));
+        await sendAgain();
+        expect((aria.health, bran.health, gm.genlockHealth), (30, 20, 20));
+      });
+
+      test('stays for both when the damage was late and the next turn is '
+          'taken back', () async {
+        final release = aria.turns.hold();
+        hurt(gm, _targetOf(aria), 10);
+        await nextTurn();
+        aria.spells.hitTarget(
+          _rolled(_genlock, 6),
+          isPenetrating: true,
+          isDrained: true,
+        );
+        release();
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (26, 14));
+
+        bran.rewind();
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (26, 14));
+      });
+
+      test('waits for the device of the target, and for that of the '
+          'mage', () async {
+        setHealth(aria, 10);
+        gm.bus.isAway = true;
+        aria.spells.hitTarget(
+          _rolled(_genlock, 6),
+          isPenetrating: true,
+          isDrained: true,
+        );
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (10, 20));
+
+        aria.bus.isAway = true;
+        gm.bus.comeBack();
+        await pumpEventQueue();
+        aria.bus.comeBack();
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (16, 14));
+
+        for (final device in [gm, aria]) {
+          device.bus.comeBack();
+        }
+        await pumpEventQueue();
+        expect((aria.health, gm.genlockHealth), (16, 14));
+      });
+    });
+
+    group('by Revival', () {
+      void revive(_Device by, RollTarget target) =>
+          by.spells.reviveTarget(target, 13, targetAttribute: 'CONSTITUTION');
+
+      test('adds the Constitution of a dying target', () async {
+        setHealth(bran, 0);
+        setGenlock(0);
+        await pumpEventQueue();
+        revive(aria, _targetOf(bran));
+        revive(aria, _genlock);
+        await pumpEventQueue();
+
+        // The Genlock has no Constitution of its own.
+        expect((bran.health, gm.genlockHealth), (15, 13));
+        expect(aria.refused, isEmpty);
+        await sendAgain();
+        expect((bran.health, gm.genlockHealth), (15, 13));
+      });
+
+      test('changes nothing for one who is not dying, and only the mage hears '
+          'of it once', () async {
+        setHealth(bran, 1);
+        setGenlock(1);
+        await pumpEventQueue();
+        revive(aria, _targetOf(bran));
+        revive(aria, _genlock);
+        await pumpEventQueue();
+        await sendAgain();
+
+        expect((bran.health, gm.genlockHealth), (1, 1));
+        expect(aria.refused, unorderedEquals(['Bran', 'Genlock']));
+        expect(bran.refused, isEmpty);
+        expect(gm.refused, isEmpty);
+        expect(bran.healings, isEmpty);
+
+        Iterable<NotDyingNote> notes(List<HistoryEntry> entries) =>
+            entries.whereType<NotDyingNote>();
+        expect([
+          for (final note in notes(aria.history.entriesFor('aria'))) note.name,
+        ], unorderedEquals(['Bran', 'Genlock']));
+        expect(notes(aria.history.entriesFor('bran')), isEmpty);
+        expect(notes(bran.history.entries), isEmpty);
+        expect(notes(gm.history.entries), isEmpty);
+
+        // It is of the turn of the cast.
+        gm.rewind();
+        await pumpEventQueue();
+        expect(
+          notes(aria.history.entries).every((note) => note.isRewound),
+          isTrue,
+        );
+      });
+
+      test('of the game master is refused on their own device', () async {
+        revive(gm, _genlock);
+        await pumpEventQueue();
+        expect(gm.genlockHealth, 20);
+        expect(gm.refused, ['Genlock']);
+        expect(
+          gm.history.entries.whereType<NotDyingNote>().single.name,
+          'Genlock',
+        );
+      });
+    });
   });
 
   test(

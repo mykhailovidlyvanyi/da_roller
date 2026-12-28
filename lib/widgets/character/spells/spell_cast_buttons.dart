@@ -28,6 +28,7 @@ String? spellCastNote(
       casting.combat,
       ActionCost.major,
     ),
+    null when casting.isTooLongForFight(spell) => l10n.spellCastOutOfFight,
     null => null,
     ActionBlock.dying => l10n.actionBlockDying,
     _ => l10n.notEnoughManaForSpell(
@@ -143,6 +144,8 @@ class SpellCastButtons extends StatelessWidget {
     final isHealing = effect?.kind == SpellRollKind.healing;
     final testBlock = casting.effectBlockOf(spell);
     final canRollEffect = casting.canRollEffect && testBlock == null;
+    final isLate =
+        casting.isActionUsed(spell) || casting.isTooLongForFight(spell);
     final rollLabel = isHealing ? l10n.spellRollHealing : l10n.rollDamage;
 
     final castButton = _button(
@@ -157,7 +160,7 @@ class SpellCastButtons extends StatelessWidget {
       ),
       icon: Icons.auto_fix_high,
       color: AppColors.mana,
-      looksDisabled: casting.isActionUsed(spell) || targetNote != null,
+      looksDisabled: isLate || targetNote != null,
       onPressed: isBlocked
           ? null
           : () => casting.onCast(
@@ -166,18 +169,21 @@ class SpellCastButtons extends StatelessWidget {
               secondaries: secondaryTargets,
             ),
     );
-    final pickButton = _pickButton(l10n);
+    final underCast = [?_selfButton(l10n, isLate: isLate), ?_pickButton(l10n)];
 
     final buttons = [
       // The targets are picked before the cast, under its button.
-      if (pickButton == null)
+      if (underCast.isEmpty)
         castButton
-      else
+      else if (style == SpellCastButtonStyle.labelled) ...[
+        castButton,
+        ...underCast,
+      ] else
         Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
-          children: [castButton, pickButton],
+          children: [castButton, ...underCast],
         ),
       if (effect != null)
         _button(
@@ -224,6 +230,42 @@ class SpellCastButtons extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: buttons,
           );
+  }
+
+  // Casts the spell on the caster, whoever the target on the map is. The table of
+  // the spells has no room for it.
+  //
+  // TODO: Let the caster be picked as the target of the cast like anyone else,
+  // by a tap on their own token on the map and in the grimoire, and remove this
+  // button. BattleMapTarget.reachOf calls the own cell too close now: it should
+  // be in reach of the spells with Spell.canTargetSelf only. A mage without a
+  // token needs a way to pick themselves too.
+  Widget? _selfButton(AppLocalizations l10n, {required bool isLate}) {
+    final self = casting.selfTarget;
+    if (!spell.canTargetSelf ||
+        self == null ||
+        style == SpellCastButtonStyle.icon) {
+      return null;
+    }
+
+    final cost = casting.costOf(spell);
+    final isBlocked = casting.blockOf(spell) != null;
+
+    return _button(
+      key: '$keyPrefix-cast-self-${spell.id}',
+      label: '${l10n.spellCastOnSelf} (${l10n.actionManaCost(cost)})',
+      caption: l10n.spellCastOnSelf,
+      tooltip: actionTooltip(
+        l10n,
+        l10n.spellCastOnSelfTooltip(cost),
+        reasons: [?spellCastNote(l10n, casting, spell)],
+        stillWorks: !isBlocked,
+      ),
+      icon: Icons.self_improvement,
+      color: AppColors.mana,
+      looksDisabled: isLate,
+      onPressed: isBlocked ? null : () => casting.onCast(spell, target: self),
+    );
   }
 
   // Starts or ends the picking of the secondary targets on the map, see

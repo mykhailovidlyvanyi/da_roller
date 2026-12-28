@@ -25,6 +25,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/services/initiative_service.dart';
 
@@ -57,8 +58,10 @@ typedef _TurnState = ({
   List<({BattleMapToken token, CharacterTurnState state, TurnRolls rolls})>
   copies,
   ({String npcId, DiceRollResult result})? npcStunts,
-  // What late damage took from the heroes as they were then, by its id.
+  // What late damage took from the heroes as they were then, and what late Health
+  // gave them, by its id.
   Map<String, HeroHit> lateHits,
+  Map<String, Healing> lateHealings,
 });
 
 // Keeps the turns of the heroes and the NPCs of this device in step with the
@@ -705,6 +708,7 @@ class EncounterTurnsController extends ChangeNotifier {
       ],
       npcStunts: npcs.stuntsAwaited,
       lateHits: {},
+      lateHealings: {},
     ));
     if (_states.length > _maxStates) _states.removeAt(0);
   }
@@ -718,25 +722,47 @@ class EncounterTurnsController extends ChangeNotifier {
   // Takes damage that came after its turn off the hero in the remembered starts
   // of the later ones. The sheet itself takes it by HeroDamageService, where
   // [replaced] is what the damage it replaces took.
-  void addToStarts(DamageDealt damage, {HeroHit? replaced}) {
-    final id = damage.target.characterId;
+  void addToStarts(DamageDealt damage, {HeroHit? replaced}) =>
+      _changeStarts(damage, (hero, state) {
+        final taken = HeroDamageService.apply(
+          hero,
+          damage,
+          replaced: state.lateHits[damage.replacesId] ?? replaced,
+        );
+        state.lateHits[damage.id] = taken.hit;
+        return taken.hero;
+      });
+
+  // The same for Health that came after its turn, which HealingService gives.
+  void addHealthToStarts(HealthGiven given, {Healing? replaced}) =>
+      _changeStarts(given, (hero, state) {
+        final healed = HealingService.apply(
+          hero,
+          given,
+          replaced: state.lateHealings[given.replacesId] ?? replaced,
+        );
+        if (healed == null) return hero;
+
+        state.lateHealings[given.id] = healed.healing;
+        return healed.hero;
+      });
+
+  void _changeStarts(
+    HealthEvent event,
+    Character Function(Character hero, _TurnState state) change,
+  ) {
+    final id = event.target.characterId;
     final hero = id == null ? null : heroes.byId(id);
     if (hero == null) return;
 
-    for (final state in _startsAfter(damage.turnId)) {
+    for (final state in _startsAfter(event.turnId)) {
       final index = state.heroes.indexWhere((one) => one.id == id);
       if (index < 0) continue;
 
       final one = state.heroes[index];
-      final taken = HeroDamageService.apply(
-        one.state.applyTo(hero),
-        damage,
-        replaced: state.lateHits[damage.replacesId] ?? replaced,
-      );
-      state.lateHits[damage.id] = taken.hit;
       state.heroes[index] = (
         id: one.id,
-        state: CharacterTurnState.of(taken.hero),
+        state: CharacterTurnState.of(change(one.state.applyTo(hero), state)),
         rolls: one.rolls,
       );
     }

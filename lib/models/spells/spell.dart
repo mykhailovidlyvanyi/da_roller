@@ -105,6 +105,39 @@ class SpellRoll {
   });
 }
 
+// The Health a spell gives by itself, and to whom. A healing spell without it
+// only shows its roll, and the players count the rest.
+sealed class SpellHealing {
+  const SpellHealing();
+}
+
+// The target regains the healing roll of the spell.
+class RolledHealing extends SpellHealing {
+  const RolledHealing();
+}
+
+// The caster regains all the damage the spell dealt through the armour, even
+// when the target had less Health left.
+class DrainedHealing extends SpellHealing {
+  const DrainedHealing();
+}
+
+// No roll: a dying target regains [base] + [targetAttribute] of their own +
+// [casterAttribute] of the caster. Nobody else regains anything.
+class RevivingHealing extends SpellHealing {
+  final int base;
+
+  // As CharacterAttribute.name.
+  final String targetAttribute;
+  final String casterAttribute;
+
+  const RevivingHealing(
+    this.base, {
+    required this.targetAttribute,
+    required this.casterAttribute,
+  });
+}
+
 // What each power step of a spell adds.
 enum SpellScalingUnit {
   round,
@@ -190,6 +223,12 @@ class Spell {
   // The damage or healing rolled on the cast, or null.
   final SpellRoll? roll;
 
+  // Null for a spell that heals nobody by itself.
+  final SpellHealing? healing;
+
+  // Whether the caster may cast it on themselves instead of a target.
+  final bool canTargetSelf;
+
   // How the spell grows stronger for more mana, or null for a spell cast
   // one way only.
   final SpellScaling? scaling;
@@ -219,6 +258,8 @@ class Spell {
     this.test,
     this.prerequisites = const [],
     this.roll,
+    this.healing,
+    this.canTargetSelf = false,
     this.scaling,
     this.secondaryTargets,
     this.reach = const [],
