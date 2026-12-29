@@ -62,6 +62,10 @@ class SpellEffect {
   final int triedAt;
   final int rolledAt;
 
+  // The turn of the last failed test that could still be made again, see
+  // TestRoll.canReroll. It counts as failed only once [triedAt] tells so.
+  final int rerollAt;
+
   // How many of the tests on the turns of the target have failed.
   final int failures;
 
@@ -82,6 +86,7 @@ class SpellEffect {
     this.putAt = 0,
     this.triedAt = 0,
     this.rolledAt = 0,
+    this.rerollAt = 0,
     this.failures = 0,
   });
 
@@ -103,6 +108,7 @@ class SpellEffect {
     int? putAt,
     int? triedAt,
     int? rolledAt,
+    int? rerollAt,
     int? failures,
   }) => SpellEffect(
     castId: castId,
@@ -121,6 +127,7 @@ class SpellEffect {
     putAt: putAt ?? this.putAt,
     triedAt: triedAt ?? this.triedAt,
     rolledAt: rolledAt ?? this.rolledAt,
+    rerollAt: rerollAt ?? this.rerollAt,
     failures: failures ?? this.failures,
   );
 
@@ -142,6 +149,7 @@ class SpellEffect {
     putAt,
     triedAt,
     rolledAt,
+    rerollAt,
     failures,
   ];
 
@@ -164,6 +172,7 @@ class SpellEffect {
       other.putAt == putAt &&
       other.triedAt == triedAt &&
       other.rolledAt == rolledAt &&
+      other.rerollAt == rerollAt &&
       other.failures == failures;
 
   @override

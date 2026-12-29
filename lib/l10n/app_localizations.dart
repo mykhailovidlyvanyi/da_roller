@@ -812,6 +812,18 @@ abstract class AppLocalizations {
   /// **'Waiting for the test of {name}'**
   String targetTestWaitingFor(String name);
 
+  /// No description provided for @targetTestMayReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} may still roll the test again'**
+  String targetTestMayReroll(String name);
+
+  /// No description provided for @testMayReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'The test has failed, but it may still be rolled again'**
+  String get testMayReroll;
+
   /// No description provided for @targetTestWon.
   ///
   /// In en, this message translates to:
@@ -5343,11 +5355,11 @@ abstract class AppLocalizations {
   /// **'A test to end the spell on you. A minor action'**
   String get spellEscapeMinorTooltip;
 
-  /// No description provided for @spellEscapeMajorTooltip.
+  /// No description provided for @spellEscapeOnlyTooltip.
   ///
   /// In en, this message translates to:
-  /// **'A test to end the spell on you. The only action you have'**
-  String get spellEscapeMajorTooltip;
+  /// **'A test to end the spell on you, once a turn. It takes no action, but if you fail, you lose all the actions of this turn'**
+  String get spellEscapeOnlyTooltip;
 
   /// No description provided for @spellEscapeWithoutTestTooltip.
   ///

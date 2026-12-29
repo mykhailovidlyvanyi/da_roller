@@ -214,11 +214,23 @@ class TestRoll {
   // for an improved focus.
   final int focusBonus;
 
+  // Whether the one who rolled may still make the roll again, see RerollService: when
+  // it has lost the test, nothing comes of that yet.
+  final bool canReroll;
+
   const TestRoll({
     required this.record,
     required this.attributeValue,
     this.focusBonus = 0,
+    this.canReroll = false,
   });
+
+  // This roll once it stands for good: as it is, or made again as [reroll].
+  TestRoll settled({RollRecord? reroll}) => TestRoll(
+    record: reroll ?? record,
+    attributeValue: attributeValue,
+    focusBonus: focusBonus,
+  );
 
   int get total => record.total;
 

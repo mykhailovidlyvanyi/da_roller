@@ -33,7 +33,12 @@ sealed class SpellTurnStep {
 
 // The target makes its test again.
 class SpellTurnTest extends SpellTurnStep {
+  // Whether it was made and failed, but the target may still roll it again, see
+  // SpellEffect.rerollAt.
+  final bool isRerollAwaited;
+
   const SpellTurnTest({
+    required this.isRerollAwaited,
     required super.effect,
     required super.spell,
     required super.target,
@@ -81,6 +86,9 @@ enum SpellEscapeState {
 
   // They have tried this turn.
   tried,
+
+  // They have failed this turn, but may still roll again.
+  mayReroll,
 }
 
 // What the spells on the tokens do from turn to turn. Every device works it out from
@@ -118,14 +126,22 @@ class SpellTurnService {
     int turn,
   ) {
     final hasTried = effect.triedAt == turn;
+    final isRerollAwaited = effect.rerollAt == turn;
     final caster = map.tokenById(effect.casterId);
     final roll = rule.roll;
 
     return [
-      if (rule.escape == SpellEscape.startOfTurn &&
-          !effect.isResisted &&
-          !hasTried)
-        SpellTurnTest(effect: effect, spell: spell, target: target, turn: turn),
+      if (isRerollAwaited ||
+          rule.escape == SpellEscape.startOfTurn &&
+              !effect.isResisted &&
+              !hasTried)
+        SpellTurnTest(
+          isRerollAwaited: isRerollAwaited,
+          effect: effect,
+          spell: spell,
+          target: target,
+          turn: turn,
+        ),
       if (roll != null && caster != null && effect.rolledAt != turn)
         SpellTurnRoll(
           effect: effect,
@@ -174,7 +190,11 @@ class SpellTurnService {
     final isOnce =
         rule.escape == SpellEscape.freeAction ||
         rule.escape == SpellEscape.onlyAction;
-    return isOnce && effect.triedAt == turn
+    return !isOnce
+        ? SpellEscapeState.open
+        : effect.rerollAt == turn
+        ? SpellEscapeState.mayReroll
+        : effect.triedAt == turn
         ? SpellEscapeState.tried
         : SpellEscapeState.open;
   }

@@ -531,6 +531,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String targetTestMayReroll(String name) {
+    return '$name may still roll the test again';
+  }
+
+  @override
+  String get testMayReroll =>
+      'The test has failed, but it may still be rolled again';
+
+  @override
   String targetTestWon(String name) {
     return '$name wins the opposed test';
   }
@@ -3291,8 +3300,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A test to end the spell on you. A minor action';
 
   @override
-  String get spellEscapeMajorTooltip =>
-      'A test to end the spell on you. The only action you have';
+  String get spellEscapeOnlyTooltip =>
+      'A test to end the spell on you, once a turn. It takes no action, but if you fail, you lose all the actions of this turn';
 
   @override
   String get spellEscapeWithoutTestTooltip =>

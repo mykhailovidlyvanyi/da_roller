@@ -39,11 +39,16 @@ class TestRolled extends TargetTestEvent {
   final TestSide side;
   final TestRoll roll;
 
+  // The id of the TestRolled this one takes the place of: that roll could be made
+  // again, see TestRoll.canReroll, and now stands for good or was made again.
+  final String? replacesId;
+
   const TestRolled({
     required this.id,
     required this.requestId,
     required this.side,
     required this.roll,
+    this.replacesId,
   });
 }
 

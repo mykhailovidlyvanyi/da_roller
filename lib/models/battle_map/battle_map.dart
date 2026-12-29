@@ -152,11 +152,13 @@ class BattleMap {
       putAt: 0,
       triedAt: 0,
       rolledAt: 0,
+      rerollAt: 0,
     ),
     SpellEffectSpan.untilRemoved => effect.copyWith(
       putAt: 0,
       triedAt: 0,
       rolledAt: 0,
+      rerollAt: 0,
     ),
   };
 
@@ -187,6 +189,7 @@ class BattleMap {
             putAt: turnsOf(effect.targetId),
             triedAt: 0,
             rolledAt: 0,
+            rerollAt: 0,
             failures: 0,
           ),
         );
@@ -238,16 +241,25 @@ class BattleMap {
       for (final effect in effects)
         if (effect.castId != action.castId || effect.targetId != target.id)
           effect
-        else if (!action.hasPassed)
+        else if (action.hasPassed) ...[
+          if (action.staysResisted)
+            effect.copyWith(
+              isResisted: true,
+              triedAt: turn,
+              rerollAt: 0,
+              failures: 0,
+            ),
+        ] else if (turn == null)
+          effect
+        else if (action.canReroll)
+          effect.copyWith(rerollAt: turn)
+        else
           // One failure a turn, whatever the number of the tries.
-          turn == null || action.isReroll
-              ? effect
-              : effect.copyWith(
-                  triedAt: turn,
-                  failures: effect.failures + (effect.triedAt == turn ? 0 : 1),
-                )
-        else if (action.staysResisted)
-          effect.copyWith(isResisted: true, triedAt: turn, failures: 0),
+          effect.copyWith(
+            triedAt: turn,
+            rerollAt: 0,
+            failures: effect.failures + (effect.triedAt == turn ? 0 : 1),
+          ),
     ]);
   }
 

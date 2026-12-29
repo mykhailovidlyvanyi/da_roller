@@ -37,9 +37,8 @@ enum SpellEscape {
   // A minor action and no test, as to climb out of a pit.
   minorActionWithoutTest,
 
-  // A test as the only action the spell leaves them.
-  // TODO: Ask which action the test against Petrify takes. The rules only say that it
-  // is the only one there is, so it is the major one.
+  // One test, all that the spell leaves them to do. It takes no action by itself, so
+  // the one who passes has the whole turn, but the one who fails loses the rest of it.
   onlyAction;
 
   bool get hasTest => this != none && this != minorActionWithoutTest;
@@ -47,9 +46,10 @@ enum SpellEscape {
   // What it takes out of the turn.
   ActionCost get cost => switch (this) {
     minorAction || minorActionWithoutTest => ActionCost.minor,
-    onlyAction => ActionCost.major,
-    none || startOfTurn || freeAction => ActionCost.free,
+    none || startOfTurn || freeAction || onlyAction => ActionCost.free,
   };
+
+  bool get losesTurnOnFailure => this == onlyAction;
 }
 
 // What a spell does on each turn of its target while it lasts.

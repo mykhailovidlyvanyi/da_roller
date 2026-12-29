@@ -10,7 +10,7 @@ import 'package:da_roller/services/roll_record_json_codec.dart';
 class TargetTestJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 3;
+  static const int version = 4;
 
   static const _rolls = RollRecordJsonCodec();
 
@@ -25,15 +25,24 @@ class TargetTestJsonCodec {
           'type': 'test.requested',
           'request': _encodeRequest(request),
         },
-        TestRolled(:final id, :final requestId, :final side, :final roll) => {
-          'type': 'test.rolled',
-          'id': id,
-          'requestId': requestId,
-          'side': side.name,
-          'roll': _rolls.encode(roll.record),
-          'attributeValue': roll.attributeValue,
-          'focusBonus': roll.focusBonus,
-        },
+        TestRolled(
+          :final id,
+          :final requestId,
+          :final side,
+          :final roll,
+          :final replacesId,
+        ) =>
+          {
+            'type': 'test.rolled',
+            'id': id,
+            'requestId': requestId,
+            'side': side.name,
+            'roll': _rolls.encode(roll.record),
+            'attributeValue': roll.attributeValue,
+            'focusBonus': roll.focusBonus,
+            if (roll.canReroll) 'canReroll': true,
+            'replacesId': ?replacesId,
+          },
         TestCancelled(:final requestId) => {
           'type': 'test.cancelled',
           'requestId': requestId,
@@ -314,13 +323,15 @@ class TargetTestJsonCodec {
     final record = _rolls.decode(json['roll']);
     final attributeValue = json['attributeValue'];
     final focusBonus = json['focusBonus'] ?? 0;
+    final replacesId = json['replacesId'];
 
     if (id is! String ||
         requestId is! String ||
         side == null ||
         record == null ||
         attributeValue is! int ||
-        focusBonus is! int) {
+        focusBonus is! int ||
+        replacesId is! String?) {
       return null;
     }
 
@@ -332,7 +343,9 @@ class TargetTestJsonCodec {
         record: record,
         attributeValue: attributeValue,
         focusBonus: focusBonus,
+        canReroll: json['canReroll'] == true,
       ),
+      replacesId: replacesId,
     );
   }
 

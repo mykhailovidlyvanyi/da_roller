@@ -50,9 +50,14 @@ class SpellTurnRoller {
   )
   changeCombat;
 
-  // The failed tests by the ids of their rolls, for their rerolls, with the turn of
-  // the fight they were made in.
-  final Map<String, ({ResistSpellEffect failed, String? turnId})> _failed = {};
+  // Whether the one who made a failed test may still make it again, see
+  // RollFollowUpController.canReroll.
+  final bool Function(DiceRollResult result) canReroll;
+
+  // The failed tests that may be made again, by the ids of their rolls, with the turn
+  // of the target and that of the fight they were made in.
+  final Map<String, ({SpellEffect effect, int? turn, String? turnId})> _open =
+      {};
 
   SpellTurnRoller({
     required this.battleMap,
@@ -62,6 +67,7 @@ class SpellTurnRoller {
     required this.characterOf,
     required this.roll,
     required this.changeCombat,
+    required this.canReroll,
   });
 
   // What is awaited of the characters of this screen, or because of them.
@@ -121,16 +127,46 @@ class SpellTurnRoller {
       _pay(combat, effect);
     });
     final hasPassed = result.isSuccess ?? false;
-    final resist = ResistSpellEffect(
+    if (!hasPassed && canReroll(result)) {
+      _open[result.id] = (effect: effect, turn: turn, turnId: turnId);
+      _resist(effect, turn, turnId, hasPassed: false, canReroll: true);
+    } else {
+      _settle(effect, turn, turnId, hasPassed: hasPassed);
+    }
+  }
+
+  bool _resist(
+    SpellEffect effect,
+    int? turn,
+    String? turnId, {
+    required bool hasPassed,
+    bool canReroll = false,
+  }) => battleMap.perform(
+    ResistSpellEffect(
       castId: effect.castId,
       targetId: effect.targetId,
       turn: turn,
       hasPassed: hasPassed,
       staysResisted: _ruleOf(effect)?.staysResisted ?? false,
-    );
-    battleMap.perform(resist, by: by(), turnId: () => turnId);
-    if (!hasPassed) {
-      _failed[result.id] = (failed: resist, turnId: turnId);
+      canReroll: canReroll,
+    ),
+    by: by(),
+    turnId: () => turnId,
+  );
+
+  // The test is over for good. A turn that is over or was taken back loses nothing.
+  void _settle(
+    SpellEffect effect,
+    int? turn,
+    String? turnId, {
+    required bool hasPassed,
+  }) {
+    final isCounted = _resist(effect, turn, turnId, hasPassed: hasPassed);
+    if (hasPassed || !isCounted) return;
+    if (!(_ruleOf(effect)?.escape.losesTurnOnFailure ?? false)) return;
+
+    if (battleMap.map.tokenById(effect.targetId) case final target?) {
+      changeCombat(target, (combat) => combat.endTurn());
     }
   }
 
@@ -213,23 +249,17 @@ class SpellTurnRoller {
           );
   }
 
-  // The test was made again: only a passed one changes anything. What the caster has
-  // rolled in between stays.
-  void onRerolled(DiceRollResult first, DiceRollResult reroll) {
-    final test = _failed.remove(first.id);
-    if (test == null || !(reroll.isSuccess ?? false)) return;
+  // The roll [first] was made again as [reroll], or stands as it is. Does nothing for
+  // any roll but a failed test of [rollTest].
+  void settleRoll(DiceRollResult first, {DiceRollResult? reroll}) {
+    final test = _open.remove(first.id);
+    if (test == null) return;
 
-    battleMap.perform(
-      ResistSpellEffect(
-        castId: test.failed.castId,
-        targetId: test.failed.targetId,
-        turn: test.failed.turn,
-        hasPassed: true,
-        staysResisted: test.failed.staysResisted,
-        isReroll: true,
-      ),
-      by: by(),
-      turnId: () => test.turnId,
+    _settle(
+      test.effect,
+      test.turn,
+      test.turnId,
+      hasPassed: reroll?.isSuccess ?? false,
     );
   }
 

@@ -150,6 +150,7 @@ void main() {
           result: result,
         ),
         [constitution],
+        canReroll: false,
       );
 
       expect(testRoll.attributeValue, 2);
@@ -254,6 +255,41 @@ void main() {
         expect(passed(const KnockTaken('k'), {'knockId': 1}), isNull);
         expect(passed(damage, {'penetrating': -1}), isNull);
         expect(passed(damage, {'penetrating': 'two'}), isNull);
+      });
+
+      test('a lost roll that can be made again and what became of it', () {
+        const codec = TargetTestJsonCodec();
+        final lost = TestRoll(
+          record: _roll([1, 1, 1]).record,
+          attributeValue: 2,
+          canReroll: true,
+        );
+        TestRolled passed(TestRoll roll, {String? replacesId}) =>
+            codec.decode(
+                  jsonDecode(
+                    jsonEncode(
+                      codec.encode(
+                        TestRolled(
+                          id: 'roll',
+                          requestId: 'r1',
+                          side: TestSide.target,
+                          roll: roll,
+                          replacesId: replacesId,
+                        ),
+                      ),
+                    ),
+                  ),
+                )!
+                as TestRolled;
+        TestOutcome outcomeOf(TestRolled rolled) => TargetTestService.outcomeOf(
+          _request(const TestAgainst(14)),
+          {TestSide.target: rolled.roll},
+        );
+
+        expect(outcomeOf(passed(lost)), const TestRerollable(TestSide.target));
+        final settled = passed(lost.settled(), replacesId: 'first');
+        expect(settled.replacesId, 'first');
+        expect(outcomeOf(settled), const TestWon(TestSide.initiator));
       });
 
       test('settles a tie on another device when a side hides its details', () {

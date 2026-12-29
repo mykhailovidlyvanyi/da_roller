@@ -154,9 +154,9 @@ class ResistSpellEffect extends BattleMapAction {
   // Whether the target who has passed keeps what SpellEffectRule.resisted gives.
   final bool staysResisted;
 
-  // Whether the test was made again after a failed one: a second failure changes
-  // nothing.
-  final bool isReroll;
+  // Whether the failed test may still be made again: another ResistSpellEffect then
+  // tells how it came out.
+  final bool canReroll;
 
   const ResistSpellEffect({
     required this.castId,
@@ -164,7 +164,7 @@ class ResistSpellEffect extends BattleMapAction {
     required this.turn,
     required this.hasPassed,
     this.staysResisted = false,
-    this.isReroll = false,
+    this.canReroll = false,
   });
 }
 

@@ -93,8 +93,15 @@ class SpellTurnPanel extends StatelessWidget {
   List<Widget> _buildTest(SpellTurnTest step, AppLocalizations l10n) {
     final character = roller.characterOf(step.target);
     if (character == null) {
-      return [_note(l10n.targetTestWaitingFor(step.target.label))];
+      return [
+        _note(
+          step.isRerollAwaited
+              ? l10n.targetTestMayReroll(step.target.label)
+              : l10n.targetTestWaitingFor(step.target.label),
+        ),
+      ];
     }
+    if (step.isRerollAwaited) return [_note(l10n.testMayReroll)];
 
     return [
       _note(
@@ -185,7 +192,7 @@ List<SpellEscapeButton> spellEscapeButtons(
   final what = switch (rule.escape) {
     SpellEscape.minorAction => l10n.spellEscapeMinorTooltip,
     SpellEscape.minorActionWithoutTest => l10n.spellEscapeWithoutTestTooltip,
-    SpellEscape.onlyAction => l10n.spellEscapeMajorTooltip,
+    SpellEscape.onlyAction => l10n.spellEscapeOnlyTooltip,
     SpellEscape.none ||
     SpellEscape.startOfTurn ||
     SpellEscape.freeAction => l10n.spellEscapeFreeTooltip,
@@ -194,6 +201,7 @@ List<SpellEscapeButton> spellEscapeButtons(
     SpellEscapeState.open => null,
     SpellEscapeState.otherTurn => l10n.spellEscapeOtherTurn,
     SpellEscapeState.tried => l10n.spellEscapeTried,
+    SpellEscapeState.mayReroll => l10n.testMayReroll,
   };
   final tooltip = actionTooltip(
     l10n,

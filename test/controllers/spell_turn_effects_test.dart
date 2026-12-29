@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/app_localizations_en.dart';
+import 'package:da_roller/controllers/roll_follow_up_controller.dart';
+import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
@@ -137,6 +139,11 @@ void main() {
   int health(String id) => id.startsWith('g')
       ? gm.map.map.tokenById(id)!.health!
       : sheet(id).combat.currentHealth;
+  (int, int) actionsUsed(String id) {
+    final combat = sheet(id).combat;
+    return (combat.majorActionsUsed, combat.minorActionsUsed);
+  }
+
   int defence(String id) => CharacterStatusService.defence(sheet(id));
   int armor(String id) => CharacterStatusService.armor(sheet(id));
   int speed(String id) =>
@@ -621,13 +628,14 @@ void main() {
       expect(bran.awaited, isEmpty);
       await bran.breakFree('bran', 'petrify', passes: false);
       await pumpEventQueue();
-      expect(sheet('bran').combat.majorActionsUsed, 1);
+      expect(actionsUsed('bran'), (1, 1));
       expect(bran.escapeOf('bran', 'petrify'), SpellEscapeState.tried);
       await next(round);
       await bran.breakFree('bran', 'petrify', passes: true);
       await pumpEventQueue();
       expect((armor('bran'), defence('bran')), (armorBefore, defenceBefore));
       expect(spellsOn('bran'), isEmpty);
+      expect(actionsUsed('bran'), (0, 0));
     });
 
     test("Stone's Embrace: no moving, a test for each minor action", () async {
@@ -771,23 +779,6 @@ void main() {
       await pumpEventQueue();
       expect(gm.map.map.encounter!.currentId, 'bran');
       expect(bran.awaited, isEmpty);
-    });
-
-    test('a passed reroll of a failed test ends the spell', () async {
-      await cast('horror');
-      await next();
-      await bran.turnTest('horror', passes: false);
-      await pumpEventQueue();
-      bran.rerollTest(passes: false);
-      await pumpEventQueue();
-      expect(spellsOn('bran'), ['horror']);
-
-      await next(round);
-      await bran.turnTest('horror', passes: false);
-      await pumpEventQueue();
-      bran.rerollTest(passes: true);
-      await pumpEventQueue();
-      expect(spellsOn('bran'), isEmpty);
     });
 
     test('a reroll of the damage takes the place of the first', () async {
@@ -957,6 +948,33 @@ void main() {
       expect(bran.awaited, isEmpty);
     });
 
+    // The immediate damage is not that of the effect.
+    test("a repeated Winter's Grasp hurts at once all the same", () async {
+      await cast('winters_grasp');
+      final effect = gm.map.map.effects.single;
+      final again = await cast('winters_grasp');
+      final before = health('bran');
+      aria.resolver.hitTarget(
+        DiceRollService().createResult(
+          roll: DiceRoll(
+            type: DiceRollType.damage,
+            diceCount: 1,
+            subject: const SpellEffectRollSubject(
+              spellId: 'winters_grasp',
+              isHealing: false,
+            ),
+            target: targetOf(aria.token('bran')),
+          ),
+          diceResults: [4],
+        ),
+        isPenetrating: true,
+        attackId: again,
+      );
+      await pumpEventQueue();
+      expect(health('bran'), before - 4);
+      expect(gm.map.map.effects, [effect]);
+    });
+
     test('one curse of two mages hurts once', () async {
       await cast('curse_of_mortality');
       await cast('curse_of_mortality', by: gm, casterId: 'g1');
@@ -978,6 +996,211 @@ void main() {
       await bran.breakFree('bran', 'horror', passes: true);
       await pumpEventQueue();
       expect(spellsOn('bran'), isEmpty);
+    });
+  });
+
+  // A failed test that its target may roll again: nothing comes of it until they have
+  // done so or given it up.
+  group('a reroll of a test', () {
+    setUp(() async {
+      await meet();
+      bran.learnToReroll();
+    });
+
+    const waiting = ['winters_grasp test bran', 'winters_grasp roll aria?'];
+
+    // Bran fails the test of the start of his turn.
+    Future<void> failAtStart() async {
+      await cast('winters_grasp');
+      await next();
+      await bran.turnTest('winters_grasp', passes: false);
+      await pumpEventQueue();
+    }
+
+    test('of the start of a turn holds the damage and the penalty', () async {
+      final before = speed('bran');
+      await failAtStart();
+      expect(speed('bran'), before);
+      for (final device in [aria, bran]) {
+        expect(device.awaited, waiting);
+      }
+      final step = aria.roller.steps.whereType<SpellTurnTest>().single;
+      expect(step.isRerollAwaited, isTrue);
+
+      await bran.rerollTest(passes: false);
+      await pumpEventQueue();
+      expect(speed('bran'), before - 2);
+      expect(aria.awaited, ['winters_grasp roll aria']);
+      expectSameEverywhere();
+    });
+
+    test('that is passed ends the spell', () async {
+      await failAtStart();
+      await bran.rerollTest(passes: true);
+      await pumpEventQueue();
+      expect(spellsOn('bran'), isEmpty);
+      expect(aria.awaited, isEmpty);
+    });
+
+    test('is over once it is put away or another roll is made', () async {
+      final before = speed('bran');
+      await failAtStart();
+      bran.followUps.dismissReroll();
+      await pumpEventQueue();
+      expect(speed('bran'), before - 2);
+      expect(aria.awaited, ['winters_grasp roll aria']);
+
+      await next(round);
+      await bran.turnTest('winters_grasp', passes: false);
+      await pumpEventQueue();
+      expect(aria.awaited, waiting);
+      bran.followUps.handle(
+        RollOwner(
+          read: () => sheet('bran'),
+          write: (_) {},
+          roll: (_) async => null,
+        ),
+        DiceRollService().createResult(
+          roll: DiceRoll(type: DiceRollType.damage, diceCount: 1),
+          diceResults: [3],
+        ),
+      );
+      await pumpEventQueue();
+      expect(speed('bran'), before - 4);
+      expect(aria.awaited, ['winters_grasp roll aria']);
+    });
+
+    test('is known to one who comes later, and lost with the turn', () async {
+      final before = speed('bran');
+      await failAtStart();
+      final late = SpellDevice(hero: spellHero('Cara'));
+      addTearDown(late.dispose);
+      await late.sit(maps, events, 'cara');
+      await pumpEventQueue();
+      expect(late.map.map.effects, gm.map.map.effects);
+
+      // The one who ends the turn is told that something is still awaited.
+      var isWarned = false;
+      gm.turns
+          .endOf(by: gameMaster)!
+          .ask(
+            confirm: () async {
+              isWarned = true;
+              return false;
+            },
+            onFailed: () {},
+          );
+      await pumpEventQueue();
+      expect(isWarned, isTrue);
+      await next();
+      await bran.rerollTest(passes: false);
+      await pumpEventQueue();
+      expect(speed('bran'), before);
+      expect(aria.awaited, isEmpty);
+    });
+
+    test('goes back with the turn', () async {
+      await failAtStart();
+      gm.rewind();
+      await pumpEventQueue();
+      final step = bran.roller.steps.whereType<SpellTurnTest>().single;
+      expect(step.isRerollAwaited, isFalse);
+      expect(aria.awaited, waiting);
+      expectSameEverywhere();
+    });
+
+    test('against Petrify keeps the actions until it has failed', () async {
+      await cast('petrify');
+      await next();
+      await bran.breakFree('bran', 'petrify', passes: false);
+      await pumpEventQueue();
+      expect(actionsUsed('bran'), (0, 0));
+      expect(bran.escapeOf('bran', 'petrify'), SpellEscapeState.mayReroll);
+      await bran.rerollTest(passes: false);
+      await pumpEventQueue();
+      expect(actionsUsed('bran'), (1, 1));
+      expect(bran.escapeOf('bran', 'petrify'), SpellEscapeState.tried);
+
+      await next(round);
+      await bran.breakFree('bran', 'petrify', passes: false);
+      await bran.rerollTest(passes: true);
+      await pumpEventQueue();
+      expect(actionsUsed('bran'), (0, 0));
+      expect(spellsOn('bran'), isEmpty);
+    });
+
+    // Aria casts it, and Bran fails its test for now.
+    Future<void> castAndFail(String spellId, {String? alsoOn}) async {
+      aria.cast(
+        'aria',
+        spellId,
+        on: 'bran',
+        alsoOn: [?alsoOn],
+        main: alsoOn == null ? null : 'bran',
+      );
+      await pumpEventQueue();
+      await bran.answerWithReroll(passes: false);
+      await pumpEventQueue();
+    }
+
+    test('of a cast holds the effect and the button of the mage', () async {
+      for (final passes in [true, false]) {
+        await castAndFail('horror');
+        expect(spellsOn('bran'), isEmpty);
+        expect(aria.resolver.awaitedTargetsOf('horror'), ['bran']);
+        expect(
+          aria.resolver.castTestOf('horror')!.stage,
+          TargetTestStage.awaited,
+        );
+
+        await bran.rerollTest(passes: passes);
+        await pumpEventQueue();
+        expect(spellsOn('bran'), passes ? isEmpty : ['horror']);
+        expect(aria.resolver.awaitedTargetsOf('horror'), isEmpty);
+        expect(
+          aria.resolver.castTestOf('horror')!.stage,
+          passes ? TargetTestStage.passed : TargetTestStage.failed,
+        );
+        aria.resolver.closeSpellTests('horror');
+        await pumpEventQueue();
+      }
+    });
+
+    test('of the main target of Affliction Hex decides for all', () async {
+      await castAndFail('affliction_hex', alsoOn: 'g1');
+      await answer('g1', passes: false);
+      expect(gm.map.map.effects, isEmpty);
+      await bran.rerollTest(passes: true);
+      await pumpEventQueue();
+      expect(gm.map.map.effects.single.targetId, 'bran');
+      expect(gm.map.map.effects.single.isResisted, isTrue);
+      gm.map.perform(
+        RemoveSpellEffects(gm.map.map.effects.single.castId),
+        by: gameMaster,
+      );
+      aria.resolver.closeSpellTests('affliction_hex');
+      await pumpEventQueue();
+
+      await castAndFail('affliction_hex', alsoOn: 'g1');
+      await answer('g1', passes: false);
+      bran.followUps.dismissReroll();
+      await pumpEventQueue();
+      expect(spellsOn('bran'), ['affliction_hex']);
+      expect(spellsOn('g1'), ['affliction_hex']);
+    });
+
+    test('of a cast reaches a mage who was away', () async {
+      aria.cast('aria', 'paralyze', on: 'bran');
+      await pumpEventQueue();
+      await bran.answerWithReroll(passes: false);
+      await pumpEventQueue();
+      aria.bus.isAway = true;
+      await bran.rerollTest(passes: false);
+      await pumpEventQueue();
+      expect(spellsOn('bran'), isEmpty);
+      aria.bus.comeBack();
+      await pumpEventQueue();
+      expect(spellsOn('bran'), ['paralyze']);
     });
   });
 }

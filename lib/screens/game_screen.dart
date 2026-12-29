@@ -174,8 +174,17 @@ class _GameScreenState extends State<GameScreen> {
       by: () => _actor,
       characterOf: (token) => _isOwn(token) ? _character : null,
       roll: (_, roll) => _executeRoll(roll, isAwaitedElsewhere: true),
+      canReroll: (result) => _followUps.canReroll(result),
       changeCombat: (_, change) {
-        if (!mounted) return;
+        if (!mounted) {
+          // A failed test comes to stand when the screen is left.
+          final hero = widget.heroById?.call(_character.id);
+          if (hero == null) return;
+
+          change(hero.combat);
+          widget.onCharacterChanged?.call(hero.copyWith());
+          return;
+        }
 
         final combat = _character.combat;
         change(combat);
@@ -187,8 +196,24 @@ class _GameScreenState extends State<GameScreen> {
 
   void _onRerolled(DiceRollResult first, DiceRollResult reroll) {
     _targets.rerollHit(first, reroll);
-    _spellTurns?.onRerolled(first, reroll);
+    _settleRoll(first, reroll: reroll);
   }
+
+  // What waits for a failed test that could be made again goes on: it was, or it
+  // stands.
+  void _settleRoll(DiceRollResult first, {DiceRollResult? reroll}) {
+    _spellTurns?.settleRoll(first, reroll: reroll);
+    widget.targetTests?.settleRoll(
+      first.id,
+      reroll: reroll == null ? null : _recordOf(reroll),
+    );
+  }
+
+  RollRecord _recordOf(DiceRollResult result) => RollRecord.local(
+    characterId: _character.id,
+    characterName: _character.info.name,
+    result: result,
+  );
 
   List<SpellEscapeButton> _escapesOf(TokenEffect effect) =>
       switch (_spellTurns) {
@@ -223,7 +248,10 @@ class _GameScreenState extends State<GameScreen> {
   // The magic mishap, reroll and talent reminder of the last roll. While a
   // mishap is handled its panel is open and the rest of the screen, but the
   // dice panel, is dimmed and cannot be used.
-  late final _followUps = RollFollowUpController(onRerolled: _onRerolled);
+  late final _followUps = RollFollowUpController(
+    onRerolled: _onRerolled,
+    onRerollGone: _settleRoll,
+  );
 
   late final _rollOwner = RollOwner(
     read: () => _character,
@@ -557,6 +585,8 @@ class _GameScreenState extends State<GameScreen> {
 
     if (!mounted || result == null) return result;
 
+    // First, as the test has to tell whether it may be made again.
+    final hasMishap = _followUps.handle(_rollOwner, result);
     if (test == null) {
       widget.turns?.reportRoll(result, tokenId: _tokenId, by: _actor);
     } else {
@@ -565,17 +595,14 @@ class _GameScreenState extends State<GameScreen> {
         test.side,
         TargetTestService.testRollOf(
           result,
-          RollRecord.local(
-            characterId: _character.id,
-            characterName: _character.info.name,
-            result: result,
-          ),
+          _recordOf(result),
           _character.attributes,
+          canReroll: _followUps.canReroll(result),
         ),
       );
     }
 
-    if (_followUps.handle(_rollOwner, result)) {
+    if (hasMishap) {
       setState(() {
         _stunts = null;
         _showRollHistory = false;
@@ -803,6 +830,11 @@ class _GameScreenState extends State<GameScreen> {
           (
             key: 'target-test-waiting-${request.id}',
             text: l10n.targetTestWaitingFor(request.target.name),
+          )
+        else if (tests.mayReroll(request.id, TestSide.target))
+          (
+            key: 'target-test-reroll-${request.id}',
+            text: l10n.targetTestMayReroll(request.target.name),
           ),
       for (final request in tests.involving(_character.id))
         if (request.isOpposed)

@@ -170,7 +170,7 @@ class BattleMapJsonCodec {
           'turn': ?action.turn,
           if (action.hasPassed) 'hasPassed': true,
           if (action.staysResisted) 'staysResisted': true,
-          if (action.isReroll) 'isReroll': true,
+          if (action.canReroll) 'canReroll': true,
         },
         UseSpellEffectRoll() => {
           'type': 'effectRoll',
@@ -230,7 +230,8 @@ class BattleMapJsonCodec {
 
   // Short as the tokens are: cast, spell, step, caster, target, Magic, spellpower,
   // the span, the rounds, the last round and the flags. Then, unless all of them are
-  // 0, the turns it was put, tested and rolled for in, and the failed tests.
+  // 0, the turns it was put, tested, rolled for and last failed but could be rolled
+  // again in, and the failed tests.
   List<Object?> _encodeEffect(
     SpellEffect effect,
     Object Function(String tokenId) encodeId,
@@ -256,6 +257,7 @@ class BattleMapJsonCodec {
     effect.putAt,
     effect.triedAt,
     effect.rolledAt,
+    effect.rerollAt,
     effect.failures,
   ];
 
@@ -294,10 +296,10 @@ class BattleMapJsonCodec {
           .where((span) => span.name == spanJson)
           .firstOrNull;
       final turns = turnsJson.isEmpty
-          ? const [0, 0, 0, 0]
+          ? const [0, 0, 0, 0, 0]
           : turnsJson.whereType<int>().toList();
       if (casterId == null || targetId == null || span == null) return null;
-      if (turns.length != 4 || turnsJson.length > 4) return null;
+      if (turns.length != 5 || turnsJson.length > 5) return null;
 
       return SpellEffect(
         castId: castId,
@@ -316,7 +318,8 @@ class BattleMapJsonCodec {
         putAt: turns[0],
         triedAt: turns[1],
         rolledAt: turns[2],
-        failures: turns[3],
+        rerollAt: turns[3],
+        failures: turns[4],
       );
     }
     return null;
@@ -532,7 +535,7 @@ class BattleMapJsonCodec {
             turn: turn,
             hasPassed: json['hasPassed'] == true,
             staysResisted: json['staysResisted'] == true,
-            isReroll: json['isReroll'] == true,
+            canReroll: json['canReroll'] == true,
           ),
         _ => null,
       },

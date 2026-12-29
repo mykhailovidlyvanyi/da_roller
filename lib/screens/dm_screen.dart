@@ -212,6 +212,7 @@ class _DmScreenState extends State<DmScreen> {
                 isTest: true,
               );
       },
+      canReroll: (result) => _followUps.canReroll(result),
       changeCombat: (token, change) {
         final npc = _npcOfToken(token.id);
         if (npc == null) return;
@@ -225,8 +226,25 @@ class _DmScreenState extends State<DmScreen> {
 
   void _onRerolled(DiceRollResult first, DiceRollResult reroll) {
     _targets.rerollHit(first, reroll);
-    _spellTurns?.onRerolled(first, reroll);
+    _settleRoll(first, reroll: reroll);
   }
+
+  // What waits for a failed test that could be made again goes on: it was, or it
+  // stands.
+  void _settleRoll(DiceRollResult first, {DiceRollResult? reroll}) {
+    _spellTurns?.settleRoll(first, reroll: reroll);
+
+    final record = _testRecords.remove(first.id);
+    widget.targetTests?.settleRoll(
+      first.id,
+      reroll: reroll == null ? null : record?.call(reroll),
+    );
+  }
+
+  // How the other devices see the tests of the NPCs that may be made again, by the
+  // ids of their rolls.
+  final Map<String, RollRecord Function(DiceRollResult result)> _testRecords =
+      {};
 
   List<SpellEscapeButton> _escapesOf(TokenEffect effect) =>
       switch (_spellTurns) {
@@ -242,7 +260,10 @@ class _DmScreenState extends State<DmScreen> {
 
   // The magic mishap, reroll and talent reminder of the last roll, each of the
   // copy that rolled. A mishap dims the screen as it does for a player.
-  late final _followUps = RollFollowUpController(onRerolled: _onRerolled);
+  late final _followUps = RollFollowUpController(
+    onRerolled: _onRerolled,
+    onRerollGone: _settleRoll,
+  );
 
   // The settled opposed tests the game master put away.
   final Set<String> _dismissedTests = {};
@@ -661,7 +682,8 @@ class _DmScreenState extends State<DmScreen> {
             (isOnlyGameMaster || _ownNpcTokens.contains(tokenId)));
 
     for (final (:request, :side) in tests.involvingNpcs) {
-      if (tests.isAwaiting(request.id, side) &&
+      if ((tests.isAwaiting(request.id, side) ||
+              tests.mayReroll(request.id, side)) &&
           isGone(request.partyOf(side).tokenId)) {
         tests.cancel(request.id);
       }
@@ -683,6 +705,16 @@ class _DmScreenState extends State<DmScreen> {
             request: request,
             side: side,
             wasTied: tests.wasTied(request.id),
+            mayReroll: false,
+            winner: null,
+          )
+        else if (tests.mayReroll(request.id, side))
+          (
+            npc: npc,
+            request: request,
+            side: side,
+            wasTied: false,
+            mayReroll: true,
             winner: null,
           )
         else if (tests.outcomeOf(request.id) case TestWon(:final winner)
@@ -692,13 +724,14 @@ class _DmScreenState extends State<DmScreen> {
             request: request,
             side: side,
             wasTied: false,
+            mayReroll: false,
             winner: winner,
           ),
   ];
 
   Future<void> _rollTest(NpcTest test, DiceRoll roll) async {
     final languageCode = Localizations.localeOf(context).languageCode;
-    final (:npc, :request, :side, wasTied: _, winner: _) = test;
+    final (:npc, :request, :side, wasTied: _, mayReroll: _, winner: _) = test;
     final roller = request.partyOf(side).name;
 
     final result = await _roll(
@@ -725,18 +758,22 @@ class _DmScreenState extends State<DmScreen> {
     if (result == null) return;
 
     _endNextTestEffects(request.partyOf(side).tokenId);
+    RollRecord recordOf(DiceRollResult result) => RollRecord.local(
+      characterId: npc.id,
+      characterName: DmScreen.rollerName(roller),
+      result: result,
+      hidesDetails: npc.hidesRollDetails,
+    );
+    final canReroll = _followUps.canReroll(result);
+    if (canReroll) _testRecords[result.id] = recordOf;
     widget.targetTests?.submitRoll(
       request.id,
       side,
       TargetTestService.testRollOf(
         result,
-        RollRecord.local(
-          characterId: npc.id,
-          characterName: DmScreen.rollerName(roller),
-          result: result,
-          hidesDetails: npc.hidesRollDetails,
-        ),
+        recordOf(result),
         npc.character.attributes,
+        canReroll: canReroll,
       ),
     );
   }
@@ -1285,12 +1322,17 @@ class _DmScreenState extends State<DmScreen> {
         if (tests != null)
           for (final request in tests.awaitedFrom(token.id))
             // The game master rolls for an NPC, in NpcTestsPanel.
-            if (!request.target.isNpc &&
-                tests.rollOf(request.id, TestSide.target) == null)
-              TestNote(
-                context.l10n.targetTestWaitingFor(request.target.name),
-                key: ValueKey('target-test-waiting-${request.id}'),
-              ),
+            if (!request.target.isNpc)
+              if (tests.rollOf(request.id, TestSide.target) == null)
+                TestNote(
+                  context.l10n.targetTestWaitingFor(request.target.name),
+                  key: ValueKey('target-test-waiting-${request.id}'),
+                )
+              else if (tests.mayReroll(request.id, TestSide.target))
+                TestNote(
+                  context.l10n.targetTestMayReroll(request.target.name),
+                  key: ValueKey('target-test-reroll-${request.id}'),
+                ),
       ],
     );
   }

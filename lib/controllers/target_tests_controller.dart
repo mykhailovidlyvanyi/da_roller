@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/models/battle_map/encounter.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
@@ -95,6 +96,11 @@ class TargetTestsController extends ChangeNotifier {
   final Set<String> _ownTests = {};
   final Set<String> _ownRolls = {};
   final Set<String> _cancelledTests = {};
+
+  // What became of the rolls of this device that could be made again, by
+  // DiceRollResult.id: the new roll, or null for one that stands. The test may come
+  // back after that, when this device was away from the table.
+  final Map<String, RollRecord?> _settledRolls = {};
 
   // The attacks and casts that came to nothing here, for those who may have
   // missed it.
@@ -201,7 +207,9 @@ class TargetTestsController extends ChangeNotifier {
       _tests.remove(test.request.id);
       _seenIds
         ..remove(test.request.id)
-        ..removeAll([for (final roll in test.rolls.values) roll.id]);
+        ..removeAll([
+          for (final roll in test.rolls.values) ...[roll.id, ?roll.replacesId],
+        ]);
     }
     notifyListeners();
 
@@ -220,7 +228,9 @@ class TargetTestsController extends ChangeNotifier {
       _awaitedSidesOf(request).any((side) => !_isSideHere(request, side));
 
   Iterable<TestSide> _awaitedSidesOf(TestRequest request) =>
-      request.rollingSides.where((side) => isAwaiting(request.id, side));
+      request.rollingSides.where(
+        (side) => isAwaiting(request.id, side) || mayReroll(request.id, side),
+      );
 
   bool _isSideHere(TestRequest request, TestSide side) =>
       isHere?.call(request.partyOf(side)) ?? false;
@@ -326,6 +336,15 @@ class TargetTestsController extends ChangeNotifier {
         test.outcome is! TestWon;
   }
 
+  // Whether [side] has lost the test but may still make its roll again.
+  bool mayReroll(String requestId, TestSide side) =>
+      outcomeOf(requestId) == TestRerollable(side);
+
+  // Whom the test still waits for, to roll or to roll again.
+  List<TestParty> awaitedPartiesOf(TestRequest request) => [
+    for (final side in _awaitedSidesOf(request)) request.partyOf(side),
+  ];
+
   // The tests [actorId], see TestParty.actorId, started that are not settled yet.
   List<TestRequest> awaitedFrom(String actorId) => [
     for (final test in _tests.values)
@@ -375,6 +394,34 @@ class TargetTestsController extends ChangeNotifier {
     final id = const Uuid().v4();
     _ownRolls.add(id);
     _send(TestRolled(id: id, requestId: requestId, side: side, roll: roll));
+  }
+
+  // The roll [resultId] of this device, see TestRoll.canReroll, was made again as
+  // [reroll], or stands as it is. Does nothing for any other roll.
+  void settleRoll(String resultId, {RollRecord? reroll}) {
+    _settledRolls[resultId] = reroll;
+    for (final test in _tests.values.toList()) {
+      for (final rolled in test.rolls.values.toList()) {
+        _settle(rolled);
+      }
+    }
+  }
+
+  void _settle(TestRolled rolled) {
+    final resultId = rolled.roll.record.id;
+    if (!rolled.roll.canReroll || !_settledRolls.containsKey(resultId)) return;
+
+    final id = 'settled ${rolled.id}';
+    _ownRolls.add(id);
+    _send(
+      TestRolled(
+        id: id,
+        requestId: rolled.requestId,
+        side: rolled.side,
+        roll: rolled.roll.settled(reroll: _settledRolls[resultId]),
+        replacesId: rolled.id,
+      ),
+    );
   }
 
   void cancel(String requestId) {
@@ -641,10 +688,18 @@ class TargetTestsController extends ChangeNotifier {
           isOwn: isOwn,
           turnId: event.turnId,
         );
-      case TestRolled(:final requestId, :final side):
+      case TestRolled(:final requestId, :final side, :final replacesId):
         final test = _tests[requestId];
-        // A side rolls once, whoever rolls for it.
-        if (test == null || test.rolls[side] != null) return;
+        if (test == null) return;
+        // A side rolls once, whoever rolls for it, and again only as long as nothing
+        // has come of the test.
+        final before = test.rolls[side];
+        if (before != null &&
+            (before.id != replacesId || test.outcome is TestWon)) {
+          return;
+        }
+        // That roll was given up in between, for a tie.
+        if (before == null && _seenIds.contains(replacesId)) return;
 
         test.rolls[side] = event;
         test.wasTied = false;
@@ -654,6 +709,7 @@ class TargetTestsController extends ChangeNotifier {
           test.rolls.clear();
           test.wasTied = true;
         }
+        _settle(event);
       case TestCancelled(:final requestId):
         if (_tests.remove(requestId) == null) return;
       case OpenTestsWanted(:final openIds):

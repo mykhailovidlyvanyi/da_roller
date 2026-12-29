@@ -11,17 +11,24 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
 import 'package:da_roller/widgets/common/pulsing_highlight.dart';
+import 'package:da_roller/widgets/dice/dice_reroll_button.dart';
+
+import '../helpers/talents.dart';
 
 // Two heroes of one device: Aria casts a spell on Bran, who makes its test on
 // his own sheet, then Aria rolls the damage the test leaves him.
@@ -209,6 +216,72 @@ void main() {
     expect(dealt.single.isPenetrating, isTrue);
     // The test is used up with the damage.
     expect(tests.requestById(request.id), isNull);
+  });
+
+  testWidgets('the damage waits as well while the target may roll the failed '
+      'test again', (tester) async {
+    bran = _scout(bran);
+    await castOnBran(tester, 'lightning');
+    final asked = tests.awaitingRollOf(bran.id).single;
+    // No spell asks for a test that can be made again.
+    tests.cancel(asked.id);
+    final id = tests.request(
+      initiator: asked.initiator,
+      target: asked.target,
+      focusIds: const ['dexterity_stealth'],
+      difficulty: asked.difficulty,
+      source: asked.source,
+    );
+    dice = [1, 1, 1];
+    await play(tester, bran);
+    await tester.tap(onMap('compact-focus-DEXTERITY'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(
+        const ValueKey('compact-highlight-focus-item-dexterity_stealth'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tests.outcomeOf(id), const TestRerollable(TestSide.target));
+
+    dice = [6, 6, 6];
+    await tester.tap(find.byType(DiceRerollButton));
+    await tester.pumpAndSettle();
+    expect(tests.outcomeOf(id), const TestWon(TestSide.target));
+    expect(tests.rollOf(id, TestSide.target)!.dragonDie, 6);
+  });
+
+  testWidgets('the mage sees who may still roll the failed test again, and '
+      'rolls the damage once it stands', (tester) async {
+    bran = _scout(bran);
+    await castOnBran(tester, 'lightning');
+    final asked = tests.awaitingRollOf(bran.id).single;
+    TestRoll lost({required bool canReroll}) => TestRoll(
+      record: RollRecord(
+        id: 'first',
+        characterId: bran.id,
+        characterName: 'Bran',
+        origin: RollOrigin.remote,
+        diceResults: const [1, 1, 1],
+        totalModifier: 0,
+      ),
+      attributeValue: 0,
+      canReroll: canReroll,
+    );
+    tests.submitRoll(asked.id, TestSide.target, lost(canReroll: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Bran may still roll the test again'), findsOneWidget);
+    final rolled = history.records.length;
+    await tester.tap(onMap('action-effect-roll-lightning'));
+    await tester.pumpAndSettle();
+    expect(history.records, hasLength(rolled));
+
+    tests.settleRoll('first');
+    await tester.pumpAndSettle();
+    dice = [4, 4, 4];
+    await tester.tap(onMap('action-effect-roll-lightning'));
+    await tester.pumpAndSettle();
+    expect(history.records, hasLength(rolled + 1));
   });
 
   testWidgets('a new turn of the caster keeps the test', (tester) async {
@@ -512,3 +585,26 @@ void main() {
     expect(tests.requestById(toCara.id), isNull);
   });
 }
+
+// Scouting lets them make a failed test of Dexterity (Stealth) again.
+Character _scout(Character hero) => hero.copyWith(
+  talents: talentUpTo('scouting', TalentLevel.novice),
+  attributes: [
+    for (final attribute in hero.attributes)
+      attribute.name == 'DEXTERITY'
+          ? CharacterAttribute(
+              name: attribute.name,
+              baseValue: attribute.baseValue,
+              focuses: const [
+                CharacterFocusAssignment(
+                  focusId: 'dexterity_stealth',
+                  source: CharacterFocusSource(
+                    type: CharacterFocusSourceType.custom,
+                    id: 'test',
+                  ),
+                ),
+              ],
+            )
+          : attribute,
+  ],
+);

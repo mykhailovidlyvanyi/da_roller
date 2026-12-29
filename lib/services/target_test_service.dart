@@ -56,6 +56,21 @@ class TestPending extends TestOutcome {
   const TestPending();
 }
 
+// All have rolled, but [side], who has lost, may still make their roll again. Nothing
+// comes of the test until they have done so or given it up.
+class TestRerollable extends TestOutcome {
+  final TestSide side;
+
+  const TestRerollable(this.side);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TestRerollable && other.side == side;
+
+  @override
+  int get hashCode => Object.hash(TestRerollable, side);
+}
+
 class TestWon extends TestOutcome {
   final TestSide winner;
 
@@ -154,8 +169,9 @@ class TargetTestService {
   static TestRoll testRollOf(
     DiceRollResult result,
     RollRecord record,
-    List<CharacterAttribute> attributes,
-  ) {
+    List<CharacterAttribute> attributes, {
+    required bool canReroll,
+  }) {
     final (attributeName, focusBonus) = switch (result.roll.subject) {
       FocusRollSubject(:final attributeName) => (
         attributeName,
@@ -174,6 +190,7 @@ class TargetTestService {
       record: record,
       attributeValue: attributeValue,
       focusBonus: focusBonus,
+      canReroll: canReroll,
     );
   }
 
@@ -191,8 +208,9 @@ class TargetTestService {
     switch (request.difficulty) {
       case TestAgainst(:final targetNumber):
         if (target == null) return const TestPending();
-        return TestWon(
+        return _wonBy(
           target.total >= targetNumber ? TestSide.target : TestSide.initiator,
+          rolls,
         );
       case TestOpposed():
         final initiator = rolls[TestSide.initiator];
@@ -208,9 +226,14 @@ class TargetTestService {
         final first = comparisons.firstWhereOrNull((result) => result != 0);
 
         if (first == null) return const TestTie();
-        return TestWon(first > 0 ? TestSide.target : TestSide.initiator);
+        return _wonBy(first > 0 ? TestSide.target : TestSide.initiator, rolls);
     }
   }
+
+  static TestOutcome _wonBy(TestSide winner, Map<TestSide, TestRoll> rolls) =>
+      rolls[winner.other]?.canReroll ?? false
+      ? TestRerollable(winner.other)
+      : TestWon(winner);
 
   static int _compareBool(bool a, bool b) => a == b ? 0 : (a ? 1 : -1);
 }

@@ -19,6 +19,9 @@ typedef NpcTest = ({
   // Whether the last rolls were a tie, so both roll again.
   bool wasTied,
 
+  // Whether the NPC has lost but may still roll again, by the button of the dice.
+  bool mayReroll,
+
   // Who won an opposed test; null while the NPC still has to roll.
   TestSide? winner,
 });
@@ -78,7 +81,7 @@ class NpcTestsPanel extends StatelessWidget {
   Widget _buildTest(BuildContext context, NpcTest test) {
     final l10n = context.l10n;
     final languageCode = Localizations.localeOf(context).languageCode;
-    final (:request, :side, :winner, :wasTied, npc: _) = test;
+    final (:request, :side, :winner, :wasTied, :mayReroll, npc: _) = test;
 
     return Column(
       // Both sides of one test may be NPCs.
@@ -117,6 +120,11 @@ class NpcTestsPanel extends StatelessWidget {
         if (winner != null)
           Text(
             l10n.targetTestWon(request.partyOf(winner).name),
+            style: const TextStyle(color: AppColors.foreground, fontSize: 12),
+          )
+        else if (mayReroll)
+          Text(
+            l10n.testMayReroll,
             style: const TextStyle(color: AppColors.foreground, fontSize: 12),
           )
         else ...[

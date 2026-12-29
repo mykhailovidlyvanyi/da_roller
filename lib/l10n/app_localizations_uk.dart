@@ -539,6 +539,14 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String targetTestMayReroll(String name) {
+    return '$name ще може перекинути перевірку';
+  }
+
+  @override
+  String get testMayReroll => 'Перевірку провалено, але її ще можна перекинути';
+
+  @override
   String targetTestWon(String name) {
     return '$name перемагає в протиставленій перевірці';
   }
@@ -3305,8 +3313,8 @@ class AppLocalizationsUk extends AppLocalizations {
       'Перевірка, щоб зняти із себе заклинання. Другорядна дія';
 
   @override
-  String get spellEscapeMajorTooltip =>
-      'Перевірка, щоб зняти із себе заклинання. Єдина доступна дія';
+  String get spellEscapeOnlyTooltip =>
+      'Перевірка, щоб зняти із себе заклинання, раз за хід. Дії не забирає, але після провалу всі дії цього ходу втрачено';
 
   @override
   String get spellEscapeWithoutTestTooltip =>

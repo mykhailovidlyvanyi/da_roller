@@ -1,5 +1,6 @@
 //lib/controllers/roll_follow_up_controller.dart
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -50,7 +51,11 @@ class RollFollowUpController extends ChangeNotifier {
   // A reroll took the place of the first result, such as that of damage.
   final void Function(DiceRollResult first, DiceRollResult reroll)? onRerolled;
 
-  RollFollowUpController({this.onRerolled});
+  // The right to make the roll [first] again is gone: it was given up, or another
+  // roll has come. Not called for a roll that has come to nothing.
+  final void Function(DiceRollResult first)? onRerollGone;
+
+  RollFollowUpController({this.onRerolled, this.onRerollGone});
 
   // The Mana is that before the roll: a new result of rest replaces what the
   // first one restored.
@@ -61,6 +66,10 @@ class RollFollowUpController extends ChangeNotifier {
   bool _isDisposed = false;
 
   RerollOffer? get rerollOffer => _reroll?.offer;
+
+  // Whether [result] may still be made again.
+  bool canReroll(DiceRollResult result) =>
+      identical(_reroll?.offer.result, result);
 
   TalentReminder? get talentReminder => _talentReminder?.reminder;
 
@@ -87,6 +96,7 @@ class RollFollowUpController extends ChangeNotifier {
             cheaperSchools: OwnBonusService.cheaperSchools(character),
           );
 
+    final last = _reroll?.offer.result;
     _reroll = offer == null
         ? null
         : (
@@ -101,6 +111,8 @@ class RollFollowUpController extends ChangeNotifier {
       _mishap = (owner: owner, mishap: mishap, castingRoll: result);
       _isMishapBadgeDismissed = false;
     }
+    // Its own reroll tells of itself, see [rollAgain].
+    if (last != null && result.roll.reroll == null) onRerollGone?.call(last);
     notifyListeners();
 
     return mishap != null;
@@ -123,7 +135,10 @@ class RollFollowUpController extends ChangeNotifier {
 
   // The roll [rollId] came to nothing, so it cannot be made again.
   void forgetRoll(String rollId) {
-    if (_reroll?.offer.result.id == rollId) dismissReroll();
+    if (_reroll?.offer.result.id != rollId) return;
+
+    _reroll = null;
+    notifyListeners();
   }
 
   // The same for every roll [isForgotten] tells of, with the mishap it caused.
@@ -138,7 +153,9 @@ class RollFollowUpController extends ChangeNotifier {
   }
 
   void dismissReroll() {
+    final last = _reroll?.offer.result;
     _reroll = null;
+    if (last != null) onRerollGone?.call(last);
     notifyListeners();
   }
 
@@ -244,6 +261,11 @@ class RollFollowUpController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    // The screen is gone, and the offer with it. Not at once: the others cannot be
+    // rebuilt while it closes.
+    if (_reroll?.offer.result case final last?) {
+      scheduleMicrotask(() => onRerollGone?.call(last));
+    }
     super.dispose();
   }
 }

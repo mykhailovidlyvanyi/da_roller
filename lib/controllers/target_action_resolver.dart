@@ -277,10 +277,11 @@ class TargetActionResolver {
       );
 
   // The names of the targets of the last cast of [spellId] who still have to
-  // roll.
+  // roll, or may still roll again.
   List<String> awaitedTargetsOf(String spellId) => [
     for (final request in _spellTestsOf(spellId))
-      if (tests!.isAwaiting(request.id, TestSide.target)) request.target.name,
+      if (tests!.awaitedPartiesOf(request).contains(request.target))
+        request.target.name,
   ];
 
   // The end of the encounter: the tests are given up.

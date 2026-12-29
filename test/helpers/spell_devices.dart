@@ -10,6 +10,7 @@ import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/spell_turn_roller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
@@ -25,6 +26,8 @@ import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/character/character_focus_assignment.dart';
+import 'package:da_roller/models/character/character_focus_source.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
@@ -36,6 +39,7 @@ import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/repositories/target_test_exchange.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
@@ -46,9 +50,11 @@ import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/character/attributes/allowed_test_rolls.dart';
+import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
 
 import '../repositories/fake_battle_map_table.dart';
 import '../repositories/fake_game_table_repository.dart';
+import 'talents.dart';
 
 const gameMaster = BattleMapActor.gameMaster();
 
@@ -174,20 +180,55 @@ class SpellDevice {
     characterOf: (token) => token.kind == BattleMapTokenKind.hero
         ? (token.sourceId == hero?.id ? heroes.byId(token.sourceId) : null)
         : npcs.copyOf(token)?.character,
-    roll: (_, roll) async {
-      final result = DiceRollService().createResult(
-        roll: roll,
-        diceResults: List.filled(roll.diceCount, die),
-      );
-      final release = turns.hold();
-      await whileRolling?.call();
-      release();
-      lastResult = result;
-      return result;
-    },
+    canReroll: followUps.canReroll,
+    roll: (token, roll) => _roll(token.id, roll),
     changeCombat: (token, change) =>
         this.change(token.id, (character) => change(character.combat)),
   );
+
+  // The reroll the last roll leaves, as the screen offers it.
+  late final followUps = RollFollowUpController(
+    onRerolled: (first, reroll) {
+      resolver.rerollHit(first, reroll);
+      _settleRoll(first, reroll: reroll);
+    },
+    onRerollGone: _settleRoll,
+  );
+
+  void _settleRoll(DiceRollResult first, {DiceRollResult? reroll}) {
+    roller.settleRoll(first, reroll: reroll);
+    tests.settleRoll(
+      first.id,
+      reroll: reroll == null ? null : _recordOf(reroll),
+    );
+  }
+
+  RollRecord _recordOf(DiceRollResult result) => RollRecord.local(
+    characterId: 'roller',
+    characterName: 'Roller',
+    result: result,
+  );
+
+  Future<DiceRollResult?> _roll(String tokenId, DiceRoll roll) async {
+    final result = DiceRollService().createResult(
+      roll: roll,
+      diceResults: List.filled(roll.diceCount, die),
+    );
+    final release = turns.hold();
+    await whileRolling?.call();
+    release();
+    lastResult = result;
+    followUps.handle(
+      RollOwner(
+        read: () => sheet(tokenId),
+        write: (_) {},
+        roll: (roll) => _roll(tokenId, roll),
+      ),
+      result,
+    );
+    return result;
+  }
+
   int die = 1;
   Future<void> Function()? whileRolling;
   DiceRollResult? lastResult;
@@ -400,6 +441,51 @@ class SpellDevice {
     );
   }
 
+  // The same with a roll the hero of this device may make again, see [learnToReroll].
+  Future<void> answerWithReroll({required bool passes}) async {
+    final request = tests.awaitingRollOf(hero!.id).last;
+    die = passes ? 6 : 1;
+    final result = await _roll(
+      request.target.tokenId,
+      TargetTestService.asTestRoll(_rerollable, request, TestSide.target),
+    );
+    tests.submitRoll(
+      request.id,
+      TestSide.target,
+      TargetTestService.testRollOf(
+        result!,
+        _recordOf(result),
+        hero!.attributes,
+        canReroll: followUps.canReroll(result),
+      ),
+    );
+  }
+
+  // No spell asks for a test that can be made again. So the hero of this device makes
+  // every test with Dexterity (Stealth), which Scouting lets them roll again.
+  void learnToReroll() {
+    _makesRerollableTests = true;
+    heroes.update(
+      heroes
+          .byId(hero!.id)!
+          .copyWith(talents: talentUpTo('scouting', TalentLevel.novice)),
+    );
+  }
+
+  bool _makesRerollableTests = false;
+
+  static final _rerollable = focusRoll(
+    CharacterAttribute(name: 'DEXTERITY', baseValue: 1),
+    const CharacterFocusAssignment(
+      focusId: 'dexterity_stealth',
+      source: CharacterFocusSource(
+        type: CharacterFocusSourceType.custom,
+        id: 'test',
+      ),
+    ),
+    _l10n,
+  );
+
   static final _l10n = AppLocalizationsEn();
 
   // What this device sees of the start of the turn: whose rolls are awaited, a "?"
@@ -428,7 +514,11 @@ class SpellDevice {
       roller.characterOf(target)!,
       _l10n,
     );
-    return roller.rollTest(effect, rolls.first.roll, _l10n);
+    return roller.rollTest(
+      effect,
+      _makesRerollableTests ? _rerollable : rolls.first.roll,
+      _l10n,
+    );
   }
 
   // Rolls what the spell of this caster does, every die [die].
@@ -458,15 +548,9 @@ class SpellDevice {
   }) => _test(effectOn(tokenId, spellId).effect, passes: passes);
 
   // The dice of the last test fall again.
-  void rerollTest({required bool passes}) {
-    final first = lastResult!;
-    roller.onRerolled(
-      first,
-      DiceRollService().createResult(
-        roll: first.roll.asReroll(),
-        diceResults: List.filled(3, passes ? 6 : 1),
-      ),
-    );
+  Future<void> rerollTest({required bool passes}) {
+    die = passes ? 6 : 1;
+    return followUps.rollAgain();
   }
 
   List<ActiveSpell> records(String tokenId) => sheet(tokenId).combat.spells;

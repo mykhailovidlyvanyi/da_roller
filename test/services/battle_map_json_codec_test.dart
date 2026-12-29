@@ -128,7 +128,13 @@ void main() {
         turn: 2,
         hasPassed: true,
         staysResisted: true,
-        isReroll: true,
+      ),
+      const ResistSpellEffect(
+        castId: 'c1',
+        targetId: 'n1',
+        turn: 2,
+        hasPassed: false,
+        canReroll: true,
       ),
       const ResistSpellEffect(
         castId: 'c1',
