@@ -1,9 +1,12 @@
 //lib/widgets/character/actions_section/action_notes.dart
 
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 
 // Why an action of [cost] is out of this turn, or null when it is not.
 String? actionUsedNote(
@@ -23,6 +26,43 @@ String? actionUsedNote(
       ? l10n.majorActionUsedNote
       : l10n.minorActionUsedNote;
 }
+
+// What the spells in effect say against an action of [cost], or null when they allow
+// it. [isMove] is for one that takes the character somewhere. The second minor action
+// of a turn is taken in place of the major one.
+String? spellRestrictionNote(
+  AppLocalizations l10n,
+  Iterable<SpellInEffect> spells,
+  CharacterCombat combat, {
+  required ActionCost cost,
+  bool isMove = false,
+  required bool isAttack,
+}) {
+  final takesMajorAction =
+      cost == ActionCost.major ||
+      cost == ActionCost.minor && combat.minorActionsUsed > 0;
+  final forbidding =
+      spells.forbiddingAll.firstOrNull ??
+      (isMove ? spells.forbiddingMoves.firstOrNull : null) ??
+      (isAttack ? spells.forbiddingAttacks.firstOrNull : null) ??
+      (takesMajorAction ? spells.forbiddingMajorActions.firstOrNull : null);
+
+  return forbidding == null
+      ? null
+      : l10n.actionForbiddenBySpell(
+          getSpellName(forbidding.spell, l10n.localeName),
+        );
+}
+
+// Why the Health given to [name] changed nothing.
+String healthRefusedText(
+  AppLocalizations l10n,
+  String name,
+  HealthRefusalReason reason,
+) => switch (reason) {
+  HealthRefusalReason.notDying => l10n.revivalRefused(name),
+  HealthRefusalReason.forbidden => l10n.healingRefused(name),
+};
 
 // "until the end of the round" and the like.
 String effectDurationText(AppLocalizations l10n, EffectDuration duration) =>

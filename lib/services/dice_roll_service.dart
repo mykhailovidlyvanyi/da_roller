@@ -27,23 +27,27 @@ class DiceRollService {
       case DiceRollType.spellcasting:
         // A roll that misses its target number generates no stunt points, and
         // an attack that waits for its answer has none yet.
-        hasStunts =
+        final isHit =
             roll.canGenerateStunts &&
-            _hasStunts(validatedResult.diceResults) &&
             !validatedResult.isAwaitingAnswer &&
             validatedResult.isSuccess != false;
+        final hasDoubles = _hasStunts(validatedResult.diceResults);
+        hasStunts = isHit && (hasDoubles || roll.sureStuntPoints.isNotEmpty);
 
         // TODO: Change the number of stunt points from the spells of others:
-        // - Death Hex: +2 for every attack that hits the target, even without
-        //   doubles.
         // - Entropic Cloud of another mage: +1 for the allies in the cloud, -1
         //   for the enemies.
         // - Invigorate: +1 for the allies near the mage.
         if (hasStunts) {
-          stuntCount = roll.stuntPointBonuses.fold(
-            validatedResult.diceResults[2],
-            (sum, source) => sum! + source.bonus,
-          );
+          // Without doubles neither the dragon die nor what adds to it counts.
+          stuntCount =
+              [
+                if (hasDoubles) ...roll.stuntPointBonuses,
+                ...roll.sureStuntPoints,
+              ].fold(
+                hasDoubles ? validatedResult.diceResults[2] : 0,
+                (sum, source) => sum! + source.bonus,
+              );
         }
         break;
 

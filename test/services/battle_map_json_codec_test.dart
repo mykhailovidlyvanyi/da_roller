@@ -11,6 +11,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/services/battle_map_json_codec.dart';
 
@@ -70,6 +71,29 @@ BattleMap _fight() => [
   const EndTurn(4),
 ].fold(_map(), (map, action) => map.apply(action, by: _gm)!);
 
+SpellEffect _effect({
+  String castId = 'c1',
+  String spellId = 'haste',
+  String casterId = 't1',
+  String targetId = 'n1',
+  int? endRound,
+  bool endsOnDamage = false,
+}) => SpellEffect(
+  castId: castId,
+  spellId: spellId,
+  step: 1,
+  casterId: casterId,
+  targetId: targetId,
+  magic: 4,
+  spellpower: 15,
+  isResisted: true,
+  span: SpellEffectSpan.rounds,
+  rounds: 3,
+  endRound: endRound,
+  hasUpkeep: true,
+  endsOnDamage: endsOnDamage,
+);
+
 void main() {
   group('BattleMapJsonCodec', () {
     final actions = <BattleMapAction>[
@@ -94,6 +118,31 @@ void main() {
       const SetBattleMapTokenHealth(tokenId: 't1', health: 5, maxHealth: 9),
       const RemoveBattleMapToken('t1'),
       const RemoveNpcFromBattleMap('genlock'),
+      PutSpellEffects([_effect(), _effect(targetId: 't1')]),
+      const SetSpellEffectRounds(castId: 'c1', rounds: 2, hasUpkeep: false),
+      const RemoveSpellEffects('c1'),
+      const RemoveSpellEffects('c1', targetId: 'n1'),
+      const ResistSpellEffect(
+        castId: 'c1',
+        targetId: 'n1',
+        turn: 2,
+        hasPassed: true,
+        staysResisted: true,
+      ),
+      const ResistSpellEffect(
+        castId: 'c1',
+        targetId: 'n1',
+        turn: 2,
+        hasPassed: false,
+        canReroll: true,
+      ),
+      const ResistSpellEffect(
+        castId: 'c1',
+        targetId: 'n1',
+        turn: null,
+        hasPassed: false,
+      ),
+      const UseSpellEffectRoll(castId: 'c1', targetId: 'n1', turn: 2),
       const ClearBattleMap(),
       RollInitiative(tokenId: 't1', roll: _roll(3), isReroll: true),
       RollInitiative(tokenId: 't1', roll: _roll(3, hidesDetails: true)),
@@ -212,16 +261,10 @@ void main() {
 
       final state = _codec.decode(
         _json(
-          BattleMapStateSent(
-            id: 's1',
-            map: map,
-            revision: 7,
-            undoneId: 'a1',
-            afterId: 'a0',
-          ),
+          BattleMapStateSent(id: 's1', map: map, revision: 7, afterId: 'a0'),
         ),
       ) as BattleMapStateSent;
-      expect((state.revision, state.undoneId, state.afterId), (7, 'a1', 'a0'));
+      expect((state.revision, state.afterId), (7, 'a0'));
       expect(state.map, map);
       expect(state.map.tokens.map((t) => t.label), [
         'Алістер',
@@ -240,6 +283,78 @@ void main() {
 
       expect(state.map, map);
       expect(state.map.checksum, map.checksum);
+    });
+
+    test('keeps the effects of the spells on the map', () {
+      final map = [
+        // The caster of this one leaves the map.
+        PutSpellEffects([
+          _effect(castId: 'gone', casterId: 'n2', spellId: 'heroic_aura'),
+        ]),
+        const RemoveBattleMapToken('n2'),
+        PutSpellEffects([_effect(), _effect(targetId: 't1')]),
+      ].fold(_fight(), (map, action) => map.apply(action, by: _gm)!);
+      final state = _codec.decode(
+        _json(BattleMapStateSent(id: 's1', map: map, revision: 7)),
+      ) as BattleMapStateSent;
+
+      expect(state.map.effects, hasLength(3));
+      expect(state.map, map);
+      expect(state.map.checksum, map.checksum);
+    });
+
+    test('keeps what happened to an effect from turn to turn', () {
+      final fight = _fight();
+      final id = fight.encounter!.currentId!;
+      final turn = fight.turnsOf(id);
+      final map = [
+        PutSpellEffects([
+          _effect(castId: 'sleep', targetId: id, endsOnDamage: true),
+        ]),
+        ResistSpellEffect(
+          castId: 'sleep',
+          targetId: id,
+          turn: turn,
+          hasPassed: false,
+        ),
+        UseSpellEffectRoll(castId: 'sleep', targetId: id, turn: turn),
+      ].fold(fight, (map, action) => map.apply(action, by: _gm)!);
+      final effect = map.effects.single;
+      expect((effect.putAt, effect.triedAt), (turn, turn));
+      expect((effect.rolledAt, effect.failures), (turn, 1));
+
+      final json = _json(BattleMapStateSent(id: 's1', map: map, revision: 7));
+      final state = _codec.decode(json) as BattleMapStateSent;
+      expect(state.map, map);
+      expect(state.map.effects.single.endsOnDamage, isTrue);
+      expect(state.map.checksum, map.checksum);
+
+      final values = (json['effects'] as List).single as List;
+      values.last = 'one';
+      expect(_codec.decode(json), isNull);
+      values
+        ..last = 1
+        ..add(1);
+      expect(_codec.decode(json), isNull);
+    });
+
+    test('refuses a map with a broken or doubled effect, or one on nobody', () {
+      void expectRefused(void Function(List<dynamic> effects) change) {
+        final map = _map().apply(PutSpellEffects([_effect()]), by: _gm)!;
+        final json = _json(BattleMapStateSent(id: 's1', map: map, revision: 1));
+        expect(_codec.decode(json), isNotNull);
+        change(json['effects'] as List<dynamic>);
+
+        expect(_codec.decode(json), isNull);
+      }
+
+      expectRefused((effects) => effects.add(effects.first));
+      expectRefused((effects) => effects[0] = 'haste');
+      expectRefused((effects) => (effects[0] as List)[1] = 7);
+      expectRefused((effects) => (effects[0] as List)[2] = 'one');
+      expectRefused((effects) => (effects[0] as List)[4] = 'nobody');
+      expectRefused((effects) => (effects[0] as List)[7] = 'for ever');
+      expectRefused((effects) => (effects[0] as List).removeLast());
     });
 
     test('refuses a map with a broken fight', () {

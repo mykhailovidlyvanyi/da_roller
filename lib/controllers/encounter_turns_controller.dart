@@ -25,6 +25,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/services/initiative_service.dart';
@@ -139,7 +140,9 @@ class EncounterTurnsController extends ChangeNotifier {
     this.tests,
   }) {
     battleMap.addListener(_onMapChanged);
-    npcs.onBonusLost = _takeBonusFromStarts;
+    npcs
+      ..onBonusLost = _takeBonusFromStarts
+      ..onFall = addFallToStarts;
   }
 
   // How the fight stands for the one with this token.
@@ -225,9 +228,12 @@ class EncounterTurnsController extends ChangeNotifier {
     return isOwn ? null : OtherTurnBlock(current?.label);
   }
 
-  // Whether the one with this token has the major action left, or waits for
-  // somebody. Of a hero of another device only the tests are known here.
+  // Whether the one with this token has the major action left, or somebody still has
+  // to roll, for the spells on them too. Of a hero of another device only the tests
+  // and those spells are known here.
   bool _losesOnEnd(BattleMapToken token) {
+    if (SpellTurnService.stepsOf(battleMap.map).isNotEmpty) return true;
+
     final tests = this.tests;
     if (_sheetOf(token) case (:final character, :final rolls)) {
       final combat = character.combat;
@@ -747,8 +753,23 @@ class EncounterTurnsController extends ChangeNotifier {
         return healed.hero;
       });
 
+  // The same for a fall, of a hero or of the copy of an NPC.
+  void addFallToStarts(KnockedDown knock) {
+    void fall(Character character) =>
+        character.combat.fall(losesPrepared: knock.losesPrepared);
+
+    if (knock.target.characterId == null) {
+      _changeCopyStarts(knock.target.tokenId, knock.turnId, fall);
+    } else {
+      _changeStarts(knock, (hero, _) {
+        fall(hero);
+        return hero;
+      });
+    }
+  }
+
   void _changeStarts(
-    HealthEvent event,
+    SheetEvent event,
     Character Function(Character hero, _TurnState state) change,
   ) {
     final id = event.target.characterId;
@@ -770,7 +791,18 @@ class EncounterTurnsController extends ChangeNotifier {
 
   // The same for the bonus Health of the copy of an NPC. The map keeps the rest of
   // its Health.
-  void _takeBonusFromStarts(String tokenId, int bonusLost, String? turnId) {
+  void _takeBonusFromStarts(String tokenId, int bonusLost, String? turnId) =>
+      _changeCopyStarts(
+        tokenId,
+        turnId,
+        (character) => character.combat.bonusHealth -= bonusLost,
+      );
+
+  void _changeCopyStarts(
+    String tokenId,
+    String? turnId,
+    void Function(Character character) change,
+  ) {
     for (final state in _startsAfter(turnId)) {
       final index = state.copies.indexWhere((one) => one.token.id == tokenId);
       if (index < 0) continue;
@@ -780,7 +812,7 @@ class EncounterTurnsController extends ChangeNotifier {
       if (sheet == null) continue;
 
       final character = one.state.applyTo(sheet.character);
-      character.combat.bonusHealth -= bonusLost;
+      change(character);
       state.copies[index] = (
         token: one.token,
         state: CharacterTurnState.of(character),
@@ -964,7 +996,9 @@ class EncounterTurnsController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-    npcs.onBonusLost = null;
+    npcs
+      ..onBonusLost = null
+      ..onFall = null;
     battleMap.removeListener(_onMapChanged);
     unawaited(_cancelledRolls.close());
     unawaited(_turnsRewound.close());

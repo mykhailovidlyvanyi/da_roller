@@ -6,6 +6,7 @@ import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
 
 // One change of the battle map. BattleMap.apply decides whether it is
 // allowed and what comes out of it.
@@ -103,9 +104,87 @@ class ClearBattleMap extends BattleMapAction {
   const ClearBattleMap();
 }
 
-// One change of the fight on the map, see Encounter. The game master cannot undo
-// it as they do the others: an undo leaves the fight as it is. Only RewindTurn
-// changes the tokens too.
+// Puts the effects of one cast on its targets, but for those on whom the spell works
+// already, whoever has cast it. The one who holds the token of the caster may.
+class PutSpellEffects extends BattleMapAction {
+  final List<SpellEffect> effects;
+
+  PutSpellEffects(Iterable<SpellEffect> effects)
+    : effects = List.unmodifiable(effects);
+}
+
+// Tells how many rounds the cast [castId] still has on all its targets, as when
+// its upkeep is paid. The one who holds the token of the caster may.
+class SetSpellEffectRounds extends BattleMapAction {
+  final String castId;
+  final int rounds;
+
+  // See SpellEffect.hasUpkeep.
+  final bool hasUpkeep;
+
+  const SetSpellEffectRounds({
+    required this.castId,
+    required this.rounds,
+    required this.hasUpkeep,
+  });
+}
+
+// Ends the cast [castId] on [targetId], or on all its targets when it is null. The
+// one who holds the token of the caster may.
+class RemoveSpellEffects extends BattleMapAction {
+  final String castId;
+  final String? targetId;
+
+  const RemoveSpellEffects(this.castId, {this.targetId});
+}
+
+// The target [targetId] has tried to break free of the cast [castId], or has got rid
+// of it without a test, as when damage wakes them. The one who holds the token of the
+// target may: the caster may be away.
+class ResistSpellEffect extends BattleMapAction {
+  final String castId;
+  final String targetId;
+
+  // The turn of the target it was done in, by Combatant.turns. Null when it does not
+  // depend on their turn.
+  final int? turn;
+
+  final bool hasPassed;
+
+  // Whether the target who has passed keeps what SpellEffectRule.resisted gives.
+  final bool staysResisted;
+
+  // Whether the failed test may still be made again: another ResistSpellEffect then
+  // tells how it came out.
+  final bool canReroll;
+
+  const ResistSpellEffect({
+    required this.castId,
+    required this.targetId,
+    required this.turn,
+    required this.hasPassed,
+    this.staysResisted = false,
+    this.canReroll = false,
+  });
+}
+
+// The caster of [castId] has rolled the damage or the healing it does in the turn
+// [turn] of the target, by Combatant.turns. The one who holds the token of the caster
+// may.
+class UseSpellEffectRoll extends BattleMapAction {
+  final String castId;
+  final String targetId;
+  final int turn;
+
+  const UseSpellEffectRoll({
+    required this.castId,
+    required this.targetId,
+    required this.turn,
+  });
+}
+
+// One change of the fight on the map, see Encounter. Only RewindTurn changes the
+// tokens too.
 sealed class EncounterAction extends BattleMapAction {
   const EncounterAction();
 }

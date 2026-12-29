@@ -12,6 +12,7 @@ import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/data/weapon_groups.dart';
@@ -71,6 +72,9 @@ class CharacterSelectionScreen extends StatefulWidget {
   // Keeps the turns of the heroes in step with the fight on the battle map.
   final EncounterTurnsController? turns;
 
+  // Puts what the heroes cast on the battle map.
+  final SpellEffectsController? spellEffects;
+
   const CharacterSelectionScreen({
     super.key,
     this.battleMap,
@@ -80,6 +84,7 @@ class CharacterSelectionScreen extends StatefulWidget {
     this.targetTests,
     this.heroes,
     this.turns,
+    this.spellEffects,
     this.fileService = const CharacterFileService(),
   });
 
@@ -115,6 +120,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
   StreamSubscription<DamageDealt>? _damageSubscription;
   StreamSubscription<HealthGiven>? _healthSubscription;
+  StreamSubscription<KnockedDown>? _knockSubscription;
 
   // What the damage dealt to the heroes of this device took, by its id, so a
   // reroll of it can replace it.
@@ -136,6 +142,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       ..turnRolls = null;
     unawaited(_damageSubscription?.cancel());
     unawaited(_healthSubscription?.cancel());
+    unawaited(_knockSubscription?.cancel());
     if (widget.gameTable == null) _gameTable.dispose();
     if (widget.rollHistory == null) _rollHistory.dispose();
     super.dispose();
@@ -151,6 +158,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       ..turnRolls = _turnRollsOf;
     _damageSubscription = widget.targetTests?.damageDealt.listen(_takeDamage);
     _healthSubscription = widget.targetTests?.healthGiven.listen(_takeHealth);
+    _knockSubscription = widget.targetTests?.knockedDown.listen(_fall);
 
     _characters = [
       Character(
@@ -315,6 +323,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           targetTests: widget.targetTests,
           turnRolls: _turnRollsOf(character.id),
           turns: widget.turns,
+          spellEffects: widget.spellEffects,
         ),
       ),
     );
@@ -352,8 +361,16 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   TurnRolls _turnRollsOf(String id) =>
       _turnRolls.putIfAbsent(id, TurnRolls.new);
 
-  Character? _characterById(String id) =>
-      _characters.where((character) => character.id == id).firstOrNull;
+  Character? _characterById(String id) {
+    final index = _characters.indexWhere((character) => character.id == id);
+    if (index < 0) return null;
+
+    // One that has just come to this device may be on the battle map already.
+    return _characters[index] = _prepared(_characters[index]);
+  }
+
+  Character _prepared(Character character) =>
+      widget.heroes?.prepare?.call(character) ?? character;
 
   void _updateCharacter(Character updatedCharacter) {
     final index = _characters.indexWhere(
@@ -363,8 +380,9 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     if (index == -1) return;
 
     setState(() {
-      _characters[index] = updatedCharacter;
+      _characters[index] = _prepared(updatedCharacter);
     });
+    widget.heroes?.onKept?.call(_characters[index]);
   }
 
   // Damage another hero dealt to one of this device. Damage to a hero of
@@ -393,13 +411,26 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
     final replaced = _heroHealings[event.replacesId];
     widget.turns?.addHealthToStarts(event, replaced: replaced);
+    final refusal = HealingService.refusalOf(hero, event);
     final healed = HealingService.apply(hero, event, replaced: replaced);
     if (healed != null) {
       _heroHealings[event.id] = healed.healing;
       _updateCharacter(healed.hero);
       _rollHistory.add(healed.note, turnId: () => event.turnId);
     }
-    widget.targetTests?.confirmHealth(event.id, isRefused: healed == null);
+    widget.targetTests?.confirmHealth(event.id, refusal: refusal);
+  }
+
+  // The same for a fall.
+  void _fall(KnockedDown event) {
+    final characterId = event.target.characterId;
+    final hero = characterId == null ? null : _characterById(characterId);
+    if (hero == null) return;
+
+    widget.turns?.addFallToStarts(event);
+    hero.combat.fall(losesPrepared: event.losesPrepared);
+    _updateCharacter(hero.copyWith());
+    widget.targetTests?.confirmKnock(event.id);
   }
 
   void _returnToCharacterSelection() {

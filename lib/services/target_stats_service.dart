@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/services/character_status_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -23,23 +24,54 @@ class TargetStats {
   // Armour against penetrating damage.
   final int penetratingArmor;
 
+  // Whether a spell such as Force Field keeps all damage off.
+  final bool isImmuneToDamage;
+
   const TargetStats({
     required this.defence,
     this.meleeDefence = 0,
     required this.armor,
     this.penetratingArmor = 0,
+    this.isImmuneToDamage = false,
   });
 
   int defenceAgainst({required bool isMelee}) =>
       defence + (isMelee ? meleeDefence : 0);
 
-  // The armour taken off the damage.
-  int armorAgainst({bool isPenetrating = false}) =>
-      isPenetrating ? penetratingArmor : armor;
+  // What the armour takes off the damage, more than there is of it when it is all
+  // of one kind, as the roll history tells the whole armour then.
+  int armorAgainst(
+    int damage, {
+    bool isPenetrating = false,
+    int penetrating = 0,
+  }) => isImmuneToDamage || penetrating > 0 && !isPenetrating
+      ? damage -
+            healthLost(
+              damage,
+              isPenetrating: isPenetrating,
+              penetrating: penetrating,
+            )
+      : isPenetrating
+      ? penetratingArmor
+      : armor;
 
-  // Health the target loses to [damage], never below 0.
-  int healthLost(int damage, {bool isPenetrating = false}) =>
-      max(0, damage - armorAgainst(isPenetrating: isPenetrating));
+  // Health the target loses to [damage], never below 0. [penetrating] of it
+  // pierces armour, or all of it with [isPenetrating].
+  int healthLost(
+    int damage, {
+    bool isPenetrating = false,
+    int penetrating = 0,
+  }) {
+    if (isImmuneToDamage) return 0;
+
+    final piercing = isPenetrating ? damage : min(damage, penetrating);
+    final rest = damage - piercing;
+    final offRest = min(rest, armor);
+    // The armour that has stopped the rest does not stop this too.
+    final offPiercing = min(piercing, max(0, penetratingArmor - offRest));
+
+    return max(0, rest - offRest + piercing - offPiercing);
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -47,16 +79,22 @@ class TargetStats {
       other.defence == defence &&
       other.meleeDefence == meleeDefence &&
       other.armor == armor &&
-      other.penetratingArmor == penetratingArmor;
+      other.penetratingArmor == penetratingArmor &&
+      other.isImmuneToDamage == isImmuneToDamage;
 
   @override
-  int get hashCode =>
-      Object.hash(defence, meleeDefence, armor, penetratingArmor);
+  int get hashCode => Object.hash(
+    defence,
+    meleeDefence,
+    armor,
+    penetratingArmor,
+    isImmuneToDamage,
+  );
 
   @override
   String toString() =>
       'TargetStats($defence, +$meleeDefence melee, $armor, '
-      '$penetratingArmor penetrating)';
+      '$penetratingArmor penetrating${isImmuneToDamage ? ', immune' : ''})';
 }
 
 class TargetStatsService {
@@ -87,6 +125,8 @@ class TargetStatsService {
           .fold(0, (sum, active) => sum + active.modifiers.meleeDefence),
       armor: CharacterStatusService.armor(character, override: armorOverride),
       penetratingArmor: ArmorPenaltyService.penetratingArmorRating(character),
+      isImmuneToDamage: ActiveSpellService.spellsInEffect(character)
+          .isImmuneToDamage,
     );
   }
 }

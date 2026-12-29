@@ -428,6 +428,28 @@ void main() {
       expect(strength(result).bonuses, {'level_4': 1});
     });
 
+    test('keeps what is left over, and raises by no more than 1', () {
+      final once = CharacterLevelService.spendAdvance(
+        withStrength(4, progress: 1),
+        2,
+        'STRENGTH',
+      );
+      expect(strength(once).value, 5);
+      expect(strength(once).advanceProgress, 1);
+
+      final twice = CharacterLevelService.spendAdvance(once, 4, 'STRENGTH');
+      expect(strength(twice).value, 6);
+      expect(strength(twice).advanceProgress, 0);
+
+      final many = CharacterLevelService.spendAdvance(
+        withStrength(2, progress: 4),
+        2,
+        'STRENGTH',
+      );
+      expect(strength(many).value, 3);
+      expect(strength(many).advanceProgress, 4);
+    });
+
     test('refuses an attribute at the top of the table', () {
       expect(
         () =>

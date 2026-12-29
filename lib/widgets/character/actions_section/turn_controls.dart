@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/services/action_roll_service.dart';
+import 'package:da_roller/services/character_status_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/awaited_button.dart';
 import 'package:da_roller/widgets/battle_map/turn_dialogs.dart';
@@ -35,6 +36,9 @@ class TurnControls extends StatelessWidget {
   // The metres paid for this turn and how many of them are left. Null before
   // the hero moves.
   final ({int left, int paid})? meters;
+
+  // What the spells in effect take out of the turn.
+  final ForbiddenActions forbidden;
 
   // What the actions and spells in effect add to a roll.
   final List<RollEffect> Function(DiceRoll roll) effectsOn;
@@ -62,6 +66,7 @@ class TurnControls extends StatelessWidget {
     required this.combat,
     required this.onCombatChanged,
     this.meters,
+    this.forbidden = (major: false, minor: false),
     required this.effectsOn,
     required this.onRollInitiative,
     required this.onTurnReset,
@@ -289,10 +294,11 @@ class TurnControls extends StatelessWidget {
 
   // What is left of the turn: a major and a minor action, or two minor ones,
   // and the metres of the move that is not over. Both ways show while both are
-  // open.
+  // open. A forbidden action shows as spent.
   Widget _buildActionCounter(AppLocalizations l10n) {
-    final major = combat.majorActionsUsed;
-    final minor = combat.minorActionsUsed;
+    final hasNothing = forbidden.major && forbidden.minor;
+    final major = hasNothing ? 1 : combat.majorActionsUsed;
+    final minor = hasNothing ? 1 : combat.minorActionsUsed;
 
     TextSpan count(String text, int left) => TextSpan(
       text: text,
@@ -302,12 +308,12 @@ class TurnControls extends StatelessWidget {
       ),
     );
 
-    final majorLeft = max(0, 1 - major);
+    final majorLeft = forbidden.major ? 0 : max(0, 1 - major);
     final minorLeft = max(0, 1 - minor);
     final twoMinorLeft = max(0, 2 - minor);
     const separator = TextSpan(text: ' · ');
     final walk = [
-      if (meters case (:final left, :final paid)) ...[
+      if (meters case (:final left, :final paid) when !forbidden.major) ...[
         separator,
         count(l10n.metersLeftCount(left, paid), left),
       ],

@@ -249,73 +249,6 @@ void main() {
       expectSame([a, b, c]);
     });
 
-    testWidgets('an undo of a move that could not be sent leaves what others '
-        'did', (tester) async {
-      final gm = await join(
-        tester,
-        'gm',
-        before: [_hero('alistair'), _hero('morrigan')],
-      );
-      final b = await join(tester, 'b');
-      final start = cellOf(gm, 'morrigan');
-
-      gm.exchange.isBroken = true;
-      gm.map.perform(_move('morrigan', 5, 5), by: _gm);
-      // The network is back before the undo goes.
-      gm.exchange.isBroken = false;
-      expect(gm.map.undo(by: _gm), isTrue);
-      b.map.perform(_move('alistair', 9, 9), by: _gm);
-      await tester.pump(const Duration(seconds: 1));
-
-      expect(cellOf(gm, 'alistair'), const HexCell(9, 9));
-      expect(cellOf(gm, 'morrigan'), start);
-      expectSame([gm, b]);
-    });
-
-    testWidgets('shows what others did after an undo of a move that was '
-        'refused, though the answer was lost', (tester) async {
-      final gm = await join(
-        tester,
-        'gm',
-        before: [_hero('alistair'), _hero('morrigan')],
-      );
-      final b = await join(tester, 'b');
-
-      gm.exchange
-        ..hold()
-        ..losesAnswers = true
-        ..answerTimeout = const Duration(seconds: 1);
-      b.map.perform(_move('alistair', 9, 9), by: _gm);
-      await tester.pump();
-      gm.map.perform(_move('morrigan', 9, 9), by: _gm);
-      expect(gm.map.undo(by: _gm), isTrue);
-      gm.exchange.release();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-
-      expect(cellOf(gm, 'alistair'), const HexCell(9, 9));
-      expectSame([gm, b]);
-    });
-
-    testWidgets('undoes the same everywhere when a map is brought to the empty '
-        'table meanwhile', (tester) async {
-      final a = await join(tester, 'a', before: [_npc('n1')]);
-      final gm = await join(tester, 'gm');
-      gm.map.perform(const RemoveBattleMapToken('n1'), by: _gm);
-      await tester.pump();
-
-      gm.exchange.hold();
-      final c = await join(tester, 'c', before: [_npc('n2')]);
-      await tester.pump(const Duration(seconds: 10));
-      expect(gm.map.undo(by: _gm), isTrue);
-      await tester.pump();
-      gm.exchange.release();
-      await tester.pump();
-
-      expect(cellOf(c, 'n1'), isNotNull);
-      expectSame([a, gm, c]);
-    });
-
     // The first by id answers: the one whose map wins, or the one that takes it.
     for (final (asked, ids) in [
       ('the winner', ['a', 'b', 'c']),
@@ -419,7 +352,6 @@ void main() {
       final b = await join(tester, 'b', before: [_hero('morrigan')]);
 
       expect(b.map.map.tokens.single.id, 'alistair');
-      expect(b.map.canUndo, isFalse);
       expectSame([a, b]);
     });
 
@@ -940,7 +872,6 @@ void main() {
         await tester.pump();
 
         expect(a.map.map.tokens.map((t) => t.id), ['x', 'n1']);
-        expect(a.map.canUndo, isTrue);
         expect(b.map, a.map.map);
         expect(c.map, a.map.map);
       });
@@ -1562,9 +1493,7 @@ void main() {
             await tester.pump(const Duration(seconds: 1));
           case 5 when table.sent.isNotEmpty:
             device.exchange.repeat(table.sent.last);
-          case 6 when random.nextInt(3) == 0:
-            device.map.undo(by: _gm);
-          case 7:
+          case 6 || 7:
             device.map.perform(
               ChangeBattleMapTokenHealth(tokenId: id, change: -1),
               by: _gm,
@@ -1673,171 +1602,23 @@ void main() {
       expect(gm.map.map.encounter!.round, 1);
       expectSame([gm, b]);
     });
-
-    testWidgets('goes on as it was when a move is undone', (tester) async {
-      final (gm, b) = await fight(tester);
-      final start = cellOf(gm, 'alistair');
-      gm.map.perform(_move('alistair', 9, 9), by: _gm);
-      gm.map.perform(EndTurn(gm.map.map.encounter!.turn), by: _gm);
-      await tester.pump();
-
-      expect(gm.map.undo(by: _gm), isTrue);
-      await tester.pump();
-
-      expect(cellOf(b, 'alistair'), start);
-      expect(b.map.map.currentToken?.id, 'n1');
-      expectSame([gm, b]);
-    });
-
-    testWidgets('gives a token back its place when its removal is undone', (
-      tester,
-    ) async {
-      final (gm, b) = await fight(tester);
-      gm.map.perform(const RemoveBattleMapToken('n1'), by: _gm);
-      await tester.pump();
-      expect(b.map.map.turnOrder, hasLength(1));
-
-      gm.map.undo(by: _gm);
-      await tester.pump();
-
-      expect(b.map.map.turnOrder.map((one) => one.token.id), [
-        'alistair',
-        'n1',
-      ]);
-      expectSame([gm, b]);
-    });
   });
 
-  group('BattleMapController undo at a table', () {
-    testWidgets('takes back an action of another device for all', (
+  testWidgets('A deleted NPC and a cleared map go to all', (tester) async {
+    final gm = await join(
       tester,
-    ) async {
-      final gm = await join(tester, 'gm', before: [_npc('n1')]);
-      final b = await join(tester, 'b');
-      b.map.perform(
-        const ChangeBattleMapTokenHealth(tokenId: 'n1', change: -5),
-        by: const BattleMapActor.hero('alistair'),
-      );
-      final step = b.map.lastStep;
-      await tester.pump();
+      'gm',
+      before: [_hero('alistair'), _npc('n1')],
+    );
+    final b = await join(tester, 'b');
 
-      expect(gm.map.undo(by: _gm), isTrue);
-      await tester.pump();
+    gm.map.perform(const RemoveNpcFromBattleMap('genlock'), by: _gm);
+    await tester.pump();
+    expect(b.map.map.tokens.single.id, 'alistair');
 
-      expect(b.map.map.tokenById('n1')!.health, 20);
-      expect(b.map.isUndone(step), isTrue);
-      expectSame([gm, b]);
-
-      // The steps before it can still be taken back.
-      expect(gm.map.undo(by: _gm), isTrue);
-      await tester.pump();
-      expect(b.map.map.tokens, isEmpty);
-    });
-
-    testWidgets('takes a deleted NPC and a cleared map to all', (tester) async {
-      final gm = await join(
-        tester,
-        'gm',
-        before: [_hero('alistair'), _npc('n1')],
-      );
-      final b = await join(tester, 'b');
-
-      gm.map.perform(const RemoveNpcFromBattleMap('genlock'), by: _gm);
-      await tester.pump();
-      expect(b.map.map.tokens.single.id, 'alistair');
-
-      gm.map.perform(const ClearBattleMap(), by: _gm);
-      await tester.pump();
-      expect(b.map.map, const BattleMap());
-    });
-
-    testWidgets('keeps a move that the game master had not had yet', (
-      tester,
-    ) async {
-      final gm = await join(
-        tester,
-        'gm',
-        before: [_hero('alistair'), _npc('n1')],
-      );
-      final b = await join(tester, 'b');
-      final start = cellOf(gm, 'n1');
-
-      gm.exchange.hold();
-      b.map.perform(_move('alistair', 9, 9), by: _gm);
-      final step = b.map.lastStep;
-      await tester.pump();
-      gm.map
-        ..perform(_move('n1', 15, 15), by: _gm)
-        ..undo(by: _gm);
-      await tester.pump();
-      gm.exchange.release();
-      await tester.pump();
-
-      expect(cellOf(gm, 'alistair'), const HexCell(9, 9));
-      expect(cellOf(gm, 'n1'), start);
-      expect(b.map.isUndone(step), isFalse);
-      expectSame([gm, b]);
-    });
-
-    testWidgets('of a refused move changes nothing', (tester) async {
-      final gm = await join(
-        tester,
-        'gm',
-        before: [_hero('alistair'), _npc('n1')],
-      );
-      final b = await join(tester, 'b');
-      final start = cellOf(gm, 'n1');
-
-      gm.exchange.hold();
-      b.map.perform(_move('alistair', 9, 9), by: _gm);
-      await tester.pump();
-      gm.map
-        ..perform(_move('n1', 9, 9), by: _gm)
-        ..undo(by: _gm);
-      await tester.pump();
-      gm.exchange.release();
-      await tester.pump();
-
-      expect(cellOf(gm, 'alistair'), const HexCell(9, 9));
-      expect(cellOf(gm, 'n1'), start);
-      expectSame([gm, b]);
-    });
-
-    testWidgets('leaves the map of one who is just coming', (tester) async {
-      final a = await join(tester, 'a');
-      final gm = (map: BattleMapController(), exchange: table.join('gm'));
-      addTearDown(gm.map.dispose);
-      gm.map.perform(_npc('n1'), by: _gm);
-      gm.exchange.hold();
-      gm.map.connect(gm.exchange);
-      await tester.pump();
-      a.map.perform(_hero('alistair'), by: _gm);
-      await tester.pump();
-      a.map.undo(by: _gm);
-      await tester.pump();
-      gm.exchange.release();
-      await tester.pump(const Duration(seconds: 5));
-
-      expect(gm.map.map.tokens.single.id, 'n1');
-      expectSame([a, gm]);
-    });
-
-    testWidgets('an undo before the action came back holds', (tester) async {
-      final gm = await join(tester, 'gm', before: [_hero('alistair')]);
-      final b = await join(tester, 'b');
-      final start = cellOf(gm, 'alistair');
-
-      gm.exchange.hold();
-      gm.map
-        ..perform(_move('alistair', 9, 9), by: _gm)
-        ..undo(by: _gm);
-      await tester.pump();
-      gm.exchange.release();
-      await tester.pump();
-
-      expect(cellOf(gm, 'alistair'), start);
-      expectSame([gm, b]);
-    });
+    gm.map.perform(const ClearBattleMap(), by: _gm);
+    await tester.pump();
+    expect(b.map.map, const BattleMap());
   });
 
   testWidgets('A rewind of a turn comes out the same on every device, on one '
@@ -1868,7 +1649,6 @@ void main() {
     await tester.pump();
     expectSame([gm, b, late]);
     expect(late.map.map.tokens, unorderedEquals(start.tokens));
-    expect(late.map.canUndo, isFalse);
     // They were all there when it started again.
     expect(late.map.canRewindTurn, isTrue);
   });

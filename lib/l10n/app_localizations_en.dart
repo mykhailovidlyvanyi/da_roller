@@ -531,6 +531,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String targetTestMayReroll(String name) {
+    return '$name may still roll the test again';
+  }
+
+  @override
+  String get testMayReroll =>
+      'The test has failed, but it may still be rolled again';
+
+  @override
   String targetTestWon(String name) {
     return '$name wins the opposed test';
   }
@@ -585,6 +594,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get areaPickChangeTargets =>
       'Tap a token in the area to add it or take it out';
+
+  @override
+  String get areaPickChangeSecondary =>
+      'Tap a token in the area to add it or take it out. Tap the main target to start over';
 
   @override
   String areaPickTargets(int count) {
@@ -1709,6 +1722,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attributeSourceNone => 'none';
+
+  @override
+  String attributeAdvanceProgress(int progress, int cost, int next) {
+    return 'Points spent: $progress of $cost to reach $next';
+  }
+
+  @override
+  String attributeAdvancesSpent(int progress) {
+    return 'Points spent: $progress';
+  }
 
   @override
   String get changeGainedValuesTitle => 'Change gained values?';
@@ -3182,6 +3205,182 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellOnOther => 'on someone else';
 
   @override
+  String effectAttribute(String bonus, String attribute) {
+    String _temp0 = intl.Intl.selectLogic(attribute, {
+      'COMMUNICATION': 'Communication',
+      'CONSTITUTION': 'Constitution',
+      'CUNNING': 'Cunning',
+      'DEXTERITY': 'Dexterity',
+      'MAGIC': 'Magic',
+      'PERCEPTION': 'Perception',
+      'STRENGTH': 'Strength',
+      'WILLPOWER': 'Willpower',
+      'other': '$attribute',
+    });
+    return '$bonus $_temp0';
+  }
+
+  @override
+  String effectTestsAgainstSpellpower(String bonus) {
+    return '$bonus to tests against spellpower';
+  }
+
+  @override
+  String effectPenetratingMeleeDamage(String bonus) {
+    return '$bonus penetrating melee damage';
+  }
+
+  @override
+  String effectLightningAttack(int cost) {
+    return 'Lightning Attack for $cost SP';
+  }
+
+  @override
+  String get effectNoMajorAction => 'no major action';
+
+  @override
+  String get effectNoMoveOrAttack => 'no moving or attacking';
+
+  @override
+  String get effectNoActions => 'no actions';
+
+  @override
+  String get effectImmuneToDamage => 'takes no damage';
+
+  @override
+  String get effectOverruled => 'the same spell is in effect already';
+
+  @override
+  String get effectAwaitsUpkeep => 'waits for its upkeep';
+
+  @override
+  String spellTurnTitle(String name) {
+    return 'Start of the turn: $name';
+  }
+
+  @override
+  String spellTurnTest(int power) {
+    return 'Test against spellpower $power';
+  }
+
+  @override
+  String spellTurnDamage(String dice) {
+    return 'Damage $dice';
+  }
+
+  @override
+  String spellTurnHealing(String dice) {
+    return 'Healing $dice';
+  }
+
+  @override
+  String spellTurnAfterTest(String name) {
+    return 'If $name fails the test';
+  }
+
+  @override
+  String spellTurnWaitingForRoll(String name) {
+    return 'Waiting for the roll of $name';
+  }
+
+  @override
+  String spellEscapeTest(String test) {
+    return 'Break free: $test';
+  }
+
+  @override
+  String get spellEscapeWithoutTest => 'Climb out';
+
+  @override
+  String get spellEscapeFreeTooltip =>
+      'A test to end the spell on you. A free action, once a turn';
+
+  @override
+  String get spellEscapeMinorTooltip =>
+      'A test to end the spell on you. A minor action';
+
+  @override
+  String get spellEscapeOnlyTooltip =>
+      'A test to end the spell on you, once a turn. It takes no action, but if you fail, you lose all the actions of this turn';
+
+  @override
+  String get spellEscapeWithoutTestTooltip =>
+      'Get out without a test. A minor action';
+
+  @override
+  String get spellEscapeOtherTurn => 'Only on your own turn';
+
+  @override
+  String get spellEscapeTried => 'You have already tried this turn';
+
+  @override
+  String healingRefused(String name) {
+    return 'A spell keeps $name from regaining Health';
+  }
+
+  @override
+  String get healingForbiddenTooltip =>
+      'A spell keeps you from regaining Health';
+
+  @override
+  String get healthNoteForbidden => 'no change, a spell forbids healing';
+
+  @override
+  String effectSetSpeed(int value) {
+    return 'Speed $value';
+  }
+
+  @override
+  String effectSpeedCut(int percent) {
+    return '-$percent% Speed';
+  }
+
+  @override
+  String get effectNoDexterityInDefence => 'no Dexterity in Defence';
+
+  @override
+  String get effectNoDexterityInSpeed => 'no Dexterity in Speed';
+
+  @override
+  String get effectNoHealing => 'cannot regain Health';
+
+  @override
+  String get effectNoStuntPoints => 'no stunt points';
+
+  @override
+  String effectAttackAgainst(String bonus) {
+    return 'attackers: $bonus to attacks';
+  }
+
+  @override
+  String effectDamageAgainst(String bonus) {
+    return 'attackers: $bonus damage';
+  }
+
+  @override
+  String effectStuntPointsAgainst(String bonus) {
+    return 'attackers: $bonus stunt points on a hit';
+  }
+
+  @override
+  String get effectNoMove => 'cannot move';
+
+  @override
+  String effectCastBy(String name) {
+    return 'from $name';
+  }
+
+  @override
+  String actionForbiddenBySpell(String spell) {
+    return 'Not allowed by a spell: $spell';
+  }
+
+  @override
+  String battleMapEndEffect(String spell) {
+    return 'End the effect: $spell';
+  }
+
+  @override
   String get spellTargetTooltip => 'Change who the spell is on';
 
   @override
@@ -3401,7 +3600,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get battleMapLeave => 'Leave the map';
 
   @override
-  String get battleMapUndo => 'Undo the last change';
+  String get battleMapClearTitle => 'Clear the map?';
+
+  @override
+  String get battleMapClearQuestion =>
+      'All tokens and spell effects will be gone. You cannot bring them back.';
+
+  @override
+  String get battleMapClearFight => 'The fight will end too.';
+
+  @override
+  String get battleMapClearConfirm => 'Clear';
 
   @override
   String get battleMapClear => 'Clear the map';

@@ -812,6 +812,18 @@ abstract class AppLocalizations {
   /// **'Waiting for the test of {name}'**
   String targetTestWaitingFor(String name);
 
+  /// No description provided for @targetTestMayReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} may still roll the test again'**
+  String targetTestMayReroll(String name);
+
+  /// No description provided for @testMayReroll.
+  ///
+  /// In en, this message translates to:
+  /// **'The test has failed, but it may still be rolled again'**
+  String get testMayReroll;
+
   /// No description provided for @targetTestWon.
   ///
   /// In en, this message translates to:
@@ -901,6 +913,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a token in the area to add it or take it out'**
   String get areaPickChangeTargets;
+
+  /// No description provided for @areaPickChangeSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a token in the area to add it or take it out. Tap the main target to start over'**
+  String get areaPickChangeSecondary;
 
   /// No description provided for @areaPickTargets.
   ///
@@ -2792,6 +2810,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'none'**
   String get attributeSourceNone;
+
+  /// No description provided for @attributeAdvanceProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Points spent: {progress} of {cost} to reach {next}'**
+  String attributeAdvanceProgress(int progress, int cost, int next);
+
+  /// No description provided for @attributeAdvancesSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Points spent: {progress}'**
+  String attributeAdvancesSpent(int progress);
 
   /// No description provided for @changeGainedValuesTitle.
   ///
@@ -5205,6 +5235,246 @@ abstract class AppLocalizations {
   /// **'on someone else'**
   String get spellOnOther;
 
+  /// No description provided for @effectAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} {attribute, select, COMMUNICATION{Communication} CONSTITUTION{Constitution} CUNNING{Cunning} DEXTERITY{Dexterity} MAGIC{Magic} PERCEPTION{Perception} STRENGTH{Strength} WILLPOWER{Willpower} other{{attribute}}}'**
+  String effectAttribute(String bonus, String attribute);
+
+  /// No description provided for @effectTestsAgainstSpellpower.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to tests against spellpower'**
+  String effectTestsAgainstSpellpower(String bonus);
+
+  /// No description provided for @effectPenetratingMeleeDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} penetrating melee damage'**
+  String effectPenetratingMeleeDamage(String bonus);
+
+  /// No description provided for @effectLightningAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Lightning Attack for {cost} SP'**
+  String effectLightningAttack(int cost);
+
+  /// No description provided for @effectNoMajorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'no major action'**
+  String get effectNoMajorAction;
+
+  /// No description provided for @effectNoMoveOrAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'no moving or attacking'**
+  String get effectNoMoveOrAttack;
+
+  /// No description provided for @effectNoActions.
+  ///
+  /// In en, this message translates to:
+  /// **'no actions'**
+  String get effectNoActions;
+
+  /// No description provided for @effectImmuneToDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'takes no damage'**
+  String get effectImmuneToDamage;
+
+  /// No description provided for @effectOverruled.
+  ///
+  /// In en, this message translates to:
+  /// **'the same spell is in effect already'**
+  String get effectOverruled;
+
+  /// No description provided for @effectAwaitsUpkeep.
+  ///
+  /// In en, this message translates to:
+  /// **'waits for its upkeep'**
+  String get effectAwaitsUpkeep;
+
+  /// No description provided for @spellTurnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start of the turn: {name}'**
+  String spellTurnTitle(String name);
+
+  /// No description provided for @spellTurnTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test against spellpower {power}'**
+  String spellTurnTest(int power);
+
+  /// No description provided for @spellTurnDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage {dice}'**
+  String spellTurnDamage(String dice);
+
+  /// No description provided for @spellTurnHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing {dice}'**
+  String spellTurnHealing(String dice);
+
+  /// No description provided for @spellTurnAfterTest.
+  ///
+  /// In en, this message translates to:
+  /// **'If {name} fails the test'**
+  String spellTurnAfterTest(String name);
+
+  /// No description provided for @spellTurnWaitingForRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the roll of {name}'**
+  String spellTurnWaitingForRoll(String name);
+
+  /// No description provided for @spellEscapeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Break free: {test}'**
+  String spellEscapeTest(String test);
+
+  /// No description provided for @spellEscapeWithoutTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Climb out'**
+  String get spellEscapeWithoutTest;
+
+  /// No description provided for @spellEscapeFreeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A test to end the spell on you. A free action, once a turn'**
+  String get spellEscapeFreeTooltip;
+
+  /// No description provided for @spellEscapeMinorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A test to end the spell on you. A minor action'**
+  String get spellEscapeMinorTooltip;
+
+  /// No description provided for @spellEscapeOnlyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A test to end the spell on you, once a turn. It takes no action, but if you fail, you lose all the actions of this turn'**
+  String get spellEscapeOnlyTooltip;
+
+  /// No description provided for @spellEscapeWithoutTestTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Get out without a test. A minor action'**
+  String get spellEscapeWithoutTestTooltip;
+
+  /// No description provided for @spellEscapeOtherTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on your own turn'**
+  String get spellEscapeOtherTurn;
+
+  /// No description provided for @spellEscapeTried.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already tried this turn'**
+  String get spellEscapeTried;
+
+  /// No description provided for @healingRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'A spell keeps {name} from regaining Health'**
+  String healingRefused(String name);
+
+  /// No description provided for @healingForbiddenTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A spell keeps you from regaining Health'**
+  String get healingForbiddenTooltip;
+
+  /// No description provided for @healthNoteForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'no change, a spell forbids healing'**
+  String get healthNoteForbidden;
+
+  /// No description provided for @effectSetSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed {value}'**
+  String effectSetSpeed(int value);
+
+  /// No description provided for @effectSpeedCut.
+  ///
+  /// In en, this message translates to:
+  /// **'-{percent}% Speed'**
+  String effectSpeedCut(int percent);
+
+  /// No description provided for @effectNoDexterityInDefence.
+  ///
+  /// In en, this message translates to:
+  /// **'no Dexterity in Defence'**
+  String get effectNoDexterityInDefence;
+
+  /// No description provided for @effectNoDexterityInSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'no Dexterity in Speed'**
+  String get effectNoDexterityInSpeed;
+
+  /// No description provided for @effectNoHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'cannot regain Health'**
+  String get effectNoHealing;
+
+  /// No description provided for @effectNoStuntPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'no stunt points'**
+  String get effectNoStuntPoints;
+
+  /// No description provided for @effectAttackAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'attackers: {bonus} to attacks'**
+  String effectAttackAgainst(String bonus);
+
+  /// No description provided for @effectDamageAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'attackers: {bonus} damage'**
+  String effectDamageAgainst(String bonus);
+
+  /// No description provided for @effectStuntPointsAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'attackers: {bonus} stunt points on a hit'**
+  String effectStuntPointsAgainst(String bonus);
+
+  /// No description provided for @effectNoMove.
+  ///
+  /// In en, this message translates to:
+  /// **'cannot move'**
+  String get effectNoMove;
+
+  /// No description provided for @effectCastBy.
+  ///
+  /// In en, this message translates to:
+  /// **'from {name}'**
+  String effectCastBy(String name);
+
+  /// No description provided for @actionForbiddenBySpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed by a spell: {spell}'**
+  String actionForbiddenBySpell(String spell);
+
+  /// No description provided for @battleMapEndEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'End the effect: {spell}'**
+  String battleMapEndEffect(String spell);
+
   /// No description provided for @spellTargetTooltip.
   ///
   /// In en, this message translates to:
@@ -5546,11 +5816,29 @@ abstract class AppLocalizations {
   /// **'Leave the map'**
   String get battleMapLeave;
 
-  /// No description provided for @battleMapUndo.
+  /// No description provided for @battleMapClearTitle.
   ///
   /// In en, this message translates to:
-  /// **'Undo the last change'**
-  String get battleMapUndo;
+  /// **'Clear the map?'**
+  String get battleMapClearTitle;
+
+  /// No description provided for @battleMapClearQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'All tokens and spell effects will be gone. You cannot bring them back.'**
+  String get battleMapClearQuestion;
+
+  /// No description provided for @battleMapClearFight.
+  ///
+  /// In en, this message translates to:
+  /// **'The fight will end too.'**
+  String get battleMapClearFight;
+
+  /// No description provided for @battleMapClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get battleMapClearConfirm;
 
   /// No description provided for @battleMapClear.
   ///

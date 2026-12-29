@@ -98,6 +98,31 @@ void main() {
     });
   });
 
+  test('a rewind takes back the steps of its turn alone', () {
+    const move = MoveBattleMapToken(tokenId: 'ogre', to: HexCell(10, 10));
+    apply(move, turnId: turnId());
+    final before = step;
+    end();
+    apply(
+      const ChangeBattleMapTokenHealth(tokenId: 'ogre', change: -5),
+      turnId: turnId(),
+    );
+    final hit = step;
+    rewind();
+    expect(timeline.isUndone(before), isFalse);
+    expect(timeline.isUndone(hit), isTrue);
+  });
+
+  test('a rewind does not bring back an NPC deleted after its token left', () {
+    apply(const RemoveBattleMapToken('ogre'), turnId: turnId());
+    expect(
+      apply(const RemoveNpcFromBattleMap('npc-ogre'), turnId: turnId()),
+      isTrue,
+    );
+    rewind();
+    expect(timeline.map.tokens.single.id, 'genlock');
+  });
+
   group('a change that comes after its turn', () {
     test('stays when the next turn is taken back', () {
       final late = turnId()!;
@@ -121,8 +146,6 @@ void main() {
       expect(health('ogre'), 14);
       expect(timeline.map.tokenById('genlock')!.cell, const HexCell(10, 10));
       expect(timeline.isUndone(lateStep), isFalse);
-      // The steps to undo are those that are left.
-      expect(timeline.lastStep!.map.tokenById('ogre')!.health, 14);
     });
 
     test('is of the turn that goes on when it was made in it', () {

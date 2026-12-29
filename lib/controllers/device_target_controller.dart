@@ -49,9 +49,9 @@ class DeviceTargetController {
   // The attacks this device has answered.
   final Set<String> _answered = {};
 
-  // The damage and the Health for NPCs that came before their tokens, as when the
-  // game master is back at the table, by its id, oldest first.
-  final Map<String, HealthEvent> _untaken = {};
+  // The damage, the Health and the falls for NPCs that came before their tokens, as
+  // when the game master is back at the table, by its id, oldest first.
+  final Map<String, SheetEvent> _untaken = {};
   bool _isTakingLate = false;
   bool _isDisposed = false;
 
@@ -69,8 +69,9 @@ class DeviceTargetController {
       tests.attacksRolled.listen(_onAttack),
       tests.attacksAnswered.listen(_onAnswer),
       tests.rollsCancelled.listen(_onCancelled),
-      tests.damageDealt.listen(_onHealthEvent),
-      tests.healthGiven.listen(_onHealthEvent),
+      tests.damageDealt.listen(_onSheetEvent),
+      tests.healthGiven.listen(_onSheetEvent),
+      tests.knockedDown.listen(_onSheetEvent),
       tests.healthRefused.listen(_onRefused),
     ];
     for (final source in [battleMap, npcs, gameTable]) {
@@ -97,7 +98,11 @@ class DeviceTargetController {
   }
 
   void _onRefused(HealthRefusal refusal) => rollHistory.add(
-    NotDyingNote(name: refusal.given.target.name, casterId: refusal.casterId),
+    HealthRefusedNote(
+      name: refusal.given.target.name,
+      reason: refusal.reason,
+      casterId: refusal.casterId,
+    ),
     turnId: () => refusal.given.turnId,
   );
 
@@ -107,7 +112,7 @@ class DeviceTargetController {
   }
 
   // The list of the characters takes that of a hero.
-  void _onHealthEvent(HealthEvent event) {
+  void _onSheetEvent(SheetEvent event) {
     if (event.target.characterId != null) return;
 
     // Taken once, though a hit is heard of here as every change of the map.
@@ -125,7 +130,7 @@ class DeviceTargetController {
   }
 
   // False when the target is not an NPC of this device.
-  bool _take(HealthEvent event) {
+  bool _take(SheetEvent event) {
     switch (event) {
       case DamageDealt():
         final dealt = _targets.takeDamage(event);
@@ -135,18 +140,23 @@ class DeviceTargetController {
           ..giveDrained(event, dealt)
           ..confirmDamage(event.id);
       case HealthGiven():
-        final isHealed = _targets.takeHealth(event);
-        if (isHealed == null) return false;
+        final taken = _targets.takeHealth(event);
+        if (taken == null) return false;
 
-        tests.confirmHealth(event.id, isRefused: !isHealed);
+        tests.confirmHealth(event.id, refusal: taken.refusal);
+      case KnockedDown():
+        if (!_targets.takeFall(event)) return false;
+
+        tests.confirmKnock(event.id);
     }
     return true;
   }
 
   // Nothing has to change, so it is not sent again.
-  void _letGo(HealthEvent event) => switch (event) {
+  void _letGo(SheetEvent event) => switch (event) {
     DamageDealt() => tests.confirmDamage(event.id),
     HealthGiven() => tests.confirmHealth(event.id),
+    KnockedDown() => tests.confirmKnock(event.id),
   };
 
   void _answerLate() {
@@ -172,7 +182,7 @@ class DeviceTargetController {
     _isTakingLate = true;
     await null;
     _isTakingLate = false;
-    if (!_isDisposed) _untaken.values.toList().forEach(_onHealthEvent);
+    if (!_isDisposed) _untaken.values.toList().forEach(_onSheetEvent);
   }
 
   // False when it is not for this device to answer.

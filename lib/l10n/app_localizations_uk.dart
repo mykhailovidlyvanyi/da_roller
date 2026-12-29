@@ -539,6 +539,14 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String targetTestMayReroll(String name) {
+    return '$name ще може перекинути перевірку';
+  }
+
+  @override
+  String get testMayReroll => 'Перевірку провалено, але її ще можна перекинути';
+
+  @override
   String targetTestWon(String name) {
     return '$name перемагає в протиставленій перевірці';
   }
@@ -594,6 +602,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get areaPickChangeTargets =>
       'Торкнись жетона в області, щоб додати або прибрати ціль';
+
+  @override
+  String get areaPickChangeSecondary =>
+      'Торкнись жетона в області, щоб додати або прибрати ціль. Торкнись основної цілі, щоб почати заново';
 
   @override
   String areaPickTargets(int count) {
@@ -1718,6 +1730,16 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get attributeSourceNone => 'немає';
+
+  @override
+  String attributeAdvanceProgress(int progress, int cost, int next) {
+    return 'Вкладено очок: $progress з $cost до $next';
+  }
+
+  @override
+  String attributeAdvancesSpent(int progress) {
+    return 'Вкладено очок: $progress';
+  }
 
   @override
   String get changeGainedValuesTitle => 'Змінити набуті значення?';
@@ -3196,6 +3218,182 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellOnOther => 'на іншому';
 
   @override
+  String effectAttribute(String bonus, String attribute) {
+    String _temp0 = intl.Intl.selectLogic(attribute, {
+      'COMMUNICATION': 'Спілкування',
+      'CONSTITUTION': 'Статури',
+      'CUNNING': 'Хитрості',
+      'DEXTERITY': 'Спритності',
+      'MAGIC': 'Магії',
+      'PERCEPTION': 'Сприйняття',
+      'STRENGTH': 'Сили',
+      'WILLPOWER': 'Сили волі',
+      'other': '$attribute',
+    });
+    return '$bonus до $_temp0';
+  }
+
+  @override
+  String effectTestsAgainstSpellpower(String bonus) {
+    return '$bonus до перевірок проти сили заклинань';
+  }
+
+  @override
+  String effectPenetratingMeleeDamage(String bonus) {
+    return '$bonus проникної шкоди в ближньому бою';
+  }
+
+  @override
+  String effectLightningAttack(int cost) {
+    return 'Блискавична атака за $cost ОТ';
+  }
+
+  @override
+  String get effectNoMajorAction => 'без основної дії';
+
+  @override
+  String get effectNoMoveOrAttack => 'без руху й атак';
+
+  @override
+  String get effectNoActions => 'без дій';
+
+  @override
+  String get effectImmuneToDamage => 'не отримує шкоди';
+
+  @override
+  String get effectOverruled => 'таке саме вже діє';
+
+  @override
+  String get effectAwaitsUpkeep => 'чекає на підтримку';
+
+  @override
+  String spellTurnTitle(String name) {
+    return 'Початок ходу: $name';
+  }
+
+  @override
+  String spellTurnTest(int power) {
+    return 'Перевірка проти сили заклинань $power';
+  }
+
+  @override
+  String spellTurnDamage(String dice) {
+    return 'Шкода $dice';
+  }
+
+  @override
+  String spellTurnHealing(String dice) {
+    return 'Лікування $dice';
+  }
+
+  @override
+  String spellTurnAfterTest(String name) {
+    return 'Якщо $name провалить перевірку';
+  }
+
+  @override
+  String spellTurnWaitingForRoll(String name) {
+    return 'Чекаємо на кидок: $name';
+  }
+
+  @override
+  String spellEscapeTest(String test) {
+    return 'Звільнитися: $test';
+  }
+
+  @override
+  String get spellEscapeWithoutTest => 'Вибратися';
+
+  @override
+  String get spellEscapeFreeTooltip =>
+      'Перевірка, щоб зняти із себе заклинання. Вільна дія, раз за хід';
+
+  @override
+  String get spellEscapeMinorTooltip =>
+      'Перевірка, щоб зняти із себе заклинання. Другорядна дія';
+
+  @override
+  String get spellEscapeOnlyTooltip =>
+      'Перевірка, щоб зняти із себе заклинання, раз за хід. Дії не забирає, але після провалу всі дії цього ходу втрачено';
+
+  @override
+  String get spellEscapeWithoutTestTooltip =>
+      'Вибратися без перевірки. Другорядна дія';
+
+  @override
+  String get spellEscapeOtherTurn => 'Лише у свій хід';
+
+  @override
+  String get spellEscapeTried => 'У цьому ході спроба вже була';
+
+  @override
+  String healingRefused(String name) {
+    return '$name не може відновлювати здоров\'я через заклинання';
+  }
+
+  @override
+  String get healingForbiddenTooltip =>
+      'Заклинання не дає відновлювати здоров\'я';
+
+  @override
+  String get healthNoteForbidden => 'без змін, заклинання не дає лікуватися';
+
+  @override
+  String effectSetSpeed(int value) {
+    return 'Швидкість $value';
+  }
+
+  @override
+  String effectSpeedCut(int percent) {
+    return '-$percent% до Швидкості';
+  }
+
+  @override
+  String get effectNoDexterityInDefence => 'без Спритності в Захисті';
+
+  @override
+  String get effectNoDexterityInSpeed => 'без Спритності у Швидкості';
+
+  @override
+  String get effectNoHealing => 'не можна лікуватися';
+
+  @override
+  String get effectNoStuntPoints => 'без очок трюків';
+
+  @override
+  String effectAttackAgainst(String bonus) {
+    return 'нападникам: $bonus до атаки';
+  }
+
+  @override
+  String effectDamageAgainst(String bonus) {
+    return 'нападникам: $bonus до шкоди';
+  }
+
+  @override
+  String effectStuntPointsAgainst(String bonus) {
+    return 'нападникам: $bonus до очок трюків за влучання';
+  }
+
+  @override
+  String get effectNoMove => 'без руху';
+
+  @override
+  String effectCastBy(String name) {
+    return 'від: $name';
+  }
+
+  @override
+  String actionForbiddenBySpell(String spell) {
+    return 'Не дозволяє заклинання: $spell';
+  }
+
+  @override
+  String battleMapEndEffect(String spell) {
+    return 'Завершити ефект: $spell';
+  }
+
+  @override
   String get spellTargetTooltip => 'Змінити, на кому заклинання';
 
   @override
@@ -3412,7 +3610,17 @@ class AppLocalizationsUk extends AppLocalizations {
   String get battleMapLeave => 'Прибрати з поля';
 
   @override
-  String get battleMapUndo => 'Скасувати останню дію';
+  String get battleMapClearTitle => 'Очистити мапу?';
+
+  @override
+  String get battleMapClearQuestion =>
+      'Усі жетони й ефекти заклинань зникнуть. Повернути їх не вийде.';
+
+  @override
+  String get battleMapClearFight => 'Бій теж завершиться.';
+
+  @override
+  String get battleMapClearConfirm => 'Очистити';
 
   @override
   String get battleMapClear => 'Очистити поле';

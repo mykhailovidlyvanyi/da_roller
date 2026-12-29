@@ -22,6 +22,11 @@ class DeviceHeroes {
   void Function(Character hero)? onChanged;
   TurnRolls Function(String characterId)? turnRolls;
 
+  // Set by SpellEffectsController: gives a hero what the spells on their token do,
+  // and hears of every change of a sheet.
+  Character Function(Character hero)? prepare;
+  void Function(Character hero)? onKept;
+
   void update(Character hero) => onChanged?.call(hero);
 
   TurnRolls? turnRollsOf(String characterId) => turnRolls?.call(characterId);

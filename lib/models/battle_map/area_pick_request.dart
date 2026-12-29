@@ -29,8 +29,9 @@ class AreaPickRequest {
   // while they pick.
   final AreaPickTerms Function(int targets) termsOf;
 
-  // Casts the spell on those it covers now.
-  final void Function(List<RollTarget> targets) onCast;
+  // Casts the spell on those it covers now. [mainTargetId] is the token of the one
+  // among them the area is around, see CircleAtPoint.isAroundTarget.
+  final void Function(List<RollTarget> targets, {String? mainTargetId}) onCast;
 
   const AreaPickRequest({
     required this.spellName,

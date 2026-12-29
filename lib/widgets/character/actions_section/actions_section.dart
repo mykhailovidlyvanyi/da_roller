@@ -13,6 +13,7 @@ import 'package:da_roller/data/l10n/equipment/weapon_description_translations.da
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_description_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
@@ -35,6 +36,7 @@ import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/damage_roll_service.dart';
 import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
 import 'package:da_roller/widgets/character/actions_section/guard_up_button.dart';
@@ -98,6 +100,12 @@ class ActionsSection extends StatefulWidget {
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
 
+  // See CharacterController.endSpell.
+  final VoidCallback? Function(TokenEffect effect)? endSpell;
+
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
+
   // What talents and class powers always add to the rolls of a weapon.
   final List<RollEffect> Function(Weapon weapon) attackBonusesOf;
   final List<RollEffect> Function(Weapon weapon) damageBonusesOf;
@@ -158,6 +166,8 @@ class ActionsSection extends StatefulWidget {
     required this.attributes,
     required this.combat,
     required this.onCombatChanged,
+    this.endSpell,
+    this.escapesOf,
     required this.attackBonusesOf,
     required this.damageBonusesOf,
     required this.activeEffects,
@@ -262,6 +272,8 @@ class _ActionsSectionState extends State<ActionsSection> {
             spells: widget.spellsInEffect,
             combat: widget.combat,
             onChanged: widget.onCombatChanged,
+            endSpell: widget.endSpell,
+            escapesOf: widget.escapesOf,
             attributes: widget.attributes,
             onRoll: widget.onRoll,
           ),
@@ -584,6 +596,7 @@ class _ActionsSectionState extends State<ActionsSection> {
                                 !action.effects.every(
                                   (effect) => _isInEffect(action, effect),
                                 )) &&
+                            _restrictionNote(action) == null &&
                             _usedNote(action) == null,
                       ),
                       if (block == null)
@@ -1186,10 +1199,21 @@ class _ActionsSectionState extends State<ActionsSection> {
         ),
       ];
     }
+    if (_restrictionNote(action) case final note?) return [note];
     if (_isTooLate(action)) return [l10n.actionTooLateNote];
 
     return [?_usedNote(action)];
   }
+
+  // The spell on the character that does not let them take [action].
+  String? _restrictionNote(GameAction action) => spellRestrictionNote(
+    context.l10n,
+    _casting.spellsInEffect,
+    widget.combat,
+    cost: action.cost,
+    isMove: action.movePart != null || action.distance != null,
+    isAttack: action.attack != null || action.spell?.type == SpellType.attack,
+  );
 
   // With [reasons] the button is grey and tells them. It still works unless
   // [onPressed] is null, as the GM may allow more.

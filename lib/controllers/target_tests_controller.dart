@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:da_roller/models/battle_map/encounter.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
@@ -14,7 +15,11 @@ import 'package:da_roller/services/target_test_service.dart';
 
 // Health for the dying that changed nothing, and the hero who gave it, null for
 // an NPC.
-typedef HealthRefusal = ({HealthGiven given, String? casterId});
+typedef HealthRefusal = ({
+  HealthGiven given,
+  String? casterId,
+  HealthRefusalReason reason,
+});
 
 // The tests between characters at the table: who has to roll what, and how
 // each test came out. Every device works it out by itself from the events of
@@ -50,6 +55,7 @@ class TargetTestsController extends ChangeNotifier {
   // Sync: each one already comes a moment after it was sent.
   final _damage = StreamController<DamageDealt>.broadcast(sync: true);
   final _health = StreamController<HealthGiven>.broadcast(sync: true);
+  final _knocks = StreamController<KnockedDown>.broadcast(sync: true);
   final _healthRefused = StreamController<HealthRefusal>.broadcast(sync: true);
 
   final _attacksRolled = StreamController<AttackRolled>.broadcast(sync: true);
@@ -68,18 +74,18 @@ class TargetTestsController extends ChangeNotifier {
   final Set<String> _cancelledAttacks = {};
   final _rollsCancelled = StreamController<RollCancelled>.broadcast(sync: true);
 
-  // The damage this device dealt and the Health it gave to those of the others,
-  // until their device tells that it took it, by its id, oldest first. It stays as
-  // the attacks do.
-  final Map<String, HealthEvent> _untaken = {};
+  // The damage this device dealt, the Health it gave and the falls it caused to
+  // those of the others, until their device tells that it took it, by its id,
+  // oldest first. It stays as the attacks do.
+  final Map<String, SheetEvent> _untaken = {};
 
-  // The damage and the Health that came from this device, and what was taken here,
-  // with the word of it.
-  final Set<String> _ownHealthEvents = {};
+  // Those that came from this device, and what was taken here, with the word of
+  // it.
+  final Set<String> _ownSheetEvents = {};
   final Map<String, TargetTestEvent> _taken = {};
 
   // What this device gave to the dying only, by its id: it may be refused.
-  final Map<String, HealthRefusal> _forDying = {};
+  final Map<String, ({HealthGiven given, String? casterId})> _givenHealth = {};
 
   // What came of a turn this device is not in yet, by the ids of the events: its
   // map may be late, or its dice still roll. It waits for that turn.
@@ -90,6 +96,11 @@ class TargetTestsController extends ChangeNotifier {
   final Set<String> _ownTests = {};
   final Set<String> _ownRolls = {};
   final Set<String> _cancelledTests = {};
+
+  // What became of the rolls of this device that could be made again, by
+  // DiceRollResult.id: the new roll, or null for one that stands. The test may come
+  // back after that, when this device was away from the table.
+  final Map<String, RollRecord?> _settledRolls = {};
 
   // The attacks and casts that came to nothing here, for those who may have
   // missed it.
@@ -196,7 +207,9 @@ class TargetTestsController extends ChangeNotifier {
       _tests.remove(test.request.id);
       _seenIds
         ..remove(test.request.id)
-        ..removeAll([for (final roll in test.rolls.values) roll.id]);
+        ..removeAll([
+          for (final roll in test.rolls.values) ...[roll.id, ?roll.replacesId],
+        ]);
     }
     notifyListeners();
 
@@ -215,7 +228,9 @@ class TargetTestsController extends ChangeNotifier {
       _awaitedSidesOf(request).any((side) => !_isSideHere(request, side));
 
   Iterable<TestSide> _awaitedSidesOf(TestRequest request) =>
-      request.rollingSides.where((side) => isAwaiting(request.id, side));
+      request.rollingSides.where(
+        (side) => isAwaiting(request.id, side) || mayReroll(request.id, side),
+      );
 
   bool _isSideHere(TestRequest request, TestSide side) =>
       isHere?.call(request.partyOf(side)) ?? false;
@@ -265,6 +280,9 @@ class TargetTestsController extends ChangeNotifier {
 
   // Health given, for the device that holds the sheet of the target.
   Stream<HealthGiven> get healthGiven => _health.stream;
+
+  // Those a spell knocks down, for the device that holds their sheet.
+  Stream<KnockedDown> get knockedDown => _knocks.stream;
 
   // The Health this device gave that changed nothing, see HealthTaken.isRefused.
   Stream<HealthRefusal> get healthRefused => _healthRefused.stream;
@@ -318,6 +336,15 @@ class TargetTestsController extends ChangeNotifier {
         test.outcome is! TestWon;
   }
 
+  // Whether [side] has lost the test but may still make its roll again.
+  bool mayReroll(String requestId, TestSide side) =>
+      outcomeOf(requestId) == TestRerollable(side);
+
+  // Whom the test still waits for, to roll or to roll again.
+  List<TestParty> awaitedPartiesOf(TestRequest request) => [
+    for (final side in _awaitedSidesOf(request)) request.partyOf(side),
+  ];
+
   // The tests [actorId], see TestParty.actorId, started that are not settled yet.
   List<TestRequest> awaitedFrom(String actorId) => [
     for (final test in _tests.values)
@@ -369,6 +396,34 @@ class TargetTestsController extends ChangeNotifier {
     _send(TestRolled(id: id, requestId: requestId, side: side, roll: roll));
   }
 
+  // The roll [resultId] of this device, see TestRoll.canReroll, was made again as
+  // [reroll], or stands as it is. Does nothing for any other roll.
+  void settleRoll(String resultId, {RollRecord? reroll}) {
+    _settledRolls[resultId] = reroll;
+    for (final test in _tests.values.toList()) {
+      for (final rolled in test.rolls.values.toList()) {
+        _settle(rolled);
+      }
+    }
+  }
+
+  void _settle(TestRolled rolled) {
+    final resultId = rolled.roll.record.id;
+    if (!rolled.roll.canReroll || !_settledRolls.containsKey(resultId)) return;
+
+    final id = 'settled ${rolled.id}';
+    _ownRolls.add(id);
+    _send(
+      TestRolled(
+        id: id,
+        requestId: rolled.requestId,
+        side: rolled.side,
+        roll: rolled.roll.settled(reroll: _settledRolls[resultId]),
+        replacesId: rolled.id,
+      ),
+    );
+  }
+
   void cancel(String requestId) {
     if (_tests.containsKey(requestId)) {
       _cancelledTests.add(requestId);
@@ -394,7 +449,7 @@ class TargetTestsController extends ChangeNotifier {
   // them.
   void rewindTurn(String turnId, {bool leavesOwn = false}) {
     _untaken.removeWhere((_, event) => event.turnId == turnId);
-    _forDying.removeWhere((_, one) => one.given.turnId == turnId);
+    _givenHealth.removeWhere((_, one) => one.given.turnId == turnId);
 
     final ids = [
       for (final MapEntry(key: id, value: test) in _tests.entries)
@@ -463,28 +518,42 @@ class TargetTestsController extends ChangeNotifier {
   void confirmDamage(String damageId) =>
       _confirm(DamageTaken(damageId), damageId);
 
-  // The Health [givenId] was given to a sheet of this device, or [isRefused].
-  void confirmHealth(String givenId, {bool isRefused = false}) => _confirm(
-    HealthTaken(givenId, isRefused: isRefused),
-    givenId,
-    isRefused: isRefused,
-  );
+  // The Health [givenId] was given to a sheet of this device, or refused.
+  void confirmHealth(String givenId, {HealthRefusalReason? refusal}) =>
+      _confirm(
+        HealthTaken(givenId, refusal: refusal),
+        givenId,
+        refusal: refusal,
+      );
 
-  void _confirm(TargetTestEvent taken, String id, {bool isRefused = false}) {
+  // The one hit by the fall [knockId] lies on a sheet of this device.
+  void confirmKnock(String knockId) => _confirm(KnockTaken(knockId), knockId);
+
+  void _confirm(
+    TargetTestEvent taken,
+    String id, {
+    HealthRefusalReason? refusal,
+  }) {
     if (_taken.containsKey(id)) return;
 
     _taken[id] = taken;
-    if (_ownHealthEvents.contains(id)) {
-      _onTaken(id, isRefused: isRefused);
+    if (_ownSheetEvents.contains(id)) {
+      _onTaken(id, refusal: refusal);
     } else {
       _send(taken);
     }
   }
 
-  void _onTaken(String id, {bool isRefused = false}) {
+  void _onTaken(String id, {HealthRefusalReason? refusal}) {
     _untaken.remove(id);
-    final refusal = _forDying.remove(id);
-    if (isRefused && refusal != null) _healthRefused.add(refusal);
+    final given = _givenHealth.remove(id);
+    if (refusal == null || given == null) return;
+
+    _healthRefused.add((
+      given: given.given,
+      casterId: given.casterId,
+      reason: refusal,
+    ));
   }
 
   bool _isRewound(TargetTestEvent event) =>
@@ -497,18 +566,20 @@ class TargetTestsController extends ChangeNotifier {
     required RollTarget target,
     required int damage,
     bool isPenetrating = false,
+    int penetrating = 0,
     RollTarget? drainedBy,
     String? replacesId,
     String? damageId,
   }) {
     final id = damageId ?? const Uuid().v4();
 
-    _sendHealthEvent(
+    _sendSheetEvent(
       DamageDealt(
         id: id,
         target: target,
         damage: damage,
         isPenetrating: isPenetrating,
+        penetrating: penetrating,
         drainedBy: drainedBy,
         replacesId: replacesId,
         turnId: turnId,
@@ -520,11 +591,12 @@ class TargetTestsController extends ChangeNotifier {
   // The same for Health. [casterId] is the hero of this device who gives it, null
   // for an NPC.
   void giveHealth(HealthGiven given, {String? casterId}) {
-    if (given.isForDying) {
-      _forDying[given.id] = (given: given, casterId: casterId);
-    }
-    _sendHealthEvent(given);
+    _givenHealth[given.id] = (given: given, casterId: casterId);
+    _sendSheetEvent(given);
   }
+
+  // The same for a fall.
+  void knockDown(KnockedDown knock) => _sendSheetEvent(knock);
 
   // Gives the one who drained [damage] all that got through the armour of its
   // target, which this device has just worked out. It belongs to the turn of the
@@ -534,7 +606,8 @@ class TargetTestsController extends ChangeNotifier {
     final replacesId = damage.replacesId;
     if (mage == null || (dealt == 0 && replacesId == null)) return;
 
-    giveHealth(
+    // The mage sees on their own sheet why it changed nothing.
+    _sendSheetEvent(
       HealthGiven(
         id: drainedIdOf(damage.id),
         target: mage,
@@ -549,14 +622,14 @@ class TargetTestsController extends ChangeNotifier {
   // is worked out.
   static String drainedIdOf(String damageId) => 'drained $damageId';
 
-  void _sendHealthEvent(HealthEvent event) {
+  void _sendSheetEvent(SheetEvent event) {
     // Nobody else has the sheet of a hero of this device.
     final isForOthers =
         event.target.characterId == null || !_isTargetHere(event.target);
 
-    _ownHealthEvents.add(event.id);
+    _ownSheetEvents.add(event.id);
     // It is enough by itself, for one who has missed the first one too.
-    _untaken.remove(event.replacesId);
+    if (event is HealthEvent) _untaken.remove(event.replacesId);
     if (isForOthers) _untaken[event.id] = event;
     _send(event, toTable: isForOthers);
   }
@@ -583,12 +656,13 @@ class TargetTestsController extends ChangeNotifier {
     if (_isDisposed) return;
     if (_isRewound(event)) {
       // Or the one who dealt it would send it again.
-      if (event case HealthEvent(:final id, :final target)
-          when !_ownHealthEvents.contains(id) && _isTargetHere(target)) {
+      if (event case SheetEvent(:final id, :final target)
+          when !_ownSheetEvents.contains(id) && _isTargetHere(target)) {
         _sendToTable([
           switch (event) {
             DamageDealt() => DamageTaken(id),
             HealthGiven() => HealthTaken(id),
+            KnockedDown() => KnockTaken(id),
           },
         ]);
       }
@@ -614,10 +688,18 @@ class TargetTestsController extends ChangeNotifier {
           isOwn: isOwn,
           turnId: event.turnId,
         );
-      case TestRolled(:final requestId, :final side):
+      case TestRolled(:final requestId, :final side, :final replacesId):
         final test = _tests[requestId];
-        // A side rolls once, whoever rolls for it.
-        if (test == null || test.rolls[side] != null) return;
+        if (test == null) return;
+        // A side rolls once, whoever rolls for it, and again only as long as nothing
+        // has come of the test.
+        final before = test.rolls[side];
+        if (before != null &&
+            (before.id != replacesId || test.outcome is TestWon)) {
+          return;
+        }
+        // That roll was given up in between, for a tie.
+        if (before == null && _seenIds.contains(replacesId)) return;
 
         test.rolls[side] = event;
         test.wasTied = false;
@@ -627,6 +709,7 @@ class TargetTestsController extends ChangeNotifier {
           test.rolls.clear();
           test.wasTied = true;
         }
+        _settle(event);
       case TestCancelled(:final requestId):
         if (_tests.remove(requestId) == null) return;
       case OpenTestsWanted(:final openIds):
@@ -655,8 +738,8 @@ class TargetTestsController extends ChangeNotifier {
       case DamageTaken(:final damageId):
         _onTaken(damageId);
         return;
-      case HealthTaken(:final givenId, :final isRefused):
-        _onTaken(givenId, isRefused: isRefused);
+      case HealthTaken(:final givenId, :final refusal):
+        _onTaken(givenId, refusal: refusal);
         return;
       case AttackAnswered(:final attackId, :final isHit):
         if (_cancelledAttacks.contains(attackId)) return;
@@ -668,6 +751,11 @@ class TargetTestsController extends ChangeNotifier {
         _damage.add(event);
       case HealthGiven():
         _health.add(event);
+      case KnockedDown():
+        _knocks.add(event);
+      case KnockTaken(:final knockId):
+        _onTaken(knockId);
+        return;
     }
 
     notifyListeners();
@@ -702,7 +790,7 @@ class TargetTestsController extends ChangeNotifier {
           for (final roll in rolls)
             if (_ownRolls.contains(roll.id)) roll,
         ]);
-      case HealthEvent(:final id) when !_ownHealthEvents.contains(id):
+      case SheetEvent(:final id) when !_ownSheetEvents.contains(id):
         if (_taken[id] case final taken?) {
           _sendToTable([taken]);
         } else {
@@ -711,6 +799,8 @@ class TargetTestsController extends ChangeNotifier {
               _damage.add(event);
             case HealthGiven():
               _health.add(event);
+            case KnockedDown():
+              _knocks.add(event);
           }
         }
       default:
@@ -729,6 +819,7 @@ class TargetTestsController extends ChangeNotifier {
     unawaited(_rollsCancelled.close());
     unawaited(_damage.close());
     unawaited(_health.close());
+    unawaited(_knocks.close());
     unawaited(_healthRefused.close());
     unawaited(_attacksRolled.close());
     unawaited(_attacksAnswered.close());

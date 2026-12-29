@@ -38,8 +38,6 @@ typedef BattleMapSettled = void Function(bool stands, BattleMap? before);
 // gives way to the map of the table when that device is heard again, unless the
 // game has gone on with it for long, see [maxGuessRevision].
 class BattleMapController extends ChangeNotifier {
-  static const int maxUndoSteps = BattleMapTimeline.maxSteps;
-
   // How long the next device waits for the one before it to answer a request.
   static const Duration answerDelay = Duration(seconds: 1);
 
@@ -140,12 +138,11 @@ class BattleMapController extends ChangeNotifier {
 
   BattleMap get map => _shown.map;
 
-  bool get canUndo => _shown.canUndo;
-
   // The step the last action was, to ask [isUndone] about it later.
   int get lastStep => _lastStep;
 
-  // Also true for a step that another device got ahead of.
+  // Whether a step came to nothing: another device got ahead of it, or its turn was
+  // taken back.
   bool isUndone(int step) => _shown.isUndone(step);
 
   // Shares the map through another exchange, as when this device comes to a
@@ -202,35 +199,30 @@ class BattleMapController extends ChangeNotifier {
     if (awaited != null &&
         (action is MoveBattleMapToken ||
             action is StepTurnBack ||
+            action is ResistSpellEffect && action.turn != null ||
+            action is UseSpellEffectRoll ||
             _changesSheets(action))) {
       return false;
     }
 
-    return _do(
-      BattleMapActionSent(
-        id: _uuid.v4(),
-        action: placed,
-        by: by,
-        turnId: turnId == null ? this.turnId : turnId(),
-        seen: _seen,
-      ),
-      onSettled,
+    final event = BattleMapActionSent(
+      id: _uuid.v4(),
+      action: placed,
+      by: by,
+      turnId: turnId == null ? this.turnId : turnId(),
+      seen: _seen,
     );
-  }
+    final next = _shown.copy();
+    if (!next.apply(event, _lastStep + 1)) return false;
 
-  // Takes back the last action, whoever made it. Only the game master may.
-  bool undo({required BattleMapActor by}) {
-    final last = _shown.lastStep;
-    if (!by.isGameMaster || last == null || awaited != null) return false;
-
-    return _do(
-      BattleMapStateSent(
-        id: _uuid.v4(),
-        map: last.map,
-        revision: _revision,
-        undoneId: last.eventId,
-      ),
-    );
+    _pending.add(_Sent(event, ++_lastStep, onSettled));
+    if (_heldBack(event) != null) {
+      _refresh();
+    } else {
+      _show(next);
+    }
+    _send(event);
+    return true;
   }
 
   bool get canRewindTurn => _shown.turnStart != null;
@@ -278,20 +270,6 @@ class BattleMapController extends ChangeNotifier {
   static String? _turnOf(BattleMapTimeline timeline) =>
       BattleMapTimeline.turnOf(timeline.map);
 
-  bool _do(BattleMapEvent event, [BattleMapSettled? onSettled]) {
-    final next = _shown.copy();
-    if (!next.apply(event, _lastStep + 1)) return false;
-
-    _pending.add(_Sent(event, ++_lastStep, onSettled));
-    if (_heldBack(event) != null) {
-      _refresh();
-    } else {
-      _show(next);
-    }
-    _send(event);
-    return true;
-  }
-
   void _send(BattleMapEvent event) {
     _outbox.add(event);
     if (!_isSending) unawaited(_sendAll(_exchange));
@@ -317,7 +295,6 @@ class BattleMapController extends ChangeNotifier {
   void _onSendFailed(BattleMapEvent event) {
     if (_isDisposed) return;
 
-    if (_received[event.id] != true) _dropUndoOf(event.id);
     final sent = _takeSent(_pending, event.id);
     if (sent != null) {
       _addFailed(sent);
@@ -325,16 +302,6 @@ class BattleMapController extends ChangeNotifier {
     }
     _refresh();
     sent?.settle(false, null);
-  }
-
-  // The others know no such action, and would take the map of its undo, without
-  // what they did meanwhile.
-  void _dropUndoOf(String eventId) {
-    bool isUndo(BattleMapEvent event) =>
-        event is BattleMapStateSent && event.undoneId == eventId;
-
-    _outbox.removeWhere(isUndo);
-    _pending.removeWhere((sent) => isUndo(sent.event));
   }
 
   void _addFailed(_Sent sent) {
@@ -396,10 +363,7 @@ class BattleMapController extends ChangeNotifier {
     }
 
     if (seen != null) _compare(seen);
-    if (event is BattleMapStateSent &&
-        event.undoneId == null &&
-        !stands &&
-        request == null) {
+    if (event is BattleMapStateSent && !stands && request == null) {
       // The others may have taken it.
       _tellSeen();
     }
@@ -423,29 +387,15 @@ class BattleMapController extends ChangeNotifier {
   // Applies [event] to the map every device has.
   bool _apply(BattleMapEvent event, int step) {
     final bool stands;
-    if (event is BattleMapStateSent && event.undoneId == null) {
+    if (event is BattleMapStateSent) {
       stands = _takeOffered(event);
-    } else if (event is BattleMapStateSent && _isNothingToUndo(event)) {
-      stands = false;
-      _revision++;
     } else {
       stands = _confirmed.apply(event, step);
       if (!stands) _confirmed.setUndone(step, true);
-      if (event is BattleMapActionSent || event is BattleMapStateSent) {
-        _revision++;
-      }
+      if (event is BattleMapActionSent) _revision++;
     }
     _note(event, step, stands);
     return stands;
-  }
-
-  // The undone action was refused, or was made at a table this device has just
-  // come to, and is not on the map it brings.
-  bool _isNothingToUndo(BattleMapStateSent event) {
-    final undoneId = event.undoneId!;
-    if (_confirmed.canUndoEvent(undoneId)) return false;
-
-    return _received[undoneId] == false || _request?.reason == _AskReason.join;
   }
 
   void _note(BattleMapEvent event, int step, bool stands) {
@@ -499,7 +449,7 @@ class BattleMapController extends ChangeNotifier {
       }
     }
 
-    // The steps to undo are still good on the device that brought it.
+    // The steps of the turn are still good on the device that brought it.
     if (next.map != _confirmed.map) _confirmed = next;
     _revision = max(_revision, revision);
     return true;
@@ -519,10 +469,7 @@ class BattleMapController extends ChangeNotifier {
       confirmedId: confirmedTurnId,
       canRewind: next.turnStart != null,
     );
-    final hasChanged =
-        next.map != _shown.map ||
-        next.canUndo != _shown.canUndo ||
-        turn != _shownTurn;
+    final hasChanged = next.map != _shown.map || turn != _shownTurn;
     _shown = next;
     _shownTurn = turn;
     if (hasChanged) notifyListeners();
@@ -1113,7 +1060,7 @@ class BattleMapController extends ChangeNotifier {
       }
     }
 
-    // Nothing was missed, so the steps to undo are still good.
+    // Nothing was missed, so the steps of the turn are still good.
     if (_confirmed.map == previous.map) {
       for (final (:sent, :stands, before: _) in settled) {
         previous.setUndone(sent.step, !stands);

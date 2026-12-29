@@ -85,10 +85,14 @@ class TestOpposed extends TestDifficulty {
 // What the test is for, shown to the players.
 sealed class TestSource {
   const TestSource();
+
+  // The id of the spell in the spell catalog.
+  String get spellId;
 }
 
 // The test against a spell, by its id in the spell catalog.
 class SpellTestSource extends TestSource {
+  @override
   final String spellId;
 
   // The name of a custom spell, which the catalog does not know.
@@ -140,6 +144,12 @@ class TestRequest {
   });
 
   bool get isOpposed => difficulty is TestOpposed;
+
+  // Whether [side] rolls against the spellpower of the caster of a spell.
+  bool isAgainstSpellpowerOf(TestSide side) =>
+      side == TestSide.target &&
+      source is SpellTestSource &&
+      difficulty is TestAgainst;
 
   TestParty partyOf(TestSide side) =>
       side == TestSide.initiator ? initiator : target;
@@ -204,11 +214,23 @@ class TestRoll {
   // for an improved focus.
   final int focusBonus;
 
+  // Whether the one who rolled may still make the roll again, see RerollService: when
+  // it has lost the test, nothing comes of that yet.
+  final bool canReroll;
+
   const TestRoll({
     required this.record,
     required this.attributeValue,
     this.focusBonus = 0,
+    this.canReroll = false,
   });
+
+  // This roll once it stands for good: as it is, or made again as [reroll].
+  TestRoll settled({RollRecord? reroll}) => TestRoll(
+    record: reroll ?? record,
+    attributeValue: attributeValue,
+    focusBonus: focusBonus,
+  );
 
   int get total => record.total;
 

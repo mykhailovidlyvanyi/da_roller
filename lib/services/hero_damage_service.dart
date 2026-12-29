@@ -28,6 +28,7 @@ class HeroDamageService {
     final healthLost = stats.healthLost(
       event.damage,
       isPenetrating: event.isPenetrating,
+      penetrating: event.penetrating,
     );
 
     final combat = hero.combat;
@@ -57,7 +58,11 @@ class HeroDamageService {
         characterId: hero.id,
         before: healthBefore,
         damage: event.damage,
-        armor: stats.armorAgainst(isPenetrating: event.isPenetrating),
+        armor: stats.armorAgainst(
+          event.damage,
+          isPenetrating: event.isPenetrating,
+          penetrating: event.penetrating,
+        ),
         after: after,
       ),
     );

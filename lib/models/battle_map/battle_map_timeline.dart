@@ -1,58 +1,47 @@
 //lib/models/battle_map/battle_map_timeline.dart
 
-import 'package:collection/collection.dart';
-
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 
-// The map before a step, without the fight on it, and the event that step was.
-typedef _Step = ({int step, String eventId, BattleMap map});
-
-// The map when the turn that goes on started, with the fight on it, and the steps
-// that had led to it.
-typedef _TurnStart = ({BattleMap map, List<_Step> previous});
-
-// The battle map with the steps that led to it, for the game master to take
-// back. What happens in the fight is no step: an undo brings the tokens back and
-// leaves the turns as they are.
+// The battle map with what a rewind of the turn needs: how the map was when the
+// turn started, and the steps made since then.
 class BattleMapTimeline {
-  static const int maxSteps = 50;
-
   BattleMap _map;
 
-  // Oldest first.
-  final List<_Step> _previous;
+  // Those that came to nothing: refused, or taken back with their turn.
   final Set<int> _undone;
 
   // May be that of an earlier turn, see [turnStart].
-  _TurnStart? _turnStart;
+  BattleMap? _turnStart;
 
-  BattleMapTimeline() : this._(const BattleMap(), [], {}, null);
+  // The steps a rewind of the turn that goes on takes back, as far as this device
+  // knows of them.
+  final Set<int> _turnSteps;
 
-  BattleMapTimeline._(this._map, this._previous, this._undone, this._turnStart);
+  BattleMapTimeline() : this._(const BattleMap(), {}, null, {});
+
+  BattleMapTimeline._(
+    this._map,
+    this._undone,
+    this._turnStart,
+    this._turnSteps,
+  );
 
   BattleMapTimeline copy() =>
-      BattleMapTimeline._(_map, [..._previous], {..._undone}, _turnStart);
+      BattleMapTimeline._(_map, {..._undone}, _turnStart, {..._turnSteps});
 
   // Goes on from the map of another device, with none of the steps to it. The
   // start of the turn is still good while that turn goes on.
-  BattleMapTimeline startingFrom(BattleMap map) => BattleMapTimeline._(
-    map,
-    [],
-    {..._undone},
-    switch (_turnStart) {
-      final start? => (map: start.map, previous: const []),
-      null => null,
-    },
-  );
+  BattleMapTimeline startingFrom(BattleMap map) =>
+      BattleMapTimeline._(map, {..._undone}, _turnStart, {});
 
   // The map when the turn that goes on started. Null while there is no turn, and
   // when this device was not there then.
   BattleMap? get turnStart {
-    final start = _turnStart?.map;
+    final start = _turnStart;
 
     return start != null && turnOf(start) == turnOf(_map) ? start : null;
   }
@@ -68,19 +57,7 @@ class BattleMapTimeline {
 
   BattleMap get map => _map;
 
-  bool get canUndo => _previous.isNotEmpty;
-
-  // The event an undo takes back and the map it brings back.
-  ({String eventId, BattleMap map})? get lastStep =>
-      switch (_previous.lastOrNull) {
-        (step: _, :final eventId, :final map) => (eventId: eventId, map: map),
-        null => null,
-      };
-
   bool isUndone(int step) => _undone.contains(step);
-
-  bool canUndoEvent(String eventId) =>
-      _previous.any((step) => step.eventId == eventId);
 
   // Whether a step came to nothing, as when another device was faster.
   void setUndone(int step, bool isUndone) =>
@@ -96,7 +73,8 @@ class BattleMapTimeline {
 
     final next = turnOf(_map);
     if (next != null && next != turn) {
-      _turnStart = (map: _map, previous: [..._previous]);
+      _turnStart = _map;
+      _turnSteps.clear();
     } else if (next != null && event is BattleMapActionSent) {
       _addToStart(event, step, next);
     }
@@ -119,14 +97,11 @@ class BattleMapTimeline {
       return;
     }
 
-    final (:map, :previous) = _turnStart!;
-    final next = map.apply(event.action, by: event.by);
+    final next = _turnStart!.apply(event.action, by: event.by);
     if (next == null || turnOf(next) != turnId) return;
 
-    _turnStart = (
-      map: next,
-      previous: [...previous, _stepFrom(map, step, event.id)],
-    );
+    _turnStart = next;
+    _turnSteps.remove(step);
   }
 
   bool _apply(BattleMapEvent event, int step) {
@@ -140,14 +115,12 @@ class BattleMapTimeline {
         final next = _map.apply(action, by: by);
         if (next == null) return false;
 
-        if (action is RewindTurn) _rewindSteps();
-        if (action is EncounterAction) {
-          _map = next;
-        } else {
-          _push(next, step, event.id);
-        }
-      case BattleMapStateSent(:final map, :final undoneId):
-        _applyState(map, undoneId, step, event.id);
+        if (action is RewindTurn) _undone.addAll(_turnSteps);
+        if (action is! EncounterAction) _turnSteps.add(step);
+        _map = next;
+      case BattleMapStateSent(:final map):
+        if (map != _map) _turnSteps.add(step);
+        _map = map;
       case BattleMapRequested() || BattleMapCompared() || BattleMapAnswered():
         break;
     }
@@ -156,88 +129,18 @@ class BattleMapTimeline {
     return true;
   }
 
-  // TODO: Consider making the rewind one step that the game master can undo, with
-  // the sheets of every device. An undo sent just before the rewind came would
-  // then take back the rewind; now [_applyState] does not find its step and puts
-  // back the map of the middle of the turn, while the sheets are at its start.
-  // The steps of the turn go with it, and those of before it that were taken back
-  // in it stand again.
-  void _rewindSteps() {
-    final before = turnStart == null ? const <_Step>[] : _turnStart!.previous;
-    _undone
-      ..addAll(_previous.map((step) => step.step))
-      ..removeAll(before.map((step) => step.step));
-    _previous
-      ..clear()
-      ..addAll(before);
-  }
-
-  static _Step _stepFrom(BattleMap map, int step, String eventId) =>
-      (step: step, eventId: eventId, map: map.withEncounter(null));
-
-  void _push(BattleMap next, int step, String eventId) {
-    _previous.add(_stepFrom(_map, step, eventId));
-    if (_previous.length > maxSteps) _previous.removeAt(0);
-    _map = next;
-  }
-
-  void _applyState(BattleMap map, String? undoneId, int step, String eventId) {
-    final undone = undoneId == null
-        ? -1
-        : _previous.lastIndexWhere((step) => step.eventId == undoneId);
-
-    if (undone >= 0) {
-      // What others did before the undo reached them goes with it. What they
-      // did before the undone step stays, though the one who took it back may
-      // not have had it yet: that is why [map] is not taken.
-      final before = _previous[undone].map;
-      _undone.addAll(_previous.skip(undone).map((step) => step.step));
-      _previous.removeRange(undone, _previous.length);
-      _map = before.withEncounter(_map.encounter);
-      return;
-    }
-
-    // An undo of a step that is not known here.
-    final next = undoneId == null ? map : map.withEncounter(_map.encounter);
-    if (next != _map) _push(next, step, eventId);
-  }
-
-  // A deleted NPC leaves the earlier maps too, or an undo would bring back a
-  // token of nobody. The steps that changed only its tokens go with it.
+  // A deleted NPC leaves the start of the turn too, or a rewind would bring back a
+  // token of nobody.
   bool _forgetNpc(String npcId, BattleMapActor by) {
-    final current = _map.withoutNpc(npcId);
-    final maps = [
-      for (final step in _previous) step.map,
-      _map.withEncounter(null),
-    ];
-    if (!by.isGameMaster || maps.every((map) => map.copiesOf(npcId).isEmpty)) {
+    final start = _turnStart;
+    if (!by.isGameMaster ||
+        _map.copiesOf(npcId).isEmpty &&
+            (start == null || start.copiesOf(npcId).isEmpty)) {
       return false;
     }
 
-    final left = <_Step>[];
-    var last = maps.first.withoutNpc(npcId);
-    for (final (index, (:step, :eventId, map: _)) in _previous.indexed) {
-      final next = maps[index + 1].withoutNpc(npcId);
-      if (last == next) continue;
-
-      left.add((step: step, eventId: eventId, map: last));
-      last = next;
-    }
-
-    _map = current;
-    _previous
-      ..clear()
-      ..addAll(left);
-    if (_turnStart case final start?) {
-      final ids = {for (final step in start.previous) step.eventId};
-      _turnStart = (
-        map: start.map.withoutNpc(npcId),
-        previous: [
-          for (final step in left)
-            if (ids.contains(step.eventId)) step,
-        ],
-      );
-    }
+    _map = _map.withoutNpc(npcId);
+    _turnStart = start?.withoutNpc(npcId);
     return true;
   }
 }

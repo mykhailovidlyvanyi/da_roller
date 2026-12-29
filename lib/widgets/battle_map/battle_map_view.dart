@@ -9,7 +9,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
+import 'package:da_roller/services/spell_effect_service.dart';
 import 'package:da_roller/models/actions/reach_zone.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
@@ -86,6 +89,10 @@ class BattleMapView extends StatefulWidget {
   // being placed.
   final Set<String>? areaTokenIds;
 
+  // The one among them the area is around, for a spell with a main target. It and
+  // the others are marked apart then.
+  final String? areaMainId;
+
   // The width something over the view covers on the left when it first shows:
   // the whole field starts beside it.
   final double coveredLeft;
@@ -112,6 +119,7 @@ class BattleMapView extends StatefulWidget {
     this.pickZone,
     this.areaCells = const {},
     this.areaTokenIds,
+    this.areaMainId,
     this.coveredLeft = 0,
     this.coveredBottom = 0,
   });
@@ -423,12 +431,35 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
+  // Everybody sees which spells work on the token. What they change only the sheet
+  // tells.
+  Set<String> _spellNamesOn(BattleMapToken token) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+
+    return {
+      for (final one in SpellEffectService.effectsOn(
+        widget.controller.map,
+        token.id,
+      ))
+        if (findSpellById(one.effect.spellId) case final spell?)
+          getSpellName(spell, languageCode),
+    };
+  }
+
   Widget _buildToken(
     BattleMapToken token,
     Offset center, {
     bool isDragged = false,
   }) {
     final areaTokenIds = widget.areaTokenIds;
+    final areaMark = switch (widget.areaMainId) {
+      final mainId? when areaTokenIds?.contains(token.id) ?? false =>
+        token.id == mainId
+            ? BattleMapTokenMark.target
+            : BattleMapTokenMark.secondaryTarget,
+      _ => null,
+    };
+    final spellNames = _spellNamesOn(token);
     final view = BattleMapTokenView(
       token: token,
       size: _tokenSize,
@@ -436,12 +467,15 @@ class _BattleMapViewState extends State<BattleMapView> {
           areaTokenIds?.contains(token.id) ?? token.id == widget.activeTokenId,
       showsHealth: widget.actor.isGameMaster,
       activeColor: areaTokenIds != null
-          ? AppColors.mapTarget
+          ? areaMark?.color ?? AppColors.mapTarget
           : widget.actor.isGameMaster
           ? BattleMapTokenView.gmActiveColorOf(token.kind)
           : AppColors.mapActive,
       targetNumber: widget.targetNumbers[token.id],
-      mark: widget.actor.isGameMaster
+      hasSpells: spellNames.isNotEmpty,
+      mark: widget.areaMainId != null
+          ? areaMark
+          : widget.actor.isGameMaster
           ? BattleMapTokenMark.of(
               token,
               activeTokenId: widget.activeTokenId,
@@ -457,11 +491,14 @@ class _BattleMapViewState extends State<BattleMapView> {
       left: center.dx - _tokenSize / 2,
       top: center.dy - _tokenSize / 2,
       child: Tooltip(
-        message: switch ((token.health, token.maxHealth)) {
-          (final health?, final maxHealth?) when widget.actor.isGameMaster =>
-            context.l10n.battleMapTokenHealth(token.label, health, maxHealth),
-          _ => token.label,
-        },
+        message: [
+          switch ((token.health, token.maxHealth)) {
+            (final health?, final maxHealth?) when widget.actor.isGameMaster =>
+              context.l10n.battleMapTokenHealth(token.label, health, maxHealth),
+            _ => token.label,
+          },
+          ...spellNames,
+        ].join('\n'),
         child: widget.actor.controls(token)
             ? MouseRegion(
                 cursor: isDragged

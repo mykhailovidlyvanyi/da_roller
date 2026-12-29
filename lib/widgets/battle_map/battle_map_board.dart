@@ -26,6 +26,7 @@ import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
 import 'package:da_roller/widgets/battle_map/initiative_strip.dart';
+import 'package:da_roller/widgets/battle_map/turn_dialogs.dart';
 import 'package:da_roller/widgets/common/side_drawer.dart';
 
 typedef ActionPanelBuilder = Widget Function(
@@ -291,8 +292,9 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
       for (final token in pick.targetsOn(controller.map, caster))
         AreaPick.rollTargetOf(token),
     ];
+    final mainTargetId = pick.mainOn(controller.map, caster)?.id;
     _closeArea();
-    pick.request.onCast(targets);
+    pick.request.onCast(targets, mainTargetId: mainTargetId);
   }
 
   void _pickAreaToken(BattleMapToken token) {
@@ -715,6 +717,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                               ))
                                 token.id,
                             },
+                      areaMainId: area?.mainOn(controller.map, acting!)?.id,
                       actingTokenId: acting?.id,
                       moveAllowance: widget.moveAllowance,
                       onWalked: widget.onWalked,
@@ -896,30 +899,31 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     );
   }
 
+  Future<void> _clearMap(BattleMapActor actor) async {
+    final l10n = context.l10n;
+    final isConfirmed = await confirmAction(
+      context,
+      title: l10n.battleMapClearTitle,
+      question: [
+        l10n.battleMapClearQuestion,
+        if (controller.map.encounter != null) l10n.battleMapClearFight,
+      ].join(' '),
+      confirmLabel: l10n.battleMapClearConfirm,
+      confirmKey: 'battle-map-clear-confirm',
+    );
+    if (isConfirmed && mounted) {
+      controller.perform(const ClearBattleMap(), by: actor);
+    }
+  }
+
   List<Widget> _gameMasterActions(
     BuildContext context,
     BattleMapActor actor,
   ) => [
-    // TODO: Remove the undo, as the rewind of the turn takes back all that was
-    // done on all devices. The undo knows only the map, so it takes back half of
-    // what changed a sheet too. For example, a hero with 10 Health drains 6 from
-    // an NPC with Drain Life: the undo gives the NPC its 6 back, but the hero
-    // keeps 16. If the mage is an NPC, the first undo takes the healing back and
-    // only the second one the damage. Out of a fight there is no turn to rewind,
-    // so decide first how a wrong move or a cleared map is taken back there.
-    IconButton(
-      tooltip: context.l10n.battleMapUndo,
-      icon: const Icon(Icons.undo),
-      onPressed: controller.canUndo ? () => controller.undo(by: actor) : null,
-    ),
-    // TODO: Ask before the map is cleared: it ends the fight too, and an undo
-    // brings back only the tokens.
     IconButton(
       tooltip: context.l10n.battleMapClear,
       icon: const Icon(Icons.layers_clear_outlined),
-      onPressed: controller.map.tokens.isEmpty
-          ? null
-          : () => controller.perform(const ClearBattleMap(), by: actor),
+      onPressed: controller.map.tokens.isEmpty ? null : () => _clearMap(actor),
     ),
   ];
 }

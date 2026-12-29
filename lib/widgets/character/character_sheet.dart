@@ -7,7 +7,9 @@ import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/class_power/class_power_translations.dart';
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -32,6 +34,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
@@ -158,6 +161,12 @@ class CharacterSheet extends StatelessWidget {
 
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onCombatChanged;
+
+  // See CharacterController.endSpell.
+  final VoidCallback? Function(TokenEffect effect)? endSpell;
+
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
 
   // Rolls one hour of rest for Mana on the dice panel.
   final VoidCallback? onRestManaHour;
@@ -307,6 +316,8 @@ class CharacterSheet extends StatelessWidget {
     required this.onAttributesChanged,
     required this.combat,
     required this.onCombatChanged,
+    this.endSpell,
+    this.escapesOf,
     this.onRestManaHour,
     required this.weaponProficiencies,
     required this.talents,
@@ -420,9 +431,23 @@ class CharacterSheet extends StatelessWidget {
 
   // What the turned on resistance and the effects of actions add to every
   // test, as the attribute panels show it.
+  //
+  // TODO: Show on the attributes and focuses all that the roll of an asked test
+  // adds. The roll is right, only the number on the button is not: this list takes
+  // modifiers.tests alone, while modifiers.testsAgainstSpellpower is added in
+  // GameScreen only when the dice are rolled, as only a test against somebody's
+  // spellpower gets it. So it has to be shown just on what the asked test lights,
+  // see TestHighlight, and only when that test is against spellpower. NpcTestsPanel
+  // has the same problem.
+  // For example, a hero under Anti-Magic Ward has +5 against spellpower, but the lit
+  // focus shows its value without the 5.
+  // To see it: put a hero and an NPC mage on the battle map, cast Anti-Magic Ward on
+  // the hero, then cast Daze on them as the NPC. The sheet of the hero lights the
+  // focus to roll, and the number beside it has no +5. Roll it: the total has it.
   static List<RollEffect> testEffects({
     required RollEffect? resistanceEffect,
     required List<ActiveEffect> activeEffects,
+    required List<SpellInEffect> spellsInEffect,
     required String languageCode,
   }) => [
     ?resistanceEffect,
@@ -435,6 +460,16 @@ class CharacterSheet extends StatelessWidget {
           name: getCombatEffectName(active.effect.kind, languageCode),
           bonus: active.modifiers.tests,
           extraDice: 0,
+          isPenetrating: false,
+        ),
+    for (final (:spell, :modifiers, active: _, hasChoiceOfTarget: _, onToken: _)
+        in spellsInEffect)
+      if (modifiers.tests != 0)
+        (
+          name: getSpellName(spell, languageCode),
+          bonus: modifiers.tests,
+          extraDice: 0,
+          isPenetrating: false,
         ),
   ];
 
@@ -568,6 +603,7 @@ class CharacterSheet extends StatelessWidget {
                 : getTalentName('talent.${bonus.sourceId}.name', languageCode),
             bonus: bonus.bonus,
             extraDice: 0,
+            isPenetrating: false,
           ),
       ];
 
@@ -621,6 +657,8 @@ class CharacterSheet extends StatelessWidget {
       ),
       combat: combat,
       onCombatChanged: onCombatChanged,
+      endSpell: endSpell,
+      escapesOf: escapesOf,
       attackBonusesOf: (weapon) => _attackBonusesOf(weapon, languageCode),
       damageBonusesOf: (weapon) => _damageBonusesOf(weapon, languageCode),
       activeEffects: activeEffects,
@@ -664,6 +702,7 @@ class CharacterSheet extends StatelessWidget {
     final testEffects = CharacterSheet.testEffects(
       resistanceEffect: resistanceEffect,
       activeEffects: activeEffects,
+      spellsInEffect: spellsInEffect,
       languageCode: languageCode,
     );
     return Row(

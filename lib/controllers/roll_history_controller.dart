@@ -47,7 +47,7 @@ class RollHistoryController extends ChangeNotifier {
               entry.characterId == characterId ||
               entry.target?.characterId == characterId,
         HealthNote() => entry.characterId == characterId,
-        NotDyingNote() => entry.casterId == characterId,
+        HealthRefusedNote() => entry.casterId == characterId,
       },
     ),
   );

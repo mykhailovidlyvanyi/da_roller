@@ -84,10 +84,7 @@ class _ClassPowerCostRule extends _CostRule {
 
 // Stunt costs lowered by the talents and the class powers of a character.
 //
-// Telekinetic Weapons lower the cost too.
-//
-// TODO: Haste: Lightning Attack for 2 SP, and it can be bought several times in
-// a round.
+// Haste and Telekinetic Weapons lower the cost too.
 class StuntCostService {
   StuntCostService._();
 
@@ -223,6 +220,18 @@ class StuntCostService {
       );
     }
 
+    for (final (:spell, :modifiers, active: _, hasChoiceOfTarget: _, onToken: _)
+        in ActiveSpellService.spellsInEffect(character)) {
+      final cost = modifiers.lightningAttackCost;
+      if (cost == null) continue;
+
+      final current = reductions[_lightningAttackId];
+      reductions[_lightningAttackId] = StuntCostReduction(
+        cost: current == null ? cost : min(current.cost, cost),
+        sources: [...?current?.sources, SpellStuntSource(spell.id)],
+      );
+    }
+
     final pierceArmor = _pierceArmorWithSpells(
       character,
       weapon,
@@ -234,6 +243,7 @@ class StuntCostService {
   }
 
   static const String _pierceArmorId = 'pierce_armor';
+  static const String _lightningAttackId = 'lightning_attack';
 
   // Unlike the talents and the powers a spell gives no fixed cost: it takes
   // points off the lowest one, down to 0.
@@ -246,7 +256,7 @@ class StuntCostService {
       return current;
     }
 
-    for (final (:spell, :modifiers, active: _, hasChoiceOfTarget: _)
+    for (final (:spell, :modifiers, active: _, hasChoiceOfTarget: _, onToken: _)
         in ActiveSpellService.spellsInEffect(character)) {
       if (modifiers.pierceArmorDiscount == 0) continue;
 

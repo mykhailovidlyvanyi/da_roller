@@ -14,10 +14,17 @@ import 'package:da_roller/widgets/battle_map/effects/hex_area.dart';
 class AreaPick {
   final AreaPickRequest request;
 
-  // The middle of a circle, or where a strip points to. Null until it is picked.
+  // The middle of a circle, or where a strip points to. Null until it is picked,
+  // and for a circle around a target, see [mainId].
   final HexCell? place;
 
-  // The tokens whose mark the caster changed by hand. A new place forgets them.
+  // The main target of an area around one, see CircleAtPoint.isAroundTarget. It
+  // is the token and not its hexagon, so the area goes with it. Null until it is
+  // picked.
+  final String? mainId;
+
+  // The tokens whose mark the caster changed by hand. A new place or a new main
+  // target forgets them.
   final Set<String> changedIds;
 
   // The tokens picked one by one, in order.
@@ -26,6 +33,7 @@ class AreaPick {
   const AreaPick(
     this.request, {
     this.place,
+    this.mainId,
     this.changedIds = const {},
     this.pickedIds = const [],
   });
@@ -63,26 +71,33 @@ class AreaPick {
     _ => _placeOn(map, caster) != null,
   };
 
-  // The caster may have moved since the place was picked, or its token may have
-  // left it.
+  bool get _isAroundTarget => switch (area) {
+    CircleAtPoint(:final isAroundTarget) => isAroundTarget,
+    _ => false,
+  };
+
+  // The main target, or null while there is none within reach.
+  BattleMapToken? mainOn(BattleMap map, BattleMapToken caster) {
+    final main = switch (mainId) {
+      final id? => map.tokenById(id),
+      null => null,
+    };
+    return main != null && _reaches(main.cell, caster) ? main : null;
+  }
+
+  // The caster may have moved since the place was picked, or the main target.
   HexCell? _placeOn(BattleMap map, BattleMapToken caster) {
     final place = this.place;
 
     return switch (area) {
       CircleAroundCaster() => caster.cell,
       StripFromCaster() => place == caster.cell ? null : place,
-      CircleAtPoint(:final isAroundTarget) =>
-        place != null &&
-                _reaches(place, caster) &&
-                (!isAroundTarget || _isOnTarget(place, map, caster))
-            ? place
-            : null,
+      CircleAtPoint(isAroundTarget: true) => mainOn(map, caster)?.cell,
+      CircleAtPoint() =>
+        place != null && _reaches(place, caster) ? place : null,
       PickedTargets() => null,
     };
   }
-
-  static bool _isOnTarget(HexCell cell, BattleMap map, BattleMapToken caster) =>
-      cell != caster.cell && map.tokenAt(cell) != null;
 
   // The hexagons of the area. Empty until it has a place, and for targets picked
   // one by one.
@@ -120,11 +135,16 @@ class AreaPick {
     }
 
     final cells = cellsOn(map, caster);
+    final main = mainOn(map, caster);
+    bool isTarget(BattleMapToken token) =>
+        cells.contains(token.cell) &&
+        _isMarked(token, caster) != changedIds.contains(token.id);
+
     return [
+      // Always a target.
+      ?main,
       for (final token in map.tokens)
-        if (cells.contains(token.cell) &&
-            _isMarked(token, caster) != changedIds.contains(token.id))
-          token,
+        if (token.id != main?.id && isTarget(token)) token,
     ];
   }
 
@@ -140,6 +160,11 @@ class AreaPick {
   AreaPick tapCell(HexCell cell, BattleMap map, BattleMapToken caster) {
     if (!BattleMap.contains(cell)) return this;
 
+    if (_isAroundTarget) {
+      final token = map.tokenAt(cell);
+      return token == null ? this : tapToken(token, map, caster);
+    }
+
     final placed = AreaPick(request, place: cell);
     return switch (area) {
       CircleAtPoint() ||
@@ -148,23 +173,31 @@ class AreaPick {
     };
   }
 
-  // A tap on a token picks it, changes its mark, or is a tap on its hexagon.
+  // A tap on a token picks it, changes its mark, or is a tap on its hexagon. One
+  // on the main target gives up all that is picked.
   AreaPick tapToken(
     BattleMapToken token,
     BattleMap map,
     BattleMapToken caster,
   ) {
     if (area is PickedTargets) return _pick(token, map, caster);
+    if (token.id == mainId) return AreaPick(request);
 
     if (area.affects.canBeChanged &&
         cellsOn(map, caster).contains(token.cell)) {
       return AreaPick(
         request,
         place: place,
+        mainId: mainId,
         changedIds: changedIds.contains(token.id)
             ? changedIds.difference({token.id})
             : {...changedIds, token.id},
       );
+    }
+    if (_isAroundTarget) {
+      return _reaches(token.cell, caster)
+          ? AreaPick(request, mainId: token.id)
+          : this;
     }
     return tapCell(token.cell, map, caster);
   }

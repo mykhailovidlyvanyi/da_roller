@@ -5,6 +5,12 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/services/spell_turn_service.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
+import 'package:da_roller/widgets/battle_map/roll_panels.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
+import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
+import 'package:da_roller/controllers/spell_turn_roller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -21,6 +27,9 @@ import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_effects_controller.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/models/spells/spell_cast.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
@@ -33,6 +42,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/npc_file_service.dart';
@@ -45,7 +55,6 @@ import 'package:da_roller/widgets/common/borrowed_focus.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
 import 'package:da_roller/widgets/common/raised_panel.dart';
 import 'package:da_roller/widgets/common/rising_drawer.dart';
-import 'package:da_roller/widgets/common/side_drawer.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_drawer.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_drawer.dart';
@@ -95,6 +104,10 @@ class DmScreen extends StatefulWidget {
   // Without it the game master counts them on the sheets.
   final EncounterTurnsController? turns;
 
+  // Puts what the NPCs cast on the battle map. Without it a spell stays on the
+  // sheet of its caster.
+  final SpellEffectsController? spellEffects;
+
   // The tests asked of the NPCs on the map, which the game master rolls.
   // Without it there are none.
   final TargetTestsController? targetTests;
@@ -117,6 +130,7 @@ class DmScreen extends StatefulWidget {
     this.gameTable,
     this.battleMap,
     this.turns,
+    this.spellEffects,
     this.targetTests,
     this.heroById,
     this.resolvesAttacks = BattleRules.resolvesAttacks,
@@ -174,17 +188,81 @@ class _DmScreenState extends State<DmScreen> {
     rollHistory: _rollHistory,
     actorId: () => _openToken?.id,
     isGameMaster: true,
-    onHealthRefused: _tellNotDying,
+    onHealthRefused: _tellHealthRefused,
   );
 
-  void _tellNotDying(RollTarget target) {
-    if (mounted) _showMessage(context.l10n.revivalRefused(target.name));
+  // Rolls what the spells on the tokens wait for from turn to turn. Null without a
+  // battle map.
+  late final _spellTurns = switch (widget.battleMap) {
+    final battleMap? => SpellTurnRoller(
+      battleMap: battleMap,
+      targets: _targets,
+      resolvesAttacks: widget.resolvesAttacks,
+      by: () => const BattleMapActor.gameMaster(),
+      characterOf: (token) => _npcOfToken(token.id)?.character,
+      roll: (token, roll) async {
+        final npc = _npcOfToken(token.id);
+        return npc == null
+            ? null
+            : _roll(
+                npc,
+                roll,
+                tokenId: token.id,
+                tokenName: token.label,
+                isTest: true,
+              );
+      },
+      canReroll: (result) => _followUps.canReroll(result),
+      changeCombat: (token, change) {
+        final npc = _npcOfToken(token.id);
+        if (npc == null) return;
+
+        change(npc.character.combat);
+        _updateCopy(token.id, npc);
+      },
+    ),
+    null => null,
+  };
+
+  void _onRerolled(DiceRollResult first, DiceRollResult reroll) {
+    _targets.rerollHit(first, reroll);
+    _settleRoll(first, reroll: reroll);
+  }
+
+  // What waits for a failed test that could be made again goes on: it was, or it
+  // stands.
+  void _settleRoll(DiceRollResult first, {DiceRollResult? reroll}) {
+    _spellTurns?.settleRoll(first, reroll: reroll);
+
+    final record = _testRecords.remove(first.id);
+    widget.targetTests?.settleRoll(
+      first.id,
+      reroll: reroll == null ? null : record?.call(reroll),
+    );
+  }
+
+  // How the other devices see the tests of the NPCs that may be made again, by the
+  // ids of their rolls.
+  final Map<String, RollRecord Function(DiceRollResult result)> _testRecords =
+      {};
+
+  List<SpellEscapeButton> _escapesOf(TokenEffect effect) =>
+      switch (_spellTurns) {
+        final roller? => spellEscapeButtons(roller, effect, context.l10n),
+        null => const [],
+      };
+
+  void _tellHealthRefused(RollTarget target, HealthRefusalReason reason) {
+    if (!mounted) return;
+
+    _showMessage(healthRefusedText(context.l10n, target.name, reason));
   }
 
   // The magic mishap, reroll and talent reminder of the last roll, each of the
   // copy that rolled. A mishap dims the screen as it does for a player.
   late final _followUps = RollFollowUpController(
-    onRerolled: _targets.rerollHit,
+    onRerolled: _onRerolled,
+    onRerollGone: _settleRoll,
   );
 
   // The settled opposed tests the game master put away.
@@ -235,7 +313,7 @@ class _DmScreenState extends State<DmScreen> {
       (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
     );
     _refusals = widget.targetTests?.healthRefused.listen(
-      (refusal) => _tellNotDying(refusal.given.target),
+      (refusal) => _tellHealthRefused(refusal.given.target, refusal.reason),
     );
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
@@ -352,6 +430,17 @@ class _DmScreenState extends State<DmScreen> {
         maxHealth: combat.maxHealth,
       ),
       by: const BattleMapActor.gameMaster(),
+    );
+  }
+
+  void _castOnMap(String tokenId, SpellCast cast) {
+    final npc = _npcOfToken(tokenId);
+    if (npc == null) return;
+
+    widget.spellEffects?.cast(
+      cast,
+      casterId: tokenId,
+      character: npc.character,
     );
   }
 
@@ -593,7 +682,8 @@ class _DmScreenState extends State<DmScreen> {
             (isOnlyGameMaster || _ownNpcTokens.contains(tokenId)));
 
     for (final (:request, :side) in tests.involvingNpcs) {
-      if (tests.isAwaiting(request.id, side) &&
+      if ((tests.isAwaiting(request.id, side) ||
+              tests.mayReroll(request.id, side)) &&
           isGone(request.partyOf(side).tokenId)) {
         tests.cancel(request.id);
       }
@@ -615,6 +705,16 @@ class _DmScreenState extends State<DmScreen> {
             request: request,
             side: side,
             wasTied: tests.wasTied(request.id),
+            mayReroll: false,
+            winner: null,
+          )
+        else if (tests.mayReroll(request.id, side))
+          (
+            npc: npc,
+            request: request,
+            side: side,
+            wasTied: false,
+            mayReroll: true,
             winner: null,
           )
         else if (tests.outcomeOf(request.id) case TestWon(:final winner)
@@ -624,22 +724,29 @@ class _DmScreenState extends State<DmScreen> {
             request: request,
             side: side,
             wasTied: false,
+            mayReroll: false,
             winner: winner,
           ),
   ];
 
   Future<void> _rollTest(NpcTest test, DiceRoll roll) async {
     final languageCode = Localizations.localeOf(context).languageCode;
-    final (:npc, :request, :side, wasTied: _, winner: _) = test;
+    final (:npc, :request, :side, wasTied: _, mayReroll: _, winner: _) = test;
     final roller = request.partyOf(side).name;
 
     final result = await _roll(
       npc,
       TargetTestService.asTestRoll(
-        CombatEffectService.applyTo(
-          roll,
+        ActiveSpellService.withTestEffects(
+          CombatEffectService.applyTo(
+            roll,
+            character: npc.character,
+            nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
+          ),
           character: npc.character,
-          nameOf: (effect) => getCombatEffectName(effect.kind, languageCode),
+          nameOf: (spell) => getSpellName(spell, languageCode),
+          isAgainstSpellpower: request.isAgainstSpellpowerOf(side),
+          castSpellId: request.source.spellId,
         ),
         request,
         side,
@@ -651,18 +758,22 @@ class _DmScreenState extends State<DmScreen> {
     if (result == null) return;
 
     _endNextTestEffects(request.partyOf(side).tokenId);
+    RollRecord recordOf(DiceRollResult result) => RollRecord.local(
+      characterId: npc.id,
+      characterName: DmScreen.rollerName(roller),
+      result: result,
+      hidesDetails: npc.hidesRollDetails,
+    );
+    final canReroll = _followUps.canReroll(result);
+    if (canReroll) _testRecords[result.id] = recordOf;
     widget.targetTests?.submitRoll(
       request.id,
       side,
       TargetTestService.testRollOf(
         result,
-        RollRecord.local(
-          characterId: npc.id,
-          characterName: DmScreen.rollerName(roller),
-          result: result,
-          hidesDetails: npc.hidesRollDetails,
-        ),
+        recordOf(result),
         npc.character.attributes,
+        canReroll: canReroll,
       ),
     );
   }
@@ -676,21 +787,39 @@ class _DmScreenState extends State<DmScreen> {
     _updateCopy(tokenId, npc);
   }
 
-  Widget _buildNpcTests(TargetTestsController targetTests) => ListenableBuilder(
-    listenable: Listenable.merge([targetTests, widget.battleMap, _dice]),
-    builder: (context, _) {
-      final tests = _npcTests(targetTests);
-      if (tests.isEmpty) return const SizedBox.shrink();
+  Widget _buildAwaitedRolls(TargetTestsController targetTests) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([targetTests, widget.battleMap, _dice]),
+        builder: (context, _) {
+          final tests = _npcTests(targetTests);
+          final spellTurns = _spellTurns;
+          final steps = spellTurns?.steps ?? const <SpellTurnStep>[];
+          if (tests.isEmpty && steps.isEmpty) return const SizedBox.shrink();
 
-      return NpcTestsPanel(
-        tests: tests,
-        canRoll: !_dice.isRolling,
-        onRoll: _rollTest,
-        onDismiss: (test) =>
-            setState(() => _dismissedTests.add(test.request.id)),
+          return RollPanels(
+            isHistoryOpen: _showRollHistory,
+            // The close button of the grimoire is at the top.
+            isAtTop: _showsBattleMap && !_isMapGrimoireOpen,
+            panelWidth: NpcTestsPanel.width,
+            children: [
+              if (spellTurns != null && steps.isNotEmpty)
+                SpellTurnPanel(
+                  roller: spellTurns,
+                  steps: steps,
+                  canRoll: !_dice.isRolling,
+                ),
+              if (tests.isNotEmpty)
+                NpcTestsPanel(
+                  tests: tests,
+                  canRoll: !_dice.isRolling,
+                  onRoll: _rollTest,
+                  onDismiss: (test) =>
+                      setState(() => _dismissedTests.add(test.request.id)),
+                ),
+            ],
+          );
+        },
       );
-    },
-  );
 
   Future<void> _openSkinSelection() async {
     if (_dice.isRolling) return;
@@ -953,41 +1082,15 @@ class _DmScreenState extends State<DmScreen> {
                 ),
               ),
 
-              // The tests of the NPCs, over the map as over the sheets. They
-              // move aside with the roll history, as far as there is room.
+              // The tests of the NPCs, and what the spells wait for at the start
+              // of a turn.
               if (widget.targetTests case final targetTests?)
                 Positioned.fill(
                   top: 72,
                   bottom: _dicePanelHeight + 12,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => AnimatedPadding(
-                      duration: SideDrawer.duration,
-                      curve: Curves.easeOutCubic,
-                      padding: EdgeInsets.only(
-                        right: max(
-                          0,
-                          min(
-                            RollHistoryDrawer.widthIn(
-                                  constraints.maxWidth,
-                                  isOpen: _showRollHistory,
-                                ) +
-                                12,
-                            constraints.maxWidth - NpcTestsPanel.width,
-                          ),
-                        ),
-                      ),
-                      child: Align(
-                        // The buttons of the turn are under the map, and the
-                        // close button of the grimoire is at the top.
-                        alignment: _showsBattleMap && !_isMapGrimoireOpen
-                            ? Alignment.topRight
-                            : Alignment.bottomRight,
-                        child: BorrowedFocus(
-                          excluding: hasMishap,
-                          child: _buildNpcTests(targetTests),
-                        ),
-                      ),
-                    ),
+                  child: BorrowedFocus(
+                    excluding: hasMishap,
+                    child: _buildAwaitedRolls(targetTests),
                   ),
                 ),
 
@@ -1119,6 +1222,14 @@ class _DmScreenState extends State<DmScreen> {
       onMapGrimoireChanged: (isOpen) =>
           setState(() => _isMapGrimoireOpen = isOpen),
       onRollDropped: _onRollDropped,
+      onSpellCast: openToken == null
+          ? null
+          : (cast) => _castOnMap(openToken.id, cast),
+      endSpell: (effect) => widget.spellEffects?.endOf(
+        effect,
+        by: const BattleMapActor.gameMaster(),
+      ),
+      escapesOf: _escapesOf,
       layoutBuilder: (sheet, turn) => _buildSwitcher(
         // An NPC in the form acts on the map all the same.
         selected.isSaved
@@ -1211,12 +1322,17 @@ class _DmScreenState extends State<DmScreen> {
         if (tests != null)
           for (final request in tests.awaitedFrom(token.id))
             // The game master rolls for an NPC, in NpcTestsPanel.
-            if (!request.target.isNpc &&
-                tests.rollOf(request.id, TestSide.target) == null)
-              TestNote(
-                context.l10n.targetTestWaitingFor(request.target.name),
-                key: ValueKey('target-test-waiting-${request.id}'),
-              ),
+            if (!request.target.isNpc)
+              if (tests.rollOf(request.id, TestSide.target) == null)
+                TestNote(
+                  context.l10n.targetTestWaitingFor(request.target.name),
+                  key: ValueKey('target-test-waiting-${request.id}'),
+                )
+              else if (tests.mayReroll(request.id, TestSide.target))
+                TestNote(
+                  context.l10n.targetTestMayReroll(request.target.name),
+                  key: ValueKey('target-test-reroll-${request.id}'),
+                ),
       ],
     );
   }

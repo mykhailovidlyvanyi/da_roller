@@ -7,13 +7,19 @@ enum SpellDurationKind {
   dragonDieRounds,
   encounter,
 
-  // Minutes, hours or until dismissed: the app counts turns only.
+  // Rounds in a fight, see [SpellDuration.roundsPerMinute], and until dismissed out
+  // of one.
+  minutes,
+
+  // Hours or until dismissed: the app counts turns only.
   long,
 }
 
-// How long a spell lasts. Rounds paid for on the cast (see SpellScaling) are
-// added to these.
+// How long a spell lasts. Rounds and minutes paid for on the cast (see
+// SpellScaling) are added to these.
 class SpellDuration {
+  static const int roundsPerMinute = 4;
+
   final SpellDurationKind kind;
   final int rounds;
 
@@ -40,6 +46,11 @@ class SpellDuration {
   const SpellDuration.encounter()
     : kind = SpellDurationKind.encounter,
       rounds = 0,
+      upkeep = null;
+
+  const SpellDuration.minutes(int minutes)
+    : kind = SpellDurationKind.minutes,
+      rounds = minutes * roundsPerMinute,
       upkeep = null;
 
   const SpellDuration.long()
@@ -106,13 +117,15 @@ const Map<String, SpellDuration> spellDurations = {
   'life_ward': SpellDuration.encounter(),
   'glyph_of_warding': SpellDuration.encounter(),
 
-  // Minutes, hours or until dismissed.
+  // Minutes.
+  'frost_weapons': SpellDuration.minutes(1),
+  'flaming_weapons': SpellDuration.minutes(1),
+  'telekinetic_weapons': SpellDuration.minutes(1),
+  'aura_of_might': SpellDuration.minutes(1),
+  'elemental_mastery': SpellDuration.minutes(1),
+
+  // Longer, or until dismissed.
   'rock_armor': SpellDuration.long(),
-  'frost_weapons': SpellDuration.long(),
-  'flaming_weapons': SpellDuration.long(),
-  'telekinetic_weapons': SpellDuration.long(),
-  'aura_of_might': SpellDuration.long(),
-  'elemental_mastery': SpellDuration.long(),
   'spell_wisp': SpellDuration.long(),
   'vicious_beast_form': SpellDuration.long(),
   'shelter': SpellDuration.long(),

@@ -9,7 +9,6 @@ import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
-import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -18,6 +17,8 @@ import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/services/character_status_service.dart';
+
+import '../repositories/fake_battle_map_table.dart';
 
 void main() {
   test('a reroll of a hit on a hero of this device gives the bonus back '
@@ -115,12 +116,13 @@ void main() {
       roster.dispose();
     });
 
-    DiceRollResult damage(int amount) => DiceRollResult(
+    DiceRollResult damage(int amount, {int penetrating = 0}) => DiceRollResult(
       roll: DiceRoll(
         type: DiceRollType.damage,
         diceCount: 1,
         modifier: amount - 1,
         target: target,
+        penetratingBonus: penetrating,
       ),
       diceResults: [1],
     );
@@ -170,6 +172,17 @@ void main() {
       expect(note(), (25, 17));
     });
 
+    test('the piercing part of the damage pierces armour in a reroll too', () {
+      roster.update(roster.npcs.single.copyWith(armorRatingOverride: () => 5));
+      final first = damage(9, penetrating: 2);
+      resolver.hitTarget(first, isPenetrating: false);
+      // 2 of the 9 and what is above 5 of the other 7: 4 of the 5 of the bonus.
+      expect(state(), (20, 1));
+
+      resolver.rerollHit(first, damage(4, penetrating: 2));
+      expect(state(), (20, 3));
+    });
+
     test('a reroll replaces the damage of its own hit, not of the last', () {
       final first = damage(8);
       resolver
@@ -181,39 +194,37 @@ void main() {
       expect(state(), (15, 0));
     });
 
-    test('a reroll after an undo of the hit gives back only the bonus', () {
-      void undo() => map.undo(by: const BattleMapActor.gameMaster());
+    test('a reroll of a hit that did not reach the table gives back only the '
+        'bonus', () async {
+      final exchange = FakeBattleMapTable().join('gm');
+      map.connect(exchange);
 
       for (final (amount, health, bonus) in [(3, 20, 2), (10, 15, 0)]) {
         final copy = roster.copyOf(map.map.tokenById('w1')!)!;
         copy.character.combat.bonusHealth = 5;
         roster.updateCopy('w1', copy);
         final first = damage(40);
+        exchange.isBroken = true;
         resolver.hitTarget(first, isPenetrating: true);
         expect(state(), (0, 0));
-        undo();
+        await pumpEventQueue();
+        exchange.isBroken = false;
         expect(state(), (20, 0));
 
         resolver.rerollHit(first, damage(amount));
         expect(state(), (health, bonus));
         expect(note(), (25, health + bonus));
-      }
-    });
-
-    test('an undo of another step leaves the hit to the reroll', () {
-      final first = damage(10);
-      resolver.hitTarget(first, isPenetrating: true);
-      expect(state(), (15, 0));
-      map
-        ..perform(
-          const MoveBattleMapToken(tokenId: 'w1', to: HexCell(5, 5)),
+        await pumpEventQueue();
+        map.perform(
+          const SetBattleMapTokenHealth(
+            tokenId: 'w1',
+            health: 20,
+            maxHealth: 20,
+          ),
           by: const BattleMapActor.gameMaster(),
-        )
-        ..undo(by: const BattleMapActor.gameMaster());
-
-      resolver.rerollHit(first, damage(6));
-      expect(state(), (19, 0));
-      expect(note(), (25, 19));
+        );
+        await pumpEventQueue();
+      }
     });
 
     test('a reroll gives back no more than the target had to lose', () {
@@ -309,46 +320,53 @@ void main() {
     expect(map.map.tokenById('w1')!.health, 7);
   });
 
-  test('a reroll of healing undone on the map gives its own alone', () {
-    const target = RollTarget(name: 'Warden', tokenId: 'w1');
-    final roster = NpcRosterController()
-      ..addAll([
-        Npc(id: 'warden').withHealthAndMana(maxHealth: 20, maxMana: null),
-      ]);
-    final map = BattleMapController()
-      ..perform(
-        AddBattleMapToken(
-          tokenId: 'w1',
-          kind: BattleMapTokenKind.npc,
-          sourceId: 'warden',
-          name: 'Warden',
-          health: 5,
-          maxHealth: 20,
-        ),
-        by: const BattleMapActor.gameMaster(),
+  test(
+    'a reroll of healing that did not reach the table gives its own alone',
+    () async {
+      const target = RollTarget(name: 'Warden', tokenId: 'w1');
+      final roster = NpcRosterController()
+        ..addAll([
+          Npc(id: 'warden').withHealthAndMana(maxHealth: 20, maxMana: null),
+        ]);
+      final map = BattleMapController()
+        ..perform(
+          AddBattleMapToken(
+            tokenId: 'w1',
+            kind: BattleMapTokenKind.npc,
+            sourceId: 'warden',
+            name: 'Warden',
+            health: 5,
+            maxHealth: 20,
+          ),
+          by: const BattleMapActor.gameMaster(),
+        );
+      final history = RollHistoryController();
+      addTearDown(() {
+        history.dispose();
+        map.dispose();
+        roster.dispose();
+      });
+      final resolver = TargetActionResolver(
+        battleMap: map,
+        npcs: roster,
+        heroById: null,
+        tests: null,
+        rollHistory: history,
+        actorId: () => null,
+        isGameMaster: true,
       );
-    final history = RollHistoryController();
-    addTearDown(() {
-      history.dispose();
-      map.dispose();
-      roster.dispose();
-    });
-    final resolver = TargetActionResolver(
-      battleMap: map,
-      npcs: roster,
-      heroById: null,
-      tests: null,
-      rollHistory: history,
-      actorId: () => null,
-      isGameMaster: true,
-    );
-    final first = healing(target, 6);
-    resolver.healTarget(first);
-    expect(map.map.tokenById('w1')!.health, 11);
-    map.undo(by: const BattleMapActor.gameMaster());
-    expect(map.map.tokenById('w1')!.health, 5);
+      final exchange = FakeBattleMapTable().join('gm');
+      map.connect(exchange);
+      exchange.isBroken = true;
+      final first = healing(target, 6);
+      resolver.healTarget(first);
+      expect(map.map.tokenById('w1')!.health, 11);
+      await pumpEventQueue();
+      exchange.isBroken = false;
+      expect(map.map.tokenById('w1')!.health, 5);
 
-    resolver.rerollHit(first, healing(target, 2));
-    expect(map.map.tokenById('w1')!.health, 7);
-  });
+      resolver.rerollHit(first, healing(target, 2));
+      expect(map.map.tokenById('w1')!.health, 7);
+    },
+  );
 }

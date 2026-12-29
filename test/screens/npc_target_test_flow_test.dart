@@ -17,11 +17,15 @@ import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/target_test.dart';
+import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/screens/dm_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
+import 'package:da_roller/widgets/dice/dice_reroll_button.dart';
 import 'package:da_roller/widgets/dm/npc_tests_panel.dart';
+
+import '../helpers/talents.dart';
 
 // Aria casts a spell on the second copy of a Genlock, the game master rolls
 // its test, then Aria rolls the damage the test leaves it.
@@ -196,6 +200,52 @@ void main() {
     expect(map.map.tokenById('g1')!.health, 30);
     expect(tests.requestById(request.id), isNull);
   });
+
+  // [ends] is how the game master ends the wait of an NPC that has failed and may
+  // roll again.
+  for (final (how, ends, winner) in [
+    ('rolls again', find.byType(DiceRerollButton), TestSide.target),
+    ('gives it up', find.byTooltip('Dismiss reroll'), TestSide.initiator),
+  ]) {
+    testWidgets('the test of an NPC waits until the game master $how', (
+      tester,
+    ) async {
+      final scout = genlock.withFocus('dexterity_stealth');
+      roster.remove(genlock.id);
+      genlock = scout.copyWith(
+        character: scout.character.copyWith(
+          talents: talentUpTo('scouting', TalentLevel.novice),
+        ),
+      );
+      roster.addAll([genlock]);
+      final asked = await castOnGenlock(tester, 'lightning');
+      tests.cancel(asked.id);
+      final id = tests.request(
+        initiator: asked.initiator,
+        target: asked.target,
+        focusIds: const ['dexterity_stealth'],
+        difficulty: asked.difficulty,
+        source: asked.source,
+      );
+      await openGameMaster(tester);
+      dice = [1, 1, 1];
+      await tester.tap(
+        find.byKey(ValueKey('npc-test-roll-$id-target-dexterity_stealth')),
+      );
+      await tester.pumpAndSettle();
+      expect(tests.outcomeOf(id), const TestRerollable(TestSide.target));
+      expect(
+        find.text('The test has failed, but it may still be rolled again'),
+        findsOneWidget,
+      );
+
+      dice = [6, 6, 6];
+      await tester.tap(ends);
+      await tester.pumpAndSettle();
+      expect(tests.outcomeOf(id), TestWon(winner));
+      expect(find.byType(NpcTestsPanel), findsNothing);
+    });
+  }
 
   testWidgets('an NPC rolls its side of an opposed test over the map, and the '
       'game master puts the result away', (tester) async {

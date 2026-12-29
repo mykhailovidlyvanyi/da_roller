@@ -10,7 +10,7 @@ import 'package:da_roller/services/roll_record_json_codec.dart';
 class TargetTestJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 2;
+  static const int version = 4;
 
   static const _rolls = RollRecordJsonCodec();
 
@@ -25,15 +25,24 @@ class TargetTestJsonCodec {
           'type': 'test.requested',
           'request': _encodeRequest(request),
         },
-        TestRolled(:final id, :final requestId, :final side, :final roll) => {
-          'type': 'test.rolled',
-          'id': id,
-          'requestId': requestId,
-          'side': side.name,
-          'roll': _rolls.encode(roll.record),
-          'attributeValue': roll.attributeValue,
-          'focusBonus': roll.focusBonus,
-        },
+        TestRolled(
+          :final id,
+          :final requestId,
+          :final side,
+          :final roll,
+          :final replacesId,
+        ) =>
+          {
+            'type': 'test.rolled',
+            'id': id,
+            'requestId': requestId,
+            'side': side.name,
+            'roll': _rolls.encode(roll.record),
+            'attributeValue': roll.attributeValue,
+            'focusBonus': roll.focusBonus,
+            if (roll.canReroll) 'canReroll': true,
+            'replacesId': ?replacesId,
+          },
         TestCancelled(:final requestId) => {
           'type': 'test.cancelled',
           'requestId': requestId,
@@ -69,10 +78,20 @@ class TargetTestJsonCodec {
           'type': 'test.damageTaken',
           'damageId': damageId,
         },
-        HealthTaken(:final givenId, :final isRefused) => {
+        HealthTaken(:final givenId, :final refusal) => {
           'type': 'test.healthTaken',
           'givenId': givenId,
-          if (isRefused) 'isRefused': true,
+          'refusal': ?refusal?.name,
+        },
+        KnockedDown() => {
+          'type': 'test.knocked',
+          'castId': event.castId,
+          'target': _encodeTarget(event.target),
+          if (event.losesPrepared) 'losesPrepared': true,
+        },
+        KnockTaken(:final knockId) => {
+          'type': 'test.knockTaken',
+          'knockId': knockId,
         },
         HealthGiven() => {
           'type': 'test.health',
@@ -89,6 +108,7 @@ class TargetTestJsonCodec {
           'target': _encodeTarget(event.target),
           'damage': event.damage,
           if (event.isPenetrating) 'isPenetrating': true,
+          if (event.penetrating > 0) 'penetrating': event.penetrating,
           if (event.drainedBy case final mage?)
             'drainedBy': _encodeTarget(mage),
           'replacesId': ?event.replacesId,
@@ -149,11 +169,18 @@ class TargetTestJsonCodec {
       'test.healthTaken' => switch (json['givenId']) {
         final String givenId => HealthTaken(
           givenId,
-          isRefused: json['isRefused'] == true,
+          refusal: HealthRefusalReason.values
+              .where((one) => one.name == json['refusal'])
+              .firstOrNull,
         ),
         _ => null,
       },
       'test.health' => _decodeHealth(json),
+      'test.knocked' => _decodeKnocked(json),
+      'test.knockTaken' => switch (json['knockId']) {
+        final String knockId => KnockTaken(knockId),
+        _ => null,
+      },
       _ => null,
     };
   }
@@ -296,13 +323,15 @@ class TargetTestJsonCodec {
     final record = _rolls.decode(json['roll']);
     final attributeValue = json['attributeValue'];
     final focusBonus = json['focusBonus'] ?? 0;
+    final replacesId = json['replacesId'];
 
     if (id is! String ||
         requestId is! String ||
         side == null ||
         record == null ||
         attributeValue is! int ||
-        focusBonus is! int) {
+        focusBonus is! int ||
+        replacesId is! String?) {
       return null;
     }
 
@@ -314,7 +343,9 @@ class TargetTestJsonCodec {
         record: record,
         attributeValue: attributeValue,
         focusBonus: focusBonus,
+        canReroll: json['canReroll'] == true,
       ),
+      replacesId: replacesId,
     );
   }
 
@@ -352,16 +383,33 @@ class TargetTestJsonCodec {
 
     if (id is! String || target == null || damage is! int) return null;
     if (replacesId != null && replacesId is! String) return null;
+    final penetrating = json['penetrating'] ?? 0;
+    if (penetrating is! int || penetrating < 0) return null;
 
     return DamageDealt(
       id: id,
       target: target,
       damage: damage,
       isPenetrating: json['isPenetrating'] == true,
+      penetrating: penetrating,
       drainedBy: _decodeTarget(json['drainedBy']),
       replacesId: replacesId as String?,
       turnId: _turnIdOf(json),
     );
+  }
+
+  KnockedDown? _decodeKnocked(Map<dynamic, dynamic> json) {
+    final target = _decodeTarget(json['target']);
+
+    return switch (json['castId']) {
+      final String castId when target != null => KnockedDown(
+        castId: castId,
+        target: target,
+        losesPrepared: json['losesPrepared'] == true,
+        turnId: _turnIdOf(json),
+      ),
+      _ => null,
+    };
   }
 
   HealthGiven? _decodeHealth(Map<dynamic, dynamic> json) {

@@ -39,6 +39,7 @@ class AreaPickBar extends StatelessWidget {
         l10n.areaPickTargetPlace,
       CircleAtPoint() when !isReady => l10n.areaPickPlace,
       StripFromCaster() when !isReady => l10n.areaPickDirection,
+      CircleAtPoint(isAroundTarget: true) => l10n.areaPickChangeSecondary,
       _ when canChange => l10n.areaPickChangeTargets,
       CircleAtPoint() || StripFromCaster() => l10n.areaPickMove,
       CircleAroundCaster() => null,

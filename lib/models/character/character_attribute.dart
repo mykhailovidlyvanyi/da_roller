@@ -4,8 +4,12 @@ import 'package:collection/collection.dart';
 
 import 'package:da_roller/models/character/character_focus_assignment.dart';
 
+// What one spell in effect adds to an attribute now.
+typedef AttributeEffect = ({String spellId, int value});
+
 class CharacterAttribute {
   static const _bonusesEquality = MapEquality<String, int>();
+  static const _effectsEquality = ListEquality<AttributeEffect>();
   static const _focusesEquality = ListEquality<CharacterFocusAssignment>();
 
   final String name;
@@ -21,6 +25,11 @@ class CharacterAttribute {
   // See attributeAdvanceCosts.
   final int advanceProgress;
 
+  // What the spells in effect add now, one entry for each. The attribute does not
+  // know how long they last: the entries are worked out anew from the spells, see
+  // ActiveSpellService.withAttributeEffects, and are not saved.
+  final List<AttributeEffect> effects;
+
   const CharacterAttribute({
     required this.name,
     this.baseValue,
@@ -28,12 +37,18 @@ class CharacterAttribute {
     this.customValue,
     this.focuses = const [],
     this.advanceProgress = 0,
+    this.effects = const [],
   });
 
-  int get value =>
+  int get value => permanentValue + effectsValue;
+
+  // Without the spells in effect.
+  int get permanentValue =>
       (baseValue ?? 0) +
       bonuses.values.fold<int>(0, (sum, bonus) => sum + bonus) +
       (customValue ?? 0);
+
+  int get effectsValue => effects.fold(0, (sum, effect) => sum + effect.value);
 
   CharacterAttribute copyWith({
     String? name,
@@ -42,6 +57,7 @@ class CharacterAttribute {
     int? customValue,
     List<CharacterFocusAssignment>? focuses,
     int? advanceProgress,
+    List<AttributeEffect>? effects,
   }) {
     return CharacterAttribute(
       name: name ?? this.name,
@@ -50,6 +66,7 @@ class CharacterAttribute {
       customValue: customValue ?? this.customValue,
       focuses: focuses ?? this.focuses,
       advanceProgress: advanceProgress ?? this.advanceProgress,
+      effects: effects ?? this.effects,
     );
   }
 
@@ -61,6 +78,7 @@ class CharacterAttribute {
       customValue: customValue,
       focuses: focuses,
       advanceProgress: advanceProgress,
+      effects: effects,
     );
   }
 
@@ -73,7 +91,8 @@ class CharacterAttribute {
       _bonusesEquality.equals(other.bonuses, bonuses) &&
       other.customValue == customValue &&
       _focusesEquality.equals(other.focuses, focuses) &&
-      other.advanceProgress == advanceProgress;
+      other.advanceProgress == advanceProgress &&
+      _effectsEquality.equals(other.effects, effects);
 
   @override
   int get hashCode => Object.hash(
@@ -83,5 +102,6 @@ class CharacterAttribute {
     customValue,
     _focusesEquality.hash(focuses),
     advanceProgress,
+    _effectsEquality.hash(effects),
   );
 }

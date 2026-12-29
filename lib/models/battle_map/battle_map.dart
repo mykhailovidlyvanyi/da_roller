@@ -10,6 +10,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
 
 // A field of hexagons with tokens on it, at most one on each hexagon. It
 // never changes: every action gives a new map.
@@ -34,36 +35,265 @@ class BattleMap {
   // none.
   final Encounter? encounter;
 
-  const BattleMap() : tokens = const [], encounter = null;
+  // The spells that last on the tokens. A token that leaves the map loses its own.
+  final List<SpellEffect> effects;
 
-  BattleMap._(Iterable<BattleMapToken> tokens, [Encounter? encounter])
-    : tokens = List.unmodifiable(tokens),
-      encounter = tokens.isEmpty ? null : encounter;
+  const BattleMap() : tokens = const [], encounter = null, effects = const [];
+
+  BattleMap._(
+    Iterable<BattleMapToken> tokens,
+    Encounter? encounter,
+    Iterable<SpellEffect> effects,
+  ) : tokens = List.unmodifiable(tokens),
+      encounter = tokens.isEmpty ? null : encounter,
+      effects = _effectsOn(tokens, effects);
+
+  static List<SpellEffect> _effectsOn(
+    Iterable<BattleMapToken> tokens,
+    Iterable<SpellEffect> effects,
+  ) {
+    if (effects.isEmpty) return const [];
+
+    final ids = {for (final token in tokens) token.id};
+    return List.unmodifiable(
+      effects.where((effect) => ids.contains(effect.targetId)),
+    );
+  }
 
   // This map with other tokens, and the fight that goes on with them.
   BattleMap _withTokens(Iterable<BattleMapToken> tokens) =>
-      BattleMap._(tokens, encounter)._settled();
+      BattleMap._(tokens, encounter, effects)._settled();
 
   BattleMap withEncounter(Encounter? encounter) =>
-      BattleMap._(tokens, encounter)._settled();
+      BattleMap._(tokens, encounter, effects)._settled();
 
-  // The turn never stays with a token that has left the map.
+  // The turn never stays with a token that has left the map, and no effect stays
+  // when its rounds are over.
   BattleMap _settled() {
     final settled = encounter?.settled(isPresent: _isPresent, canAct: _canAct);
+    final map = identical(settled, encounter)
+        ? this
+        : BattleMap._(tokens, settled, effects);
 
-    return identical(settled, encounter) ? this : BattleMap._(tokens, settled);
+    return map._withoutEnded();
   }
+
+  // -- Spell effects ----------------------------------------------------------
+
+  // The spells on the token [tokenId], those that wait for their upkeep too.
+  List<SpellEffect> effectsOn(String tokenId) => [
+    for (final effect in effects)
+      if (effect.targetId == tokenId) effect,
+  ];
+
+  // The rounds [effect] still has, the current one included: 0 when it waits for
+  // its upkeep. Null for one that is not counted in rounds now.
+  int? roundsLeftOf(SpellEffect effect) {
+    if (effect.endRound case final endRound?) {
+      return max(0, endRound - _roundOf(effect.casterId));
+    }
+    return effect.span == SpellEffectSpan.minutes ? null : effect.rounds;
+  }
+
+  // The round as [casterId] counts it: a new one comes with their turn. For one who
+  // has no turns any more it comes with the round itself, or their effects would
+  // never end.
+  int _roundOf(String casterId) {
+    final fight = encounter;
+    if (fight == null) return 0;
+
+    final started = _hasTurns(casterId)
+        ? fight.combatantOf(casterId)!.startedRound
+        : 0;
+    return started > 0 ? started : max(1, fight.round);
+  }
+
+  bool _hasTurns(String casterId) =>
+      _canAct(casterId) && encounter?.combatantOf(casterId) != null;
+
+  BattleMap _withoutEnded() {
+    if (effects.isEmpty || encounter?.hasBegun != true) return this;
+
+    final left = [
+      for (final effect in effects)
+        if (_counted(effect) case final counted when !_hasEnded(counted))
+          counted,
+    ];
+    return const ListEquality<SpellEffect>().equals(left, effects)
+        ? this
+        : BattleMap._(tokens, encounter, left);
+  }
+
+  // [effect] with its last round, once a fight counts them.
+  SpellEffect _counted(SpellEffect effect) {
+    final rounds = effect.rounds;
+    if (rounds == null || !effect.countsRounds || effect.endRound != null) {
+      return effect;
+    }
+    return effect.copyWith(endRound: () => _roundOf(effect.casterId) + rounds);
+  }
+
+  bool _hasEnded(SpellEffect effect) {
+    final endRound = effect.endRound;
+    if (endRound == null) return false;
+
+    final left = endRound - _roundOf(effect.casterId);
+    return left < 0 ||
+        left == 0 && !(effect.hasUpkeep && _hasTurns(effect.casterId));
+  }
+
+  // What is left of [effect] when the fight is over, or null.
+  // A new fight counts on the rounds that a spell of minutes has not used up.
+  SpellEffect? _afterFight(SpellEffect effect) => switch (effect.span) {
+    SpellEffectSpan.rounds || SpellEffectSpan.encounter => null,
+    SpellEffectSpan.minutes => effect.copyWith(
+      rounds: max(1, roundsLeftOf(effect) ?? effect.rounds ?? 1),
+      endRound: () => null,
+      putAt: 0,
+      triedAt: 0,
+      rolledAt: 0,
+      rerollAt: 0,
+    ),
+    SpellEffectSpan.untilRemoved => effect.copyWith(
+      putAt: 0,
+      triedAt: 0,
+      rolledAt: 0,
+      rerollAt: 0,
+    ),
+  };
+
+  // A hero ends and extends only their own spells, whoever is under them.
+  bool _controlsCaster(SpellEffect effect, BattleMapActor by) {
+    final caster = tokenById(effect.casterId);
+
+    return by.isGameMaster || caster != null && by.controls(caster);
+  }
+
+  BattleMap? _withEffects(Iterable<SpellEffect> effects) {
+    final next = BattleMap._(tokens, encounter, effects)._settled();
+    return next == this ? null : next;
+  }
+
+  // A target on whom the spell works already keeps the old effect as it is, whoever
+  // has cast it and however strong the new one is. One that only waits for its
+  // upkeep does nothing, and gives way to the new one.
+  BattleMap? _putEffects(PutSpellEffects action, BattleMapActor by) {
+    var all = effects;
+    for (final effect in action.effects) {
+      if (_isPresent(effect.casterId) &&
+          _isPresent(effect.targetId) &&
+          _controlsCaster(effect, by) &&
+          !all.any(
+            (old) => effect.isSameOnTarget(old) && roundsLeftOf(old) != 0,
+          )) {
+        all = [
+          for (final old in all)
+            if (!effect.isSameOnTarget(old)) old,
+          effect.copyWith(
+            endRound: () => null,
+            putAt: turnsOf(effect.targetId),
+            triedAt: 0,
+            rolledAt: 0,
+            rerollAt: 0,
+            failures: 0,
+          ),
+        ];
+      }
+    }
+    return _withEffects(all);
+  }
+
+  BattleMap? _setEffectRounds(SetSpellEffectRounds action, BattleMapActor by) =>
+      _withEffects([
+        for (final effect in effects)
+          if (effect.castId == action.castId &&
+              effect.countsRounds &&
+              _controlsCaster(effect, by))
+            effect.copyWith(
+              rounds: action.rounds,
+              endRound: () => null,
+              hasUpkeep: action.hasUpkeep,
+            )
+          else
+            effect,
+      ]);
+
+  BattleMap? _removeEffects(RemoveSpellEffects action, BattleMapActor by) =>
+      _withEffects([
+        for (final effect in effects)
+          if (effect.castId != action.castId ||
+              (action.targetId ?? effect.targetId) != effect.targetId ||
+              !_controlsCaster(effect, by))
+            effect,
+      ]);
+
+  // The turns the token has started in the fight that goes on, 0 without one.
+  int turnsOf(String tokenId) => encounter?.hasBegun ?? false
+      ? encounter!.combatantOf(tokenId)?.turns ?? 0
+      : 0;
+
+  // Whether the turn [turn] of the token goes on, by Combatant.turns.
+  bool isTurnOf(String tokenId, int turn) =>
+      turn > 0 && encounter?.currentId == tokenId && turnsOf(tokenId) == turn;
+
+  BattleMap? _resistEffect(ResistSpellEffect action, BattleMapActor by) {
+    final target = tokenById(action.targetId);
+    final turn = action.turn;
+    if (target == null || !by.controls(target)) return null;
+    if (turn != null && !isTurnOf(target.id, turn)) return null;
+
+    return _withEffects([
+      for (final effect in effects)
+        if (effect.castId != action.castId || effect.targetId != target.id)
+          effect
+        else if (action.hasPassed) ...[
+          if (action.staysResisted)
+            effect.copyWith(
+              isResisted: true,
+              triedAt: turn,
+              rerollAt: 0,
+              failures: 0,
+            ),
+        ] else if (turn == null)
+          effect
+        else if (action.canReroll)
+          effect.copyWith(rerollAt: turn)
+        else
+          // One failure a turn, whatever the number of the tries.
+          effect.copyWith(
+            triedAt: turn,
+            rerollAt: 0,
+            failures: effect.failures + (effect.triedAt == turn ? 0 : 1),
+          ),
+    ]);
+  }
+
+  BattleMap? _useEffectRoll(UseSpellEffectRoll action, BattleMapActor by) =>
+      isTurnOf(action.targetId, action.turn)
+      ? _withEffects([
+          for (final effect in effects)
+            if (effect.castId == action.castId &&
+                effect.targetId == action.targetId &&
+                _controlsCaster(effect, by))
+              effect.copyWith(rolledAt: action.turn)
+            else
+              effect,
+        ])
+      : null;
 
   bool _isPresent(String tokenId) => tokenById(tokenId) != null;
 
   bool _canAct(String tokenId) => tokenById(tokenId)?.isDefeated == false;
 
   // The map another device sent. Null when no map can be like that: with two
-  // tokens of one id, of one hero or on one hexagon, or a token off the map.
+  // tokens of one id, of one hero or on one hexagon, a token off the map, or an
+  // effect twice or on nobody.
   static BattleMap? ofTokens(
     List<BattleMapToken> tokens, {
     Encounter? encounter,
+    List<SpellEffect> effects = const [],
   }) {
+    final ids = {for (final token in tokens) token.id};
     final heroIds = [
       for (final token in tokens)
         if (token.kind == BattleMapTokenKind.hero) token.sourceId,
@@ -71,14 +301,16 @@ class BattleMap {
     final isValid =
         heroIds.toSet().length == heroIds.length &&
         tokens.every((token) => contains(token.cell)) &&
-        tokens.map((token) => token.id).toSet().length == tokens.length &&
-        tokens.map((token) => token.cell).toSet().length == tokens.length;
+        ids.length == tokens.length &&
+        tokens.map((token) => token.cell).toSet().length == tokens.length &&
+        effects.every((effect) => ids.contains(effect.targetId)) &&
+        {for (final effect in effects) effect.id}.length == effects.length;
 
-    return isValid ? BattleMap._(tokens, encounter) : null;
+    return isValid ? BattleMap._(tokens, encounter, effects) : null;
   }
 
-  // The same on every device for the same tokens in any order and the same
-  // fight, so two devices
+  // The same on every device for the same tokens and effects in any order and the
+  // same fight, so two devices
   // can tell that their maps have come apart. FNV-1a of 32 bits, as hashCode differs
   // from run to run. A sum of the bytes would miss two tokens that swapped
   // their hexagons.
@@ -100,6 +332,9 @@ class BattleMap {
     if (encounter case final encounter?) {
       lines.add(jsonEncode(encounter.signature));
     }
+    lines.addAll(
+      [for (final effect in effects) jsonEncode(effect.signature)]..sort(),
+    );
 
     var hash = 0x811c9dc5;
     for (final byte in utf8.encode(lines.join())) {
@@ -148,7 +383,11 @@ class BattleMap {
 
     final left = tokens.where((token) => !copies.contains(token));
     final ids = {for (final copy in copies) copy.id};
-    return BattleMap._(left, encounter?.without(ids) ?? encounter)._settled();
+    return BattleMap._(
+      left,
+      encounter?.without(ids) ?? encounter,
+      effects,
+    )._settled();
   }
 
   // -- The fight ------------------------------------------------------------
@@ -213,6 +452,11 @@ class BattleMap {
       by.isGameMaster && copiesOf(npcId).isNotEmpty ? withoutNpc(npcId) : null,
     ClearBattleMap() =>
       by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
+    PutSpellEffects() => _putEffects(action, by),
+    SetSpellEffectRounds() => _setEffectRounds(action, by),
+    RemoveSpellEffects() => _removeEffects(action, by),
+    ResistSpellEffect() => _resistEffect(action, by),
+    UseSpellEffectRoll() => _useEffectRoll(action, by),
     EncounterAction() => _fight(action, by),
   };
 
@@ -247,7 +491,11 @@ class BattleMap {
 
     return switch (action) {
       RollInitiative() => null,
-      EndEncounter() => BattleMap._(tokens),
+      EndEncounter() => BattleMap._(
+        tokens,
+        null,
+        effects.map(_afterFight).nonNulls,
+      ),
       BeginEncounter() => _withFight(fight.begun(canAct: _canAct)),
       EndTurn(:final turn) => _withFight(
         fight.withTurnEnded(turn, canAct: _canAct),
@@ -346,9 +594,18 @@ class BattleMap {
       return null;
     }
 
-    return _withTokens([
-      for (final other in tokens) other.id == token.id ? changed : other,
-    ]);
+    final isHurt =
+        changed.maxHealth == token.maxHealth &&
+        (changed.health ?? 0) < (token.health ?? 0);
+    return BattleMap._(
+      [for (final other in tokens) other.id == token.id ? changed : other],
+      encounter,
+      [
+        for (final effect in effects)
+          if (!isHurt || !effect.endsOnDamage || effect.targetId != tokenId)
+            effect,
+      ],
+    )._settled();
   }
 
   BattleMap? _remove(RemoveBattleMapToken action, BattleMapActor by) {
@@ -447,14 +704,21 @@ class BattleMap {
         ),
       };
 
-  // The order of the tokens does not matter.
+  static const _effectsEquality = UnorderedIterableEquality<SpellEffect>();
+
+  // The order of the tokens and the effects does not matter.
   @override
   bool operator ==(Object other) =>
       other is BattleMap &&
       other.encounter == encounter &&
       other.tokens.length == tokens.length &&
-      other.tokens.every((token) => tokenById(token.id) == token);
+      other.tokens.every((token) => tokenById(token.id) == token) &&
+      _effectsEquality.equals(other.effects, effects);
 
   @override
-  int get hashCode => Object.hash(Object.hashAllUnordered(tokens), encounter);
+  int get hashCode => Object.hash(
+    Object.hashAllUnordered(tokens),
+    encounter,
+    Object.hashAllUnordered(effects),
+  );
 }

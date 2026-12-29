@@ -9,8 +9,12 @@ import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/services/character_background_service.dart';
 import 'package:da_roller/services/character_level_service.dart';
+import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
+import 'package:da_roller/data/attribute_advance_costs.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
+import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/spells/spells.dart';
 
 // One editable part of the attribute value: the roll, a bonus or the
 // custom value.
@@ -41,7 +45,9 @@ class _ValueSource {
 // Lets the player edit every source of an attribute value and returns the
 // updated attribute. Changing a value gained from the roll or a background
 // asks the player to confirm before saving. Editing the total changes the
-// custom value so the sources still add up to it.
+// custom value so the sources still add up to it. What the spells in effect add
+// is in the total but cannot be edited: it goes with the spell. Nor can the
+// advances spent on the attribute, which stay whatever its value is.
 class AttributeValueDialog extends StatefulWidget {
   final CharacterAttribute attribute;
 
@@ -168,6 +174,9 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
   int get _gainedSum =>
       _gainedSources.fold<int>(0, (sum, source) => sum + (source.value ?? 0));
 
+  // Without what the spells add, as the fields have it now.
+  int get _permanentSum => _gainedSum + (_custom.value ?? 0);
+
   bool get _isValid =>
       _sources.every((source) => source.isValid) &&
       int.tryParse(_totalController.text.trim()) != null;
@@ -175,7 +184,8 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
   // A source changed: the total follows it.
   void _handleSourceChanged() {
     setState(() {
-      _totalController.text = (_gainedSum + (_custom.value ?? 0)).toString();
+      _totalController.text = (_permanentSum + widget.attribute.effectsValue)
+          .toString();
     });
   }
 
@@ -184,7 +194,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     final total = int.tryParse(text.trim());
 
     if (total != null) {
-      final custom = total - _gainedSum;
+      final custom = total - _gainedSum - widget.attribute.effectsValue;
 
       _custom.controller.text = custom == 0 ? '' : custom.toString();
     }
@@ -204,6 +214,8 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
       },
       customValue: _custom.value,
       focuses: attribute.focuses,
+      advanceProgress: attribute.advanceProgress,
+      effects: attribute.effects,
     );
   }
 
@@ -338,6 +350,63 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
     );
   }
 
+  Widget _buildEffectRow(AttributeEffect effect) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final spell = findSpellById(effect.spellId);
+    final name = spell == null
+        ? effect.spellId
+        : getSpellName(spell, languageCode);
+
+    return _buildFixedRow(
+      key: 'attribute-effect-${effect.spellId}',
+      icon: Icons.auto_awesome,
+      color: AppColors.mana,
+      text: '$name ${formatSignedModifier(effect.value)}',
+    );
+  }
+
+  // The cost is that of the value in the fields, so it changes with them.
+  Widget _buildProgressRow() {
+    final l10n = context.l10n;
+    final progress = widget.attribute.advanceProgress;
+    final next = _permanentSum + 1;
+    final cost = advancesToReach(next);
+
+    return _buildFixedRow(
+      key: 'attribute-advance-progress',
+      icon: Icons.trending_up,
+      color: AppColors.muted,
+      text: cost == null
+          ? l10n.attributeAdvancesSpent(progress)
+          : l10n.attributeAdvanceProgress(progress, cost, next),
+    );
+  }
+
+  // A row that is only read.
+  Widget _buildFixedRow({
+    required String key,
+    required IconData icon,
+    required Color color,
+    required String text,
+  }) {
+    return Padding(
+      key: ValueKey(key),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(width: 56, child: Icon(icon, size: 16, color: color)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(color: AppColors.foreground, fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -360,6 +429,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
                 onChanged: (_) => _handleSourceChanged(),
               ),
             ),
+            ...widget.attribute.effects.map(_buildEffectRow),
             const Divider(color: AppColors.disabled),
             _buildRow(
               label: l10n.total,
@@ -367,6 +437,7 @@ class _AttributeValueDialogState extends State<AttributeValueDialog> {
               onChanged: _handleTotalChanged,
               isTotal: true,
             ),
+            if (widget.attribute.advanceProgress > 0) _buildProgressRow(),
           ],
         ),
       ),

@@ -130,7 +130,7 @@ class _Device {
     rollHistory: history,
     actorId: () => hero?.id ?? 'genlock',
     isGameMaster: hero == null,
-    onHealthRefused: (target) => refused.add(target.name),
+    onHealthRefused: (target, _) => refused.add(target.name),
   );
 
   _Device({this.hero}) {
@@ -188,13 +188,14 @@ class _Device {
 
       final replaced = _healings[event.replacesId];
       turns.addHealthToStarts(event, replaced: replaced);
+      final refusal = HealingService.refusalOf(own, event);
       final healed = HealingService.apply(own, event, replaced: replaced);
       if (healed != null) {
         _healings[event.id] = healed.healing;
         hero = healed.hero;
         history.add(healed.note, turnId: () => event.turnId);
       }
-      tests.confirmHealth(event.id, isRefused: healed == null);
+      tests.confirmHealth(event.id, refusal: refusal);
     });
     tests.healthRefused.listen(
       (refusal) => refused.add(refusal.given.target.name),
@@ -612,10 +613,6 @@ void main() {
         await settle();
         expectGenlock(14);
       }
-      // The game master can still take it back.
-      gm.map.undo(by: _gm);
-      await settle();
-      expectGenlock(20);
     });
 
     test('counts once when the next turn is taken back meanwhile', () async {
@@ -1242,8 +1239,8 @@ void main() {
         expect(gm.refused, isEmpty);
         expect(bran.healings, isEmpty);
 
-        Iterable<NotDyingNote> notes(List<HistoryEntry> entries) =>
-            entries.whereType<NotDyingNote>();
+        Iterable<HealthRefusedNote> notes(List<HistoryEntry> entries) =>
+            entries.whereType<HealthRefusedNote>();
         expect([
           for (final note in notes(aria.history.entriesFor('aria'))) note.name,
         ], unorderedEquals(['Bran', 'Genlock']));
@@ -1266,7 +1263,7 @@ void main() {
         expect(gm.genlockHealth, 20);
         expect(gm.refused, ['Genlock']);
         expect(
-          gm.history.entries.whereType<NotDyingNote>().single.name,
+          gm.history.entries.whereType<HealthRefusedNote>().single.name,
           'Genlock',
         );
       });

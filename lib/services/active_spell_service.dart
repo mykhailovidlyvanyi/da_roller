@@ -5,69 +5,40 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 
 import 'package:da_roller/data/spells/spell_durations.dart';
+import 'package:da_roller/data/spells/spell_effects.dart';
 import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
+import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/spells/spell.dart';
+import 'package:da_roller/models/spells/spell_modifiers.dart';
 import 'package:da_roller/models/weapons/melee_weapon.dart';
+import 'package:da_roller/services/combat_effect_service.dart';
+import 'package:da_roller/services/spell_effect_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 
-// What a spell in effect changes on the sheet.
-class SpellModifiers {
-  final int defence;
-
-  // Defence set to the spellpower, as Arcane Shield does. Null otherwise.
-  final int? shieldDefence;
-  final int armor;
-  final int speed;
-  final int attack;
-  final int meleeDamage;
-
-  // Extra d6 of melee damage.
-  final int meleeDamageDice;
-
-  // Damage of primal attack spells.
-  final int primalDamage;
-  final int spellpower;
-
-  // Extra Mana for every spell cast.
-  final int castingCost;
-
-  // Added to the stunt points of a roll that generates them.
-  final int stuntPoints;
-
-  // How much less Pierce Armor costs with a melee weapon.
-  final int pierceArmorDiscount;
-
-  const SpellModifiers({
-    this.defence = 0,
-    this.shieldDefence,
-    this.armor = 0,
-    this.speed = 0,
-    this.attack = 0,
-    this.meleeDamage = 0,
-    this.meleeDamageDice = 0,
-    this.primalDamage = 0,
-    this.spellpower = 0,
-    this.castingCost = 0,
-    this.stuntPoints = 0,
-    this.pierceArmorDiscount = 0,
-  });
-}
+export 'package:da_roller/models/spells/spell_modifiers.dart';
 
 // A spell in effect with what it changes now.
 typedef SpellInEffect = ({
-  ActiveSpell active,
+  // Null for a spell somebody else has cast on the character.
+  ActiveSpell? active,
   Spell spell,
   SpellModifiers modifiers,
 
   // Whether the player can tell if the spell is on the caster or on someone
-  // else. Only for spells whose numbers the app applies.
+  // else. Only for spells whose numbers the app applies, and without a token of
+  // the battle map: there the cast itself tells whom it is on.
   bool hasChoiceOfTarget,
+
+  // The same spell on the token of the character. Null when it is not there.
+  TokenEffect? onToken,
 });
 
 extension SpellsInEffect on Iterable<SpellInEffect> {
@@ -77,21 +48,101 @@ extension SpellsInEffect on Iterable<SpellInEffect> {
   // The best Defence a shield sets, or null without one.
   int? get shieldDefence =>
       map((inEffect) => inEffect.modifiers.shieldDefence).nonNulls.maxOrNull;
+
+  bool get isImmuneToDamage => any((one) => one.modifiers.isImmuneToDamage);
+
+  bool get blocksHealing => any((one) => one.modifiers.blocksHealing);
+
+  bool get blocksStuntPoints => any((one) => one.modifiers.blocksStuntPoints);
+
+  bool get isAsleep => any(
+    (one) =>
+        (one.onToken?.isWorking ?? false) &&
+        (spellEffectRules[one.spell.id]?.turn?.isSleep ?? false),
+  );
+
+  // What a spell that does more than add to Defence changes [defence] by: one that
+  // sets it, whatever has been added, or takes the [dexterity] in it away. Null when
+  // there is none. With several the lowest Defence counts.
+  ({Spell spell, int change})? defenceChange(
+    int defence, {
+    required int dexterity,
+  }) {
+    final setting = _lowest((m) => m.setDefence);
+    if (setting != null) {
+      return (spell: setting.spell, change: setting.value - defence);
+    }
+
+    final losing = firstWhereOrNull(
+      (one) => one.modifiers.losesDexterityToDefence,
+    );
+    return losing == null || dexterity <= 0
+        ? null
+        : (spell: losing.spell, change: -dexterity);
+  }
+
+  // The same for [speed]. Several spells that take a part of it take the greatest
+  // one, once the Dexterity is gone.
+  List<({Spell spell, int change})> speedChanges(
+    int speed, {
+    required int dexterity,
+  }) {
+    final setting = _lowest((m) => m.setSpeed);
+    if (setting != null) {
+      return [(spell: setting.spell, change: setting.value - speed)];
+    }
+
+    final losing = dexterity <= 0
+        ? null
+        : firstWhereOrNull((one) => one.modifiers.losesDexterityToSpeed);
+    final left = losing == null ? speed : speed - dexterity;
+    final cutting = where((one) => one.modifiers.speedCutPercent > 0)
+        .sorted(
+          (a, b) => b.modifiers.speedCutPercent - a.modifiers.speedCutPercent,
+        )
+        .firstOrNull;
+
+    return [
+      if (losing != null) (spell: losing.spell, change: -dexterity),
+      if (cutting != null && left > 0)
+        (
+          spell: cutting.spell,
+          change: -(left * cutting.modifiers.speedCutPercent / 100).ceil(),
+        ),
+    ];
+  }
+
+  ({Spell spell, int value})? _lowest(
+    int? Function(SpellModifiers modifiers) valueOf,
+  ) => [
+    for (final one in this)
+      if (valueOf(one.modifiers) case final value?)
+        (spell: one.spell, value: value),
+  ].sorted((a, b) => a.value - b.value).firstOrNull;
+
+  // The spells that forbid each part of a turn, see SpellRestriction.
+  Iterable<SpellInEffect> get forbiddingAll =>
+      _with({SpellRestriction.noActions});
+
+  Iterable<SpellInEffect> get forbiddingMoves => _with({
+    SpellRestriction.noActions,
+    SpellRestriction.noMoveOrAttack,
+    SpellRestriction.noMove,
+  });
+
+  Iterable<SpellInEffect> get forbiddingAttacks =>
+      _with({SpellRestriction.noActions, SpellRestriction.noMoveOrAttack});
+
+  Iterable<SpellInEffect> get forbiddingMajorActions =>
+      _with({SpellRestriction.noActions, SpellRestriction.noMajorAction});
+
+  Iterable<SpellInEffect> _with(Set<SpellRestriction> restrictions) =>
+      where((one) => restrictions.contains(one.modifiers.restriction));
 }
 
 // The spells the character cast that still last.
 class ActiveSpellService {
   ActiveSpellService._();
-
-  static const Set<String> _selfOrOther = {
-    'haste',
-    'heroic_aura',
-    'heroic_defense',
-    'frost_weapons',
-    'flaming_weapons',
-    'telekinetic_weapons',
-    'entropic_cloud',
-  };
 
   // The spell [result] put in effect, or null when the roll is not a
   // successful cast of a spell that lasts.
@@ -110,21 +161,24 @@ class ActiveSpellService {
 
     final magic = _magic(character);
     final rounds = switch (duration.kind) {
-      SpellDurationKind.rounds => duration.rounds,
+      SpellDurationKind.rounds || SpellDurationKind.minutes => duration.rounds,
       SpellDurationKind.magicRounds => max(1, magic),
       SpellDurationKind.halfMagicRounds => max(1, magic ~/ 2),
       SpellDurationKind.dragonDieRounds => result.diceResults.last,
       SpellDurationKind.encounter || SpellDurationKind.long => null,
     };
-    final paidRounds = spell.scaling?.unit == SpellScalingUnit.round
-        ? subject.step
-        : 0;
+    final paidRounds = switch (spell.scaling?.unit) {
+      SpellScalingUnit.round => subject.step,
+      SpellScalingUnit.minute => subject.step * SpellDuration.roundsPerMinute,
+      _ => 0,
+    };
     final maxSteps = spell.scaling?.maxSteps;
 
     return ActiveSpell(
       spellId: spell.id,
       step: subject.step,
       roundsLeft: rounds == null ? null : rounds + paidRounds,
+      isOfMinutes: duration.kind == SpellDurationKind.minutes,
       upkeep: duration.upkeep,
       extensionsLeft: duration.upkeep == null || maxSteps == null
           ? null
@@ -134,13 +188,21 @@ class ActiveSpellService {
     );
   }
 
-  // Puts [cast] in effect. A spell cast again on the same target replaces the
-  // old one; an attack may be on another enemy, so it does not.
+  // Puts [cast] in effect. Without the battle map nobody knows its target, so a
+  // spell cast again replaces the old one; an attack may be on another enemy, so it
+  // does not. On the map a target on whom it works keeps the old one, see
+  // BattleMap, and a cast that works on nobody is taken off the sheet, see
+  // SpellEffectsController.
   static void start(ActiveSpell cast, Character character) {
     final combat = character.combat;
+    final isOnMap = combat.tokenEffects != null && isPutOnTokens(cast.spellId);
 
     for (final active in combat.spells) {
-      if (replaces(cast, active)) combat.removeSpell(active);
+      if (isOnMap
+          ? _excludes(active.spellId, cast.spellId)
+          : replaces(cast, active)) {
+        combat.removeSpell(active);
+      }
     }
     combat.addSpell(cast);
   }
@@ -159,79 +221,177 @@ class ActiveSpellService {
   static bool _excludes(String a, String b) =>
       a != b && const {'death_magic', 'death_syphon'}.containsAll({a, b});
 
+  // Whether what the spell does is kept on the tokens of the battle map.
+  static bool isPutOnTokens(String spellId) =>
+      spellEffectRules[spellId]?.isZone == false;
+
+  // What the spells the character cast and those on their token change. A spell
+  // that is in both counts once.
   static List<SpellInEffect> spellsInEffect(Character character) {
-    final actives = character.combat.spells;
-    final spellpowerBonus = actives
-        .map((active) => _spellpowerBonus(active))
+    final combat = character.combat;
+    final onToken = combat.tokenEffects ?? const <TokenEffect>[];
+    final own = {
+      for (final one in onToken)
+        if (one.isOwn) one.effect.castId: one,
+    };
+    final spellpowerBonus = combat.spells
+        .where((active) => _countsBySheet(active, combat))
+        .map((active) => _ruleOf(active)?.modifiers?.spellpower ?? 0)
         .sum;
 
     return [
-      for (final active in actives)
+      for (final active in combat.spells)
         if (findSpellById(active.spellId) case final spell?)
-          (
-            active: active,
-            spell: spell,
-            modifiers: _modifiers(active, spell, character, spellpowerBonus),
-            hasChoiceOfTarget: _selfOrOther.contains(spell.id),
-          ),
+          if (_countsBySheet(active, combat))
+            (
+              active: active,
+              spell: spell,
+              modifiers: _bySheet(active, spell, character, spellpowerBonus),
+              hasChoiceOfTarget: _hasChoiceOfTarget(active, combat),
+              onToken: null,
+            )
+          else
+            (
+              active: active,
+              spell: spell,
+              modifiers: switch (own[active.castId]) {
+                final one? => _onSheet(one.modifiers, one, character),
+                null => const SpellModifiers(),
+              },
+              hasChoiceOfTarget: _hasChoiceOfTarget(active, combat),
+              onToken: own[active.castId],
+            ),
+      for (final one in onToken)
+        if (!combat.spells.any(
+          (active) => one.isOwn && active.castId == one.effect.castId,
+        ))
+          if (findSpellById(one.effect.spellId) case final spell?)
+            (
+              active: null,
+              spell: spell,
+              modifiers: _onSheet(one.modifiers, one, character),
+              hasChoiceOfTarget: false,
+              onToken: one,
+            ),
     ];
   }
 
-  static int _spellpowerBonus(ActiveSpell active) => switch (active.spellId) {
-    _ when active.needsUpkeep => 0,
-    'fade_shield' || 'spell_might' => 2,
-    'spell_wisp' => 1,
-    _ => 0,
-  };
+  static SpellEffectRule? _ruleOf(ActiveSpell active) =>
+      spellEffectRules[active.spellId];
 
-  static SpellModifiers _modifiers(
+  // Whether [active] works by itself, as without the battle map.
+  static bool _countsBySheet(ActiveSpell active, CharacterCombat combat) =>
+      active.onSelf &&
+      // Until its upkeep is paid the spell does not go on.
+      !active.needsUpkeep &&
+      _ruleOf(active) != null &&
+      findSpellById(active.spellId)?.type != SpellType.attack &&
+      !(isPutOnTokens(active.spellId) &&
+          (active.isOnMap || combat.tokenEffects != null));
+
+  static bool _hasChoiceOfTarget(ActiveSpell active, CharacterCombat combat) {
+    final rule = _ruleOf(active);
+
+    return rule != null &&
+        rule.canBeOnOther &&
+        !(isPutOnTokens(active.spellId) &&
+            (active.isOnMap || combat.tokenEffects != null));
+  }
+
+  static SpellModifiers _bySheet(
     ActiveSpell active,
     Spell spell,
     Character character,
     int spellpowerBonus,
   ) {
-    // Until its upkeep is paid the spell does not go on.
-    if (!active.onSelf || active.needsUpkeep) return const SpellModifiers();
+    final rule = _ruleOf(active)!;
+    final own = rule.modifiers?.spellpower ?? 0;
 
-    final magic = _magic(character);
-    int shield() =>
-        SpellRollService.spellpower(spell, character.attributes) +
-        spellpowerBonus;
-
-    return switch (active.spellId) {
-      'haste' => const SpellModifiers(speed: 10),
-      // Does nothing for a mage in armour.
-      'rock_armor' => SpellModifiers(
-        armor: character.equippedArmor == null ? max(0, magic) : 0,
+    return _forArmor(
+      rule,
+      character,
+      SpellEffectService.withPrimalBonus(
+        spell.id,
+        SpellEffectService.modifiersOf(
+          rule,
+          magic: _magic(character),
+          // Its own bonus is added there.
+          spellpower:
+              SpellRollService.spellpower(spell, character.attributes) +
+              spellpowerBonus -
+              own,
+        ),
+        character.combat.spells
+            .where((other) => _countsBySheet(other, character.combat))
+            .map((other) => _ruleOf(other)?.modifiers?.primalDamage ?? 0)
+            .sum,
       ),
-      'heroic_aura' => const SpellModifiers(defence: 2),
-      'heroic_defense' => const SpellModifiers(defence: 5, armor: 2),
-      'arcane_shield' => SpellModifiers(shieldDefence: shield()),
-      'fade_shield' => SpellModifiers(
-        shieldDefence: shield(),
-        spellpower: _spellpowerBonus(active),
-      ),
-      'spell_wisp' => SpellModifiers(spellpower: _spellpowerBonus(active)),
-      'spell_might' => SpellModifiers(
-        spellpower: _spellpowerBonus(active),
-        castingCost: 2,
-        stuntPoints: 2,
-      ),
-      'aura_of_might' ||
-      'frost_weapons' => const SpellModifiers(meleeDamage: 2),
-      'flaming_weapons' => const SpellModifiers(meleeDamageDice: 1),
-      'telekinetic_weapons' => SpellModifiers(
-        meleeDamage: max(0, magic),
-        pierceArmorDiscount: 1,
-      ),
-      'elemental_mastery' => const SpellModifiers(primalDamage: 2),
-      'entropic_cloud' => const SpellModifiers(attack: 2, stuntPoints: 1),
-      _ => const SpellModifiers(),
-    };
+    );
   }
 
-  // [roll] with what the spells add to attacks, to melee damage and to the
-  // damage of primal attack spells.
+  static SpellModifiers _onSheet(
+    SpellModifiers modifiers,
+    TokenEffect one,
+    Character character,
+  ) => _forArmor(spellEffectRules[one.effect.spellId]!, character, modifiers);
+
+  // Rock Armor does nothing for a mage in armour.
+  static SpellModifiers _forArmor(
+    SpellEffectRule rule,
+    Character character,
+    SpellModifiers modifiers,
+  ) =>
+      rule.magicBonus == SpellMagicBonus.armor &&
+          character.equippedArmor != null
+      ? const SpellModifiers()
+      : modifiers;
+
+  // -- Attributes -------------------------------------------------------------
+
+  // [character] with what the spells in effect add to the attributes now, in place
+  // of what they added before.
+  static Character withAttributeEffects(Character character) =>
+      _withEffects(character, spellsInEffect(character));
+
+  // The same without them, for what is kept longer than a spell.
+  static Character withoutAttributeEffects(Character character) =>
+      _withEffects(character, const []);
+
+  static Character _withEffects(
+    Character character,
+    List<SpellInEffect> spells,
+  ) {
+    final attributes = [
+      for (final attribute in character.attributes)
+        attribute.copyWith(
+          effects: [
+            for (final (
+                  :spell,
+                  :modifiers,
+                  active: _,
+                  hasChoiceOfTarget: _,
+                  onToken: _,
+                )
+                in spells)
+              if (modifiers.attribute(attribute.name) case final value
+                  when value != 0)
+                (spellId: spell.id, value: value),
+          ],
+        ),
+    ];
+
+    return const ListEquality<CharacterAttribute>().equals(
+          character.attributes,
+          attributes,
+        )
+        ? character
+        : character.copyWith(attributes: attributes);
+  }
+
+  // -- Rolls ------------------------------------------------------------------
+
+  // [roll] with what the spells add to tests, to melee damage and to the damage of
+  // primal attack spells.
   static DiceRoll applyTo(
     DiceRoll roll, {
     required Character character,
@@ -248,22 +408,32 @@ class ActiveSpellService {
     final subject = roll.subject;
     final effects = <RollEffect>[];
 
-    for (final (:active, :spell, :modifiers, hasChoiceOfTarget: _)
+    for (final (:spell, :modifiers, active: _, hasChoiceOfTarget: _, onToken: _)
         in spellsInEffect(character)) {
-      void add(int bonus, {int extraDice = 0}) {
+      void add(int bonus, {int extraDice = 0, bool isPenetrating = false}) {
         if (bonus == 0 && extraDice == 0) return;
-        effects.add((name: nameOf(spell), bonus: bonus, extraDice: extraDice));
+        effects.add((
+          name: nameOf(spell),
+          bonus: bonus,
+          extraDice: extraDice,
+          isPenetrating: isPenetrating,
+        ));
       }
 
-      if (roll.type == DiceRollType.attack) {
-        add(modifiers.attack);
+      if (CombatEffectService.isTest(roll)) {
+        add(
+          modifiers.tests +
+              (roll.type == DiceRollType.attack ? modifiers.attack : 0),
+        );
       } else if (subject is DamageRollSubject &&
           subject.weapon is MeleeWeapon) {
         // Weapon spells need a weapon; Aura of Might works with fists too.
         final isUnarmed = subject.weapon!.id == character.unarmedWeapon.id;
-        if (isUnarmed && active.spellId != 'aura_of_might') continue;
+        final worksUnarmed = spellEffectRules[spell.id]?.worksUnarmed ?? false;
+        if (isUnarmed && !worksUnarmed) continue;
 
         add(modifiers.meleeDamage, extraDice: modifiers.meleeDamageDice);
+        add(modifiers.penetratingMeleeDamage, isPenetrating: true);
       } else if (subject is SpellEffectRollSubject && !subject.isHealing) {
         final rolled = findSpellById(subject.spellId);
 
@@ -276,6 +446,90 @@ class ActiveSpellService {
 
     return effects;
   }
+
+  // [roll], a test made apart from the sheet, with what the spells add to it.
+  static DiceRoll withTestEffects(
+    DiceRoll roll, {
+    required Character character,
+    required String Function(Spell spell) nameOf,
+    required bool isAgainstSpellpower,
+    String? castSpellId,
+  }) {
+    final made = applyTo(roll, character: character, nameOf: nameOf);
+    return isAgainstSpellpower
+        ? againstSpellpower(
+            made,
+            character: character,
+            nameOf: nameOf,
+            castSpellId: castSpellId,
+          )
+        : made;
+  }
+
+  // [roll], a test against the spellpower of somebody's spell, with what the spells
+  // add to such tests only. [castSpellId] is the spell when it has just been cast, for
+  // the penalty of those who sleep, see SpellEffectRule.sleeperTest.
+  static DiceRoll againstSpellpower(
+    DiceRoll roll, {
+    required Character character,
+    required String Function(Spell spell) nameOf,
+    String? castSpellId,
+  }) => roll.withEffects([
+    if (spellEffectRules[castSpellId]?.sleeperTest case final bonus?
+        when bonus != 0 && spellsInEffect(character).isAsleep)
+      (
+        name: nameOf(findSpellById(castSpellId!)!),
+        bonus: bonus,
+        extraDice: 0,
+        isPenetrating: false,
+      ),
+    for (final one in spellsInEffect(character))
+      if (one.modifiers.testsAgainstSpellpower case final bonus when bonus != 0)
+        (
+          name: nameOf(one.spell),
+          bonus: bonus,
+          extraDice: 0,
+          isPenetrating: false,
+        ),
+  ]);
+
+  // What the spells on the target of [roll], [onTarget], add to it: to an attack
+  // against them, or to its damage.
+  static List<RollEffect> effectsAgainst(
+    DiceRoll roll,
+    Iterable<TokenEffect> onTarget, {
+    required String Function(Spell spell) nameOf,
+  }) => [
+    for (final one in onTarget)
+      if (findSpellById(one.effect.spellId) case final spell?)
+        if (_bonusAgainst(roll, one.modifiers) case final bonus when bonus != 0)
+          (
+            name: nameOf(spell),
+            bonus: bonus,
+            extraDice: 0,
+            isPenetrating: false,
+          ),
+  ];
+
+  static int _bonusAgainst(DiceRoll roll, SpellModifiers modifiers) =>
+      roll.type == DiceRollType.attack
+      ? modifiers.attackAgainst
+      : roll.subject is DamageRollSubject
+      ? modifiers.damageAgainst
+      : 0;
+
+  // The stunt points an attack on that target gives once it hits, without doubles too.
+  static List<StuntPointBonus> stuntPointsAgainst(
+    DiceRoll roll,
+    Iterable<TokenEffect> onTarget, {
+    required String Function(Spell spell) nameOf,
+  }) => [
+    if (roll.type == DiceRollType.attack)
+      for (final one in onTarget)
+        if (findSpellById(one.effect.spellId) case final spell?
+            when one.modifiers.stuntPointsAgainst != 0)
+          (name: nameOf(spell), bonus: one.modifiers.stuntPointsAgainst),
+  ];
 
   static int _magic(Character character) => SpellRollService.attributeValue(
     character.attributes,

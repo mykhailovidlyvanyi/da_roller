@@ -27,7 +27,10 @@ String? spellCastNote(
   SpellCasting casting,
   Spell spell,
 ) {
+  final restriction = spellRestrictionOf(l10n, casting, spell);
+
   return switch (casting.blockOf(spell)) {
+    null when restriction != null => restriction,
     null when casting.isActionUsed(spell) => actionUsedNote(
       l10n,
       casting.combat,
@@ -42,6 +45,20 @@ String? spellCastNote(
     ),
   };
 }
+
+// The spell on the caster that does not let them cast [spell] in a fight. It still
+// can be cast, as the GM may allow it.
+String? spellRestrictionOf(
+  AppLocalizations l10n,
+  SpellCasting casting,
+  Spell spell,
+) => spellRestrictionNote(
+  l10n,
+  casting.spellsInEffect,
+  casting.combat,
+  cost: casting.takesMajorAction(spell) ? ActionCost.major : ActionCost.free,
+  isAttack: spell.type == SpellType.attack,
+);
 
 // "Constitution (Stamina) vs 17": the test of the targets against the
 // spellpower, or "Strength (Might) vs Magic (Spirit)" for an opposed test.
@@ -158,7 +175,9 @@ class SpellCastButtons extends StatelessWidget {
     final testBlock = casting.effectBlockOf(spell);
     final canRollEffect = casting.canRollEffect && testBlock == null;
     final isLate =
-        casting.isActionUsed(spell) || casting.isTooLongForFight(spell);
+        casting.isActionUsed(spell) ||
+        casting.isTooLongForFight(spell) ||
+        spellRestrictionOf(l10n, casting, spell) != null;
     final rollLabel = isHealing ? l10n.spellRollHealing : l10n.rollDamage;
 
     final castButton =
@@ -272,7 +291,9 @@ class SpellCastButtons extends StatelessWidget {
       return (
         cost: now.costOf(spell),
         isBlocked: now.blockOf(spell) != null,
-        isLate: now.isActionUsed(spell),
+        isLate:
+            now.isActionUsed(spell) ||
+            spellRestrictionOf(l10n, now, spell) != null,
         note: spellCastNote(l10n, now, spell),
       );
     }
@@ -280,7 +301,9 @@ class SpellCastButtons extends StatelessWidget {
     // With one target, whatever step the sheet has for it.
     final first = casting.withTargets(spell, 1);
     final isBlocked = first.blockOf(spell) != null;
-    final isLate = casting.isActionUsed(spell);
+    final isLate =
+        casting.isActionUsed(spell) ||
+        spellRestrictionOf(l10n, casting, spell) != null;
     final isInGrimoire = style == SpellCastButtonStyle.labelled;
     final caption = area is PickedTargets
         ? l10n.areaPickTargetsButton
@@ -321,8 +344,11 @@ class SpellCastButtons extends StatelessWidget {
                       (casting.latest?.call() ?? casting).maxTargetsOf(spell),
                   canPickSelf: spell.canTargetSelf,
                   termsOf: termsOf,
-                  onCast: (targets) =>
-                      casting.onCast(spell, secondaries: targets),
+                  onCast: (targets, {mainTargetId}) => casting.onCast(
+                    spell,
+                    secondaries: targets,
+                    mainTargetId: mainTargetId,
+                  ),
                 ),
               ),
       ),

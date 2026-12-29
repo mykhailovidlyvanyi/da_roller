@@ -33,7 +33,9 @@ class NpcCopy {
   // A new copy has all the NPC has now, but no encounter behind it.
   factory NpcCopy.of(Npc npc) => NpcCopy._(
     npc,
-    combat: npc.character.combat.copyWith()..endEncounter(),
+    combat: npc.character.combat.copyWith()
+      ..hitsTaken = 0
+      ..endEncounter(),
     npcMaxMana: npc.character.combat.maxMana,
   );
 

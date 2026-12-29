@@ -115,17 +115,14 @@ class BattleMapAnswered extends BattleMapEvent {
   });
 }
 
-// Everybody takes [map] in place of theirs: the game master took back an
-// action, or a device brought the map it had set up to an empty table.
+// Everybody takes [map] in place of theirs: a device brought the map it had set
+// up to an empty table.
 class BattleMapStateSent extends BattleMapEvent {
   final BattleMap map;
   final int revision;
 
-  // The action taken back.
-  final String? undoneId;
-
   // The last event on [map]. What has come after it is applied on top. Null
-  // for an undo, which takes that back too.
+  // when none has come.
   final String? afterId;
 
   // The event after which the table was empty, as far as the device that brings
@@ -139,7 +136,6 @@ class BattleMapStateSent extends BattleMapEvent {
     required super.id,
     required this.map,
     required this.revision,
-    this.undoneId,
     this.afterId,
     this.emptyId,
     this.silentIds = const {},

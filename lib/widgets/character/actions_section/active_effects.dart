@@ -6,6 +6,8 @@ import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/character_focus/character_focus_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/actions/combat_effect.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -16,6 +18,7 @@ import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
@@ -31,6 +34,12 @@ class ActiveEffects extends StatelessWidget {
   final List<SpellInEffect> spells;
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onChanged;
+
+  // What ends a spell of somebody else, see CharacterController.endSpell.
+  final VoidCallback? Function(TokenEffect effect)? endSpell;
+
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
 
   // Attributes as rolls use them, for the tests of Stand Firm.
   final List<CharacterAttribute> attributes;
@@ -48,6 +57,8 @@ class ActiveEffects extends StatelessWidget {
     required this.spells,
     required this.combat,
     required this.onChanged,
+    this.endSpell,
+    this.escapesOf,
     required this.attributes,
     required this.onRoll,
   });
@@ -100,10 +111,12 @@ class ActiveEffects extends StatelessWidget {
       attributeLabel: l10n.attribute,
       focusLabel: l10n.focus,
     );
-    final bonus = effects.fold(
-      roll.totalModifier,
-      (sum, active) => sum + active.modifiers.tests,
-    );
+    final bonus =
+        effects.fold(
+          roll.totalModifier,
+          (sum, active) => sum + active.modifiers.tests,
+        ) +
+        spells.total((m) => m.tests);
 
     return _textButton(
       key: 'stand-firm-${test.focusId}',
@@ -124,16 +137,21 @@ class ActiveEffects extends StatelessWidget {
     AppLocalizations l10n,
     String languageCode,
   ) {
-    final (:active, :spell, modifiers: _, :hasChoiceOfTarget) = inEffect;
+    final (:active, :spell, modifiers: _, :hasChoiceOfTarget, :onToken) =
+        inEffect;
+    if (active == null) return _tokenChip(spell, inEffect, l10n, languageCode);
+
     final needsUpkeep = active.needsUpkeep;
+    // Several casts of one spell may last on the battle map at once.
+    final key = active.isOnMap ? '${spell.id}-${active.castId}' : spell.id;
 
     return _chip(
-      key: 'spell-effect-chip-${spell.id}',
+      key: 'spell-effect-chip-$key',
       name: getSpellName(spell, languageCode),
       details: _spellDetails(inEffect, l10n),
-      isWorking: !needsUpkeep,
+      isWorking: !needsUpkeep && !(onToken?.isOverruled ?? false),
       color: needsUpkeep ? AppColors.warning : AppColors.mana,
-      removeKey: 'end-spell-${spell.id}',
+      removeKey: 'end-spell-$key',
       removeTooltip: l10n.removeEffect,
       onRemove: () => _change(() => combat.removeSpell(active)),
       actions: [
@@ -146,9 +164,10 @@ class ActiveEffects extends StatelessWidget {
               () => combat.setSpellOnSelf(active, onSelf: !active.onSelf),
             ),
           ),
+        if (onToken != null) ..._escapes(onToken),
         if (needsUpkeep)
           _textButton(
-            key: 'extend-spell-${spell.id}',
+            key: 'extend-spell-$key',
             label: l10n.spellExtend(active.upkeep!),
             tooltip: active.upkeep! > combat.availableMana
                 ? '${l10n.spellExtendTooltip}\n'
@@ -162,6 +181,40 @@ class ActiveEffects extends StatelessWidget {
     );
   }
 
+  // A spell somebody else keeps on the character.
+  Widget _tokenChip(
+    Spell spell,
+    SpellInEffect inEffect,
+    AppLocalizations l10n,
+    String languageCode,
+  ) {
+    final onToken = inEffect.onToken!;
+    final key = '${spell.id}-${onToken.effect.castId}';
+
+    return _chip(
+      key: 'spell-effect-chip-$key',
+      name: getSpellName(spell, languageCode),
+      details: _spellDetails(inEffect, l10n),
+      isWorking: onToken.isWorking,
+      color: AppColors.mana,
+      removeKey: 'end-spell-$key',
+      removeTooltip: l10n.removeEffect,
+      onRemove: endSpell?.call(onToken),
+      actions: _escapes(onToken),
+    );
+  }
+
+  List<Widget> _escapes(TokenEffect onToken) => [
+    for (final (:key, :label, :tooltip, :onPressed)
+        in escapesOf?.call(onToken) ?? const <SpellEscapeButton>[])
+      _textButton(
+        key: 'escape-$key',
+        label: label,
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
+  ];
+
   Widget _chip({
     required String key,
     required String name,
@@ -170,7 +223,8 @@ class ActiveEffects extends StatelessWidget {
     required Color color,
     required String removeKey,
     required String removeTooltip,
-    required VoidCallback onRemove,
+    // Without it the chip has no cross.
+    required VoidCallback? onRemove,
     List<Widget> actions = const [],
   }) {
     return Container(
@@ -221,15 +275,18 @@ class ActiveEffects extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            key: ValueKey(removeKey),
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-            tooltip: removeTooltip,
-            onPressed: onRemove,
-            icon: const Icon(Icons.close, size: 15, color: AppColors.muted),
-          ),
+          if (onRemove == null)
+            const SizedBox(width: 12, height: 32)
+          else
+            IconButton(
+              key: ValueKey(removeKey),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+              tooltip: removeTooltip,
+              onPressed: onRemove,
+              icon: const Icon(Icons.close, size: 15, color: AppColors.muted),
+            ),
         ],
       ),
     );
@@ -269,16 +326,27 @@ class ActiveEffects extends StatelessWidget {
     SpellInEffect inEffect,
     AppLocalizations l10n,
   ) {
-    final (:active, :spell, :modifiers, hasChoiceOfTarget: _) = inEffect;
-    final rounds = active.roundsLeft;
-    final amount = spell.amountAt(active.step);
+    final (:active, :spell, :modifiers, hasChoiceOfTarget: _, :onToken) =
+        inEffect;
+    final amount = spell.amountAt(active?.step ?? onToken?.effect.step ?? 0);
+    // Nobody counts rounds out of a fight.
+    final rounds = active == null
+        ? onToken?.roundsLeft
+        : active.isOfMinutes && !combat.isInEncounter
+        ? null
+        : active.roundsLeft;
+    final endsWithEncounter =
+        active?.endsWithEncounter ??
+        onToken?.effect.span == SpellEffectSpan.encounter;
     final castingCost = modifiers.castingCost;
 
-    final duration = active.needsUpkeep
+    final duration = active?.needsUpkeep ?? false
         ? l10n.spellNeedsUpkeep
+        : active == null && (onToken?.needsUpkeep ?? false)
+        ? l10n.effectAwaitsUpkeep
         : rounds != null
         ? l10n.spellRoundsLeft(rounds)
-        : active.endsWithEncounter
+        : endsWithEncounter
         ? l10n.effectEncounter
         : switch (spell.scaling?.unit) {
             SpellScalingUnit.minute when amount != null && amount > 0 =>
@@ -289,13 +357,30 @@ class ActiveEffects extends StatelessWidget {
           };
 
     return [
+      if (onToken?.isOverruled ?? false)
+        (text: l10n.effectOverruled, change: 0),
       if (modifiers.shieldDefence case final defence?)
         (text: l10n.effectShieldDefence(defence), change: 1),
       ..._changeDetail(modifiers.defence, l10n.effectDefence),
       ..._changeDetail(modifiers.armor, l10n.effectArmor),
       ..._changeDetail(modifiers.speed, l10n.effectSpeed),
+      for (final MapEntry(key: attribute, :value)
+          in modifiers.attributes.entries)
+        ..._changeDetail(
+          value,
+          (bonus) => l10n.effectAttribute(bonus, attribute),
+        ),
+      ..._changeDetail(modifiers.tests, l10n.effectTests),
+      ..._changeDetail(
+        modifiers.testsAgainstSpellpower,
+        l10n.effectTestsAgainstSpellpower,
+      ),
       ..._changeDetail(modifiers.attack, l10n.effectAttack),
       ..._changeDetail(modifiers.meleeDamage, l10n.effectMeleeDamage),
+      ..._changeDetail(
+        modifiers.penetratingMeleeDamage,
+        l10n.effectPenetratingMeleeDamage,
+      ),
       if (modifiers.meleeDamageDice != 0)
         (
           text: l10n.effectMeleeDamage('+${modifiers.meleeDamageDice}d6'),
@@ -309,12 +394,53 @@ class ActiveEffects extends StatelessWidget {
           text: l10n.effectPierceArmor(modifiers.pierceArmorDiscount),
           change: 1,
         ),
+      if (modifiers.lightningAttackCost case final cost?)
+        (text: l10n.effectLightningAttack(cost), change: 1),
+      if (modifiers.setDefence case final defence?)
+        (text: l10n.effectShieldDefence(defence), change: -1),
+      if (modifiers.losesDexterityToDefence)
+        (text: l10n.effectNoDexterityInDefence, change: -1),
+      if (modifiers.setSpeed case final speed?)
+        (text: l10n.effectSetSpeed(speed), change: -1),
+      if (modifiers.losesDexterityToSpeed)
+        (text: l10n.effectNoDexterityInSpeed, change: -1),
+      if (modifiers.speedCutPercent != 0)
+        (text: l10n.effectSpeedCut(modifiers.speedCutPercent), change: -1),
+      if (modifiers.blocksHealing) (text: l10n.effectNoHealing, change: -1),
+      if (modifiers.blocksStuntPoints)
+        (text: l10n.effectNoStuntPoints, change: -1),
+      // They help the others.
+      for (final (value, text) in [
+        (modifiers.attackAgainst, l10n.effectAttackAgainst),
+        (modifiers.damageAgainst, l10n.effectDamageAgainst),
+        (modifiers.stuntPointsAgainst, l10n.effectStuntPointsAgainst),
+      ])
+        if (value != 0)
+          (text: text(formatSignedModifier(value)), change: -value),
+      if (modifiers.isImmuneToDamage)
+        (text: l10n.effectImmuneToDamage, change: 1),
+      ...switch (modifiers.restriction) {
+        SpellRestriction.none => const [],
+        SpellRestriction.noMajorAction => [
+          (text: l10n.effectNoMajorAction, change: -1),
+        ],
+        SpellRestriction.noMove => [(text: l10n.effectNoMove, change: -1)],
+        SpellRestriction.noMoveOrAttack => [
+          (text: l10n.effectNoMoveOrAttack, change: -1),
+        ],
+        SpellRestriction.noActions => [
+          (text: l10n.effectNoActions, change: -1),
+        ],
+      },
       // Spells that cost more are a penalty.
       if (castingCost != 0)
         (
           text: l10n.effectCastingCost(formatSignedModifier(castingCost)),
           change: -castingCost,
         ),
+      if (active == null)
+        if (onToken?.casterName case final name?)
+          (text: l10n.effectCastBy(name), change: 0),
       (text: duration, change: 0),
     ];
   }
