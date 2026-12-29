@@ -300,6 +300,13 @@ class SpellTurnRoller {
   }
 
   // The caster rolls the damage of a zone. Magic is that of the cast.
+  //
+  // TODO: Think over how to deal it only once. When the connection is lost for long
+  // while the dice roll, the map takes [UseSpellZoneRoll] back and the button is there
+  // again, but the damage of the first roll still comes, so a second roll deals it
+  // twice. The same goes for [rollEffect] and for the Mana. An id made of the event
+  // and the turn would tell a repeat, but a turn taken back has to deal it anew, and
+  // TargetActionResolver._hit does not check the ids on its own device.
   Future<void> rollZone(SpellZoneRollStep step, AppLocalizations l10n) async {
     if (!rollsFor(step.caster) || !step.isReady) return;
 
