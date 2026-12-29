@@ -220,7 +220,6 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
         // hides the stepper and moves the rest up, so the next tap may land on the
         // cast button. Show the stepper only when there is nobody to pick by name.
         if (spell.scaling != null &&
-            !(spell.secondaryTargets != null && target != null) &&
             !(spell.isPaidPerTarget &&
                 (picked.isNotEmpty ||
                     widget.onPickArea != null &&

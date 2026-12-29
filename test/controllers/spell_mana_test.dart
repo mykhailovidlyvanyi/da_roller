@@ -514,6 +514,37 @@ void main() {
       expectSameEverywhere();
     });
 
+    test('pays after the dice of its mage, and once with a rewind', () async {
+      await cast('spell_shield', by: 'bran');
+      await cast('inferno', place: cellOf('bran'));
+      final release = bran.turns.hold();
+      await next();
+      release();
+      await pumpEventQueue();
+      expect(mana('bran'), 56 - costOf('inferno'));
+
+      await rewind();
+      expect(mana('bran'), 56 - costOf('inferno'));
+      expectSameEverywhere();
+    });
+
+    test('pays once while the table is out of reach', () async {
+      await cast('spell_shield', by: 'bran');
+      await cast('inferno', place: cellOf('bran'));
+      bran.mapExchange.isBroken = true;
+      await next();
+      expect(mana('bran'), 56 - costOf('inferno'));
+
+      bran.mapExchange.isBroken = false;
+      // The next try is in some seconds.
+      await Future<void>.delayed(const Duration(seconds: 6));
+      await pumpEventQueue();
+      expect(mana('bran'), 56 - costOf('inferno'));
+      expect(bran.awaited, isEmpty);
+      expect(spellsOn('bran'), ['spell_shield']);
+      expectSameEverywhere();
+    });
+
     test('a rewind gives back what a move has cost', () async {
       await cast('spell_shield', by: 'bran');
       await cast('inferno', place: away);

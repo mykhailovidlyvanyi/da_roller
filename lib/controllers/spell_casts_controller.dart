@@ -79,6 +79,9 @@ class _HeldCast {
   });
 }
 
+// The cast ids of a zone and of the Spell Shield on the token.
+typedef _ShieldedZone = ({String? zoneId, String tokenId, String shieldId});
+
 // A cast that waits, for the sheet of its caster.
 typedef AwaitedStop = ({String id, String spellId, List<String> names});
 
@@ -152,6 +155,20 @@ class SpellCastsController extends ChangeNotifier {
   late final List<StreamSubscription<Object?>> _listeners;
   bool _isAdvancing = false;
   bool _isShielding = false;
+
+  // What the Spell Shields of this device have paid for, with the turn it was paid in:
+  // the table may still not know it.
+  final Map<_ShieldedZone, String?> _paidZones = {};
+
+  // Those of whom the table could not be told, until the next try. The zone is null for
+  // a shield that ends.
+  final Set<_ShieldedZone> _untold = {};
+  Timer? _retry;
+  static const _retryDelay = Duration(seconds: 5);
+
+  // Whether the start of the turn that goes on is not kept yet, see
+  // EncounterTurnsController: what is paid then would not come back with a rewind.
+  bool Function()? isTurnHeld;
   bool _isDisposed = false;
 
   SpellCastsController({
@@ -682,7 +699,7 @@ class SpellCastsController extends ChangeNotifier {
   }
 
   // Not at once: what is paid at the start of a turn belongs to that turn.
-  void _shieldLater() {
+  void shieldLater() {
     final map = _map;
     if (_isShielding ||
         map.zones.isEmpty ||
@@ -701,6 +718,12 @@ class SpellCastsController extends ChangeNotifier {
   // their mages, and end when there is not enough Mana. A cast that works on them at
   // once has asked for that itself.
   void _shieldFromZones() {
+    if (isTurnHeld?.call() ?? false) return;
+
+    // The rewind has given it back.
+    _paidZones.removeWhere(
+      (_, turnId) => _map.encounter?.isRewound(turnId) ?? false,
+    );
     for (final MapEntry(key: tokenId, value: castIds) in {
       for (final token in _map.tokens)
         if (!token.isDefeated && _has(token.id, spellShieldId))
@@ -724,7 +747,15 @@ class SpellCastsController extends ChangeNotifier {
           continue;
         }
 
-        final isPaid = _map.isShieldedFrom(zone, tokenId);
+        final key = (
+          zoneId: castId,
+          tokenId: tokenId,
+          shieldId: _map.shieldOn(tokenId)!,
+        );
+        if (_untold.contains(key)) continue;
+
+        final isPaid =
+            _map.isShieldedFrom(zone, tokenId) || _paidZones.containsKey(key);
         final cost = findSpellById(zone.spellId)?.manaCostAt(zone.step) ?? 0;
         if (!isPaid && character.combat.availableMana < cost) {
           _endShield(token);
@@ -735,13 +766,27 @@ class SpellCastsController extends ChangeNotifier {
         final isDone = battleMap.perform(
           ShieldFromSpellZone(castId, targetId: tokenId),
           by: _actorOf(token),
+          onSettled: (stands, _) => _onTold(key, stands),
         );
         if (!isDone || isPaid) continue;
 
+        _paidZones[key] = turnId;
         _spend(token, cost, id: const Uuid().v4(), turnId: turnId);
         _note(SpellNoteKind.shielded, token, token.label, turnId);
       }
     }
+  }
+
+  // Not again at once: the table may be out of reach for long.
+  void _onTold(_ShieldedZone key, bool stands) {
+    if (stands || _isDisposed) return;
+
+    _untold.add(key);
+    _retry ??= Timer(_retryDelay, () {
+      _retry = null;
+      _untold.clear();
+      shieldLater();
+    });
   }
 
   void _endShield(BattleMapToken token) {
@@ -749,9 +794,13 @@ class SpellCastsController extends ChangeNotifier {
       if (effect.spellId != spellShieldId || effect.targetId != token.id) {
         continue;
       }
+      final key = (zoneId: null, tokenId: token.id, shieldId: effect.castId);
+      if (_untold.contains(key)) continue;
+
       battleMap.perform(
         RemoveSpellEffects(effect.castId, targetId: token.id),
         by: _actorOf(token),
+        onSettled: (stands, _) => _onTold(key, stands),
       );
     }
   }
@@ -1002,13 +1051,14 @@ class SpellCastsController extends ChangeNotifier {
     _bloomPoints.removeWhere((_, one) => one.turnId != turnId);
     if (_unanswered.isNotEmpty) scheduleMicrotask(_answerAsked);
     if (_held.isNotEmpty) _advanceLater();
-    _shieldLater();
+    shieldLater();
     notifyListeners();
   }
 
   @override
   void dispose() {
     _isDisposed = true;
+    _retry?.cancel();
     battleMap.removeListener(_onMapChanged);
     for (final listener in _listeners) {
       unawaited(listener.cancel());

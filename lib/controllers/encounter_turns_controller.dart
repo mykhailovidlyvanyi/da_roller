@@ -148,6 +148,7 @@ class EncounterTurnsController extends ChangeNotifier {
     this.casts,
   }) {
     battleMap.addListener(_onMapChanged);
+    casts?.isTurnHeld = () => _holds > 0;
     npcs
       ..onBonusLost = _takeBonusFromStarts
       ..onManaChanged = addManaToStarts
@@ -428,7 +429,10 @@ class EncounterTurnsController extends ChangeNotifier {
         Future(() {
           _holds--;
           _follow();
-          if (!_isDisposed) _sendAsked();
+          if (_isDisposed) return;
+
+          casts?.shieldLater();
+          _sendAsked();
         }),
       );
     };
