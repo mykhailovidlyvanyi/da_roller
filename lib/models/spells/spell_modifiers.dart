@@ -5,6 +5,9 @@
 enum SpellRestriction {
   none,
 
+  // No Run and no charge. The Move is free.
+  noRun,
+
   // The turn has no major action.
   noMajorAction,
 
@@ -24,9 +27,19 @@ class SpellModifiers {
 
   // Defence set to the spellpower, as Arcane Shield does. Null otherwise.
   final int? shieldDefence;
+
+  // Added to Defence against ranged attacks only.
+  final int rangedDefence;
   final int armor;
   final int speed;
   final int attack;
+
+  // Added to the attacks with melee weapons or with ranged ones only.
+  final int meleeAttack;
+  final int rangedAttack;
+
+  // Added to the casting rolls only.
+  final int spellcasting;
   final int meleeDamage;
 
   // Melee damage that pierces armour, though the rest of the damage does not.
@@ -53,6 +66,9 @@ class SpellModifiers {
 
   // Added to the tests against the spellpower of somebody's spell only.
   final int testsAgainstSpellpower;
+
+  // Added to the tests of Willpower and of its focuses only.
+  final int willpowerTests;
 
   // Added to the attributes, by their names, and so to all that depends on them.
   final Map<String, int> attributes;
@@ -91,9 +107,13 @@ class SpellModifiers {
   const SpellModifiers({
     this.defence = 0,
     this.shieldDefence,
+    this.rangedDefence = 0,
     this.armor = 0,
     this.speed = 0,
     this.attack = 0,
+    this.meleeAttack = 0,
+    this.rangedAttack = 0,
+    this.spellcasting = 0,
     this.meleeDamage = 0,
     this.penetratingMeleeDamage = 0,
     this.meleeDamageDice = 0,
@@ -104,6 +124,7 @@ class SpellModifiers {
     this.pierceArmorDiscount = 0,
     this.tests = 0,
     this.testsAgainstSpellpower = 0,
+    this.willpowerTests = 0,
     this.attributes = const {},
     this.lightningAttackCost,
     this.restriction = SpellRestriction.none,
@@ -131,9 +152,13 @@ class SpellModifiers {
   }) => SpellModifiers(
     defence: defence,
     shieldDefence: shieldDefence ?? this.shieldDefence,
+    rangedDefence: rangedDefence,
     armor: armor ?? this.armor,
     speed: speed ?? this.speed,
     attack: attack,
+    meleeAttack: meleeAttack,
+    rangedAttack: rangedAttack,
+    spellcasting: spellcasting,
     meleeDamage: meleeDamage ?? this.meleeDamage,
     penetratingMeleeDamage:
         penetratingMeleeDamage ?? this.penetratingMeleeDamage,
@@ -145,6 +170,7 @@ class SpellModifiers {
     pierceArmorDiscount: pierceArmorDiscount,
     tests: tests,
     testsAgainstSpellpower: testsAgainstSpellpower,
+    willpowerTests: willpowerTests,
     attributes: attributes,
     lightningAttackCost: lightningAttackCost,
     restriction: restriction,
@@ -166,9 +192,13 @@ class SpellModifiers {
   int get weight => [
     defence,
     shieldDefence ?? 0,
+    rangedDefence,
     armor,
     speed,
     attack,
+    meleeAttack,
+    rangedAttack,
+    spellcasting,
     meleeDamage,
     penetratingMeleeDamage,
     meleeDamageDice,
@@ -179,6 +209,7 @@ class SpellModifiers {
     pierceArmorDiscount,
     tests,
     testsAgainstSpellpower,
+    willpowerTests,
     ...attributes.values,
     if (lightningAttackCost != null) 1,
     restriction.index,

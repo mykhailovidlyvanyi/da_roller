@@ -25,6 +25,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
@@ -618,7 +619,10 @@ class EncounterTurnsController extends ChangeNotifier {
 
       rolls.forgetCast(spellId);
       for (final spell in combat.spells) {
-        if (spell.castId == cast.rollId) combat.removeSpell(spell);
+        if (spell.castId == cast.rollId &&
+            !ActiveSpellService.isZoneOnMap(spell)) {
+          combat.removeSpell(spell);
+        }
       }
     }
   }

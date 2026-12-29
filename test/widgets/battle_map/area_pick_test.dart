@@ -35,7 +35,7 @@ void main() {
         maxTargets: () => maxTargets,
         canPickSelf: spell.canTargetSelf,
         termsOf: (_) => (cost: 0, isBlocked: false, isLate: false, note: null),
-        onCast: (_, {mainTargetId}) {},
+        onCast: (_, {mainTargetId, place}) {},
       ),
     );
   }

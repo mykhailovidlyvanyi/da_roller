@@ -50,6 +50,7 @@ void main() {
                   target,
                   secondaries = const [],
                   mainTargetId,
+                  place,
                 }) => casts.add(spell.id),
                 onRollEffect: (spell) => effectRolls.add(spell.id),
               ),

@@ -20,6 +20,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:uuid/uuid.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
@@ -746,6 +747,7 @@ class _CharacterControllerState extends State<CharacterController> {
     RollTarget? target,
     List<RollTarget> secondaries = const [],
     String? mainTargetId,
+    HexCell? place,
   }) async {
     final l10n = context.l10n;
 
@@ -762,7 +764,7 @@ class _CharacterControllerState extends State<CharacterController> {
     if (casting.blockOf(spell) != null) return;
 
     // One picked in the grimoire has moved away since it was built.
-    if (casting.isCastInGrimoire(spell)) {
+    if (casting.isPickedInGrimoire(spell)) {
       final inReach = {...casting.targetsInReach(spell), ?casting.selfTarget};
       if (![?target, ...secondaries].every(inReach.contains)) {
         return setState(() {});
@@ -873,6 +875,7 @@ class _CharacterControllerState extends State<CharacterController> {
         target: target,
         secondaries: arcs,
         mainTargetId: mainTargetId,
+        place: place,
         testIds: testIdsByToken,
       ));
     }

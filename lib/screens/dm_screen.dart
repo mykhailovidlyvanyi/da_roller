@@ -794,7 +794,9 @@ class _DmScreenState extends State<DmScreen> {
           final tests = _npcTests(targetTests);
           final spellTurns = _spellTurns;
           final steps = spellTurns?.steps ?? const <SpellTurnStep>[];
-          if (tests.isEmpty && steps.isEmpty) return const SizedBox.shrink();
+          final bumps = spellTurns?.bumps ?? const <SpellBump>[];
+          final hasSpells = steps.isNotEmpty || bumps.isNotEmpty;
+          if (tests.isEmpty && !hasSpells) return const SizedBox.shrink();
 
           return RollPanels(
             isHistoryOpen: _showRollHistory,
@@ -802,10 +804,11 @@ class _DmScreenState extends State<DmScreen> {
             isAtTop: _showsBattleMap && !_isMapGrimoireOpen,
             panelWidth: NpcTestsPanel.width,
             children: [
-              if (spellTurns != null && steps.isNotEmpty)
+              if (spellTurns != null && hasSpells)
                 SpellTurnPanel(
                   roller: spellTurns,
                   steps: steps,
+                  bumps: bumps,
                   canRoll: !_dice.isRolling,
                 ),
               if (tests.isNotEmpty)

@@ -707,8 +707,6 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.fiveMinutes,
     targetNumber: 10,
   ),
-  // TODO: find the range of the spell in the rulebook, its text gives
-  // none, and fill its reach.
   Spell(
     id: 'glyph_of_paralysis',
     school: SpellSchool.creation,
@@ -720,6 +718,8 @@ const List<Spell> spells = [
       focusIds: ['constitution_stamina'],
       timing: SpellTestTiming.onTrigger,
     ),
+    area: CircleAtPoint(2, affects: AreaSide.enemies),
+    reach: [ReachZone(ReachKind.attack, 2)],
   ),
   Spell(
     id: 'glyph_of_repulsion',
@@ -741,8 +741,6 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.oneMinute,
     targetNumber: 11,
   ),
-  // TODO: find the range of the spell in the rulebook, its text gives
-  // none, and fill its reach.
   Spell(
     id: 'glyph_of_warding',
     school: SpellSchool.creation,
@@ -752,6 +750,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('glyph_of_paralysis')],
     area: CircleAtPoint(3, affects: AreaSide.allies),
+    reach: [ReachZone(ReachKind.support, 2)],
   ),
   Spell(
     id: 'grease',
@@ -762,7 +761,6 @@ const List<Spell> spells = [
     targetNumber: 15,
     test: SpellTest(focusIds: ['dexterity_acrobatics']),
     prerequisites: [SpellPrerequisiteSpell('spell_wisp')],
-    roll: SpellRoll.damage(1, isPenetrating: true),
     area: CircleAtPoint(5),
     reach: [
       ReachZone(ReachKind.attack, 30),

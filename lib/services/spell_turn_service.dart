@@ -1,29 +1,32 @@
 //lib/services/spell_turn_service.dart
 
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/spell_effect_service.dart';
 
-// Something a spell waits for at the start of the turn of its target.
+// A token a spell pushed into something.
+typedef SpellBump = ({
+  SpellZoneEvent event,
+  Spell spell,
+  BattleMapToken target,
+});
+
+// Something a spell on the map waits for.
 sealed class SpellTurnStep {
-  final SpellEffect effect;
   final Spell spell;
   final BattleMapToken target;
 
-  // The turn of the target, by Combatant.turns.
-  final int turn;
+  const SpellTurnStep({required this.spell, required this.target});
 
-  const SpellTurnStep({
-    required this.effect,
-    required this.spell,
-    required this.target,
-    required this.turn,
-  });
+  // What it comes from.
+  LastingSpell get source;
 
   // The token whose player has to roll.
   BattleMapToken get roller;
@@ -31,19 +34,27 @@ sealed class SpellTurnStep {
   String get key;
 }
 
-// The target makes its test again.
+// The target makes its test again at the start of their turn.
 class SpellTurnTest extends SpellTurnStep {
+  final SpellEffect effect;
+
+  // The turn of the target, by Combatant.turns.
+  final int turn;
+
   // Whether it was made and failed, but the target may still roll it again, see
   // SpellEffect.rerollAt.
   final bool isRerollAwaited;
 
   const SpellTurnTest({
     required this.isRerollAwaited,
-    required super.effect,
+    required this.effect,
     required super.spell,
     required super.target,
-    required super.turn,
+    required this.turn,
   });
+
+  @override
+  LastingSpell get source => effect;
 
   @override
   BattleMapToken get roller => target;
@@ -52,8 +63,13 @@ class SpellTurnTest extends SpellTurnStep {
   String get key => 'test-${effect.id}';
 }
 
-// The caster rolls the damage or the healing.
+// The caster rolls the damage or the healing at the start of the turn of the target.
 class SpellTurnRoll extends SpellTurnStep {
+  final SpellEffect effect;
+
+  // As of [SpellTurnTest].
+  final int turn;
+
   final BattleMapToken caster;
   final SpellRoll roll;
 
@@ -61,20 +77,78 @@ class SpellTurnRoll extends SpellTurnStep {
   final bool isReady;
 
   const SpellTurnRoll({
-    required super.effect,
+    required this.effect,
     required super.spell,
     required super.target,
-    required super.turn,
+    required this.turn,
     required this.caster,
     required this.roll,
     required this.isReady,
   });
 
   @override
+  LastingSpell get source => effect;
+
+  @override
   BattleMapToken get roller => caster;
 
   @override
   String get key => 'roll-${effect.id}';
+}
+
+// One in a zone makes the test against it, whoever has the turn.
+class SpellZoneTestStep extends SpellTurnStep {
+  final SpellZone zone;
+  final SpellZoneEvent event;
+
+  const SpellZoneTestStep({
+    required this.zone,
+    required this.event,
+    required super.spell,
+    required super.target,
+  });
+
+  bool get isRerollAwaited => event.test == SpellZoneTest.rerollable;
+
+  @override
+  LastingSpell get source => zone;
+
+  @override
+  BattleMapToken get roller => target;
+
+  @override
+  String get key => 'test-${event.id}';
+}
+
+// The caster rolls the damage of a zone, once for all of [targets].
+class SpellZoneRollStep extends SpellTurnStep {
+  final SpellZone zone;
+  final List<SpellZoneEvent> events;
+  final List<BattleMapToken> targets;
+  final BattleMapToken caster;
+  final SpellRoll roll;
+
+  // False while it still depends on the test of the target.
+  final bool isReady;
+
+  SpellZoneRollStep({
+    required this.zone,
+    required this.events,
+    required this.targets,
+    required this.caster,
+    required this.roll,
+    required this.isReady,
+    required super.spell,
+  }) : super(target: targets.first);
+
+  @override
+  LastingSpell get source => zone;
+
+  @override
+  BattleMapToken get roller => caster;
+
+  @override
+  String get key => 'roll-${events.first.id}';
 }
 
 // Whether the target may try to break free of a spell now.
@@ -96,9 +170,89 @@ enum SpellEscapeState {
 class SpellTurnService {
   SpellTurnService._();
 
+  // What the spells on the map still wait for.
+  static List<SpellTurnStep> stepsOf(BattleMap map) => [
+    ..._stepsOfTurn(map),
+    ..._stepsOfZones(map),
+  ];
+
+  // Those that a spell pushed into something, for the game master to deal with.
+  static List<SpellBump> bumpsOf(BattleMap map) => [
+    for (final event in map.zoneEvents)
+      if (event.trigger == SpellZoneTrigger.bumped)
+        if ((findSpellById(event.spellId), map.tokenById(event.targetId)) case (
+          final spell?,
+          final target?,
+        ))
+          (event: event, spell: spell, target: target),
+  ];
+
+  static List<SpellTurnStep> _stepsOfZones(BattleMap map) {
+    final steps = <SpellTurnStep>[];
+    final ignited = <String>{};
+
+    for (final event in map.zoneEvents) {
+      final zone = map.zoneOf(event.castId);
+      final target = map.tokenById(event.targetId);
+      final spell = findSpellById(event.spellId);
+      if (zone == null || target == null || spell == null) continue;
+      // Until its upkeep is paid.
+      if (map.roundsLeftOf(zone) == 0) continue;
+
+      final rule = spellZoneRules[zone.spellId]?.eventOf(zone, event.trigger);
+      if (rule == null) continue;
+
+      final test = event.test;
+      final isTestOpen =
+          test == SpellZoneTest.awaited || test == SpellZoneTest.rerollable;
+      if (isTestOpen) {
+        steps.add(
+          SpellZoneTestStep(
+            zone: zone,
+            event: event,
+            spell: spell,
+            target: target,
+          ),
+        );
+      }
+
+      final caster = map.tokenById(zone.casterId);
+      final roll = test == SpellZoneTest.passed
+          ? rule.passedDamage
+          : rule.damage;
+      if (caster == null || roll == null || event.isRolled) continue;
+
+      // The fire takes hold of all of them with one roll.
+      final isShared = event.trigger == SpellZoneTrigger.ignited;
+      if (isShared && !ignited.add(event.castId)) continue;
+
+      final events = isShared
+          ? [
+              for (final other in map.zoneEvents)
+                if (other.castId == event.castId &&
+                    other.trigger == event.trigger &&
+                    !other.isRolled)
+                  other,
+            ]
+          : [event];
+      steps.add(
+        SpellZoneRollStep(
+          zone: zone,
+          events: events,
+          targets: [for (final one in events) ?map.tokenById(one.targetId)],
+          caster: caster,
+          roll: roll,
+          isReady: rule.isRollFree || !isTestOpen,
+          spell: spell,
+        ),
+      );
+    }
+    return steps;
+  }
+
   // What the spells on the one whose turn goes on still wait for, the oldest first.
   // Only for a spell put before this turn of theirs.
-  static List<SpellTurnStep> stepsOf(BattleMap map) {
+  static List<SpellTurnStep> _stepsOfTurn(BattleMap map) {
     final target = map.currentToken;
     final turn = target == null ? 0 : map.turnsOf(target.id);
     if (target == null || turn == 0) return const [];

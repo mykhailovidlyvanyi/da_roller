@@ -11,12 +11,16 @@ import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/battle_rules.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
@@ -61,7 +65,14 @@ class _OpenCast {
   // Those who have rolled, and whether they passed, until it is dealt with.
   final Map<String, bool> rolled = {};
 
-  bool hasPut = false;
+  // The Dragon Dice of their tests.
+  final Map<String, int> dragonDice = {};
+
+  // Those who have failed, for a spell that moves them all at once.
+  final Set<String> failed = {};
+
+  // Whether what the sheet keeps of it stands, though it works on nobody.
+  bool hasPut;
   bool isOver = false;
 
   _OpenCast({
@@ -74,6 +85,7 @@ class _OpenCast {
     required this.hasRecord,
     required this.mainId,
     required this.openTests,
+    this.hasPut = false,
   });
 }
 
@@ -91,6 +103,9 @@ class SpellEffectsController extends ChangeNotifier {
   final NpcRosterController npcs;
   final DeviceHeroes heroes;
   final TargetTestsController? tests;
+
+  // See BattleRules.resolvesAttacks.
+  final bool resolvesAttacks;
 
   final List<_OpenCast> _open = [];
 
@@ -114,6 +129,7 @@ class SpellEffectsController extends ChangeNotifier {
     required this.npcs,
     required this.heroes,
     this.tests,
+    this.resolvesAttacks = BattleRules.resolvesAttacks,
   }) {
     battleMap.addListener(_onMapChanged);
     tests?.addListener(_onTestsChanged);
@@ -276,11 +292,9 @@ class SpellEffectsController extends ChangeNotifier {
     final token = _tokenOf(sheetId);
     final record = token == null ? null : _recordOf(token, castId);
     final rounds = record?.roundsLeft;
-    final effect = battleMap.map.effects.firstWhereOrNull(
-      (effect) => effect.castId == castId,
-    );
-    if (token == null || rounds == null || effect == null) return;
-    if ((battleMap.map.roundsLeftOf(effect) ?? effect.rounds) == rounds) return;
+    final onMap = _onMap(castId);
+    if (token == null || rounds == null || onMap == null) return;
+    if ((battleMap.map.roundsLeftOf(onMap) ?? onMap.rounds) == rounds) return;
 
     battleMap.perform(
       SetSpellEffectRounds(
@@ -299,8 +313,14 @@ class SpellEffectsController extends ChangeNotifier {
       _characterOf(token)?.combat.spells
           .firstWhereOrNull((spell) => spell.castId == castId);
 
-  bool _isOnMap(String castId) =>
-      battleMap.map.effects.any((effect) => effect.castId == castId);
+  // The zone of the cast, or its effect on any of the targets.
+  LastingSpell? _onMap(String castId) =>
+      battleMap.map.zoneOf(castId) ??
+      battleMap.map.effects.firstWhereOrNull(
+        (effect) => effect.castId == castId,
+      );
+
+  bool _isOnMap(String castId) => _onMap(castId) != null;
 
   // -- The map ----------------------------------------------------------------
 
@@ -348,8 +368,8 @@ class SpellEffectsController extends ChangeNotifier {
     _dropOfAbsent();
   }
 
-  // The effects of the cast are gone from all its targets, as when the game master
-  // has ended them, the spell of somebody else came to the table first, or a new cast
+  // The zone of the cast is gone, or its effects from all its targets, as when the
+  // game master has ended them, the spell of somebody else came to the table first, or a new cast
   // took their place while they waited for the upkeep: there is nothing to keep up.
   void _dropGone(BattleMapToken token, Character character) {
     final gone = [
@@ -380,7 +400,8 @@ class SpellEffectsController extends ChangeNotifier {
     }
   }
 
-  // The spells one had on themselves before their token came to the map.
+  // The spells one had on themselves or around them before their token came to the
+  // map.
   void _putOwn(BattleMapToken token, Character character) {
     for (final record in [...character.combat.spells]) {
       final spell = findSpellById(record.spellId);
@@ -394,6 +415,10 @@ class SpellEffectsController extends ChangeNotifier {
         continue;
       }
 
+      final zoneRule = spellZoneRules[record.spellId];
+      // Nobody knows where on the map it is.
+      if (zoneRule != null && !zoneRule.isAroundCaster) continue;
+
       final castId = record.castId ?? const Uuid().v4();
       final effectOn = _effectMaker(
         castId: castId,
@@ -404,7 +429,11 @@ class SpellEffectsController extends ChangeNotifier {
         caster: character,
       );
       final isPut = battleMap.perform(
-        PutSpellEffects([effectOn(token.id, isResisted: false)]),
+        zoneRule == null
+            ? PutSpellEffects([effectOn(token.id, isResisted: false)])
+            : PutSpellZone(
+                _zoneLike(effectOn(token.id, isResisted: false), token, null),
+              ),
         by: _actorOf(token),
       );
       _changeSheet(token, (character) {
@@ -468,6 +497,26 @@ class SpellEffectsController extends ChangeNotifier {
     );
   }
 
+  // The zone of a cast that would give [effect] to its targets.
+  static SpellZone _zoneLike(
+    SpellEffect effect,
+    BattleMapToken caster,
+    HexCell? center,
+  ) => SpellZone(
+    castId: effect.castId,
+    spellId: effect.spellId,
+    step: effect.step,
+    casterId: caster.id,
+    casterKind: caster.kind,
+    magic: effect.magic,
+    spellpower: effect.spellpower,
+    span: effect.span,
+    rounds: effect.rounds,
+    hasUpkeep: effect.hasUpkeep,
+    center: center,
+    radius: spellZoneRules[effect.spellId]!.radius,
+  );
+
   // The one with the token [casterId] has cast a spell. Without a token it stays on
   // their sheet alone.
   void cast(
@@ -479,22 +528,64 @@ class SpellEffectsController extends ChangeNotifier {
     final rule = spell.isCustom ? null : spellEffectRules[spell.id];
     final map = battleMap.map;
     final token = casterId == null ? null : map.tokenById(casterId);
-    if (rule == null || rule.isZone || token == null) return;
+    final zoneRule = spell.isCustom ? null : spellZoneRules[spell.id];
+    if (rule == null && zoneRule == null || token == null) return;
 
     // The turn was taken back while the dice rolled.
     final turnId = tests?.turnId ?? battleMap.turnId;
     if (map.encounter?.isRewound(turnId) ?? false) return;
 
-    final targets = _targetsOf(cast, rule, token);
-    if (targets.isEmpty) return;
-
     final record = character.combat.spells.firstWhereOrNull(
       (record) => record.castId == cast.id,
     );
+    final effectOn = _effectMaker(
+      castId: cast.id,
+      spell: spell,
+      step: cast.step,
+      record: record,
+      token: token,
+      caster: character,
+    );
+    // Without a place it is not on the map, and the sheet alone keeps it.
+    if (zoneRule != null && (zoneRule.isAroundCaster || cast.place != null)) {
+      final isPut = battleMap.perform(
+        PutSpellZone(
+          _zoneLike(
+            effectOn(token.id, isResisted: false),
+            token,
+            zoneRule.isAroundCaster ? null : cast.place,
+          ),
+        ),
+        by: _actorOf(token),
+        turnId: () => turnId,
+      );
+      if (record != null) {
+        _changeSheet(token, (character) {
+          final record = _recordIn(character, cast.id);
+          if (record == null) return;
+
+          isPut
+              ? character.combat.putSpellOnMap(record, cast.id)
+              : character.combat.removeSpell(record);
+        });
+      }
+      // The one from before goes on.
+      if (!isPut) return;
+    }
+    if (rule == null) return;
+
+    final targets = _targetsOf(cast, rule, token);
+    if (targets.isEmpty) return;
+
     if (rule.fall == SpellFall.everyone) {
       for (final target in targets) {
         _knockDown(cast.id, target, rule, turnId);
       }
+    }
+    if (rule.throws == SpellThrow.away) {
+      _throw(cast, rule, token, _actorOf(token), turnId, [
+        for (final target in targets) target.id,
+      ]);
     }
 
     final hasTest = spell.test?.isAskedOnCast ?? false;
@@ -504,19 +595,13 @@ class SpellEffectsController extends ChangeNotifier {
       caster: token,
       by: _actorOf(token),
       turnId: turnId,
-      effectOn: _effectMaker(
-        castId: cast.id,
-        spell: spell,
-        step: cast.step,
-        record: record,
-        token: token,
-        caster: character,
-      ),
+      effectOn: effectOn,
       hasRecord: record != null,
       mainId: rule.isEndedByMainTarget ? _mainIdOf(cast) : null,
       openTests: hasTest
           ? {for (final target in targets) target.id: ?cast.testIds[target.id]}
           : {},
+      hasPut: zoneRule != null,
     );
     if (hasTest) {
       if (open.openTests.isEmpty) return;
@@ -606,6 +691,8 @@ class SpellEffectsController extends ChangeNotifier {
       open.openTests.remove(targetId);
       if (outcome case TestWon(:final winner)) {
         open.rolled[targetId] = winner == TestSide.target;
+        final roll = tests.rollOf(testId, TestSide.target);
+        if (roll != null) open.dragonDice[targetId] = roll.dragonDie;
       }
       hasChanged = true;
     }
@@ -644,6 +731,16 @@ class SpellEffectsController extends ChangeNotifier {
     if (open.openTests.isNotEmpty) return;
 
     _close(open);
+    if (open.failed.isNotEmpty) {
+      _throw(
+        open.cast,
+        open.rule,
+        open.caster,
+        open.by,
+        open.turnId,
+        open.failed,
+      );
+    }
     // It works on nobody, or they all had the spell already.
     if (open.hasRecord && !open.hasPut) {
       _changeSheet(open.caster, (character) {
@@ -664,14 +761,35 @@ class SpellEffectsController extends ChangeNotifier {
     final rolled = {...open.rolled};
     open.rolled.clear();
 
-    if (rule.fall == SpellFall.thoseWhoFail) {
-      for (final MapEntry(key: targetId, value: hasPassed) in rolled.entries) {
-        final target = battleMap.map.tokenById(targetId);
-        if (hasPassed || target == null) continue;
-
+    final failed = [
+      for (final MapEntry(key: targetId, value: hasPassed) in rolled.entries)
+        if (!hasPassed) targetId,
+    ];
+    for (final targetId in switch (rule.fall) {
+      SpellFall.thoseWhoFail => failed,
+      SpellFall.thoseWhoPass => rolled.keys.where((id) => rolled[id]!),
+      SpellFall.nobody || SpellFall.everyone => const <String>[],
+    }) {
+      if (battleMap.map.tokenById(targetId) case final target?) {
         _knockDown(open.cast.id, target, rule, open.turnId);
       }
     }
+    if (rule.throws case SpellThrow.toEdge || SpellThrow.toMiddle) {
+      open.failed.addAll(failed);
+    }
+    for (final targetId in failed) {
+      _hurtByDie(open, targetId);
+    }
+    if (spellZoneRules[open.cast.spell.id]?.sparesPassed ?? false) {
+      if (failed.isNotEmpty) {
+        battleMap.perform(
+          MarkInSpellZone(open.cast.id, failed),
+          by: open.by,
+          turnId: () => open.turnId,
+        );
+      }
+    }
+    if (rule.isLeftByZone) return;
 
     final effects = [
       for (final MapEntry(key: targetId, value: hasPassed) in rolled.entries)
@@ -698,6 +816,73 @@ class SpellEffectsController extends ChangeNotifier {
     });
   }
 
+  // Half the Magic of the caster, for a target whose Dragon Die was low.
+  void _hurtByDie(_OpenCast open, String targetId) {
+    final most = open.rule.halfMagicUpToDragonDie;
+    final dragonDie = open.dragonDice[targetId];
+    final target = battleMap.map.tokenById(targetId);
+    if (most == null || dragonDie == null || target == null) return;
+
+    final damage = SpellRollService.halfMagic(
+      open.effectOn(targetId, isResisted: false).magic,
+    );
+    if (dragonDie > most || !resolvesAttacks || damage == 0) return;
+
+    tests?.dealDamage(
+      target: _rollTargetOf(target),
+      damage: damage,
+      isPenetrating: true,
+      damageId: '${open.cast.id} $targetId',
+      turnId: open.turnId,
+    );
+  }
+
+  // Moves the tokens [targetIds] the way the spell throws them, all at once.
+  void _throw(
+    SpellCast cast,
+    SpellEffectRule rule,
+    BattleMapToken caster,
+    BattleMapActor by,
+    String? turnId,
+    Iterable<String> targetIds,
+  ) {
+    // The caster may have moved while the targets rolled.
+    final own = battleMap.map.tokenById(caster.id)?.cell;
+    final area = cast.spell.area;
+    final center = area is CircleAtPoint ? cast.place : own;
+    if (center == null) return;
+
+    battleMap.perform(
+      MoveTokensBySpell(
+        castId: cast.id,
+        spellId: cast.spell.id,
+        casterId: caster.id,
+        center: center,
+        move: switch (rule.throws) {
+          SpellThrow.nowhere => throw StateError('It throws nobody.'),
+          SpellThrow.away => SpellMove.away,
+          SpellThrow.toEdge => SpellMove.toEdge,
+          SpellThrow.toMiddle => SpellMove.toMiddle,
+        },
+        meters:
+            rule.throwMeters ??
+            switch (area) {
+              CircleAtPoint(:final radius) => radius,
+              _ => 0,
+            },
+        targetIds: [...targetIds],
+      ),
+      by: by,
+      turnId: () => turnId,
+    );
+  }
+
+  static RollTarget _rollTargetOf(BattleMapToken token) => RollTarget(
+    name: token.label,
+    tokenId: token.id,
+    characterId: token.kind == BattleMapTokenKind.hero ? token.sourceId : null,
+  );
+
   static ActiveSpell? _recordIn(Character character, String castId) => character
       .combat
       .spells
@@ -711,13 +896,7 @@ class SpellEffectsController extends ChangeNotifier {
   ) => tests?.knockDown(
     KnockedDown(
       castId: castId,
-      target: RollTarget(
-        name: target.label,
-        tokenId: target.id,
-        characterId: target.kind == BattleMapTokenKind.hero
-            ? target.sourceId
-            : null,
-      ),
+      target: _rollTargetOf(target),
       losesPrepared: rule.losesPrepared,
       turnId: turnId,
     ),
@@ -728,6 +907,9 @@ class SpellEffectsController extends ChangeNotifier {
   // Ends the effect on its target. Null when [by] may not: only the game master
   // ends the spells of others.
   VoidCallback? endOf(TokenEffect one, {required BattleMapActor by}) {
+    // It is not on the target alone.
+    if (one.isFromZone) return null;
+
     final caster = battleMap.map.tokenById(one.effect.casterId);
     if (!by.isGameMaster && (caster == null || !by.controls(caster))) {
       return null;

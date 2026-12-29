@@ -332,7 +332,9 @@ class CharacterActionsService {
         run: 0,
       );
     }
-    final run = combat.isProne ? 0 : max(0, combat.calculateRun(speed));
+    final run = combat.isProne || spells.forbiddingRuns.isNotEmpty
+        ? 0
+        : max(0, combat.calculateRun(speed));
 
     final runInstead =
         !hasNoMajorAction &&

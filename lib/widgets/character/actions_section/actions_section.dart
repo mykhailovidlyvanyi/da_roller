@@ -1212,6 +1212,7 @@ class _ActionsSectionState extends State<ActionsSection> {
     widget.combat,
     cost: action.cost,
     isMove: action.movePart != null || action.distance != null,
+    isRun: action.id == 'run' || action.id == 'charge',
     isAttack: action.attack != null || action.spell?.type == SpellType.attack,
   );
 

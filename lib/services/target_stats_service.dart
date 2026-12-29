@@ -19,6 +19,9 @@ class TargetStats {
 
   // Added to [defence] against melee attacks only.
   final int meleeDefence;
+
+  // The same against ranged attacks only.
+  final int rangedDefence;
   final int armor;
 
   // Armour against penetrating damage.
@@ -30,13 +33,14 @@ class TargetStats {
   const TargetStats({
     required this.defence,
     this.meleeDefence = 0,
+    this.rangedDefence = 0,
     required this.armor,
     this.penetratingArmor = 0,
     this.isImmuneToDamage = false,
   });
 
   int defenceAgainst({required bool isMelee}) =>
-      defence + (isMelee ? meleeDefence : 0);
+      defence + (isMelee ? meleeDefence : rangedDefence);
 
   // What the armour takes off the damage, more than there is of it when it is all
   // of one kind, as the roll history tells the whole armour then.
@@ -78,6 +82,7 @@ class TargetStats {
       other is TargetStats &&
       other.defence == defence &&
       other.meleeDefence == meleeDefence &&
+      other.rangedDefence == rangedDefence &&
       other.armor == armor &&
       other.penetratingArmor == penetratingArmor &&
       other.isImmuneToDamage == isImmuneToDamage;
@@ -86,6 +91,7 @@ class TargetStats {
   int get hashCode => Object.hash(
     defence,
     meleeDefence,
+    rangedDefence,
     armor,
     penetratingArmor,
     isImmuneToDamage,
@@ -93,7 +99,8 @@ class TargetStats {
 
   @override
   String toString() =>
-      'TargetStats($defence, +$meleeDefence melee, $armor, '
+      'TargetStats($defence, +$meleeDefence melee, '
+      '+$rangedDefence ranged, $armor, '
       '$penetratingArmor penetrating${isImmuneToDamage ? ', immune' : ''})';
 }
 
@@ -116,6 +123,8 @@ class TargetStatsService {
     int? defenceOverride,
     int? armorOverride,
   }) {
+    final spells = ActiveSpellService.spellsInEffect(character);
+
     return TargetStats(
       defence: CharacterStatusService.defence(
         character,
@@ -123,10 +132,10 @@ class TargetStatsService {
       ),
       meleeDefence: CombatEffectService.activeEffects(character)
           .fold(0, (sum, active) => sum + active.modifiers.meleeDefence),
+      rangedDefence: spells.total((modifiers) => modifiers.rangedDefence),
       armor: CharacterStatusService.armor(character, override: armorOverride),
       penetratingArmor: ArmorPenaltyService.penetratingArmorRating(character),
-      isImmuneToDamage: ActiveSpellService.spellsInEffect(character)
-          .isImmuneToDamage,
+      isImmuneToDamage: spells.isImmuneToDamage,
     );
   }
 }

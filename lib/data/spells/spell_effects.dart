@@ -5,7 +5,21 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_modifiers.dart';
 
 // Whom a spell knocks down.
-enum SpellFall { nobody, thoseWhoFail, everyone }
+enum SpellFall { nobody, thoseWhoFail, thoseWhoPass, everyone }
+
+// Where a spell throws those it is cast on, see MoveTokensBySpell.
+enum SpellThrow {
+  nowhere,
+
+  // Away from the caster, all of them.
+  away,
+
+  // Out of the middle of the area to its edge, those who fail.
+  toEdge,
+
+  // To the middle of the area or next to the caster, those who fail.
+  toMiddle,
+}
 
 // What the Magic of the caster, or their spellpower, gives in a spell.
 enum SpellMagicBonus {
@@ -115,9 +129,24 @@ class SpellEffectRule {
   // Whether nothing lasts on the other targets when the main one passes the test.
   final bool isEndedByMainTarget;
 
-  // Whether it belongs to a place rather than to its targets. Such a spell is not
-  // put on the tokens yet, and works on the sheet of the caster alone.
-  final bool isZone;
+  // Whether the cast itself puts nothing of this on its targets: the zone of the spell
+  // leaves it on those who come to it, see SpellZoneRule.
+  final bool isLeftByZone;
+
+  // How long that lasts, for one that has no rounds of its own.
+  final bool lastsUntilNextTurn;
+
+  // The rounds that lasts are one die with this many sides. Null for no die.
+  final int? roundsDie;
+
+  final SpellThrow throws;
+
+  // How far it throws, in metres. Null for as far as [throws] tells.
+  final int? throwMeters;
+
+  // The most on the Dragon Die of a failed test with which the target takes damage of
+  // half the Magic of the caster too. Null for no such damage.
+  final int? halfMagicUpToDragonDie;
 
   // Whether it is never on the caster: with nobody picked it lasts on nobody.
   final bool isForOthers;
@@ -140,7 +169,12 @@ class SpellEffectRule {
     this.losesPrepared = false,
     this.rounds,
     this.isEndedByMainTarget = false,
-    this.isZone = false,
+    this.isLeftByZone = false,
+    this.lastsUntilNextTurn = false,
+    this.roundsDie,
+    this.throws = SpellThrow.nowhere,
+    this.throwMeters,
+    this.halfMagicUpToDragonDie,
     this.isForOthers = false,
     this.turn,
     this.sleeperTest = 0,
@@ -230,7 +264,7 @@ const Map<String, SpellEffectRule> spellEffectRules = {
   'entropic_cloud': SpellEffectRule(
     modifiers: SpellModifiers(attack: 2, stuntPoints: 1),
     canBeOnOther: true,
-    isZone: true,
+    isLeftByZone: true,
   ),
 
   // Attacks, which never work on the sheet of the caster by themselves.
@@ -345,6 +379,57 @@ const Map<String, SpellEffectRule> spellEffectRules = {
   'pit': SpellEffectRule(
     modifiers: SpellModifiers(restriction: SpellRestriction.noMove),
     turn: SpellTurnRule(escape: SpellEscape.minorActionWithoutTest),
+  ),
+  // What the zones leave on those who were in them, and whom their casts knock down.
+  'inferno': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    fall: SpellFall.thoseWhoPass,
+    isLeftByZone: true,
+    turn: SpellTurnRule(
+      escape: SpellEscape.startOfTurn,
+      roll: SpellRoll.damage(1),
+      isRollAfterFailure: true,
+    ),
+  ),
+  'miasma': SpellEffectRule(
+    modifiers: SpellModifiers(attack: -2, defence: -2),
+    isLeftByZone: true,
+    lastsUntilNextTurn: true,
+  ),
+  'glyph_of_paralysis': SpellEffectRule(
+    modifiers: SpellModifiers(
+      restriction: SpellRestriction.noActions,
+      setDefence: 7,
+    ),
+    isLeftByZone: true,
+    roundsDie: 3,
+  ),
+  'blizzard': SpellEffectRule(fall: SpellFall.thoseWhoFail),
+  'earthquake': SpellEffectRule(fall: SpellFall.thoseWhoFail),
+  'grease': SpellEffectRule(fall: SpellFall.thoseWhoFail),
+  // They move those they are cast on.
+  'glyph_of_repulsion': SpellEffectRule(
+    fall: SpellFall.thoseWhoFail,
+    throws: SpellThrow.away,
+    throwMeters: 10,
+  ),
+  'telekinetic_burst': SpellEffectRule(
+    fall: SpellFall.everyone,
+    throws: SpellThrow.toEdge,
+  ),
+  'ensnare': SpellEffectRule(
+    throws: SpellThrow.toMiddle,
+    halfMagicUpToDragonDie: 3,
+  ),
+  'pull_of_the_abyss': SpellEffectRule(
+    modifiers: SpellModifiers(
+      attack: -2,
+      spellcasting: -2,
+      speed: -6,
+      restriction: SpellRestriction.noRun,
+    ),
+    resisted: SpellModifiers(attack: -1, spellcasting: -1),
+    throws: SpellThrow.toMiddle,
   ),
   'fireball': SpellEffectRule(fall: SpellFall.thoseWhoFail),
   'fist_of_the_maker': SpellEffectRule(fall: SpellFall.everyone),

@@ -3,10 +3,12 @@
 import 'dart:math';
 
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_modifiers.dart';
@@ -51,16 +53,22 @@ class SpellEffectService {
   }
 
   // All the spells that work on the token [tokenId] or wait there for their
-  // upkeep, those that reach it from the tokens around it included.
+  // upkeep, those that reach it from the tokens around it and the zones it stands in
+  // included.
   static List<TokenEffect> effectsOn(BattleMap map, String tokenId) {
     final token = map.tokenById(tokenId);
-    if (token == null || map.effects.isEmpty) return const [];
+    if (token == null || map.effects.isEmpty && map.zones.isEmpty) {
+      return const [];
+    }
 
     final found = <TokenEffect>[
       for (final effect in map.effects)
         if (spellEffectRules[effect.spellId] case final rule?
             when _reaches(map, effect, rule, token))
           _resolve(map, effect, rule, token),
+      for (final zone in map.zones)
+        if (_givenIn(map, zone, token) case final modifiers?)
+          _inZone(map, zone, token, modifiers),
     ];
 
     return [
@@ -72,11 +80,56 @@ class SpellEffectService {
             casterName: one.casterName,
             roundsLeft: one.roundsLeft,
             isFromAura: one.isFromAura,
+            isFromZone: one.isFromZone,
             isOverruled: true,
           )
         else
           one,
     ];
+  }
+
+  // What [zone] changes for the token while it stands there. Null for nothing.
+  static SpellModifiers? _givenIn(
+    BattleMap map,
+    SpellZone zone,
+    BattleMapToken token,
+  ) {
+    final rule = spellZoneRules[zone.spellId];
+    if (rule == null || !map.isInZone(zone, token.cell)) return null;
+    if (token.kind == zone.casterKind) return rule.onAllies;
+
+    return rule.sparesPassed && !zone.failedIds.contains(token.id)
+        ? null
+        : rule.onEnemies;
+  }
+
+  static TokenEffect _inZone(
+    BattleMap map,
+    SpellZone zone,
+    BattleMapToken token,
+    SpellModifiers modifiers,
+  ) {
+    final roundsLeft = map.roundsLeftOf(zone);
+
+    return TokenEffect(
+      effect: SpellEffect(
+        castId: zone.castId,
+        spellId: zone.spellId,
+        step: zone.step,
+        casterId: zone.casterId,
+        targetId: token.id,
+        magic: zone.magic,
+        spellpower: zone.spellpower,
+        span: zone.span,
+        rounds: zone.rounds,
+        endRound: zone.endRound,
+        hasUpkeep: zone.hasUpkeep,
+      ),
+      modifiers: roundsLeft == 0 ? const SpellModifiers() : modifiers,
+      casterName: map.tokenById(zone.casterId)?.label,
+      roundsLeft: roundsLeft,
+      isFromZone: true,
+    );
   }
 
   static bool _reaches(

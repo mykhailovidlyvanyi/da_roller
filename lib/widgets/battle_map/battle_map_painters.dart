@@ -133,6 +133,35 @@ class BattleMapAreaPainter extends CustomPainter {
       !setEquals(oldDelegate.cells, cells);
 }
 
+// The hexagons of a zone of a spell. Lighter than those of a cast being placed, as
+// zones may lie over each other.
+class BattleMapZonePainter extends CustomPainter {
+  final Set<HexCell> cells;
+  final Color color;
+
+  const BattleMapZonePainter({required this.cells, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final surface = Paint()..color = color.withValues(alpha: 0.16);
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = color.withValues(alpha: 0.4);
+
+    for (final cell in cells) {
+      final path = HexLayout.pathOf(cell);
+      canvas
+        ..drawPath(path, surface)
+        ..drawPath(path, outline);
+    }
+  }
+
+  @override
+  bool shouldRepaint(BattleMapZonePainter oldDelegate) =>
+      oldDelegate.color != color || !setEquals(oldDelegate.cells, cells);
+}
+
 // A stretch of the way of a token, up to [end]: 0 is where the token stood, 1
 // where it would land.
 typedef WayStretch = ({double end, Color color});

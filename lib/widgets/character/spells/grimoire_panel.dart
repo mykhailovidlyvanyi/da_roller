@@ -174,7 +174,7 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
         ? widget.casting.withTargets(spell, _targets.length)
         : widget.casting;
     final l10n = context.l10n;
-    final targets = casting.isCastInGrimoire(spell)
+    final targets = casting.isPickedInGrimoire(spell)
         ? casting.targetsInReach(spell)
         : const <RollTarget>[];
     // They may have moved away or left the map since they were picked.
@@ -202,7 +202,7 @@ class _GrimoirePanelState extends State<GrimoirePanel> {
                 (_targets.isNotEmpty ||
                     widget.onPickArea != null &&
                         spell.isPickedOnMap &&
-                        !casting.isCastInGrimoire(spell))))
+                        !casting.isPickedInGrimoire(spell))))
           SpellPowerStepper(
             spell: spell,
             casting: casting,

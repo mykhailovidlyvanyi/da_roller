@@ -201,6 +201,10 @@ class BattleMapController extends ChangeNotifier {
             action is StepTurnBack ||
             action is ResistSpellEffect && action.turn != null ||
             action is UseSpellEffectRoll ||
+            action is SettleSpellZoneTest ||
+            action is UseSpellZoneRoll ||
+            action is IgniteSpellZone ||
+            action is MoveTokensBySpell ||
             _changesSheets(action))) {
       return false;
     }

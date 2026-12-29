@@ -27,6 +27,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_zones.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 
 // The spells of Aria on several targets, picked on the battle map: Aria herself
@@ -148,7 +149,20 @@ void main() {
 
   // The map with Aria on it, Bran one hexagon to the right of her, Cara two and
   // the Genlock three.
-  Future<void> play(WidgetTester tester, {bool isInEncounter = false}) async {
+  Future<void> play(
+    WidgetTester tester, {
+    bool isInEncounter = false,
+    List<String> spellIds = const [
+      'group_heal',
+      'flame_blast',
+      'shock',
+      'hallucination',
+      'fireball',
+      'fist_of_the_maker',
+      'mass_rejuvenation',
+      'affliction_hex',
+    ],
+  }) async {
     tester.view.physicalSize = const Size(1600, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -192,16 +206,7 @@ void main() {
           status: CharacterStatus.completed,
           info: const CharacterInfo(name: 'Aria', characterClassId: 'mage'),
           attributes: attributes(magic: 2),
-          spellIds: const [
-            'group_heal',
-            'flame_blast',
-            'shock',
-            'hallucination',
-            'fireball',
-            'fist_of_the_maker',
-            'mass_rejuvenation',
-            'affliction_hex',
-          ],
+          spellIds: spellIds,
           combat: CharacterCombat(
             maxHealth: 40,
             currentHealth: 20,
@@ -661,5 +666,76 @@ void main() {
     await tap(tester, key('grimoire-cast-hallucination'));
     expect(mana(), 45);
     expect(asked(), {'Bran'});
+  });
+
+  group('a spell that stays in its place', () {
+    void keepEffects() {
+      final npcs = NpcRosterController();
+      addTearDown(npcs.dispose);
+      effects = SpellEffectsController(
+        battleMap: map,
+        npcs: npcs,
+        heroes: heroes,
+        tests: tests,
+      );
+    }
+
+    testWidgets('Grease is on the map with its name, and is set on fire and '
+        'removed there', (tester) async {
+      keepEffects();
+      await play(tester, spellIds: const ['grease']);
+      expect(onMap('zone-controls'), findsNothing);
+      await pick(tester, 'grease');
+      await tapCell(tester, beside(4));
+      await cast(tester);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+
+      final zone = map.map.zones.single;
+      expect((zone.spellId, zone.center), ('grease', beside(4)));
+      expect(onMap('map-zone-${zone.castId}'), findsOne);
+      expect(
+        tester.widget<Text>(onMap('map-zone-label-${zone.castId}')).data,
+        'Grease',
+      );
+
+      // The panel of the spells lies over the field.
+      await tap(tester, onMap('ignite-zone-${zone.castId}'));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+      expect(map.map.zones.single.isBurning, isTrue);
+      expect(onMap('ignite-zone-${zone.castId}'), findsNothing);
+      expect(key('spell-turn-panel'), findsOne);
+      expect(find.text('What happens in the zones'), findsOne);
+
+      await tap(tester, onMap('remove-zone-${zone.castId}'));
+      expect(map.map.zones, isEmpty);
+      expect(onMap('zone-controls'), findsNothing);
+    });
+
+    testWidgets('Glyph of Paralysis is placed from the grimoire, and other '
+        'heroes do not see it', (tester) async {
+      keepEffects();
+      await play(tester, spellIds: const ['glyph_of_paralysis']);
+      await tap(tester, onMap('map-actions-tab-major'));
+      await tap(tester, onMap('actions-open-grimoire'));
+      await tap(tester, key('grimoire-cast-glyph_of_paralysis'));
+      expect(onMap('area-pick-bar'), findsOne);
+      expect(mana(), 60);
+      // Out of the two metres it reaches.
+      await tapCell(tester, beside(-2));
+      expect(canCast(tester), isFalse);
+      await tapCell(tester, beside(-1));
+      await cast(tester);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+
+      expect(mana(), 57);
+      final zone = map.map.zones.single;
+      expect(zone.center, beside(-1));
+      expect(onMap('map-zone-${zone.castId}'), findsOne);
+      expect(visibleZones(map.map, BattleMapActor.hero(branId)), isEmpty);
+      expect(visibleZones(map.map, gm), [zone]);
+    });
   });
 }

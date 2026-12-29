@@ -11,13 +11,14 @@ void main() {
     const stats = TargetStats(
       defence: 12,
       meleeDefence: 1,
+      rangedDefence: 3,
       armor: 4,
       penetratingArmor: 2,
     );
 
-    test('adds the melee Defence against melee attacks only', () {
+    test('adds what counts against melee or ranged attacks only', () {
       expect(stats.defenceAgainst(isMelee: true), 13);
-      expect(stats.defenceAgainst(isMelee: false), 12);
+      expect(stats.defenceAgainst(isMelee: false), 15);
     });
 
     test('takes the armour off the damage, never below 0', () {

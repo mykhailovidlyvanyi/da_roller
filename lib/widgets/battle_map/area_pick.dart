@@ -68,7 +68,7 @@ class AreaPick {
   // Whether there is something to cast on. An area may cover nobody.
   bool isReady(BattleMap map, BattleMapToken caster) => switch (area) {
     PickedTargets() => targetsOn(map, caster).isNotEmpty,
-    _ => _placeOn(map, caster) != null,
+    _ => placeOn(map, caster) != null,
   };
 
   bool get _isAroundTarget => switch (area) {
@@ -85,8 +85,9 @@ class AreaPick {
     return main != null && _reaches(main.cell, caster) ? main : null;
   }
 
-  // The caster may have moved since the place was picked, or the main target.
-  HexCell? _placeOn(BattleMap map, BattleMapToken caster) {
+  // The middle of the area now, as the caster or the main target may have moved since it
+  // was picked. Null until it has one, and for targets picked one by one.
+  HexCell? placeOn(BattleMap map, BattleMapToken caster) {
     final place = this.place;
 
     return switch (area) {
@@ -102,7 +103,7 @@ class AreaPick {
   // The hexagons of the area. Empty until it has a place, and for targets picked
   // one by one.
   Set<HexCell> cellsOn(BattleMap map, BattleMapToken caster) {
-    final place = _placeOn(map, caster);
+    final place = placeOn(map, caster);
     if (place == null) return const {};
 
     Set<HexCell> circle(int meters) =>
@@ -168,7 +169,7 @@ class AreaPick {
     final placed = AreaPick(request, place: cell);
     return switch (area) {
       CircleAtPoint() ||
-      StripFromCaster() => placed._placeOn(map, caster) == null ? this : placed,
+      StripFromCaster() => placed.placeOn(map, caster) == null ? this : placed,
       CircleAroundCaster() || PickedTargets() => this,
     };
   }

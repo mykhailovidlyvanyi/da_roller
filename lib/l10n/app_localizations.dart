@@ -5097,6 +5097,36 @@ abstract class AppLocalizations {
   /// **'{bonus} Defence in melee'**
   String effectMeleeDefence(String bonus);
 
+  /// No description provided for @effectRangedDefence.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} Defence against ranged attacks'**
+  String effectRangedDefence(String bonus);
+
+  /// No description provided for @effectMeleeAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to melee attacks'**
+  String effectMeleeAttack(String bonus);
+
+  /// No description provided for @effectRangedAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to ranged attacks'**
+  String effectRangedAttack(String bonus);
+
+  /// No description provided for @effectSpellcasting.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to spellcasting'**
+  String effectSpellcasting(String bonus);
+
+  /// No description provided for @effectWillpowerTests.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} to Willpower tests'**
+  String effectWillpowerTests(String bonus);
+
   /// No description provided for @effectAttack.
   ///
   /// In en, this message translates to:
@@ -5295,6 +5325,78 @@ abstract class AppLocalizations {
   /// **'waits for its upkeep'**
   String get effectAwaitsUpkeep;
 
+  /// No description provided for @zoneEventEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has entered'**
+  String zoneEventEntered(String name);
+
+  /// No description provided for @zoneEventTurnStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} starts the turn inside'**
+  String zoneEventTurnStarted(String name);
+
+  /// No description provided for @zoneEventMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has moved inside'**
+  String zoneEventMoved(String name);
+
+  /// No description provided for @zoneEventIgnited.
+  ///
+  /// In en, this message translates to:
+  /// **'On fire: {name}'**
+  String zoneEventIgnited(String name);
+
+  /// No description provided for @zoneEventBumped.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was pushed into an obstacle. You decide the damage'**
+  String zoneEventBumped(String name);
+
+  /// No description provided for @zoneEventDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get zoneEventDismiss;
+
+  /// No description provided for @zoneAwaitsUpkeep.
+  ///
+  /// In en, this message translates to:
+  /// **'awaits Mana'**
+  String get zoneAwaitsUpkeep;
+
+  /// No description provided for @zoneRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the zone: {name}'**
+  String zoneRemove(String name);
+
+  /// No description provided for @zoneIgnite.
+  ///
+  /// In en, this message translates to:
+  /// **'Set on fire'**
+  String get zoneIgnite;
+
+  /// No description provided for @zoneIgniteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'1d6 penetrating damage to all inside, then each turn until it burns down'**
+  String get zoneIgniteTooltip;
+
+  /// No description provided for @zonesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones'**
+  String get zonesTitle;
+
+  /// No description provided for @spellZonesPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens in the zones'**
+  String get spellZonesPanelTitle;
+
   /// No description provided for @spellTurnTitle.
   ///
   /// In en, this message translates to:
@@ -5450,6 +5552,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'attackers: {bonus} stunt points on a hit'**
   String effectStuntPointsAgainst(String bonus);
+
+  /// No description provided for @effectNoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'cannot run'**
+  String get effectNoRun;
 
   /// No description provided for @effectNoMove.
   ///

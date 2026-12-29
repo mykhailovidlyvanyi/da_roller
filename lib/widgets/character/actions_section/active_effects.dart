@@ -199,7 +199,7 @@ class ActiveEffects extends StatelessWidget {
       color: AppColors.mana,
       removeKey: 'end-spell-$key',
       removeTooltip: l10n.removeEffect,
-      onRemove: endSpell?.call(onToken),
+      onRemove: onToken.isFromZone ? null : endSpell?.call(onToken),
       actions: _escapes(onToken),
     );
   }
@@ -348,6 +348,8 @@ class ActiveEffects extends StatelessWidget {
         ? l10n.spellRoundsLeft(rounds)
         : endsWithEncounter
         ? l10n.effectEncounter
+        : onToken?.effect.span == SpellEffectSpan.targetTurn
+        ? l10n.effectNextTurn
         : switch (spell.scaling?.unit) {
             SpellScalingUnit.minute when amount != null && amount > 0 =>
               l10n.spellMinutes(amount),
@@ -362,6 +364,7 @@ class ActiveEffects extends StatelessWidget {
       if (modifiers.shieldDefence case final defence?)
         (text: l10n.effectShieldDefence(defence), change: 1),
       ..._changeDetail(modifiers.defence, l10n.effectDefence),
+      ..._changeDetail(modifiers.rangedDefence, l10n.effectRangedDefence),
       ..._changeDetail(modifiers.armor, l10n.effectArmor),
       ..._changeDetail(modifiers.speed, l10n.effectSpeed),
       for (final MapEntry(key: attribute, :value)
@@ -375,7 +378,11 @@ class ActiveEffects extends StatelessWidget {
         modifiers.testsAgainstSpellpower,
         l10n.effectTestsAgainstSpellpower,
       ),
+      ..._changeDetail(modifiers.willpowerTests, l10n.effectWillpowerTests),
       ..._changeDetail(modifiers.attack, l10n.effectAttack),
+      ..._changeDetail(modifiers.meleeAttack, l10n.effectMeleeAttack),
+      ..._changeDetail(modifiers.rangedAttack, l10n.effectRangedAttack),
+      ..._changeDetail(modifiers.spellcasting, l10n.effectSpellcasting),
       ..._changeDetail(modifiers.meleeDamage, l10n.effectMeleeDamage),
       ..._changeDetail(
         modifiers.penetratingMeleeDamage,
@@ -421,6 +428,7 @@ class ActiveEffects extends StatelessWidget {
         (text: l10n.effectImmuneToDamage, change: 1),
       ...switch (modifiers.restriction) {
         SpellRestriction.none => const [],
+        SpellRestriction.noRun => [(text: l10n.effectNoRun, change: -1)],
         SpellRestriction.noMajorAction => [
           (text: l10n.effectNoMajorAction, change: -1),
         ],

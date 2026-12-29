@@ -18,6 +18,10 @@ class TokenEffect {
   // SpellEffectRule.auraRadius.
   final bool isFromAura;
 
+  // Whether it is a zone the token stands in, see SpellZone. Such a spell is not on
+  // the token itself, so it cannot be ended there.
+  final bool isFromZone;
+
   // Whether the same spell of somebody else, whose aura reaches here too, counts in
   // its place.
   final bool isOverruled;
@@ -28,10 +32,12 @@ class TokenEffect {
     this.casterName,
     this.roundsLeft,
     this.isFromAura = false,
+    this.isFromZone = false,
     this.isOverruled = false,
   });
 
-  bool get isOwn => effect.casterId == effect.targetId && !isFromAura;
+  bool get isOwn =>
+      effect.casterId == effect.targetId && !isFromAura && !isFromZone;
 
   // Until its upkeep is paid the spell does not go on.
   bool get needsUpkeep => roundsLeft == 0;
@@ -45,11 +51,18 @@ class TokenEffect {
       other.casterName == casterName &&
       other.roundsLeft == roundsLeft &&
       other.isFromAura == isFromAura &&
+      other.isFromZone == isFromZone &&
       other.isOverruled == isOverruled &&
       // Elemental Mastery of the caster changes it.
       other.modifiers.weight == modifiers.weight;
 
   @override
-  int get hashCode =>
-      Object.hash(effect, casterName, roundsLeft, isFromAura, isOverruled);
+  int get hashCode => Object.hash(
+    effect,
+    casterName,
+    roundsLeft,
+    isFromAura,
+    isFromZone,
+    isOverruled,
+  );
 }

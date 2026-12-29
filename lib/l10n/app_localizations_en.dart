@@ -3104,6 +3104,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String effectRangedDefence(String bonus) {
+    return '$bonus Defence against ranged attacks';
+  }
+
+  @override
+  String effectMeleeAttack(String bonus) {
+    return '$bonus to melee attacks';
+  }
+
+  @override
+  String effectRangedAttack(String bonus) {
+    return '$bonus to ranged attacks';
+  }
+
+  @override
+  String effectSpellcasting(String bonus) {
+    return '$bonus to spellcasting';
+  }
+
+  @override
+  String effectWillpowerTests(String bonus) {
+    return '$bonus to Willpower tests';
+  }
+
+  @override
   String effectAttack(String bonus) {
     return '$bonus to attacks';
   }
@@ -3254,6 +3279,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectAwaitsUpkeep => 'waits for its upkeep';
 
   @override
+  String zoneEventEntered(String name) {
+    return '$name has entered';
+  }
+
+  @override
+  String zoneEventTurnStarted(String name) {
+    return '$name starts the turn inside';
+  }
+
+  @override
+  String zoneEventMoved(String name) {
+    return '$name has moved inside';
+  }
+
+  @override
+  String zoneEventIgnited(String name) {
+    return 'On fire: $name';
+  }
+
+  @override
+  String zoneEventBumped(String name) {
+    return '$name was pushed into an obstacle. You decide the damage';
+  }
+
+  @override
+  String get zoneEventDismiss => 'Dismiss';
+
+  @override
+  String get zoneAwaitsUpkeep => 'awaits Mana';
+
+  @override
+  String zoneRemove(String name) {
+    return 'Remove the zone: $name';
+  }
+
+  @override
+  String get zoneIgnite => 'Set on fire';
+
+  @override
+  String get zoneIgniteTooltip =>
+      '1d6 penetrating damage to all inside, then each turn until it burns down';
+
+  @override
+  String get zonesTitle => 'Zones';
+
+  @override
+  String get spellZonesPanelTitle => 'What happens in the zones';
+
+  @override
   String spellTurnTitle(String name) {
     return 'Start of the turn: $name';
   }
@@ -3361,6 +3435,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String effectStuntPointsAgainst(String bonus) {
     return 'attackers: $bonus stunt points on a hit';
   }
+
+  @override
+  String get effectNoRun => 'cannot run';
 
   @override
   String get effectNoMove => 'cannot move';

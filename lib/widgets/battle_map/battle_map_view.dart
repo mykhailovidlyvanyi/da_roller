@@ -22,6 +22,7 @@ import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_zones.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 
 // The field with its tokens. The wheel zooms, dragging the field moves it
@@ -277,6 +278,11 @@ class _BattleMapViewState extends State<BattleMapView> {
             ),
           ),
         ),
+        if (visibleZones(map, widget.actor) case final zones
+            when zones.isNotEmpty)
+          Positioned.fill(
+            child: BattleMapZones(map: map, zones: zones),
+          ),
         if ((widget.reach, hero, widget.turnStart) case (
           final reach?,
           final hero?,

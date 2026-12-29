@@ -279,7 +279,7 @@ class SpellCastButtons extends StatelessWidget {
     if (onPickArea == null ||
         area == null ||
         !spell.isPickedOnMap ||
-        casting.isCastInGrimoire(spell)) {
+        casting.isPickedInGrimoire(spell)) {
       return null;
     }
 
@@ -344,10 +344,11 @@ class SpellCastButtons extends StatelessWidget {
                       (casting.latest?.call() ?? casting).maxTargetsOf(spell),
                   canPickSelf: spell.canTargetSelf,
                   termsOf: termsOf,
-                  onCast: (targets, {mainTargetId}) => casting.onCast(
+                  onCast: (targets, {mainTargetId, place}) => casting.onCast(
                     spell,
                     secondaries: targets,
                     mainTargetId: mainTargetId,
+                    place: place,
                   ),
                 ),
               ),

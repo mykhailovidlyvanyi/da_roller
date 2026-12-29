@@ -561,7 +561,8 @@ class TargetTestsController extends ChangeNotifier {
 
   // Sends [damage] to the device of [target], which may be this one, and
   // returns its id, so a reroll can replace it. Damage with the same [damageId]
-  // is dealt once. While that device is away the damage waits for it.
+  // is dealt once. While that device is away the damage waits for it. [turnId] is the
+  // turn it belongs to, the one that goes on when null.
   String dealDamage({
     required RollTarget target,
     required int damage,
@@ -570,6 +571,7 @@ class TargetTestsController extends ChangeNotifier {
     RollTarget? drainedBy,
     String? replacesId,
     String? damageId,
+    String? turnId,
   }) {
     final id = damageId ?? const Uuid().v4();
 
@@ -582,7 +584,7 @@ class TargetTestsController extends ChangeNotifier {
         penetrating: penetrating,
         drainedBy: drainedBy,
         replacesId: replacesId,
-        turnId: turnId,
+        turnId: turnId ?? this.turnId,
       ),
     );
     return id;

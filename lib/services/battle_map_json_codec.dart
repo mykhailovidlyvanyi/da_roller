@@ -8,6 +8,7 @@ import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 
 /// Turns the events of the battle map into JSON that goes to every device at
@@ -15,7 +16,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 6;
+  static const int version = 7;
 
   const BattleMapJsonCodec();
 
@@ -51,7 +52,7 @@ class BattleMapJsonCodec {
         'refused': _idsOf(event.outcomes, stood: false),
         'tokens': _encodeTokens(event.map),
         'fight': ?_encodeEncounter(event.map.encounter),
-        'effects': ?_encodeMapEffects(event.map),
+        ..._encodeSpells(event.map),
       },
       BattleMapStateSent() => {
         'type': 'map.state',
@@ -61,7 +62,7 @@ class BattleMapJsonCodec {
         if (event.silentIds.isNotEmpty) 'silentIds': [...event.silentIds],
         'tokens': _encodeTokens(event.map),
         'fight': ?_encodeEncounter(event.map.encounter),
-        'effects': ?_encodeMapEffects(event.map),
+        ..._encodeSpells(event.map),
       },
     },
   };
@@ -178,6 +179,41 @@ class BattleMapJsonCodec {
           'targetId': action.targetId,
           'turn': action.turn,
         },
+        PutSpellZone(:final zone) => {
+          'type': 'putZone',
+          'zone': _encodeZone(zone, (id) => id),
+        },
+        MarkInSpellZone(:final castId, :final targetIds) => {
+          'type': 'markInZone',
+          'castId': castId,
+          'targetIds': targetIds,
+        },
+        IgniteSpellZone(:final castId) => {'type': 'ignite', 'castId': castId},
+        SettleSpellZoneTest() => {
+          'type': 'zoneTest',
+          'eventId': action.eventId,
+          if (action.hasPassed) 'hasPassed': true,
+          if (action.canReroll) 'canReroll': true,
+          'rounds': ?action.rounds,
+        },
+        UseSpellZoneRoll(:final eventIds) => {
+          'type': 'zoneRoll',
+          'eventIds': eventIds,
+        },
+        DismissSpellZoneEvent(:final eventId) => {
+          'type': 'dismissZoneEvent',
+          'eventId': eventId,
+        },
+        MoveTokensBySpell() => {
+          'type': 'moveBySpell',
+          'castId': action.castId,
+          'spellId': action.spellId,
+          'casterId': action.casterId,
+          'center': _encodeCell(action.center),
+          'move': action.move.name,
+          'meters': action.meters,
+          'targetIds': action.targetIds,
+        },
         RollInitiative() => {
           'type': 'initiative',
           'tokenId': action.tokenId,
@@ -194,7 +230,7 @@ class BattleMapJsonCodec {
           'turn': turn,
           'tokens': _encodeTokens(start),
           'fight': ?_encodeEncounter(start.encounter),
-          'effects': ?_encodeMapEffects(start),
+          ..._encodeSpells(start),
         },
         SeizeInitiative(:final tokenId) => {
           'type': 'seize',
@@ -216,17 +252,64 @@ class BattleMapJsonCodec {
         },
       };
 
-  // Null for a map without them. The tokens are places in the list of the tokens,
-  // but for a caster who has left the map.
-  List<Object>? _encodeMapEffects(BattleMap map) {
-    if (map.effects.isEmpty) return null;
-
+  // The spells that last on the map, without the lists that are empty. The tokens are
+  // places in the list of the tokens, but for those who have left the map.
+  Map<String, dynamic> _encodeSpells(BattleMap map) {
     final ids = [for (final token in map.tokens) token.id];
-    return [
-      for (final effect in map.effects)
-        _encodeEffect(effect, (id) => ids.contains(id) ? ids.indexOf(id) : id),
-    ];
+    Object encodeId(String id) => ids.contains(id) ? ids.indexOf(id) : id;
+
+    return {
+      if (map.effects.isNotEmpty)
+        'effects': [
+          for (final effect in map.effects) _encodeEffect(effect, encodeId),
+        ],
+      if (map.zones.isNotEmpty)
+        'zones': [for (final zone in map.zones) _encodeZone(zone, encodeId)],
+      if (map.zoneEvents.isNotEmpty)
+        'zoneEvents': [
+          for (final event in map.zoneEvents) _encodeZoneEvent(event, encodeId),
+        ],
+    };
   }
+
+  // Cast, spell, step, caster and their side, Magic, spellpower, the span, the rounds,
+  // the last round, the middle, the radius, the flags, the number of the events and
+  // those who failed.
+  List<Object?> _encodeZone(
+    SpellZone zone,
+    Object Function(String tokenId) encodeId,
+  ) => [
+    zone.castId,
+    zone.spellId,
+    zone.step,
+    encodeId(zone.casterId),
+    zone.casterKind.name,
+    zone.magic,
+    zone.spellpower,
+    zone.span.name,
+    zone.rounds,
+    zone.endRound,
+    _encodeCell(zone.center),
+    zone.radius,
+    (zone.hasUpkeep ? 1 : 0) + (zone.isBurning ? 2 : 0) + (zone.isUsed ? 4 : 0),
+    zone.eventCount,
+    [for (final id in zone.failedIds) encodeId(id)],
+  ];
+
+  // Cast, spell, target, trigger, turn, number, test and whether it was rolled for.
+  List<Object?> _encodeZoneEvent(
+    SpellZoneEvent event,
+    Object Function(String tokenId) encodeId,
+  ) => [
+    event.castId,
+    event.spellId,
+    encodeId(event.targetId),
+    event.trigger.name,
+    event.turn,
+    event.serial,
+    event.test.name,
+    if (event.isRolled) 1,
+  ];
 
   // Short as the tokens are: cast, spell, step, caster, target, Magic, spellpower,
   // the span, the rounds, the last round and the flags. Then, unless all of them are
@@ -261,21 +344,112 @@ class BattleMapJsonCodec {
     effect.failures,
   ];
 
-  // Null when any of them cannot be read. [ids] are the tokens of the map.
-  List<SpellEffect>? _decodeEffects(Object? json, List<String> ids) {
+  // Null when any of them cannot be read.
+  static List<T>? _decodeAll<T extends Object>(
+    Object? json,
+    T? Function(Object? json) decode,
+  ) {
     if (json is! List) return null;
 
-    final effects = [for (final one in json) ?_decodeEffect(one, ids)];
-    return effects.length == json.length ? effects : null;
+    final all = [for (final one in json) ?decode(one)];
+    return all.length == json.length ? all : null;
+  }
+
+  // The token by its place in [ids], the tokens of the map, or by its id.
+  static String? _decodeId(Object? json, List<String> ids) => switch (json) {
+    final String id => id,
+    final int index when index >= 0 && index < ids.length => ids[index],
+    _ => null,
+  };
+
+  static T? _byName<T extends Enum>(List<T> values, Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
+
+  SpellZone? _decodeZone(Object? json, List<String> ids) {
+    if (json case [
+      final String castId,
+      final String spellId,
+      final int step,
+      final casterJson,
+      final kindJson,
+      final int magic,
+      final int spellpower,
+      final spanJson,
+      final int? rounds,
+      final int? endRound,
+      final centerJson,
+      final int radius,
+      final int flags,
+      final int eventCount,
+      final failedJson,
+    ]) {
+      final casterId = _decodeId(casterJson, ids);
+      final kind = _byName(BattleMapTokenKind.values, kindJson);
+      final span = _byName(SpellEffectSpan.values, spanJson);
+      final center = _decodeCell(centerJson);
+      final failedIds = _decodeAll(failedJson, (id) => _decodeId(id, ids));
+      if (casterId == null ||
+          kind == null ||
+          span == null ||
+          center == null && centerJson != null ||
+          failedIds == null) {
+        return null;
+      }
+
+      return SpellZone(
+        castId: castId,
+        spellId: spellId,
+        step: step,
+        casterId: casterId,
+        casterKind: kind,
+        magic: magic,
+        spellpower: spellpower,
+        span: span,
+        rounds: rounds,
+        endRound: endRound,
+        hasUpkeep: flags & 1 != 0,
+        center: center,
+        radius: radius,
+        failedIds: failedIds,
+        isBurning: flags & 2 != 0,
+        isUsed: flags & 4 != 0,
+        eventCount: eventCount,
+      );
+    }
+    return null;
+  }
+
+  SpellZoneEvent? _decodeZoneEvent(Object? json, List<String> ids) {
+    if (json case [
+      final String castId,
+      final String spellId,
+      final targetJson,
+      final triggerJson,
+      final int turn,
+      final int serial,
+      final testJson,
+      ...final rest,
+    ]) {
+      final targetId = _decodeId(targetJson, ids);
+      final trigger = _byName(SpellZoneTrigger.values, triggerJson);
+      final test = _byName(SpellZoneTest.values, testJson);
+      if (targetId == null || trigger == null || test == null) return null;
+
+      return SpellZoneEvent(
+        castId: castId,
+        spellId: spellId,
+        targetId: targetId,
+        trigger: trigger,
+        turn: turn,
+        serial: serial,
+        test: test,
+        isRolled: rest.isNotEmpty,
+      );
+    }
+    return null;
   }
 
   SpellEffect? _decodeEffect(Object? json, List<String> ids) {
-    String? idOf(Object? json) => switch (json) {
-      final String id => id,
-      final int index when index >= 0 && index < ids.length => ids[index],
-      _ => null,
-    };
-
     if (json case [
       final String castId,
       final String spellId,
@@ -290,11 +464,9 @@ class BattleMapJsonCodec {
       final int flags,
       ...final turnsJson,
     ]) {
-      final casterId = idOf(casterJson);
-      final targetId = idOf(targetJson);
-      final span = SpellEffectSpan.values
-          .where((span) => span.name == spanJson)
-          .firstOrNull;
+      final casterId = _decodeId(casterJson, ids);
+      final targetId = _decodeId(targetJson, ids);
+      final span = _byName(SpellEffectSpan.values, spanJson);
       final turns = turnsJson.isEmpty
           ? const [0, 0, 0, 0, 0]
           : turnsJson.whereType<int>().toList();
@@ -504,7 +676,10 @@ class BattleMapJsonCodec {
         _ => null,
       },
       ('clear', _) => const ClearBattleMap(),
-      ('putEffects', _) => switch (_decodeEffects(json['effects'], const [])) {
+      ('putEffects', _) => switch (_decodeAll(
+        json['effects'],
+        (one) => _decodeEffect(one, const []),
+      )) {
         final effects? => PutSpellEffects(effects),
         null => null,
       },
@@ -548,6 +723,42 @@ class BattleMapJsonCodec {
           UseSpellEffectRoll(castId: castId, targetId: targetId, turn: turn),
         _ => null,
       },
+      ('putZone', _) => switch (_decodeZone(json['zone'], const [])) {
+        final zone? => PutSpellZone(zone),
+        null => null,
+      },
+      ('markInZone', _) => switch ((
+        json['castId'],
+        _decodeAll(json['targetIds'], _asId),
+      )) {
+        (final String castId, final targetIds?) => MarkInSpellZone(
+          castId,
+          targetIds,
+        ),
+        _ => null,
+      },
+      ('ignite', _) => switch (json['castId']) {
+        final String castId => IgniteSpellZone(castId),
+        _ => null,
+      },
+      ('zoneTest', _) => switch ((json['eventId'], json['rounds'])) {
+        (final String eventId, final int? rounds) => SettleSpellZoneTest(
+          eventId: eventId,
+          hasPassed: json['hasPassed'] == true,
+          canReroll: json['canReroll'] == true,
+          rounds: rounds,
+        ),
+        _ => null,
+      },
+      ('zoneRoll', _) => switch (_decodeAll(json['eventIds'], _asId)) {
+        final eventIds? => UseSpellZoneRoll(eventIds),
+        null => null,
+      },
+      ('dismissZoneEvent', _) => switch (json['eventId']) {
+        final String eventId => DismissSpellZoneEvent(eventId),
+        _ => null,
+      },
+      ('moveBySpell', _) => _decodeMoveBySpell(json),
       ('initiative', final String tokenId) => switch ((
         json['fightId'],
         _decodeRoll(json['roll']),
@@ -590,6 +801,38 @@ class BattleMapJsonCodec {
       _ => null,
     };
   }
+
+  static String? _asId(Object? json) => json is String ? json : null;
+
+  MoveTokensBySpell? _decodeMoveBySpell(Map<dynamic, dynamic> json) => switch ((
+    json['castId'],
+    json['spellId'],
+    json['casterId'],
+    _decodeCell(json['center']),
+    _byName(SpellMove.values, json['move']),
+    json['meters'],
+    _decodeAll(json['targetIds'], _asId),
+  )) {
+    (
+      final String castId,
+      final String spellId,
+      final String casterId,
+      final center?,
+      final move?,
+      final int meters,
+      final targetIds?,
+    ) =>
+      MoveTokensBySpell(
+        castId: castId,
+        spellId: spellId,
+        casterId: casterId,
+        center: center,
+        move: move,
+        meters: meters,
+        targetIds: targetIds,
+      ),
+    _ => null,
+  };
 
   AddBattleMapToken? _decodeAdd(Map<dynamic, dynamic> json, String tokenId) {
     final cell = _decodeCell(json['cell']);
@@ -643,7 +886,7 @@ class BattleMapJsonCodec {
     };
   }
 
-  // One token or effect that cannot be read spoils the whole map: a map without it
+  // One token, effect or zone that cannot be read spoils the whole map: a map without it
   // would look right and not be.
   BattleMap? _decodeMap(Map<dynamic, dynamic> json) {
     final tokensJson = json['tokens'];
@@ -660,12 +903,28 @@ class BattleMapJsonCodec {
     final encounter = _decodeEncounter(encounterJson);
     if (encounter == null && encounterJson != null) return null;
 
-    final effects = _decodeEffects(json['effects'] ?? const <Object>[], [
-      for (final token in tokens) token.id,
-    ]);
-    if (effects == null) return null;
+    final ids = [for (final token in tokens) token.id];
+    final effects = _decodeAll(
+      json['effects'] ?? const <Object>[],
+      (one) => _decodeEffect(one, ids),
+    );
+    final zones = _decodeAll(
+      json['zones'] ?? const <Object>[],
+      (one) => _decodeZone(one, ids),
+    );
+    final zoneEvents = _decodeAll(
+      json['zoneEvents'] ?? const <Object>[],
+      (one) => _decodeZoneEvent(one, ids),
+    );
+    if (effects == null || zones == null || zoneEvents == null) return null;
 
-    return BattleMap.ofTokens(tokens, encounter: encounter, effects: effects);
+    return BattleMap.ofTokens(
+      tokens,
+      encounter: encounter,
+      effects: effects,
+      zones: zones,
+      zoneEvents: zoneEvents,
+    );
   }
 
   Encounter? _decodeEncounter(Object? json) {

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
@@ -65,12 +66,13 @@ class SpellCasting {
   // the battle map and on to [secondaries], then spends the Mana and the
   // action. All those in the area of a spell are [secondaries], with no [target].
   // [mainTargetId] is the token of the one among them the area is around, see
-  // CircleAtPoint.isAroundTarget.
+  // CircleAtPoint.isAroundTarget, and [place] the middle of the area picked there.
   final void Function(
     Spell spell, {
     RollTarget? target,
     List<RollTarget> secondaries,
     String? mainTargetId,
+    HexCell? place,
   })
   onCast;
 
@@ -81,7 +83,7 @@ class SpellCasting {
   final RollTarget? selfTarget;
 
   // Who on the battle map the spell reaches from the caster now, for a spell
-  // whose target is picked in the grimoire, see [isCastInGrimoire].
+  // whose target is picked in the grimoire, see [isPickedInGrimoire].
   final List<RollTarget> Function(Spell spell) targetsInReach;
 
   // This casting as it is by now, for what outlives the build it was made for.
@@ -271,6 +273,12 @@ class SpellCasting {
   // cast anywhere.
   bool isCastInGrimoire(Spell spell) =>
       !takesMajorAction(spell) && !spell.isCustom;
+
+  // Whether the targets of such a spell are picked there too, by name. A place on the
+  // battle map is always picked on it.
+  bool isPickedInGrimoire(Spell spell) =>
+      isCastInGrimoire(spell) &&
+      !(spell.area is CircleAtPoint && spell.isPickedOnMap);
 
   // It takes longer than a turn. It still can be cast, as the GM may allow it.
   bool isTooLongForFight(Spell spell) =>

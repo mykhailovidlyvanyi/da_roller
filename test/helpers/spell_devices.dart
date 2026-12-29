@@ -21,6 +21,7 @@ import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -181,6 +182,8 @@ class SpellDevice {
         ? (token.sourceId == hero?.id ? heroes.byId(token.sourceId) : null)
         : npcs.copyOf(token)?.character,
     canReroll: followUps.canReroll,
+    // The most of 1d3.
+    rollDie: (sides) => sides,
     roll: (token, roll) => _roll(token.id, roll),
     changeCombat: (token, change) =>
         this.change(token.id, (character) => change(character.combat)),
@@ -359,6 +362,7 @@ class SpellDevice {
     String? on,
     List<String> alsoOn = const [],
     String? main,
+    HexCell? place,
     int step = 0,
     int dragonDie = 3,
   }) {
@@ -407,6 +411,7 @@ class SpellDevice {
         target: target,
         secondaries: secondaries,
         mainTargetId: main,
+        place: place,
         testIds: testIds,
       ),
       casterId: casterId,
@@ -492,10 +497,47 @@ class SpellDevice {
   // after those that cannot be made yet.
   List<String> get awaited => [
     for (final step in roller.steps)
-      '${step.effect.spellId} ${step is SpellTurnTest ? 'test' : 'roll'} '
+      '${step.spell.id} '
+          '${step is SpellTurnTest || step is SpellZoneTestStep ? 'test' : 'roll'} '
           '${step.roller.id}'
-          '${step is SpellTurnRoll && !step.isReady ? '?' : ''}',
+          '${_isReady(step) ? '' : '?'}',
   ];
+
+  static bool _isReady(SpellTurnStep step) => switch (step) {
+    SpellTurnRoll(:final isReady) ||
+    SpellZoneRollStep(:final isReady) => isReady,
+    _ => true,
+  };
+
+  // The one in a zone makes the test against it.
+  Future<void> zoneTest(String spellId, {String? by, required bool passes}) {
+    die = passes ? 6 : 1;
+    final step = roller.steps.whereType<SpellZoneTestStep>().firstWhere(
+      (step) =>
+          step.spell.id == spellId && step.target.id == (by ?? step.target.id),
+    );
+    final rolls = allowedTestRolls(
+      step.spell.test!.focusIds,
+      roller.characterOf(step.target)!,
+      _l10n,
+    );
+    return roller.rollZoneTest(
+      step,
+      _makesRerollableTests ? _rerollable : rolls.first.roll,
+      _l10n,
+    );
+  }
+
+  // Rolls the damage of a zone of this caster, every die [die].
+  Future<void> zoneRoll(String spellId, {required int die}) {
+    this.die = die;
+    return roller.rollZone(
+      roller.steps.whereType<SpellZoneRollStep>().firstWhere(
+        (step) => step.spell.id == spellId,
+      ),
+      _l10n,
+    );
+  }
 
   // Makes the test the target has to make at the start of their turn.
   Future<void> turnTest(String spellId, {required bool passes}) {

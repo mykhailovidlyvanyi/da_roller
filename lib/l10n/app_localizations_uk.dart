@@ -3116,6 +3116,31 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String effectRangedDefence(String bonus) {
+    return '$bonus до Захисту від дальніх атак';
+  }
+
+  @override
+  String effectMeleeAttack(String bonus) {
+    return '$bonus до ближніх атак';
+  }
+
+  @override
+  String effectRangedAttack(String bonus) {
+    return '$bonus до дальніх атак';
+  }
+
+  @override
+  String effectSpellcasting(String bonus) {
+    return '$bonus до чаклування';
+  }
+
+  @override
+  String effectWillpowerTests(String bonus) {
+    return '$bonus до перевірок Сили волі';
+  }
+
+  @override
   String effectAttack(String bonus) {
     return '$bonus до атаки';
   }
@@ -3267,6 +3292,55 @@ class AppLocalizationsUk extends AppLocalizations {
   String get effectAwaitsUpkeep => 'чекає на підтримку';
 
   @override
+  String zoneEventEntered(String name) {
+    return '$name: вхід у зону';
+  }
+
+  @override
+  String zoneEventTurnStarted(String name) {
+    return '$name: початок ходу в зоні';
+  }
+
+  @override
+  String zoneEventMoved(String name) {
+    return '$name: рух у зоні';
+  }
+
+  @override
+  String zoneEventIgnited(String name) {
+    return 'Загорілося: $name';
+  }
+
+  @override
+  String zoneEventBumped(String name) {
+    return '$name: удар об перешкоду. Шкоду визначаєш ти';
+  }
+
+  @override
+  String get zoneEventDismiss => 'Прибрати';
+
+  @override
+  String get zoneAwaitsUpkeep => 'чекає на ману';
+
+  @override
+  String zoneRemove(String name) {
+    return 'Прибрати зону: $name';
+  }
+
+  @override
+  String get zoneIgnite => 'Підпалити';
+
+  @override
+  String get zoneIgniteTooltip =>
+      '1d6 проникної шкоди всім у зоні, далі щоходу, доки не вигорить';
+
+  @override
+  String get zonesTitle => 'Зони';
+
+  @override
+  String get spellZonesPanelTitle => 'Що відбувається в зонах';
+
+  @override
   String spellTurnTitle(String name) {
     return 'Початок ходу: $name';
   }
@@ -3374,6 +3448,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String effectStuntPointsAgainst(String bonus) {
     return 'нападникам: $bonus до очок трюків за влучання';
   }
+
+  @override
+  String get effectNoRun => 'без бігу';
 
   @override
   String get effectNoMove => 'без руху';

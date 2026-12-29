@@ -377,6 +377,35 @@ class TargetActionResolver {
     }
   }
 
+  // Deals the token [damage] nobody rolls for. The same [damageId] counts once.
+  void dealFixed(
+    BattleMapToken token,
+    int damage, {
+    required bool isPenetrating,
+    required String damageId,
+  }) {
+    if (_isTurnRewound || damage <= 0) return;
+
+    final target = targetOf(token);
+    final tests = this.tests;
+    if (tests != null && _isElsewhere(target)) {
+      tests.dealDamage(
+        target: target,
+        damage: damage,
+        isPenetrating: isPenetrating,
+        damageId: damageId,
+      );
+    } else {
+      _hit(
+        damageId,
+        target,
+        damage,
+        isPenetrating: isPenetrating,
+        turnId: _turnId,
+      );
+    }
+  }
+
   // Takes the damage another device dealt to an NPC of this one, and returns how
   // much got through its armour. Does nothing and returns null for any other
   // target.

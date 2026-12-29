@@ -25,6 +25,7 @@ import 'package:da_roller/widgets/battle_map/area_pick_bar.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_zones.dart';
 import 'package:da_roller/widgets/battle_map/initiative_strip.dart';
 import 'package:da_roller/widgets/battle_map/turn_dialogs.dart';
 import 'package:da_roller/widgets/common/side_drawer.dart';
@@ -293,8 +294,9 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
         AreaPick.rollTargetOf(token),
     ];
     final mainTargetId = pick.mainOn(controller.map, caster)?.id;
+    final place = pick.placeOn(controller.map, caster);
     _closeArea();
-    pick.request.onCast(targets, mainTargetId: mainTargetId);
+    pick.request.onCast(targets, mainTargetId: mainTargetId, place: place);
   }
 
   void _pickAreaToken(BattleMapToken token) {
@@ -770,6 +772,23 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                                       },
                                       target,
                                       acting == null ? null : _startArea,
+                                    ),
+                                  ),
+                                ),
+                              if (area == null)
+                                Positioned(
+                                  right: _side,
+                                  bottom: 0,
+                                  child: ZoneControls(
+                                    map: controller.map,
+                                    actor: actor,
+                                    onRemove: (zone) => controller.perform(
+                                      RemoveSpellEffects(zone.castId),
+                                      by: actor,
+                                    ),
+                                    onIgnite: (zone) => controller.perform(
+                                      IgniteSpellZone(zone.castId),
+                                      by: actor,
                                     ),
                                   ),
                                 ),
