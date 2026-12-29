@@ -374,8 +374,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'extra minute.',
     'spell.pit.name': 'Pit',
     'spell.pit.description':
-        'You open a hole in earth or stone up to 4 yards wide, long and '
-        'deep. Targets standing on the affected ground must succeed on a '
+        'You open a hole in earth or stone up to 30 yards away. It is up to '
+        '4 yards wide, long and deep. Targets standing on the affected ground must succeed on a '
         'Dexterity (Acrobatics) test against your spellpower or fall into '
         'the hole. Climbing out of the hole takes a minor action.',
     'spell.weakness.name': 'Weakness',
@@ -542,8 +542,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'the spell ends after a number of rounds equal to your Magic.',
     'spell.curse_of_mortality.name': 'Curse of Mortality',
     'spell.curse_of_mortality.description':
-        'This spell brings a single enemy closer to inevitable death. The '
-        'target takes 2d6 + Magic penetrating damage when the spell is cast, '
+        'This spell brings a single enemy within 30 yards closer to '
+        'inevitable death. The target takes 2d6 + Magic penetrating damage when the spell is cast, '
         'plus 1d6 + Magic penetrating damage at the start of each of their '
         'turns. In addition, they cannot regain Health in any way. The curse '
         'lasts a number of rounds equal to your Magic. If the target '
@@ -552,7 +552,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.death_hex.name': 'Death Hex',
     'spell.death_hex.description':
         'You curse an enemy within 30 yards to feel the full force of every '
-        'blow they take. Until the end of the encounter, all attacks against '
+        'blow they take. All attacks against '
         'the target get +3, deal +3 damage and automatically generate +2 SP '
         'on a hit, even if no doubles are rolled. The target can make a '
         'Magic (Entropy) or Willpower (Morale) test against your spellpower '
@@ -679,7 +679,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'are not subject to coup de grace unless unconscious or dying). On a '
         'success, their Speed is reduced by 25% (rounded up). Both effects '
         'last for the rest of the encounter. A paralyzed target gets a new '
-        'test at the start of their turn each round.',
+        'test at the start of their turn each round. A success ends the '
+        'paralysis, but their Speed stays reduced by 25%.',
     'spell.mass_paralysis.name': 'Mass Paralysis',
     'spell.mass_paralysis.description':
         'Strands of entropic energy wrap every enemy within 30 yards. Each '
@@ -1237,8 +1238,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'кожну додаткову хвилину.',
     'spell.pit.name': 'Яма',
     'spell.pit.description':
-        'Ви створюєте в землі чи камені яму до 4 метрів завширшки, '
-        'завдовжки й завглибшки. Цілі, що стоять на ураженій ділянці, мають '
+        'Ви створюєте в землі чи камені в межах 30 метрів яму до 4 метрів '
+        'завширшки, завдовжки й завглибшки. Цілі, що стоять на ураженій ділянці, мають '
         'пройти перевірку СПРИТНОСТІ (АКРОБАТИКА) проти вашої сили '
         'заклинань, інакше падають у яму. Щоб вибратися з ями, потрібна '
         'другорядна дія.',
@@ -1405,8 +1406,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'Магії.',
     'spell.curse_of_mortality.name': 'Прокляття смертності',
     'spell.curse_of_mortality.description':
-        'Це заклинання наближає одного ворога до неминучої смерті. Під час '
-        'накладання ціль отримує 2d6 + Магія проникної шкоди, а на початку '
+        'Це заклинання наближає одного ворога в межах 30 метрів до '
+        'неминучої смерті. Під час накладання ціль отримує 2d6 + Магія проникної шкоди, а на початку '
         'кожного свого ходу - ще 1d6 + Магія проникної шкоди. Крім того, '
         "вона ніяк не може відновлювати Здоров'я. Прокляття діє кількість "
         'раундів, що дорівнює вашій Магії. Якщо під час накладання ціль '
@@ -1415,7 +1416,7 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.death_hex.name': 'Прокляття смерті',
     'spell.death_hex.description':
         'Ви проклинаєте ворога в межах 30 метрів, щоб він відчував усю силу '
-        'кожного удару. До кінця сутички всі атаки проти цілі отримують +3, '
+        'кожного удару. Усі атаки проти цілі отримують +3, '
         'завдають +3 шкоди й у разі влучання автоматично дають +2 очки '
         'трюків, навіть якщо дубль не випав. Щоб скасувати заклинання, ціль '
         'може щоходу вільною дією проходити перевірку МАГІЇ (ЕНТРОПІЯ) або '
@@ -1547,7 +1548,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'непритомна й не вмирає). У разі успіху її Швидкість зменшується на '
         '25% (з округленням угору). Обидва ефекти діють до кінця сутички. '
         'Паралізована ціль може повторювати перевірку на початку свого ходу '
-        'щораунду.',
+        'щораунду. Успіх знімає параліч, але Швидкість лишається зменшеною '
+        'на 25%.',
     'spell.mass_paralysis.name': 'Масовий параліч',
     'spell.mass_paralysis.description':
         'Нитки ентропійної енергії обплітають усіх ворогів у межах 30 '

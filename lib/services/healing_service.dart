@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 
 // What Health given to a character really added, less than was given when they
@@ -17,10 +18,21 @@ typedef Healing = ({int gained, int healthBefore});
 class HealingService {
   HealingService._();
 
-  // How much [event] gives [target], or null when it is for the dying only and
-  // they are not.
+  // Whether a spell keeps all Health from coming back to [target].
+  static bool isForbidden(Character target) =>
+      ActiveSpellService.spellsInEffect(target).blocksHealing;
+
+  // Why [event] gives [target] nothing, or null when it does.
+  static HealthRefusalReason? refusalOf(Character target, HealthGiven event) =>
+      event.isForDying && !target.combat.isDying
+      ? HealthRefusalReason.notDying
+      : isForbidden(target)
+      ? HealthRefusalReason.forbidden
+      : null;
+
+  // How much [event] gives [target], or null when it is refused, see [refusalOf].
   static int? amountFor(Character target, HealthGiven event) {
-    if (event.isForDying && !target.combat.isDying) return null;
+    if (refusalOf(target, event) != null) return null;
 
     final bonus = switch (event.targetAttribute) {
       final name? => SpellRollService.attributeValue(target.attributes, name),
@@ -39,7 +51,7 @@ class HealingService {
 
   // The hero after [event], with what it gave and the note for the roll history.
   // A reroll that replaces [replaced] takes that back first, and the note counts
-  // from the Health before it. Null when the hero is refused, see [amountFor].
+  // from the Health before it. Null when the hero is refused, see [refusalOf].
   static ({Character hero, Healing healing, HealthNote note})? apply(
     Character hero,
     HealthGiven event, {

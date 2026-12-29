@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
@@ -302,7 +303,13 @@ void main() {
       await tester.pumpWidget(
         wrap(
           const RollHistoryPanel(
-            entries: [NotDyingNote(name: 'Bran', casterId: 'aria')],
+            entries: [
+              HealthRefusedNote(
+                name: 'Bran',
+                reason: HealthRefusalReason.notDying,
+                casterId: 'aria',
+              ),
+            ],
           ),
         ),
       );

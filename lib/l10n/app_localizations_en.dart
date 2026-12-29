@@ -3225,6 +3225,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectAwaitsUpkeep => 'waits for its upkeep';
 
   @override
+  String spellTurnTitle(String name) {
+    return 'Start of the turn: $name';
+  }
+
+  @override
+  String spellTurnTest(int power) {
+    return 'Test against spellpower $power';
+  }
+
+  @override
+  String spellTurnDamage(String dice) {
+    return 'Damage $dice';
+  }
+
+  @override
+  String spellTurnHealing(String dice) {
+    return 'Healing $dice';
+  }
+
+  @override
+  String spellTurnAfterTest(String name) {
+    return 'If $name fails the test';
+  }
+
+  @override
+  String spellTurnWaitingForRoll(String name) {
+    return 'Waiting for the roll of $name';
+  }
+
+  @override
+  String spellEscapeTest(String test) {
+    return 'Break free: $test';
+  }
+
+  @override
+  String get spellEscapeWithoutTest => 'Climb out';
+
+  @override
+  String get spellEscapeFreeTooltip =>
+      'A test to end the spell on you. A free action, once a turn';
+
+  @override
+  String get spellEscapeMinorTooltip =>
+      'A test to end the spell on you. A minor action';
+
+  @override
+  String get spellEscapeMajorTooltip =>
+      'A test to end the spell on you. The only action you have';
+
+  @override
+  String get spellEscapeWithoutTestTooltip =>
+      'Get out without a test. A minor action';
+
+  @override
+  String get spellEscapeOtherTurn => 'Only on your own turn';
+
+  @override
+  String get spellEscapeTried => 'You have already tried this turn';
+
+  @override
+  String healingRefused(String name) {
+    return 'A spell keeps $name from regaining Health';
+  }
+
+  @override
+  String get healingForbiddenTooltip =>
+      'A spell keeps you from regaining Health';
+
+  @override
+  String get healthNoteForbidden => 'no change, a spell forbids healing';
+
+  @override
+  String effectSetSpeed(int value) {
+    return 'Speed $value';
+  }
+
+  @override
+  String effectSpeedCut(int percent) {
+    return '-$percent% Speed';
+  }
+
+  @override
+  String get effectNoDexterityInDefence => 'no Dexterity in Defence';
+
+  @override
+  String get effectNoDexterityInSpeed => 'no Dexterity in Speed';
+
+  @override
+  String get effectNoHealing => 'cannot regain Health';
+
+  @override
+  String get effectNoStuntPoints => 'no stunt points';
+
+  @override
+  String effectAttackAgainst(String bonus) {
+    return 'attackers: $bonus to attacks';
+  }
+
+  @override
+  String effectDamageAgainst(String bonus) {
+    return 'attackers: $bonus damage';
+  }
+
+  @override
+  String effectStuntPointsAgainst(String bonus) {
+    return 'attackers: $bonus stunt points on a hit';
+  }
+
+  @override
+  String get effectNoMove => 'cannot move';
+
+  @override
   String effectCastBy(String name) {
     return 'from $name';
   }

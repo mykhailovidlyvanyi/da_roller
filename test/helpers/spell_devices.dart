@@ -11,12 +11,17 @@ import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
+import 'package:da_roller/controllers/spell_turn_roller.dart';
+import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/spells/spells.dart';
+import 'package:da_roller/l10n/app_localizations_en.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -33,9 +38,14 @@ import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/repositories/target_test_exchange.dart';
 import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/dice_roll_service.dart';
+import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
+import 'package:da_roller/services/spell_effect_service.dart';
+import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/services/target_test_service.dart';
+import 'package:da_roller/widgets/character/attributes/allowed_test_rolls.dart';
 
 import '../repositories/fake_battle_map_table.dart';
 import '../repositories/fake_game_table_repository.dart';
@@ -142,6 +152,45 @@ class SpellDevice {
   late FakeBattleMapExchange mapExchange;
   late SpellBusExchange bus;
   final _hits = <String, HeroHit>{};
+  final _healings = <String, Healing>{};
+  final refusals = <HealthRefusalReason>[];
+
+  // As the screen of this device rolls, every die falling on [die].
+  late final resolver = TargetActionResolver(
+    battleMap: map,
+    npcs: npcs,
+    heroById: heroes.byId,
+    tests: tests,
+    rollHistory: history,
+    actorId: () => hero?.id ?? 'g1',
+    isGameMaster: hero == null,
+    onHealthRefused: (_, reason) => refusals.add(reason),
+  );
+  late final roller = SpellTurnRoller(
+    battleMap: map,
+    targets: resolver,
+    resolvesAttacks: true,
+    by: () => hero == null ? gameMaster : BattleMapActor.hero(hero!.id),
+    characterOf: (token) => token.kind == BattleMapTokenKind.hero
+        ? (token.sourceId == hero?.id ? heroes.byId(token.sourceId) : null)
+        : npcs.copyOf(token)?.character,
+    roll: (_, roll) async {
+      final result = DiceRollService().createResult(
+        roll: roll,
+        diceResults: List.filled(roll.diceCount, die),
+      );
+      final release = turns.hold();
+      await whileRolling?.call();
+      release();
+      lastResult = result;
+      return result;
+    },
+    changeCombat: (token, change) =>
+        this.change(token.id, (character) => change(character.combat)),
+  );
+  int die = 1;
+  Future<void> Function()? whileRolling;
+  DiceRollResult? lastResult;
   int _casts = 0;
 
   SpellDevice({this.hero}) {
@@ -205,6 +254,21 @@ class SpellDevice {
       heroes.update(taken.hero);
       tests.confirmDamage(event.id);
     });
+    tests.healthGiven.listen((event) {
+      final own = heroes.byId(event.target.characterId ?? '');
+      if (own == null) return;
+
+      final replaced = _healings[event.replacesId];
+      turns.addHealthToStarts(event, replaced: replaced);
+      final refusal = HealingService.refusalOf(own, event);
+      final healed = HealingService.apply(own, event, replaced: replaced);
+      if (healed != null) {
+        _healings[event.id] = healed.healing;
+        heroes.update(healed.hero);
+      }
+      tests.confirmHealth(event.id, refusal: refusal);
+    });
+    tests.healthRefused.listen((refusal) => refusals.add(refusal.reason));
     tests.knockedDown.listen((event) {
       final own = heroes.byId(event.target.characterId ?? '');
       if (own == null) return;
@@ -330,6 +394,75 @@ class SpellDevice {
           totalModifier: 0,
         ),
         attributeValue: 0,
+      ),
+    );
+  }
+
+  static final _l10n = AppLocalizationsEn();
+
+  // What this device sees of the start of the turn: whose rolls are awaited, a "?"
+  // after those that cannot be made yet.
+  List<String> get awaited => [
+    for (final step in roller.steps)
+      '${step.effect.spellId} ${step is SpellTurnTest ? 'test' : 'roll'} '
+          '${step.roller.id}'
+          '${step is SpellTurnRoll && !step.isReady ? '?' : ''}',
+  ];
+
+  // Makes the test the target has to make at the start of their turn.
+  Future<void> turnTest(String spellId, {required bool passes}) {
+    final step = roller.steps.whereType<SpellTurnTest>().firstWhere(
+      (step) => step.spell.id == spellId,
+    );
+    return _test(step.effect, passes: passes);
+  }
+
+  Future<void> _test(SpellEffect effect, {required bool passes}) {
+    die = passes ? 6 : 1;
+    final target = token(effect.targetId);
+    final spell = findSpellById(effect.spellId)!;
+    final rolls = allowedTestRolls(
+      spell.test!.focusIds,
+      roller.characterOf(target)!,
+      _l10n,
+    );
+    return roller.rollTest(effect, rolls.first.roll, _l10n);
+  }
+
+  // Rolls what the spell of this caster does, every die [die].
+  Future<void> turnRoll(String spellId, {required int die}) {
+    this.die = die;
+    return roller.rollEffect(
+      roller.steps.whereType<SpellTurnRoll>().firstWhere(
+        (step) => step.spell.id == spellId,
+      ),
+      _l10n,
+    );
+  }
+
+  TokenEffect effectOn(String tokenId, String spellId) =>
+      SpellEffectService.effectsOn(
+        map.map,
+        tokenId,
+      ).firstWhere((one) => one.effect.spellId == spellId);
+
+  SpellEscapeState? escapeOf(String tokenId, String spellId) =>
+      roller.escapeOf(effectOn(tokenId, spellId))?.state;
+
+  Future<void> breakFree(
+    String tokenId,
+    String spellId, {
+    required bool passes,
+  }) => _test(effectOn(tokenId, spellId).effect, passes: passes);
+
+  // The dice of the last test fall again.
+  void rerollTest({required bool passes}) {
+    final first = lastResult!;
+    roller.onRerolled(
+      first,
+      DiceRollService().createResult(
+        roll: first.roll.asReroll(),
+        diceResults: List.filled(3, passes ? 6 : 1),
       ),
     );
   }

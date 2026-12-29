@@ -5,6 +5,12 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/services/spell_turn_service.dart';
+import 'package:da_roller/models/battle_map/token_effect.dart';
+import 'package:da_roller/widgets/battle_map/roll_panels.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
+import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
+import 'package:da_roller/controllers/spell_turn_roller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -49,7 +55,6 @@ import 'package:da_roller/widgets/common/borrowed_focus.dart';
 import 'package:da_roller/widgets/common/measure_size.dart';
 import 'package:da_roller/widgets/common/raised_panel.dart';
 import 'package:da_roller/widgets/common/rising_drawer.dart';
-import 'package:da_roller/widgets/common/side_drawer.dart';
 import 'package:da_roller/widgets/dice/dice_roll_controller.dart';
 import 'package:da_roller/widgets/dice/history/roll_history_drawer.dart';
 import 'package:da_roller/widgets/dice/mishap/magic_mishap_drawer.dart';
@@ -183,18 +188,61 @@ class _DmScreenState extends State<DmScreen> {
     rollHistory: _rollHistory,
     actorId: () => _openToken?.id,
     isGameMaster: true,
-    onHealthRefused: _tellNotDying,
+    onHealthRefused: _tellHealthRefused,
   );
 
-  void _tellNotDying(RollTarget target) {
-    if (mounted) _showMessage(context.l10n.revivalRefused(target.name));
+  // Rolls what the spells on the tokens wait for from turn to turn. Null without a
+  // battle map.
+  late final _spellTurns = switch (widget.battleMap) {
+    final battleMap? => SpellTurnRoller(
+      battleMap: battleMap,
+      targets: _targets,
+      resolvesAttacks: widget.resolvesAttacks,
+      by: () => const BattleMapActor.gameMaster(),
+      characterOf: (token) => _npcOfToken(token.id)?.character,
+      roll: (token, roll) async {
+        final npc = _npcOfToken(token.id);
+        return npc == null
+            ? null
+            : _roll(
+                npc,
+                roll,
+                tokenId: token.id,
+                tokenName: token.label,
+                isTest: true,
+              );
+      },
+      changeCombat: (token, change) {
+        final npc = _npcOfToken(token.id);
+        if (npc == null) return;
+
+        change(npc.character.combat);
+        _updateCopy(token.id, npc);
+      },
+    ),
+    null => null,
+  };
+
+  void _onRerolled(DiceRollResult first, DiceRollResult reroll) {
+    _targets.rerollHit(first, reroll);
+    _spellTurns?.onRerolled(first, reroll);
+  }
+
+  List<SpellEscapeButton> _escapesOf(TokenEffect effect) =>
+      switch (_spellTurns) {
+        final roller? => spellEscapeButtons(roller, effect, context.l10n),
+        null => const [],
+      };
+
+  void _tellHealthRefused(RollTarget target, HealthRefusalReason reason) {
+    if (!mounted) return;
+
+    _showMessage(healthRefusedText(context.l10n, target.name, reason));
   }
 
   // The magic mishap, reroll and talent reminder of the last roll, each of the
   // copy that rolled. A mishap dims the screen as it does for a player.
-  late final _followUps = RollFollowUpController(
-    onRerolled: _targets.rerollHit,
-  );
+  late final _followUps = RollFollowUpController(onRerolled: _onRerolled);
 
   // The settled opposed tests the game master put away.
   final Set<String> _dismissedTests = {};
@@ -244,7 +292,7 @@ class _DmScreenState extends State<DmScreen> {
       (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
     );
     _refusals = widget.targetTests?.healthRefused.listen(
-      (refusal) => _tellNotDying(refusal.given.target),
+      (refusal) => _tellHealthRefused(refusal.given.target, refusal.reason),
     );
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
@@ -665,6 +713,7 @@ class _DmScreenState extends State<DmScreen> {
           character: npc.character,
           nameOf: (spell) => getSpellName(spell, languageCode),
           isAgainstSpellpower: request.isAgainstSpellpowerOf(side),
+          castSpellId: request.source.spellId,
         ),
         request,
         side,
@@ -701,21 +750,39 @@ class _DmScreenState extends State<DmScreen> {
     _updateCopy(tokenId, npc);
   }
 
-  Widget _buildNpcTests(TargetTestsController targetTests) => ListenableBuilder(
-    listenable: Listenable.merge([targetTests, widget.battleMap, _dice]),
-    builder: (context, _) {
-      final tests = _npcTests(targetTests);
-      if (tests.isEmpty) return const SizedBox.shrink();
+  Widget _buildAwaitedRolls(TargetTestsController targetTests) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([targetTests, widget.battleMap, _dice]),
+        builder: (context, _) {
+          final tests = _npcTests(targetTests);
+          final spellTurns = _spellTurns;
+          final steps = spellTurns?.steps ?? const <SpellTurnStep>[];
+          if (tests.isEmpty && steps.isEmpty) return const SizedBox.shrink();
 
-      return NpcTestsPanel(
-        tests: tests,
-        canRoll: !_dice.isRolling,
-        onRoll: _rollTest,
-        onDismiss: (test) =>
-            setState(() => _dismissedTests.add(test.request.id)),
+          return RollPanels(
+            isHistoryOpen: _showRollHistory,
+            // The close button of the grimoire is at the top.
+            isAtTop: _showsBattleMap && !_isMapGrimoireOpen,
+            panelWidth: NpcTestsPanel.width,
+            children: [
+              if (spellTurns != null && steps.isNotEmpty)
+                SpellTurnPanel(
+                  roller: spellTurns,
+                  steps: steps,
+                  canRoll: !_dice.isRolling,
+                ),
+              if (tests.isNotEmpty)
+                NpcTestsPanel(
+                  tests: tests,
+                  canRoll: !_dice.isRolling,
+                  onRoll: _rollTest,
+                  onDismiss: (test) =>
+                      setState(() => _dismissedTests.add(test.request.id)),
+                ),
+            ],
+          );
+        },
       );
-    },
-  );
 
   Future<void> _openSkinSelection() async {
     if (_dice.isRolling) return;
@@ -978,41 +1045,15 @@ class _DmScreenState extends State<DmScreen> {
                 ),
               ),
 
-              // The tests of the NPCs, over the map as over the sheets. They
-              // move aside with the roll history, as far as there is room.
+              // The tests of the NPCs, and what the spells wait for at the start
+              // of a turn.
               if (widget.targetTests case final targetTests?)
                 Positioned.fill(
                   top: 72,
                   bottom: _dicePanelHeight + 12,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => AnimatedPadding(
-                      duration: SideDrawer.duration,
-                      curve: Curves.easeOutCubic,
-                      padding: EdgeInsets.only(
-                        right: max(
-                          0,
-                          min(
-                            RollHistoryDrawer.widthIn(
-                                  constraints.maxWidth,
-                                  isOpen: _showRollHistory,
-                                ) +
-                                12,
-                            constraints.maxWidth - NpcTestsPanel.width,
-                          ),
-                        ),
-                      ),
-                      child: Align(
-                        // The buttons of the turn are under the map, and the
-                        // close button of the grimoire is at the top.
-                        alignment: _showsBattleMap && !_isMapGrimoireOpen
-                            ? Alignment.topRight
-                            : Alignment.bottomRight,
-                        child: BorrowedFocus(
-                          excluding: hasMishap,
-                          child: _buildNpcTests(targetTests),
-                        ),
-                      ),
-                    ),
+                  child: BorrowedFocus(
+                    excluding: hasMishap,
+                    child: _buildAwaitedRolls(targetTests),
                   ),
                 ),
 
@@ -1151,6 +1192,7 @@ class _DmScreenState extends State<DmScreen> {
         effect,
         by: const BattleMapActor.gameMaster(),
       ),
+      escapesOf: _escapesOf,
       layoutBuilder: (sheet, turn) => _buildSwitcher(
         // An NPC in the form acts on the map all the same.
         selected.isSaved

@@ -14,7 +14,11 @@ import 'package:da_roller/services/target_test_service.dart';
 
 // Health for the dying that changed nothing, and the hero who gave it, null for
 // an NPC.
-typedef HealthRefusal = ({HealthGiven given, String? casterId});
+typedef HealthRefusal = ({
+  HealthGiven given,
+  String? casterId,
+  HealthRefusalReason reason,
+});
 
 // The tests between characters at the table: who has to roll what, and how
 // each test came out. Every device works it out by itself from the events of
@@ -80,7 +84,7 @@ class TargetTestsController extends ChangeNotifier {
   final Map<String, TargetTestEvent> _taken = {};
 
   // What this device gave to the dying only, by its id: it may be refused.
-  final Map<String, HealthRefusal> _forDying = {};
+  final Map<String, ({HealthGiven given, String? casterId})> _givenHealth = {};
 
   // What came of a turn this device is not in yet, by the ids of the events: its
   // map may be late, or its dice still roll. It waits for that turn.
@@ -398,7 +402,7 @@ class TargetTestsController extends ChangeNotifier {
   // them.
   void rewindTurn(String turnId, {bool leavesOwn = false}) {
     _untaken.removeWhere((_, event) => event.turnId == turnId);
-    _forDying.removeWhere((_, one) => one.given.turnId == turnId);
+    _givenHealth.removeWhere((_, one) => one.given.turnId == turnId);
 
     final ids = [
       for (final MapEntry(key: id, value: test) in _tests.entries)
@@ -467,31 +471,42 @@ class TargetTestsController extends ChangeNotifier {
   void confirmDamage(String damageId) =>
       _confirm(DamageTaken(damageId), damageId);
 
-  // The Health [givenId] was given to a sheet of this device, or [isRefused].
-  void confirmHealth(String givenId, {bool isRefused = false}) => _confirm(
-    HealthTaken(givenId, isRefused: isRefused),
-    givenId,
-    isRefused: isRefused,
-  );
+  // The Health [givenId] was given to a sheet of this device, or refused.
+  void confirmHealth(String givenId, {HealthRefusalReason? refusal}) =>
+      _confirm(
+        HealthTaken(givenId, refusal: refusal),
+        givenId,
+        refusal: refusal,
+      );
 
   // The one hit by the fall [knockId] lies on a sheet of this device.
   void confirmKnock(String knockId) => _confirm(KnockTaken(knockId), knockId);
 
-  void _confirm(TargetTestEvent taken, String id, {bool isRefused = false}) {
+  void _confirm(
+    TargetTestEvent taken,
+    String id, {
+    HealthRefusalReason? refusal,
+  }) {
     if (_taken.containsKey(id)) return;
 
     _taken[id] = taken;
     if (_ownSheetEvents.contains(id)) {
-      _onTaken(id, isRefused: isRefused);
+      _onTaken(id, refusal: refusal);
     } else {
       _send(taken);
     }
   }
 
-  void _onTaken(String id, {bool isRefused = false}) {
+  void _onTaken(String id, {HealthRefusalReason? refusal}) {
     _untaken.remove(id);
-    final refusal = _forDying.remove(id);
-    if (isRefused && refusal != null) _healthRefused.add(refusal);
+    final given = _givenHealth.remove(id);
+    if (refusal == null || given == null) return;
+
+    _healthRefused.add((
+      given: given.given,
+      casterId: given.casterId,
+      reason: refusal,
+    ));
   }
 
   bool _isRewound(TargetTestEvent event) =>
@@ -529,9 +544,7 @@ class TargetTestsController extends ChangeNotifier {
   // The same for Health. [casterId] is the hero of this device who gives it, null
   // for an NPC.
   void giveHealth(HealthGiven given, {String? casterId}) {
-    if (given.isForDying) {
-      _forDying[given.id] = (given: given, casterId: casterId);
-    }
+    _givenHealth[given.id] = (given: given, casterId: casterId);
     _sendSheetEvent(given);
   }
 
@@ -546,7 +559,8 @@ class TargetTestsController extends ChangeNotifier {
     final replacesId = damage.replacesId;
     if (mage == null || (dealt == 0 && replacesId == null)) return;
 
-    giveHealth(
+    // The mage sees on their own sheet why it changed nothing.
+    _sendSheetEvent(
       HealthGiven(
         id: drainedIdOf(damage.id),
         target: mage,
@@ -668,8 +682,8 @@ class TargetTestsController extends ChangeNotifier {
       case DamageTaken(:final damageId):
         _onTaken(damageId);
         return;
-      case HealthTaken(:final givenId, :final isRefused):
-        _onTaken(givenId, isRefused: isRefused);
+      case HealthTaken(:final givenId, :final refusal):
+        _onTaken(givenId, refusal: refusal);
         return;
       case AttackAnswered(:final attackId, :final isHit):
         if (_cancelledAttacks.contains(attackId)) return;

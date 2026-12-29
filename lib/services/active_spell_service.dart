@@ -51,14 +51,87 @@ extension SpellsInEffect on Iterable<SpellInEffect> {
 
   bool get isImmuneToDamage => any((one) => one.modifiers.isImmuneToDamage);
 
+  bool get blocksHealing => any((one) => one.modifiers.blocksHealing);
+
+  bool get blocksStuntPoints => any((one) => one.modifiers.blocksStuntPoints);
+
+  bool get isAsleep => any(
+    (one) =>
+        (one.onToken?.isWorking ?? false) &&
+        (spellEffectRules[one.spell.id]?.turn?.isSleep ?? false),
+  );
+
+  // What a spell that does more than add to Defence changes [defence] by: one that
+  // sets it, whatever has been added, or takes the [dexterity] in it away. Null when
+  // there is none. With several the lowest Defence counts.
+  ({Spell spell, int change})? defenceChange(
+    int defence, {
+    required int dexterity,
+  }) {
+    final setting = _lowest((m) => m.setDefence);
+    if (setting != null) {
+      return (spell: setting.spell, change: setting.value - defence);
+    }
+
+    final losing = firstWhereOrNull(
+      (one) => one.modifiers.losesDexterityToDefence,
+    );
+    return losing == null || dexterity <= 0
+        ? null
+        : (spell: losing.spell, change: -dexterity);
+  }
+
+  // The same for [speed]. Several spells that take a part of it take the greatest
+  // one, once the Dexterity is gone.
+  List<({Spell spell, int change})> speedChanges(
+    int speed, {
+    required int dexterity,
+  }) {
+    final setting = _lowest((m) => m.setSpeed);
+    if (setting != null) {
+      return [(spell: setting.spell, change: setting.value - speed)];
+    }
+
+    final losing = dexterity <= 0
+        ? null
+        : firstWhereOrNull((one) => one.modifiers.losesDexterityToSpeed);
+    final left = losing == null ? speed : speed - dexterity;
+    final cutting = where((one) => one.modifiers.speedCutPercent > 0)
+        .sorted(
+          (a, b) => b.modifiers.speedCutPercent - a.modifiers.speedCutPercent,
+        )
+        .firstOrNull;
+
+    return [
+      if (losing != null) (spell: losing.spell, change: -dexterity),
+      if (cutting != null && left > 0)
+        (
+          spell: cutting.spell,
+          change: -(left * cutting.modifiers.speedCutPercent / 100).ceil(),
+        ),
+    ];
+  }
+
+  ({Spell spell, int value})? _lowest(
+    int? Function(SpellModifiers modifiers) valueOf,
+  ) => [
+    for (final one in this)
+      if (valueOf(one.modifiers) case final value?)
+        (spell: one.spell, value: value),
+  ].sorted((a, b) => a.value - b.value).firstOrNull;
+
   // The spells that forbid each part of a turn, see SpellRestriction.
   Iterable<SpellInEffect> get forbiddingAll =>
       _with({SpellRestriction.noActions});
 
-  Iterable<SpellInEffect> get forbiddingMoves =>
-      _with({SpellRestriction.noActions, SpellRestriction.noMoveOrAttack});
+  Iterable<SpellInEffect> get forbiddingMoves => _with({
+    SpellRestriction.noActions,
+    SpellRestriction.noMoveOrAttack,
+    SpellRestriction.noMove,
+  });
 
-  Iterable<SpellInEffect> get forbiddingAttacks => forbiddingMoves;
+  Iterable<SpellInEffect> get forbiddingAttacks =>
+      _with({SpellRestriction.noActions, SpellRestriction.noMoveOrAttack});
 
   Iterable<SpellInEffect> get forbiddingMajorActions =>
       _with({SpellRestriction.noActions, SpellRestriction.noMajorAction});
@@ -369,20 +442,36 @@ class ActiveSpellService {
     required Character character,
     required String Function(Spell spell) nameOf,
     required bool isAgainstSpellpower,
+    String? castSpellId,
   }) {
     final made = applyTo(roll, character: character, nameOf: nameOf);
     return isAgainstSpellpower
-        ? againstSpellpower(made, character: character, nameOf: nameOf)
+        ? againstSpellpower(
+            made,
+            character: character,
+            nameOf: nameOf,
+            castSpellId: castSpellId,
+          )
         : made;
   }
 
   // [roll], a test against the spellpower of somebody's spell, with what the spells
-  // add to such tests only.
+  // add to such tests only. [castSpellId] is the spell when it has just been cast, for
+  // the penalty of those who sleep, see SpellEffectRule.sleeperTest.
   static DiceRoll againstSpellpower(
     DiceRoll roll, {
     required Character character,
     required String Function(Spell spell) nameOf,
+    String? castSpellId,
   }) => roll.withEffects([
+    if (spellEffectRules[castSpellId]?.sleeperTest case final bonus?
+        when bonus != 0 && spellsInEffect(character).isAsleep)
+      (
+        name: nameOf(findSpellById(castSpellId!)!),
+        bonus: bonus,
+        extraDice: 0,
+        isPenetrating: false,
+      ),
     for (final one in spellsInEffect(character))
       if (one.modifiers.testsAgainstSpellpower case final bonus when bonus != 0)
         (
@@ -392,6 +481,44 @@ class ActiveSpellService {
           isPenetrating: false,
         ),
   ]);
+
+  // What the spells on the target of [roll], [onTarget], add to it: to an attack
+  // against them, or to its damage.
+  static List<RollEffect> effectsAgainst(
+    DiceRoll roll,
+    Iterable<TokenEffect> onTarget, {
+    required String Function(Spell spell) nameOf,
+  }) => [
+    for (final one in onTarget)
+      if (findSpellById(one.effect.spellId) case final spell?)
+        if (_bonusAgainst(roll, one.modifiers) case final bonus when bonus != 0)
+          (
+            name: nameOf(spell),
+            bonus: bonus,
+            extraDice: 0,
+            isPenetrating: false,
+          ),
+  ];
+
+  static int _bonusAgainst(DiceRoll roll, SpellModifiers modifiers) =>
+      roll.type == DiceRollType.attack
+      ? modifiers.attackAgainst
+      : roll.subject is DamageRollSubject
+      ? modifiers.damageAgainst
+      : 0;
+
+  // The stunt points an attack on that target gives once it hits, without doubles too.
+  static List<StuntPointBonus> stuntPointsAgainst(
+    DiceRoll roll,
+    Iterable<TokenEffect> onTarget, {
+    required String Function(Spell spell) nameOf,
+  }) => [
+    if (roll.type == DiceRollType.attack)
+      for (final one in onTarget)
+        if (findSpellById(one.effect.spellId) case final spell?
+            when one.modifiers.stuntPointsAgainst != 0)
+          (name: nameOf(spell), bonus: one.modifiers.stuntPointsAgainst),
+  ];
 
   static int _magic(Character character) => SpellRollService.attributeValue(
     character.attributes,

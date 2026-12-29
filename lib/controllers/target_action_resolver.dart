@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:da_roller/models/battle_map/token_effect.dart';
+import 'package:da_roller/services/spell_effect_service.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
@@ -50,10 +52,11 @@ class TargetActionResolver {
   final String? Function() actorId;
   final bool isGameMaster;
 
-  // Hears of a target that is not dying and got no Health meant for the dying.
+  // Hears of a target that got no Health, and why.
   // Only for one this resolver heals by itself, see
   // TargetTestsController.healthRefused for the others.
-  final ValueChanged<RollTarget>? onHealthRefused;
+  final void Function(RollTarget target, HealthRefusalReason reason)?
+  onHealthRefused;
 
   TargetActionResolver({
     required this.battleMap,
@@ -113,7 +116,7 @@ class TargetActionResolver {
   // Who acts now, as the target of their own spell. A hero needs no token for it,
   // as their Health is on their sheet. Null for an NPC without one.
   RollTarget? get selfTarget {
-    if (_actorToken case final token?) return _targetOf(token);
+    if (_actorToken case final token?) return targetOf(token);
 
     final casterId = _casterId;
     final hero = casterId == null ? null : heroById?.call(casterId);
@@ -126,7 +129,22 @@ class TargetActionResolver {
           );
   }
 
-  static RollTarget _targetOf(BattleMapToken token) => RollTarget(
+  // The spells on [target], for those who attack them.
+  List<TokenEffect> effectsOn(RollTarget target) {
+    final map = battleMap?.map;
+    final token =
+        map?.tokenById(target.tokenId) ??
+        switch (target.characterId) {
+          final id? => map?.heroToken(id),
+          null => null,
+        };
+
+    return map == null || token == null
+        ? const []
+        : SpellEffectService.effectsOn(map, token.id);
+  }
+
+  static RollTarget targetOf(BattleMapToken token) => RollTarget(
     name: token.label,
     tokenId: token.id,
     characterId: token.kind == BattleMapTokenKind.hero ? token.sourceId : null,
@@ -151,7 +169,7 @@ class TargetActionResolver {
             ))
           token,
     ]..sort((a, b) => metersTo(a).compareTo(metersTo(b)));
-    return [for (final token in tokens) _targetOf(token)];
+    return [for (final token in tokens) targetOf(token)];
   }
 
   // Asks [target], a hero or an NPC, for the test of [spell], from the token
@@ -686,12 +704,16 @@ class TargetActionResolver {
       return tests.giveHealth(given, casterId: _casterId);
     }
 
-    if (takeHealth(given) == false) {
+    if (takeHealth(given)?.refusal case final reason?) {
       rollHistory.add(
-        NotDyingNote(name: target.name, casterId: _casterId),
+        HealthRefusedNote(
+          name: target.name,
+          reason: reason,
+          casterId: _casterId,
+        ),
         turnId: () => given.turnId,
       );
-      onHealthRefused?.call(target);
+      onHealthRefused?.call(target, reason);
     }
   }
 
@@ -708,9 +730,8 @@ class TargetActionResolver {
   }
 
   // Gives Health to an NPC of this device, or to a hero of it when there are no
-  // [tests]. Null when the target is not here, and false when it is refused, see
-  // HealingService.amountFor.
-  bool? takeHealth(HealthGiven given) {
+  // [tests]. Null when the target is not here.
+  ({HealthRefusalReason? refusal})? takeHealth(HealthGiven given) {
     final target = given.target;
     if (target.characterId case final characterId?) {
       final hero = heroById?.call(characterId);
@@ -744,7 +765,7 @@ class TargetActionResolver {
     return true;
   }
 
-  bool _healSheet(
+  ({HealthRefusalReason? refusal}) _healSheet(
     Character character,
     HealthGiven given,
     ValueChanged<Character> onHealed,
@@ -754,20 +775,28 @@ class TargetActionResolver {
       given,
       replaced: _healings[given.replacesId]?.healing,
     );
-    if (healed == null) return false;
+    if (healed == null) {
+      return (refusal: HealingService.refusalOf(character, given));
+    }
 
     _healings.remove(given.replacesId);
     _healings[given.id] = (healing: healed.healing, step: null);
     onHealed(healed.hero);
     _addHealingNote(healed.note, given);
-    return true;
+    return (refusal: null);
   }
 
   // The Health of a copy is on its token, see [_changeHealth].
-  bool _healToken(BattleMapToken token, Character copy, HealthGiven given) {
+  ({HealthRefusalReason? refusal}) _healToken(
+    BattleMapToken token,
+    Character copy,
+    HealthGiven given,
+  ) {
     final battleMap = this.battleMap!;
     final amount = HealingService.amountFor(copy, given);
-    if (amount == null) return false;
+    if (amount == null) {
+      return (refusal: HealingService.refusalOf(copy, given));
+    }
 
     final replaced = _healings.remove(given.replacesId);
     final step = replaced?.step;
@@ -809,7 +838,7 @@ class TargetActionResolver {
       ),
       given,
     );
-    return true;
+    return (refusal: null);
   }
 
   void _addHealingNote(HealthNote note, HealthGiven given) =>
@@ -910,6 +939,7 @@ class TargetActionResolver {
       final npc = bonusLost == 0 ? null : npcs?.copyOf(hit);
       if (npc != null) {
         npc.character.combat.bonusHealth = bonus - bonusLost;
+        if (change < 0) npc.character.combat.noteHit();
         npcs
           ?..updateCopy(token.id, npc)
           ..onBonusLost?.call(token.id, bonusLost, turnId);

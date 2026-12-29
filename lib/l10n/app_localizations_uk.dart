@@ -3239,6 +3239,118 @@ class AppLocalizationsUk extends AppLocalizations {
   String get effectAwaitsUpkeep => 'чекає на підтримку';
 
   @override
+  String spellTurnTitle(String name) {
+    return 'Початок ходу: $name';
+  }
+
+  @override
+  String spellTurnTest(int power) {
+    return 'Перевірка проти сили заклинань $power';
+  }
+
+  @override
+  String spellTurnDamage(String dice) {
+    return 'Шкода $dice';
+  }
+
+  @override
+  String spellTurnHealing(String dice) {
+    return 'Лікування $dice';
+  }
+
+  @override
+  String spellTurnAfterTest(String name) {
+    return 'Якщо $name провалить перевірку';
+  }
+
+  @override
+  String spellTurnWaitingForRoll(String name) {
+    return 'Чекаємо на кидок: $name';
+  }
+
+  @override
+  String spellEscapeTest(String test) {
+    return 'Звільнитися: $test';
+  }
+
+  @override
+  String get spellEscapeWithoutTest => 'Вибратися';
+
+  @override
+  String get spellEscapeFreeTooltip =>
+      'Перевірка, щоб зняти із себе заклинання. Вільна дія, раз за хід';
+
+  @override
+  String get spellEscapeMinorTooltip =>
+      'Перевірка, щоб зняти із себе заклинання. Другорядна дія';
+
+  @override
+  String get spellEscapeMajorTooltip =>
+      'Перевірка, щоб зняти із себе заклинання. Єдина доступна дія';
+
+  @override
+  String get spellEscapeWithoutTestTooltip =>
+      'Вибратися без перевірки. Другорядна дія';
+
+  @override
+  String get spellEscapeOtherTurn => 'Лише у свій хід';
+
+  @override
+  String get spellEscapeTried => 'У цьому ході спроба вже була';
+
+  @override
+  String healingRefused(String name) {
+    return '$name не може відновлювати здоров\'я через заклинання';
+  }
+
+  @override
+  String get healingForbiddenTooltip =>
+      'Заклинання не дає відновлювати здоров\'я';
+
+  @override
+  String get healthNoteForbidden => 'без змін, заклинання не дає лікуватися';
+
+  @override
+  String effectSetSpeed(int value) {
+    return 'Швидкість $value';
+  }
+
+  @override
+  String effectSpeedCut(int percent) {
+    return '-$percent% до Швидкості';
+  }
+
+  @override
+  String get effectNoDexterityInDefence => 'без Спритності в Захисті';
+
+  @override
+  String get effectNoDexterityInSpeed => 'без Спритності у Швидкості';
+
+  @override
+  String get effectNoHealing => 'не можна лікуватися';
+
+  @override
+  String get effectNoStuntPoints => 'без очок трюків';
+
+  @override
+  String effectAttackAgainst(String bonus) {
+    return 'нападникам: $bonus до атаки';
+  }
+
+  @override
+  String effectDamageAgainst(String bonus) {
+    return 'нападникам: $bonus до шкоди';
+  }
+
+  @override
+  String effectStuntPointsAgainst(String bonus) {
+    return 'нападникам: $bonus до очок трюків за влучання';
+  }
+
+  @override
+  String get effectNoMove => 'без руху';
+
+  @override
   String effectCastBy(String name) {
     return 'від: $name';
   }

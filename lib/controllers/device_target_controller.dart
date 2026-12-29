@@ -98,7 +98,11 @@ class DeviceTargetController {
   }
 
   void _onRefused(HealthRefusal refusal) => rollHistory.add(
-    NotDyingNote(name: refusal.given.target.name, casterId: refusal.casterId),
+    HealthRefusedNote(
+      name: refusal.given.target.name,
+      reason: refusal.reason,
+      casterId: refusal.casterId,
+    ),
     turnId: () => refusal.given.turnId,
   );
 
@@ -136,10 +140,10 @@ class DeviceTargetController {
           ..giveDrained(event, dealt)
           ..confirmDamage(event.id);
       case HealthGiven():
-        final isHealed = _targets.takeHealth(event);
-        if (isHealed == null) return false;
+        final taken = _targets.takeHealth(event);
+        if (taken == null) return false;
 
-        tests.confirmHealth(event.id, isRefused: !isHealed);
+        tests.confirmHealth(event.id, refusal: taken.refusal);
       case KnockedDown():
         if (!_targets.takeFall(event)) return false;
 

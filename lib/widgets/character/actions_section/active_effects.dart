@@ -18,6 +18,7 @@ import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
 
@@ -37,6 +38,9 @@ class ActiveEffects extends StatelessWidget {
   // What ends a spell of somebody else, see CharacterController.endSpell.
   final VoidCallback? Function(TokenEffect effect)? endSpell;
 
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
+
   // Attributes as rolls use them, for the tests of Stand Firm.
   final List<CharacterAttribute> attributes;
   final ValueChanged<DiceRoll> onRoll;
@@ -54,6 +58,7 @@ class ActiveEffects extends StatelessWidget {
     required this.combat,
     required this.onChanged,
     this.endSpell,
+    this.escapesOf,
     required this.attributes,
     required this.onRoll,
   });
@@ -159,6 +164,7 @@ class ActiveEffects extends StatelessWidget {
               () => combat.setSpellOnSelf(active, onSelf: !active.onSelf),
             ),
           ),
+        if (onToken != null) ..._escapes(onToken),
         if (needsUpkeep)
           _textButton(
             key: 'extend-spell-$key',
@@ -194,8 +200,20 @@ class ActiveEffects extends StatelessWidget {
       removeKey: 'end-spell-$key',
       removeTooltip: l10n.removeEffect,
       onRemove: endSpell?.call(onToken),
+      actions: _escapes(onToken),
     );
   }
+
+  List<Widget> _escapes(TokenEffect onToken) => [
+    for (final (:key, :label, :tooltip, :onPressed)
+        in escapesOf?.call(onToken) ?? const <SpellEscapeButton>[])
+      _textButton(
+        key: 'escape-$key',
+        label: label,
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
+  ];
 
   Widget _chip({
     required String key,
@@ -374,6 +392,27 @@ class ActiveEffects extends StatelessWidget {
         ),
       if (modifiers.lightningAttackCost case final cost?)
         (text: l10n.effectLightningAttack(cost), change: 1),
+      if (modifiers.setDefence case final defence?)
+        (text: l10n.effectShieldDefence(defence), change: -1),
+      if (modifiers.losesDexterityToDefence)
+        (text: l10n.effectNoDexterityInDefence, change: -1),
+      if (modifiers.setSpeed case final speed?)
+        (text: l10n.effectSetSpeed(speed), change: -1),
+      if (modifiers.losesDexterityToSpeed)
+        (text: l10n.effectNoDexterityInSpeed, change: -1),
+      if (modifiers.speedCutPercent != 0)
+        (text: l10n.effectSpeedCut(modifiers.speedCutPercent), change: -1),
+      if (modifiers.blocksHealing) (text: l10n.effectNoHealing, change: -1),
+      if (modifiers.blocksStuntPoints)
+        (text: l10n.effectNoStuntPoints, change: -1),
+      // They help the others.
+      for (final (value, text) in [
+        (modifiers.attackAgainst, l10n.effectAttackAgainst),
+        (modifiers.damageAgainst, l10n.effectDamageAgainst),
+        (modifiers.stuntPointsAgainst, l10n.effectStuntPointsAgainst),
+      ])
+        if (value != 0)
+          (text: text(formatSignedModifier(value)), change: -value),
       if (modifiers.isImmuneToDamage)
         (text: l10n.effectImmuneToDamage, change: 1),
       ...switch (modifiers.restriction) {
@@ -381,6 +420,7 @@ class ActiveEffects extends StatelessWidget {
         SpellRestriction.noMajorAction => [
           (text: l10n.effectNoMajorAction, change: -1),
         ],
+        SpellRestriction.noMove => [(text: l10n.effectNoMove, change: -1)],
         SpellRestriction.noMoveOrAttack => [
           (text: l10n.effectNoMoveOrAttack, change: -1),
         ],

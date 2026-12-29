@@ -120,15 +120,26 @@ class CharacterStatusService {
             talentBonus: OwnBonusService.defenceBonus(talents),
           );
 
-    // A spell that sets Defence does not stack with the ones that add to it.
+    // A shield that sets Defence does not stack with the ones that add to it.
     final withSpells = max(
       base + spells.total((m) => m.defence),
       spells.shieldDefence ?? 0,
     );
     final effects = CombatEffectService.activeEffects(character)
         .fold(0, (sum, active) => sum + active.modifiers.defence);
+    final defence = withSpells + effects;
+    final change = spells.defenceChange(
+      defence,
+      dexterity:
+          character.attributes
+              .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+              .value -
+          ArmorPenaltyService.dexterityPenalty(character),
+    );
 
-    return withSpells + effects + combat.customValue(CombatStat.defence);
+    return defence +
+        (change?.change ?? 0) +
+        combat.customValue(CombatStat.defence);
   }
 
   // The same Armor Rating as in the combat block. [override] is the rating

@@ -202,6 +202,8 @@ class BattleMapController extends ChangeNotifier {
     if (awaited != null &&
         (action is MoveBattleMapToken ||
             action is StepTurnBack ||
+            action is ResistSpellEffect && action.turn != null ||
+            action is UseSpellEffectRoll ||
             _changesSheets(action))) {
       return false;
     }

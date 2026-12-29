@@ -36,6 +36,7 @@ import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/damage_roll_service.dart';
 import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
 import 'package:da_roller/widgets/character/actions_section/guard_up_button.dart';
@@ -102,6 +103,9 @@ class ActionsSection extends StatefulWidget {
   // See CharacterController.endSpell.
   final VoidCallback? Function(TokenEffect effect)? endSpell;
 
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
+
   // What talents and class powers always add to the rolls of a weapon.
   final List<RollEffect> Function(Weapon weapon) attackBonusesOf;
   final List<RollEffect> Function(Weapon weapon) damageBonusesOf;
@@ -163,6 +167,7 @@ class ActionsSection extends StatefulWidget {
     required this.combat,
     required this.onCombatChanged,
     this.endSpell,
+    this.escapesOf,
     required this.attackBonusesOf,
     required this.damageBonusesOf,
     required this.activeEffects,
@@ -268,6 +273,7 @@ class _ActionsSectionState extends State<ActionsSection> {
             combat: widget.combat,
             onChanged: widget.onCombatChanged,
             endSpell: widget.endSpell,
+            escapesOf: widget.escapesOf,
             attributes: widget.attributes,
             onRoll: widget.onRoll,
           ),
@@ -1205,11 +1211,8 @@ class _ActionsSectionState extends State<ActionsSection> {
     _casting.spellsInEffect,
     widget.combat,
     cost: action.cost,
-    isMoveOrAttack:
-        action.attack != null ||
-        action.movePart != null ||
-        action.distance != null ||
-        action.spell?.type == SpellType.attack,
+    isMove: action.movePart != null || action.distance != null,
+    isAttack: action.attack != null || action.spell?.type == SpellType.attack,
   );
 
   // With [reasons] the button is grey and tells them. It still works unless

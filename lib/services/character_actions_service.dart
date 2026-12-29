@@ -745,19 +745,24 @@ class CharacterActionsService {
   static int _speed(Character character, int? override) {
     final combat = character.combat;
     final spells = ActiveSpellService.spellsInEffect(character);
-    final speed = override != null
-        ? override +
-              combat.customValue(CombatStat.speed) +
-              spells.total((m) => m.dexterity)
+    final custom = combat.customValue(CombatStat.speed);
+    final dexterity = character.attributes
+        .firstWhere((attribute) => attribute.name == 'DEXTERITY')
+        .value;
+    final base = override != null
+        ? override + spells.total((m) => m.dexterity)
         : combat.calculateSpeed(
-            race: character.info.race,
-            dexterity: character.attributes
-                .firstWhere((attribute) => attribute.name == 'DEXTERITY')
-                .value,
-            armorPenalty: ArmorPenaltyService.speedPenalty(character),
-          );
+                race: character.info.race,
+                dexterity: dexterity,
+                armorPenalty: ArmorPenaltyService.speedPenalty(character),
+              ) -
+              custom;
+    final speed = base + spells.total((m) => m.speed);
 
-    return speed + spells.total((m) => m.speed);
+    return spells
+            .speedChanges(speed, dexterity: dexterity)
+            .fold(speed, (sum, one) => sum + one.change) +
+        custom;
   }
 
   static bool _hasTalent(

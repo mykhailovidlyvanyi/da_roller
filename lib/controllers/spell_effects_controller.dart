@@ -102,6 +102,9 @@ class SpellEffectsController extends ChangeNotifier {
   // The tokens whose own spells were put on the map as they came to it.
   final Set<String> _met = {};
 
+  // CharacterCombat.hitsTaken of each sheet when it was kept last.
+  final Map<String, int> _hits = {};
+
   bool _isTidying = false;
   bool _isFollowingMap = false;
   bool _isDisposed = false;
@@ -154,6 +157,10 @@ class SpellEffectsController extends ChangeNotifier {
   // The sheet has changed: what it tells of its casts goes to the map. Not at once,
   // as the map may be telling of a change itself.
   void _onKept(String sheetId, Character character) {
+    final hits = character.combat.hitsTaken;
+    if (hits > (_hits[sheetId] ?? 0)) _later(() => _wake(sheetId));
+    _hits[sheetId] = hits;
+
     final before = _kept[sheetId] ?? const {};
     final now = {
       for (final spell in character.combat.spells)
@@ -174,6 +181,27 @@ class SpellEffectsController extends ChangeNotifier {
           _later(() => _setRounds(sheetId, castId));
         }
       }
+    }
+  }
+
+  // Damage has just reached them. The map wakes the copies of the NPCs by itself once
+  // their Health falls, so for them it is only the bonus Health.
+  void _wake(String sheetId) {
+    final token = _tokenOf(sheetId);
+    if (token == null) return;
+
+    for (final effect in battleMap.map.effects) {
+      if (effect.targetId != token.id || !effect.endsOnDamage) continue;
+
+      battleMap.perform(
+        ResistSpellEffect(
+          castId: effect.castId,
+          targetId: token.id,
+          turn: null,
+          hasPassed: true,
+        ),
+        by: _actorOf(token),
+      );
     }
   }
 
@@ -343,6 +371,7 @@ class SpellEffectsController extends ChangeNotifier {
       if (spell == null ||
           spell.type == SpellType.attack ||
           !ActiveSpellService.isPutOnTokens(record.spellId) ||
+          (spellEffectRules[record.spellId]?.isForOthers ?? false) ||
           !record.onSelf ||
           record.isOnMap ||
           record.needsUpkeep) {
@@ -416,6 +445,7 @@ class SpellEffectsController extends ChangeNotifier {
       span: span,
       rounds: rounds,
       hasUpkeep: record != null && _hasUpkeep(record),
+      endsOnDamage: spellEffectRules[spell.id]?.turn?.isSleep ?? false,
     );
   }
 
@@ -496,7 +526,7 @@ class SpellEffectsController extends ChangeNotifier {
     // Nobody was picked on the map: a spell that helps works on the allies in its
     // circle, or on the caster. Whom an attack is on only the player knows.
     if (picked.isEmpty) {
-      if (spell.type == SpellType.attack) return const [];
+      if (spell.type == SpellType.attack || rule.isForOthers) return const [];
 
       if (spell.area case CircleAroundCaster(:final radius)) {
         picked.addAll(

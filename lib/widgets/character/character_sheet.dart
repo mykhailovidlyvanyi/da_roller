@@ -34,6 +34,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/dual_weapon_service.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/spells/spell_casting.dart';
 import 'package:da_roller/widgets/character/spells/spells_section.dart';
@@ -163,6 +164,9 @@ class CharacterSheet extends StatelessWidget {
 
   // See CharacterController.endSpell.
   final VoidCallback? Function(TokenEffect effect)? endSpell;
+
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
 
   // Rolls one hour of rest for Mana on the dice panel.
   final VoidCallback? onRestManaHour;
@@ -313,6 +317,7 @@ class CharacterSheet extends StatelessWidget {
     required this.combat,
     required this.onCombatChanged,
     this.endSpell,
+    this.escapesOf,
     this.onRestManaHour,
     required this.weaponProficiencies,
     required this.talents,
@@ -640,6 +645,7 @@ class CharacterSheet extends StatelessWidget {
       combat: combat,
       onCombatChanged: onCombatChanged,
       endSpell: endSpell,
+      escapesOf: escapesOf,
       attackBonusesOf: (weapon) => _attackBonusesOf(weapon, languageCode),
       damageBonusesOf: (weapon) => _damageBonusesOf(weapon, languageCode),
       activeEffects: activeEffects,

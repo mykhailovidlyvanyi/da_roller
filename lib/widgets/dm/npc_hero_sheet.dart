@@ -18,6 +18,7 @@ import 'package:da_roller/models/battle_map/shared_turn.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/spells/spell_cast.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 
 // A saved NPC on the hero sheet: the attributes column on the left in its
@@ -52,6 +53,9 @@ class NpcHeroSheet extends StatelessWidget {
   final ValueChanged<SpellCast>? onSpellCast;
   final VoidCallback? Function(TokenEffect effect)? endSpell;
 
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
+
   // Goes back to the form.
   final VoidCallback onEdit;
 
@@ -75,6 +79,7 @@ class NpcHeroSheet extends StatelessWidget {
     this.onRollDropped,
     this.onSpellCast,
     this.endSpell,
+    this.escapesOf,
   });
 
   @override
@@ -108,6 +113,7 @@ class NpcHeroSheet extends StatelessWidget {
       speedOverride: npc.speedOverride,
       armorRatingOverride: npc.armorRatingOverride,
       statsOf: hits?.statsOf,
+      effectsOnTarget: targets?.effectsOn,
       isTargetHere: targets?.isTargetHere,
       asksForHit: hits?.asksForHit,
       onAskForHit: hits?.askForHit,
@@ -135,6 +141,7 @@ class NpcHeroSheet extends StatelessWidget {
       onRollDropped: onRollDropped,
       onSpellCast: onSpellCast,
       endSpell: endSpell,
+      escapesOf: escapesOf,
       turnRolls: turnRolls,
       sharedTurn: sharedTurn,
       layoutBuilder: layoutBuilder,

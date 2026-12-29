@@ -25,6 +25,7 @@ import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/services/initiative_service.dart';
@@ -227,9 +228,12 @@ class EncounterTurnsController extends ChangeNotifier {
     return isOwn ? null : OtherTurnBlock(current?.label);
   }
 
-  // Whether the one with this token has the major action left, or waits for
-  // somebody. Of a hero of another device only the tests are known here.
+  // Whether the one with this token has the major action left, or somebody still has
+  // to roll, for the spells on them too. Of a hero of another device only the tests
+  // and those spells are known here.
   bool _losesOnEnd(BattleMapToken token) {
+    if (SpellTurnService.stepsOf(battleMap.map).isNotEmpty) return true;
+
     final tests = this.tests;
     if (_sheetOf(token) case (:final character, :final rolls)) {
       final combat = character.combat;

@@ -25,9 +25,15 @@ class SpellEffectService {
     required int magic,
     required int spellpower,
     bool isResisted = false,
+    int failures = 0,
   }) {
-    final modifiers = isResisted ? rule.resisted : rule.modifiers;
-    if (modifiers == null) return const SpellModifiers();
+    final given = isResisted ? rule.resisted : rule.modifiers;
+    if (given == null) return const SpellModifiers();
+
+    final perFailure = rule.turn?.speedPerFailure ?? 0;
+    final modifiers = failures == 0 || perFailure == 0
+        ? given
+        : given.copyWith(speed: given.speed + failures * perFailure);
 
     final bonus = max(0, magic);
     return switch (rule.magicBonus) {
@@ -108,6 +114,7 @@ class SpellEffectService {
                 magic: effect.magic,
                 spellpower: effect.spellpower,
                 isResisted: effect.isResisted,
+                failures: effect.failures,
               ),
               masteryBonus(map, effect.casterId),
             ),
@@ -154,8 +161,9 @@ class SpellEffectService {
       ? spellEffectRules[elementalMasteryId]!.modifiers!.primalDamage
       : 0;
 
-  // One spell of several casters does not add up: the stronger one works, and of
-  // two alike the one with the lesser id, the same one on every device.
+  // One spell of several casters does not add up: the stronger one works, or that of
+  // the stronger caster, and of two alike the one with the lesser id, the same one on
+  // every device.
   static bool _overrules(TokenEffect other, TokenEffect one) {
     if (identical(other, one) ||
         other.effect.spellId != one.effect.spellId ||
@@ -164,8 +172,12 @@ class SpellEffectService {
       return false;
     }
 
-    final difference = other.modifiers.weight - one.modifiers.weight;
-    return difference > 0 ||
-        difference == 0 && other.effect.id.compareTo(one.effect.id) < 0;
+    final differences = [
+      other.modifiers.weight - one.modifiers.weight,
+      other.effect.magic - one.effect.magic,
+      other.effect.spellpower - one.effect.spellpower,
+      one.effect.id.compareTo(other.effect.id),
+    ];
+    return differences.firstWhere((one) => one != 0, orElse: () => 0) > 0;
   }
 }

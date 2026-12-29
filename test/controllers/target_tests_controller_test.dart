@@ -651,11 +651,10 @@ void main() {
       expect(given.isForDying, isTrue);
       expect(given.replacesId, 'h0');
 
-      for (final isRefused in [true, false]) {
+      for (final refusal in [null, ...HealthRefusalReason.values]) {
         final taken =
-            sendAndRead(HealthTaken('h1', isRefused: isRefused))!
-                as HealthTaken;
-        expect((taken.givenId, taken.isRefused), ('h1', isRefused));
+            sendAndRead(HealthTaken('h1', refusal: refusal))! as HealthTaken;
+        expect((taken.givenId, taken.refusal), ('h1', refusal));
       }
     });
 

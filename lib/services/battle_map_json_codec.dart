@@ -15,7 +15,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 4;
+  static const int version = 5;
 
   const BattleMapJsonCodec();
 
@@ -164,6 +164,21 @@ class BattleMapJsonCodec {
           'castId': castId,
           'targetId': ?targetId,
         },
+        ResistSpellEffect() => {
+          'type': 'resistEffect',
+          'castId': action.castId,
+          'targetId': action.targetId,
+          'turn': ?action.turn,
+          if (action.hasPassed) 'hasPassed': true,
+          if (action.staysResisted) 'staysResisted': true,
+          if (action.isReroll) 'isReroll': true,
+        },
+        UseSpellEffectRoll() => {
+          'type': 'effectRoll',
+          'castId': action.castId,
+          'targetId': action.targetId,
+          'turn': action.turn,
+        },
         RollInitiative() => {
           'type': 'initiative',
           'tokenId': action.tokenId,
@@ -215,7 +230,8 @@ class BattleMapJsonCodec {
   }
 
   // Short as the tokens are: cast, spell, step, caster, target, Magic, spellpower,
-  // the span, the rounds, the last round and the flags.
+  // the span, the rounds, the last round and the flags. Then, unless all of them are
+  // 0, the turns it was put, tested and rolled for in, and the failed tests.
   List<Object?> _encodeEffect(
     SpellEffect effect,
     Object Function(String tokenId) encodeId,
@@ -230,7 +246,18 @@ class BattleMapJsonCodec {
     effect.span.name,
     effect.rounds,
     effect.endRound,
-    (effect.isResisted ? 1 : 0) + (effect.hasUpkeep ? 2 : 0),
+    (effect.isResisted ? 1 : 0) +
+        (effect.hasUpkeep ? 2 : 0) +
+        (effect.endsOnDamage ? 4 : 0),
+    if (_turnsOf(effect) case final turns when turns.any((turn) => turn != 0))
+      ...turns,
+  ];
+
+  static List<int> _turnsOf(SpellEffect effect) => [
+    effect.putAt,
+    effect.triedAt,
+    effect.rolledAt,
+    effect.failures,
   ];
 
   // Null when any of them cannot be read. [ids] are the tokens of the map.
@@ -260,13 +287,18 @@ class BattleMapJsonCodec {
       final int? rounds,
       final int? endRound,
       final int flags,
+      ...final turnsJson,
     ]) {
       final casterId = idOf(casterJson);
       final targetId = idOf(targetJson);
       final span = SpellEffectSpan.values
           .where((span) => span.name == spanJson)
           .firstOrNull;
+      final turns = turnsJson.isEmpty
+          ? const [0, 0, 0, 0]
+          : turnsJson.whereType<int>().toList();
       if (casterId == null || targetId == null || span == null) return null;
+      if (turns.length != 4 || turnsJson.length > 4) return null;
 
       return SpellEffect(
         castId: castId,
@@ -281,6 +313,11 @@ class BattleMapJsonCodec {
         rounds: rounds,
         endRound: endRound,
         hasUpkeep: flags & 2 != 0,
+        endsOnDamage: flags & 4 != 0,
+        putAt: turns[0],
+        triedAt: turns[1],
+        rolledAt: turns[2],
+        failures: turns[3],
       );
     }
     return null;
@@ -482,6 +519,31 @@ class BattleMapJsonCodec {
           castId,
           targetId: targetId,
         ),
+        _ => null,
+      },
+      ('resistEffect', _) => switch ((
+        json['castId'],
+        json['targetId'],
+        json['turn'],
+      )) {
+        (final String castId, final String targetId, final int? turn) =>
+          ResistSpellEffect(
+            castId: castId,
+            targetId: targetId,
+            turn: turn,
+            hasPassed: json['hasPassed'] == true,
+            staysResisted: json['staysResisted'] == true,
+            isReroll: json['isReroll'] == true,
+          ),
+        _ => null,
+      },
+      ('effectRoll', _) => switch ((
+        json['castId'],
+        json['targetId'],
+        json['turn'],
+      )) {
+        (final String castId, final String targetId, final int turn) =>
+          UseSpellEffectRoll(castId: castId, targetId: targetId, turn: turn),
         _ => null,
       },
       ('initiative', final String tokenId) => switch ((

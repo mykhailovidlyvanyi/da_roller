@@ -52,6 +52,20 @@ class SpellEffect {
   // the Mana for a turn when its rounds are over, and does nothing meanwhile.
   final bool hasUpkeep;
 
+  // Whether it ends once the target takes any damage.
+  final bool endsOnDamage;
+
+  // What happens to it from turn to turn, by the turns of the target, see
+  // Combatant.turns: the turn it was put in, of the last test against it and of the
+  // last roll the caster made for it. 0 for none in this fight. A turn that is
+  // stepped back to has the same number, so nothing works twice in it.
+  final int putAt;
+  final int triedAt;
+  final int rolledAt;
+
+  // How many of the tests on the turns of the target have failed.
+  final int failures;
+
   const SpellEffect({
     required this.castId,
     required this.spellId,
@@ -65,6 +79,11 @@ class SpellEffect {
     this.rounds,
     this.endRound,
     this.hasUpkeep = false,
+    this.endsOnDamage = false,
+    this.putAt = 0,
+    this.triedAt = 0,
+    this.rolledAt = 0,
+    this.failures = 0,
   });
 
   String get id => '$castId $targetId';
@@ -83,6 +102,11 @@ class SpellEffect {
     int? rounds,
     int? Function()? endRound,
     bool? hasUpkeep,
+    bool? isResisted,
+    int? putAt,
+    int? triedAt,
+    int? rolledAt,
+    int? failures,
   }) => SpellEffect(
     castId: castId,
     spellId: spellId,
@@ -91,11 +115,16 @@ class SpellEffect {
     targetId: targetId,
     magic: magic,
     spellpower: spellpower,
-    isResisted: isResisted,
+    isResisted: isResisted ?? this.isResisted,
     span: span,
     rounds: rounds ?? this.rounds,
     endRound: endRound == null ? this.endRound : endRound(),
     hasUpkeep: hasUpkeep ?? this.hasUpkeep,
+    endsOnDamage: endsOnDamage,
+    putAt: putAt ?? this.putAt,
+    triedAt: triedAt ?? this.triedAt,
+    rolledAt: rolledAt ?? this.rolledAt,
+    failures: failures ?? this.failures,
   );
 
   // All there is of it, in a form JSON takes.
@@ -112,6 +141,11 @@ class SpellEffect {
     rounds,
     endRound,
     hasUpkeep,
+    endsOnDamage,
+    putAt,
+    triedAt,
+    rolledAt,
+    failures,
   ];
 
   @override
@@ -128,7 +162,12 @@ class SpellEffect {
       other.span == span &&
       other.rounds == rounds &&
       other.endRound == endRound &&
-      other.hasUpkeep == hasUpkeep;
+      other.hasUpkeep == hasUpkeep &&
+      other.endsOnDamage == endsOnDamage &&
+      other.putAt == putAt &&
+      other.triedAt == triedAt &&
+      other.rolledAt == rolledAt &&
+      other.failures == failures;
 
   @override
   int get hashCode => Object.hashAll(signature);

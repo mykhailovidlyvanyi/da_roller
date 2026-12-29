@@ -76,6 +76,7 @@ SpellEffect _effect({
   String casterId = 't1',
   String targetId = 'n1',
   int? endRound,
+  bool endsOnDamage = false,
 }) => SpellEffect(
   castId: castId,
   spellId: 'haste',
@@ -89,6 +90,7 @@ SpellEffect _effect({
   rounds: 3,
   endRound: endRound,
   hasUpkeep: true,
+  endsOnDamage: endsOnDamage,
 );
 
 void main() {
@@ -119,6 +121,21 @@ void main() {
       const SetSpellEffectRounds(castId: 'c1', rounds: 2, hasUpkeep: false),
       const RemoveSpellEffects('c1'),
       const RemoveSpellEffects('c1', targetId: 'n1'),
+      const ResistSpellEffect(
+        castId: 'c1',
+        targetId: 'n1',
+        turn: 2,
+        hasPassed: true,
+        staysResisted: true,
+        isReroll: true,
+      ),
+      const ResistSpellEffect(
+        castId: 'c1',
+        targetId: 'n1',
+        turn: null,
+        hasPassed: false,
+      ),
+      const UseSpellEffectRoll(castId: 'c1', targetId: 'n1', turn: 2),
       const ClearBattleMap(),
       RollInitiative(tokenId: 't1', roll: _roll(3), isReroll: true),
       RollInitiative(tokenId: 't1', roll: _roll(3, hidesDetails: true)),
@@ -281,6 +298,41 @@ void main() {
       expect(state.map.effects, hasLength(3));
       expect(state.map, map);
       expect(state.map.checksum, map.checksum);
+    });
+
+    test('keeps what happened to an effect from turn to turn', () {
+      final fight = _fight();
+      final id = fight.encounter!.currentId!;
+      final turn = fight.turnsOf(id);
+      final map = [
+        PutSpellEffects([
+          _effect(castId: 'sleep', targetId: id, endsOnDamage: true),
+        ]),
+        ResistSpellEffect(
+          castId: 'sleep',
+          targetId: id,
+          turn: turn,
+          hasPassed: false,
+        ),
+        UseSpellEffectRoll(castId: 'sleep', targetId: id, turn: turn),
+      ].fold(fight, (map, action) => map.apply(action, by: _gm)!);
+      final effect = map.effects.single;
+      expect((effect.putAt, effect.triedAt), (turn, turn));
+      expect((effect.rolledAt, effect.failures), (turn, 1));
+
+      final json = _json(BattleMapStateSent(id: 's1', map: map, revision: 7));
+      final state = _codec.decode(json) as BattleMapStateSent;
+      expect(state.map, map);
+      expect(state.map.effects.single.endsOnDamage, isTrue);
+      expect(state.map.checksum, map.checksum);
+
+      final values = (json['effects'] as List).single as List;
+      values.last = 'one';
+      expect(_codec.decode(json), isNull);
+      values
+        ..last = 1
+        ..add(1);
+      expect(_codec.decode(json), isNull);
     });
 
     test('refuses a map with a broken or doubled effect, or one on nobody', () {

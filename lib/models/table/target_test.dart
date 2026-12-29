@@ -85,10 +85,14 @@ class TestOpposed extends TestDifficulty {
 // What the test is for, shown to the players.
 sealed class TestSource {
   const TestSource();
+
+  // The id of the spell in the spell catalog.
+  String get spellId;
 }
 
 // The test against a spell, by its id in the spell catalog.
 class SpellTestSource extends TestSource {
+  @override
   final String spellId;
 
   // The name of a custom spell, which the catalog does not know.

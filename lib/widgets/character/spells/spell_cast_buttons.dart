@@ -57,7 +57,7 @@ String? spellRestrictionOf(
   casting.spellsInEffect,
   casting.combat,
   cost: casting.takesMajorAction(spell) ? ActionCost.major : ActionCost.free,
-  isMoveOrAttack: spell.type == SpellType.attack,
+  isAttack: spell.type == SpellType.attack,
 );
 
 // "Constitution (Stamina) vs 17": the test of the targets against the

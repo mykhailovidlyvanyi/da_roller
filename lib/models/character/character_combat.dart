@@ -80,6 +80,10 @@ class CharacterCombat {
   /// saved, as the map keeps them, see SpellEffectsController.
   List<TokenEffect>? tokenEffects;
 
+  /// How many times damage took Health away, to tell that it has just done so: it wakes
+  /// those a spell put to sleep. It is not saved.
+  int hitsTaken;
+
   CharacterCombat({
     this.shieldActive = true,
     int maxHealth = 30,
@@ -106,6 +110,7 @@ class CharacterCombat {
     this.runMetersPaid = 0,
     this.canMoveBecomeRun = false,
     this.tokenEffects,
+    this.hitsTaken = 0,
     Set<String> unloadedWeaponIds = const {},
     Map<CombatStat, int> customValues = const {},
   }) : _isMounted = isMounted,
@@ -160,6 +165,7 @@ class CharacterCombat {
     canMoveBecomeRun: canMoveBecomeRun,
     unloadedWeaponIds: unloadedWeaponIds,
     tokenEffects: tokenEffects,
+    hitsTaken: hitsTaken,
   );
 
   /// Whether the character rides a horse or another mount. Nobody is mounted
@@ -212,10 +218,13 @@ class CharacterCombat {
   void takeDamage(int amount) {
     if (amount <= 0) return;
 
+    noteHit();
     final fromBonus = amount < _bonusHealth ? amount : _bonusHealth;
     _bonusHealth -= fromBonus;
     currentHealth = _currentHealth - (amount - fromBonus);
   }
+
+  void noteHit() => hitsTaken++;
 
   /// Adds [amount] Health, up to max Health. Healing a dying character
   /// ends the dying rounds.

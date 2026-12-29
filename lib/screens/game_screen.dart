@@ -5,8 +5,14 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/services/healing_service.dart';
+import 'package:da_roller/widgets/battle_map/roll_panels.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
+import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
+import 'package:da_roller/controllers/spell_turn_roller.dart';
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
@@ -155,14 +161,53 @@ class _GameScreenState extends State<GameScreen> {
     tests: widget.targetTests,
     rollHistory: _rollHistory,
     actorId: () => _hasCharacter ? _character.id : null,
-    onHealthRefused: _tellNotDying,
+    onHealthRefused: _tellHealthRefused,
   );
 
-  void _tellNotDying(RollTarget target) {
+  // Rolls what the spells on the tokens wait for from turn to turn. Null without a
+  // battle map.
+  late final _spellTurns = switch (widget.battleMap) {
+    final battleMap? => SpellTurnRoller(
+      battleMap: battleMap,
+      targets: _targets,
+      resolvesAttacks: widget.resolvesAttacks,
+      by: () => _actor,
+      characterOf: (token) => _isOwn(token) ? _character : null,
+      roll: (_, roll) => _executeRoll(roll, isAwaitedElsewhere: true),
+      changeCombat: (_, change) {
+        if (!mounted) return;
+
+        final combat = _character.combat;
+        change(combat);
+        _onCharacterChanged(_character.copyWith(combat: combat));
+      },
+    ),
+    null => null,
+  };
+
+  void _onRerolled(DiceRollResult first, DiceRollResult reroll) {
+    _targets.rerollHit(first, reroll);
+    _spellTurns?.onRerolled(first, reroll);
+  }
+
+  List<SpellEscapeButton> _escapesOf(TokenEffect effect) =>
+      switch (_spellTurns) {
+        final roller? => spellEscapeButtons(roller, effect, context.l10n),
+        null => const [],
+      };
+
+  bool _isOwn(BattleMapToken token) =>
+      _hasCharacter &&
+      token.kind == BattleMapTokenKind.hero &&
+      token.sourceId == _character.id;
+
+  void _tellHealthRefused(RollTarget target, HealthRefusalReason reason) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.revivalRefused(target.name))),
+      SnackBar(
+        content: Text(healthRefusedText(context.l10n, target.name, reason)),
+      ),
     );
   }
 
@@ -178,9 +223,7 @@ class _GameScreenState extends State<GameScreen> {
   // The magic mishap, reroll and talent reminder of the last roll. While a
   // mishap is handled its panel is open and the rest of the screen, but the
   // dice panel, is dimmed and cannot be used.
-  late final _followUps = RollFollowUpController(
-    onRerolled: _targets.rerollHit,
-  );
+  late final _followUps = RollFollowUpController(onRerolled: _onRerolled);
 
   late final _rollOwner = RollOwner(
     read: () => _character,
@@ -193,6 +236,9 @@ class _GameScreenState extends State<GameScreen> {
 
   // Whether the battle map takes the place of the sheet.
   bool _showsBattleMap = false;
+
+  // Whether the grimoire is open over the battle map.
+  bool _isMapGrimoireOpen = false;
 
   // Height of the dice panel, so the stunts panel slides out of its top
   // edge and the roll history stays above it.
@@ -216,7 +262,7 @@ class _GameScreenState extends State<GameScreen> {
       (answer) => _onAttackAnswered(answer.attackId, answer.isHit),
     );
     _refusals = widget.targetTests?.healthRefused.listen(
-      (refusal) => _tellNotDying(refusal.given.target),
+      (refusal) => _tellHealthRefused(refusal.given.target, refusal.reason),
     );
     widget.turns?.addListener(_followTurns);
     widget.spellEffects?.addListener(_followTurns);
@@ -320,7 +366,7 @@ class _GameScreenState extends State<GameScreen> {
   // A magic mishap covers the sheet, so until it is over every roll is its own.
   // A reroll belongs to the roll it replaces.
   ({TestRequest request, TestSide side})? _testOf(DiceRoll roll) =>
-      _followUps.mishap != null || roll.reroll != null
+      _followUps.mishap != null || roll.reroll != null || _isSpellTurnRoll
       ? null
       : _awaitedTests.firstWhereOrNull(
           (test) => TargetTestService.matches(
@@ -333,7 +379,9 @@ class _GameScreenState extends State<GameScreen> {
   // A hero with a test to make may make only that one. A magic mishap comes
   // first, and so may a reroll, which the next roll would take away.
   bool _allowsRoll(DiceRoll roll) {
-    if (_followUps.mishap != null || roll.reroll != null) return true;
+    if (_followUps.mishap != null || roll.reroll != null || _isSpellTurnRoll) {
+      return true;
+    }
 
     final awaited = _awaitedTests;
     if (awaited.isEmpty || _testOf(roll) != null) return true;
@@ -445,25 +493,35 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  Future<DiceRollResult?> _executeRoll(DiceRoll roll) async {
+  // Whether the dice roll for a spell on a token, see SpellTurnRoller: such a roll is
+  // never the test of another cast.
+  bool _isSpellTurnRoll = false;
+
+  Future<DiceRollResult?> _executeRoll(
+    DiceRoll roll, {
+    bool isAwaitedElsewhere = false,
+  }) async {
     if (_dice.isRolling) return null;
 
     final release = widget.turns?.hold();
+    _isSpellTurnRoll = isAwaitedElsewhere;
     try {
       return await _rollDice(roll);
     } finally {
+      _isSpellTurnRoll = false;
       release?.call();
     }
   }
 
   // The sheet does not know what the test is against, so it has added the rest only.
-  DiceRoll _againstSpellpower(DiceRoll roll) {
+  DiceRoll _againstSpellpower(DiceRoll roll, TestSource source) {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return ActiveSpellService.againstSpellpower(
       roll,
       character: _character,
       nameOf: (spell) => getSpellName(spell, languageCode),
+      castSpellId: source.spellId,
     );
   }
 
@@ -477,7 +535,7 @@ class _GameScreenState extends State<GameScreen> {
         ? roll
         : TargetTestService.asTestRoll(
             test.request.isAgainstSpellpowerOf(test.side)
-                ? _againstSpellpower(roll)
+                ? _againstSpellpower(roll, test.request.source)
                 : roll,
             test.request,
             test.side,
@@ -666,6 +724,7 @@ class _GameScreenState extends State<GameScreen> {
                       },
                       stuntPoints: stunts.stuntPoints,
                       stuntPointBonuses: stunts.roll.stuntPointBonuses,
+                      sureStuntPoints: stunts.roll.sureStuntPoints,
                       onStartEffect: _hasCharacter ? _startStuntEffect : null,
                       activeEffects: {
                         for (final effect in _character.combat.effects)
@@ -759,6 +818,28 @@ class _GameScreenState extends State<GameScreen> {
     ];
   }
 
+  Widget _buildSpellTurn(SpellTurnRoller roller) => ListenableBuilder(
+    listenable: Listenable.merge([widget.battleMap, _dice]),
+    builder: (context, _) {
+      final steps = roller.steps;
+      if (steps.isEmpty) return const SizedBox.shrink();
+
+      return RollPanels(
+        isHistoryOpen: _showRollHistory,
+        // The close button of the grimoire is at the top.
+        isAtTop: _showsBattleMap && !_isMapGrimoireOpen,
+        panelWidth: SpellTurnPanel.width,
+        children: [
+          SpellTurnPanel(
+            roller: roller,
+            steps: steps,
+            canRoll: !_dice.isRolling,
+          ),
+        ],
+      );
+    },
+  );
+
   void _onConfettiComplete() {
     if (!mounted) return;
 
@@ -792,6 +873,7 @@ class _GameScreenState extends State<GameScreen> {
                       setState(() => _attributesFolded = folded),
                   coveredHeight: _dicePanelHeight,
                   statsOf: widget.resolvesAttacks ? _targets.statsOf : null,
+                  effectsOnTarget: _targets.effectsOn,
                   isTargetHere: _targets.isTargetHere,
                   asksForHit: widget.resolvesAttacks
                       ? _targets.asksForHit
@@ -834,6 +916,9 @@ class _GameScreenState extends State<GameScreen> {
                     character: _character,
                   ),
                   endSpell: _endOfSpell,
+                  escapesOf: _escapesOf,
+                  onMapGrimoireChanged: (isOpen) =>
+                      setState(() => _isMapGrimoireOpen = isOpen),
                   onTurnReset: _targets.startTurn,
                   onEncounterEnd: _targets.cancelTests,
                   isCastOpen: _targets.isCastOpen,
@@ -864,6 +949,9 @@ class _GameScreenState extends State<GameScreen> {
                             ..._buildTestNotes(context),
                             StatusTestButtons(
                               combat: turn.character.combat,
+                              isHealingForbidden: HealingService.isForbidden(
+                                turn.character,
+                              ),
                               onChanged: turn.onCombatChanged,
                             ),
                           ],
@@ -919,6 +1007,17 @@ class _GameScreenState extends State<GameScreen> {
                       ExportCharacterButton(character: _character),
                     ],
                   ),
+                ),
+              ),
+
+            // What the spells wait for at the start of a turn.
+            if (_spellTurns case final roller? when _hasCharacter)
+              Positioned.fill(
+                top: 72,
+                bottom: _dicePanelHeight + 12,
+                child: BorrowedFocus(
+                  excluding: hasMishap,
+                  child: _buildSpellTurn(roller),
                 ),
               ),
 

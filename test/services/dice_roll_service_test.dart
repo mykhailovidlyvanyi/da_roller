@@ -53,6 +53,40 @@ void main() {
         expect(result.stuntCount, isNull);
       });
 
+      group('sure stunt points', () {
+        DiceRoll attack({int? defence, bool isAsked = false}) {
+          final roll = const DiceRoll(type: DiceRollType.attack, diceCount: 3)
+              .withStuntPoints([(name: 'Power', bonus: 1)])
+              .withSureStuntPoints([(name: 'Death Hex', bonus: 2)])
+              .withTargetNumber(defence);
+          return isAsked ? roll.asAskedAttack('a1') : roll;
+        }
+
+        int? stunts(DiceRoll roll, List<int> dice) =>
+            service.createResult(roll: roll, diceResults: dice).stuntCount;
+
+        test('come without doubles, and then alone', () {
+          expect(stunts(attack(defence: 10), [3, 4, 6]), 2);
+          expect(stunts(attack(defence: 10), [4, 4, 6]), 9);
+        });
+
+        test('need a hit', () {
+          expect(stunts(attack(defence: 18), [3, 4, 6]), isNull);
+          expect(stunts(attack(isAsked: true), [3, 4, 6]), isNull);
+          final hit = service.createResult(
+            roll: attack(isAsked: true),
+            diceResults: [3, 4, 6],
+            answer: (isHit: true),
+          );
+          expect(hit.stuntCount, 2);
+        });
+
+        test('are none for a roll that gives none', () {
+          final roll = attack(defence: 10).withoutStuntPoints();
+          expect(stunts(roll, [4, 4, 6]), isNull);
+        });
+      });
+
       test('does not detect stunts for non-attack rolls', () {
         final result = service.createResult(
           roll: const DiceRoll(type: DiceRollType.simple3d6roll, diceCount: 3),

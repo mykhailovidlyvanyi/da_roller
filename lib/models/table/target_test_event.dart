@@ -153,13 +153,16 @@ class DamageTaken extends TargetTestEvent {
   String get id => 'taken $damageId';
 }
 
-// The same for the Health given. [isRefused] when it was for the dying only and
-// the target is not dying: nothing has changed then.
+// Why the Health given to somebody changed nothing: it was for the dying only and
+// they are not dying, or a spell keeps Health from coming back to them.
+enum HealthRefusalReason { notDying, forbidden }
+
+// The same for the Health given. With [refusal] nothing has changed.
 class HealthTaken extends TargetTestEvent {
   final String givenId;
-  final bool isRefused;
+  final HealthRefusalReason? refusal;
 
-  const HealthTaken(this.givenId, {this.isRefused = false});
+  const HealthTaken(this.givenId, {this.refusal});
 
   @override
   String get id => 'taken $givenId';

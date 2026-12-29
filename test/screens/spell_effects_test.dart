@@ -15,6 +15,7 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -173,6 +174,8 @@ void main() {
             'frost_weapons',
             'force_field',
             'fireball',
+            'rejuvenate',
+            'winters_grasp',
           ],
           combat: CharacterCombat(
             maxHealth: 40,
@@ -419,6 +422,252 @@ void main() {
     }
   });
 
+  // The fight begins with the turn of [first].
+  Future<void> fight(WidgetTester tester, List<String> order) async {
+    for (final (index, id) in order.indexed) {
+      map.perform(
+        RollInitiative(
+          tokenId: id,
+          roll: InitiativeRoll(dice: List.filled(3, 6 - index), modifier: 0),
+        ),
+        by: gm,
+      );
+    }
+    map.perform(const BeginEncounter(), by: gm);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+  }
+
+  group('at the start of a turn', () {
+    testWidgets(
+      'the target rolls their test, over the map and over the sheet',
+      (tester) async {
+        await play(tester);
+        castByBran('winters_grasp');
+        await fight(tester, ['t-aria', 't-bran']);
+        expect(find.text('Start of the turn: Aria'), findsOne);
+        expect(find.text('Waiting for the roll of Bran'), findsOne);
+        final button = key(
+          'spell-turn-test-${map.map.effects.single.id}-CONSTITUTION',
+        );
+        expect(button, findsOne);
+        await tap(tester, find.byType(BackButton).last);
+        expect(button, findsOne);
+
+        // Another test that is awaited does not take the roll.
+        tests.request(
+          initiator: TestParty(
+            characterId: branId,
+            name: 'Bran',
+            tokenId: 't-bran',
+          ),
+          target: TestParty(
+            characterId: ariaId,
+            name: 'Aria',
+            tokenId: 't-aria',
+          ),
+          focusIds: const ['constitution_stamina'],
+          difficulty: const TestAgainst(14),
+          source: const SpellTestSource('paralyze'),
+        );
+        await tester.pumpAndSettle();
+        // 6 + 5 + 4 and Constitution 1.
+        await tap(tester, button);
+        await tester.runAsync(pumpEventQueue);
+        await tester.pumpAndSettle();
+        expect(map.map.effects, isEmpty);
+        expect(tests.awaitingRollOf(ariaId), hasLength(1));
+        expect(key('spell-turn-panel'), findsNothing);
+        expect(history.records.last.total, 16);
+      },
+    );
+
+    testWidgets('the caster rolls the damage in the turn of the target', (
+      tester,
+    ) async {
+      await play(tester);
+      map.perform(
+        PutSpellEffects([
+          _effectOf(
+            'curse_of_mortality',
+            casterId: 't-aria',
+            targetId: 't-bran',
+          ),
+        ]),
+        by: gm,
+      );
+      await fight(tester, ['t-bran', 't-aria']);
+      final dealt = <DamageDealt>[];
+      tests.damageDealt.listen(dealt.add);
+      await tap(tester, find.text('Damage 1d6+4'));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+      expect(dealt.single.damage, 10);
+      expect(dealt.single.isPenetrating, isTrue);
+      expect(dealt.single.target.characterId, branId);
+      expect(bran().combat.currentHealth, 30);
+      expect(key('spell-turn-panel'), findsNothing);
+    });
+
+    testWidgets('one who breaks free spends the action for it', (tester) async {
+      await play(tester);
+      castByBran('stones_embrace');
+      castByBran('pit');
+      await tester.pumpAndSettle();
+      await tap(tester, onMap('map-actions-tab-major'));
+      expect(isGrey(tester, 'action-perform-run'), isTrue);
+      expect(isGrey(tester, 'action-attack-melee_attack'), isFalse);
+      await fight(tester, ['t-aria', 't-bran']);
+      await tap(tester, find.byType(BackButton).last);
+
+      final climb = find.descendant(
+        of: chip('pit'),
+        matching: find.text('Climb out'),
+      );
+      await tap(tester, climb);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+      expect(chip('pit'), findsNothing);
+      expect(aria().combat.minorActionsUsed, 1);
+
+      await tap(
+        tester,
+        find.descendant(
+          of: chip('stones_embrace'),
+          matching: find.text('Break free: Strength +1'),
+        ),
+      );
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+      expect(chip('stones_embrace'), findsNothing);
+      expect(aria().combat.minorActionsUsed, 2);
+    });
+
+    testWidgets('one who cannot act still may break free', (tester) async {
+      await play(tester);
+      castByBran('petrify');
+      await fight(tester, ['t-aria', 't-bran']);
+      await tap(tester, onMap('map-actions-tab-major'));
+      expect(isGrey(tester, 'action-attack-melee_attack'), isTrue);
+      expect(isGrey(tester, 'action-perform-defend'), isTrue);
+      await tap(tester, find.byType(BackButton).last);
+      final escape = tester.widget<TextButton>(
+        find.descendant(of: chip('petrify'), matching: find.byType(TextButton)),
+      );
+      expect(escape.onPressed, isNotNull);
+    });
+  });
+
+  testWidgets('a cursed hero is told why they cannot heal', (tester) async {
+    await play(tester);
+    aria().combat.currentHealth = 20;
+    heroes.update(aria().copyWith());
+    castByBran('curse_of_mortality');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '+10 HP'))
+          .onPressed,
+      isNull,
+    );
+    await tap(tester, find.byType(BackButton).last);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Tooltip &&
+            widget.message == 'A spell keeps you from regaining Health',
+      ),
+      findsWidgets,
+    );
+    expect(aria().combat.currentHealth, 20);
+  });
+
+  testWidgets('Death Hex: +3 to the attack and the damage, and stunt points '
+      'without doubles', (tester) async {
+    await play(tester);
+    place('w', 'warden', 'Warden', 9);
+    castByBran('death_hex', on: 'w');
+    await tester.pumpAndSettle();
+    await tap(tester, token('w'));
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    final attack = history.records.last;
+    await tap(tester, onMap('action-damage-melee_attack'));
+    final damage = history.records.last;
+
+    map.perform(const RemoveSpellEffects('cast-death_hex'), by: gm);
+    await tester.pumpAndSettle();
+    await tap(tester, onMap('new-turn'));
+    await tap(tester, token('w'));
+    await tap(tester, onMap('action-attack-melee_attack'));
+    expect(attack.total, history.records.last.total + 3);
+    await tap(tester, onMap('action-damage-melee_attack'));
+    expect(damage.total, history.records.last.total + 3);
+  });
+
+  testWidgets('what a spell does at once is rolled with the cast, and the rest '
+      'on the turns of its target', (tester) async {
+    await play(tester);
+    final hurt = bran();
+    hurt.combat.currentHealth = 10;
+    heroes.update(hurt.copyWith());
+    await fight(tester, ['t-aria', 't-bran']);
+    await tap(tester, token('t-bran'));
+    await openSpells(tester);
+    await tap(tester, onMap('action-cast-rejuvenate'));
+    await tap(tester, onMap('action-effect-roll-rejuvenate'));
+    expect(bran().combat.currentHealth, 16);
+
+    map.perform(EndTurn(map.map.encounter!.turn), by: gm);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Healing 1d6'));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(bran().combat.currentHealth, 22);
+    expect(key('spell-turn-panel'), findsNothing);
+  });
+
+  testWidgets('the game master rolls for each copy apart', (tester) async {
+    setSize(tester, const Size(1600, 1600));
+    npcs.addAll([sampleNpc()]);
+    place('w', npcs.npcs.single.id, 'Warden', 12);
+    place('w2', npcs.npcs.single.id, 'Warden', 13);
+    place('h', 'hero', 'Aria', 14);
+    map.perform(
+      PutSpellEffects([
+        for (final id in ['w', 'w2'])
+          _effectOf('horror', casterId: 'h', targetId: id),
+      ]),
+      by: gm,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DmScreen(
+          roster: npcs,
+          rollHistory: history,
+          battleMap: map,
+          targetTests: tests,
+          spellEffects: effects,
+          diceRoller: (roll) async => const [6, 6, 6],
+        ),
+      ),
+    );
+    await fight(tester, ['w', 'w2', 'h']);
+    Finder rolls() => find.descendant(
+      of: key('spell-turn-panel'),
+      matching: find.byType(OutlinedButton),
+    );
+    await tap(tester, rolls().first);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(map.map.effects.single.targetId, 'w2');
+    expect(key('spell-turn-panel'), findsNothing);
+    map.perform(EndTurn(map.map.encounter!.turn), by: gm);
+    await tester.pumpAndSettle();
+    expect(rolls(), findsWidgets);
+  });
+
   for (final size in const [Size(1024, 768), Size(1600, 900)]) {
     testWidgets('the sheet has room for many spells at $size', (tester) async {
       await play(tester, size: size);
@@ -434,6 +683,20 @@ void main() {
         castByBran(spellId);
       }
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      for (final spellId in const [
+        'horror',
+        'sleep',
+        'winters_grasp',
+        'curse_of_mortality',
+        'paralyze',
+        'waking_nightmare',
+      ]) {
+        castByBran(spellId);
+      }
+      await fight(tester, ['t-aria', 't-bran']);
+      expect(key('spell-turn-panel'), findsOne);
       expect(tester.takeException(), isNull);
       await tap(tester, find.byType(BackButton).last);
       expect(tester.takeException(), isNull);

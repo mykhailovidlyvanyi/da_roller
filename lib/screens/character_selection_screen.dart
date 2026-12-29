@@ -411,13 +411,14 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
     final replaced = _heroHealings[event.replacesId];
     widget.turns?.addHealthToStarts(event, replaced: replaced);
+    final refusal = HealingService.refusalOf(hero, event);
     final healed = HealingService.apply(hero, event, replaced: replaced);
     if (healed != null) {
       _heroHealings[event.id] = healed.healing;
       _updateCharacter(healed.hero);
       _rollHistory.add(healed.note, turnId: () => event.turnId);
     }
-    widget.targetTests?.confirmHealth(event.id, isRefused: healed == null);
+    widget.targetTests?.confirmHealth(event.id, refusal: refusal);
   }
 
   // The same for a fall.

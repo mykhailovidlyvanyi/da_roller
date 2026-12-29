@@ -639,6 +639,7 @@ const List<Spell> spells = [
       SpellPrerequisiteTalent('primal_magic', TalentLevel.expert),
     ],
     area: CircleAtPoint(2),
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'weakness',
@@ -882,6 +883,7 @@ const List<Spell> spells = [
     test: SpellTest(focusIds: ['constitution_stamina']),
     prerequisites: [SpellPrerequisiteSpell('death_magic')],
     roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+    reach: [ReachZone(ReachKind.attack, 30)],
   ),
   Spell(
     id: 'death_hex',
@@ -1299,6 +1301,7 @@ const List<Spell> spells = [
     targetNumber: 15,
     prerequisites: [SpellPrerequisiteSpell('heal')],
     roll: SpellRoll.healing(1),
+    healing: RolledHealing(),
     reach: [ReachZone(ReachKind.support, 10)],
   ),
   Spell(
@@ -1311,6 +1314,7 @@ const List<Spell> spells = [
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('rejuvenate')],
     roll: SpellRoll.healing(1),
+    healing: RolledHealing(),
     scaling: SpellScaling(stepCost: 5, unit: SpellScalingUnit.target),
     area: PickedTargets(affects: AreaSide.allies),
     reach: [ReachZone(ReachKind.support, 10)],

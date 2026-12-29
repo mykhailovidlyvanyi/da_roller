@@ -76,6 +76,9 @@ class DiceRoll {
   // Added to the dragon die when the roll generates stunt points.
   final List<StuntPointBonus> stuntPointBonuses;
 
+  // What the roll gives once it reaches its target number, without doubles too.
+  final List<StuntPointBonus> sureStuntPoints;
+
   // Null for a roll made for the first time.
   final DiceReroll? reroll;
 
@@ -110,6 +113,7 @@ class DiceRoll {
     this.hidesTargetNumber = false,
     this.givesStuntPoints = true,
     this.stuntPointBonuses = const [],
+    this.sureStuntPoints = const [],
     this.reroll,
     this.subject,
     this.target,
@@ -173,6 +177,22 @@ class DiceRoll {
           stuntPointBonuses: [...stuntPointBonuses, ...bonuses],
         );
 
+  DiceRoll withSureStuntPoints(List<StuntPointBonus> bonuses) => bonuses.isEmpty
+      ? this
+      : _copy(
+          diceCount: diceCount,
+          bonusModifier: bonusModifier,
+          bonusModifierLabel: bonusModifierLabel,
+          sureStuntPoints: [...sureStuntPoints, ...bonuses],
+        );
+
+  DiceRoll withoutStuntPoints() => _copy(
+    diceCount: diceCount,
+    bonusModifier: bonusModifier,
+    bonusModifierLabel: bonusModifierLabel,
+    givesStuntPoints: false,
+  );
+
   // The same roll made again, with every bonus of the first one: it is the same
   // test, so a bonus the first one used up still counts.
   DiceRoll asReroll({String? talentId}) => _copy(
@@ -220,6 +240,8 @@ class DiceRoll {
     required int? bonusModifier,
     required String? bonusModifierLabel,
     List<StuntPointBonus>? stuntPointBonuses,
+    List<StuntPointBonus>? sureStuntPoints,
+    bool? givesStuntPoints,
     DiceReroll? reroll,
     RollTarget? target,
     int? targetNumber,
@@ -240,8 +262,9 @@ class DiceRoll {
       targetDieIndex: targetDieIndex,
       targetNumber: targetNumber ?? this.targetNumber,
       hidesTargetNumber: hidesTargetNumber ?? this.hidesTargetNumber,
-      givesStuntPoints: givesStuntPoints,
+      givesStuntPoints: givesStuntPoints ?? this.givesStuntPoints,
       stuntPointBonuses: stuntPointBonuses ?? this.stuntPointBonuses,
+      sureStuntPoints: sureStuntPoints ?? this.sureStuntPoints,
       reroll: reroll ?? this.reroll,
       subject: subject,
       target: target ?? this.target,

@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
@@ -177,11 +178,18 @@ class RollHistoryPanel extends StatelessWidget {
                             isRewound: note.isRewound,
                             result: _healthResult(context.l10n, note),
                           ),
-                          final NotDyingNote note => HealthNoteRow(
+                          final HealthRefusedNote note => HealthNoteRow(
                             name: note.name,
                             isRewound: note.isRewound,
                             result: [
-                              TextSpan(text: context.l10n.healthNoteNotDying),
+                              TextSpan(
+                                text: switch (note.reason) {
+                                  HealthRefusalReason.notDying =>
+                                    context.l10n.healthNoteNotDying,
+                                  HealthRefusalReason.forbidden =>
+                                    context.l10n.healthNoteForbidden,
+                                },
+                              ),
                             ],
                           ),
                         },

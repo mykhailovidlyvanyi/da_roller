@@ -1,5 +1,7 @@
 //lib/data/spells/spell_effects.dart
 
+import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_modifiers.dart';
 
 // Whom a spell knocks down.
@@ -17,6 +19,66 @@ enum SpellMagicBonus {
 
   // Defence is the spellpower.
   shieldDefence,
+}
+
+// How the target of a spell may get rid of it on their turn.
+enum SpellEscape {
+  none,
+
+  // A test at the start of the turn, which takes no action.
+  startOfTurn,
+
+  // One test as a free action.
+  freeAction,
+
+  // A test as a minor action, more than once if they have the actions for it.
+  minorAction,
+
+  // A minor action and no test, as to climb out of a pit.
+  minorActionWithoutTest,
+
+  // A test as the only action the spell leaves them.
+  // TODO: Ask which action the test against Petrify takes. The rules only say that it
+  // is the only one there is, so it is the major one.
+  onlyAction;
+
+  bool get hasTest => this != none && this != minorActionWithoutTest;
+
+  // What it takes out of the turn.
+  ActionCost get cost => switch (this) {
+    minorAction || minorActionWithoutTest => ActionCost.minor,
+    onlyAction => ActionCost.major,
+    none || startOfTurn || freeAction => ActionCost.free,
+  };
+}
+
+// What a spell does on each turn of its target while it lasts.
+class SpellTurnRule {
+  final SpellEscape escape;
+
+  // What the caster rolls at the start of the turn. Null for nothing.
+  final SpellRoll? roll;
+
+  // Whether it is rolled only once the test at the start of the turn has failed.
+  final bool isRollAfterFailure;
+
+  // Added to Speed for every failed test, on top of what was there.
+  final int speedPerFailure;
+
+  // Whether SpellEffectRule.resisted goes on after a test passed on a later turn.
+  final bool staysResisted;
+
+  // Whether the target sleeps: any damage wakes them.
+  final bool isSleep;
+
+  const SpellTurnRule({
+    this.escape = SpellEscape.none,
+    this.roll,
+    this.isRollAfterFailure = false,
+    this.speedPerFailure = 0,
+    this.staysResisted = false,
+    this.isSleep = false,
+  });
 }
 
 // What a spell does to those it is cast on, beside its damage and healing.
@@ -57,6 +119,15 @@ class SpellEffectRule {
   // put on the tokens yet, and works on the sheet of the caster alone.
   final bool isZone;
 
+  // Whether it is never on the caster: with nobody picked it lasts on nobody.
+  final bool isForOthers;
+
+  // Null for a spell that does nothing by itself from turn to turn.
+  final SpellTurnRule? turn;
+
+  // Added to the test a sleeping target makes when the spell is cast.
+  final int sleeperTest;
+
   const SpellEffectRule({
     this.modifiers,
     this.resisted,
@@ -70,6 +141,9 @@ class SpellEffectRule {
     this.rounds,
     this.isEndedByMainTarget = false,
     this.isZone = false,
+    this.isForOthers = false,
+    this.turn,
+    this.sleeperTest = 0,
   });
 
   bool get lasts => modifiers != null || resisted != null;
@@ -125,6 +199,8 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     modifiers: SpellModifiers(stuntPoints: 1),
     auraRadius: 10,
   ),
+  'rejuvenate': _rejuvenation,
+  'mass_rejuvenation': _rejuvenation,
 
   // On the caster only.
   'elemental_mastery': SpellEffectRule(
@@ -188,7 +264,93 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     losesPrepared: true,
     rounds: 1,
   ),
+  'winters_grasp': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    turn: SpellTurnRule(
+      escape: SpellEscape.startOfTurn,
+      roll: SpellRoll.damage(1, isPenetrating: true),
+      isRollAfterFailure: true,
+      speedPerFailure: -2,
+    ),
+  ),
+  'curse_of_mortality': SpellEffectRule(
+    modifiers: SpellModifiers(blocksHealing: true),
+    resisted: SpellModifiers(),
+    turn: SpellTurnRule(
+      roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+    ),
+  ),
+  'misdirection_hex': SpellEffectRule(
+    modifiers: SpellModifiers(attack: -2, blocksStuntPoints: true),
+    turn: SpellTurnRule(escape: SpellEscape.freeAction),
+  ),
+  'death_hex': SpellEffectRule(
+    modifiers: SpellModifiers(
+      attackAgainst: 3,
+      damageAgainst: 3,
+      stuntPointsAgainst: 2,
+    ),
+    turn: SpellTurnRule(escape: SpellEscape.freeAction),
+  ),
+  'horror': SpellEffectRule(
+    modifiers: SpellModifiers(restriction: SpellRestriction.noActions),
+    turn: SpellTurnRule(escape: SpellEscape.startOfTurn),
+  ),
+  'sleep': SpellEffectRule(
+    modifiers: SpellModifiers(
+      restriction: SpellRestriction.noActions,
+      setDefence: 10,
+    ),
+    turn: SpellTurnRule(escape: SpellEscape.startOfTurn, isSleep: true),
+  ),
+  'paralyze': SpellEffectRule(
+    modifiers: SpellModifiers(
+      restriction: SpellRestriction.noActions,
+      setSpeed: 0,
+      losesDexterityToDefence: true,
+    ),
+    resisted: SpellModifiers(speedCutPercent: 25),
+    turn: SpellTurnRule(escape: SpellEscape.startOfTurn, staysResisted: true),
+  ),
+  'mass_paralysis': SpellEffectRule(
+    modifiers: SpellModifiers(
+      restriction: SpellRestriction.noActions,
+      setSpeed: 2,
+      losesDexterityToDefence: true,
+    ),
+    resisted: SpellModifiers(losesDexterityToSpeed: true),
+    turn: SpellTurnRule(escape: SpellEscape.startOfTurn, staysResisted: true),
+  ),
+  // What the target does in the trance the game master tells.
+  'waking_nightmare': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    turn: SpellTurnRule(escape: SpellEscape.startOfTurn),
+    sleeperTest: -3,
+  ),
+  'petrify': SpellEffectRule(
+    modifiers: SpellModifiers(
+      restriction: SpellRestriction.noActions,
+      setDefence: 7,
+      armor: 5,
+    ),
+    turn: SpellTurnRule(escape: SpellEscape.onlyAction),
+  ),
+  'stones_embrace': SpellEffectRule(
+    modifiers: SpellModifiers(restriction: SpellRestriction.noMove),
+    turn: SpellTurnRule(escape: SpellEscape.minorAction),
+  ),
+  'pit': SpellEffectRule(
+    modifiers: SpellModifiers(restriction: SpellRestriction.noMove),
+    turn: SpellTurnRule(escape: SpellEscape.minorActionWithoutTest),
+  ),
   'fireball': SpellEffectRule(fall: SpellFall.thoseWhoFail),
   'fist_of_the_maker': SpellEffectRule(fall: SpellFall.everyone),
   'stonefist': SpellEffectRule(fall: SpellFall.thoseWhoFail),
 };
+
+// Nothing changes on the sheet: they only regain Health.
+const _rejuvenation = SpellEffectRule(
+  modifiers: SpellModifiers(),
+  isForOthers: true,
+  turn: SpellTurnRule(roll: SpellRoll.healing(1)),
+);

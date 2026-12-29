@@ -138,6 +138,51 @@ class RemoveSpellEffects extends BattleMapAction {
   const RemoveSpellEffects(this.castId, {this.targetId});
 }
 
+// The target [targetId] has tried to break free of the cast [castId], or has got rid
+// of it without a test, as when damage wakes them. The one who holds the token of the
+// target may: the caster may be away.
+class ResistSpellEffect extends BattleMapAction {
+  final String castId;
+  final String targetId;
+
+  // The turn of the target it was done in, by Combatant.turns. Null when it does not
+  // depend on their turn.
+  final int? turn;
+
+  final bool hasPassed;
+
+  // Whether the target who has passed keeps what SpellEffectRule.resisted gives.
+  final bool staysResisted;
+
+  // Whether the test was made again after a failed one: a second failure changes
+  // nothing.
+  final bool isReroll;
+
+  const ResistSpellEffect({
+    required this.castId,
+    required this.targetId,
+    required this.turn,
+    required this.hasPassed,
+    this.staysResisted = false,
+    this.isReroll = false,
+  });
+}
+
+// The caster of [castId] has rolled the damage or the healing it does in the turn
+// [turn] of the target, by Combatant.turns. The one who holds the token of the caster
+// may.
+class UseSpellEffectRoll extends BattleMapAction {
+  final String castId;
+  final String targetId;
+  final int turn;
+
+  const UseSpellEffectRoll({
+    required this.castId,
+    required this.targetId,
+    required this.turn,
+  });
+}
+
 // One change of the fight on the map, see Encounter. The game master cannot undo
 // it as they do the others: an undo leaves the fight as it is. Only RewindTurn
 // changes the tokens too.

@@ -14,6 +14,7 @@ import 'package:da_roller/models/character/character_health.dart';
 import 'package:da_roller/models/character/character_mana.dart';
 import 'package:da_roller/models/character/character_talent.dart';
 import 'package:da_roller/models/character/combat_stat.dart';
+import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
@@ -167,7 +168,7 @@ class CombatSection extends StatelessWidget {
   }
 
   void _applyHealing(int? healing) {
-    if (healing != null) combat.heal(healing);
+    if (healing != null && !spellsInEffect.blocksHealing) combat.heal(healing);
     onChanged(combat);
   }
 
@@ -350,13 +351,13 @@ class CombatSection extends StatelessWidget {
             ]),
           ];
 
-    // A spell that sets Defence does not stack with the ones that add to it:
+    // A shield that sets Defence does not stack with the ones that add to it:
     // the better counts. Actions such as Defend add to either.
     final baseDefence = base.fold(0, (sum, source) => sum + source.value);
     final added = spellsInEffect.total((m) => m.defence);
     final set = spellsInEffect.shieldDefence;
 
-    return [
+    final sources = [
       ...base,
       if (set != null && set > baseDefence + added)
         (
@@ -372,30 +373,61 @@ class CombatSection extends StatelessWidget {
         ..._spellSources(languageCode, (m) => m.defence),
       ..._effectSources(languageCode, (m) => m.defence),
     ];
+    final change = spellsInEffect.defenceChange(
+      _sumOf(sources),
+      dexterity: dexterity - dexterityPenalty,
+    );
+
+    return [
+      ...sources,
+      ..._changeSources(languageCode, [?change]),
+    ];
   }
+
+  static int _sumOf(List<CombatValueSource> sources) =>
+      sources.fold(0, (sum, source) => sum + source.value);
+
+  // The spells that do more than add, see SpellsInEffect.defenceChange.
+  static List<CombatValueSource> _changeSources(
+    String languageCode,
+    List<({Spell spell, int change})> changes,
+  ) => _nonZero([
+    for (final (:spell, :change) in changes)
+      (label: getSpellName(spell, languageCode), value: change),
+  ]);
 
   List<CombatValueSource> _speedSources(
     AppLocalizations l10n,
     String languageCode,
   ) {
     final override = speedOverride;
-    if (override != null) {
-      return [
-        (label: l10n.combatSourceStatBlock, value: override),
-        ..._spellSources(languageCode, (m) => m.speed + m.dexterity),
-      ];
-    }
+    final sources = override != null
+        ? [
+            (label: l10n.combatSourceStatBlock, value: override),
+            ..._spellSources(languageCode, (m) => m.speed + m.dexterity),
+          ]
+        : [
+            (label: l10n.race, value: combat.calculateBaseSpeed(race)),
+            (
+              label: getAttributeName('DEXTERITY', languageCode),
+              value: dexterity,
+            ),
+            ..._nonZero([
+              (
+                label: l10n.armorPenalty,
+                value:
+                    combat.customValue(CombatStat.armorPenalty) - armorPenalty,
+              ),
+            ]),
+            ..._spellSources(languageCode, (m) => m.speed),
+          ];
 
     return [
-      (label: l10n.race, value: combat.calculateBaseSpeed(race)),
-      (label: getAttributeName('DEXTERITY', languageCode), value: dexterity),
-      ..._nonZero([
-        (
-          label: l10n.armorPenalty,
-          value: combat.customValue(CombatStat.armorPenalty) - armorPenalty,
-        ),
-      ]),
-      ..._spellSources(languageCode, (m) => m.speed),
+      ...sources,
+      ..._changeSources(
+        languageCode,
+        spellsInEffect.speedChanges(_sumOf(sources), dexterity: dexterity),
+      ),
     ];
   }
 
@@ -520,6 +552,7 @@ class CombatSection extends StatelessWidget {
     // Why a rest is off, or null while it can restore something. A dying
     // character needs someone else's healing.
     String? healthRestBlock() {
+      if (spellsInEffect.blocksHealing) return l10n.healingForbiddenTooltip;
       if (combat.isDying) return l10n.dyingRestTooltip;
       if (missingHealth <= 0) return l10n.healthFullTooltip;
       return null;
@@ -713,6 +746,10 @@ class CombatSection extends StatelessWidget {
                   key: const ValueKey('combat_current_health'),
                   valueColor: AppColors.health,
                   title: l10n.currentHealth,
+                  // The player may still change it by hand.
+                  tooltip: spellsInEffect.blocksHealing
+                      ? l10n.healingForbiddenTooltip
+                      : null,
                   breakdown: _stored(
                     shownHealth,
                     sources: [(label: l10n.maxHealth, value: combat.maxHealth)],
@@ -721,8 +758,9 @@ class CombatSection extends StatelessWidget {
                   ),
                   onChanged: (now, change) {
                     // Damage may have come while the dialog was open.
-                    now.combat.currentHealth +=
-                        (change.total ?? 0) - shownHealth;
+                    final gained = (change.total ?? 0) - shownHealth;
+                    now.combat.currentHealth += gained;
+                    if (gained < 0) now.combat.noteHit();
                     now.onChanged(now.combat);
                   },
                 ),
@@ -919,8 +957,11 @@ class CombatSection extends StatelessWidget {
                   key: const ValueKey('combat_healing_received'),
                   title: l10n.healingReceived,
                   isAlwaysEditing: true,
-                  isEditable: missingHealth > 0,
-                  tooltip: missingHealth > 0
+                  isEditable:
+                      missingHealth > 0 && !spellsInEffect.blocksHealing,
+                  tooltip: spellsInEffect.blocksHealing
+                      ? l10n.healingForbiddenTooltip
+                      : missingHealth > 0
                       ? l10n.healingReceivedTooltip(missingHealth)
                       : l10n.healingBlockedTooltip,
                   autofocus: false,

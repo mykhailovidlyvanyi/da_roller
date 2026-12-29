@@ -13,10 +13,14 @@ class StatusTestButtons extends StatelessWidget {
   final CharacterCombat combat;
   final ValueChanged<CharacterCombat> onChanged;
 
+  // Whether a spell keeps Health from coming back.
+  final bool isHealingForbidden;
+
   const StatusTestButtons({
     super.key,
     required this.combat,
     required this.onChanged,
+    this.isHealingForbidden = false,
   });
 
   static const int _amount = 10;
@@ -36,7 +40,11 @@ class StatusTestButtons extends StatelessWidget {
             AppColors.health,
             () => combat.takeDamage(_amount),
           ),
-          _button('+$_amount HP', AppColors.health, () => combat.heal(_amount)),
+          _button(
+            '+$_amount HP',
+            AppColors.health,
+            isHealingForbidden ? null : () => combat.heal(_amount),
+          ),
           _button(
             '+$_amount bonus HP',
             AppColors.health,

@@ -160,8 +160,15 @@ class BattleMap {
     SpellEffectSpan.minutes => effect.copyWith(
       rounds: max(1, roundsLeftOf(effect) ?? effect.rounds ?? 1),
       endRound: () => null,
+      putAt: 0,
+      triedAt: 0,
+      rolledAt: 0,
     ),
-    SpellEffectSpan.untilRemoved => effect,
+    SpellEffectSpan.untilRemoved => effect.copyWith(
+      putAt: 0,
+      triedAt: 0,
+      rolledAt: 0,
+    ),
   };
 
   // A hero ends and extends only their own spells, whoever is under them.
@@ -182,7 +189,13 @@ class BattleMap {
         if (_isPresent(effect.casterId) &&
             _isPresent(effect.targetId) &&
             _controlsCaster(effect, by))
-          effect.copyWith(endRound: () => null),
+          effect.copyWith(
+            endRound: () => null,
+            putAt: turnsOf(effect.targetId),
+            triedAt: 0,
+            rolledAt: 0,
+            failures: 0,
+          ),
     ];
     if (added.isEmpty) return null;
 
@@ -216,6 +229,51 @@ class BattleMap {
               !_controlsCaster(effect, by))
             effect,
       ]);
+
+  // The turns the token has started in the fight that goes on, 0 without one.
+  int turnsOf(String tokenId) => encounter?.hasBegun ?? false
+      ? encounter!.combatantOf(tokenId)?.turns ?? 0
+      : 0;
+
+  // Whether the turn [turn] of the token goes on, by Combatant.turns.
+  bool isTurnOf(String tokenId, int turn) =>
+      turn > 0 && encounter?.currentId == tokenId && turnsOf(tokenId) == turn;
+
+  BattleMap? _resistEffect(ResistSpellEffect action, BattleMapActor by) {
+    final target = tokenById(action.targetId);
+    final turn = action.turn;
+    if (target == null || !by.controls(target)) return null;
+    if (turn != null && !isTurnOf(target.id, turn)) return null;
+
+    return _withEffects([
+      for (final effect in effects)
+        if (effect.castId != action.castId || effect.targetId != target.id)
+          effect
+        else if (!action.hasPassed)
+          // One failure a turn, whatever the number of the tries.
+          turn == null || action.isReroll
+              ? effect
+              : effect.copyWith(
+                  triedAt: turn,
+                  failures: effect.failures + (effect.triedAt == turn ? 0 : 1),
+                )
+        else if (action.staysResisted)
+          effect.copyWith(isResisted: true, triedAt: turn, failures: 0),
+    ]);
+  }
+
+  BattleMap? _useEffectRoll(UseSpellEffectRoll action, BattleMapActor by) =>
+      isTurnOf(action.targetId, action.turn)
+      ? _withEffects([
+          for (final effect in effects)
+            if (effect.castId == action.castId &&
+                effect.targetId == action.targetId &&
+                _controlsCaster(effect, by))
+              effect.copyWith(rolledAt: action.turn)
+            else
+              effect,
+        ])
+      : null;
 
   bool _isPresent(String tokenId) => tokenById(tokenId) != null;
 
@@ -391,6 +449,8 @@ class BattleMap {
     PutSpellEffects() => _putEffects(action, by),
     SetSpellEffectRounds() => _setEffectRounds(action, by),
     RemoveSpellEffects() => _removeEffects(action, by),
+    ResistSpellEffect() => _resistEffect(action, by),
+    UseSpellEffectRoll() => _useEffectRoll(action, by),
     EncounterAction() => _fight(action, by),
   };
 
@@ -528,9 +588,18 @@ class BattleMap {
       return null;
     }
 
-    return _withTokens([
-      for (final other in tokens) other.id == token.id ? changed : other,
-    ]);
+    final isHurt =
+        changed.maxHealth == token.maxHealth &&
+        (changed.health ?? 0) < (token.health ?? 0);
+    return BattleMap._(
+      [for (final other in tokens) other.id == token.id ? changed : other],
+      encounter,
+      [
+        for (final effect in effects)
+          if (!isHurt || !effect.endsOnDamage || effect.targetId != tokenId)
+            effect,
+      ],
+    )._settled();
   }
 
   BattleMap? _remove(RemoveBattleMapToken action, BattleMapActor by) {

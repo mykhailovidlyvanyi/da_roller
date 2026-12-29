@@ -5271,6 +5271,168 @@ abstract class AppLocalizations {
   /// **'waits for its upkeep'**
   String get effectAwaitsUpkeep;
 
+  /// No description provided for @spellTurnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start of the turn: {name}'**
+  String spellTurnTitle(String name);
+
+  /// No description provided for @spellTurnTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test against spellpower {power}'**
+  String spellTurnTest(int power);
+
+  /// No description provided for @spellTurnDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage {dice}'**
+  String spellTurnDamage(String dice);
+
+  /// No description provided for @spellTurnHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'Healing {dice}'**
+  String spellTurnHealing(String dice);
+
+  /// No description provided for @spellTurnAfterTest.
+  ///
+  /// In en, this message translates to:
+  /// **'If {name} fails the test'**
+  String spellTurnAfterTest(String name);
+
+  /// No description provided for @spellTurnWaitingForRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the roll of {name}'**
+  String spellTurnWaitingForRoll(String name);
+
+  /// No description provided for @spellEscapeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Break free: {test}'**
+  String spellEscapeTest(String test);
+
+  /// No description provided for @spellEscapeWithoutTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Climb out'**
+  String get spellEscapeWithoutTest;
+
+  /// No description provided for @spellEscapeFreeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A test to end the spell on you. A free action, once a turn'**
+  String get spellEscapeFreeTooltip;
+
+  /// No description provided for @spellEscapeMinorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A test to end the spell on you. A minor action'**
+  String get spellEscapeMinorTooltip;
+
+  /// No description provided for @spellEscapeMajorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A test to end the spell on you. The only action you have'**
+  String get spellEscapeMajorTooltip;
+
+  /// No description provided for @spellEscapeWithoutTestTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Get out without a test. A minor action'**
+  String get spellEscapeWithoutTestTooltip;
+
+  /// No description provided for @spellEscapeOtherTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on your own turn'**
+  String get spellEscapeOtherTurn;
+
+  /// No description provided for @spellEscapeTried.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already tried this turn'**
+  String get spellEscapeTried;
+
+  /// No description provided for @healingRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'A spell keeps {name} from regaining Health'**
+  String healingRefused(String name);
+
+  /// No description provided for @healingForbiddenTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'A spell keeps you from regaining Health'**
+  String get healingForbiddenTooltip;
+
+  /// No description provided for @healthNoteForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'no change, a spell forbids healing'**
+  String get healthNoteForbidden;
+
+  /// No description provided for @effectSetSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed {value}'**
+  String effectSetSpeed(int value);
+
+  /// No description provided for @effectSpeedCut.
+  ///
+  /// In en, this message translates to:
+  /// **'-{percent}% Speed'**
+  String effectSpeedCut(int percent);
+
+  /// No description provided for @effectNoDexterityInDefence.
+  ///
+  /// In en, this message translates to:
+  /// **'no Dexterity in Defence'**
+  String get effectNoDexterityInDefence;
+
+  /// No description provided for @effectNoDexterityInSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'no Dexterity in Speed'**
+  String get effectNoDexterityInSpeed;
+
+  /// No description provided for @effectNoHealing.
+  ///
+  /// In en, this message translates to:
+  /// **'cannot regain Health'**
+  String get effectNoHealing;
+
+  /// No description provided for @effectNoStuntPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'no stunt points'**
+  String get effectNoStuntPoints;
+
+  /// No description provided for @effectAttackAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'attackers: {bonus} to attacks'**
+  String effectAttackAgainst(String bonus);
+
+  /// No description provided for @effectDamageAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'attackers: {bonus} damage'**
+  String effectDamageAgainst(String bonus);
+
+  /// No description provided for @effectStuntPointsAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'attackers: {bonus} stunt points on a hit'**
+  String effectStuntPointsAgainst(String bonus);
+
+  /// No description provided for @effectNoMove.
+  ///
+  /// In en, this message translates to:
+  /// **'cannot move'**
+  String get effectNoMove;
+
   /// No description provided for @effectCastBy.
   ///
   /// In en, this message translates to:

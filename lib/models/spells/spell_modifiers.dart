@@ -8,6 +8,9 @@ enum SpellRestriction {
   // The turn has no major action.
   noMajorAction,
 
+  // The feet are held. The rest of the actions are free.
+  noMove,
+
   // No movement and no attacks, spells that attack included.
   noMoveOrAttack,
 
@@ -62,6 +65,30 @@ class SpellModifiers {
   final SpellRestriction restriction;
   final bool isImmuneToDamage;
 
+  // The number Defence or Speed is, whatever else changes it but the player by hand.
+  // Null when the spell does not set it.
+  final int? setDefence;
+  final int? setSpeed;
+
+  // Whether Dexterity above 0 adds nothing to Defence or to Speed.
+  final bool losesDexterityToDefence;
+  final bool losesDexterityToSpeed;
+
+  // How many percent of Speed are gone. What is taken off is rounded up.
+  final int speedCutPercent;
+
+  // Whether nothing gives Health back.
+  final bool blocksHealing;
+
+  // Whether no roll gives stunt points.
+  final bool blocksStuntPoints;
+
+  // What everybody who attacks the target gets: added to the attack, to the damage,
+  // and the stunt points of a hit, without doubles too.
+  final int attackAgainst;
+  final int damageAgainst;
+  final int stuntPointsAgainst;
+
   const SpellModifiers({
     this.defence = 0,
     this.shieldDefence,
@@ -83,18 +110,29 @@ class SpellModifiers {
     this.lightningAttackCost,
     this.restriction = SpellRestriction.none,
     this.isImmuneToDamage = false,
+    this.setDefence,
+    this.setSpeed,
+    this.losesDexterityToDefence = false,
+    this.losesDexterityToSpeed = false,
+    this.speedCutPercent = 0,
+    this.blocksHealing = false,
+    this.blocksStuntPoints = false,
+    this.attackAgainst = 0,
+    this.damageAgainst = 0,
+    this.stuntPointsAgainst = 0,
   });
 
   SpellModifiers copyWith({
     int? shieldDefence,
     int? armor,
+    int? speed,
     int? meleeDamage,
     int? penetratingMeleeDamage,
   }) => SpellModifiers(
     defence: defence,
     shieldDefence: shieldDefence ?? this.shieldDefence,
     armor: armor ?? this.armor,
-    speed: speed,
+    speed: speed ?? this.speed,
     attack: attack,
     meleeDamage: meleeDamage ?? this.meleeDamage,
     penetratingMeleeDamage:
@@ -112,6 +150,16 @@ class SpellModifiers {
     lightningAttackCost: lightningAttackCost,
     restriction: restriction,
     isImmuneToDamage: isImmuneToDamage,
+    setDefence: setDefence,
+    setSpeed: setSpeed,
+    losesDexterityToDefence: losesDexterityToDefence,
+    losesDexterityToSpeed: losesDexterityToSpeed,
+    speedCutPercent: speedCutPercent,
+    blocksHealing: blocksHealing,
+    blocksStuntPoints: blocksStuntPoints,
+    attackAgainst: attackAgainst,
+    damageAgainst: damageAgainst,
+    stuntPointsAgainst: stuntPointsAgainst,
   );
 
   // How much it changes in all, to tell which of two casts of one spell is the
@@ -137,5 +185,15 @@ class SpellModifiers {
     if (lightningAttackCost != null) 1,
     restriction.index,
     if (isImmuneToDamage) 1,
+    if (setDefence != null) 1,
+    if (setSpeed != null) 1,
+    if (losesDexterityToDefence) 1,
+    if (losesDexterityToSpeed) 1,
+    if (speedCutPercent != 0) 1,
+    if (blocksHealing) 1,
+    if (blocksStuntPoints) 1,
+    attackAgainst,
+    damageAgainst,
+    stuntPointsAgainst,
   ].fold(0, (sum, value) => sum + value.abs());
 }

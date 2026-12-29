@@ -41,6 +41,9 @@ class StuntsTable extends StatelessWidget {
   // What is in [stuntPoints] on top of the dragon die. An "i" lists it.
   final List<StuntPointBonus> stuntPointBonuses;
 
+  // See DiceRoll.sureStuntPoints.
+  final List<StuntPointBonus> sureStuntPoints;
+
   // Starts the effect of a stunt that lasts, such as Defensive Stance. Null
   // when there is no hero to take it.
   final ValueChanged<CombatEffectKind>? onStartEffect;
@@ -75,6 +78,7 @@ class StuntsTable extends StatelessWidget {
     required this.stuntPoints,
     required this.onClose,
     this.stuntPointBonuses = const [],
+    this.sureStuntPoints = const [],
     this.onStartEffect,
     this.activeEffects = const {},
     this.onSeizeInitiative,
@@ -86,15 +90,17 @@ class StuntsTable extends StatelessWidget {
     this.customStuntOwner,
   });
 
+  static int _sumOf(List<StuntPointBonus> bonuses) =>
+      bonuses.fold(0, (sum, source) => sum + source.bonus);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final onToggleFavorite = this.onToggleFavorite;
 
-    final extraPoints = stuntPointBonuses.fold(
-      0,
-      (sum, source) => sum + source.bonus,
-    );
+    // Without doubles the roll has only the sure ones.
+    final hasDoubles = stuntPoints != _sumOf(sureStuntPoints);
+    final bonuses = [if (hasDoubles) ...stuntPointBonuses, ...sureStuntPoints];
 
     // Without any star to show the rows need no room for them.
     final hasStars =
@@ -138,13 +144,14 @@ class StuntsTable extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (stuntPointBonuses.isNotEmpty) ...[
+                if (bonuses.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   TapTooltip(
                     key: const ValueKey('stunt-points-info'),
                     message: [
-                      '${l10n.dragonDie}: ${stuntPoints - extraPoints}',
-                      for (final (:name, :bonus) in stuntPointBonuses)
+                      if (hasDoubles)
+                        '${l10n.dragonDie}: ${stuntPoints - _sumOf(bonuses)}',
+                      for (final (:name, :bonus) in bonuses)
                         '$name: ${formatSignedModifier(bonus)}',
                     ].join('\n'),
                     child: const Icon(

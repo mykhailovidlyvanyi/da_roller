@@ -24,6 +24,7 @@ import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:uuid/uuid.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/spells/spell_cast.dart';
+import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/models/ammunition/ammunition_stack.dart';
 import 'package:da_roller/models/ammunition/ammunition_storage.dart';
@@ -151,6 +152,7 @@ class CharacterController extends StatefulWidget {
     this.speedOverride,
     this.armorRatingOverride,
     this.statsOf,
+    this.effectsOnTarget,
     this.isTargetHere,
     this.asksForHit,
     this.onAskForHit,
@@ -177,6 +179,7 @@ class CharacterController extends StatefulWidget {
     this.onRollDropped,
     this.onSpellCast,
     this.endSpell,
+    this.escapesOf,
   });
 
   // Hears of every spell cast with success, once the sheet keeps it.
@@ -185,6 +188,9 @@ class CharacterController extends StatefulWidget {
   // What ends a spell on the token of the character that is not kept on this sheet.
   // Null when they may not end it.
   final VoidCallback? Function(TokenEffect effect)? endSpell;
+
+  // The tries to break free of a spell, see spellEscapeButtons.
+  final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
 
   // What was rolled this turn, when it outlives this sheet, as for the copies
   // of an NPC. The sheet keeps its own when null.
@@ -255,6 +261,9 @@ class CharacterController extends StatefulWidget {
   // attack on a target with no stats, such as a hero, is left to the GM: it
   // may always hit.
   final TargetStats? Function(RollTarget target)? statsOf;
+
+  // The spells on a target, which may help those who attack them.
+  final List<TokenEffect> Function(RollTarget target)? effectsOnTarget;
 
   // Whether another device has to tell if an attack on the target hits: then
   // the attack goes to [onAskForHit], and the answer comes from [answerTo].
@@ -524,18 +533,37 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // Every roll of the sheet goes through here, so the effects of actions count
   // whichever block it was made from.
-  Future<DiceRollResult?> _roll(DiceRoll roll) async {
+  Future<DiceRollResult?> _roll(DiceRoll rolled) async {
     final languageCode = Localizations.localeOf(context).languageCode;
+    String nameOf(Spell spell) => getSpellName(spell, languageCode);
+
+    final roll = ActiveSpellService.spellsInEffect(_character).blocksStuntPoints
+        ? rolled.withoutStuntPoints()
+        : rolled;
+    final onTarget = switch (roll.target) {
+      final target? => widget.effectsOnTarget?.call(target) ?? const [],
+      null => const <TokenEffect>[],
+    };
 
     final result = await widget.onRoll(
       roll
           .withEffects(_effectsOn(roll))
+          .withEffects(
+            ActiveSpellService.effectsAgainst(roll, onTarget, nameOf: nameOf),
+          )
+          .withSureStuntPoints(
+            ActiveSpellService.stuntPointsAgainst(
+              roll,
+              onTarget,
+              nameOf: nameOf,
+            ),
+          )
           .withStuntPoints(
             OwnBonusService.stuntPoints(
               _character,
               roll,
               powerName: (id) => getClassPowerName(id, languageCode),
-              spellName: (spell) => getSpellName(spell, languageCode),
+              spellName: nameOf,
             ),
           ),
     );
@@ -1666,6 +1694,7 @@ class _CharacterControllerState extends State<CharacterController> {
   }) {
     return CharacterSheet(
       endSpell: widget.endSpell,
+      escapesOf: widget.escapesOf,
       attributesFolded: widget.attributesFolded,
       onAttributesFoldedChanged: widget.onAttributesFoldedChanged,
       onRoll: _roll,

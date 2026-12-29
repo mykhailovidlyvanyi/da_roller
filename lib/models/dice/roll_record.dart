@@ -4,6 +4,7 @@ import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
+import 'package:da_roller/models/table/target_test_event.dart';
 
 // Where a roll was made: on this device, or by another player at the table
 // and received from them.
@@ -87,19 +88,29 @@ class HealthNote extends HistoryEntry {
   };
 }
 
-// A cast meant for the dying changed nothing, as its target [name] was not dying.
-// Kept on the device of the one who cast it, and does not tell their Health.
-class NotDyingNote extends HistoryEntry {
+// The Health given to [name] changed nothing, and why. Kept on the device of the one
+// who gave it, and does not tell the Health of the target.
+class HealthRefusedNote extends HistoryEntry {
   final String name;
+  final HealthRefusalReason reason;
 
   // The hero who cast it; null for an NPC.
   final String? casterId;
 
-  const NotDyingNote({required this.name, this.casterId, super.isRewound});
+  const HealthRefusedNote({
+    required this.name,
+    required this.reason,
+    this.casterId,
+    super.isRewound,
+  });
 
   @override
-  NotDyingNote rewound() =>
-      NotDyingNote(name: name, casterId: casterId, isRewound: true);
+  HealthRefusedNote rewound() => HealthRefusedNote(
+    name: name,
+    reason: reason,
+    casterId: casterId,
+    isRewound: true,
+  );
 }
 
 // What a roll sent without its details still tells.

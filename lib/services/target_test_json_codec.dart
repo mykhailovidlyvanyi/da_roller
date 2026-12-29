@@ -69,10 +69,10 @@ class TargetTestJsonCodec {
           'type': 'test.damageTaken',
           'damageId': damageId,
         },
-        HealthTaken(:final givenId, :final isRefused) => {
+        HealthTaken(:final givenId, :final refusal) => {
           'type': 'test.healthTaken',
           'givenId': givenId,
-          if (isRefused) 'isRefused': true,
+          'refusal': ?refusal?.name,
         },
         KnockedDown() => {
           'type': 'test.knocked',
@@ -160,7 +160,9 @@ class TargetTestJsonCodec {
       'test.healthTaken' => switch (json['givenId']) {
         final String givenId => HealthTaken(
           givenId,
-          isRefused: json['isRefused'] == true,
+          refusal: HealthRefusalReason.values
+              .where((one) => one.name == json['refusal'])
+              .firstOrNull,
         ),
         _ => null,
       },
