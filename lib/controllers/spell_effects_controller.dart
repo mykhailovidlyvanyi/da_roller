@@ -349,8 +349,8 @@ class SpellEffectsController extends ChangeNotifier {
   }
 
   // The effects of the cast are gone from all its targets, as when the game master
-  // has ended them, or the spell of somebody else came to the table first: there is
-  // nothing to keep up.
+  // has ended them, the spell of somebody else came to the table first, or a new cast
+  // took their place while they waited for the upkeep: there is nothing to keep up.
   void _dropGone(BattleMapToken token, Character character) {
     final gone = [
       for (final spell in character.combat.spells)

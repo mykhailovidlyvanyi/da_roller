@@ -190,7 +190,7 @@ class ActiveSpellService {
 
   // Puts [cast] in effect. Without the battle map nobody knows its target, so a
   // spell cast again replaces the old one; an attack may be on another enemy, so it
-  // does not. On the map a target that has the spell keeps the old one, see
+  // does not. On the map a target on whom it works keeps the old one, see
   // BattleMap, and a cast that works on nobody is taken off the sheet, see
   // SpellEffectsController.
   static void start(ActiveSpell cast, Character character) {

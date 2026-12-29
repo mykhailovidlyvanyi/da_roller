@@ -182,6 +182,70 @@ void main() {
     expect(map.effects.single.targetId, 'aria');
   });
 
+  test('one that waits for its upkeep gives way to a new one', () {
+    final waiting = fight
+        .after([
+          PutSpellEffects([
+            _effect(hasUpkeep: true),
+            _effect(targetId: 'aria', hasUpkeep: true),
+          ]),
+        ])
+        .turns(3);
+    for (final casterId in ['aria', 'genlock']) {
+      final map = waiting.after([
+        PutSpellEffects([_effect(castId: 'new', casterId: casterId)]),
+        // Paid for, the old cast goes on where it still is.
+        const SetSpellEffectRounds(castId: 'c', rounds: 1, hasUpkeep: true),
+      ]);
+      expect(
+        {for (final effect in map.effects) effect.id},
+        {'c aria', 'new bran'},
+      );
+      expect(map.effects.map(map.roundsLeftOf), everyElement(1));
+    }
+  });
+
+  // What the tests and the rolls of the turns have come to: a failure, a roll of the
+  // caster, and then a failure that may still be rolled again.
+  test('the new one starts its turns anew', () {
+    ResistSpellEffect fail({bool canReroll = false}) => ResistSpellEffect(
+      castId: 'c',
+      targetId: 'bran',
+      turn: 1,
+      hasPassed: false,
+      canReroll: canReroll,
+    );
+    (int, int, int, int, int) turnsIn(BattleMap map) {
+      final effect = map.effects.single;
+      return (
+        effect.putAt,
+        effect.triedAt,
+        effect.rolledAt,
+        effect.rerollAt,
+        effect.failures,
+      );
+    }
+
+    final old = fight
+        .after([
+          PutSpellEffects([_effect(hasUpkeep: true)]),
+        ])
+        .turns(1)
+        .after([
+          fail(),
+          const UseSpellEffectRoll(castId: 'c', targetId: 'bran', turn: 1),
+          fail(canReroll: true),
+        ]);
+    expect(turnsIn(old), (0, 1, 1, 1, 1));
+
+    final again = PutSpellEffects([_effect(castId: 'new', hasUpkeep: true)]);
+    // It works still.
+    expect(old.apply(again, by: _gm), isNull);
+    final map = old.turns(2).after([again]);
+    expect(map.effects.single.castId, 'new');
+    expect(turnsIn(map), (1, 0, 0, 0, 0));
+  });
+
   test('one who has the spell keeps the old one, whoever casts it again', () {
     final map = field.after([
       PutSpellEffects([_effect(castId: 'a', rounds: 2)]),
