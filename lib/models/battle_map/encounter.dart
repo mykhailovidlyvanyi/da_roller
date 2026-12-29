@@ -102,8 +102,8 @@ class Encounter {
   // Tells the fights apart for a device that missed the end of one.
   final String id;
 
-  // In the order they act. The token of one may have left the map: an undo may
-  // bring it back.
+  // In the order they act. The token of one may have left the map: a rewind
+  // of the turn may bring it back.
   final List<Combatant> combatants;
 
   // 0 until the game master begins the first one.

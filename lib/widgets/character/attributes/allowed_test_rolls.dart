@@ -20,6 +20,18 @@ typedef AllowedTestRoll = ({String key, String label, DiceRoll roll});
 
 // The rolls a test of one of [focusIds] allows, as TargetTestService.highlightOf
 // lights them: the focuses [character] has, and the attribute alone for others.
+//
+// TODO: Show on the button all that the roll adds. The roll is right, but the
+// number on the button has no bonus of any effect: DmScreen._rollTest adds those of
+// the actions (CombatEffectService.applyTo) and of the spells
+// (ActiveSpellService.withTestEffects) to NpcTestsPanel.onRoll only once the button is tapped.
+// CharacterSheet.testEffects has a part of the same problem, and so have the buttons against
+// the spells from turn to turn (SpellTurnPanel).
+// For example, an NPC under Anti-Magic Ward rolls with +5 against spellpower, and
+// one under Daze with -1, but the button shows neither.
+// To see it: put a hero mage and an NPC on the battle map, cast Anti-Magic Ward on
+// the NPC as the game master, then cast Daze on it as the hero. The button in the
+// panel of the tests has no +5. Tap it: the total of the roll has it.
 List<AllowedTestRoll> allowedTestRolls(
   List<String> focusIds,
   Character character,

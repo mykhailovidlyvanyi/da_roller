@@ -1161,20 +1161,4 @@ void main() {
     map.perform(const EndEncounter(), by: _gm);
     expect(turns.rewindOf(by: _gm), isNull);
   });
-
-  test('leaves the undo of the game master with the steps before the turn', () {
-    final first = map.map.tokenById('bran')!.cell;
-    map.perform(
-      const MoveBattleMapToken(tokenId: 'bran', to: HexCell(12, 12)),
-      by: _gm,
-    );
-    next();
-    act();
-    rewind();
-    expect(map.map.tokenById('bran')!.cell, const HexCell(12, 12));
-
-    map.undo(by: _gm);
-    expect(map.map.tokenById('bran')!.cell, first);
-    expect(map.map.currentToken!.id, 'bran');
-  });
 }

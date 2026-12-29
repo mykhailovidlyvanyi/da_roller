@@ -17,6 +17,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
@@ -736,10 +737,6 @@ void main() {
     map.perform(const RemoveBattleMapToken('a1'), by: _gm);
     await tester.pumpAndSettle();
     expect(listed(), ['b1', 'b2', 'alistair', 'a2', 'a3']);
-
-    map.undo(by: _gm);
-    await tester.pumpAndSettle();
-    expect(listed(), ['a1', 'a2', 'a3', 'b1', 'b2', 'alistair']);
   });
 
   testWidgets('the active token is red for an NPC and blue for a hero, for the '
@@ -800,7 +797,7 @@ void main() {
   });
 
   testWidgets('the game master adds copies of an NPC, removes one, clears '
-      'the map and undoes it', (tester) async {
+      'the map after a question', (tester) async {
     roster.addAll([Npc().withName('Genlock')]);
     await pump(tester, gmScreen());
 
@@ -814,13 +811,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(map.map.tokens.single.label, 'Genlock 2');
 
-    await tester.tap(find.byTooltip('Clear the map'));
-    await tester.pumpAndSettle();
-    expect(map.map.tokens, isEmpty);
+    Future<void> clear() async {
+      await tester.tap(find.byTooltip('Clear the map'));
+      await tester.pumpAndSettle();
+      expect(find.text('Clear the map?'), findsOneWidget);
+    }
 
-    await tester.tap(find.byTooltip('Undo the last change'));
+    const question =
+        'All tokens and spell effects will be gone. You cannot bring them back.';
+    await clear();
+    expect(find.text(question), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(map.map.tokens.single.label, 'Genlock 2');
+
+    map.perform(
+      RollInitiative(
+        encounterId: 'fight',
+        tokenId: map.map.tokens.single.id,
+        roll: InitiativeRoll(dice: const [3, 3, 3], modifier: 0),
+      ),
+      by: _gm,
+    );
+    await tester.pumpAndSettle();
+    await clear();
+    expect(find.text('$question The fight will end too.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('battle-map-clear-confirm')));
+    await tester.pumpAndSettle();
+    expect(map.map.tokens, isEmpty);
   });
 
   testWidgets('the panel of the game master slides left behind the edge and '

@@ -49,11 +49,12 @@ String turnBlockText(AppLocalizations l10n, TurnBlock block) => switch (block) {
   AwaitedBlock() => l10n.turnChangeAwaited,
 };
 
-// [title] names the button that does it too.
+// [title] names the button that does it too, unless [confirmLabel] does.
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String question,
+  String? confirmLabel,
   required String confirmKey,
 }) async {
   final isConfirmed = await showDialog<bool>(
@@ -70,7 +71,7 @@ Future<bool> confirmAction(
         FilledButton(
           key: ValueKey(confirmKey),
           onPressed: () => Navigator.pop(context, true),
-          child: Text(title),
+          child: Text(confirmLabel ?? title),
         ),
       ],
     ),

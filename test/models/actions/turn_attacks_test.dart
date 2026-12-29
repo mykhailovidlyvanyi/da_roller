@@ -71,7 +71,7 @@ void main() {
       attacks.currentOf('sword', isTargetHere: isHere)!.stage,
       EffectRollStage.done,
     );
-    // An undo brought the target back.
+    // A rewind of the turn brought the target back.
     expect(attacks.currentOf('sword', isTargetHere: (_) => true), gone);
   });
 

@@ -104,8 +104,8 @@ class ClearBattleMap extends BattleMapAction {
   const ClearBattleMap();
 }
 
-// Puts the effects of one cast on its targets, each in place of that of an earlier
-// cast of the same caster. The one who holds the token of the caster may.
+// Puts the effects of one cast on its targets, but for those who have the spell
+// already, whoever has cast it. The one who holds the token of the caster may.
 class PutSpellEffects extends BattleMapAction {
   final List<SpellEffect> effects;
 
@@ -183,9 +183,8 @@ class UseSpellEffectRoll extends BattleMapAction {
   });
 }
 
-// One change of the fight on the map, see Encounter. The game master cannot undo
-// it as they do the others: an undo leaves the fight as it is. Only RewindTurn
-// changes the tokens too.
+// One change of the fight on the map, see Encounter. Only RewindTurn changes the
+// tokens too.
 sealed class EncounterAction extends BattleMapAction {
   const EncounterAction();
 }

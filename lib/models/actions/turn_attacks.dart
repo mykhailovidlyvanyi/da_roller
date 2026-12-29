@@ -122,7 +122,7 @@ class TurnAttacks {
 
   // The hits of the weapon whose damage is not rolled yet, oldest first. One
   // whose target has left the map waits only while the target may come back
-  // with an undo, so it is left out as long as the target is gone.
+  // with a rewind of the turn, so it is left out as long as the target is gone.
   List<TurnAttack> waitingOf(String key, {IsTargetHere? isTargetHere}) =>
       _at(EffectRollStage.ready, key, isTargetHere);
 

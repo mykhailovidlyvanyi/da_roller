@@ -199,6 +199,10 @@ abstract final class AppColors {
   /// The mark of the token the game master acts against.
   static const mapTarget = Colors.redAccent;
 
+  /// The mark of the other targets of a spell that has a main one, which is in
+  /// [mapTarget].
+  static const mapSecondaryTarget = Colors.amberAccent;
+
   /// Heroes on the map, one color each. None is close to [mapNpc].
   static const mapHeroes = [
     Color(0xFF1E88E5),

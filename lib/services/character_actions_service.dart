@@ -750,7 +750,7 @@ class CharacterActionsService {
         .firstWhere((attribute) => attribute.name == 'DEXTERITY')
         .value;
     final base = override != null
-        ? override + spells.total((m) => m.dexterity)
+        ? override + spells.total((m) => m.attribute('DEXTERITY'))
         : combat.calculateSpeed(
                 race: character.info.race,
                 dexterity: dexterity,

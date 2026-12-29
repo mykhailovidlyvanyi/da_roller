@@ -317,6 +317,7 @@ class SpellDevice {
     String spellId, {
     String? on,
     List<String> alsoOn = const [],
+    String? main,
     int step = 0,
     int dragonDie = 3,
   }) {
@@ -364,6 +365,7 @@ class SpellDevice {
         step: step,
         target: target,
         secondaries: secondaries,
+        mainTargetId: main,
         testIds: testIds,
       ),
       casterId: casterId,

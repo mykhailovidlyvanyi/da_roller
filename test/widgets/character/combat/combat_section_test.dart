@@ -1460,7 +1460,10 @@ void main() {
           createTestWidget(
             defenceOverride: 14,
             spellsInEffect: [
-              spell('weakness', const SpellModifiers(dexterity: -1)),
+              spell(
+                'weakness',
+                const SpellModifiers(attributes: {'DEXTERITY': -1}),
+              ),
             ],
           ),
         );

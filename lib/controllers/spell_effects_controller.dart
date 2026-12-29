@@ -143,7 +143,7 @@ class SpellEffectsController extends ChangeNotifier {
       effects,
     );
 
-    return ActiveSpellService.withSpellBonuses(
+    return ActiveSpellService.withAttributeEffects(
       isSame
           ? character
           : character.copyWith(
@@ -156,6 +156,21 @@ class SpellEffectsController extends ChangeNotifier {
 
   // The sheet has changed: what it tells of its casts goes to the map. Not at once,
   // as the map may be telling of a change itself.
+  //
+  // TODO: Know the spells of a hero who was imported in the middle of a fight. The
+  // first change of their sheet may not reach the map: [_kept] has nothing for them
+  // yet, because the import puts the hero in the list past the roster
+  // (CharacterSelectionScreen._saveCharacter), so nothing calls this method. When the
+  // first change ends a spell, there is nothing to compare with, [_endCast] is not
+  // called, and the effect stays on its target. A change of the rounds is lost in the
+  // same way. Any change of the sheet before that one hides the problem.
+  // For example, a mage has Haste on an ally. After an import the mage ends Haste as
+  // the first thing they do: it is gone from their sheet, but the ally keeps it.
+  // To see it: at a table with another device, start a fight, cast Haste on an ally
+  // and export the mage. Restart the app of the mage, import the file, come to the
+  // table, open the mage and end Haste before anything else. The token of the ally
+  // still has the star of the spell on every device. This was found in the code, not
+  // seen in the app.
   void _onKept(String sheetId, Character character) {
     final hits = character.combat.hitsTaken;
     if (hits > (_hits[sheetId] ?? 0)) _later(() => _wake(sheetId));
@@ -334,7 +349,8 @@ class SpellEffectsController extends ChangeNotifier {
   }
 
   // The effects of the cast are gone from all its targets, as when the game master
-  // has ended them or a later cast took their place: there is nothing to keep up.
+  // has ended them, or the spell of somebody else came to the table first: there is
+  // nothing to keep up.
   void _dropGone(BattleMapToken token, Character character) {
     final gone = [
       for (final spell in character.combat.spells)
@@ -366,7 +382,7 @@ class SpellEffectsController extends ChangeNotifier {
 
   // The spells one had on themselves before their token came to the map.
   void _putOwn(BattleMapToken token, Character character) {
-    for (final record in character.combat.spells) {
+    for (final record in [...character.combat.spells]) {
       final spell = findSpellById(record.spellId);
       if (spell == null ||
           spell.type == SpellType.attack ||
@@ -391,12 +407,16 @@ class SpellEffectsController extends ChangeNotifier {
         PutSpellEffects([effectOn(token.id, isResisted: false)]),
         by: _actorOf(token),
       );
-      if (isPut) {
-        _changeSheet(
-          token,
-          (character) => character.combat.putSpellOnMap(record, castId),
-        );
-      }
+      _changeSheet(token, (character) {
+        if (isPut || _isOnMap(castId)) {
+          character.combat.putSpellOnMap(record, castId);
+        } else if (battleMap.map
+            .effectsOn(token.id)
+            .any((effect) => effect.spellId == record.spellId)) {
+          // Somebody has cast the same on them already.
+          character.combat.removeSpell(record);
+        }
+      });
     }
   }
 
@@ -414,8 +434,7 @@ class SpellEffectsController extends ChangeNotifier {
     required BattleMapToken token,
     required Character caster,
   }) {
-    // The spell itself adds to it by its rule, and one cast before gives way to
-    // this one.
+    // The spell itself adds to it by its rule.
     final bonus = ActiveSpellService.spellsInEffect(caster)
         .where((one) => one.spell.id != spell.id)
         .total((modifiers) => modifiers.spellpower);
@@ -494,7 +513,7 @@ class SpellEffectsController extends ChangeNotifier {
         caster: character,
       ),
       hasRecord: record != null,
-      mainId: rule.isEndedByMainTarget ? targets.first.id : null,
+      mainId: rule.isEndedByMainTarget ? _mainIdOf(cast) : null,
       openTests: hasTest
           ? {for (final target in targets) target.id: ?cast.testIds[target.id]}
           : {},
@@ -543,6 +562,14 @@ class SpellEffectsController extends ChangeNotifier {
     }
     return picked;
   }
+
+  // Without an area picked on the map the only target is the main one.
+  String? _mainIdOf(SpellCast cast) =>
+      cast.mainTargetId ??
+      switch (cast.target) {
+        final target? => _tokenOfTarget(target)?.id,
+        null => null,
+      };
 
   // A hero picked without the map has no token in the target.
   BattleMapToken? _tokenOfTarget(RollTarget target) =>
@@ -617,7 +644,7 @@ class SpellEffectsController extends ChangeNotifier {
     if (open.openTests.isNotEmpty) return;
 
     _close(open);
-    // It works on nobody.
+    // It works on nobody, or they all had the spell already.
     if (open.hasRecord && !open.hasPut) {
       _changeSheet(open.caster, (character) {
         final record = _recordIn(character, open.cast.id);

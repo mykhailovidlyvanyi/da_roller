@@ -431,6 +431,19 @@ class CharacterSheet extends StatelessWidget {
 
   // What the turned on resistance and the effects of actions add to every
   // test, as the attribute panels show it.
+  //
+  // TODO: Show on the attributes and focuses all that the roll of an asked test
+  // adds. The roll is right, only the number on the button is not: this list takes
+  // modifiers.tests alone, while modifiers.testsAgainstSpellpower is added in
+  // GameScreen only when the dice are rolled, as only a test against somebody's
+  // spellpower gets it. So it has to be shown just on what the asked test lights,
+  // see TestHighlight, and only when that test is against spellpower. NpcTestsPanel
+  // has the same problem.
+  // For example, a hero under Anti-Magic Ward has +5 against spellpower, but the lit
+  // focus shows its value without the 5.
+  // To see it: put a hero and an NPC mage on the battle map, cast Anti-Magic Ward on
+  // the hero, then cast Daze on them as the NPC. The sheet of the hero lights the
+  // focus to roll, and the number beside it has no +5. Roll it: the total has it.
   static List<RollEffect> testEffects({
     required RollEffect? resistanceEffect,
     required List<ActiveEffect> activeEffects,

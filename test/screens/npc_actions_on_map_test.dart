@@ -322,30 +322,6 @@ void main() {
     expect(map.map.tokenById('w2')!.health, lessThan(60));
   });
 
-  testWidgets('a reroll of damage undone on the map takes its own alone', (
-    tester,
-  ) async {
-    giveGreatsword();
-    await openMap(tester);
-    await target(tester, 'w2');
-    await tap(tester, onMap('map-actions-tab-major'));
-    await tap(tester, onMap('action-attack-melee_attack'));
-    await tap(tester, onMap('action-damage-melee_attack'));
-    expect(map.map.tokenById('w2')!.health, lessThan(60));
-
-    while (map.map.tokenById('w2')!.health != 60) {
-      await tap(tester, find.byIcon(Icons.undo));
-    }
-    dice = [2, 2, 2];
-    await tap(tester, reroll);
-
-    final note = history.entries.whereType<HealthNote>().last;
-    final lost = note.damage - note.armor;
-    expect(lost, greaterThan(0));
-    expect((note.before, note.after), (60, 60 - lost));
-    expect(map.map.tokenById('w2')!.health, 60 - lost);
-  });
-
   testWidgets('a reroll of damage to a hero tells which damage it replaces', (
     tester,
   ) async {

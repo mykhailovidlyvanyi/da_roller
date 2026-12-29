@@ -103,7 +103,7 @@ class CharacterStatusService {
     final spells = ActiveSpellService.spellsInEffect(character);
 
     final base = override != null
-        ? override + spells.total((m) => m.dexterity)
+        ? override + spells.total((m) => m.attribute('DEXTERITY'))
         : combat.calculateDefence(
             character.attributes
                     .firstWhere((attribute) => attribute.name == 'DEXTERITY')

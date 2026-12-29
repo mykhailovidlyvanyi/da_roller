@@ -25,7 +25,8 @@ sealed class SpellArea {
 class CircleAtPoint extends SpellArea {
   final int radius;
 
-  // Only a hexagon with a token on it can be picked, as for Affliction Hex.
+  // The circle is around a main target, a token the caster picks in place of a
+  // hexagon, as for Affliction Hex. It may be anyone, the caster too.
   final bool isAroundTarget;
 
   const CircleAtPoint(

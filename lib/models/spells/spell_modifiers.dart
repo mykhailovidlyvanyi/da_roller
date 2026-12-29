@@ -54,9 +54,8 @@ class SpellModifiers {
   // Added to the tests against the spellpower of somebody's spell only.
   final int testsAgainstSpellpower;
 
-  // Added to the attributes, and so to all that depends on them.
-  final int strength;
-  final int dexterity;
+  // Added to the attributes, by their names, and so to all that depends on them.
+  final Map<String, int> attributes;
 
   // The cost of Lightning Attack, which may then be bought several times a round.
   // Null when the spell does not change it.
@@ -105,8 +104,7 @@ class SpellModifiers {
     this.pierceArmorDiscount = 0,
     this.tests = 0,
     this.testsAgainstSpellpower = 0,
-    this.strength = 0,
-    this.dexterity = 0,
+    this.attributes = const {},
     this.lightningAttackCost,
     this.restriction = SpellRestriction.none,
     this.isImmuneToDamage = false,
@@ -121,6 +119,8 @@ class SpellModifiers {
     this.damageAgainst = 0,
     this.stuntPointsAgainst = 0,
   });
+
+  int attribute(String name) => attributes[name] ?? 0;
 
   SpellModifiers copyWith({
     int? shieldDefence,
@@ -145,8 +145,7 @@ class SpellModifiers {
     pierceArmorDiscount: pierceArmorDiscount,
     tests: tests,
     testsAgainstSpellpower: testsAgainstSpellpower,
-    strength: strength,
-    dexterity: dexterity,
+    attributes: attributes,
     lightningAttackCost: lightningAttackCost,
     restriction: restriction,
     isImmuneToDamage: isImmuneToDamage,
@@ -162,8 +161,8 @@ class SpellModifiers {
     stuntPointsAgainst: stuntPointsAgainst,
   );
 
-  // How much it changes in all, to tell which of two casts of one spell is the
-  // stronger one.
+  // How much it changes in all, to tell whether that has changed for one cast, see
+  // TokenEffect.
   int get weight => [
     defence,
     shieldDefence ?? 0,
@@ -180,8 +179,7 @@ class SpellModifiers {
     pierceArmorDiscount,
     tests,
     testsAgainstSpellpower,
-    strength,
-    dexterity,
+    ...attributes.values,
     if (lightningAttackCost != null) 1,
     restriction.index,
     if (isImmuneToDamage) 1,

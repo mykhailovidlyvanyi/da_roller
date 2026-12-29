@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
+import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
@@ -21,6 +23,7 @@ import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
 import 'package:da_roller/screens/game_screen.dart';
+import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
@@ -38,6 +41,7 @@ void main() {
   late RollHistoryController history;
   late TargetTestsController tests;
   late DeviceHeroes heroes;
+  SpellEffectsController? effects;
   late List<DamageDealt> dealt;
   late List<HealthGiven> given;
   late List<int> dice;
@@ -50,6 +54,7 @@ void main() {
     history = RollHistoryController();
     tests = TargetTestsController();
     heroes = DeviceHeroes();
+    effects = null;
     dealt = [];
     given = [];
     tests.damageDealt.listen(dealt.add);
@@ -57,6 +62,7 @@ void main() {
     dice = success;
   });
   tearDown(() {
+    effects?.dispose();
     map.dispose();
     history.dispose();
     tests.dispose();
@@ -194,6 +200,7 @@ void main() {
             'fireball',
             'fist_of_the_maker',
             'mass_rejuvenation',
+            'affliction_hex',
           ],
           combat: CharacterCombat(
             maxHealth: 40,
@@ -224,6 +231,7 @@ void main() {
               battleMap: map,
               heroById: heroes.byId,
               targetTests: tests,
+              spellEffects: effects,
               diceRoller: (roll) async => dice.take(roll.diceCount).toList(),
             ),
           ),
@@ -353,6 +361,63 @@ void main() {
     expect(damageTo('Bran'), 5);
     expect(damageTo('Genlock'), 7);
     expect(dealt, everyElement((DamageDealt event) => event.isPenetrating));
+  });
+
+  testWidgets('Affliction Hex tells its main target from the others, and holds '
+      'by the test of that one', (tester) async {
+    final npcs = NpcRosterController();
+    addTearDown(npcs.dispose);
+    effects = SpellEffectsController(
+      battleMap: map,
+      npcs: npcs,
+      heroes: heroes,
+      tests: tests,
+    );
+    await play(tester);
+    // The colours of the icons on the tokens, by their names.
+    Map<String, Color> marks() => {
+      for (final view in tester.widgetList<BattleMapTokenView>(
+        find.descendant(
+          of: find.byType(BattleMapBoard),
+          matching: find.byType(BattleMapTokenView),
+        ),
+      ))
+        if (view.mark case final mark?) view.token.name: mark.color,
+    };
+
+    await pick(tester, 'affliction_hex');
+    await tap(tester, find.byTooltip('Cara'));
+    await tap(tester, find.byTooltip('Bran'));
+    expect(marks(), {
+      'Cara': AppColors.mapTarget,
+      'Bran': AppColors.mapSecondaryTarget,
+      'Genlock': AppColors.mapSecondaryTarget,
+    });
+    // The circle goes with it.
+    map.perform(
+      MoveBattleMapToken(tokenId: 'Cara', to: beside(5)),
+      by: gm,
+    );
+    await tester.pumpAndSettle();
+    expect(marks().keys, unorderedEquals(['Cara', 'Bran', 'Genlock']));
+
+    await tap(tester, find.byTooltip('Cara'));
+    expect(marks(), isEmpty);
+    expect(canCast(tester), isFalse);
+    await tap(tester, find.byTooltip('Cara'));
+    await cast(tester);
+    expect(asked(), {'Cara', 'Genlock'});
+
+    // The controllers were made before the test, outside its fake time.
+    await answer(tester, 'Genlock', passes: false);
+    await tester.runAsync(pumpEventQueue);
+    expect(map.map.effects, isEmpty);
+    await answer(tester, 'Cara', passes: false);
+    await tester.runAsync(pumpEventQueue);
+    expect(
+      map.map.effects.map((effect) => effect.targetId),
+      unorderedEquals(['Cara', 'Genlock']),
+    );
   });
 
   testWidgets('Fireball spares nobody in its circle, the mage neither', (

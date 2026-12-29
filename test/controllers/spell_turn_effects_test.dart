@@ -913,19 +913,41 @@ void main() {
       expect(sheet('bran').combat.minorActionsUsed, 0);
     });
 
-    test('an undone hit puts the target to sleep again', () async {
-      await cast('sleep', on: ['g1']);
-      gm.map.perform(
-        const ChangeBattleMapTokenHealth(tokenId: 'g1', change: -5),
-        by: gameMaster,
+    for (final (who, casterId) in [('the same', 'aria'), ('another', 'g1')]) {
+      test(
+        "Winter's Grasp of $who mage on one who has it changes nothing",
+        () async {
+          final before = speed('bran');
+          await cast('winters_grasp');
+          await next();
+          await bran.turnTest('winters_grasp', passes: false);
+          await pumpEventQueue();
+          final effect = gm.map.map.effects.single;
+          await next(casterId == 'aria' ? 3 : 1);
+
+          await cast(
+            'winters_grasp',
+            by: ownerOf(casterId),
+            casterId: casterId,
+          );
+          expect(gm.map.map.effects, [effect]);
+          expect(speed('bran'), before - 2);
+          expect(sheet('aria').combat.spells, hasLength(1));
+          if (casterId == 'g1') expect(gm.records('g1'), isEmpty);
+
+          await next(casterId == 'aria' ? 1 : 3);
+          expect(bran.awaited, [
+            'winters_grasp test bran',
+            'winters_grasp roll aria?',
+          ]);
+          await next(2 * round);
+          expect(bran.awaited, hasLength(2));
+          await next(round);
+          expect(spellsOn('bran'), isEmpty);
+          expectSameEverywhere();
+        },
       );
-      await pumpEventQueue();
-      expect(spellsOn('g1'), isEmpty);
-      gm.map.undo(by: gameMaster);
-      await pumpEventQueue();
-      expect(health('g1'), 40);
-      expect(spellsOn('g1'), ['sleep']);
-    });
+    }
 
     test('a mage without a token has nothing to roll', () async {
       await cast('curse_of_mortality');

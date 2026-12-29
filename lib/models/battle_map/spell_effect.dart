@@ -44,8 +44,7 @@ class SpellEffect {
   final int? rounds;
 
   // The round in which it ends, at the start of the turn of the caster. Null until
-  // a fight counts it. So nothing has to change from round to round, and an undo
-  // of something older does not make it longer.
+  // a fight counts it. So nothing has to change from round to round.
   final int? endRound;
 
   // Whether the caster may still pay for one more round. Such an effect waits for
@@ -91,12 +90,10 @@ class SpellEffect {
   bool get countsRounds =>
       span == SpellEffectSpan.rounds || span == SpellEffectSpan.minutes;
 
-  // Whether [other] takes the place of this one: the same spell of the same caster
-  // on the same target.
-  bool isReplacedBy(SpellEffect other) =>
-      other.spellId == spellId &&
-      other.casterId == casterId &&
-      other.targetId == targetId;
+  // Whether it is the same spell on the same target as [other], whoever has cast
+  // them. A token has only one of these.
+  bool isSameOnTarget(SpellEffect other) =>
+      other.spellId == spellId && other.targetId == targetId;
 
   SpellEffect copyWith({
     int? rounds,

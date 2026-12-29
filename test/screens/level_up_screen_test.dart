@@ -499,6 +499,42 @@ void main() {
     expect(strength.advanceProgress, 1);
   });
 
+  testWidgets('points left over stay on the attribute, also when the point is '
+      'returned first', (tester) async {
+    final character = warrior();
+    await openScreen(
+      tester,
+      character.copyWith(
+        attributes: [
+          for (final attribute in character.attributes)
+            attribute.name == 'STRENGTH'
+                ? attribute.copyWith(baseValue: 4, advanceProgress: 1)
+                : attribute,
+        ],
+      ),
+    );
+    final before = find.text('Strength 4 (1/1 points to increase to 5)');
+    expect(before, findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('level-up-spend-STRENGTH')));
+    await tester.pump();
+    expect(
+      find.text('Strength 4 (2/1 points to increase to 5)'),
+      findsOneWidget,
+    );
+    expect(find.text('Strength grows to 5.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('level-up-unspend-STRENGTH')));
+    await tester.pump();
+    expect(before, findsOneWidget);
+
+    await chooseAndRoll(tester, 'STRENGTH');
+    await tester.tap(find.text('Level up'));
+    await tester.pumpAndSettle();
+    final strength = popResult!.attributes.firstWhere(
+      (attribute) => attribute.name == 'STRENGTH',
+    );
+    expect((strength.value, strength.advanceProgress), (5, 1));
+  });
+
   testWidgets('Back to the previous level flashes the dropped advance red', (
     tester,
   ) async {

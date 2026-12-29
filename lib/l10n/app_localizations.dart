@@ -902,6 +902,12 @@ abstract class AppLocalizations {
   /// **'Tap a token in the area to add it or take it out'**
   String get areaPickChangeTargets;
 
+  /// No description provided for @areaPickChangeSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a token in the area to add it or take it out. Tap the main target to start over'**
+  String get areaPickChangeSecondary;
+
   /// No description provided for @areaPickTargets.
   ///
   /// In en, this message translates to:
@@ -2792,6 +2798,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'none'**
   String get attributeSourceNone;
+
+  /// No description provided for @attributeAdvanceProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Points spent: {progress} of {cost} to reach {next}'**
+  String attributeAdvanceProgress(int progress, int cost, int next);
+
+  /// No description provided for @attributeAdvancesSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Points spent: {progress}'**
+  String attributeAdvancesSpent(int progress);
 
   /// No description provided for @changeGainedValuesTitle.
   ///
@@ -5205,17 +5223,11 @@ abstract class AppLocalizations {
   /// **'on someone else'**
   String get spellOnOther;
 
-  /// No description provided for @effectStrength.
+  /// No description provided for @effectAttribute.
   ///
   /// In en, this message translates to:
-  /// **'{bonus} Strength'**
-  String effectStrength(String bonus);
-
-  /// No description provided for @effectDexterity.
-  ///
-  /// In en, this message translates to:
-  /// **'{bonus} Dexterity'**
-  String effectDexterity(String bonus);
+  /// **'{bonus} {attribute, select, COMMUNICATION{Communication} CONSTITUTION{Constitution} CUNNING{Cunning} DEXTERITY{Dexterity} MAGIC{Magic} PERCEPTION{Perception} STRENGTH{Strength} WILLPOWER{Willpower} other{{attribute}}}'**
+  String effectAttribute(String bonus, String attribute);
 
   /// No description provided for @effectTestsAgainstSpellpower.
   ///
@@ -5262,7 +5274,7 @@ abstract class AppLocalizations {
   /// No description provided for @effectOverruled.
   ///
   /// In en, this message translates to:
-  /// **'a stronger one is in effect'**
+  /// **'the same spell is in effect already'**
   String get effectOverruled;
 
   /// No description provided for @effectAwaitsUpkeep.
@@ -5792,11 +5804,29 @@ abstract class AppLocalizations {
   /// **'Leave the map'**
   String get battleMapLeave;
 
-  /// No description provided for @battleMapUndo.
+  /// No description provided for @battleMapClearTitle.
   ///
   /// In en, this message translates to:
-  /// **'Undo the last change'**
-  String get battleMapUndo;
+  /// **'Clear the map?'**
+  String get battleMapClearTitle;
+
+  /// No description provided for @battleMapClearQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'All tokens and spell effects will be gone. You cannot bring them back.'**
+  String get battleMapClearQuestion;
+
+  /// No description provided for @battleMapClearFight.
+  ///
+  /// In en, this message translates to:
+  /// **'The fight will end too.'**
+  String get battleMapClearFight;
+
+  /// No description provided for @battleMapClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get battleMapClearConfirm;
 
   /// No description provided for @battleMapClear.
   ///

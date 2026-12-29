@@ -165,7 +165,7 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     canBeOnOther: true,
   ),
   'heroic_offense': SpellEffectRule(
-    modifiers: SpellModifiers(strength: 1),
+    modifiers: SpellModifiers(attributes: {'STRENGTH': 1}),
     canBeOnOther: true,
   ),
   'anti_magic_ward': SpellEffectRule(
@@ -242,7 +242,10 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     resisted: SpellModifiers(tests: -1),
   ),
   'weakness': SpellEffectRule(
-    modifiers: SpellModifiers(strength: -1, dexterity: -1, speed: -5),
+    modifiers: SpellModifiers(
+      attributes: {'STRENGTH': -1, 'DEXTERITY': -1},
+      speed: -5,
+    ),
     resisted: SpellModifiers(speed: -5),
   ),
   'vulnerability_hex': SpellEffectRule(
