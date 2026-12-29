@@ -11,6 +11,7 @@ import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
@@ -446,7 +447,7 @@ void main() {
         castByBran('winters_grasp');
         await fight(tester, ['t-aria', 't-bran']);
         expect(find.text('Start of the turn: Aria'), findsOne);
-        expect(find.text('Waiting for the roll of Bran'), findsOne);
+        expect(find.text('If Aria fails the test'), findsOne);
         final button = key(
           'spell-turn-test-${map.map.effects.single.id}-CONSTITUTION',
         );
@@ -626,6 +627,85 @@ void main() {
     await tester.pumpAndSettle();
     expect(bran().combat.currentHealth, 22);
     expect(key('spell-turn-panel'), findsNothing);
+  });
+
+  // What the counter of the actions says, of whoever is open.
+  String counter(WidgetTester tester) =>
+      tester.widget<Text>(key('action-counter').last).textSpan!.toPlainText();
+
+  testWidgets('a hero who cannot act has no actions until they are free', (
+    tester,
+  ) async {
+    await play(tester);
+    aria().combat.useAction(ActionCost.minor);
+    heroes.update(aria().copyWith());
+    castByBran('mass_paralysis');
+    await tester.pumpAndSettle();
+    expect(counter(tester), '0/1 major · 0/1 minor');
+    await tap(tester, find.byType(BackButton).last);
+    expect(counter(tester), '0/1 major · 0/1 minor');
+
+    map.perform(const RemoveSpellEffects('cast-mass_paralysis'), by: gm);
+    await tester.pumpAndSettle();
+    expect(counter(tester), '1/1 major · 0/1 minor or 1/2 minor');
+  });
+
+  testWidgets('a hero who cannot act keeps the minor actions to climb out', (
+    tester,
+  ) async {
+    await play(tester);
+    castByBran('mass_paralysis');
+    castByBran('pit');
+    await tester.pumpAndSettle();
+    expect(counter(tester), '0/1 major · 1/1 minor or 2/2 minor');
+  });
+
+  testWidgets('an NPC who cannot act has no actions, and its caster is awaited '
+      'only once its test has failed', (tester) async {
+    setSize(tester, const Size(1600, 1600));
+    npcs.addAll([sampleNpc()]);
+    place('w', npcs.npcs.single.id, 'Warden', 12);
+    place('h', 'hero', 'Aria', 14);
+    map.perform(
+      PutSpellEffects([
+        for (final spellId in ['petrify', 'winters_grasp'])
+          _effectOf(spellId, casterId: 'h', targetId: 'w'),
+      ]),
+      by: gm,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DmScreen(
+          roster: npcs,
+          rollHistory: history,
+          battleMap: map,
+          targetTests: tests,
+          spellEffects: effects,
+          diceRoller: (roll) async => const [1, 1, 1],
+        ),
+      ),
+    );
+    await fight(tester, ['w', 'h']);
+    expect(find.text('If Warden fails the test'), findsOne);
+    await tap(
+      tester,
+      find
+          .descendant(
+            of: key('spell-turn-panel'),
+            matching: find.byType(OutlinedButton),
+          )
+          .first,
+    );
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for the roll of Aria'), findsOne);
+
+    final copy = npcs.copyOf(map.map.tokenById('w')!)!;
+    copy.character.combat.isInEncounter = true;
+    npcs.updateCopy('w', copy);
+    await tap(tester, find.byTooltip('Battle map'));
+    await tap(tester, token('w'));
+    expect(counter(tester), '0/1 major · 0/1 minor');
   });
 
   testWidgets('the game master rolls for each copy apart', (tester) async {

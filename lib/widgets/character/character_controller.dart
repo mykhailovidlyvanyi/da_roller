@@ -72,6 +72,7 @@ import 'package:da_roller/services/character_actions_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/services/character_background_service.dart';
+import 'package:da_roller/services/character_status_service.dart';
 import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
@@ -1665,6 +1666,7 @@ class _CharacterControllerState extends State<CharacterController> {
         _character,
         speedOverride: widget.speedOverride,
       ),
+      forbidden: CharacterStatusService.forbiddenActions(_character),
       onCombatChanged: _updateCombat,
       effectsOn: _effectsOn,
       onRollInitiative: _rollInitiative,

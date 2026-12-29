@@ -130,7 +130,13 @@ class SpellTurnPanel extends StatelessWidget {
 
   List<Widget> _buildRoll(SpellTurnRoll step, AppLocalizations l10n) {
     if (!roller.rollsFor(step.caster)) {
-      return [_note(l10n.spellTurnWaitingForRoll(step.caster.label))];
+      return [
+        _note(
+          step.isReady
+              ? l10n.spellTurnWaitingForRoll(step.caster.label)
+              : l10n.spellTurnAfterTest(step.target.label),
+        ),
+      ];
     }
 
     final dice = _diceText(roller.rollOf(step, l10n));

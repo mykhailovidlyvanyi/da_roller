@@ -496,6 +496,24 @@ void main() {
       },
     );
 
+    test('one who cannot act shows no part of the turn until free', () async {
+      for (final id in ['bran', 'g1']) {
+        await cast('horror', on: [id]);
+        await next(id == 'bran' ? 1 : 2);
+        expect(CharacterStatusService.turnLeft(sheet(id)), (
+          major: 0,
+          minor: 0,
+        ));
+        expect(actionsUsed(id), (0, 0));
+
+        await ownerOf(id).turnTest('horror', passes: true);
+        await pumpEventQueue();
+        final left = CharacterStatusService.turnLeft(sheet(id));
+        expect(left.major + left.minor, closeTo(1, .001));
+        await next(id == 'bran' ? 3 : 2);
+      }
+    });
+
     test('Paralyze resisted at once only slows', () async {
       final before = speed('bran');
       await cast('paralyze', passing: {'bran'});
