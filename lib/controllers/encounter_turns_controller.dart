@@ -30,6 +30,7 @@ import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/services/initiative_service.dart';
+import 'package:da_roller/services/mana_service.dart';
 
 // How far a character of this device has got in the fight.
 typedef _Progress = ({
@@ -61,9 +62,10 @@ typedef _TurnState = ({
   copies,
   ({String npcId, DiceRollResult result})? npcStunts,
   // What late damage took from the heroes as they were then, and what late Health
-  // gave them, by its id.
+  // gave them, by its id, and the same for the Mana of the copies too.
   Map<String, HeroHit> lateHits,
   Map<String, Healing> lateHealings,
+  Map<String, ManaTook> lateMana,
 });
 
 // Keeps the turns of the heroes and the NPCs of this device in step with the
@@ -143,6 +145,7 @@ class EncounterTurnsController extends ChangeNotifier {
     battleMap.addListener(_onMapChanged);
     npcs
       ..onBonusLost = _takeBonusFromStarts
+      ..onManaChanged = addManaToStarts
       ..onFall = addFallToStarts;
   }
 
@@ -719,6 +722,7 @@ class EncounterTurnsController extends ChangeNotifier {
       npcStunts: npcs.stuntsAwaited,
       lateHits: {},
       lateHealings: {},
+      lateMana: {},
     ));
     if (_states.length > _maxStates) _states.removeAt(0);
   }
@@ -757,13 +761,38 @@ class EncounterTurnsController extends ChangeNotifier {
         return healed.hero;
       });
 
+  // The same for Mana, of a hero or of the copy of an NPC.
+  void addManaToStarts(ManaChanged change, {ManaTook? replaced}) {
+    void take(Character character, _TurnState state) {
+      final taken = ManaService.apply(
+        character,
+        change,
+        replaced: state.lateMana[change.replacesId] ?? replaced,
+      );
+      if (taken != null) state.lateMana[change.id] = taken.took;
+    }
+
+    if (change.target.characterId == null) {
+      _changeCopyStarts(change.target.tokenId, change.turnId, take);
+    } else {
+      _changeStarts(change, (hero, state) {
+        take(hero, state);
+        return hero;
+      });
+    }
+  }
+
   // The same for a fall, of a hero or of the copy of an NPC.
   void addFallToStarts(KnockedDown knock) {
     void fall(Character character) =>
         character.combat.fall(losesPrepared: knock.losesPrepared);
 
     if (knock.target.characterId == null) {
-      _changeCopyStarts(knock.target.tokenId, knock.turnId, fall);
+      _changeCopyStarts(
+        knock.target.tokenId,
+        knock.turnId,
+        (character, _) => fall(character),
+      );
     } else {
       _changeStarts(knock, (hero, _) {
         fall(hero);
@@ -799,13 +828,13 @@ class EncounterTurnsController extends ChangeNotifier {
       _changeCopyStarts(
         tokenId,
         turnId,
-        (character) => character.combat.bonusHealth -= bonusLost,
+        (character, _) => character.combat.bonusHealth -= bonusLost,
       );
 
   void _changeCopyStarts(
     String tokenId,
     String? turnId,
-    void Function(Character character) change,
+    void Function(Character character, _TurnState state) change,
   ) {
     for (final state in _startsAfter(turnId)) {
       final index = state.copies.indexWhere((one) => one.token.id == tokenId);
@@ -816,7 +845,7 @@ class EncounterTurnsController extends ChangeNotifier {
       if (sheet == null) continue;
 
       final character = one.state.applyTo(sheet.character);
-      change(character);
+      change(character, state);
       state.copies[index] = (
         token: one.token,
         state: CharacterTurnState.of(character),
@@ -1002,6 +1031,7 @@ class EncounterTurnsController extends ChangeNotifier {
     _isDisposed = true;
     npcs
       ..onBonusLost = null
+      ..onManaChanged = null
       ..onFall = null;
     battleMap.removeListener(_onMapChanged);
     unawaited(_cancelledRolls.close());

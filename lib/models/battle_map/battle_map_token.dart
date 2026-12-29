@@ -30,6 +30,10 @@ class BattleMapToken {
   final int? health;
   final int? maxHealth;
 
+  // Whether they have Mana, for the spells that work only on those who do. How much
+  // of it is on their sheet.
+  final bool hasMana;
+
   const BattleMapToken({
     required this.id,
     required this.kind,
@@ -39,6 +43,7 @@ class BattleMapToken {
     this.number = 1,
     this.health,
     this.maxHealth,
+    this.hasMana = false,
   });
 
   // The first NPC goes without a number: "Genlock", then "Genlock 2".
@@ -74,6 +79,7 @@ class BattleMapToken {
         cell: cell ?? this.cell,
         health: health ?? this.health,
         maxHealth: maxHealth ?? this.maxHealth,
+        hasMana: hasMana,
       );
 
   @override
@@ -86,9 +92,19 @@ class BattleMapToken {
       other.number == number &&
       other.cell == cell &&
       other.health == health &&
-      other.maxHealth == maxHealth;
+      other.maxHealth == maxHealth &&
+      other.hasMana == hasMana;
 
   @override
-  int get hashCode =>
-      Object.hash(id, kind, sourceId, name, number, cell, health, maxHealth);
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    sourceId,
+    name,
+    number,
+    cell,
+    health,
+    maxHealth,
+    hasMana,
+  );
 }

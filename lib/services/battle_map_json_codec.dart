@@ -16,7 +16,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 7;
+  static const int version = 8;
 
   const BattleMapJsonCodec();
 
@@ -119,6 +119,7 @@ class BattleMapJsonCodec {
           'name': action.name,
           'health': ?action.health,
           'maxHealth': ?action.maxHealth,
+          if (action.hasMana) 'hasMana': true,
           'cell': ?_encodeCell(action.cell),
           'number': ?action.number,
         },
@@ -163,6 +164,13 @@ class BattleMapJsonCodec {
           'type': 'removeEffects',
           'castId': castId,
           'targetId': ?targetId,
+        },
+        DispelSpells(:final casterId, :final spells) => {
+          'type': 'dispel',
+          'casterId': casterId,
+          'spells': [
+            for (final (:castId, :targetId) in spells) [castId, ?targetId],
+          ],
         },
         ResistSpellEffect() => {
           'type': 'resistEffect',
@@ -314,7 +322,7 @@ class BattleMapJsonCodec {
   // Short as the tokens are: cast, spell, step, caster, target, Magic, spellpower,
   // the span, the rounds, the last round and the flags. Then, unless all of them are
   // 0, the turns it was put, tested, rolled for and last failed but could be rolled
-  // again in, and the failed tests.
+  // again in, and the failed tests. Last the name of one that comes from no spell.
   List<Object?> _encodeEffect(
     SpellEffect effect,
     Object Function(String tokenId) encodeId,
@@ -334,6 +342,7 @@ class BattleMapJsonCodec {
         (effect.endsOnDamage ? 4 : 0),
     if (_turnsOf(effect) case final turns when turns.any((turn) => turn != 0))
       ...turns,
+    ?effect.name,
   ];
 
   static List<int> _turnsOf(SpellEffect effect) => [
@@ -462,8 +471,12 @@ class BattleMapJsonCodec {
       final int? rounds,
       final int? endRound,
       final int flags,
-      ...final turnsJson,
+      ...final rest,
     ]) {
+      final name = rest.lastOrNull;
+      final turnsJson = name is String
+          ? rest.sublist(0, rest.length - 1)
+          : rest;
       final casterId = _decodeId(casterJson, ids);
       final targetId = _decodeId(targetJson, ids);
       final span = _byName(SpellEffectSpan.values, spanJson);
@@ -492,6 +505,7 @@ class BattleMapJsonCodec {
         rolledAt: turns[2],
         rerollAt: turns[3],
         failures: turns[4],
+        name: name is String ? name : null,
       );
     }
     return null;
@@ -550,6 +564,7 @@ class BattleMapJsonCodec {
     'c': _encodeCell(token.cell),
     'h': ?token.health,
     'm': ?token.maxHealth,
+    if (token.hasMana) 'g': 1,
   };
 
   List<int>? _encodeCell(HexCell? cell) =>
@@ -698,6 +713,16 @@ class BattleMapJsonCodec {
         ),
         _ => null,
       },
+      ('dispel', _) => switch ((
+        json['casterId'],
+        _decodeAll(json['spells'], _decodeDispelled),
+      )) {
+        (final String casterId, final spells?) => DispelSpells(
+          casterId: casterId,
+          spells: spells,
+        ),
+        _ => null,
+      },
       ('resistEffect', _) => switch ((
         json['castId'],
         json['targetId'],
@@ -802,6 +827,15 @@ class BattleMapJsonCodec {
     };
   }
 
+  static DispelledSpell? _decodeDispelled(Object? json) => switch (json) {
+    [final String castId] => (castId: castId, targetId: null),
+    [final String castId, final String targetId] => (
+      castId: castId,
+      targetId: targetId,
+    ),
+    _ => null,
+  };
+
   static String? _asId(Object? json) => json is String ? json : null;
 
   MoveTokensBySpell? _decodeMoveBySpell(Map<dynamic, dynamic> json) => switch ((
@@ -861,6 +895,7 @@ class BattleMapJsonCodec {
           name: name,
           health: health,
           maxHealth: maxHealth,
+          hasMana: json['hasMana'] == true,
           cell: cell,
           number: number,
         ),
@@ -1049,6 +1084,7 @@ class BattleMapJsonCodec {
           cell: cell,
           health: health,
           maxHealth: maxHealth,
+          hasMana: json['g'] == 1,
         ),
       _ => null,
     };

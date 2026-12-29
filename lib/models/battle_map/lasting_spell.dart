@@ -14,7 +14,8 @@ enum SpellEffectSpan {
   // Until somebody ends it.
   untilRemoved,
 
-  // Until the next turn of the target starts. Only for what is on a token.
+  // Until the next turn of the target starts, or for as many of their turns as it has
+  // rounds. Only for what is on a token.
   targetTurn,
 }
 

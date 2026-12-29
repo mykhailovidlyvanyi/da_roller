@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
@@ -59,12 +60,16 @@ class SpellTurnRoller {
   // RollFollowUpController.canReroll.
   final bool Function(DiceRollResult result) canReroll;
 
+  // The casts that take off the spells of others. Null where nobody rolls for them.
+  final SpellCastsController? casts;
+
   // One of so many sides, for how long a zone holds the one who failed. The dice of
   // the screen are not thrown for it.
   final int Function(int sides) rollDie;
 
   // What the failed tests that may be made again end with, by the ids of their rolls.
   final Map<String, void Function({required bool hasPassed})> _open = {};
+  final Map<String, void Function(DiceRollResult reroll)> _openDispels = {};
 
   SpellTurnRoller({
     required this.battleMap,
@@ -75,6 +80,7 @@ class SpellTurnRoller {
     required this.roll,
     required this.changeCombat,
     required this.canReroll,
+    this.casts,
     int Function(int sides)? rollDie,
   }) : rollDie = rollDie ?? _randomDie;
 
@@ -162,6 +168,55 @@ class SpellTurnRoller {
       changeCombat(target, (combat) => combat.endNextTestEffects());
     }
     return result;
+  }
+
+  // The caster of [dispel] makes [test] against [items], and takes off those whose
+  // spellpower it reaches. One that fails against any of them may be made again, and
+  // then takes off what it reaches too.
+  Future<void> rollDispel(
+    SpellDispel dispel,
+    List<DispelItem> items,
+    DiceRoll test,
+    AppLocalizations l10n,
+  ) async {
+    final caster = battleMap.map.tokenById(dispel.casterId);
+    final character = caster == null ? null : characterOf(caster);
+    if (caster == null || character == null || items.isEmpty) return;
+
+    final made = ActiveSpellService.withTestEffects(
+      CombatEffectService.applyTo(
+        test,
+        character: character,
+        nameOf: (one) => getCombatEffectName(one.kind, l10n.localeName),
+      ),
+      character: character,
+      nameOf: (one) => getSpellName(one, l10n.localeName),
+      // It is the caster who acts, and resists nothing.
+      isAgainstSpellpower: false,
+    );
+    final result = await roll(
+      caster,
+      made.withTargetNumber(
+        [for (final item in items) item.spellpower].reduce(max),
+      ),
+    );
+    if (result == null) return;
+
+    changeCombat(caster, (combat) => combat.endNextTestEffects());
+    casts?.endDispel(dispel, items);
+    void takeOff(DiceRollResult result, List<DispelItem> items) =>
+        casts?.takeOff(dispel, [
+          for (final item in items)
+            if (result.total >= item.spellpower) item,
+        ]);
+    takeOff(result, items);
+    if (!(result.isSuccess ?? false) && canReroll(result)) {
+      final left = [
+        for (final item in items)
+          if (result.total < item.spellpower) item,
+      ];
+      _openDispels[result.id] = (reroll) => takeOff(reroll, left);
+    }
   }
 
   // -- Zones ------------------------------------------------------------------
@@ -258,6 +313,14 @@ class SpellTurnRoller {
       turnId: () => turnId,
     );
     if (!isCounted || !resolvesAttacks) return;
+
+    if (step.roll.kind.isMana) {
+      targets.changeMana(result, [
+        for (final target in step.targets)
+          TargetActionResolver.targetOf(target),
+      ], isLoss: step.roll.kind == SpellRollKind.manaLoss);
+      return;
+    }
 
     final isPenetrating = step.roll.isPenetrating;
     if (step.targets.length == 1) {
@@ -422,9 +485,12 @@ class SpellTurnRoller {
   }
 
   // The roll [first] was made again as [reroll], or stands as it is. Does nothing for
-  // any roll but a failed test of [rollTest] or [rollZoneTest].
-  void settleRoll(DiceRollResult first, {DiceRollResult? reroll}) =>
-      _open.remove(first.id)?.call(hasPassed: reroll?.isSuccess ?? false);
+  // any roll but a failed test of [rollTest], [rollZoneTest] or [rollDispel].
+  void settleRoll(DiceRollResult first, {DiceRollResult? reroll}) {
+    _open.remove(first.id)?.call(hasPassed: reroll?.isSuccess ?? false);
+    final takeOff = _openDispels.remove(first.id);
+    if (reroll != null) takeOff?.call(reroll);
+  }
 
   // How the one with the effect [one] on them may break free of it by a try of their
   // own choice. Null when they may not, or it is not for this screen to roll.

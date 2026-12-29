@@ -148,12 +148,19 @@ class ZoneControls extends StatelessWidget {
   final ValueChanged<SpellZone> onRemove;
   final ValueChanged<SpellZone> onIgnite;
 
+  // The stunt points a zone gives when it is ended now, and what ends it for them, see
+  // SpellCastsController.pointsOf.
+  final int? Function(SpellZone zone)? pointsOf;
+  final ValueChanged<SpellZone>? onDismissForPoints;
+
   const ZoneControls({
     super.key,
     required this.map,
     required this.actor,
     required this.onRemove,
     required this.onIgnite,
+    this.pointsOf,
+    this.onDismissForPoints,
   });
 
   @override
@@ -220,6 +227,19 @@ class ZoneControls extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
               child: Text(l10n.zoneIgnite),
+            ),
+          ),
+        if (pointsOf?.call(zone) case final points?)
+          Tooltip(
+            message: l10n.bloomDismissTooltip,
+            child: TextButton(
+              key: ValueKey('dismiss-zone-${zone.castId}'),
+              onPressed: () => onDismissForPoints?.call(zone),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(l10n.bloomDismiss(points)),
             ),
           ),
         IconButton(

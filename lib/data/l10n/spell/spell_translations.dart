@@ -406,7 +406,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.glyph_of_neutralization.name': 'Glyph of Neutralization',
     'spell.glyph_of_neutralization.description':
         "The bane of mages, this glyph draws mana out of its target and "
-        'keeps them from casting spells. The first enemy to come within 2 '
+        'keeps them from casting spells. You draw it on the ground within 2 '
+        'yards of you. The first enemy to come within 2 '
         'yards of the glyph triggers it. When that happens, everyone within '
         '10 yards loses 3d6 + Magic MP and must make a Magic (Creation) '
         'test against your spellpower. On a failure, they lose the ability '
@@ -767,11 +768,11 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.mana_cleanse.description':
         'You use your mana to block the mana of other mages. For the rest of '
         'the encounter, if anyone spends mana points within 16 yards of '
-        'you, you can spend your own mana points to cancel the spell, one '
-        'for one. For example, if a mage spends 4 MP to cast a spell within '
-        '16 yards of you, you can spend 4 MP to cancel it. This spell does '
-        'not reveal what the other mage is trying to cast, only how many MP '
-        'are being spent.',
+        'you to cast a spell or keep one going, you can spend your own mana '
+        'points to cancel the spell, one for one. For example, if a mage '
+        'spends 4 MP to cast a spell within 16 yards of you, you can spend 4 '
+        'MP to cancel it. This spell does not reveal what the other mage is '
+        'trying to cast, only how many MP are being spent.',
     'spell.pull_of_the_abyss.name': 'Pull of the Abyss',
     'spell.pull_of_the_abyss.description':
         'You use telekinetic force to bunch your enemies together and slow '
@@ -1278,7 +1279,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.glyph_of_neutralization.name': 'Гліф нейтралізації',
     'spell.glyph_of_neutralization.description':
         'Цей гліф, жах магів, висмоктує ману з цілі й не дає їй накладати '
-        'заклинання. Перший ворог, що наблизиться до гліфа на 2 метри, '
+        'заклинання. Ви малюєте його на землі в межах 2 метрів від себе. '
+        'Перший ворог, що наблизиться до гліфа на 2 метри, '
         'активує його. Тоді кожен у межах 10 метрів втрачає 3d6 + Магія ОМ і '
         'має пройти перевірку МАГІЇ (ТВОРЕННЯ) проти вашої сили заклинань. У '
         'разі провалу він на 1d3 раунди втрачає здатність накладати '
@@ -1643,8 +1645,9 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.mana_cleanse.name': 'Очищення мани',
     'spell.mana_cleanse.description':
         'Ви використовуєте свою ману, щоб блокувати ману інших магів. До '
-        'кінця сутички, якщо хтось витрачає очки мани в межах 16 метрів від '
-        'вас, ви можете витратити власні очки мани, щоб скасувати заклинання, '
+        'кінця сутички, якщо хтось у межах 16 метрів від вас витрачає очки '
+        'мани, щоб накласти чи продовжити заклинання, ви можете витратити '
+        'власні очки мани, щоб скасувати заклинання, '
         'одне до одного. Наприклад, якщо маг витрачає 4 ОМ на заклинання в '
         'межах 16 метрів від вас, ви можете витратити 4 ОМ, щоб скасувати '
         'його. Це заклинання не показує, що саме намагається накласти інший '

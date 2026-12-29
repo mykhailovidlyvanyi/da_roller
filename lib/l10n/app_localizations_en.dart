@@ -3748,4 +3748,99 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveCostOver => 'over major and minor actions';
+
+  @override
+  String rollHistoryMana(String spell) {
+    return 'Mana ($spell)';
+  }
+
+  @override
+  String spellTurnMana(String dice) {
+    return 'Mana $dice';
+  }
+
+  @override
+  String get manaNoteLabel => 'Mana';
+
+  @override
+  String get spellNoteShielded => 'spell shield, the spell does not work';
+
+  @override
+  String get spellNoteWithoutMana => 'no mana, the spell does not work';
+
+  @override
+  String get spellNoteStopped => 'stopped the spell';
+
+  @override
+  String spellNoteDispelled(String spell) {
+    return '$spell is dispelled';
+  }
+
+  @override
+  String castAwaitsStop(String spell, String names) {
+    return '$spell: waiting whether it is stopped ($names)';
+  }
+
+  @override
+  String castQuestion(String caster, int cost) {
+    return '$caster spends $cost MP';
+  }
+
+  @override
+  String castQuestionStop(int cost) {
+    return 'Stop for $cost MP';
+  }
+
+  @override
+  String get castQuestionLet => 'Let it be';
+
+  @override
+  String dispelOn(String spell, String name, int number) {
+    return '$spell on $name, test vs $number';
+  }
+
+  @override
+  String dispelZone(String spell, int number) {
+    return '$spell, the zone, test vs $number';
+  }
+
+  @override
+  String get dispelSkip => 'Skip';
+
+  @override
+  String bloomDismiss(int points) {
+    return 'For $points SP';
+  }
+
+  @override
+  String get bloomDismissTooltip =>
+      'Dismiss the spell for stunt points: only for spell stunts, until the end of the turn';
+
+  @override
+  String bloomPoints(int points) {
+    return '$points SP for spell stunts until the end of the turn';
+  }
+
+  @override
+  String get bloomStunts => 'Spell stunts';
+
+  @override
+  String zoneEventCaught(String names) {
+    return 'In the area: $names';
+  }
+
+  @override
+  String get magicalEffectAdd => 'Add a magical effect';
+
+  @override
+  String get magicalEffectName => 'Name';
+
+  @override
+  String get magicalEffectResistance => 'Resistance';
+
+  @override
+  String get magicalEffectConfirm => 'Add';
+
+  @override
+  String get effectNoCasting => 'cannot cast spells';
 }

@@ -10,7 +10,7 @@ import 'package:da_roller/services/roll_record_json_codec.dart';
 class TargetTestJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 4;
+  static const int version = 5;
 
   static const _rolls = RollRecordJsonCodec();
 
@@ -92,6 +92,31 @@ class TargetTestJsonCodec {
         KnockTaken(:final knockId) => {
           'type': 'test.knockTaken',
           'knockId': knockId,
+        },
+        ManaChanged() => {
+          'type': 'test.mana',
+          'id': event.id,
+          'target': _encodeTarget(event.target),
+          'amount': event.amount,
+          'replacesId': ?event.replacesId,
+        },
+        ManaTaken(:final changeId) => {
+          'type': 'test.manaTaken',
+          'changeId': changeId,
+        },
+        CastAsked() => {
+          'type': 'cast.asked',
+          'id': event.id,
+          'castId': event.castId,
+          'kind': event.kind.name,
+          'mage': _encodeTarget(event.mage),
+          'caster': _encodeTarget(event.caster),
+          'cost': event.cost,
+        },
+        CastAnswered(:final askId, :final isStopped) => {
+          'type': 'cast.answered',
+          'askId': askId,
+          'isStopped': isStopped,
         },
         HealthGiven() => {
           'type': 'test.health',
@@ -179,6 +204,19 @@ class TargetTestJsonCodec {
       'test.knocked' => _decodeKnocked(json),
       'test.knockTaken' => switch (json['knockId']) {
         final String knockId => KnockTaken(knockId),
+        _ => null,
+      },
+      'test.mana' => _decodeMana(json),
+      'test.manaTaken' => switch (json['changeId']) {
+        final String changeId => ManaTaken(changeId),
+        _ => null,
+      },
+      'cast.asked' => _decodeCastAsked(json),
+      'cast.answered' => switch ((json['askId'], json['isStopped'])) {
+        (final String askId, final bool isStopped) => CastAnswered(
+          askId,
+          isStopped: isStopped,
+        ),
         _ => null,
       },
       _ => null,
@@ -408,6 +446,46 @@ class TargetTestJsonCodec {
         losesPrepared: json['losesPrepared'] == true,
         turnId: _turnIdOf(json),
       ),
+      _ => null,
+    };
+  }
+
+  ManaChanged? _decodeMana(Map<dynamic, dynamic> json) {
+    final target = _decodeTarget(json['target']);
+
+    return switch ((json['id'], json['amount'], json['replacesId'])) {
+      (final String id, final int amount, final String? replacesId)
+          when target != null =>
+        ManaChanged(
+          id: id,
+          target: target,
+          amount: amount,
+          replacesId: replacesId,
+          turnId: _turnIdOf(json),
+        ),
+      _ => null,
+    };
+  }
+
+  CastAsked? _decodeCastAsked(Map<dynamic, dynamic> json) {
+    final mage = _decodeTarget(json['mage']);
+    final caster = _decodeTarget(json['caster']);
+    final kind = CastStopKind.values
+        .where((kind) => kind.name == json['kind'])
+        .firstOrNull;
+
+    return switch ((json['id'], json['castId'], json['cost'])) {
+      (final String id, final String castId, final int cost)
+          when mage != null && caster != null && kind != null && cost >= 0 =>
+        CastAsked(
+          id: id,
+          castId: castId,
+          kind: kind,
+          mage: mage,
+          caster: caster,
+          cost: cost,
+          turnId: _turnIdOf(json),
+        ),
       _ => null,
     };
   }

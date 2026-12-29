@@ -7,6 +7,12 @@ export 'package:da_roller/models/battle_map/lasting_spell.dart';
 // A spell that lasts on a token of the battle map: a hero or a copy of an NPC. What it
 // does to the target is in the catalog, see spellEffectRules.
 class SpellEffect extends LastingSpell {
+  // [spellId] of a magical effect that comes from no spell.
+  static const magicalEffectId = 'magical_effect';
+
+  // What the game master has called such an effect. Null for a spell.
+  final String? name;
+
   // The token it is on.
   final String targetId;
 
@@ -50,14 +56,44 @@ class SpellEffect extends LastingSpell {
     this.rolledAt = 0,
     this.rerollAt = 0,
     this.failures = 0,
+    this.name,
   });
+
+  // An effect the game master has put on the token by hand. It changes nothing by
+  // itself, and [resistance] is what a test has to reach to take it off.
+  const SpellEffect.magical({
+    required super.castId,
+    required String this.name,
+    required this.targetId,
+    required int resistance,
+  }) : isResisted = false,
+       endsOnDamage = false,
+       putAt = 0,
+       triedAt = 0,
+       rolledAt = 0,
+       rerollAt = 0,
+       failures = 0,
+       super(
+         spellId: magicalEffectId,
+         step: 0,
+         casterId: targetId,
+         magic: 0,
+         spellpower: resistance,
+         span: SpellEffectSpan.untilRemoved,
+         rounds: null,
+         endRound: null,
+         hasUpkeep: false,
+       );
 
   String get id => '$castId $targetId';
 
   // Whether it is the same spell on the same target as [other], whoever has cast
-  // them. A token has only one of these.
+  // them. A token has only one of these. Of the effects with a [name] it may have
+  // many.
   bool isSameOnTarget(SpellEffect other) =>
-      other.spellId == spellId && other.targetId == targetId;
+      other.spellId == spellId &&
+      other.targetId == targetId &&
+      (name == null || other.castId == castId);
 
   SpellEffect copyWith({
     int? rounds,
@@ -88,6 +124,7 @@ class SpellEffect extends LastingSpell {
     rolledAt: rolledAt ?? this.rolledAt,
     rerollAt: rerollAt ?? this.rerollAt,
     failures: failures ?? this.failures,
+    name: name,
   );
 
   // All there is of it, in a form JSON takes.
@@ -110,6 +147,7 @@ class SpellEffect extends LastingSpell {
     rolledAt,
     rerollAt,
     failures,
+    ?name,
   ];
 
   @override
@@ -132,7 +170,8 @@ class SpellEffect extends LastingSpell {
       other.triedAt == triedAt &&
       other.rolledAt == rolledAt &&
       other.rerollAt == rerollAt &&
-      other.failures == failures;
+      other.failures == failures &&
+      other.name == name;
 
   @override
   int get hashCode => Object.hashAll(signature);

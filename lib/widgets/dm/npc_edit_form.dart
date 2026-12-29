@@ -1019,7 +1019,8 @@ class _CustomSpellEditor extends StatelessWidget {
   }
 
   static _Effect _effectOf(Spell spell) => switch (spell.roll?.kind) {
-    null => _Effect.none,
+    // The form knows no spells that change Mana.
+    null || SpellRollKind.manaGain || SpellRollKind.manaLoss => _Effect.none,
     SpellRollKind.damage => _Effect.damage,
     SpellRollKind.healing => _Effect.healing,
   };

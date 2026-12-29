@@ -3757,4 +3757,99 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get moveCostOver => 'понад основну й другорядну дії';
+
+  @override
+  String rollHistoryMana(String spell) {
+    return 'Мана ($spell)';
+  }
+
+  @override
+  String spellTurnMana(String dice) {
+    return 'Мана $dice';
+  }
+
+  @override
+  String get manaNoteLabel => 'Мана';
+
+  @override
+  String get spellNoteShielded => 'магічний щит, заклинання не діє';
+
+  @override
+  String get spellNoteWithoutMana => 'немає мани, заклинання не діє';
+
+  @override
+  String get spellNoteStopped => 'скасовано заклинання';
+
+  @override
+  String spellNoteDispelled(String spell) {
+    return 'розвіяно: $spell';
+  }
+
+  @override
+  String castAwaitsStop(String spell, String names) {
+    return '$spell: чекаємо, чи його не скасують ($names)';
+  }
+
+  @override
+  String castQuestion(String caster, int cost) {
+    return '$caster витрачає $cost ОМ';
+  }
+
+  @override
+  String castQuestionStop(int cost) {
+    return 'Скасувати за $cost ОМ';
+  }
+
+  @override
+  String get castQuestionLet => 'Не заважати';
+
+  @override
+  String dispelOn(String spell, String name, int number) {
+    return '$spell ($name), перевірка проти $number';
+  }
+
+  @override
+  String dispelZone(String spell, int number) {
+    return '$spell (зона), перевірка проти $number';
+  }
+
+  @override
+  String get dispelSkip => 'Пропустити';
+
+  @override
+  String bloomDismiss(int points) {
+    return 'За $points ОТ';
+  }
+
+  @override
+  String get bloomDismissTooltip =>
+      'Розвіяти заклинання за очки трюків: лише для магічних трюків, до кінця ходу';
+
+  @override
+  String bloomPoints(int points) {
+    return '$points ОТ на магічні трюки до кінця ходу';
+  }
+
+  @override
+  String get bloomStunts => 'Магічні трюки';
+
+  @override
+  String zoneEventCaught(String names) {
+    return 'В області: $names';
+  }
+
+  @override
+  String get magicalEffectAdd => 'Додати магічний ефект';
+
+  @override
+  String get magicalEffectName => 'Назва';
+
+  @override
+  String get magicalEffectResistance => 'Сила опору';
+
+  @override
+  String get magicalEffectConfirm => 'Додати';
+
+  @override
+  String get effectNoCasting => 'не може накладати заклинання';
 }

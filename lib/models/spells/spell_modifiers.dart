@@ -98,6 +98,9 @@ class SpellModifiers {
   // Whether no roll gives stunt points.
   final bool blocksStuntPoints;
 
+  // Whether the target can cast no spells.
+  final bool blocksCasting;
+
   // What everybody who attacks the target gets: added to the attack, to the damage,
   // and the stunt points of a hit, without doubles too.
   final int attackAgainst;
@@ -136,6 +139,7 @@ class SpellModifiers {
     this.speedCutPercent = 0,
     this.blocksHealing = false,
     this.blocksStuntPoints = false,
+    this.blocksCasting = false,
     this.attackAgainst = 0,
     this.damageAgainst = 0,
     this.stuntPointsAgainst = 0,
@@ -182,6 +186,7 @@ class SpellModifiers {
     speedCutPercent: speedCutPercent,
     blocksHealing: blocksHealing,
     blocksStuntPoints: blocksStuntPoints,
+    blocksCasting: blocksCasting,
     attackAgainst: attackAgainst,
     damageAgainst: damageAgainst,
     stuntPointsAgainst: stuntPointsAgainst,
@@ -221,6 +226,7 @@ class SpellModifiers {
     if (speedCutPercent != 0) 1,
     if (blocksHealing) 1,
     if (blocksStuntPoints) 1,
+    if (blocksCasting) 1,
     attackAgainst,
     damageAgainst,
     stuntPointsAgainst,

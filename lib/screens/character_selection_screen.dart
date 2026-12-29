@@ -12,6 +12,7 @@ import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -38,6 +39,7 @@ import 'package:da_roller/screens/game_screen.dart';
 
 import 'package:da_roller/services/character_file_service.dart';
 import 'package:da_roller/services/healing_service.dart';
+import 'package:da_roller/services/mana_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 
@@ -75,6 +77,9 @@ class CharacterSelectionScreen extends StatefulWidget {
   // Puts what the heroes cast on the battle map.
   final SpellEffectsController? spellEffects;
 
+  // See GameScreen.spellCasts.
+  final SpellCastsController? spellCasts;
+
   const CharacterSelectionScreen({
     super.key,
     this.battleMap,
@@ -85,6 +90,7 @@ class CharacterSelectionScreen extends StatefulWidget {
     this.heroes,
     this.turns,
     this.spellEffects,
+    this.spellCasts,
     this.fileService = const CharacterFileService(),
   });
 
@@ -121,6 +127,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   StreamSubscription<DamageDealt>? _damageSubscription;
   StreamSubscription<HealthGiven>? _healthSubscription;
   StreamSubscription<KnockedDown>? _knockSubscription;
+  StreamSubscription<ManaChanged>? _manaSubscription;
 
   // What the damage dealt to the heroes of this device took, by its id, so a
   // reroll of it can replace it.
@@ -128,6 +135,9 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
 
   // The same for the Health given to them.
   final Map<String, Healing> _heroHealings = {};
+
+  // The same for the changes of their Mana.
+  final Map<String, ManaTook> _heroMana = {};
 
   // What the heroes rolled this turn, by their ids: an attack may wait for its
   // answer while their sheet is closed.
@@ -143,6 +153,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     unawaited(_damageSubscription?.cancel());
     unawaited(_healthSubscription?.cancel());
     unawaited(_knockSubscription?.cancel());
+    unawaited(_manaSubscription?.cancel());
     if (widget.gameTable == null) _gameTable.dispose();
     if (widget.rollHistory == null) _rollHistory.dispose();
     super.dispose();
@@ -159,6 +170,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     _damageSubscription = widget.targetTests?.damageDealt.listen(_takeDamage);
     _healthSubscription = widget.targetTests?.healthGiven.listen(_takeHealth);
     _knockSubscription = widget.targetTests?.knockedDown.listen(_fall);
+    _manaSubscription = widget.targetTests?.manaChanged.listen(_takeMana);
 
     _characters = [
       Character(
@@ -324,6 +336,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           turnRolls: _turnRollsOf(character.id),
           turns: widget.turns,
           spellEffects: widget.spellEffects,
+          spellCasts: widget.spellCasts,
         ),
       ),
     );
@@ -419,6 +432,23 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       _rollHistory.add(healed.note, turnId: () => event.turnId);
     }
     widget.targetTests?.confirmHealth(event.id, refusal: refusal);
+  }
+
+  // The same for Mana.
+  void _takeMana(ManaChanged event) {
+    final characterId = event.target.characterId;
+    final hero = characterId == null ? null : _characterById(characterId);
+    if (hero == null) return;
+
+    final replaced = _heroMana[event.replacesId];
+    widget.turns?.addManaToStarts(event, replaced: replaced);
+    final taken = ManaService.apply(hero, event, replaced: replaced);
+    if (taken != null) {
+      _heroMana[event.id] = taken.took;
+      _updateCharacter(hero.copyWith());
+      _rollHistory.add(taken.note, turnId: () => event.turnId);
+    }
+    widget.targetTests?.confirmMana(event.id);
   }
 
   // The same for a fall.

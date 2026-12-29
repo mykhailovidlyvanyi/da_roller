@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/controllers/spell_turn_roller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
@@ -112,7 +113,11 @@ class SpellTurnPanel extends StatelessWidget {
             onRoll: () => roller.rollEffect(step, l10n),
           ),
           SpellZoneTestStep() => [
-            _note(_whatHappened(step.event.trigger, step.target.label, l10n)),
+            _note(
+              spellZoneRules[step.zone.spellId]?.triggerMeters != null
+                  ? l10n.zoneEventCaught(step.target.label)
+                  : _whatHappened(step.event.trigger, step.target.label, l10n),
+            ),
             ..._buildTest(
               step,
               l10n,
@@ -121,13 +126,7 @@ class SpellTurnPanel extends StatelessWidget {
             ),
           ],
           SpellZoneRollStep() => [
-            _note(
-              _whatHappened(
-                step.events.first.trigger,
-                [for (final target in step.targets) target.label].join(', '),
-                l10n,
-              ),
-            ),
+            _note(_whoIsIn(step, l10n)),
             ..._buildRoll(
               step,
               l10n,
@@ -141,6 +140,16 @@ class SpellTurnPanel extends StatelessWidget {
         },
       ],
     );
+  }
+
+  static String _whoIsIn(SpellZoneRollStep step, AppLocalizations l10n) {
+    final names = [for (final target in step.targets) target.label].join(', ');
+    // Only one of them has come to a glyph, and it works on all around it.
+    final isGlyph = spellZoneRules[step.zone.spellId]?.triggerMeters != null;
+
+    return isGlyph
+        ? l10n.zoneEventCaught(names)
+        : _whatHappened(step.events.first.trigger, names, l10n);
   }
 
   static String _whatHappened(
@@ -244,9 +253,12 @@ class SpellTurnPanel extends StatelessWidget {
       if (!isReady) _note(l10n.spellTurnAfterTest(step.target.label)),
       _button(
         key: 'spell-turn-${step.key}',
-        label: kind == SpellRollKind.healing
-            ? l10n.spellTurnHealing(dice)
-            : l10n.spellTurnDamage(dice),
+        label: switch (kind) {
+          SpellRollKind.damage => l10n.spellTurnDamage(dice),
+          SpellRollKind.healing => l10n.spellTurnHealing(dice),
+          SpellRollKind.manaGain ||
+          SpellRollKind.manaLoss => l10n.spellTurnMana(dice),
+        },
         onPressed: isReady ? onRoll : null,
       ),
     ];

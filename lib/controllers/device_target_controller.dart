@@ -49,8 +49,8 @@ class DeviceTargetController {
   // The attacks this device has answered.
   final Set<String> _answered = {};
 
-  // The damage, the Health and the falls for NPCs that came before their tokens, as
-  // when the game master is back at the table, by its id, oldest first.
+  // The damage, the Health, the Mana and the falls for NPCs that came before their
+  // tokens, as when the game master is back at the table, by its id, oldest first.
   final Map<String, SheetEvent> _untaken = {};
   bool _isTakingLate = false;
   bool _isDisposed = false;
@@ -72,6 +72,7 @@ class DeviceTargetController {
       tests.damageDealt.listen(_onSheetEvent),
       tests.healthGiven.listen(_onSheetEvent),
       tests.knockedDown.listen(_onSheetEvent),
+      tests.manaChanged.listen(_onSheetEvent),
       tests.healthRefused.listen(_onRefused),
     ];
     for (final source in [battleMap, npcs, gameTable]) {
@@ -148,6 +149,10 @@ class DeviceTargetController {
         if (!_targets.takeFall(event)) return false;
 
         tests.confirmKnock(event.id);
+      case ManaChanged():
+        if (!_targets.takeMana(event)) return false;
+
+        tests.confirmMana(event.id);
     }
     return true;
   }
@@ -157,6 +162,7 @@ class DeviceTargetController {
     DamageDealt() => tests.confirmDamage(event.id),
     HealthGiven() => tests.confirmHealth(event.id),
     KnockedDown() => tests.confirmKnock(event.id),
+    ManaChanged() => tests.confirmMana(event.id),
   };
 
   void _answerLate() {

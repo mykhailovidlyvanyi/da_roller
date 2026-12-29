@@ -6049,6 +6049,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'over major and minor actions'**
   String get moveCostOver;
+
+  /// No description provided for @rollHistoryMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana ({spell})'**
+  String rollHistoryMana(String spell);
+
+  /// No description provided for @spellTurnMana.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana {dice}'**
+  String spellTurnMana(String dice);
+
+  /// No description provided for @manaNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mana'**
+  String get manaNoteLabel;
+
+  /// No description provided for @spellNoteShielded.
+  ///
+  /// In en, this message translates to:
+  /// **'spell shield, the spell does not work'**
+  String get spellNoteShielded;
+
+  /// No description provided for @spellNoteWithoutMana.
+  ///
+  /// In en, this message translates to:
+  /// **'no mana, the spell does not work'**
+  String get spellNoteWithoutMana;
+
+  /// No description provided for @spellNoteStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'stopped the spell'**
+  String get spellNoteStopped;
+
+  /// No description provided for @spellNoteDispelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell} is dispelled'**
+  String spellNoteDispelled(String spell);
+
+  /// No description provided for @castAwaitsStop.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell}: waiting whether it is stopped ({names})'**
+  String castAwaitsStop(String spell, String names);
+
+  /// No description provided for @castQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{caster} spends {cost} MP'**
+  String castQuestion(String caster, int cost);
+
+  /// No description provided for @castQuestionStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop for {cost} MP'**
+  String castQuestionStop(int cost);
+
+  /// No description provided for @castQuestionLet.
+  ///
+  /// In en, this message translates to:
+  /// **'Let it be'**
+  String get castQuestionLet;
+
+  /// No description provided for @dispelOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell} on {name}, test vs {number}'**
+  String dispelOn(String spell, String name, int number);
+
+  /// No description provided for @dispelZone.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell}, the zone, test vs {number}'**
+  String dispelZone(String spell, int number);
+
+  /// No description provided for @dispelSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get dispelSkip;
+
+  /// No description provided for @bloomDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'For {points} SP'**
+  String bloomDismiss(int points);
+
+  /// No description provided for @bloomDismissTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss the spell for stunt points: only for spell stunts, until the end of the turn'**
+  String get bloomDismissTooltip;
+
+  /// No description provided for @bloomPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} SP for spell stunts until the end of the turn'**
+  String bloomPoints(int points);
+
+  /// No description provided for @bloomStunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Spell stunts'**
+  String get bloomStunts;
+
+  /// No description provided for @zoneEventCaught.
+  ///
+  /// In en, this message translates to:
+  /// **'In the area: {names}'**
+  String zoneEventCaught(String names);
+
+  /// No description provided for @magicalEffectAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a magical effect'**
+  String get magicalEffectAdd;
+
+  /// No description provided for @magicalEffectName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get magicalEffectName;
+
+  /// No description provided for @magicalEffectResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistance'**
+  String get magicalEffectResistance;
+
+  /// No description provided for @magicalEffectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get magicalEffectConfirm;
+
+  /// No description provided for @effectNoCasting.
+  ///
+  /// In en, this message translates to:
+  /// **'cannot cast spells'**
+  String get effectNoCasting;
 }
 
 class _AppLocalizationsDelegate

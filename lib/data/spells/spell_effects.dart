@@ -139,6 +139,17 @@ class SpellEffectRule {
   // The rounds that lasts are one die with this many sides. Null for no die.
   final int? roundsDie;
 
+  // Whether those rounds are the turns of the target, the one that goes on included,
+  // and not of the caster.
+  final bool countsTargetTurns;
+
+  // Whether it lasts on the caster alone, whoever stands in the area of the spell.
+  final bool isOnCasterOnly;
+
+  // Whether the caster gains the Mana that SpellModifiers.castingCost adds to each
+  // cast of the target.
+  final bool drainsCastingCost;
+
   final SpellThrow throws;
 
   // How far it throws, in metres. Null for as far as [throws] tells.
@@ -172,6 +183,9 @@ class SpellEffectRule {
     this.isLeftByZone = false,
     this.lastsUntilNextTurn = false,
     this.roundsDie,
+    this.countsTargetTurns = false,
+    this.isOnCasterOnly = false,
+    this.drainsCastingCost = false,
     this.throws = SpellThrow.nowhere,
     this.throwMeters,
     this.halfMagicUpToDragonDie,
@@ -182,6 +196,15 @@ class SpellEffectRule {
 
   bool get lasts => modifiers != null || resisted != null;
 }
+
+const _onCaster = SpellEffectRule(
+  modifiers: SpellModifiers(),
+  isOnCasterOnly: true,
+);
+const _onOther = SpellEffectRule(
+  modifiers: SpellModifiers(),
+  isForOthers: true,
+);
 
 // By the ids of the spells. Those not here change no numbers by themselves.
 const Map<String, SpellEffectRule> spellEffectRules = {
@@ -267,6 +290,22 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     isLeftByZone: true,
   ),
 
+  // These change no numbers. On a token they can be dispelled as any other spell.
+  'small_animal_form': SpellEffectRule(modifiers: SpellModifiers()),
+  'large_animal_form': SpellEffectRule(modifiers: SpellModifiers()),
+  'vicious_beast_form': SpellEffectRule(modifiers: SpellModifiers()),
+  'repulsion_field': _onCaster,
+  'death_magic': _onCaster,
+  'death_syphon': _onCaster,
+  'life_ward': SpellEffectRule(modifiers: SpellModifiers(), canBeOnOther: true),
+  'stinging_swarm': _onOther,
+  'spirit_mark': _onOther,
+  'lasting_mark': _onOther,
+
+  // What they do to the casts of others is in SpellCastsController.
+  'spell_shield': SpellEffectRule(modifiers: SpellModifiers()),
+  'mana_cleanse': _onCaster,
+
   // Attacks, which never work on the sheet of the caster by themselves.
   'daze': SpellEffectRule(
     modifiers: SpellModifiers(
@@ -290,6 +329,11 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     modifiers: SpellModifiers(testsAgainstSpellpower: -2),
     resisted: SpellModifiers(testsAgainstSpellpower: -1),
     isEndedByMainTarget: true,
+  ),
+  'mana_drain': SpellEffectRule(
+    modifiers: SpellModifiers(castingCost: 1),
+    isForOthers: true,
+    drainsCastingCost: true,
   ),
   'cone_of_cold': SpellEffectRule(
     modifiers: SpellModifiers(speed: -10),
@@ -403,6 +447,12 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     ),
     isLeftByZone: true,
     roundsDie: 3,
+  ),
+  'glyph_of_neutralization': SpellEffectRule(
+    modifiers: SpellModifiers(blocksCasting: true),
+    isLeftByZone: true,
+    roundsDie: 3,
+    countsTargetTurns: true,
   ),
   'blizzard': SpellEffectRule(fall: SpellFall.thoseWhoFail),
   'earthquake': SpellEffectRule(fall: SpellFall.thoseWhoFail),

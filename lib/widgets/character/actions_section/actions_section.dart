@@ -3,6 +3,7 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/l10n/action/action_translations.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
@@ -105,6 +106,7 @@ class ActionsSection extends StatefulWidget {
 
   // The tries to break free of a spell, see spellEscapeButtons.
   final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
+  final SpellCaster? caster;
 
   // What talents and class powers always add to the rolls of a weapon.
   final List<RollEffect> Function(Weapon weapon) attackBonusesOf;
@@ -168,6 +170,7 @@ class ActionsSection extends StatefulWidget {
     required this.onCombatChanged,
     this.endSpell,
     this.escapesOf,
+    this.caster,
     required this.attackBonusesOf,
     required this.damageBonusesOf,
     required this.activeEffects,
@@ -274,6 +277,7 @@ class _ActionsSectionState extends State<ActionsSection> {
             onChanged: widget.onCombatChanged,
             endSpell: widget.endSpell,
             escapesOf: widget.escapesOf,
+            caster: widget.caster,
             attributes: widget.attributes,
             onRoll: widget.onRoll,
           ),

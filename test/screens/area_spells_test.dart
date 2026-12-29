@@ -5,8 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
+import 'package:da_roller/controllers/device_target_controller.dart';
+import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
@@ -14,12 +17,15 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
@@ -30,6 +36,10 @@ import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_zones.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
+import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
+
+import '../repositories/fake_game_table_repository.dart';
 
 // The spells of Aria on several targets, picked on the battle map: Aria herself
 // and Bran of this device, Cara of another one, and a Genlock of the game master.
@@ -44,6 +54,7 @@ void main() {
   late TargetTestsController tests;
   late DeviceHeroes heroes;
   SpellEffectsController? effects;
+  SpellCastsController? casts;
   late List<DamageDealt> dealt;
   late List<HealthGiven> given;
   late List<int> dice;
@@ -57,6 +68,7 @@ void main() {
     tests = TargetTestsController();
     heroes = DeviceHeroes();
     effects = null;
+    casts = null;
     dealt = [];
     given = [];
     tests.damageDealt.listen(dealt.add);
@@ -64,6 +76,7 @@ void main() {
     dice = success;
   });
   tearDown(() {
+    casts?.dispose();
     effects?.dispose();
     map.dispose();
     history.dispose();
@@ -238,6 +251,7 @@ void main() {
               heroById: heroes.byId,
               targetTests: tests,
               spellEffects: effects,
+              spellCasts: casts,
               diceRoller: (roll) async => dice.take(roll.diceCount).toList(),
             ),
           ),
@@ -793,6 +807,248 @@ void main() {
         findsOne,
       );
       expect(find.textContaining('Glyph'), findsNothing);
+    });
+  });
+
+  group('casts that others may stop, and those that take spells off', () {
+    late List<CastAsked> questions;
+
+    void keepCasts() {
+      final npcs = NpcRosterController();
+      addTearDown(npcs.dispose);
+      final kept = effects = SpellEffectsController(
+        battleMap: map,
+        npcs: npcs,
+        heroes: heroes,
+        tests: tests,
+      );
+      casts = SpellCastsController(
+        battleMap: map,
+        npcs: npcs,
+        heroes: heroes,
+        tests: tests,
+        spellEffects: kept,
+        rollHistory: history,
+      );
+      final table = GameTableController(
+        rollHistory: history,
+        repository: FakeGameTableRepository(),
+      );
+      addTearDown(table.dispose);
+      final targets = DeviceTargetController(
+        battleMap: map,
+        npcs: npcs,
+        heroById: heroes.byId,
+        tests: tests,
+        rollHistory: history,
+        gameTable: table,
+      );
+      addTearDown(targets.dispose);
+      questions = [];
+      tests.castsAsked.listen(questions.add);
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+    }
+
+    // A spell of the Genlock on the token, as another device has put it.
+    Future<void> enchant(
+      WidgetTester tester,
+      String tokenId,
+      String spellId, {
+      String casterId = 'Genlock',
+    }) async {
+      map.perform(
+        PutSpellEffects([
+          SpellEffect(
+            castId: 'other-$spellId',
+            spellId: spellId,
+            step: 0,
+            casterId: casterId,
+            targetId: tokenId,
+            magic: 2,
+            spellpower: 12,
+            isResisted: false,
+            span: SpellEffectSpan.encounter,
+          ),
+        ]),
+        by: gm,
+      );
+      await settle(tester);
+    }
+
+    testWidgets('a cast waits for the one who may stop it, and is stopped', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      await enchant(tester, 'Genlock', 'mana_cleanse');
+      await pick(tester, 'flame_blast');
+      await tapCell(tester, beside(6));
+      await cast(tester);
+      await settle(tester);
+
+      expect(mana(), 57);
+      expect(asked(), isEmpty);
+      await tester.pump(AwaitedActions.delay);
+      expect(
+        find.text('Flame Blast: waiting whether it is stopped (Genlock)'),
+        findsWidgets,
+      );
+      expect(questions.single.cost, 3);
+
+      tests.answerCast(questions.single.id, isStopped: true);
+      await settle(tester);
+      expect(asked(), isEmpty);
+      expect(mana(), 57);
+      expect(find.textContaining('waiting whether'), findsNothing);
+      expect(
+        history.entries.whereType<SpellNote>().single.kind,
+        SpellNoteKind.stopped,
+      );
+      expect(history.records.last.isCancelled, isTrue);
+    });
+
+    testWidgets('a cast that is let be asks its targets for their tests', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      await enchant(tester, 'Genlock', 'mana_cleanse');
+      await pick(tester, 'flame_blast');
+      await tapCell(tester, beside(6));
+      await cast(tester);
+      await settle(tester);
+      tests.answerCast(questions.single.id, isStopped: false);
+      await settle(tester);
+
+      expect(asked(), {'Bran', 'Cara', 'Genlock'});
+      for (final name in ['Bran', 'Cara', 'Genlock']) {
+        await answer(tester, name, passes: false);
+      }
+      await rollEffect(tester, 'flame_blast', const [5, 2]);
+      expect(damageTo('Genlock'), greaterThan(0));
+    });
+
+    testWidgets('the panel asks whether to stop the cast of another', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      final ariaToken = map.map.heroToken(ariaId)!;
+      await enchant(
+        tester,
+        ariaToken.id,
+        'mana_cleanse',
+        casterId: ariaToken.id,
+      );
+      expect(key('spell-casts-panel'), findsNothing);
+      tests.askCast(
+        CastAsked(
+          id: 'ask',
+          castId: 'cast',
+          kind: CastStopKind.cleanse,
+          mage: RollTarget(
+            name: 'Aria',
+            tokenId: ariaToken.id,
+            characterId: ariaId,
+          ),
+          caster: const RollTarget(name: 'Genlock', tokenId: 'Genlock'),
+          cost: 8,
+          turnId: map.turnId,
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Genlock spends 8 MP'), findsOne);
+
+      await tap(tester, key('stop-cast-${ariaToken.id}'));
+      await settle(tester);
+      expect(mana(), 52);
+      expect(tests.castAnswerTo('ask'), isTrue);
+      expect(key('spell-casts-panel'), findsNothing);
+      expect(history.entries.whereType<ManaNote>().single.after, 52);
+      await tap(tester, find.byTooltip('Roll history'));
+      expect(find.textContaining('60 - 8 = 52'), findsOne);
+    });
+
+    testWidgets('Dispel Magic rolls for each spell in the panel', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester, spellIds: const ['anti_magic_burst']);
+      await enchant(tester, 'Bran', 'weakness');
+      await pick(tester, 'anti_magic_burst');
+      // Its target number is 20.
+      dice = const [6, 6, 6];
+      await tap(tester, onMap('area-pick-cast'));
+      await settle(tester);
+      expect(mana(), 40);
+      expect(find.text('Weakness on Bran, test vs 12'), findsOne);
+
+      // Magic 2.
+      dice = const [3, 3, 4];
+      await tap(
+        tester,
+        find
+            .descendant(
+              of: key('spell-casts-panel'),
+              matching: find.byType(OutlinedButton),
+            )
+            .first,
+      );
+      await settle(tester);
+      expect(map.map.effects, isEmpty);
+      expect(key('spell-casts-panel'), findsNothing);
+    });
+
+    testWidgets('Spellbloom ends for stunt points in the turn of its mage', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester, spellIds: const ['spellbloom']);
+      final ariaToken = map.map.heroToken(ariaId)!;
+      map
+        ..perform(
+          RollInitiative(
+            tokenId: ariaToken.id,
+            roll: InitiativeRoll(dice: const [6, 6, 6], modifier: 0),
+          ),
+          by: gm,
+        )
+        ..perform(const BeginEncounter(), by: gm)
+        ..perform(
+          PutSpellZone(
+            SpellZone(
+              castId: 'bloom',
+              spellId: 'spellbloom',
+              casterId: ariaToken.id,
+              casterKind: BattleMapTokenKind.hero,
+              magic: 2,
+              spellpower: 12,
+              span: SpellEffectSpan.rounds,
+              rounds: 2,
+              center: beside(4),
+              radius: 4,
+            ),
+          ),
+          by: gm,
+        );
+      await settle(tester);
+      await tap(tester, onMap('dismiss-zone-bloom'));
+      await settle(tester);
+
+      expect(map.map.zones, isEmpty);
+      expect(
+        find.text('2 SP for spell stunts until the end of the turn'),
+        findsOne,
+      );
+      await tap(tester, key('bloom-stunts-${ariaToken.id}'));
+      expect(
+        tester.widget<StuntsTable>(find.byType(StuntsTable)).stuntPoints,
+        2,
+      );
     });
   });
 }

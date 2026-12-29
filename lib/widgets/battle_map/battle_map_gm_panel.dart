@@ -12,6 +12,10 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/dm/npc.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/services/mana_service.dart';
+import 'package:da_roller/widgets/battle_map/magical_effect_dialog.dart';
+import 'package:uuid/uuid.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
 
@@ -115,6 +119,7 @@ class BattleMapGmPanel extends StatelessWidget {
             name: name,
             health: npc.character.combat.currentHealth,
             maxHealth: npc.character.combat.maxHealth,
+            hasMana: ManaService.hasMana(npc.character),
           );
           if (controller.perform(add, by: _gameMaster)) {
             roster.startCopy(add.tokenId, npc);
@@ -130,6 +135,13 @@ class BattleMapGmPanel extends StatelessWidget {
     final effects = controller.map.effectsOn(token.id);
     if (effects.isEmpty) return null;
 
+    String? nameOf(SpellEffect effect, String languageCode) =>
+        effect.name ??
+        switch (findSpellById(effect.spellId)) {
+          final spell? => getSpellName(spell, languageCode),
+          null => null,
+        };
+
     return Builder(
       builder: (context) {
         final l10n = context.l10n;
@@ -139,12 +151,12 @@ class BattleMapGmPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final effect in effects)
-              if (findSpellById(effect.spellId) case final spell?)
+              if (nameOf(effect, languageCode) case final name?)
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        getSpellName(spell, languageCode),
+                        name,
                         key: ValueKey('token-effect-${effect.id}'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -156,9 +168,7 @@ class BattleMapGmPanel extends StatelessWidget {
                     ),
                     IconButton(
                       key: ValueKey('end-token-effect-${effect.id}'),
-                      tooltip: l10n.battleMapEndEffect(
-                        getSpellName(spell, languageCode),
-                      ),
+                      tooltip: l10n.battleMapEndEffect(name),
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(
@@ -182,6 +192,27 @@ class BattleMapGmPanel extends StatelessWidget {
     );
   }
 
+  // One that comes from no spell, so that it can be dispelled as they are.
+  Future<void> _addMagicalEffect(
+    BuildContext context,
+    BattleMapToken token,
+  ) async {
+    final effect = await MagicalEffectDialog.show(context);
+    if (effect == null) return;
+
+    controller.perform(
+      PutSpellEffects([
+        SpellEffect.magical(
+          castId: const Uuid().v4(),
+          name: effect.name,
+          targetId: token.id,
+          resistance: effect.resistance,
+        ),
+      ]),
+      by: _gameMaster,
+    );
+  }
+
   Widget _tokenRow(AppLocalizations l10n, BattleMapToken token) {
     return ListTile(
       key: ValueKey(token.id),
@@ -201,11 +232,26 @@ class BattleMapGmPanel extends StatelessWidget {
       ),
       title: Text(token.label, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: _spellsOn(token),
-      trailing: IconButton(
-        tooltip: l10n.battleMapRemoveToken(token.label),
-        icon: const Icon(Icons.close),
-        onPressed: () =>
-            controller.perform(RemoveBattleMapToken(token.id), by: _gameMaster),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Builder(
+            builder: (context) => IconButton(
+              key: ValueKey('add-magical-effect-${token.id}'),
+              tooltip: l10n.magicalEffectAdd,
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              onPressed: () => _addMagicalEffect(context, token),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.battleMapRemoveToken(token.label),
+            icon: const Icon(Icons.close),
+            onPressed: () => controller.perform(
+              RemoveBattleMapToken(token.id),
+              by: _gameMaster,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -261,7 +261,13 @@ class SpellEffectsController extends ChangeNotifier {
     BattleMapTokenKind.npc => npcs.copyOf(token)?.character,
   };
 
+  // The sheet of the token, null when it is not on this device.
+  Character? characterOf(BattleMapToken token) => _characterOf(token);
+
   // Changes the combat state of the one [token] stands for in place.
+  void changeSheet(BattleMapToken token, void Function(Character) change) =>
+      _changeSheet(token, change);
+
   void _changeSheet(BattleMapToken token, void Function(Character) change) {
     switch (token.kind) {
       case BattleMapTokenKind.hero:
@@ -518,11 +524,12 @@ class SpellEffectsController extends ChangeNotifier {
   );
 
   // The one with the token [casterId] has cast a spell. Without a token it stays on
-  // their sheet alone.
+  // their sheet alone. It does nothing to those [spared], by the ids of their tokens.
   void cast(
     SpellCast cast, {
     required String? casterId,
     required Character character,
+    Set<String> spared = const {},
   }) {
     final spell = cast.spell;
     final rule = spell.isCustom ? null : spellEffectRules[spell.id];
@@ -574,8 +581,11 @@ class SpellEffectsController extends ChangeNotifier {
     }
     if (rule == null) return;
 
-    final targets = _targetsOf(cast, rule, token);
-    if (targets.isEmpty) return;
+    final targets = [
+      for (final target in _targetsOf(cast, rule, token))
+        if (!spared.contains(target.id)) target,
+    ];
+    if (targets.isEmpty && spared.isEmpty) return;
 
     if (rule.fall == SpellFall.everyone) {
       for (final target in targets) {
@@ -604,13 +614,25 @@ class SpellEffectsController extends ChangeNotifier {
       hasPut: zoneRule != null,
     );
     if (hasTest) {
-      if (open.openTests.isEmpty) return;
+      if (open.openTests.isEmpty && spared.isEmpty) return;
 
       _open.add(open);
     } else {
       open.rolled.addAll({for (final target in targets) target.id: false});
     }
     _settle(open);
+  }
+
+  // On whom [cast] works, those the caster did not pick by hand too.
+  List<BattleMapToken> targetsOf(SpellCast cast, BattleMapToken caster) {
+    final rule = cast.spell.isCustom ? null : spellEffectRules[cast.spell.id];
+
+    return rule == null
+        ? [
+            for (final target in [?cast.target, ...cast.secondaries])
+              ?_tokenOfTarget(target),
+          ]
+        : _targetsOf(cast, rule, caster);
   }
 
   List<BattleMapToken> _targetsOf(
@@ -620,7 +642,7 @@ class SpellEffectsController extends ChangeNotifier {
   ) {
     final map = battleMap.map;
     // It lasts on the caster, and reaches the others from there.
-    if (rule.auraRadius != null) return [caster];
+    if (rule.auraRadius != null || rule.isOnCasterOnly) return [caster];
 
     final spell = cast.spell;
     final picked = [

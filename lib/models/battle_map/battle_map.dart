@@ -140,6 +140,15 @@ class BattleMap {
   // The rounds [spell] still has, the current one included: 0 when it waits for
   // its upkeep. Null for one that is not counted in rounds now.
   int? roundsLeftOf(LastingSpell spell) {
+    if (spell case SpellEffect(
+      span: SpellEffectSpan.targetTurn,
+      :final targetId,
+      :final putAt,
+      :final rounds?,
+    )) {
+      final isTheirTurn = encounter?.currentId == targetId;
+      return max(1, putAt + rounds - turnsOf(targetId) + (isTheirTurn ? 1 : 0));
+    }
     if (spell.endRound case final endRound?) {
       return max(0, endRound - _roundOf(spell.casterId));
     }
@@ -200,7 +209,7 @@ class BattleMap {
 
   bool _hasEnded(LastingSpell spell, int? endRound) {
     if (spell is SpellEffect && spell.span == SpellEffectSpan.targetTurn) {
-      return turnsOf(spell.targetId) > spell.putAt;
+      return turnsOf(spell.targetId) > spell.putAt + (spell.rounds ?? 0);
     }
     if (endRound == null) return false;
 
@@ -332,6 +341,26 @@ class BattleMap {
         ],
       );
 
+  BattleMap? _dispel(DispelSpells action, BattleMapActor by) {
+    if (!_controls(action.casterId, by)) return null;
+
+    final gone = {...action.spells};
+    return _withEffects(
+      [
+        for (final effect in effects)
+          if (!gone.contains((
+            castId: effect.castId,
+            targetId: effect.targetId,
+          )))
+            effect,
+      ],
+      zones: [
+        for (final zone in zones)
+          if (!gone.contains((castId: zone.castId, targetId: null))) zone,
+      ],
+    );
+  }
+
   // The turns the token has started in the fight that goes on, 0 without one.
   int turnsOf(String tokenId) => encounter?.hasBegun ?? false
       ? encounter!.combatantOf(tokenId)?.turns ?? 0
@@ -396,6 +425,13 @@ class BattleMap {
     final center? => metersBetween(center, cell) <= zone.radius,
     null => false,
   };
+
+  // Whether one who stands on [cell] sets [zone] off.
+  bool _isSetOffAt(SpellZone zone, HexCell cell) =>
+      switch ((spellZoneRules[zone.spellId]?.triggerMeters, centerOf(zone))) {
+        (final meters?, final center?) => metersBetween(center, cell) <= meters,
+        _ => isInZone(zone, cell),
+      };
 
   SpellZone? zoneOf(String castId) =>
       zones.firstWhereOrNull((zone) => zone.castId == castId);
@@ -552,6 +588,7 @@ class BattleMap {
         : SpellZoneTest.failed;
     if (test == event.test) return null;
 
+    final events = _eventsWith(event.copyWith(test: test));
     final rule = spellZoneRules[zone.spellId];
     final isLeft =
         test == SpellZoneTest.failed &&
@@ -560,19 +597,24 @@ class BattleMap {
       isLeft
           ? _effectsWith(_leftBy(zone, target.id, rounds: action.rounds))
           : effects,
-      zones: [
-        for (final other in zones)
-          if (other.castId != zone.castId || !(zone.isUsed && test.isOver))
-            other,
-      ],
-      zoneEvents: _eventsWith(event.copyWith(test: test)),
+      zones: _zonesWith(events),
+      zoneEvents: events,
     );
   }
+
+  // A zone that works once is over when nobody has to roll for it any more.
+  List<SpellZone> _zonesWith(List<SpellZoneEvent> events) => [
+    for (final zone in zones)
+      if (!zone.isUsed || events.any((event) => event.castId == zone.castId))
+        zone,
+  ];
 
   // What [zone] leaves on the token, see SpellEffectRule.isLeftByZone.
   SpellEffect _leftBy(SpellZone zone, String targetId, {int? rounds}) {
     final rule = spellEffectRules[zone.spellId];
     final dieSides = rule?.roundsDie;
+    final countsTurns = rule?.countsTargetTurns ?? false;
+    final turns = turnsOf(targetId);
 
     return SpellEffect(
       castId: zone.leftCastId,
@@ -582,13 +624,16 @@ class BattleMap {
       targetId: targetId,
       magic: zone.magic,
       spellpower: zone.spellpower,
-      span: dieSides != null
+      span: countsTurns
+          ? SpellEffectSpan.targetTurn
+          : dieSides != null
           ? SpellEffectSpan.rounds
           : rule?.lastsUntilNextTurn ?? false
           ? SpellEffectSpan.targetTurn
           : SpellEffectSpan.untilRemoved,
       rounds: dieSides == null ? null : (rounds ?? 1).clamp(1, dieSides),
-      putAt: turnsOf(targetId),
+      // The turn that goes on is the first of those it lasts.
+      putAt: countsTurns && isTurnOf(targetId, turns) ? turns - 1 : turns,
     );
   }
 
@@ -612,9 +657,8 @@ class BattleMap {
           !rule.isRollFree && !event.test.isOver) {
         continue;
       }
-      map = map._copy(
-        zoneEvents: map._eventsWith(event.copyWith(isRolled: true)),
-      );
+      final events = map._eventsWith(event.copyWith(isRolled: true));
+      map = map._copy(zones: map._zonesWith(events), zoneEvents: events);
     }
     return identical(map, this) ? null : map;
   }
@@ -804,8 +848,8 @@ class BattleMap {
           continue;
         }
 
-        final wasInside = before.isInZone(old, from);
-        final isInside = isInZone(zone, token.cell);
+        final wasInside = before._isSetOffAt(old, from);
+        final isInside = _isSetOffAt(zone, token.cell);
         if (!wasInside && !isInside) continue;
 
         events.add(
@@ -824,7 +868,7 @@ class BattleMap {
     if (current != null && turnsOf(current.id) > before.turnsOf(current.id)) {
       for (final castId in castIds) {
         final zone = events.map.zoneOf(castId);
-        if (zone != null && isInZone(zone, current.cell)) {
+        if (zone != null && _isSetOffAt(zone, current.cell)) {
           events.add(castId, current, SpellZoneTrigger.turnStarted);
         }
       }
@@ -897,6 +941,7 @@ class BattleMap {
           token.cell.row,
           token.health,
           token.maxHealth,
+          if (token.hasMana) true,
         ]),
     ]..sort();
     if (encounter case final encounter?) {
@@ -1037,6 +1082,7 @@ class BattleMap {
     PutSpellEffects() => _putEffects(action, by),
     SetSpellEffectRounds() => _setEffectRounds(action, by),
     RemoveSpellEffects() => _removeEffects(action, by),
+    DispelSpells() => _dispel(action, by),
     ResistSpellEffect() => _resistEffect(action, by),
     UseSpellEffectRoll() => _useEffectRoll(action, by),
     PutSpellZone() => _putZone(action, by),
@@ -1144,6 +1190,7 @@ class BattleMap {
             name: action.name,
             health: action.health,
             maxHealth: action.maxHealth,
+            hasMana: action.hasMana,
             cell: cell,
             number: _numberFor(action),
           );
@@ -1170,6 +1217,7 @@ class BattleMap {
         cell: cell,
         health: isHero ? null : action.health,
         maxHealth: isHero ? null : action.maxHealth,
+        hasMana: action.hasMana,
       ),
     ]);
   }
@@ -1371,29 +1419,43 @@ class _ZoneEvents {
 
     final event = rule.eventOf(zone, trigger);
     if (event == null || token.isDefeated) return;
+
     if (!_worked.add((token.id, zone.spellId))) return;
+
+    // One who has come near may set it off for all who stand in it.
+    final targets = [
+      for (final target in rule.triggerMeters == null ? [token] : map.tokens)
+        if (!target.isDefeated &&
+            (target.hasMana || !event.needsMana) &&
+            (rule.triggerMeters == null || map.isInZone(zone, target.cell)) &&
+            (target.id == token.id || _worked.add((target.id, zone.spellId))))
+          target,
+    ];
+    if (targets.isEmpty && !rule.isSingleUse) return;
 
     map = map._copy(
       zones: [
         for (final other in map.zones)
-          other.castId == castId
-              ? other.copyWith(
-                  eventCount: other.eventCount + 1,
-                  isUsed: rule.isSingleUse,
-                )
-              : other,
+          if (other.castId != castId)
+            other
+          else if (targets.isNotEmpty)
+            other.copyWith(
+              eventCount: other.eventCount + 1,
+              isUsed: rule.isSingleUse,
+            ),
       ],
       zoneEvents: [
         ...map.zoneEvents,
-        SpellZoneEvent(
-          castId: castId,
-          spellId: zone.spellId,
-          targetId: token.id,
-          trigger: trigger,
-          turn: map._turnNumber,
-          serial: zone.eventCount + 1,
-          test: event.hasTest ? SpellZoneTest.awaited : SpellZoneTest.none,
-        ),
+        for (final target in targets)
+          SpellZoneEvent(
+            castId: castId,
+            spellId: zone.spellId,
+            targetId: target.id,
+            trigger: trigger,
+            turn: map._turnNumber,
+            serial: zone.eventCount + 1,
+            test: event.hasTest ? SpellZoneTest.awaited : SpellZoneTest.none,
+          ),
       ],
     );
   }

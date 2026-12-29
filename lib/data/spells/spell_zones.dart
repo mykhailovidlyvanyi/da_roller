@@ -25,6 +25,9 @@ class SpellZoneEventRule {
   // who failed. It goes on out of the zone.
   final bool leavesEffect;
 
+  // Whether it does nothing to those without Mana.
+  final bool needsMana;
+
   const SpellZoneEventRule({
     this.hasTest = false,
     this.damage,
@@ -33,6 +36,7 @@ class SpellZoneEventRule {
     this.knocksDownFailed = false,
     this.knocksDownPassed = false,
     this.leavesEffect = false,
+    this.needsMana = false,
   });
 
   // Whether the roll of the caster is the same however the test comes out.
@@ -73,6 +77,15 @@ class SpellZoneRule {
 
   final SpellZoneLimit limit;
 
+  // How near to its middle one has to come to set it off, when that is not all of it.
+  // Then its events happen to all who stand in it, on either side, with one roll of
+  // the caster for them. [affects] tells who sets it off.
+  final int? triggerMeters;
+
+  // Whether the caster may end it on their turn for as many stunt points as it has
+  // rounds left.
+  final bool givesStuntPoints;
+
   // How near to its middle no token but that of the caster may be put before a fight
   // begins, so that nobody sets it off then. Null for one that keeps nobody away.
   final int? keepsAwayMeters;
@@ -93,6 +106,8 @@ class SpellZoneRule {
     this.isHidden = false,
     this.isSingleUse = false,
     this.limit = SpellZoneLimit.none,
+    this.triggerMeters,
+    this.givesStuntPoints = false,
     this.keepsAwayMeters,
     this.fire,
   });
@@ -127,6 +142,15 @@ const _tempest = SpellZoneEventRule(
 );
 const _slip = SpellZoneEventRule(hasTest: true, knocksDownFailed: true);
 const _leaves = SpellZoneEventRule(hasTest: true, leavesEffect: true);
+
+const _manaLoss = SpellRoll.mana(3, isLoss: true, attribute: 'MAGIC');
+const _neutralizes = SpellZoneEventRule(
+  hasTest: true,
+  damage: _manaLoss,
+  passedDamage: _manaLoss,
+  leavesEffect: true,
+  needsMana: true,
+);
 
 const _shaking = SpellModifiers(defence: -2, speed: -5);
 const _howlingWind = SpellModifiers(meleeAttack: -2, rangedAttack: -5);
@@ -226,5 +250,28 @@ const Map<String, SpellZoneRule> spellZoneRules = {
     isSingleUse: true,
     limit: SpellZoneLimit.magic,
     keepsAwayMeters: 2,
+  ),
+  'glyph_of_neutralization': SpellZoneRule(
+    radius: 10,
+    triggerMeters: 2,
+    affects: AreaSide.enemies,
+    events: {
+      SpellZoneTrigger.entered: _neutralizes,
+      SpellZoneTrigger.turnStarted: _neutralizes,
+    },
+    isHidden: true,
+    isSingleUse: true,
+    limit: SpellZoneLimit.magic,
+    keepsAwayMeters: 2,
+  ),
+  'spellbloom': SpellZoneRule(
+    radius: 4,
+    events: {
+      SpellZoneTrigger.turnStarted: SpellZoneEventRule(
+        damage: SpellRoll.mana(1, isLoss: false),
+        needsMana: true,
+      ),
+    },
+    givesStuntPoints: true,
   ),
 };

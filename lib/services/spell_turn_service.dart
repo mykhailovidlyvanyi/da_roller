@@ -189,7 +189,7 @@ class SpellTurnService {
 
   static List<SpellTurnStep> _stepsOfZones(BattleMap map) {
     final steps = <SpellTurnStep>[];
-    final ignited = <String>{};
+    final shared = <String>{};
 
     for (final event in map.zoneEvents) {
       final zone = map.zoneOf(event.castId);
@@ -222,9 +222,12 @@ class SpellTurnService {
           : rule.damage;
       if (caster == null || roll == null || event.isRolled) continue;
 
-      // The fire takes hold of all of them with one roll.
-      final isShared = event.trigger == SpellZoneTrigger.ignited;
-      if (isShared && !ignited.add(event.castId)) continue;
+      // The fire takes hold of all of them with one roll, and so does a glyph that
+      // one of them has set off.
+      final isShared =
+          event.trigger == SpellZoneTrigger.ignited ||
+          spellZoneRules[zone.spellId]?.triggerMeters != null;
+      if (isShared && !shared.add(event.castId)) continue;
 
       final events = isShared
           ? [

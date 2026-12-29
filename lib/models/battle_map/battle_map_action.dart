@@ -29,6 +29,9 @@ class AddBattleMapToken extends BattleMapAction {
   final int? health;
   final int? maxHealth;
 
+  // See BattleMapToken.hasMana.
+  final bool hasMana;
+
   // Where the token is wanted and its number, see BattleMapToken. When they
   // are taken by then, or null, the map gives it the next free ones.
   final HexCell? cell;
@@ -41,6 +44,7 @@ class AddBattleMapToken extends BattleMapAction {
     required this.name,
     this.health,
     this.maxHealth,
+    this.hasMana = false,
     this.cell,
     this.number,
   }) : tokenId = tokenId ?? const Uuid().v4();
@@ -137,6 +141,18 @@ class RemoveSpellEffects extends BattleMapAction {
   final String? targetId;
 
   const RemoveSpellEffects(this.castId, {this.targetId});
+}
+
+// One spell on one target, or a zone when [targetId] is null.
+typedef DispelledSpell = ({String castId, String? targetId});
+
+// The one with the token [casterId] has dispelled the spells of others, or their own.
+// The one who holds that token may.
+class DispelSpells extends BattleMapAction {
+  final String casterId;
+  final List<DispelledSpell> spells;
+
+  const DispelSpells({required this.casterId, required this.spells});
 }
 
 // The target [targetId] has tried to break free of the cast [castId], or has got rid

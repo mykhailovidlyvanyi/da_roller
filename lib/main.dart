@@ -11,6 +11,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/device_target_controller.dart';
 import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
@@ -68,6 +69,9 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // What their spells do to the tokens on the map.
   late final SpellEffectsController _spellEffects;
 
+  // What becomes of their casts after the roll.
+  late final SpellCastsController _spellCasts;
+
   // The phone may have slept, and missed what the table did.
   late final AppLifecycleListener _lifecycle;
 
@@ -100,6 +104,16 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
       heroes: _heroes,
       tests: _targetTests,
     );
+    // Before the turns: a cast nobody has answered for ends with its turn.
+    _spellCasts = SpellCastsController(
+      battleMap: _battleMap,
+      npcs: _npcRoster,
+      heroes: _heroes,
+      tests: _targetTests,
+      spellEffects: _spellEffects,
+      rollHistory: _rollHistory,
+      gameTable: _gameTable,
+    );
     _deviceTargets = DeviceTargetController(
       battleMap: _battleMap,
       npcs: _npcRoster,
@@ -123,6 +137,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     _lifecycle.dispose();
     _deviceTargets.dispose();
     _turns.dispose();
+    _spellCasts.dispose();
     _spellEffects.dispose();
     _gameTable.dispose();
     _npcRoster.dispose();
@@ -164,6 +179,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
               heroes: _heroes,
               turns: _turns,
               spellEffects: _spellEffects,
+              spellCasts: _spellCasts,
             ),
             // Opened by the hidden button of the character selection screen, or
             // by its address: "#/dm" on the web.
@@ -177,6 +193,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
                 heroById: _heroes.byId,
                 turns: _turns,
                 spellEffects: _spellEffects,
+                spellCasts: _spellCasts,
               ),
             },
           );

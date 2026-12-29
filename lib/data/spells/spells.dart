@@ -698,6 +698,7 @@ const List<Spell> spells = [
     ),
     prerequisites: [SpellPrerequisiteSpell('glyph_of_repulsion')],
     area: CircleAtPoint(10),
+    reach: [ReachZone(ReachKind.attack, 2)],
   ),
   Spell(
     id: 'glyph_of_preservation',
@@ -1215,8 +1216,6 @@ const List<Spell> spells = [
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 17,
     prerequisites: [SpellPrerequisiteSpell('mana_drain')],
-    area: CircleAroundCaster(16),
-    reach: [ReachZone(ReachKind.support, 16)],
   ),
   Spell(
     id: 'pull_of_the_abyss',

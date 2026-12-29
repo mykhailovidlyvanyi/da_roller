@@ -14,6 +14,7 @@ import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
@@ -52,13 +53,18 @@ String? spellRestrictionOf(
   AppLocalizations l10n,
   SpellCasting casting,
   Spell spell,
-) => spellRestrictionNote(
-  l10n,
-  casting.spellsInEffect,
-  casting.combat,
-  cost: casting.takesMajorAction(spell) ? ActionCost.major : ActionCost.free,
-  isAttack: spell.type == SpellType.attack,
-);
+) => switch (casting.spellsInEffect.forbiddingCasts.firstOrNull) {
+  final forbidding? => l10n.actionForbiddenBySpell(
+    getSpellName(forbidding.spell, l10n.localeName),
+  ),
+  null => spellRestrictionNote(
+    l10n,
+    casting.spellsInEffect,
+    casting.combat,
+    cost: casting.takesMajorAction(spell) ? ActionCost.major : ActionCost.free,
+    isAttack: spell.type == SpellType.attack,
+  ),
+};
 
 // "Constitution (Stamina) vs 17": the test of the targets against the
 // spellpower, or "Strength (Might) vs Magic (Spirit)" for an opposed test.

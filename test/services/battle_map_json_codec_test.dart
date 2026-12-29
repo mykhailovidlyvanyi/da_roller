@@ -144,6 +144,7 @@ void main() {
         kind: BattleMapTokenKind.hero,
         sourceId: 'alistair',
         name: 'Alistair',
+        hasMana: true,
       ),
       const MoveBattleMapToken(tokenId: 't1', to: HexCell(5, 7)),
       const ChangeBattleMapTokenHealth(tokenId: 't1', change: -3),
@@ -177,6 +178,21 @@ void main() {
           targetIds: const ['n1'],
         ),
       const RemoveSpellEffects('c1', targetId: 'n1'),
+      DispelSpells(
+        casterId: 't1',
+        spells: const [
+          (castId: 'c1', targetId: 'n1'),
+          (castId: 'z1', targetId: null),
+        ],
+      ),
+      PutSpellEffects(const [
+        SpellEffect.magical(
+          castId: 'curse',
+          name: 'Прокляття',
+          targetId: 'n1',
+          resistance: 17,
+        ),
+      ]),
       const ResistSpellEffect(
         castId: 'c1',
         targetId: 'n1',
@@ -356,6 +372,42 @@ void main() {
       expect(state.map.effects, hasLength(3));
       expect(state.map, map);
       expect(state.map.checksum, map.checksum);
+    });
+
+    test('keeps a magical effect put by hand and who has Mana', () {
+      final map = [
+        PutSpellEffects(const [
+          SpellEffect.magical(
+            castId: 'curse',
+            name: 'Прокляття',
+            targetId: 'n1',
+            resistance: 17,
+          ),
+        ]),
+        const RemoveBattleMapToken('n2'),
+        AddBattleMapToken(
+          tokenId: 'mage',
+          kind: BattleMapTokenKind.npc,
+          sourceId: 'mage',
+          name: 'Mage',
+          health: 9,
+          maxHealth: 9,
+          hasMana: true,
+        ),
+      ].fold(_fight(), (map, action) => map.apply(action, by: _gm)!);
+      final read =
+          (_codec.decode(
+                    _json(BattleMapStateSent(id: 's1', map: map, revision: 7)),
+                  )!
+                  as BattleMapStateSent)
+              .map;
+
+      expect(read, map);
+      expect(read.checksum, map.checksum);
+      expect(read.effects.single.name, 'Прокляття');
+      expect(read.effects.single.spellpower, 17);
+      expect(read.tokenById('mage')!.hasMana, isTrue);
+      expect(read.tokenById('n1')!.hasMana, isFalse);
     });
 
     test('keeps what happened to an effect from turn to turn', () {

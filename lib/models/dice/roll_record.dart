@@ -113,6 +113,84 @@ class HealthRefusedNote extends HistoryEntry {
   );
 }
 
+// The Mana a spell took from [name] or gave them: [before] + [change] = [after], as
+// their sheet has it with any bonus Mana. Kept on the device with the sheet, as
+// HealthNote.
+class ManaNote extends HistoryEntry {
+  final String name;
+
+  // Null for an NPC.
+  final String? characterId;
+
+  final int before;
+  final int change;
+  final int after;
+
+  const ManaNote({
+    required this.name,
+    this.characterId,
+    required this.before,
+    required this.change,
+    required this.after,
+    super.isRewound,
+  });
+
+  @override
+  ManaNote rewound() => ManaNote(
+    name: name,
+    characterId: characterId,
+    before: before,
+    change: change,
+    after: after,
+    isRewound: true,
+  );
+}
+
+// What else became of a cast, see [SpellNote].
+enum SpellNoteKind {
+  // Spell Shield of [SpellNote.name] kept the spell off them.
+  shielded,
+
+  // [SpellNote.name] has no Mana, so the spell does nothing to them.
+  withoutMana,
+
+  // [SpellNote.name] has stopped the spell.
+  stopped,
+
+  // The spell was taken off [SpellNote.name].
+  dispelled,
+}
+
+// Kept on the device of the caster.
+class SpellNote extends HistoryEntry {
+  final SpellNoteKind kind;
+  final String name;
+
+  // The spell that was taken off, by its id, or the name the game master gave to a
+  // magical effect. Null for the other kinds.
+  final String? spell;
+
+  // The hero who cast it; null for an NPC.
+  final String? casterId;
+
+  const SpellNote({
+    required this.kind,
+    required this.name,
+    this.spell,
+    this.casterId,
+    super.isRewound,
+  });
+
+  @override
+  SpellNote rewound() => SpellNote(
+    kind: kind,
+    name: name,
+    spell: spell,
+    casterId: casterId,
+    isRewound: true,
+  );
+}
+
 // What a roll sent without its details still tells.
 typedef RollSum = ({int total, int diceCount});
 

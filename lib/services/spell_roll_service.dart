@@ -174,6 +174,7 @@ class SpellRollService {
           SpellEffectRollSubject(
             spellId: spell.id,
             isHealing: roll.kind == SpellRollKind.healing,
+            isMana: roll.kind.isMana,
             spellName: spell.customName,
           ),
     );

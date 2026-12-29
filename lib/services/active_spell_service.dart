@@ -129,6 +129,9 @@ extension SpellsInEffect on Iterable<SpellInEffect> {
     SpellRestriction.noRun,
   });
 
+  Iterable<SpellInEffect> get forbiddingCasts =>
+      where((one) => one.modifiers.blocksCasting);
+
   Iterable<SpellInEffect> get forbiddingAll =>
       _with({SpellRestriction.noActions});
 
@@ -461,7 +464,9 @@ class ActiveSpellService {
 
         add(modifiers.meleeDamage, extraDice: modifiers.meleeDamageDice);
         add(modifiers.penetratingMeleeDamage, isPenetrating: true);
-      } else if (subject is SpellEffectRollSubject && !subject.isHealing) {
+      } else if (subject is SpellEffectRollSubject &&
+          !subject.isHealing &&
+          !subject.isMana) {
         final rolled = findSpellById(subject.spellId);
 
         if (rolled?.school == SpellSchool.primal &&

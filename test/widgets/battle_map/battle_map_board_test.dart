@@ -397,6 +397,39 @@ void main() {
     expect(activeTokens(tester), [genlock.id]);
   });
 
+  testWidgets('the game master puts a magical effect on a token by hand', (
+    tester,
+  ) async {
+    roster.addAll([Npc().withName('Genlock')]);
+    await pump(tester, gmScreen());
+    await tester.tap(find.byTooltip('Add to the map: Genlock'));
+    await tester.pumpAndSettle();
+    final genlock = map.map.tokens.single;
+
+    await tester.tap(find.byKey(ValueKey('add-magical-effect-${genlock.id}')));
+    await tester.pumpAndSettle();
+    final add = find.byKey(const ValueKey('magical-effect-add'));
+    expect(tester.widget<TextButton>(add).onPressed, isNull);
+    await tester.enterText(
+      find.byKey(const ValueKey('magical-effect-name')),
+      'Curse',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('magical-effect-resistance')),
+      '17',
+    );
+    await tester.pump();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+
+    final effect = map.map.effects.single;
+    expect((effect.name, effect.spellpower), ('Curse', 17));
+    expect(effect.targetId, genlock.id);
+    await tester.tap(find.byKey(ValueKey('end-token-effect-${effect.id}')));
+    await tester.pumpAndSettle();
+    expect(map.map.effects, isEmpty);
+  });
+
   testWidgets('the open NPC follows the active token of the game master', (
     tester,
   ) async {

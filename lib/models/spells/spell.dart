@@ -40,7 +40,18 @@ enum SpellCastingTime {
 }
 
 // What a spell roll does to its targets.
-enum SpellRollKind { damage, healing }
+enum SpellRollKind {
+  damage,
+  healing,
+
+  // Mana the targets regain.
+  manaGain,
+
+  // Mana the targets lose.
+  manaLoss;
+
+  bool get isMana => this == manaGain || this == manaLoss;
+}
 
 // The damage or healing a spell rolls when it is cast, such as
 // 2d6 + Magic penetrating damage. Only the main effect of the spell, the one
@@ -74,6 +85,15 @@ class SpellRoll {
     : kind = SpellRollKind.healing,
       isPenetrating = false,
       addsCastDragonDie = false;
+
+  const SpellRoll.mana(
+    this.diceCount, {
+    required bool isLoss,
+    this.bonus = 0,
+    this.attribute,
+  }) : kind = isLoss ? SpellRollKind.manaLoss : SpellRollKind.manaGain,
+       isPenetrating = false,
+       addsCastDragonDie = false;
 
   // The same roll with one die less, no fewer than none.
   SpellRoll get withOneDieLess => SpellRoll._(
