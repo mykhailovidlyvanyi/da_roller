@@ -696,6 +696,75 @@ void main() {
       expect(aria.records('aria'), hasLength(2));
     });
 
+    test('takes the place of one that waits for its upkeep', () async {
+      final fast = speed(sheet('bran')) + 10;
+      final first = aria.cast('aria', 'haste', on: 'bran');
+      await next(round);
+      expect(speed(sheet('bran')), fast - 10);
+
+      Future<void> castAgain() async {
+        aria.change('aria', (one) => one.combat.spendMana(10));
+        final second = aria.cast('aria', 'haste', on: 'bran');
+        await pumpEventQueue();
+        expect(speed(sheet('bran')), fast);
+        expect(gm.map.map.effects.single.castId, second);
+        expect(aria.records('aria').single.castId, second);
+        expect(aria.hero!.combat.currentMana, 50);
+        expectSameEverywhere();
+      }
+
+      await castAgain();
+      gm.rewind();
+      await pumpEventQueue();
+      expect(speed(sheet('bran')), fast - 10);
+      expect(gm.map.map.effects.single.castId, first);
+      expect(aria.records('aria').single.castId, first);
+      expect(aria.records('aria').single.needsUpkeep, isTrue);
+      expect(aria.hero!.combat.currentMana, 60);
+      expectSameEverywhere();
+
+      await castAgain();
+      await next();
+      expect(speed(sheet('bran')), fast);
+      expectSameEverywhere();
+    });
+
+    test('of another caster takes it too, and only there', () async {
+      final fast = speed(sheet('g2')) + 10;
+      final old = aria.cast('aria', 'haste', on: 'bran', alsoOn: ['g2']);
+      await next(round);
+      gm.cast('g1', 'haste', on: 'bran');
+      await pumpEventQueue();
+      expect(aria.records('aria').single.needsUpkeep, isTrue);
+      expect(speed(sheet('g2')), fast - 10);
+
+      // The upkeep of the old cast does not bring it back on Bran.
+      aria.change(
+        'aria',
+        (one) => one.combat.extendSpell(one.combat.spells.single),
+      );
+      await pumpEventQueue();
+      expect(speed(sheet('g2')), fast);
+      expect(gm.map.map.effectsOn('bran').single.casterId, 'g1');
+      expect(gm.map.map.effectsOn('g2').single.castId, old);
+      expect(aria.records('aria').single.castId, old);
+      expectSameEverywhere();
+    });
+
+    test('at once with a paid upkeep leaves one', () async {
+      aria.cast('aria', 'haste', on: 'bran');
+      await next(round);
+      aria.change(
+        'aria',
+        (one) => one.combat.extendSpell(one.combat.spells.single),
+      );
+      gm.cast('g1', 'haste', on: 'bran');
+      await pumpEventQueue();
+      expect(gm.map.map.effects, hasLength(1));
+      expect([...aria.records('aria'), ...gm.records('g1')], hasLength(1));
+      expectSameEverywhere();
+    });
+
     test('still knocks down those who have it', () async {
       aria.cast('aria', 'mind_blast', alsoOn: ['bran']);
       await answer('bran', passes: false);

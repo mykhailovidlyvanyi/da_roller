@@ -165,19 +165,26 @@ class BattleMap {
     return next == this ? null : next;
   }
 
-  // A target that has the spell already keeps the old effect as it is, whoever
-  // has cast it and however strong the new one is.
+  // A target on whom the spell works already keeps the old effect as it is, whoever
+  // has cast it and however strong the new one is. One that only waits for its
+  // upkeep does nothing, and gives way to the new one.
   BattleMap? _putEffects(PutSpellEffects action, BattleMapActor by) {
-    final all = [...effects];
+    var all = effects;
     for (final effect in action.effects) {
       if (_isPresent(effect.casterId) &&
           _isPresent(effect.targetId) &&
           _controlsCaster(effect, by) &&
-          !all.any(effect.isSameOnTarget)) {
-        all.add(effect.copyWith(endRound: () => null));
+          !all.any(
+            (old) => effect.isSameOnTarget(old) && roundsLeftOf(old) != 0,
+          )) {
+        all = [
+          for (final old in all)
+            if (!effect.isSameOnTarget(old)) old,
+          effect.copyWith(endRound: () => null),
+        ];
       }
     }
-    return all.length == effects.length ? null : _withEffects(all);
+    return _withEffects(all);
   }
 
   BattleMap? _setEffectRounds(SetSpellEffectRounds action, BattleMapActor by) =>

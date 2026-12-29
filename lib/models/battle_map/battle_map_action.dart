@@ -104,7 +104,7 @@ class ClearBattleMap extends BattleMapAction {
   const ClearBattleMap();
 }
 
-// Puts the effects of one cast on its targets, but for those who have the spell
+// Puts the effects of one cast on its targets, but for those on whom the spell works
 // already, whoever has cast it. The one who holds the token of the caster may.
 class PutSpellEffects extends BattleMapAction {
   final List<SpellEffect> effects;

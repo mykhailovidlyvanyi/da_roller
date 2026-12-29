@@ -182,6 +182,29 @@ void main() {
     expect(map.effects.single.targetId, 'aria');
   });
 
+  test('one that waits for its upkeep gives way to a new one', () {
+    final waiting = fight
+        .after([
+          PutSpellEffects([
+            _effect(hasUpkeep: true),
+            _effect(targetId: 'aria', hasUpkeep: true),
+          ]),
+        ])
+        .turns(3);
+    for (final casterId in ['aria', 'genlock']) {
+      final map = waiting.after([
+        PutSpellEffects([_effect(castId: 'new', casterId: casterId)]),
+        // Paid for, the old cast goes on where it still is.
+        const SetSpellEffectRounds(castId: 'c', rounds: 1, hasUpkeep: true),
+      ]);
+      expect(
+        {for (final effect in map.effects) effect.id},
+        {'c aria', 'new bran'},
+      );
+      expect(map.effects.map(map.roundsLeftOf), everyElement(1));
+    }
+  });
+
   test('one who has the spell keeps the old one, whoever casts it again', () {
     final map = field.after([
       PutSpellEffects([_effect(castId: 'a', rounds: 2)]),
