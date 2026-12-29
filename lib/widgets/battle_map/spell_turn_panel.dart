@@ -183,6 +183,14 @@ typedef SpellEscapeButton = ({
 });
 
 // The ways the one with the effect [one] on them may break free of it.
+//
+// TODO: Block a way out that costs an action while another spell forbids all of them.
+// One who is paralysed cannot act, but still climbs out of a Pit or breaks free of
+// Stone's Embrace for a minor action. The free tests stay: that of the start of the turn
+// and the one against Petrify. Then CharacterStatusService.forbiddenActions has to take
+// the minor actions away too, so that the counter shows 0 of them.
+// To see it: in a fight cast Pit and Mass Paralysis on a hero and fail both tests, then
+// fail the test at the start of their turn. "Climb out" on the chip of Pit is active.
 List<SpellEscapeButton> spellEscapeButtons(
   SpellTurnRoller roller,
   TokenEffect one,

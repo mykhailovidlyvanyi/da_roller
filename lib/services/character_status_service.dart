@@ -49,6 +49,12 @@ class CharacterStatusService {
   // What the spells that forbid every action take out of the turn while they work. The
   // actions are not spent: they are back once the character is free. A minor action
   // that may still go on breaking free of another spell stays.
+  //
+  // TODO: Take the major action away under a spell that forbids only that one, and leave
+  // the minor ones. The buttons of the major actions are grey under Mind Blast, but the
+  // counter on the map and on the sheet still shows "1/1 major".
+  // To see it: in a fight cast Mind Blast on a hero, fail the test and look at the
+  // counter on their turn.
   static ForbiddenActions forbiddenActions(Character character) {
     final spells = ActiveSpellService.spellsInEffect(character);
     if (spells.forbiddingAll.isEmpty) return (major: false, minor: false);
