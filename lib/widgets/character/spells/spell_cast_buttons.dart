@@ -209,6 +209,11 @@ class SpellCastButtons extends StatelessWidget {
                   secondaries: secondaryTargets,
                 ),
         );
+    // Over the map the zone of the spell asks for its damage itself.
+    final isLeftToZone =
+        style == SpellCastButtonStyle.labelled &&
+        onPickArea != null &&
+        casting.isEffectOfZone(spell);
     // On the map the caster picks themselves by their token.
     final underCast = [
       if (areaButton == null || style == SpellCastButtonStyle.labelled)
@@ -230,7 +235,7 @@ class SpellCastButtons extends StatelessWidget {
           spacing: 4,
           children: [castButton, ...underCast],
         ),
-      if (effect != null && !casting.isEffectOfZone(spell))
+      if (effect != null && !isLeftToZone)
         _button(
           key: '$keyPrefix-effect-roll-${spell.id}',
           label: '$rollLabel (${spellEffectText(l10n, casting, spell)})',

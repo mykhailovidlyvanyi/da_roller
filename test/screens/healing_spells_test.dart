@@ -271,33 +271,35 @@ void main() {
     expect(health(aria()), 10 + 9 + 4);
   });
 
-  testWidgets('Regeneration heals the one picked in the grimoire, who has to '
-      'stay in touch', (tester) async {
-    await playOnMap(tester);
-    await tap(tester, onMap('actions-open-grimoire'));
-    await tap(tester, key('spell_option_regeneration'));
-    await tap(tester, key('grimoire-target-bran'));
-    dice = success;
-    await tap(tester, key('grimoire-cast-regeneration'));
-    dice = [2, 3, 4];
-    await tap(tester, key('grimoire-effect-roll-regeneration'));
-    expect((health(aria()), health(bran())), (10, 23));
+  testWidgets(
+    'Regeneration in the grimoire heals the target of the map, who has '
+    'to stay in touch',
+    (tester) async {
+      await playOnMap(tester);
+      await tap(tester, onMap('actions-open-grimoire'));
+      await tap(tester, key('spell_option_regeneration'));
+      dice = success;
+      await tap(tester, key('grimoire-cast-regeneration'));
+      dice = [2, 3, 4];
+      await tap(tester, key('grimoire-effect-roll-regeneration'));
+      expect((health(aria()), health(bran())), (10, 23));
 
-    // Bran has gone 4 m away.
-    final cell = map.map.tokenById('bran')!.cell;
-    map.perform(
-      MoveBattleMapToken(
-        tokenId: 'bran',
-        to: HexCell(cell.column + 1, cell.row),
-      ),
-      by: const BattleMapActor.gameMaster(),
-    );
-    await tester.pumpAndSettle();
-    final mana = aria().combat.currentMana;
-    dice = success;
-    await tap(tester, key('grimoire-cast-regeneration'));
-    expect(aria().combat.currentMana, mana);
-  });
+      // Bran has gone 4 m away.
+      final cell = map.map.tokenById('bran')!.cell;
+      map.perform(
+        MoveBattleMapToken(
+          tokenId: 'bran',
+          to: HexCell(cell.column + 1, cell.row),
+        ),
+        by: const BattleMapActor.gameMaster(),
+      );
+      await tester.pumpAndSettle();
+      final mana = aria().combat.currentMana;
+      dice = success;
+      await tap(tester, key('grimoire-cast-regeneration'));
+      expect(aria().combat.currentMana, mana);
+    },
+  );
 
   testWidgets('Drain Life heals the mage by the damage of the target, who '
       'failed the test', (tester) async {

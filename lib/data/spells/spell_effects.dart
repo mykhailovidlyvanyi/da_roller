@@ -136,13 +136,10 @@ class SpellEffectRule {
   // How long that lasts, for one that has no rounds of its own.
   final bool lastsUntilNextTurn;
 
-  // The rounds that lasts are one die with this many sides, see
-  // SpellEffectSpan.targetRounds. Null for no die.
+  // For how many turns of the target that lasts, as one die with this many sides. When
+  // it was put in their turn, that one is the first of them, or else their next one,
+  // see SpellEffectSpan.targetTurn. Null for no die.
   final int? roundsDie;
-
-  // Whether those rounds are so many turns of the target, the one that goes on
-  // included, see SpellEffectSpan.targetTurn.
-  final bool countsTargetTurns;
 
   // Whether it lasts on the caster alone, whoever stands in the area of the spell.
   final bool isOnCasterOnly;
@@ -184,7 +181,6 @@ class SpellEffectRule {
     this.isLeftByZone = false,
     this.lastsUntilNextTurn = false,
     this.roundsDie,
-    this.countsTargetTurns = false,
     this.isOnCasterOnly = false,
     this.drainsCastingCost = false,
     this.throws = SpellThrow.nowhere,
@@ -452,7 +448,6 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     modifiers: SpellModifiers(blocksCasting: true),
     isLeftByZone: true,
     roundsDie: 3,
-    countsTargetTurns: true,
   ),
   'blizzard': SpellEffectRule(fall: SpellFall.thoseWhoFail),
   'earthquake': SpellEffectRule(fall: SpellFall.thoseWhoFail),

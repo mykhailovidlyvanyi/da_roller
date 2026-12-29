@@ -39,6 +39,7 @@ import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
 import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
 
+import '../helpers/token_taps.dart';
 import '../repositories/fake_game_table_repository.dart';
 
 // The spells of Aria on several targets, picked on the battle map: Aria herself
@@ -696,28 +697,41 @@ void main() {
       );
     }
 
-    testWidgets('the cast of an Inferno asks nobody and offers no damage', (
-      tester,
-    ) async {
-      keepEffects();
-      await play(tester, magic: 4, spellIds: const ['inferno', 'fireball']);
-      await showSpell(tester, 'action-pick-area-inferno');
-      expect(onMap('action-effect-roll-fireball'), findsOne);
-      expect(onMap('action-effect-roll-inferno'), findsNothing);
-      await pick(tester, 'inferno');
-      await tapCell(tester, beside(2));
-      await cast(tester);
-      await tester.runAsync(pumpEventQueue);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'the cast of an Inferno asks nobody, and only the grimoire over '
+      'the map leaves its damage to the zone',
+      (tester) async {
+        keepEffects();
+        await play(tester, magic: 4, spellIds: const ['inferno', 'fireball']);
+        await showSpell(tester, 'action-pick-area-inferno');
+        expect(onMap('action-effect-roll-inferno'), findsOne);
+        await tap(tester, onMap('actions-open-grimoire'));
+        await tap(tester, key('spell_option_fireball'));
+        expect(key('grimoire-effect-roll-fireball'), findsOne);
+        await tap(tester, key('spell_option_inferno'));
+        expect(key('grimoire-effect-roll-inferno'), findsNothing);
+        await tap(tester, key('close-grimoire'));
+        await pick(tester, 'inferno');
+        await tapCell(tester, beside(2));
+        await cast(tester);
+        await tester.runAsync(pumpEventQueue);
+        await tester.pumpAndSettle();
 
-      expect(map.map.zones.single.spellId, 'inferno');
-      expect(asked(), isEmpty);
-      expect(dealt, isEmpty);
-      expect(health(bran()), 20);
-      expect(key('spell-turn-panel'), findsNothing);
-      await showSpell(tester, 'action-pick-area-inferno');
-      expect(onMap('action-effect-roll-inferno'), findsNothing);
-    });
+        expect(map.map.zones.single.spellId, 'inferno');
+        expect(asked(), isEmpty);
+        expect(dealt, isEmpty);
+        expect(health(bran()), 20);
+        expect(key('spell-turn-panel'), findsNothing);
+
+        // Back on the sheet it is there, with the zone on the map.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(BattleMapBoard), findsNothing);
+        await tap(tester, key('actions-open-grimoire'));
+        await tap(tester, key('spell_option_inferno'));
+        expect(key('grimoire-effect-roll-inferno'), findsOne);
+      },
+    );
 
     testWidgets('Grease is on the map with its name, and is set on fire and '
         'removed there', (tester) async {
@@ -987,7 +1001,7 @@ void main() {
       await settle(tester);
       expect(find.text('Genlock spends 8 MP'), findsOne);
 
-      await tap(tester, key('stop-cast-${ariaToken.id}'));
+      await tap(tester, key('stop-cast-ask'));
       await settle(tester);
       expect(mana(), 52);
       expect(tests.castAnswerTo('ask'), isTrue);
@@ -996,6 +1010,74 @@ void main() {
       await tap(tester, find.byTooltip('Roll history'));
       expect(find.textContaining('60 - 8 = 52'), findsOne);
     });
+
+    testWidgets('the panel asks about two casts at once, each apart', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      final token = map.map.heroToken(ariaId)!;
+      await enchant(tester, token.id, 'mana_cleanse', casterId: token.id);
+      for (final (id, cost) in [('one', 8), ('two', 5)]) {
+        tests.askCast(
+          CastAsked(
+            id: id,
+            castId: 'cast $id',
+            kind: CastStopKind.cleanse,
+            mage: RollTarget(
+              name: 'Aria',
+              tokenId: token.id,
+              characterId: ariaId,
+            ),
+            caster: const RollTarget(name: 'Genlock', tokenId: 'Genlock'),
+            cost: cost,
+            turnId: map.turnId,
+          ),
+        );
+      }
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Genlock spends 8 MP'), findsOne);
+      expect(find.text('Genlock spends 5 MP'), findsOne);
+
+      await tap(tester, key('stop-cast-two'));
+      await settle(tester);
+      expect(
+        (tests.castAnswerTo('one'), tests.castAnswerTo('two')),
+        (null, true),
+      );
+      expect(mana(), 55);
+      await tap(tester, key('let-cast-one'));
+      await settle(tester);
+      expect(tests.castAnswerTo('one'), isFalse);
+      expect(mana(), 55);
+      expect(key('spell-casts-panel'), findsNothing);
+    });
+
+    testWidgets(
+      'Dispel Magic goes from the grimoire to the target of the map',
+      (tester) async {
+        keepCasts();
+        await play(tester, spellIds: const ['dispel_magic']);
+        await enchant(tester, 'Genlock', 'arcane_shield');
+        final genlock = find.byWidgetPredicate(
+          (widget) =>
+              widget is BattleMapTokenView && widget.token.id == 'Genlock',
+        );
+        await tester.targetAt(tester.getCenter(genlock.first));
+        await tap(tester, onMap('map-actions-tab-major'));
+        await tap(tester, onMap('actions-open-grimoire'));
+        expect(
+          tester.widget<Text>(key('grimoire-map-target')).data,
+          'Target: Genlock',
+        );
+        dice = const [6, 6, 6];
+        await tap(tester, key('grimoire-cast-dispel_magic'));
+        await settle(tester);
+        expect(history.records.last.target?.tokenId, 'Genlock');
+        expect(find.text('Arcane Shield on Genlock, test vs 12'), findsOne);
+      },
+    );
 
     testWidgets('Dispel Magic rolls for each spell in the panel', (
       tester,

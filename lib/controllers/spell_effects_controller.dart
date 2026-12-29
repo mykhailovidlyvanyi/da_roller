@@ -561,6 +561,13 @@ class SpellEffectsController extends ChangeNotifier {
             effectOn(token.id, isResisted: false),
             token,
             zoneRule.isAroundCaster ? null : cast.place,
+          ).copyWith(
+            // They have paid for the cast, and with it for the zone.
+            paidShields: [
+              for (final id in spared)
+                if (map.shieldOn(id) case final castId?)
+                  (tokenId: id, castId: castId),
+            ],
           ),
         ),
         by: _actorOf(token),

@@ -226,6 +226,15 @@ class IgniteSpellZone extends BattleMapAction {
   const IgniteSpellZone(this.castId);
 }
 
+// The Spell Shield of the token [targetId] has paid for the zone of [castId], see
+// SpellZone.paidShields. The one who holds that token may.
+class ShieldFromSpellZone extends BattleMapAction {
+  final String castId;
+  final String targetId;
+
+  const ShieldFromSpellZone(this.castId, {required this.targetId});
+}
+
 // The target of the event [eventId], see SpellZoneEvent, has made its test. The one who
 // holds the token of the target may.
 class SettleSpellZoneTest extends BattleMapAction {

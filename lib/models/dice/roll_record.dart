@@ -161,7 +161,8 @@ enum SpellNoteKind {
   dispelled,
 }
 
-// Kept on the device of the caster.
+// Kept on the device of the caster, or on that of the mage whose Spell Shield has paid
+// for a zone.
 class SpellNote extends HistoryEntry {
   final SpellNoteKind kind;
   final String name;

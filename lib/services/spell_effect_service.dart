@@ -95,13 +95,23 @@ class SpellEffectService {
     BattleMapToken token,
   ) {
     final rule = spellZoneRules[zone.spellId];
-    if (rule == null || !map.isInZone(zone, token.cell)) return null;
+    if (rule == null ||
+        !map.isInZone(zone, token.cell) ||
+        map.isShieldedFrom(zone, token.id)) {
+      return null;
+    }
     if (token.kind == zone.casterKind) return rule.onAllies;
 
     return rule.sparesPassed && !zone.failedIds.contains(token.id)
         ? null
         : rule.onEnemies;
   }
+
+  // Whether [zone] does something to the token now: changes anything for them there, or
+  // waits for a roll because of them.
+  static bool isUnder(BattleMap map, SpellZone zone, BattleMapToken token) =>
+      map.zoneEvents.any((event) => event.isOfZone(zone, token.id)) ||
+      map.roundsLeftOf(zone) != 0 && _givenIn(map, zone, token) != null;
 
   static TokenEffect _inZone(
     BattleMap map,

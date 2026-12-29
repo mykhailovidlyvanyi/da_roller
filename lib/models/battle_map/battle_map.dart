@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_mana.dart';
 import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
@@ -150,15 +151,21 @@ class BattleMap {
       return max(1, putAt + rounds - turnsOf(targetId) + (isTheirTurn ? 1 : 0));
     }
     if (spell.endRound case final endRound?) {
-      if (spell.span == SpellEffectSpan.targetRounds) {
-        // It goes on until the turn of the target in its last round.
-        return max(1, endRound - (encounter?.round ?? 0));
-      }
       return max(0, endRound - _roundOf(spell.casterId));
     }
     return spell.span == SpellEffectSpan.minutes ? null : spell.rounds;
   }
 
+  // TODO: Count right after StepTurnBack goes back to the round before. It lowers the
+  // round, but Combatant.startedRound and turns stay as in the turn that was undone. So
+  // what counts the turns of the target (both glyphs, Miasma) or the rounds of the
+  // caster lasts a turn longer. And a spell put in the turn gone back to on one who had
+  // started the next round asks for nothing at the start of their turn (Winter's Grasp,
+  // Horror, Sleep, Paralyze, Mass Paralysis, Waking Nightmare, Curse of Mortality,
+  // Rejuvenate, Mass Rejuvenation), see SpellTurnService. The idea: take the lesser of
+  // startedRound and round here, and a putAt lower by 1 in [_putEffects] when the
+  // startedRound of the target is past the round.
+  //
   // The round as [tokenId] counts it: a new one comes with their turn. For one who
   // has no turns any more it comes with the round itself, or their effects would
   // never end.
@@ -205,12 +212,6 @@ class BattleMap {
   // The last round of [spell], once a fight counts them.
   int? _endRoundOf(LastingSpell spell) {
     final rounds = spell.rounds;
-    if (rounds != null &&
-        spell.endRound == null &&
-        spell.span == SpellEffectSpan.targetRounds) {
-      return encounter!.round + rounds;
-    }
-
     return rounds == null || !spell.countsRounds || spell.endRound != null
         ? spell.endRound
         : _roundOf(spell.casterId) + rounds;
@@ -221,9 +222,6 @@ class BattleMap {
       return turnsOf(spell.targetId) > spell.putAt + (spell.rounds ?? 0);
     }
     if (endRound == null) return false;
-    if (spell is SpellEffect && spell.span == SpellEffectSpan.targetRounds) {
-      return _roundOf(spell.targetId) >= endRound;
-    }
 
     final left = endRound - _roundOf(spell.casterId);
     return left < 0 ||
@@ -235,8 +233,7 @@ class BattleMap {
   SpellEffect? _afterFight(SpellEffect effect) => switch (effect.span) {
     SpellEffectSpan.rounds ||
     SpellEffectSpan.encounter ||
-    SpellEffectSpan.targetTurn ||
-    SpellEffectSpan.targetRounds => null,
+    SpellEffectSpan.targetTurn => null,
     SpellEffectSpan.minutes => effect.copyWith(
       rounds: max(1, roundsLeftOf(effect) ?? effect.rounds ?? 1),
       endRound: () => null,
@@ -449,6 +446,26 @@ class BattleMap {
   SpellZone? zoneOf(String castId) =>
       zones.firstWhereOrNull((zone) => zone.castId == castId);
 
+  // The cast id of the Spell Shield that works on the token. Null for none.
+  String? shieldOn(String tokenId) => effects
+      .firstWhereOrNull(
+        (effect) =>
+            effect.spellId == spellShieldId &&
+            effect.targetId == tokenId &&
+            roundsLeftOf(effect) != 0,
+      )
+      ?.castId;
+
+  // Whether the Spell Shield of the token has paid for [zone], which then does nothing
+  // to them while that shield lasts.
+  bool isShieldedFrom(SpellZone zone, String tokenId) {
+    if (zone.paidShields.isEmpty) return false;
+
+    final shield = shieldOn(tokenId);
+    return shield != null &&
+        zone.paidShields.contains((tokenId: tokenId, castId: shield));
+  }
+
   // The zones that keep the token [tokenId] from being put on [cell]. Only until a
   // fight begins, see SpellZoneRule.keepsAwayMeters.
   List<SpellZone> zonesClosing(HexCell cell, String tokenId) => [
@@ -556,6 +573,41 @@ class BattleMap {
     return events.map;
   }
 
+  // What the zone has still to do to the token comes to nothing too. A shield never
+  // keeps off the zones of its own mage.
+  BattleMap? _shieldFromZone(ShieldFromSpellZone action, BattleMapActor by) {
+    final zone = zoneOf(action.castId);
+    final target = tokenById(action.targetId);
+    final shield = shieldOn(action.targetId);
+    if (zone == null ||
+        target == null ||
+        shield == null ||
+        zone.casterId == target.id ||
+        !by.controls(target)) {
+      return null;
+    }
+
+    final paid = (tokenId: target.id, castId: shield);
+    final shielded = _copy(
+      zones: [
+        for (final other in zones)
+          if (other.castId != zone.castId || zone.paidShields.contains(paid))
+            other
+          else
+            zone.copyWith(paidShields: [...zone.paidShields, paid]),
+      ],
+    );
+    final left = [
+      for (final event in zoneEvents)
+        if (!event.isOfZone(zone, target.id)) event,
+    ];
+    final next = shielded._copy(
+      zones: shielded._zonesWith(left),
+      zoneEvents: left,
+    );
+    return next == this ? null : next;
+  }
+
   SpellZoneEvent? _eventOf(String id) =>
       zoneEvents.firstWhereOrNull((event) => event.id == id);
 
@@ -626,7 +678,6 @@ class BattleMap {
   SpellEffect _leftBy(SpellZone zone, String targetId, {int? rounds}) {
     final rule = spellEffectRules[zone.spellId];
     final dieSides = rule?.roundsDie;
-    final countsTurns = rule?.countsTargetTurns ?? false;
     final turns = turnsOf(targetId);
 
     return SpellEffect(
@@ -637,16 +688,12 @@ class BattleMap {
       targetId: targetId,
       magic: zone.magic,
       spellpower: zone.spellpower,
-      span: countsTurns
-          ? SpellEffectSpan.targetTurn
-          : dieSides != null
-          ? SpellEffectSpan.targetRounds
-          : rule?.lastsUntilNextTurn ?? false
+      span: dieSides != null || (rule?.lastsUntilNextTurn ?? false)
           ? SpellEffectSpan.targetTurn
           : SpellEffectSpan.untilRemoved,
       rounds: dieSides == null ? null : (rounds ?? 1).clamp(1, dieSides),
       // The turn that goes on is the first of those it lasts.
-      putAt: countsTurns && isTurnOf(targetId, turns) ? turns - 1 : turns,
+      putAt: dieSides != null && isTurnOf(targetId, turns) ? turns - 1 : turns,
     );
   }
 
@@ -1101,6 +1148,7 @@ class BattleMap {
     PutSpellZone() => _putZone(action, by),
     MarkInSpellZone() => _markInZone(action, by),
     IgniteSpellZone() => _ignite(action, by),
+    ShieldFromSpellZone() => _shieldFromZone(action, by),
     SettleSpellZoneTest() => _settleZoneTest(action, by),
     UseSpellZoneRoll() => _useZoneRoll(action, by),
     DismissSpellZoneEvent() => _dismissEvent(action, by),
@@ -1418,6 +1466,7 @@ class _ZoneEvents {
     final rule = zone == null ? null : spellZoneRules[zone.spellId];
     if (zone == null || rule == null || zone.isUsed) return;
     if (!BattleMap._isOnSide(zone, rule.affects, token)) return;
+    if (map.isShieldedFrom(zone, token.id)) return;
 
     // It does nothing until its upkeep is paid. The caster may still pay for the turn
     // that has just started, and starts it inside then.
@@ -1439,6 +1488,7 @@ class _ZoneEvents {
     final targets = [
       for (final target in rule.triggerMeters == null ? [token] : map.tokens)
         if (!target.isDefeated &&
+            !map.isShieldedFrom(zone, target.id) &&
             (target.hasMana || !event.needsMana) &&
             (rule.triggerMeters == null || map.isInZone(zone, target.cell)) &&
             (target.id == token.id || _worked.add((target.id, zone.spellId))))

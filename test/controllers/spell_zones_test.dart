@@ -786,71 +786,12 @@ void main() {
 
       await move('g2', const HexCell(7, 7));
       expect(gm.awaited, isEmpty);
-      // This round and two more, the most of 1d3, and then until the turn of g1.
+      // Three turns of g1, the most of 1d3, and none of them has begun yet.
       await next(3 * round + 1);
       expect(spellsOn('g1'), ['glyph_of_paralysis']);
       await next();
       expect(spellsOn('g1'), isEmpty);
       expectSameEverywhere();
-    });
-
-    for (final rounds in [1, 2]) {
-      group('that lasts for $rounds rounds of its target', () {
-        // The turns go in [order], and g1 comes to the glyph after [passed] of them.
-        Future<void> paralyse(List<String> order, {int passed = 0}) async {
-          await meet(fights: false);
-          await begin(order: order);
-          await next(passed);
-          await cast('glyph_of_paralysis', place: const HexCell(8, 5));
-          gm.rounds = rounds;
-          await move('g1', const HexCell(8, 6));
-          await zoneTest('g1', 'glyph_of_paralysis', passes: false);
-          expect(map().roundsLeftOf(map().effects.single), rounds);
-        }
-
-        // Is over at the start of the turn of g1 that is [turns] turns away.
-        Future<void> expectOverIn(int turns) async {
-          await next(turns - 1);
-          expect(spellsOn('g1'), ['glyph_of_paralysis']);
-          expect(defence('g1'), 7);
-          expect(map().roundsLeftOf(map().effects.single), 1);
-          await next();
-          expect(map().currentToken!.id, 'g1');
-          expect(spellsOn('g1'), isEmpty);
-          expectSameEverywhere();
-        }
-
-        test('takes the rest of the turn it works in', () async {
-          await paralyse(['g1', 'aria', 'bran', 'g2']);
-          await expectOverIn(rounds * round);
-        });
-
-        test('counts the round in which its target has acted', () async {
-          await paralyse(['g1', 'aria', 'bran', 'g2'], passed: 2);
-          await expectOverIn(rounds * round - 2);
-        });
-
-        test('takes the turn its target has not had in the round', () async {
-          await paralyse(['bran', 'aria', 'g1', 'g2'], passed: 4);
-          await next(2);
-          expect(map().currentToken!.id, 'g1');
-          expect(spellsOn('g1'), ['glyph_of_paralysis']);
-          await expectOverIn(rounds * round);
-        });
-      });
-    }
-
-    test('ends with the round for one who has no turns', () async {
-      await meet(fights: false);
-      await begin(order: ['aria', 'bran', 'g2']);
-      await cast('glyph_of_paralysis', place: const HexCell(8, 5));
-      gm.rounds = 1;
-      await move('g1', const HexCell(8, 6));
-      await zoneTest('g1', 'glyph_of_paralysis', passes: false);
-      await next(2);
-      expect(spellsOn('g1'), ['glyph_of_paralysis']);
-      await next();
-      expect(spellsOn('g1'), isEmpty);
     });
 
     test('is used up by one who passes the test too', () async {

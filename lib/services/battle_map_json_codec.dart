@@ -197,6 +197,11 @@ class BattleMapJsonCodec {
           'targetIds': targetIds,
         },
         IgniteSpellZone(:final castId) => {'type': 'ignite', 'castId': castId},
+        ShieldFromSpellZone(:final castId, :final targetId) => {
+          'type': 'shieldFromZone',
+          'castId': castId,
+          'targetId': targetId,
+        },
         SettleSpellZoneTest() => {
           'type': 'zoneTest',
           'eventId': action.eventId,
@@ -281,8 +286,8 @@ class BattleMapJsonCodec {
   }
 
   // Cast, spell, step, caster and their side, Magic, spellpower, the span, the rounds,
-  // the last round, the middle, the radius, the flags, the number of the events and
-  // those who failed.
+  // the last round, the middle, the radius, the flags, the number of the events, those
+  // who failed and the shields that have paid.
   List<Object?> _encodeZone(
     SpellZone zone,
     Object Function(String tokenId) encodeId,
@@ -302,6 +307,10 @@ class BattleMapJsonCodec {
     (zone.hasUpkeep ? 1 : 0) + (zone.isBurning ? 2 : 0) + (zone.isUsed ? 4 : 0),
     zone.eventCount,
     [for (final id in zone.failedIds) encodeId(id)],
+    [
+      for (final (:tokenId, :castId) in zone.paidShields)
+        [encodeId(tokenId), castId],
+    ],
   ];
 
   // Cast, spell, target, trigger, turn, number, test and whether it was rolled for.
@@ -391,17 +400,23 @@ class BattleMapJsonCodec {
       final int flags,
       final int eventCount,
       final failedJson,
+      final paidJson,
     ]) {
       final casterId = _decodeId(casterJson, ids);
       final kind = _byName(BattleMapTokenKind.values, kindJson);
       final span = _byName(SpellEffectSpan.values, spanJson);
       final center = _decodeCell(centerJson);
       final failedIds = _decodeAll(failedJson, (id) => _decodeId(id, ids));
+      final paidShields = _decodeAll(
+        paidJson,
+        (json) => _decodePaid(json, ids),
+      );
       if (casterId == null ||
           kind == null ||
           span == null ||
           center == null && centerJson != null ||
-          failedIds == null) {
+          failedIds == null ||
+          paidShields == null) {
         return null;
       }
 
@@ -420,6 +435,7 @@ class BattleMapJsonCodec {
         center: center,
         radius: radius,
         failedIds: failedIds,
+        paidShields: paidShields,
         isBurning: flags & 2 != 0,
         isUsed: flags & 4 != 0,
         eventCount: eventCount,
@@ -427,6 +443,14 @@ class BattleMapJsonCodec {
     }
     return null;
   }
+
+  PaidShield? _decodePaid(Object? json, List<String> ids) => switch (json) {
+    [final id, final String castId] => switch (_decodeId(id, ids)) {
+      final tokenId? => (tokenId: tokenId, castId: castId),
+      null => null,
+    },
+    _ => null,
+  };
 
   SpellZoneEvent? _decodeZoneEvent(Object? json, List<String> ids) {
     if (json case [
@@ -764,6 +788,13 @@ class BattleMapJsonCodec {
       },
       ('ignite', _) => switch (json['castId']) {
         final String castId => IgniteSpellZone(castId),
+        _ => null,
+      },
+      ('shieldFromZone', _) => switch ((json['castId'], json['targetId'])) {
+        (final String castId, final String targetId) => ShieldFromSpellZone(
+          castId,
+          targetId: targetId,
+        ),
         _ => null,
       },
       ('zoneTest', _) => switch ((json['eventId'], json['rounds'])) {

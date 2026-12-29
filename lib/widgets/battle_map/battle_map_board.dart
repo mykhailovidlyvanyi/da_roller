@@ -508,6 +508,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     HexCell turnStart, {
     List<BattleMapTarget> secondaries = const [],
     SecondaryTargetPicking? picking,
+    BattleMapTarget? Function()? latest,
   }) => BattleMapTarget(
     tokenId: token.id,
     name: token.label,
@@ -517,6 +518,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     turnStart: turnStart,
     secondaries: secondaries,
     picking: picking,
+    latest: latest,
   );
 
   // Kept as it is while the token moves, and while another NPC acts.
@@ -559,7 +561,15 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
         start: _startPicking,
         stop: _stopPicking,
       ),
+      latest: _targetNow,
     );
+  }
+
+  BattleMapTarget? _targetNow() {
+    if (!mounted) return null;
+
+    final acting = _actingToken;
+    return _targetOf(acting, _turnStartOf(acting));
   }
 
   @override

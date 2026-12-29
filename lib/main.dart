@@ -128,6 +128,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
       heroes: _heroes,
       tests: _targetTests,
       rollHistory: _rollHistory,
+      casts: _spellCasts,
     );
     _lifecycle = AppLifecycleListener(onShow: _gameTable.refresh);
   }

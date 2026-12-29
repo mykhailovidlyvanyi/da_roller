@@ -320,6 +320,7 @@ class SpellDevice {
       heroes: heroes,
       rollHistory: history,
       tests: tests,
+      casts: casts,
     );
     tests.damageDealt.listen((event) {
       final own = heroes.byId(event.target.characterId ?? '');

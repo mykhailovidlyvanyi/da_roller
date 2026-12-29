@@ -204,6 +204,7 @@ class BattleMapController extends ChangeNotifier {
             action is SettleSpellZoneTest ||
             action is UseSpellZoneRoll ||
             action is IgniteSpellZone ||
+            action is ShieldFromSpellZone ||
             action is MoveTokensBySpell ||
             action is DispelSpells ||
             _changesSheets(action))) {

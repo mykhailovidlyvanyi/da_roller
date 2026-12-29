@@ -6,7 +6,10 @@ import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
+import 'package:da_roller/models/actions/game_action.dart';
+import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/services/spell_effect_service.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
@@ -419,6 +422,280 @@ void main() {
       await rewind();
       expect((mana('aria'), mana('bran')), (60, 56));
       expect(spellsOn('bran'), ['spell_shield']);
+    });
+  });
+
+  group('Spell Shield in a zone', () {
+    setUp(meet);
+
+    int costOf(String spellId) => findSpellById(spellId)!.manaCostAt(0);
+    HexCell cellOf(String id) => map().tokenById(id)!.cell;
+    bool isUnderZones(String id) =>
+        SpellEffectService.effectsOn(map(), id).any((one) => one.isFromZone);
+
+    // To the next turn of Aria, who pays the upkeep of her zone.
+    Future<void> keepUp(String spellId, {required int turns}) async {
+      await next(turns);
+      expect(map().currentToken!.id, 'aria');
+      aria.change('aria', (one) {
+        for (final record in [...one.combat.spells]) {
+          if (record.spellId == spellId && record.canExtend) {
+            one.combat.extendSpell(record);
+          }
+        }
+      });
+      await pumpEventQueue();
+    }
+
+    for (final spellId in ['tempest', 'blizzard']) {
+      test('pays once for $spellId cast on its mage', () async {
+        await cast('spell_shield', by: 'bran');
+        await cast(spellId, place: cellOf('bran'), alsoOn: ['bran']);
+        final left = 56 - costOf(spellId);
+        expect(mana('bran'), left);
+        expect(isUnderZones('bran'), isFalse);
+
+        // Neither the start of the turn nor a new entry counts.
+        await next();
+        expect(bran.awaited, isEmpty);
+        await move('bran', away);
+        await move('bran', const HexCell(9, 9));
+        expect(bran.awaited, isEmpty);
+
+        // Nor does the upkeep of the zone.
+        await keepUp(spellId, turns: 3);
+        await next();
+        expect(zones(), [spellId]);
+        expect(bran.awaited, isEmpty);
+        expect(mana('bran'), left);
+        expect(aria.tests.involving('bran'), isEmpty);
+        expectSameEverywhere();
+      });
+    }
+
+    for (final spellId in ['inferno', 'death_cloud', 'grease']) {
+      test('pays for $spellId when its mage comes in, and once', () async {
+        await cast('spell_shield', by: 'bran');
+        await cast(spellId, place: away);
+        expect(mana('bran'), 56);
+
+        await move('bran', away);
+        final left = 56 - costOf(spellId);
+        expect(mana('bran'), left);
+        expect(aria.awaited, isEmpty);
+        expect(bran.notes, ['shielded bran']);
+
+        await keepUp(spellId, turns: round);
+        await next();
+        expect(zones(), [spellId]);
+        expect(aria.awaited, isEmpty);
+        await move('bran', const HexCell(9, 8));
+        await move('bran', away);
+        expect(mana('bran'), left);
+        // Nothing of the fire goes along.
+        expect(spellsOn('bran'), ['spell_shield']);
+        expect(health('bran'), 40);
+        expectSameEverywhere();
+      });
+    }
+
+    test('pays at the start of the turn for one who stood there', () async {
+      await cast('spell_shield', by: 'bran');
+      await cast('inferno', place: cellOf('bran'));
+      expect(mana('bran'), 56);
+      await next();
+      expect(mana('bran'), 56 - costOf('inferno'));
+      expect(aria.awaited, isEmpty);
+
+      // The start of the turn is a part of it.
+      await rewind();
+      expect(mana('bran'), 56 - costOf('inferno'));
+      expect(aria.awaited, isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('a rewind gives back what a move has cost', () async {
+      await cast('spell_shield', by: 'bran');
+      await cast('inferno', place: away);
+      await next();
+      await move('bran', away);
+      expect(mana('bran'), 56 - costOf('inferno'));
+      await rewind();
+      expect(mana('bran'), 56);
+
+      await move('bran', away);
+      expect(mana('bran'), 56 - costOf('inferno'));
+      expectSameEverywhere();
+    });
+
+    test('the zone works again when the shield is over', () async {
+      await cast('spell_shield', by: 'bran');
+      await cast('inferno', place: cellOf('bran'));
+      await next();
+      final left = mana('bran');
+      gm.map.perform(
+        RemoveSpellEffects(
+          map().effectsOn('bran').single.castId,
+          targetId: 'bran',
+        ),
+        by: gameMaster,
+      );
+      await keepUp('inferno', turns: 3);
+      await next();
+      expect(bran.awaited, contains('inferno test bran'));
+      expect(mana('bran'), left);
+
+      // A new shield pays anew.
+      await cast('spell_shield', by: 'bran');
+      expect(bran.awaited, isEmpty);
+      expect(mana('bran'), left - 4 - costOf('inferno'));
+      expectSameEverywhere();
+    });
+
+    test('without enough Mana it is gone and the zone works', () async {
+      await cast('spell_shield', by: 'bran');
+      bran.change('bran', (one) => one.combat.currentMana = 5);
+      await cast('inferno', place: away);
+      await move('bran', away);
+      expect(mana('bran'), 5);
+      expect(spellsOn('bran'), isEmpty);
+      expect(bran.awaited, contains('inferno test bran'));
+      expectSameEverywhere();
+    });
+
+    test('does not touch the zones of its own mage', () async {
+      await cast('spell_shield', by: 'bran');
+      await cast('inferno', by: 'bran', place: cellOf('bran'));
+      await next();
+      expect(mana('bran'), 56 - costOf('inferno'));
+      expect(bran.awaited, contains('inferno test bran'));
+    });
+
+    test('of an NPC pays for the glyph it sets off', () async {
+      await cast('spell_shield', by: 'g1');
+      await cast('glyph_of_paralysis', place: away);
+      await move('g1', away);
+      expect(mana('g1'), 56 - costOf('glyph_of_paralysis'));
+      expect(gm.awaited, isEmpty);
+      expect(spellsOn('g1'), ['spell_shield']);
+      expect(zones(), isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('keeps one mage out of a glyph that works on the others', () async {
+      await cast('spell_shield', by: 'bran');
+      await cast('glyph_of_neutralization', place: const HexCell(7, 8));
+      await move('g2', const HexCell(6, 8));
+      expect(mana('bran'), 56 - costOf('glyph_of_neutralization'));
+      expect(
+        aria.awaited.where((one) => one.contains('test')),
+        ['aria', 'g1', 'g2'].map((id) => 'glyph_of_neutralization test $id'),
+      );
+      expect(canCast('bran'), isTrue);
+    });
+
+    test('pays for a zone that only changes its mage', () async {
+      await cast('spell_shield', by: 'g1');
+      await cast('entropic_cloud', alsoOn: ['g1', 'g2']);
+      final left = 56 - costOf('entropic_cloud');
+      expect(mana('g1'), left);
+      await answer('g2', passes: false);
+      expect((isUnderZones('g1'), isUnderZones('g2')), (false, true));
+
+      // An ally of the mage pays too.
+      await cast('spell_shield', by: 'bran');
+      expect(mana('bran'), 56 - costOf('entropic_cloud'));
+      expect(isUnderZones('bran'), isFalse);
+      await next(round);
+      expect(mana('g1'), left);
+      expectSameEverywhere();
+    });
+  });
+
+  for (final spellId in ['glyph_of_paralysis', 'glyph_of_neutralization']) {
+    // The turns go: Aria, Bran, g1, g2.
+    group('$spellId for one turn', () {
+      Future<void> setOff({required int passed}) async {
+        await meet();
+        // Far enough from all but the one who comes near.
+        await cast(spellId, place: const HexCell(8, 1));
+        await next(passed);
+        gm.rounds = 1;
+        await move('g1', const HexCell(8, 2));
+        await zoneTest('g1', spellId, passes: false);
+        expect(spellsOn('g1'), [spellId]);
+        expect(map().roundsLeftOf(map().effects.single), 1);
+      }
+
+      // Holds g1 in their turn that is [turns] turns away, and not in the next one.
+      Future<void> expectHeldIn(int turns) async {
+        await next(turns);
+        expect(map().currentToken!.id, 'g1');
+        expect(spellsOn('g1'), [spellId]);
+        await next(round);
+        expect(map().currentToken!.id, 'g1');
+        expect(spellsOn('g1'), isEmpty);
+        expectSameEverywhere();
+      }
+
+      test('takes the turn in which its target has come to it', () async {
+        await setOff(passed: 2);
+        await expectHeldIn(0);
+      });
+
+      test('takes the turn of the next round of one who has acted', () async {
+        await setOff(passed: 3);
+        await expectHeldIn(3);
+      });
+
+      test('takes the turn its target has still in this round', () async {
+        await setOff(passed: 1);
+        await expectHeldIn(1);
+      });
+    });
+  }
+
+  group('the end of the turn', () {
+    setUp(meet);
+
+    // Whether the end of the turn of Aria, who has used the major action, asks first.
+    Future<bool> asks() async {
+      aria.change('aria', (one) {
+        if (one.combat.hasMajorAction) one.combat.useAction(ActionCost.major);
+      });
+      var hasAsked = false;
+      aria.turns
+          .endOf(by: const BattleMapActor.hero('aria'), tokenId: 'aria')!
+          .ask(
+            confirm: () async {
+              hasAsked = true;
+              return false;
+            },
+            onFailed: () {},
+          );
+      await pumpEventQueue();
+      return hasAsked;
+    }
+
+    test('asks while there are spells to roll against', () async {
+      await cast('arcane_shield', by: 'bran');
+      await cast('dispel_magic', on: 'bran');
+      expect(await asks(), isTrue);
+      expect(map().currentToken!.id, 'aria');
+
+      await aria.dispel('aria', die: 1);
+      expect(await asks(), isFalse);
+      expect(map().currentToken!.id, 'bran');
+    });
+
+    test('asks while a cast waits for an answer', () async {
+      await cast('mana_cleanse', by: 'bran');
+      await cast('arcane_shield');
+      expect(await asks(), isTrue);
+
+      await bran.stopCast(isStopped: true);
+      expect(await asks(), isFalse);
+      expect(map().currentToken!.id, 'bran');
     });
   });
 
@@ -886,6 +1163,27 @@ void main() {
       expect(spellsOn('g2'), ['arcane_shield']);
       expect([for (final one in gm.records('g1')) one.spellId], isEmpty);
       expectSameEverywhere();
+    });
+
+    test('works around the place where it was cast', () async {
+      await cast('arcane_shield', by: 'g1');
+      await cast('tempest', by: 'g1', place: const HexCell(8, 14));
+      await cast('arcane_shield', by: 'g2');
+      await cast('mana_cleanse', by: 'bran');
+
+      await cast('anti_magic_burst');
+      await move('aria', away);
+      await bran.stopCast(isStopped: false);
+      final items = aria.casts.dispelsFor((_) => true).single.items;
+      expect(
+        [for (final item in items) (item.spellId, item.key.targetId)],
+        unorderedEquals([
+          ('mana_cleanse', 'bran'),
+          ('arcane_shield', 'g1'),
+          ('arcane_shield', 'g2'),
+          ('tempest', null),
+        ]),
+      );
     });
 
     test('a shield keeps the spells of its mage', () async {

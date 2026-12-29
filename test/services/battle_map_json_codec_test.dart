@@ -113,6 +113,10 @@ SpellZone _zone({
   center: center,
   radius: 6,
   failedIds: const ['n1', 'gone'],
+  paidShields: const [
+    (tokenId: 'n1', castId: 'shield'),
+    (tokenId: 'gone', castId: 'other'),
+  ],
 );
 
 // With zones in a place and around a hero, on fire, and what they wait for.
@@ -158,6 +162,7 @@ void main() {
       PutSpellZone(_zone(center: null)),
       MarkInSpellZone('z1', ['n1', 't1']),
       const IgniteSpellZone('z1'),
+      const ShieldFromSpellZone('z1', targetId: 'n1'),
       const SettleSpellZoneTest(eventId: 'e', hasPassed: true),
       const SettleSpellZoneTest(eventId: 'e', hasPassed: false, rounds: 2),
       const SettleSpellZoneTest(
@@ -498,7 +503,8 @@ void main() {
       expectRefused('zones', (zones) => (zones[0] as List)[10] = 'here');
       expectRefused('zones', (zones) => (zones[0] as List)[10] = [99, 1]);
       expectRefused('zones', (zones) => (zones[0] as List).removeLast());
-      expectRefused('zones', (zones) => (zones[0] as List).last = [true]);
+      expectRefused('zones', (zones) => (zones[0] as List)[14] = [true]);
+      expectRefused('zones', (zones) => (zones[0] as List)[15] = ['n1']);
       expectRefused('zoneEvents', (all) => all.add(all.first));
       expectRefused('zoneEvents', (all) => (all[0] as List)[0] = 'none');
       expectRefused('zoneEvents', (all) => (all[0] as List)[2] = 9);

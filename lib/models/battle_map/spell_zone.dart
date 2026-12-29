@@ -6,6 +6,9 @@ import 'package:da_roller/models/battle_map/lasting_spell.dart';
 
 export 'package:da_roller/models/battle_map/lasting_spell.dart';
 
+// The Spell Shield of the cast [castId], on the token [tokenId].
+typedef PaidShield = ({String tokenId, String castId});
+
 // A spell that lasts in a place of the battle map, whoever stands there. What it does
 // to them is in the catalog, see spellZoneRules.
 class SpellZone extends LastingSpell {
@@ -21,6 +24,10 @@ class SpellZone extends LastingSpell {
 
   // The tokens that failed the test of the cast, for a zone that works only on them.
   final List<String> failedIds;
+
+  // The Spell Shields that have paid for it, each once. It does nothing to their mages
+  // while they last.
+  final List<PaidShield> paidShields;
 
   // Whether it was set on fire, see SpellZoneRule.fire.
   final bool isBurning;
@@ -46,10 +53,12 @@ class SpellZone extends LastingSpell {
     required this.center,
     required this.radius,
     Iterable<String> failedIds = const [],
+    Iterable<PaidShield> paidShields = const [],
     this.isBurning = false,
     this.isUsed = false,
     this.eventCount = 0,
-  }) : failedIds = List.unmodifiable(failedIds);
+  }) : failedIds = List.unmodifiable(failedIds),
+       paidShields = List.unmodifiable(paidShields);
 
   // The cast id of what it leaves on those who were in it: that goes on when the zone
   // is over.
@@ -61,6 +70,7 @@ class SpellZone extends LastingSpell {
     int? Function()? endRound,
     bool? hasUpkeep,
     Iterable<String>? failedIds,
+    Iterable<PaidShield>? paidShields,
     bool? isBurning,
     bool? isUsed,
     int? eventCount,
@@ -79,13 +89,14 @@ class SpellZone extends LastingSpell {
     center: center,
     radius: radius,
     failedIds: failedIds ?? this.failedIds,
+    paidShields: paidShields ?? this.paidShields,
     isBurning: isBurning ?? this.isBurning,
     isUsed: isUsed ?? this.isUsed,
     eventCount: eventCount ?? this.eventCount,
   );
 
-  // All there is of it, in a form JSON takes. The order of [failedIds] does not
-  // matter.
+  // All there is of it, in a form JSON takes. The order of [failedIds] and of
+  // [paidShields] does not matter.
   List<Object?> get signature => [
     castId,
     spellId,
@@ -104,7 +115,10 @@ class SpellZone extends LastingSpell {
     isBurning,
     isUsed,
     eventCount,
+    failedIds.length,
     ...[...failedIds]..sort(),
+    ...[for (final paid in paidShields) '${paid.tokenId} ${paid.castId}']
+      ..sort(),
   ];
 
   @override
@@ -182,6 +196,12 @@ class SpellZoneEvent {
   });
 
   String get id => '$castId $targetId $turn.$serial';
+
+  // Whether [zone] does it to the token [tokenId].
+  bool isOfZone(SpellZone zone, String tokenId) =>
+      castId == zone.castId &&
+      targetId == tokenId &&
+      trigger != SpellZoneTrigger.bumped;
 
   SpellZoneEvent copyWith({SpellZoneTest? test, bool? isRolled, int? turn}) =>
       SpellZoneEvent(

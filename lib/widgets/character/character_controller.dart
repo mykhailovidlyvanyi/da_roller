@@ -81,6 +81,7 @@ import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/services/target_stats_service.dart';
+import 'package:da_roller/widgets/character/actions_section/action_target.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
 import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
@@ -338,8 +339,14 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The open grimoire and the spell it opened on, null for the first one. It
   // is over the sheet or over the battle map, wherever it was opened. Over the map
-  // it can go on to [onPickArea], see SpellCastButtons.
-  ({String? spellId, bool isOverMap, AreaPickStarter? onPickArea})? _grimoire;
+  // it can go on to [onPickArea], see SpellCastButtons, and casts on [target].
+  ({
+    String? spellId,
+    bool isOverMap,
+    AreaPickStarter? onPickArea,
+    BattleMapTarget? target,
+  })?
+  _grimoire;
 
   // The resistance the player turned on for the next test, by its id.
   String? _activeResistanceId;
@@ -1141,14 +1148,26 @@ class _CharacterControllerState extends State<CharacterController> {
 
   void _openGrimoire(String? spellId) {
     setState(
-      () => _grimoire = (spellId: spellId, isOverMap: false, onPickArea: null),
+      () => _grimoire = (
+        spellId: spellId,
+        isOverMap: false,
+        onPickArea: null,
+        target: null,
+      ),
     );
   }
 
-  void _openGrimoireOverMap(AreaPickStarter? onPickArea) {
+  void _openGrimoireOverMap(
+    AreaPickStarter? onPickArea,
+    BattleMapTarget? target,
+  ) {
     setState(
-      () =>
-          _grimoire = (spellId: null, isOverMap: true, onPickArea: onPickArea),
+      () => _grimoire = (
+        spellId: null,
+        isOverMap: true,
+        onPickArea: onPickArea,
+        target: target,
+      ),
     );
     widget.onMapGrimoireChanged?.call(true);
   }
@@ -1550,35 +1569,9 @@ class _CharacterControllerState extends State<CharacterController> {
                     speedOverride: widget.speedOverride,
                   ),
           ),
-          onOpenGrimoire: () => _openGrimoireOverMap(onPickArea),
+          onOpenGrimoire: () => _openGrimoireOverMap(onPickArea, target),
           onPickArea: onPickArea,
-          target: target == null
-              ? null
-              : (
-                  token: target.rollTarget,
-                  meters: target.meters,
-                  reachOf: (action) =>
-                      ActionReachService.hasUnknownReach(action)
-                      ? TargetReach.inReach
-                      : target.reachOf(
-                          ActionReachService.reachOf(
-                            action,
-                            _character,
-                            speedOverride: widget.speedOverride,
-                          ),
-                        ),
-                  secondaries: [
-                    for (final secondary in target.secondaries)
-                      (
-                        token: secondary.rollTarget,
-                        fromTarget: BattleMap.metersBetween(
-                          target.cell,
-                          secondary.cell,
-                        ),
-                      ),
-                  ],
-                  picking: target.picking,
-                ),
+          target: _actionTargetOf(target),
         ),
       ),
       turnNumber: _rolls.turnNumber,
@@ -1598,6 +1591,33 @@ class _CharacterControllerState extends State<CharacterController> {
       casting: casting,
     );
   }
+
+  ActionTarget? _actionTargetOf(BattleMapTarget? target) => target == null
+      ? null
+      : (
+          token: target.rollTarget,
+          meters: target.meters,
+          reachOf: (action) => ActionReachService.hasUnknownReach(action)
+              ? TargetReach.inReach
+              : target.reachOf(
+                  ActionReachService.reachOf(
+                    action,
+                    _character,
+                    speedOverride: widget.speedOverride,
+                  ),
+                ),
+          secondaries: [
+            for (final secondary in target.secondaries)
+              (
+                token: secondary.rollTarget,
+                fromTarget: BattleMap.metersBetween(
+                  target.cell,
+                  secondary.cell,
+                ),
+              ),
+          ],
+          picking: target.picking,
+        );
 
   // Back closes an open grimoire before it leaves the screen.
   Widget _withGrimoire(
@@ -1623,6 +1643,10 @@ class _CharacterControllerState extends State<CharacterController> {
                 initialSpellId: _grimoire?.spellId,
                 casting: casting,
                 onClose: _closeGrimoire,
+                target: _actionTargetOf(switch (_grimoire?.target) {
+                  BattleMapTarget(:final latest?) => latest(),
+                  final target => target,
+                }),
                 onPickArea: switch (_grimoire?.onPickArea) {
                   final start? => (request) {
                     _closeGrimoire();

@@ -240,7 +240,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Aria spends 4 MP'), findsOne);
 
-    await tap(tester, find.byKey(const ValueKey('stop-cast-w2')));
+    await tap(tester, find.byKey(const ValueKey('stop-cast-ask')));
     expect(combatOf('w2').availableMana, before - 4);
     expect(tests.castAnswerTo('ask'), isTrue);
     expect(find.text('Aria spends 4 MP'), findsNothing);
@@ -963,6 +963,46 @@ void main() {
     expect(panel, findsNothing);
   });
 
+  testWidgets('the grimoire over the map casts on the target of the map, while '
+      'the spell reaches it', (tester) async {
+    Finder key(String name) => find.byKey(ValueKey(name));
+    bool canCast() =>
+        tester
+            .widget<OutlinedButton>(key('grimoire-cast-lightning'))
+            .onPressed !=
+        null;
+
+    await openMap(tester);
+    await target(tester, 'w2');
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-open-grimoire'));
+    await tap(tester, key('spell_option_lightning'));
+    expect(
+      tester.widget<Text>(key('grimoire-map-target')).data,
+      'Target: Warden 2',
+    );
+
+    // It goes away and comes back while the grimoire is open.
+    void moveTarget(HexCell cell) => map.perform(
+      MoveBattleMapToken(tokenId: 'w2', to: cell),
+      by: gameMaster,
+    );
+    moveTarget(const HexCell(29, 8));
+    await tester.pumpAndSettle();
+    expect(canCast(), isFalse);
+    expect(
+      tester.widget<Text>(key('grimoire-cast-note')).data,
+      contains('Warden 2'),
+    );
+    moveTarget(const HexCell(11, 8));
+    await tester.pumpAndSettle();
+    expect(canCast(), isTrue);
+
+    await tap(tester, key('grimoire-cast-lightning'));
+    expect(history.records.whereType<RollRecord>().last.target?.tokenId, 'w2');
+    expect(tests.involving('w2'), hasLength(1));
+  });
+
   testWidgets('a waiting test leaves the buttons of the grimoire over the map '
       'free', (tester) async {
     await openMap(tester);
@@ -1062,6 +1102,25 @@ void main() {
       await tap(tester, key('grimoire-effect-roll-regeneration'));
       // 6 + 6 of Magic.
       expect(healthOf('w2'), 22);
+    });
+
+    testWidgets('offers the target of the map in the grimoire first', (
+      tester,
+    ) async {
+      await openMap(tester);
+      await target(tester, 'w2');
+      await tap(tester, onMap('map-actions-tab-major'));
+      await tap(tester, onMap('actions-open-grimoire'));
+      Finder key(String name) => find.byKey(ValueKey(name));
+      await tap(tester, key('spell_option_regeneration'));
+      bool isPicked(String id) =>
+          tester.widget<ChoiceChip>(key('grimoire-target-$id')).selected;
+      expect((isPicked('w2'), isPicked('aria')), (true, false));
+
+      await tap(tester, key('grimoire-target-aria'));
+      expect((isPicked('w2'), isPicked('aria')), (false, true));
+      await tap(tester, key('grimoire-target-aria'));
+      expect((isPicked('w2'), isPicked('aria')), (false, false));
     });
   });
 }

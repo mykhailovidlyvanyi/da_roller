@@ -18,12 +18,14 @@ import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/spells/spell_effects.dart';
 import 'package:da_roller/data/spells/spell_mana.dart';
 import 'package:da_roller/data/spells/spell_zones.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
@@ -149,6 +151,7 @@ class SpellCastsController extends ChangeNotifier {
   final _stopped = StreamController<String>.broadcast(sync: true);
   late final List<StreamSubscription<Object?>> _listeners;
   bool _isAdvancing = false;
+  bool _isShielding = false;
   bool _isDisposed = false;
 
   SpellCastsController({
@@ -212,6 +215,14 @@ class SpellCastsController extends ChangeNotifier {
         _map.roundsLeftOf(effect) != 0,
   );
 
+  // Whether a cast or an upkeep of the one with the token waits for an answer, or they
+  // have spells to roll against: with the end of the turn it comes to nothing.
+  bool isAwaitedBy(String tokenId) =>
+      _held.any(
+        (held) => held.caster.id == tokenId && held.turnId == battleMap.turnId,
+      ) ||
+      dispelsFor((token) => token.id == tokenId).isNotEmpty;
+
   // -- Casts ------------------------------------------------------------------
 
   // Those with Mana Cleanse near [caster], the nearest first.
@@ -237,7 +248,7 @@ class SpellCastsController extends ChangeNotifier {
     final spell = cast.spell;
     if (!spell.isCustom) {
       if (spellDispelRules[spell.id] == SpellDispelRule.inArea) {
-        return _tokensAround(caster, spell);
+        return _tokensAround(caster.cell, spell);
       }
 
       final rule = spellEffectRules[spell.id];
@@ -250,12 +261,11 @@ class SpellCastsController extends ChangeNotifier {
     return spellEffects.targetsOf(cast, caster);
   }
 
-  List<BattleMapToken> _tokensAround(BattleMapToken caster, Spell spell) =>
+  List<BattleMapToken> _tokensAround(HexCell center, Spell spell) =>
       switch (spell.area) {
         CircleAroundCaster(:final radius) => [
           for (final token in _map.tokens)
-            if (BattleMap.metersBetween(token.cell, caster.cell) <= radius)
-              token,
+            if (BattleMap.metersBetween(token.cell, center) <= radius) token,
         ],
         _ => const [],
       };
@@ -432,7 +442,13 @@ class SpellCastsController extends ChangeNotifier {
         if (record != null) character.combat.extendSpell(record, isPaid: true);
       });
     } else {
-      _launch(caster, held.plan!, held.spared, held.record);
+      _launch(
+        caster,
+        held.plan!,
+        held.spared,
+        held.record,
+        castFrom: held.caster.cell,
+      );
     }
     notifyListeners();
   }
@@ -441,8 +457,9 @@ class SpellCastsController extends ChangeNotifier {
     BattleMapToken caster,
     CastPlan plan,
     Set<String> spared,
-    ActiveSpell? record,
-  ) {
+    ActiveSpell? record, {
+    required HexCell castFrom,
+  }) {
     final targets = _targetsOf(caster);
     final cast = SpellLauncher.start(
       plan,
@@ -468,11 +485,17 @@ class SpellCastsController extends ChangeNotifier {
       character: spellEffects.characterOf(caster)!,
       spared: spared,
     );
-    _workOn(caster, plan, spared);
+    _workOn(caster, plan, spared, castFrom: castFrom);
   }
 
-  // What a cast that nobody stops does beside its damage and its effects.
-  void _workOn(BattleMapToken caster, CastPlan plan, Set<String> spared) {
+  // What a cast that nobody stops does beside its damage and its effects. [castFrom]
+  // is where the caster stood when they cast it: they may have moved since then.
+  void _workOn(
+    BattleMapToken caster,
+    CastPlan plan,
+    Set<String> spared, {
+    required HexCell castFrom,
+  }) {
     final cast = plan.cast;
     final spell = cast.spell;
     if (spell.isCustom) return;
@@ -497,7 +520,7 @@ class SpellCastsController extends ChangeNotifier {
       }
     }
     if (spellDispelRules[spell.id] case final rule?) {
-      _startDispel(caster, plan, rule, spared);
+      _startDispel(caster, plan, rule, spared, castFrom);
     }
   }
 
@@ -633,18 +656,91 @@ class SpellCastsController extends ChangeNotifier {
     tests.answerCast(ask.id, isStopped: isStopped);
   }
 
-  void _pay(BattleMapToken token, CastAsked ask) {
-    if (ask.cost == 0) return;
+  void _pay(BattleMapToken token, CastAsked ask) =>
+      _spend(token, ask.cost, id: ask.id, turnId: ask.turnId);
+
+  void _spend(
+    BattleMapToken token,
+    int cost, {
+    required String id,
+    required String? turnId,
+  }) {
+    if (cost == 0) return;
 
     ManaNote? note;
     spellEffects.changeSheet(token, (character) {
       note = ManaService.apply(
         character,
-        ManaChanged(id: ask.id, target: ask.mage, amount: -ask.cost),
+        ManaChanged(
+          id: id,
+          target: TargetActionResolver.targetOf(token),
+          amount: -cost,
+        ),
       )?.note;
     });
-    if (note case final note?) {
-      rollHistory.add(note, turnId: () => ask.turnId);
+    if (note case final note?) rollHistory.add(note, turnId: () => turnId);
+  }
+
+  // Not at once: what is paid at the start of a turn belongs to that turn.
+  void _shieldLater() {
+    final map = _map;
+    if (_isShielding ||
+        map.zones.isEmpty ||
+        !map.effects.any((effect) => effect.spellId == spellShieldId)) {
+      return;
+    }
+
+    _isShielding = true;
+    scheduleMicrotask(() {
+      _isShielding = false;
+      if (!_isDisposed) _shieldFromZones();
+    });
+  }
+
+  // The Spell Shields of this device pay for each zone when it first does something to
+  // their mages, and end when there is not enough Mana. A cast that works on them at
+  // once has asked for that itself.
+  void _shieldFromZones() {
+    for (final MapEntry(key: tokenId, value: castIds) in {
+      for (final token in _map.tokens)
+        if (!token.isDefeated && _has(token.id, spellShieldId))
+          token.id: [
+            for (final zone in _map.zones)
+              if (zone.casterId != token.id) zone.castId,
+          ],
+    }.entries) {
+      for (final castId in castIds) {
+        final token = _map.tokenById(tokenId);
+        final zone = _map.zoneOf(castId);
+        final character = token == null
+            ? null
+            : spellEffects.characterOf(token);
+        if (token == null ||
+            character == null ||
+            !_has(tokenId, spellShieldId)) {
+          break;
+        }
+        if (zone == null || !SpellEffectService.isUnder(_map, zone, token)) {
+          continue;
+        }
+
+        final isPaid = _map.isShieldedFrom(zone, tokenId);
+        final cost = findSpellById(zone.spellId)?.manaCostAt(zone.step) ?? 0;
+        if (!isPaid && character.combat.availableMana < cost) {
+          _endShield(token);
+          break;
+        }
+
+        final turnId = battleMap.turnId;
+        final isDone = battleMap.perform(
+          ShieldFromSpellZone(castId, targetId: tokenId),
+          by: _actorOf(token),
+        );
+        if (!isDone || isPaid) continue;
+
+        _spend(token, cost, id: const Uuid().v4(), turnId: turnId);
+        _note(SpellNoteKind.shielded, token, token.label, turnId);
+      }
     }
   }
 
@@ -700,13 +796,14 @@ class SpellCastsController extends ChangeNotifier {
     CastPlan plan,
     SpellDispelRule rule,
     Set<String> spared,
+    HexCell castFrom,
   ) {
     final spell = plan.cast.spell;
     final isShared = rule == SpellDispelRule.inArea;
     // With nobody picked it is for the spells on the caster.
     final target = plan.cast.target;
     final tokens = isShared
-        ? _tokensAround(caster, spell)
+        ? _tokensAround(castFrom, spell)
         : [
             if (target == null)
               caster
@@ -730,10 +827,16 @@ class SpellCastsController extends ChangeNotifier {
               targetName: token.label,
               spellpower: effect.spellpower,
             ),
+      // TODO: Do not name a hidden glyph to one who does not see it: Anti-Magic Burst
+      // tells of it before the test. It could be an "Unknown magic" with no spellpower.
+      // The row has to stay, or there may be no test at all.
+      //
+      // TODO: Let Dispel Magic take off a zone that moves with its mage (Entropic
+      // Cloud, Miasma, Wrath of the Elvhen) when the target is that mage.
       if (isShared)
         for (final zone in _map.zones)
           if (_map.centerOf(zone) case final center?
-              when BattleMap.metersBetween(center, caster.cell) <= radius)
+              when BattleMap.metersBetween(center, castFrom) <= radius)
             (
               key: (castId: zone.castId, targetId: null),
               spellId: zone.spellId,
@@ -839,6 +942,11 @@ class SpellCastsController extends ChangeNotifier {
 
   // -- Spellbloom -------------------------------------------------------------
 
+  // TODO: Offer it only where the sheet of the mage is. The game master can end the
+  // Spellbloom of a hero of another device now, and the points are lost.
+  //
+  // TODO: Add the 2 stunt points of Spell Might, and show the sum on the button.
+  //
   // The stunt points [zone] gives when its caster ends it now. Null when it gives
   // none, or it is not their turn.
   int? pointsOf(SpellZone zone) {
@@ -894,6 +1002,7 @@ class SpellCastsController extends ChangeNotifier {
     _bloomPoints.removeWhere((_, one) => one.turnId != turnId);
     if (_unanswered.isNotEmpty) scheduleMicrotask(_answerAsked);
     if (_held.isNotEmpty) _advanceLater();
+    _shieldLater();
     notifyListeners();
   }
 
@@ -936,7 +1045,9 @@ class SpellCaster {
 
   // The sheet has set the cast going by itself.
   void onLaunched(CastPlan plan, Set<String> spared) {
-    if (_token case final token?) _casts._workOn(token, plan, spared);
+    if (_token case final token?) {
+      _casts._workOn(token, plan, spared, castFrom: token.cell);
+    }
   }
 
   // The Mana of a cast is spent, whether it was a success or not.

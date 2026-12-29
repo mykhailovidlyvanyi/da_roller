@@ -100,7 +100,7 @@ class SpellCastsPanel extends StatelessWidget {
   }
 
   Widget _buildQuestion(CastAsked ask, AppLocalizations l10n) => Column(
-    key: ValueKey('cast-question-${ask.mage.tokenId}'),
+    key: ValueKey('cast-question-${ask.id}'),
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 4,
     children: [
@@ -111,14 +111,14 @@ class SpellCastsPanel extends StatelessWidget {
         runSpacing: 4,
         children: [
           OutlinedButton(
-            key: ValueKey('stop-cast-${ask.mage.tokenId}'),
+            key: ValueKey('stop-cast-${ask.id}'),
             onPressed: canRoll && casts.canPayFor(ask)
                 ? () => casts.answer(ask, isStopped: true)
                 : null,
             child: Text(l10n.castQuestionStop(ask.cost)),
           ),
           TextButton(
-            key: ValueKey('let-cast-${ask.mage.tokenId}'),
+            key: ValueKey('let-cast-${ask.id}'),
             onPressed: () => casts.answer(ask, isStopped: false),
             child: Text(l10n.castQuestionLet),
           ),

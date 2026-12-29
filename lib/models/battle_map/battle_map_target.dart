@@ -61,6 +61,10 @@ class BattleMapTarget {
   // Null where no more targets can be picked, as on a test screen.
   final SecondaryTargetPicking? picking;
 
+  // This target as it is by now, for what outlives the build it was made for: null
+  // once it or the one who acts has left the map.
+  final BattleMapTarget? Function()? latest;
+
   const BattleMapTarget({
     required this.tokenId,
     required this.name,
@@ -70,6 +74,7 @@ class BattleMapTarget {
     required this.turnStart,
     this.secondaries = const [],
     this.picking,
+    this.latest,
   });
 
   int get meters => BattleMap.metersBetween(hero, cell);

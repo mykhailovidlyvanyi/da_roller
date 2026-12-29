@@ -92,6 +92,8 @@ class BattleMapZones extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          // TODO: Show how a glyph goes off with an effect that spreads over all of the
+          // zone it works in, for Glyph of Neutralization from 2 metres to 10.
           for (final zone in shown)
             Positioned.fill(
               child: Opacity(

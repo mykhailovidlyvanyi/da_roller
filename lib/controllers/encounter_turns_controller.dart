@@ -8,6 +8,7 @@ import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/turn_runner.dart';
@@ -81,6 +82,9 @@ class EncounterTurnsController extends ChangeNotifier {
   final NpcRosterController npcs;
   final DeviceHeroes heroes;
   final TargetTestsController? tests;
+
+  // What the casts of this turn still wait for. Null where nobody can stop them.
+  final SpellCastsController? casts;
   final RollHistoryController rollHistory;
 
   // By the ids of the tokens.
@@ -141,6 +145,7 @@ class EncounterTurnsController extends ChangeNotifier {
     required this.heroes,
     required this.rollHistory,
     this.tests,
+    this.casts,
   }) {
     battleMap.addListener(_onMapChanged);
     npcs
@@ -233,10 +238,11 @@ class EncounterTurnsController extends ChangeNotifier {
   }
 
   // Whether the one with this token has the major action left, or somebody still has
-  // to roll, for the spells on them too. Of a hero of another device only the tests
+  // to roll or to answer, for the spells on them too. Of a hero of another device only the tests
   // and those spells are known here.
   bool _losesOnEnd(BattleMapToken token) {
     if (SpellTurnService.stepsOf(battleMap.map).isNotEmpty) return true;
+    if (casts?.isAwaitedBy(token.id) ?? false) return true;
 
     final tests = this.tests;
     if (_sheetOf(token) case (:final character, :final rolls)) {

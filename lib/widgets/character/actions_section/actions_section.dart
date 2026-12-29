@@ -20,13 +20,11 @@ import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/area_pick_request.dart';
-import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/roll_effect.dart';
-import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/weapons/ranged_weapon.dart';
 import 'package:da_roller/models/weapons/weapon.dart';
@@ -39,6 +37,7 @@ import 'package:da_roller/services/expert_strike_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
+import 'package:da_roller/widgets/character/actions_section/action_target.dart';
 import 'package:da_roller/widgets/character/actions_section/active_effects.dart';
 import 'package:da_roller/widgets/character/actions_section/guard_up_button.dart';
 import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
@@ -59,19 +58,6 @@ typedef PerformAction = Future<DiceRollResult?> Function(
   DiceRoll? roll,
   CombatEffect? effect,
   int manaCost,
-});
-
-// The token the hero acts against on the battle map, as the rolls against it
-// name it, how far it is and whether an action reaches it, null for one made
-// on no one. See BattleMapTarget.
-// A spell may go on from it to [secondaries], each [fromTarget] metres away
-// from it, picked with [picking], see BattleMapTarget.
-typedef ActionTarget = ({
-  RollTarget token,
-  int meters,
-  TargetReach? Function(GameAction action) reachOf,
-  List<({RollTarget token, int fromTarget})> secondaries,
-  SecondaryTargetPicking? picking,
 });
 
 // Everything the hero can do on their turn, in three lists by what it costs. A
@@ -434,53 +420,8 @@ class _ActionsSectionState extends State<ActionsSection> {
   bool _isTooLate(GameAction action) =>
       action.isBeforeMajorAction && widget.combat.majorActionsUsed > 0;
 
-  // The target of [action]. A spell whose area or targets are picked on the map
-  // apart has none.
-  ActionTarget? _targetOf(GameAction action) =>
-      action.spell?.isPickedOnMap ?? false ? null : widget.target;
-
-  // Why [action] cannot be made on the target, or null when it can or is
-  // made on no one.
-  String? _targetNote(GameAction action) {
-    final target = _targetOf(action);
-    if (target == null) return null;
-
-    final l10n = context.l10n;
-
-    return switch (target.reachOf(action)) {
-      TargetReach.tooFar => l10n.actionTargetTooFar(
-        target.token.name,
-        target.meters,
-      ),
-      TargetReach.tooClose => l10n.actionTargetTooClose(target.token.name),
-      TargetReach.inReach || null => null,
-    };
-  }
-
-  // Who the rolls of [action] are made against: the target, when the action
-  // reaches it.
-  RollTarget? _rollTargetOf(GameAction action) {
-    final target = _targetOf(action);
-
-    return target != null && target.reachOf(action) == TargetReach.inReach
-        ? target.token
-        : null;
-  }
-
-  // The secondary targets of [spell] that are still near enough to its first
-  // target, when the action reaches that one.
-  List<RollTarget> _secondaryTargetsOf(GameAction action, Spell spell) {
-    final secondary = spell.secondaryTargets;
-    final target = widget.target;
-    if (secondary == null || target == null || _rollTargetOf(action) == null) {
-      return const [];
-    }
-
-    return [
-      for (final (:token, :fromTarget) in target.secondaries)
-        if (fromTarget <= secondary.meters) token,
-    ];
-  }
+  String? _targetNote(GameAction action) =>
+      actionTargetNote(context.l10n, widget.target, action);
 
   bool _canTake(GameAction action) =>
       !action.isBlocked && _targetNote(action) == null;
@@ -959,7 +900,7 @@ class _ActionsSectionState extends State<ActionsSection> {
 
     final result = await widget.onPerform(
       action,
-      roll: _testRoll(test).withTarget(_rollTargetOf(action)),
+      roll: _testRoll(test).withTarget(rollTargetOf(widget.target, action)),
     );
     if (!heals || result == null || !mounted) return;
 
@@ -1057,8 +998,8 @@ class _ActionsSectionState extends State<ActionsSection> {
           keyPrefix: 'action',
           style: SpellCastButtonStyle.captioned,
           targetNote: _targetNote(action),
-          target: _rollTargetOf(action),
-          secondaryTargets: _secondaryTargetsOf(action, spell),
+          target: rollTargetOf(widget.target, action),
+          secondaryTargets: secondaryTargetsOf(widget.target, action),
           picking: widget.target?.picking,
           onPickArea: widget.onPickArea,
         ),
@@ -1257,7 +1198,10 @@ class _ActionsSectionState extends State<ActionsSection> {
   void _attack(GameAction action, ActionAttack attack) {
     widget.onPerform(
       action,
-      roll: _attackRoll(action, attack).withTarget(_rollTargetOf(action)),
+      roll: _attackRoll(
+        action,
+        attack,
+      ).withTarget(rollTargetOf(widget.target, action)),
       effect: action.effects.firstOrNull,
       manaCost: attack.manaCost,
     );
