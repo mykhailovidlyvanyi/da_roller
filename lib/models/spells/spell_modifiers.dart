@@ -192,11 +192,9 @@ class SpellModifiers {
     stuntPointsAgainst: stuntPointsAgainst,
   );
 
-  // How much it changes in all, to tell whether that has changed for one cast, see
-  // TokenEffect.
-  int get weight => [
+  // The numbers it adds or takes, for which more is always the same way.
+  List<int> get _numbers => [
     defence,
-    shieldDefence ?? 0,
     rangedDefence,
     armor,
     speed,
@@ -215,6 +213,26 @@ class SpellModifiers {
     tests,
     testsAgainstSpellpower,
     willpowerTests,
+    attackAgainst,
+    damageAgainst,
+    stuntPointsAgainst,
+  ];
+
+  // Whether one adds to what the other takes from, as an Entropic Cloud does for the
+  // two sides.
+  bool isOppositeOf(SpellModifiers other) =>
+      _numbers.indexed.any(
+        (one) => one.$2.sign * other._numbers[one.$1].sign < 0,
+      ) ||
+      attributes.entries.any(
+        (one) => one.value.sign * other.attribute(one.key).sign < 0,
+      );
+
+  // How much it changes in all, to tell whether that has changed for one cast, see
+  // TokenEffect.
+  int get weight => [
+    ..._numbers,
+    shieldDefence ?? 0,
     ...attributes.values,
     if (lightningAttackCost != null) 1,
     restriction.index,
@@ -227,8 +245,5 @@ class SpellModifiers {
     if (blocksHealing) 1,
     if (blocksStuntPoints) 1,
     if (blocksCasting) 1,
-    attackAgainst,
-    damageAgainst,
-    stuntPointsAgainst,
   ].fold(0, (sum, value) => sum + value.abs());
 }

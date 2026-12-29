@@ -789,7 +789,6 @@ class SpellEffectsController extends ChangeNotifier {
     ];
     for (final targetId in switch (rule.fall) {
       SpellFall.thoseWhoFail => failed,
-      SpellFall.thoseWhoPass => rolled.keys.where((id) => rolled[id]!),
       SpellFall.nobody || SpellFall.everyone => const <String>[],
     }) {
       if (battleMap.map.tokenById(targetId) case final target?) {

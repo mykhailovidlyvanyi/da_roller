@@ -202,8 +202,7 @@ class SpellDevice {
         ? (token.sourceId == hero?.id ? heroes.byId(token.sourceId) : null)
         : npcs.copyOf(token)?.character,
     canReroll: followUps.canReroll,
-    // The most of 1d3.
-    rollDie: (sides) => sides,
+    rollDie: (sides) => rounds ?? sides,
     roll: (token, roll) => _roll(token.id, roll),
     changeCombat: (token, change) =>
         this.change(token.id, (character) => change(character.combat)),
@@ -253,6 +252,9 @@ class SpellDevice {
   }
 
   int die = 1;
+
+  // What the die of the rounds of a glyph shows. The most of it when null.
+  int? rounds;
   Future<void> Function()? whileRolling;
   DiceRollResult? lastResult;
   int _casts = 0;

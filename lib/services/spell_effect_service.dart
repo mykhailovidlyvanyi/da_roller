@@ -216,12 +216,13 @@ class SpellEffectService {
 
   // The auras of several casters may lie over each other, but one spell counts once:
   // the one on the token itself, or else the one with the lesser id, the same one on
-  // every device.
+  // every device. The help of an ally and the harm of an enemy both count.
   static bool _overrules(TokenEffect other, TokenEffect one) {
     if (identical(other, one) ||
         other.effect.spellId != one.effect.spellId ||
         other.needsUpkeep ||
-        one.needsUpkeep) {
+        one.needsUpkeep ||
+        other.modifiers.isOppositeOf(one.modifiers)) {
       return false;
     }
 

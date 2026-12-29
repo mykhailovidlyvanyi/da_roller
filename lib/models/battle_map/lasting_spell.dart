@@ -17,6 +17,11 @@ enum SpellEffectSpan {
   // Until the next turn of the target starts, or for as many of their turns as it has
   // rounds. Only for what is on a token.
   targetTurn,
+
+  // Rounds counted from the one it was put in, that one included. It ends at the start
+  // of the turn of the target, and the turns of the caster change nothing. Only for
+  // what is on a token.
+  targetRounds,
 }
 
 // A spell that lasts on the battle map, on a token or in a place. It keeps what the
@@ -44,8 +49,9 @@ abstract class LastingSpell {
   // has begun counts them, see [endRound].
   final int? rounds;
 
-  // The round in which it ends, at the start of the turn of the caster. Null until
-  // a fight counts it. So nothing has to change from round to round.
+  // The round in which it ends, at the start of the turn of the caster, or of the
+  // target, see SpellEffectSpan.targetRounds. Null until a fight counts it. So nothing
+  // has to change from round to round.
   final int? endRound;
 
   // Whether the caster may still pay for one more round. Such a spell waits for

@@ -150,26 +150,30 @@ class BattleMap {
       return max(1, putAt + rounds - turnsOf(targetId) + (isTheirTurn ? 1 : 0));
     }
     if (spell.endRound case final endRound?) {
+      if (spell.span == SpellEffectSpan.targetRounds) {
+        // It goes on until the turn of the target in its last round.
+        return max(1, endRound - (encounter?.round ?? 0));
+      }
       return max(0, endRound - _roundOf(spell.casterId));
     }
     return spell.span == SpellEffectSpan.minutes ? null : spell.rounds;
   }
 
-  // The round as [casterId] counts it: a new one comes with their turn. For one who
+  // The round as [tokenId] counts it: a new one comes with their turn. For one who
   // has no turns any more it comes with the round itself, or their effects would
   // never end.
-  int _roundOf(String casterId) {
+  int _roundOf(String tokenId) {
     final fight = encounter;
     if (fight == null) return 0;
 
-    final started = _hasTurns(casterId)
-        ? fight.combatantOf(casterId)!.startedRound
+    final started = _hasTurns(tokenId)
+        ? fight.combatantOf(tokenId)!.startedRound
         : 0;
     return started > 0 ? started : max(1, fight.round);
   }
 
-  bool _hasTurns(String casterId) =>
-      _canAct(casterId) && encounter?.combatantOf(casterId) != null;
+  bool _hasTurns(String tokenId) =>
+      _canAct(tokenId) && encounter?.combatantOf(tokenId) != null;
 
   BattleMap _withoutEnded() {
     if (effects.isEmpty && zones.isEmpty || encounter?.hasBegun != true) {
@@ -201,6 +205,11 @@ class BattleMap {
   // The last round of [spell], once a fight counts them.
   int? _endRoundOf(LastingSpell spell) {
     final rounds = spell.rounds;
+    if (rounds != null &&
+        spell.endRound == null &&
+        spell.span == SpellEffectSpan.targetRounds) {
+      return encounter!.round + rounds;
+    }
 
     return rounds == null || !spell.countsRounds || spell.endRound != null
         ? spell.endRound
@@ -212,6 +221,9 @@ class BattleMap {
       return turnsOf(spell.targetId) > spell.putAt + (spell.rounds ?? 0);
     }
     if (endRound == null) return false;
+    if (spell is SpellEffect && spell.span == SpellEffectSpan.targetRounds) {
+      return _roundOf(spell.targetId) >= endRound;
+    }
 
     final left = endRound - _roundOf(spell.casterId);
     return left < 0 ||
@@ -223,7 +235,8 @@ class BattleMap {
   SpellEffect? _afterFight(SpellEffect effect) => switch (effect.span) {
     SpellEffectSpan.rounds ||
     SpellEffectSpan.encounter ||
-    SpellEffectSpan.targetTurn => null,
+    SpellEffectSpan.targetTurn ||
+    SpellEffectSpan.targetRounds => null,
     SpellEffectSpan.minutes => effect.copyWith(
       rounds: max(1, roundsLeftOf(effect) ?? effect.rounds ?? 1),
       endRound: () => null,
@@ -627,7 +640,7 @@ class BattleMap {
       span: countsTurns
           ? SpellEffectSpan.targetTurn
           : dieSides != null
-          ? SpellEffectSpan.rounds
+          ? SpellEffectSpan.targetRounds
           : rule?.lastsUntilNextTurn ?? false
           ? SpellEffectSpan.targetTurn
           : SpellEffectSpan.untilRemoved,
@@ -818,9 +831,9 @@ class BattleMap {
   BattleMap _withZonesSince(BattleMap before) {
     if (zones.isEmpty && zoneEvents.isEmpty) return this;
 
-    final isSameTurn =
-        _turnNumber == before._turnNumber &&
-        encounter?.id == before.encounter?.id;
+    // The first roll of initiative makes a fight, but only its begin takes away what
+    // is left to do, as with the attacks.
+    final isSameTurn = _turnNumber == before._turnNumber;
     final events = _ZoneEvents(
       isSameTurn
           ? this

@@ -791,6 +791,7 @@ const List<Spell> spells = [
     targetNumber: 19,
     test: SpellTest(
       focusIds: ['dexterity_acrobatics'],
+      timing: SpellTestTiming.inArea,
       onSuccess: ReducedDamage(SpellRoll.damage(2)),
     ),
     prerequisites: [SpellPrerequisiteSpell('fireball')],
@@ -1033,6 +1034,7 @@ const List<Spell> spells = [
     targetNumber: 21,
     test: SpellTest(
       focusIds: ['constitution_stamina'],
+      timing: SpellTestTiming.inArea,
       onSuccess: ReducedDamage(SpellRoll.damage(2, isPenetrating: true)),
     ),
     prerequisites: [SpellPrerequisiteSpell('curse_of_mortality')],

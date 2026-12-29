@@ -216,6 +216,14 @@ class SpellCasting {
   // of it does not matter here.
   bool get canRollEffect => !combat.isDying;
 
+  // Whether the zone of [spell] on the battle map asks for its damage itself, for
+  // those who come to it, and the cast deals none.
+  bool isEffectOfZone(Spell spell) =>
+      combat.tokenEffects != null &&
+      !spell.isCustom &&
+      ActiveSpellService.isZone(spell.id) &&
+      spell.test?.timing == SpellTestTiming.inArea;
+
   // The damage or healing counts once after a successful cast. It still can be
   // rolled, as the GM may allow it.
   bool isEffectReady(Spell spell) =>

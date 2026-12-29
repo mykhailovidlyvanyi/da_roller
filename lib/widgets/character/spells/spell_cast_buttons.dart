@@ -230,7 +230,7 @@ class SpellCastButtons extends StatelessWidget {
           spacing: 4,
           children: [castButton, ...underCast],
         ),
-      if (effect != null)
+      if (effect != null && !casting.isEffectOfZone(spell))
         _button(
           key: '$keyPrefix-effect-roll-${spell.id}',
           label: '$rollLabel (${spellEffectText(l10n, casting, spell)})',

@@ -58,8 +58,8 @@ void main() {
     }
   });
 
-  Future<void> begin() async {
-    for (final (index, id) in ids.indexed) {
+  Future<void> begin({List<String> order = ids}) async {
+    for (final (index, id) in order.indexed) {
       gm.map.perform(
         RollInitiative(
           tokenId: id,
@@ -301,19 +301,76 @@ void main() {
     });
   });
 
+  for (final spellId in ['inferno', 'death_cloud']) {
+    group('$spellId does nothing by the cast itself', () {
+      setUp(meet);
+
+      test('but at the start of a turn and on those who come', () async {
+        await cast(spellId, place: cellOf('g1'), on: ['aria', 'bran', 'g1']);
+        expect(aria.tests.involving('aria'), isEmpty);
+        expect(aria.awaited, isEmpty);
+        expect([for (final id in ids) health(id)], [40, 40, 40, 40]);
+        expect([for (final id in ids) isProne(id)], everyElement(isFalse));
+        expect(map().effects, isEmpty);
+        expect(zones(), [spellId]);
+
+        await next();
+        expect(bran.awaited, ['$spellId test bran', '$spellId roll aria?']);
+        await zoneTest('bran', spellId, passes: false);
+        await zoneRoll('aria', spellId, die: 1);
+        expect(health('bran'), 33);
+
+        await move('g2', away);
+        expect(aria.awaited, isEmpty);
+        await move('g2', const HexCell(11, 8));
+        expect(gm.awaited, ['$spellId test g2', '$spellId roll aria?']);
+        await zoneTest('g2', spellId, passes: false);
+        await zoneRoll('aria', spellId, die: 1);
+        expect(health('g2'), 33);
+        expectSameEverywhere();
+      });
+
+      test('so a Spell Shield pays nothing for it', () async {
+        await cast('spell_shield', by: 'bran');
+        final mana = sheet('bran').combat.currentMana;
+        await cast(spellId, place: cellOf('bran'), on: ['bran']);
+        expect(sheet('bran').combat.currentMana, mana);
+        expect(spellsOn('bran'), ['spell_shield']);
+      });
+    });
+  }
+
+  test('what a zone asks for stays until the fight begins', () async {
+    await meet(fights: false);
+    await cast('tempest', place: away);
+    await move('g1', away);
+    final awaited = ['tempest test g1', 'tempest roll aria?'];
+    expect(gm.awaited, awaited);
+
+    for (final (index, id) in ids.indexed) {
+      gm.map.perform(
+        RollInitiative(
+          tokenId: id,
+          roll: InitiativeRoll(dice: List.filled(3, 6 - index), modifier: 0),
+        ),
+        by: gameMaster,
+      );
+      await pumpEventQueue();
+      expect(gm.awaited, awaited);
+    }
+    await zoneTest('g1', 'tempest', passes: false);
+    expect(aria.awaited, ['tempest roll aria']);
+
+    gm.map.perform(const BeginEncounter(), by: gameMaster);
+    await pumpEventQueue();
+    expect(aria.awaited, isEmpty);
+    expect(map().zoneEvents, isEmpty);
+    expect(zones(), ['tempest']);
+    expectSameEverywhere();
+  });
+
   group('Inferno', () {
     setUp(meet);
-
-    test('knocks down those who pass the test of the cast', () async {
-      await cast(
-        'inferno',
-        place: cellOf('g1'),
-        on: ['bran', 'g1', 'g2'],
-        passing: {'g1', 'bran'},
-      );
-      expect([for (final id in ids) isProne(id)], [false, true, true, false]);
-      expect(map().effects, isEmpty);
-    });
 
     test('burns on who leaves, until they pass a test', () async {
       await cast('inferno', place: away);
@@ -387,6 +444,15 @@ void main() {
       await zoneTest('bran', 'blizzard', passes: false);
       expect(isProne('bran'), isTrue);
       expect(aria.awaited, isEmpty);
+    });
+
+    test('two of them hinder as one, whoever casts them', () async {
+      await cast('blizzard', place: away);
+      await cast('blizzard', by: 'g1', place: away);
+      expect(zones(), hasLength(2));
+      await move('bran', away);
+      expect(bonusOf('bran', attack), -2);
+      expect(total('bran', (m) => m.rangedAttack), -5);
     });
 
     test('hinders attacks while one stands in it', () async {
@@ -633,6 +699,34 @@ void main() {
     });
   });
 
+  group('Two Entropic Clouds', () {
+    int stuntPoints(String id) => total(id, (m) => m.stuntPoints);
+
+    test('of an ally and of an enemy make nothing together', () async {
+      await meet();
+      await cast('entropic_cloud', on: ['g1', 'g2'], passing: {'g2'});
+      await cast(
+        'entropic_cloud',
+        by: 'g1',
+        on: ['aria', 'bran'],
+        passing: {'bran'},
+      );
+      // Bran and g2 have passed the test of the enemy.
+      expect([for (final id in ids) bonusOf(id, attack)], [0, 2, 0, 2]);
+      expect([for (final id in ids) stuntPoints(id)], [0, 1, 0, 1]);
+      expectSameEverywhere();
+    });
+
+    test('of two allies help as one', () async {
+      await meet();
+      await cast('entropic_cloud');
+      await cast('entropic_cloud', by: 'bran');
+      expect(zones(), hasLength(2));
+      expect([bonusOf('aria', attack), bonusOf('bran', attack)], [2, 2]);
+      expect([stuntPoints('aria'), stuntPoints('bran')], [1, 1]);
+    });
+  });
+
   group('Glyph of Warding', () {
     const willpower = DiceRoll(
       type: DiceRollType.attribute,
@@ -692,12 +786,71 @@ void main() {
 
       await move('g2', const HexCell(7, 7));
       expect(gm.awaited, isEmpty);
-      // Three rounds, the most of 1d3.
-      await next(3 * round - 1);
+      // This round and two more, the most of 1d3, and then until the turn of g1.
+      await next(3 * round + 1);
       expect(spellsOn('g1'), ['glyph_of_paralysis']);
       await next();
       expect(spellsOn('g1'), isEmpty);
       expectSameEverywhere();
+    });
+
+    for (final rounds in [1, 2]) {
+      group('that lasts for $rounds rounds of its target', () {
+        // The turns go in [order], and g1 comes to the glyph after [passed] of them.
+        Future<void> paralyse(List<String> order, {int passed = 0}) async {
+          await meet(fights: false);
+          await begin(order: order);
+          await next(passed);
+          await cast('glyph_of_paralysis', place: const HexCell(8, 5));
+          gm.rounds = rounds;
+          await move('g1', const HexCell(8, 6));
+          await zoneTest('g1', 'glyph_of_paralysis', passes: false);
+          expect(map().roundsLeftOf(map().effects.single), rounds);
+        }
+
+        // Is over at the start of the turn of g1 that is [turns] turns away.
+        Future<void> expectOverIn(int turns) async {
+          await next(turns - 1);
+          expect(spellsOn('g1'), ['glyph_of_paralysis']);
+          expect(defence('g1'), 7);
+          expect(map().roundsLeftOf(map().effects.single), 1);
+          await next();
+          expect(map().currentToken!.id, 'g1');
+          expect(spellsOn('g1'), isEmpty);
+          expectSameEverywhere();
+        }
+
+        test('takes the rest of the turn it works in', () async {
+          await paralyse(['g1', 'aria', 'bran', 'g2']);
+          await expectOverIn(rounds * round);
+        });
+
+        test('counts the round in which its target has acted', () async {
+          await paralyse(['g1', 'aria', 'bran', 'g2'], passed: 2);
+          await expectOverIn(rounds * round - 2);
+        });
+
+        test('takes the turn its target has not had in the round', () async {
+          await paralyse(['bran', 'aria', 'g1', 'g2'], passed: 4);
+          await next(2);
+          expect(map().currentToken!.id, 'g1');
+          expect(spellsOn('g1'), ['glyph_of_paralysis']);
+          await expectOverIn(rounds * round);
+        });
+      });
+    }
+
+    test('ends with the round for one who has no turns', () async {
+      await meet(fights: false);
+      await begin(order: ['aria', 'bran', 'g2']);
+      await cast('glyph_of_paralysis', place: const HexCell(8, 5));
+      gm.rounds = 1;
+      await move('g1', const HexCell(8, 6));
+      await zoneTest('g1', 'glyph_of_paralysis', passes: false);
+      await next(2);
+      expect(spellsOn('g1'), ['glyph_of_paralysis']);
+      await next();
+      expect(spellsOn('g1'), isEmpty);
     });
 
     test('is used up by one who passes the test too', () async {

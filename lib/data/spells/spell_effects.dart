@@ -5,7 +5,7 @@ import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_modifiers.dart';
 
 // Whom a spell knocks down.
-enum SpellFall { nobody, thoseWhoFail, thoseWhoPass, everyone }
+enum SpellFall { nobody, thoseWhoFail, everyone }
 
 // Where a spell throws those it is cast on, see MoveTokensBySpell.
 enum SpellThrow {
@@ -136,11 +136,12 @@ class SpellEffectRule {
   // How long that lasts, for one that has no rounds of its own.
   final bool lastsUntilNextTurn;
 
-  // The rounds that lasts are one die with this many sides. Null for no die.
+  // The rounds that lasts are one die with this many sides, see
+  // SpellEffectSpan.targetRounds. Null for no die.
   final int? roundsDie;
 
-  // Whether those rounds are the turns of the target, the one that goes on included,
-  // and not of the caster.
+  // Whether those rounds are so many turns of the target, the one that goes on
+  // included, see SpellEffectSpan.targetTurn.
   final bool countsTargetTurns;
 
   // Whether it lasts on the caster alone, whoever stands in the area of the spell.
@@ -427,7 +428,6 @@ const Map<String, SpellEffectRule> spellEffectRules = {
   // What the zones leave on those who were in them, and whom their casts knock down.
   'inferno': SpellEffectRule(
     modifiers: SpellModifiers(),
-    fall: SpellFall.thoseWhoPass,
     isLeftByZone: true,
     turn: SpellTurnRule(
       escape: SpellEscape.startOfTurn,

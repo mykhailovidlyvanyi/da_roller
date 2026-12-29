@@ -166,6 +166,7 @@ void main() {
   Future<void> play(
     WidgetTester tester, {
     bool isInEncounter = false,
+    int magic = 2,
     List<String> spellIds = const [
       'group_heal',
       'flame_blast',
@@ -219,7 +220,7 @@ void main() {
         first.copyWith(
           status: CharacterStatus.completed,
           info: const CharacterInfo(name: 'Aria', characterClassId: 'mage'),
-          attributes: attributes(magic: 2),
+          attributes: attributes(magic: magic),
           spellIds: spellIds,
           combat: CharacterCombat(
             maxHealth: 40,
@@ -694,6 +695,29 @@ void main() {
         tests: tests,
       );
     }
+
+    testWidgets('the cast of an Inferno asks nobody and offers no damage', (
+      tester,
+    ) async {
+      keepEffects();
+      await play(tester, magic: 4, spellIds: const ['inferno', 'fireball']);
+      await showSpell(tester, 'action-pick-area-inferno');
+      expect(onMap('action-effect-roll-fireball'), findsOne);
+      expect(onMap('action-effect-roll-inferno'), findsNothing);
+      await pick(tester, 'inferno');
+      await tapCell(tester, beside(2));
+      await cast(tester);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+
+      expect(map.map.zones.single.spellId, 'inferno');
+      expect(asked(), isEmpty);
+      expect(dealt, isEmpty);
+      expect(health(bran()), 20);
+      expect(key('spell-turn-panel'), findsNothing);
+      await showSpell(tester, 'action-pick-area-inferno');
+      expect(onMap('action-effect-roll-inferno'), findsNothing);
+    });
 
     testWidgets('Grease is on the map with its name, and is set on fire and '
         'removed there', (tester) async {
