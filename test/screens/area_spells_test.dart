@@ -14,6 +14,7 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -736,6 +737,62 @@ void main() {
       expect(onMap('map-zone-${zone.castId}'), findsOne);
       expect(visibleZones(map.map, BattleMapActor.hero(branId)), isEmpty);
       expect(visibleZones(map.map, gm), [zone]);
+    });
+
+    testWidgets('a move to a hidden glyph before a fight is refused, and does '
+        'not tell of it', (tester) async {
+      await play(tester);
+      // Of the Genlock, so Aria does not see it.
+      final glyph = beside(4);
+      map.perform(
+        PutSpellZone(
+          SpellZone(
+            castId: 'hidden',
+            spellId: 'glyph_of_paralysis',
+            casterId: 'Genlock',
+            casterKind: BattleMapTokenKind.npc,
+            magic: 2,
+            spellpower: 12,
+            span: SpellEffectSpan.untilRemoved,
+            center: glyph,
+            radius: 2,
+          ),
+        ),
+        by: gm,
+      );
+      await tester.pumpAndSettle();
+      expect(onMap('map-zone-hidden'), findsNothing);
+
+      final own = map.map.tokens.first;
+      final field = tester.renderObject<RenderBox>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint && widget.painter is BattleMapGridPainter,
+        ),
+      );
+      Offset at(HexCell cell) => field.localToGlobal(HexLayout.centerOf(cell));
+      final gesture = await tester.startGesture(at(own.cell));
+      await gesture.moveBy(const Offset(0, 40));
+      await gesture.moveTo(at(HexCell(glyph.column, glyph.row + 1)));
+      await tester.pump();
+      final way = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<BattleMapMovePainter>()
+          .single;
+      expect(
+        way.stretches.map((stretch) => stretch.color),
+        isNot(contains(AppColors.mapTooFar)),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(map.map.tokenById(own.id)!.cell, own.cell);
+      expect(
+        find.text('You cannot stand here before the fight begins'),
+        findsOne,
+      );
+      expect(find.textContaining('Glyph'), findsNothing);
     });
   });
 }

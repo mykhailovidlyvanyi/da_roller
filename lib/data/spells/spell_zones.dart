@@ -73,6 +73,10 @@ class SpellZoneRule {
 
   final SpellZoneLimit limit;
 
+  // How near to its middle no token but that of the caster may be put before a fight
+  // begins, so that nobody sets it off then. Null for one that keeps nobody away.
+  final int? keepsAwayMeters;
+
   // The damage of a zone that can be set on fire: to all inside at once, and then to
   // those who start their turn there. It burns for Magic rounds. Null for the others.
   final SpellRoll? fire;
@@ -89,6 +93,7 @@ class SpellZoneRule {
     this.isHidden = false,
     this.isSingleUse = false,
     this.limit = SpellZoneLimit.none,
+    this.keepsAwayMeters,
     this.fire,
   });
 
@@ -220,5 +225,6 @@ const Map<String, SpellZoneRule> spellZoneRules = {
     isHidden: true,
     isSingleUse: true,
     limit: SpellZoneLimit.magic,
+    keepsAwayMeters: 2,
   ),
 };

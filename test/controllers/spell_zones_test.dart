@@ -710,6 +710,165 @@ void main() {
     });
   });
 
+  group('Glyph of Paralysis before a fight', () {
+    // Aria is at (8, 8), one hexagon from it, and the others farther away.
+    const glyph = HexCell(8, 7);
+    const beside = HexCell(8, 6);
+
+    // Whether [by] may move the token of [id] to [to].
+    Future<bool> goes(String id, HexCell to, {BattleMapActor? by}) async {
+      final device = by == null ? ownerOf(id) : gm;
+      final isMoved = device.map.perform(
+        MoveBattleMapToken(tokenId: id, to: to),
+        by: by ?? (id.startsWith('g') ? gameMaster : BattleMapActor.hero(id)),
+      );
+      await pumpEventQueue();
+      expectSameEverywhere();
+      return isMoved;
+    }
+
+    void rollInitiative() {
+      for (final (index, id) in ids.indexed) {
+        gm.map.perform(
+          RollInitiative(
+            tokenId: id,
+            roll: InitiativeRoll(dice: List.filled(3, 6 - index), modifier: 0),
+          ),
+          by: gameMaster,
+        );
+      }
+    }
+
+    setUp(() async {
+      await meet(fights: false);
+      await cast('glyph_of_paralysis', place: glyph);
+    });
+
+    test('keeps away all but its caster, until the fight begins', () async {
+      Future<void> expectClosed() async {
+        for (final id in ['bran', 'g1']) {
+          expect(await goes(id, glyph), isFalse, reason: id);
+          expect(await goes(id, beside), isFalse, reason: id);
+          // Nor by the hand of the game master.
+          expect(await goes(id, beside, by: gameMaster), isFalse, reason: id);
+        }
+        expect(await goes('aria', glyph), isTrue);
+        expect(await goes('aria', const HexCell(8, 8)), isTrue);
+        expect(aria.awaited, isEmpty);
+        expect(zones(), ['glyph_of_paralysis']);
+      }
+
+      await expectClosed();
+      // Past it, to a place farther than two metres.
+      expect(await goes('g1', const HexCell(8, 5)), isTrue);
+      rollInitiative();
+      await pumpEventQueue();
+      await expectClosed();
+
+      gm.map.perform(const BeginEncounter(), by: gameMaster);
+      await pumpEventQueue();
+      // The ally of the caster does not set it off.
+      expect(await goes('bran', const HexCell(7, 7)), isTrue);
+      expect(aria.awaited, isEmpty);
+      expect(await goes('g1', beside), isTrue);
+      expect(gm.awaited, ['glyph_of_paralysis test g1']);
+      await zoneTest('g1', 'glyph_of_paralysis', passes: false);
+      expect(spellsOn('g1'), ['glyph_of_paralysis']);
+    });
+
+    test('of an NPC keeps away the other NPCs too', () async {
+      await cast('glyph_of_paralysis', by: 'g2', place: const HexCell(12, 8));
+      const near = HexCell(12, 7);
+      for (final id in ['aria', 'bran', 'g1']) {
+        expect(await goes(id, near), isFalse, reason: id);
+      }
+      expect(await goes('g2', near), isTrue);
+    });
+
+    test('lets one who stood there stay, leave, and be tested at the start of '
+        'their turn', () async {
+      await cast('glyph_of_paralysis', place: const HexCell(10, 7));
+      // g1 and g2 stand beside it now.
+      expect(map().isInZone(map().zones.last, cellOf('g1')), isTrue);
+      expect(map().isInZone(map().zones.last, cellOf('g2')), isTrue);
+      expect(await goes('g1', const HexCell(10, 10)), isTrue);
+      // There is no way back.
+      expect(await goes('g1', const HexCell(10, 8)), isFalse);
+
+      await begin();
+      expect(gm.awaited, isEmpty);
+      await next(3);
+      expect(gm.awaited, ['glyph_of_paralysis test g2']);
+    });
+
+    test('a token added to the map does not get there', () async {
+      Future<HexCell> add(String id, {HexCell? cell}) async {
+        gm.map.perform(
+          AddBattleMapToken(
+            tokenId: id,
+            kind: BattleMapTokenKind.hero,
+            sourceId: id,
+            name: id,
+            cell: cell,
+          ),
+          by: gameMaster,
+        );
+        await pumpEventQueue();
+        expectSameEverywhere();
+        return cellOf(id);
+      }
+
+      final spawn = await add('cara');
+      gm.map.perform(const RemoveBattleMapToken('cara'), by: gameMaster);
+      await cast('glyph_of_paralysis', place: spawn);
+      expect(map().zones, hasLength(2));
+      for (final (id, cell) in [('dara', null), ('emma', spawn)]) {
+        final got = await add(id, cell: cell);
+        expect(BattleMap.metersBetween(got, spawn), greaterThan(2));
+      }
+    });
+
+    test('a push stops before it, with nothing hit there', () async {
+      await cast('glyph_of_paralysis', place: const HexCell(14, 8));
+      await cast('glyph_of_repulsion', on: ['g1', 'g2'], passing: {'g1', 'g2'});
+      expect(
+        (cellOf('g1'), cellOf('g2')),
+        (const HexCell(11, 8), const HexCell(12, 8)),
+      );
+      // g1 has run into g2, and g2 into nothing.
+      expect([for (final bump in gm.roller.bumps) bump.target.id], ['g1']);
+      expectSameEverywhere();
+    });
+
+    test('a push takes one who stood there out, or not at all', () async {
+      await cast('glyph_of_paralysis', place: const HexCell(11, 8));
+      await move('g1', const HexCell(10, 12));
+      await cast('glyph_of_repulsion', on: ['g2'], passing: {'g2'});
+      expect(cellOf('g2'), const HexCell(16, 8));
+
+      // Somebody stands right behind the glyph, so g1 would stay beside it.
+      await move('g1', const HexCell(15, 8));
+      await cast('glyph_of_paralysis', place: const HexCell(15, 8));
+      await cast('glyph_of_repulsion', on: ['g1'], passing: {'g1'});
+      expect(cellOf('g1'), const HexCell(15, 8));
+      expectSameEverywhere();
+    });
+
+    test('a pull stops before it', () async {
+      await move('g2', const HexCell(14, 8));
+      await cast('glyph_of_paralysis', by: 'g1', place: const HexCell(11, 8));
+      await cast('ensnare', on: ['g2']);
+      expect(cellOf('g2'), const HexCell(13, 8));
+    });
+  });
+
+  test('Glyph of Warding keeps nobody away before a fight', () async {
+    await meet(fights: false);
+    await cast('glyph_of_warding', place: const HexCell(8, 7));
+    await move('g1', const HexCell(8, 7));
+    expect(cellOf('g1'), const HexCell(8, 7));
+  });
+
   group('spells that move', () {
     setUp(meet);
 

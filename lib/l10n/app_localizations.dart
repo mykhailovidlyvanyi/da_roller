@@ -5385,6 +5385,12 @@ abstract class AppLocalizations {
   /// **'1d6 penetrating damage to all inside, then each turn until it burns down'**
   String get zoneIgniteTooltip;
 
+  /// No description provided for @battleMapClosedBeforeFight.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot stand here before the fight begins'**
+  String get battleMapClosedBeforeFight;
+
   /// No description provided for @zonesTitle.
   ///
   /// In en, this message translates to:

@@ -1426,6 +1426,7 @@
   "@zoneRemove": { "placeholders": { "name": { "type": "String" } } },
   "zoneIgnite": "Set on fire",
   "zoneIgniteTooltip": "1d6 penetrating damage to all inside, then each turn until it burns down",
+  "battleMapClosedBeforeFight": "You cannot stand here before the fight begins",
   "zonesTitle": "Zones",
   "spellZonesPanelTitle": "What happens in the zones",
   "spellTurnTitle": "Start of the turn: {name}",

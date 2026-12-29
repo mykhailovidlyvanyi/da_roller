@@ -3335,6 +3335,9 @@ class AppLocalizationsUk extends AppLocalizations {
       '1d6 проникної шкоди всім у зоні, далі щоходу, доки не вигорить';
 
   @override
+  String get battleMapClosedBeforeFight => 'До початку бою сюди не можна стати';
+
+  @override
   String get zonesTitle => 'Зони';
 
   @override

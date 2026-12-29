@@ -895,6 +895,7 @@
   "zoneRemove": "Прибрати зону: {name}",
   "zoneIgnite": "Підпалити",
   "zoneIgniteTooltip": "1d6 проникної шкоди всім у зоні, далі щоходу, доки не вигорить",
+  "battleMapClosedBeforeFight": "До початку бою сюди не можна стати",
   "zonesTitle": "Зони",
   "spellZonesPanelTitle": "Що відбувається в зонах",
   "spellTurnTitle": "Початок ходу: {name}",

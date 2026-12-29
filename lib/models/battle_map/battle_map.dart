@@ -400,6 +400,18 @@ class BattleMap {
   SpellZone? zoneOf(String castId) =>
       zones.firstWhereOrNull((zone) => zone.castId == castId);
 
+  // The zones that keep the token [tokenId] from being put on [cell]. Only until a
+  // fight begins, see SpellZoneRule.keepsAwayMeters.
+  List<SpellZone> zonesClosing(HexCell cell, String tokenId) => [
+    if (encounter?.hasBegun != true)
+      for (final zone in zones)
+        if ((spellZoneRules[zone.spellId]?.keepsAwayMeters, centerOf(zone))
+            case (final meters?, final center?)
+            when zone.casterId != tokenId &&
+                metersBetween(center, cell) <= meters)
+          zone,
+  ];
+
   static bool _isOnSide(SpellZone zone, AreaSide side, BattleMapToken token) =>
       switch (side) {
         AreaSide.everyone => true,
@@ -653,12 +665,13 @@ class BattleMap {
           action.meters ~/ metersPerCell - center.distanceTo(from),
         SpellMove.toMiddle => center.distanceTo(from),
       };
-      final way = isPull || from != center
-          ? _wayOf(from, center, steps, taken, isPull: isPull)
-          : _wayOutOf(center, steps, taken);
+      bool isClosed(HexCell cell) => zonesClosing(cell, token.id).isNotEmpty;
+      final (:way, :isBlocked) = isPull || from != center
+          ? _wayOf(from, center, steps, taken, isClosed, isPull: isPull)
+          : _wayOutOf(center, steps, taken, isClosed);
 
       cells[token.id] = way.lastOrNull ?? from;
-      if (!isPull && way.length < steps) bumped.add(token.id);
+      if (!isPull && isBlocked) bumped.add(token.id);
     }
 
     final next = _withTokens([
@@ -685,20 +698,27 @@ class BattleMap {
       ranks.firstWhere((rank) => rank != 0, orElse: () => 0);
 
   // The hexagons a token goes through on the straight line through [from] and
-  // [center], up to [steps] of them, until something is in the way.
-  static List<HexCell> _wayOf(
+  // [center], up to [steps] of them, until something is in the way. It also stops
+  // before a closed hexagon, with nothing hit there: one who stood on such may go
+  // through them, but only all the way out.
+  static ({List<HexCell> way, bool isBlocked}) _wayOf(
     HexCell from,
     HexCell center,
     int steps,
-    Set<HexCell> taken, {
+    Set<HexCell> taken,
+    bool Function(HexCell cell) isClosed, {
     required bool isPull,
     HexCell? through,
   }) {
     final lineEnd = through ?? from;
-    bool isFree(HexCell cell) => contains(cell) && !taken.contains(cell);
+    bool isOpen(HexCell cell) => contains(cell) && !taken.contains(cell);
 
     final way = <HexCell>[];
     var cell = from;
+    var isLeaving = isClosed(from);
+    var isBlocked = false;
+    bool isFree(HexCell cell) => isOpen(cell) && (isLeaving || !isClosed(cell));
+
     while (way.length < steps) {
       final distance = center.distanceTo(cell) + (isPull ? -1 : 1);
       // Of two right beside the line the free one, or else the first.
@@ -712,24 +732,37 @@ class BattleMap {
                 ? next
                 : best;
           });
-      if (!isFree(next)) break;
+      if (!isFree(next)) {
+        isBlocked = !isOpen(next);
+        break;
+      }
 
       way.add(next);
       cell = next;
+      isLeaving = isLeaving && isClosed(next);
     }
-    return way;
+    return (way: isLeaving ? const [] : way, isBlocked: isBlocked);
   }
 
   // One in the very middle has no direction of its own: it goes where the way is the
   // longest.
-  static List<HexCell> _wayOutOf(
+  static ({List<HexCell> way, bool isBlocked}) _wayOutOf(
     HexCell center,
     int steps,
     Set<HexCell> taken,
+    bool Function(HexCell cell) isClosed,
   ) => [
     for (final through in center.neighbours)
-      _wayOf(center, center, steps, taken, isPull: false, through: through),
-  ].reduce((best, way) => way.length > best.length ? way : best);
+      _wayOf(
+        center,
+        center,
+        steps,
+        taken,
+        isClosed,
+        isPull: false,
+        through: through,
+      ),
+  ].reduce((best, one) => one.way.length > best.way.length ? one : best);
 
   // -- What happens in the zones ----------------------------------------------
 
@@ -1144,7 +1177,11 @@ class BattleMap {
   BattleMap? _move(MoveBattleMapToken action, BattleMapActor by) {
     final token = tokenById(action.tokenId);
     if (token == null || !by.controls(token)) return null;
-    if (!contains(action.to) || tokenAt(action.to) != null) return null;
+    if (!contains(action.to) ||
+        tokenAt(action.to) != null ||
+        zonesClosing(action.to, token.id).isNotEmpty) {
+      return null;
+    }
 
     return _withTokens([
       for (final other in tokens)
@@ -1190,9 +1227,12 @@ class BattleMap {
   HexCell? _cellFor(AddBattleMapToken action) {
     final wanted = action.cell;
 
-    return wanted != null && contains(wanted) && tokenAt(wanted) == null
+    return wanted != null &&
+            contains(wanted) &&
+            tokenAt(wanted) == null &&
+            zonesClosing(wanted, action.tokenId).isEmpty
         ? wanted
-        : _freeSpawnCell(action.kind);
+        : _freeSpawnCell(action.kind, action.tokenId);
   }
 
   int _numberFor(AddBattleMapToken action) {
@@ -1235,7 +1275,7 @@ class BattleMap {
 
   // The free hexagon closest to the middle of the spawn zone. When the zone
   // is full, the closest one next to it. Null when the whole map is taken.
-  HexCell? _freeSpawnCell(BattleMapTokenKind kind) {
+  HexCell? _freeSpawnCell(BattleMapTokenKind kind, String tokenId) {
     final taken = {for (final token in tokens) token.cell};
     final middle = HexCell(switch (kind) {
       BattleMapTokenKind.hero => heroZoneFirstColumn + spawnZoneColumns ~/ 2,
@@ -1248,7 +1288,9 @@ class BattleMap {
     for (var row = 0; row < rows; row++) {
       for (var column = 0; column < columns; column++) {
         final cell = HexCell(column, row);
-        if (taken.contains(cell)) continue;
+        if (taken.contains(cell) || zonesClosing(cell, tokenId).isNotEmpty) {
+          continue;
+        }
 
         final rank = (_columnsToSpawnZone(cell, kind), cell.distanceTo(middle));
         if (best == null ||

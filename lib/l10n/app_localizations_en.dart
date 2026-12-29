@@ -3322,6 +3322,10 @@ class AppLocalizationsEn extends AppLocalizations {
       '1d6 penetrating damage to all inside, then each turn until it burns down';
 
   @override
+  String get battleMapClosedBeforeFight =>
+      'You cannot stand here before the fight begins';
+
+  @override
   String get zonesTitle => 'Zones';
 
   @override
