@@ -13,6 +13,7 @@ import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
+import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
@@ -352,7 +353,7 @@ void main() {
       expectEach(others, strength, before + 1);
       // What is kept for longer does not get it.
       expect(
-        strength(ActiveSpellService.withoutSpellBonuses(sheet('bran'))),
+        strength(ActiveSpellService.withoutAttributeEffects(sheet('bran'))),
         before,
       );
       expect(strength(gm.npcs.npcs.single.character), before);
@@ -361,6 +362,32 @@ void main() {
       await pumpEventQueue();
       expectEach(others, strength, before);
     });
+
+    test(
+      'every spell is an entry of its own in the attribute, and one spell of '
+      'two mages is one',
+      () async {
+        List<AttributeEffect> effects() =>
+            sheet('bran').attributes
+                .firstWhere((attribute) => attribute.name == 'STRENGTH')
+                .effects;
+        aria.cast('aria', 'heroic_offense', on: 'bran');
+        gm.cast('g1', 'heroic_offense', on: 'bran');
+        gm.cast('g1', 'weakness', on: 'bran');
+        await answer('bran', passes: false);
+        expect(
+          effects(),
+          unorderedEquals([
+            (spellId: 'heroic_offense', value: 1),
+            (spellId: 'weakness', value: -1),
+          ]),
+        );
+
+        gm.map.perform(const EndEncounter(), by: gameMaster);
+        await pumpEventQueue();
+        expect(effects(), isEmpty);
+      },
+    );
 
     test('Anti-Magic Ward: +5 on tests against spellpower only', () async {
       aria.cast('aria', 'anti_magic_ward', on: 'bran');
@@ -491,8 +518,16 @@ void main() {
       expect(againstSpells(sheet('bran')), -2);
     });
 
+    // The main target is told apart wherever it stands among the others.
+    void hex({String main = 'bran'}) => aria.cast(
+      'aria',
+      'affliction_hex',
+      alsoOn: ['g1', main, 'g2'],
+      main: main,
+    );
+
     test('Affliction Hex on those who fail with its main target', () async {
-      aria.cast('aria', 'affliction_hex', alsoOn: ['bran', 'g1', 'g2']);
+      hex();
       await answer('g1', passes: true);
       // Whether it holds is up to the main target.
       expect(gm.map.map.effects, isEmpty);
@@ -503,12 +538,20 @@ void main() {
     });
 
     test('Affliction Hex: the main target who passes frees the rest', () async {
-      aria.cast('aria', 'affliction_hex', alsoOn: ['bran', 'g1', 'g2']);
+      hex();
       await answer('g1', passes: false);
       await answer('bran', passes: true);
       expect(againstSpells(sheet('bran')), -1);
       expectEach(['g1', 'g2'], againstSpells, 0);
       expect(gm.tests.involving('g2'), isEmpty);
+    });
+
+    test('Affliction Hex with the mage as its main target', () async {
+      hex(main: 'aria');
+      await answer('g1', passes: false);
+      expect(againstSpells(sheet('g1')), 0);
+      await answer('aria', passes: false);
+      expectEach(['aria', 'g1'], againstSpells, -2);
     });
 
     test('Cone of Cold: Speed for half Magic rounds', () async {
@@ -594,37 +637,75 @@ void main() {
   group('one spell of two casters', () {
     setUp(meet);
 
-    test('does not add up: the stronger one works', () async {
-      aria.cast('aria', 'telekinetic_weapons', alsoOn: ['bran']);
+    test('leaves the first as it is, though the other is stronger', () async {
+      aria.cast('aria', 'telekinetic_weapons', alsoOn: ['aria']);
       await pumpEventQueue();
+      final first = gm.map.map.effects.single;
       bran.hero = bran.hero!.copyWith(attributes: spellAttributes(magic: 6));
-      bran.cast('bran', 'telekinetic_weapons', alsoOn: ['aria']);
+      bran.cast('bran', 'telekinetic_weapons', alsoOn: ['aria', 'g1']);
       await pumpEventQueue();
-      expectEach(['aria', 'bran'], blow, (1, 6, 0));
+      expect(blow(sheet('aria')), (1, 4, 0));
+      expectEach(['bran', 'g1'], blow, (1, 6, 0));
+      expect(gm.map.map.effects, contains(first));
 
-      // The weaker one works again when that ends.
-      bran.change(
-        'bran',
+      // The end of the first does not bring the other one on its target.
+      aria.change(
+        'aria',
         (one) => one.combat.removeSpell(one.combat.spells.single),
       );
       await pumpEventQueue();
-      expectEach(['aria', 'bran'], blow, (1, 4, 0));
+      expect(blow(sheet('aria')), isNot((1, 6, 0)));
+      expectSameEverywhere();
     });
 
-    test('of the same caster takes the place of the first', () async {
+    test('cast at the same time leaves one, and one record of it', () async {
+      final before = defence(sheet('bran'));
+      aria.cast('aria', 'heroic_aura', on: 'bran');
+      gm.cast('g1', 'heroic_aura', on: 'bran');
+      await pumpEventQueue();
+      expect(defence(sheet('bran')), before + 2);
+      expect(gm.map.map.effects, hasLength(1));
+      expect([...aria.records('aria'), ...gm.records('g1')], hasLength(1));
+      expectSameEverywhere();
+    });
+
+    test('of auras over each other counts once', () async {
+      int stunts(Character one) =>
+          ActiveSpellService.spellsInEffect(one).total((m) => m.stuntPoints);
+      aria.cast('aria', 'invigorate');
+      bran.cast('bran', 'invigorate');
+      await pumpEventQueue();
+      expect(gm.map.map.effects, hasLength(2));
+      expectEach(['aria', 'bran'], stunts, 1);
+    });
+
+    test('of the same caster leaves the first on its target', () async {
       aria.cast('aria', 'heroic_aura', on: 'bran');
       await pumpEventQueue();
+      final record = aria.records('aria').single.castId;
       final before = defence(sheet('bran'));
       aria.cast('aria', 'heroic_aura', on: 'bran');
       await pumpEventQueue();
       expect(defence(sheet('bran')), before);
-      expect(gm.map.map.effects, hasLength(1));
-      expect(aria.records('aria'), hasLength(1));
+      expect(gm.map.map.effects.single.castId, record);
+      expect(aria.records('aria').single.castId, record);
 
       aria.cast('aria', 'heroic_aura', on: 'g1');
       await pumpEventQueue();
       expect(gm.map.map.effects, hasLength(2));
       expect(aria.records('aria'), hasLength(2));
+    });
+
+    test('still knocks down those who have it', () async {
+      aria.cast('aria', 'mind_blast', alsoOn: ['bran']);
+      await answer('bran', passes: false);
+      final first = gm.map.map.effects.single;
+      bran.change('bran', (one) => one.combat.isProne = false);
+
+      gm.cast('g1', 'mind_blast', alsoOn: ['bran']);
+      await answer('bran', passes: false);
+      expect(isProne(sheet('bran')), isTrue);
+      expect(gm.map.map.effects.single, first);
     });
   });
 
@@ -853,6 +934,22 @@ void main() {
     await pumpEventQueue();
     expect(defence(sheet('aria')), raised - 2);
   });
+
+  test(
+    'a spell from before the token is dropped where the same one is',
+    () async {
+      await meet(fights: false);
+      aria.cast('aria', 'heroic_aura', on: 'bran');
+      await pumpEventQueue();
+      // The device of Bran comes to the table with their own one.
+      bran.dispose();
+      bran = SpellDevice(hero: spellHero('Bran'))..cast('bran', 'heroic_aura');
+      await bran.sit(maps, events, 'bran again');
+      await pumpEventQueue();
+      expect(bran.records('bran'), isEmpty);
+      expect(gm.map.map.effects.single.casterId, 'aria');
+    },
+  );
 
   test('Haste makes Lightning Attack cost 2 stunt points', () async {
     await meet();

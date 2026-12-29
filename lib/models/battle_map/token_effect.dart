@@ -18,8 +18,8 @@ class TokenEffect {
   // SpellEffectRule.auraRadius.
   final bool isFromAura;
 
-  // Whether the same spell of somebody else is stronger, so this one gives
-  // nothing.
+  // Whether the same spell of somebody else, whose aura reaches here too, counts in
+  // its place.
   final bool isOverruled;
 
   const TokenEffect({

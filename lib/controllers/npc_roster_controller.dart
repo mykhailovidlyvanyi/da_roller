@@ -18,7 +18,8 @@ class NpcRosterController extends ChangeNotifier {
   int _selectedIndex = 0;
 
   // How the copies on the battle map are doing, by the ids of their tokens.
-  // One stays after its token leaves the map, as an undo may bring it back.
+  // One stays after its token leaves the map, as a rewind of the turn may
+  // bring it back.
   final Map<String, NpcCopy> _copies = {};
   final Map<String, TurnRolls> _turnRolls = {};
 
@@ -114,11 +115,11 @@ class NpcRosterController extends ChangeNotifier {
   }
 
   // Replaces the NPC with the same id. What spells add to its attributes is not its
-  // own, see CharacterAttribute.spellBonus.
+  // own, see CharacterAttribute.effects.
   void update(Npc npc) {
     final index = _npcs.indexWhere((n) => n.id == npc.id);
     if (index == -1) return;
-    final character = ActiveSpellService.withoutSpellBonuses(npc.character);
+    final character = ActiveSpellService.withoutAttributeEffects(npc.character);
     _npcs[index] = identical(character, npc.character)
         ? npc
         : npc.copyWith(character: character);

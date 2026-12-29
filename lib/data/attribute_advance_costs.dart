@@ -3,8 +3,8 @@
 // Attribute advances needed to raise an attribute to a new rating.
 //
 // Each level gives one advance. Advances spent on an attribute add up until
-// they reach the cost of its next rating; then the rating grows by 1 and
-// the count starts again.
+// they reach the cost of its next rating; then the rating grows by 1 and the
+// cost is taken off them.
 class AttributeAdvanceCost {
   final int minRating;
   final int maxRating;

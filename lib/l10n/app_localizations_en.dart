@@ -587,6 +587,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap a token in the area to add it or take it out';
 
   @override
+  String get areaPickChangeSecondary =>
+      'Tap a token in the area to add it or take it out. Tap the main target to start over';
+
+  @override
   String areaPickTargets(int count) {
     return 'Tap the tokens to pick up to $count targets';
   }
@@ -1709,6 +1713,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attributeSourceNone => 'none';
+
+  @override
+  String attributeAdvanceProgress(int progress, int cost, int next) {
+    return 'Points spent: $progress of $cost to reach $next';
+  }
+
+  @override
+  String attributeAdvancesSpent(int progress) {
+    return 'Points spent: $progress';
+  }
 
   @override
   String get changeGainedValuesTitle => 'Change gained values?';
@@ -3182,13 +3196,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellOnOther => 'on someone else';
 
   @override
-  String effectStrength(String bonus) {
-    return '$bonus Strength';
-  }
-
-  @override
-  String effectDexterity(String bonus) {
-    return '$bonus Dexterity';
+  String effectAttribute(String bonus, String attribute) {
+    String _temp0 = intl.Intl.selectLogic(attribute, {
+      'COMMUNICATION': 'Communication',
+      'CONSTITUTION': 'Constitution',
+      'CUNNING': 'Cunning',
+      'DEXTERITY': 'Dexterity',
+      'MAGIC': 'Magic',
+      'PERCEPTION': 'Perception',
+      'STRENGTH': 'Strength',
+      'WILLPOWER': 'Willpower',
+      'other': '$attribute',
+    });
+    return '$bonus $_temp0';
   }
 
   @override
@@ -3219,7 +3239,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectImmuneToDamage => 'takes no damage';
 
   @override
-  String get effectOverruled => 'a stronger one is in effect';
+  String get effectOverruled => 'the same spell is in effect already';
 
   @override
   String get effectAwaitsUpkeep => 'waits for its upkeep';
@@ -3459,7 +3479,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get battleMapLeave => 'Leave the map';
 
   @override
-  String get battleMapUndo => 'Undo the last change';
+  String get battleMapClearTitle => 'Clear the map?';
+
+  @override
+  String get battleMapClearQuestion =>
+      'All tokens and spell effects will be gone. You cannot bring them back.';
+
+  @override
+  String get battleMapClearFight => 'The fight will end too.';
+
+  @override
+  String get battleMapClearConfirm => 'Clear';
 
   @override
   String get battleMapClear => 'Clear the map';

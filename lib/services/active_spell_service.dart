@@ -115,9 +115,11 @@ class ActiveSpellService {
     );
   }
 
-  // Puts [cast] in effect. A spell cast again on the same target replaces the
-  // old one; an attack may be on another enemy, so it does not. On the battle map
-  // the effects there tell which cast goes on, see BattleMap.
+  // Puts [cast] in effect. Without the battle map nobody knows its target, so a
+  // spell cast again replaces the old one; an attack may be on another enemy, so it
+  // does not. On the map a target that has the spell keeps the old one, see
+  // BattleMap, and a cast that works on nobody is taken off the sheet, see
+  // SpellEffectsController.
   static void start(ActiveSpell cast, Character character) {
     final combat = character.combat;
     final isOnMap = combat.tokenEffects != null && isPutOnTokens(cast.spellId);
@@ -275,33 +277,42 @@ class ActiveSpellService {
 
   // [character] with what the spells in effect add to the attributes now, in place
   // of what they added before.
-  static Character withSpellBonuses(Character character) {
-    final spells = spellsInEffect(character);
-
-    return _withBonuses(character, {
-      'STRENGTH': spells.total((m) => m.strength),
-      'DEXTERITY': spells.total((m) => m.dexterity),
-    });
-  }
+  static Character withAttributeEffects(Character character) =>
+      _withEffects(character, spellsInEffect(character));
 
   // The same without them, for what is kept longer than a spell.
-  static Character withoutSpellBonuses(Character character) =>
-      _withBonuses(character, const {});
+  static Character withoutAttributeEffects(Character character) =>
+      _withEffects(character, const []);
 
-  static Character _withBonuses(Character character, Map<String, int> bonuses) {
-    int bonusOf(CharacterAttribute attribute) => bonuses[attribute.name] ?? 0;
+  static Character _withEffects(
+    Character character,
+    List<SpellInEffect> spells,
+  ) {
+    final attributes = [
+      for (final attribute in character.attributes)
+        attribute.copyWith(
+          effects: [
+            for (final (
+                  :spell,
+                  :modifiers,
+                  active: _,
+                  hasChoiceOfTarget: _,
+                  onToken: _,
+                )
+                in spells)
+              if (modifiers.attribute(attribute.name) case final value
+                  when value != 0)
+                (spellId: spell.id, value: value),
+          ],
+        ),
+    ];
 
-    if (character.attributes.every(
-      (attribute) => attribute.spellBonus == bonusOf(attribute),
-    )) {
-      return character;
-    }
-    return character.copyWith(
-      attributes: [
-        for (final attribute in character.attributes)
-          attribute.copyWith(spellBonus: bonusOf(attribute)),
-      ],
-    );
+    return const ListEquality<CharacterAttribute>().equals(
+          character.attributes,
+          attributes,
+        )
+        ? character
+        : character.copyWith(attributes: attributes);
   }
 
   // -- Rolls ------------------------------------------------------------------

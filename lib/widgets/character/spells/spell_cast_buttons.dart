@@ -344,8 +344,11 @@ class SpellCastButtons extends StatelessWidget {
                       (casting.latest?.call() ?? casting).maxTargetsOf(spell),
                   canPickSelf: spell.canTargetSelf,
                   termsOf: termsOf,
-                  onCast: (targets) =>
-                      casting.onCast(spell, secondaries: targets),
+                  onCast: (targets, {mainTargetId}) => casting.onCast(
+                    spell,
+                    secondaries: targets,
+                    mainTargetId: mainTargetId,
+                  ),
                 ),
               ),
       ),

@@ -483,8 +483,8 @@ class TargetActionResolver {
 
   // A reroll of the damage of a hit, or of the healing of a spell, replaces it:
   // the target gets back what the first roll took, then loses what the new one
-  // deals. The note counts from the Health before the first roll. An undo of the hit on the map
-  // has given the Health back already, but not the bonus.
+  // deals. The note counts from the Health before the first roll. When the hit came to
+  // nothing on the map, the Health is back already, but not the bonus.
   void rerollHit(DiceRollResult first, DiceRollResult reroll) {
     if (_isTurnRewound) return;
 

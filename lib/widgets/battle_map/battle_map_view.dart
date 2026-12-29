@@ -89,6 +89,10 @@ class BattleMapView extends StatefulWidget {
   // being placed.
   final Set<String>? areaTokenIds;
 
+  // The one among them the area is around, for a spell with a main target. It and
+  // the others are marked apart then.
+  final String? areaMainId;
+
   // The width something over the view covers on the left when it first shows:
   // the whole field starts beside it.
   final double coveredLeft;
@@ -115,6 +119,7 @@ class BattleMapView extends StatefulWidget {
     this.pickZone,
     this.areaCells = const {},
     this.areaTokenIds,
+    this.areaMainId,
     this.coveredLeft = 0,
     this.coveredBottom = 0,
   });
@@ -447,6 +452,13 @@ class _BattleMapViewState extends State<BattleMapView> {
     bool isDragged = false,
   }) {
     final areaTokenIds = widget.areaTokenIds;
+    final areaMark = switch (widget.areaMainId) {
+      final mainId? when areaTokenIds?.contains(token.id) ?? false =>
+        token.id == mainId
+            ? BattleMapTokenMark.target
+            : BattleMapTokenMark.secondaryTarget,
+      _ => null,
+    };
     final spellNames = _spellNamesOn(token);
     final view = BattleMapTokenView(
       token: token,
@@ -455,13 +467,15 @@ class _BattleMapViewState extends State<BattleMapView> {
           areaTokenIds?.contains(token.id) ?? token.id == widget.activeTokenId,
       showsHealth: widget.actor.isGameMaster,
       activeColor: areaTokenIds != null
-          ? AppColors.mapTarget
+          ? areaMark?.color ?? AppColors.mapTarget
           : widget.actor.isGameMaster
           ? BattleMapTokenView.gmActiveColorOf(token.kind)
           : AppColors.mapActive,
       targetNumber: widget.targetNumbers[token.id],
       hasSpells: spellNames.isNotEmpty,
-      mark: widget.actor.isGameMaster
+      mark: widget.areaMainId != null
+          ? areaMark
+          : widget.actor.isGameMaster
           ? BattleMapTokenMark.of(
               token,
               activeTokenId: widget.activeTokenId,

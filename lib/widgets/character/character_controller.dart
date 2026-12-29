@@ -350,7 +350,7 @@ class _CharacterControllerState extends State<CharacterController> {
   @override
   void initState() {
     super.initState();
-    _character = ActiveSpellService.withSpellBonuses(widget.character);
+    _character = ActiveSpellService.withAttributeEffects(widget.character);
   }
 
   @override
@@ -360,13 +360,13 @@ class _CharacterControllerState extends State<CharacterController> {
     // A new character, or one the screen changed itself, such as the Mana a
     // magic mishap takes.
     if (!identical(oldWidget.character, widget.character)) {
-      _character = ActiveSpellService.withSpellBonuses(widget.character);
+      _character = ActiveSpellService.withAttributeEffects(widget.character);
     }
   }
 
   void _updateCharacter(Character character) {
     setState(() {
-      _character = ActiveSpellService.withSpellBonuses(character);
+      _character = ActiveSpellService.withAttributeEffects(character);
     });
 
     widget.onCharacterChanged(_character);
@@ -390,7 +390,7 @@ class _CharacterControllerState extends State<CharacterController> {
   // character on Level up and null otherwise.
   Future<void> _openLevelUp() async {
     // A level is not paid for with what a spell adds for a while.
-    final start = ActiveSpellService.withoutSpellBonuses(_character);
+    final start = ActiveSpellService.withoutAttributeEffects(_character);
     final raised = await LevelUpScreen.open(
       context,
       character: start,
@@ -716,6 +716,7 @@ class _CharacterControllerState extends State<CharacterController> {
     Spell spell, {
     RollTarget? target,
     List<RollTarget> secondaries = const [],
+    String? mainTargetId,
   }) async {
     final l10n = context.l10n;
 
@@ -842,6 +843,7 @@ class _CharacterControllerState extends State<CharacterController> {
         step: casting.stepOf(spell),
         target: target,
         secondaries: arcs,
+        mainTargetId: mainTargetId,
         testIds: testIdsByToken,
       ));
     }

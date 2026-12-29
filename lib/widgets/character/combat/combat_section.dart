@@ -320,7 +320,7 @@ class CombatSection extends StatelessWidget {
         ? <CombatValueSource>[
             (label: l10n.combatSourceStatBlock, value: override),
             // The stat block knows nothing of the Dexterity a spell changes.
-            ..._spellSources(languageCode, (m) => m.dexterity),
+            ..._spellSources(languageCode, (m) => m.attribute('DEXTERITY')),
           ]
         : <CombatValueSource>[
             (label: l10n.combatSourceBase, value: 10),
@@ -382,7 +382,10 @@ class CombatSection extends StatelessWidget {
     if (override != null) {
       return [
         (label: l10n.combatSourceStatBlock, value: override),
-        ..._spellSources(languageCode, (m) => m.speed + m.dexterity),
+        ..._spellSources(
+          languageCode,
+          (m) => m.speed + m.attribute('DEXTERITY'),
+        ),
       ];
     }
 

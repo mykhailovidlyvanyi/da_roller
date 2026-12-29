@@ -182,18 +182,29 @@ void main() {
     expect(map.effects.single.targetId, 'aria');
   });
 
-  test('a cast takes the place of an earlier one of the same caster', () {
+  test('one who has the spell keeps the old one, whoever casts it again', () {
     final map = field.after([
-      PutSpellEffects([
-        _effect(castId: 'a'),
-        _effect(castId: 'a', targetId: 'aria'),
-      ]),
-      PutSpellEffects([_effect(castId: 'b')]),
-      PutSpellEffects([_effect(castId: 'g', casterId: 'genlock')]),
+      PutSpellEffects([_effect(castId: 'a', rounds: 2)]),
     ]);
-    expect(
-      {for (final effect in map.effects) effect.id},
-      {'a aria', 'b bran', 'g bran'},
-    );
+    for (final again in [
+      _effect(castId: 'b', rounds: 5),
+      _effect(castId: 'g', casterId: 'genlock', rounds: 5),
+    ]) {
+      expect(map.apply(PutSpellEffects([again]), by: _gm), isNull);
+    }
+
+    // Those in the area who do not have it get it.
+    final more = map.after([
+      PutSpellEffects([
+        _effect(castId: 'g', casterId: 'genlock'),
+        _effect(castId: 'g', casterId: 'genlock', targetId: 'aria'),
+        _effect(castId: 'g', casterId: 'genlock', spellId: 'other'),
+      ]),
+    ]);
+    expect(more.effects, [
+      map.effects.single,
+      isA<SpellEffect>().having((one) => one.targetId, 'target', 'aria'),
+      isA<SpellEffect>().having((one) => one.spellId, 'spell', 'other'),
+    ]);
   });
 }

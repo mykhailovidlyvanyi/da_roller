@@ -64,19 +64,8 @@ class BattleMap {
   BattleMap _withTokens(Iterable<BattleMapToken> tokens) =>
       BattleMap._(tokens, encounter, effects)._settled();
 
-  // Without a fight the effects stay as they are, for the map to come back to it,
-  // see [broughtBack].
   BattleMap withEncounter(Encounter? encounter) =>
       BattleMap._(tokens, encounter, effects)._settled();
-
-  // This earlier map in the fight that goes on now. When that is over, the effects
-  // it had counted are over too.
-  BattleMap broughtBack(Encounter? encounter) => encounter == null
-      ? BattleMap._(tokens, null, [
-          for (final effect in effects)
-            if (effect.endRound == null) effect else ?_afterFight(effect),
-        ])
-      : withEncounter(encounter);
 
   // The turn never stays with a token that has left the map, and no effect stays
   // when its rounds are over.
@@ -176,21 +165,19 @@ class BattleMap {
     return next == this ? null : next;
   }
 
+  // A target that has the spell already keeps the old effect as it is, whoever
+  // has cast it and however strong the new one is.
   BattleMap? _putEffects(PutSpellEffects action, BattleMapActor by) {
-    final added = [
-      for (final effect in action.effects)
-        if (_isPresent(effect.casterId) &&
-            _isPresent(effect.targetId) &&
-            _controlsCaster(effect, by))
-          effect.copyWith(endRound: () => null),
-    ];
-    if (added.isEmpty) return null;
-
-    return _withEffects([
-      for (final effect in effects)
-        if (!added.any(effect.isReplacedBy)) effect,
-      ...added,
-    ]);
+    final all = [...effects];
+    for (final effect in action.effects) {
+      if (_isPresent(effect.casterId) &&
+          _isPresent(effect.targetId) &&
+          _controlsCaster(effect, by) &&
+          !all.any(effect.isSameOnTarget)) {
+        all.add(effect.copyWith(endRound: () => null));
+      }
+    }
+    return all.length == effects.length ? null : _withEffects(all);
   }
 
   BattleMap? _setEffectRounds(SetSpellEffectRounds action, BattleMapActor by) =>

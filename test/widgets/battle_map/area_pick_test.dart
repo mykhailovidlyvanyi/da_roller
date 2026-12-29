@@ -35,7 +35,7 @@ void main() {
         maxTargets: () => maxTargets,
         canPickSelf: spell.canTargetSelf,
         termsOf: (_) => (cost: 0, isBlocked: false, isLate: false, note: null),
-        onCast: (_) {},
+        onCast: (_, {mainTargetId}) {},
       ),
     );
   }
@@ -110,20 +110,74 @@ void main() {
         isFalse,
       );
     });
+  });
 
-    test('around a target needs one', () {
-      expect(
-        start('affliction_hex')
-            .tapCell(const HexCell(12, 12), map, mage)
-            .isReady(map, mage),
-        isFalse,
-      );
-      expect(
-        start('affliction_hex')
-            .tapToken(map.tokenById('foe')!, map, mage)
-            .isReady(map, mage),
-        isTrue,
-      );
+  group('a circle around a main target', () {
+    // All but the last are within ten metres of each other.
+    final map = mapOf([
+      token('foe', const HexCell(14, 8), isHero: false),
+      token('friend', const HexCell(12, 8)),
+      token('other', const HexCell(13, 8)),
+      token('away', const HexCell(28, 8), isHero: false),
+    ]);
+    AreaPick tap(AreaPick pick, String id, [BattleMap? on]) =>
+        pick.tapToken((on ?? map).tokenById(id)!, on ?? map, mage);
+    final hex = start('affliction_hex');
+
+    test('needs one within reach', () {
+      expect(hex.tapCell(const HexCell(12, 12), map, mage), same(hex));
+      expect(tap(hex, 'away').isReady(map, mage), isFalse);
+      expect(tap(hex, 'foe').isReady(map, mage), isTrue);
+    });
+
+    test('may be around an ally or the mage, who are marked then', () {
+      final onFriend = tap(hex, 'friend');
+      expect(onFriend.mainOn(map, mage)!.id, 'friend');
+      expect(targets(onFriend, map), ['friend', 'foe']);
+
+      final onMage = tap(hex, 'mage');
+      expect(onMage.mainOn(map, mage)!.id, 'mage');
+      expect(targets(onMage, map), ['mage', 'foe']);
+    });
+
+    test('marks the heroes for an NPC', () {
+      final caster = map.tokenById('foe')!;
+      final pick = hex.tapToken(caster, map, caster);
+      expect(pick.targetsOn(map, caster).map((token) => token.id), [
+        'foe',
+        'mage',
+        'friend',
+        'other',
+      ]);
+    });
+
+    test('takes in and takes out the others by a tap, the mage too', () {
+      var pick = tap(tap(tap(hex, 'friend'), 'other'), 'mage');
+      expect(targets(pick, map), ['friend', 'mage', 'foe', 'other']);
+      pick = tap(tap(pick, 'foe'), 'mage');
+      expect(targets(pick, map), ['friend', 'other']);
+    });
+
+    test('forgets all by a tap on the main target', () {
+      final pick = tap(tap(tap(hex, 'friend'), 'other'), 'friend');
+      expect(pick.isReady(map, mage), isFalse);
+      expect(targets(pick, map), isEmpty);
+      expect(targets(tap(pick, 'foe'), map), ['foe']);
+    });
+
+    test('goes with the main target while it is within reach', () {
+      final pick = tap(tap(hex, 'friend'), 'other');
+      BattleMap moved(HexCell to) => mapOf([
+        for (final one in map.tokens)
+          if (one.id == 'friend')
+            token('friend', to)
+          else if (one.id != 'mage')
+            one,
+      ]);
+      final near = moved(const HexCell(17, 8));
+      expect(pick.cellsOn(near, mage), contains(const HexCell(22, 8)));
+      expect(targets(pick, near), ['friend', 'foe', 'other']);
+      expect(pick.isReady(moved(const HexCell(27, 8)), mage), isFalse);
     });
   });
 

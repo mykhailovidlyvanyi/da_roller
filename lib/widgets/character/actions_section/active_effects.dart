@@ -346,8 +346,12 @@ class ActiveEffects extends StatelessWidget {
       ..._changeDetail(modifiers.defence, l10n.effectDefence),
       ..._changeDetail(modifiers.armor, l10n.effectArmor),
       ..._changeDetail(modifiers.speed, l10n.effectSpeed),
-      ..._changeDetail(modifiers.strength, l10n.effectStrength),
-      ..._changeDetail(modifiers.dexterity, l10n.effectDexterity),
+      for (final MapEntry(key: attribute, :value)
+          in modifiers.attributes.entries)
+        ..._changeDetail(
+          value,
+          (bonus) => l10n.effectAttribute(bonus, attribute),
+        ),
       ..._changeDetail(modifiers.tests, l10n.effectTests),
       ..._changeDetail(
         modifiers.testsAgainstSpellpower,

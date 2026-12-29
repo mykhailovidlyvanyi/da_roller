@@ -751,6 +751,82 @@ void main() {
         expect(result!.value, 7);
       });
 
+      testWidgets('keeps what a spell adds out of the values of the hero', (
+        tester,
+      ) async {
+        CharacterAttribute? result;
+        await tester.pumpWidget(
+          createTestWidget(
+            attribute: const CharacterAttribute(
+              name: 'STRENGTH',
+              baseValue: 2,
+              effects: [
+                (spellId: 'heroic_offense', value: 3),
+                (spellId: 'weakness', value: -1),
+              ],
+            ),
+            onChanged: (value) => result = value,
+          ),
+        );
+        await openDialog(tester);
+
+        expect(find.text('Heroic Offense +3'), findsOneWidget);
+        expect(find.text('Weakness -1'), findsOneWidget);
+        expect(fieldText(tester, 'Total'), '4');
+
+        await tester.enterText(field('Custom'), '3');
+        await tester.pump();
+        expect(fieldText(tester, 'Total'), '7');
+        await tester.enterText(field('Total'), '5');
+        await tester.pump();
+        expect(fieldText(tester, 'Custom'), '1');
+
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect((result!.value, result!.permanentValue), (5, 3));
+      });
+
+      testWidgets(
+        'shows the points spent with the cost of the typed value, and '
+        'keeps them',
+        (tester) async {
+          CharacterAttribute? result;
+          await tester.pumpWidget(
+            createTestWidget(
+              attribute: const CharacterAttribute(
+                name: 'STRENGTH',
+                baseValue: 3,
+                advanceProgress: 1,
+                effects: [(spellId: 'heroic_offense', value: 1)],
+              ),
+              onChanged: (value) => result = value,
+            ),
+          );
+          await openDialog(tester);
+          expect(find.text('Points spent: 1 of 1 to reach 4'), findsOneWidget);
+
+          // The total has 1 of the spell in it.
+          for (final (total, text) in [
+            ('5', 'Points spent: 1 of 1 to reach 5'),
+            ('6', 'Points spent: 1 of 2 to reach 6'),
+            ('7', 'Points spent: 1 of 2 to reach 7'),
+            ('9', 'Points spent: 1 of 3 to reach 9'),
+            ('13', 'Points spent: 1'),
+          ]) {
+            await tester.enterText(field('Total'), total);
+            await tester.pump();
+            expect(find.text(text), findsOneWidget, reason: total);
+          }
+          await tester.enterText(field('Custom'), '2');
+          await tester.pump();
+          expect(find.text('Points spent: 1 of 2 to reach 6'), findsOneWidget);
+
+          await tester.tap(find.text('Save'));
+          await tester.pumpAndSettle();
+          expect((result!.permanentValue, result!.advanceProgress), (5, 1));
+        },
+      );
+
       testWidgets('asks to confirm changing a gained value', (tester) async {
         CharacterAttribute? result;
 

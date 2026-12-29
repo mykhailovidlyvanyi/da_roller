@@ -22,7 +22,7 @@ import 'package:da_roller/services/talents/talent_language_service.dart';
 // attribute advance: a primary attribute of the class at even levels and a
 // secondary one at odd levels. The advance adds to the progress of the
 // attribute; once the progress reaches the cost of the next rating (see
-// attributeAdvanceCosts) the attribute grows by 1.
+// attributeAdvanceCosts) the attribute grows by 1 and keeps what is left over.
 //
 // Every level also gives one focus of the same kind of attribute as the
 // advance. From level 11 on, a focus the character has in one of those
@@ -129,8 +129,9 @@ class CharacterLevelService {
   }
 
   // Spends the advance of the level on the attribute. When the progress
-  // reaches the cost, the attribute grows by 1 with a bonus of the level
-  // and the progress starts again.
+  // reaches the cost, the attribute grows by 1 with a bonus of the level.
+  // What is left over stays as the progress toward the next rating, even when
+  // it is enough for it: a level raises an attribute by no more than 1.
   static Character spendAdvance(Character character, int level, String name) {
     if (!canSpendAdvance(character, level, name)) {
       throw ArgumentError('The advance of level $level cannot go to $name.');
@@ -148,12 +149,9 @@ class CharacterLevelService {
           return attribute.copyWith(advanceProgress: progress);
         }
 
-        return CharacterAttribute(
-          name: attribute.name,
-          baseValue: attribute.baseValue,
+        return attribute.copyWith(
           bonuses: {...attribute.bonuses, advanceBonusKey(level): 1},
-          customValue: attribute.customValue,
-          focuses: attribute.focuses,
+          advanceProgress: progress - cost,
         );
       }).toList(),
     );

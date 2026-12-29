@@ -64,10 +64,13 @@ class SpellCasting {
   // Makes the casting roll, against [target] when it is cast on a token of
   // the battle map and on to [secondaries], then spends the Mana and the
   // action. All those in the area of a spell are [secondaries], with no [target].
+  // [mainTargetId] is the token of the one among them the area is around, see
+  // CircleAtPoint.isAroundTarget.
   final void Function(
     Spell spell, {
     RollTarget? target,
     List<RollTarget> secondaries,
+    String? mainTargetId,
   })
   onCast;
 

@@ -154,8 +154,9 @@ class SpellEffectService {
       ? spellEffectRules[elementalMasteryId]!.modifiers!.primalDamage
       : 0;
 
-  // One spell of several casters does not add up: the stronger one works, and of
-  // two alike the one with the lesser id, the same one on every device.
+  // The auras of several casters may lie over each other, but one spell counts once:
+  // the one on the token itself, or else the one with the lesser id, the same one on
+  // every device.
   static bool _overrules(TokenEffect other, TokenEffect one) {
     if (identical(other, one) ||
         other.effect.spellId != one.effect.spellId ||
@@ -164,8 +165,8 @@ class SpellEffectService {
       return false;
     }
 
-    final difference = other.modifiers.weight - one.modifiers.weight;
-    return difference > 0 ||
-        difference == 0 && other.effect.id.compareTo(one.effect.id) < 0;
+    return other.isFromAura == one.isFromAura
+        ? other.effect.id.compareTo(one.effect.id) < 0
+        : one.isFromAura;
   }
 }

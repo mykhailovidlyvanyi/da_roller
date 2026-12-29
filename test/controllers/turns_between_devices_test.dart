@@ -612,10 +612,6 @@ void main() {
         await settle();
         expectGenlock(14);
       }
-      // The game master can still take it back.
-      gm.map.undo(by: _gm);
-      await settle();
-      expectGenlock(20);
     });
 
     test('counts once when the next turn is taken back meanwhile', () async {

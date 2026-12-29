@@ -596,6 +596,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Торкнись жетона в області, щоб додати або прибрати ціль';
 
   @override
+  String get areaPickChangeSecondary =>
+      'Торкнись жетона в області, щоб додати або прибрати ціль. Торкнись основної цілі, щоб почати заново';
+
+  @override
   String areaPickTargets(int count) {
     return 'Торкнись жетонів, щоб вибрати до $count цілей';
   }
@@ -1718,6 +1722,16 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get attributeSourceNone => 'немає';
+
+  @override
+  String attributeAdvanceProgress(int progress, int cost, int next) {
+    return 'Вкладено очок: $progress з $cost до $next';
+  }
+
+  @override
+  String attributeAdvancesSpent(int progress) {
+    return 'Вкладено очок: $progress';
+  }
 
   @override
   String get changeGainedValuesTitle => 'Змінити набуті значення?';
@@ -3196,13 +3210,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get spellOnOther => 'на іншому';
 
   @override
-  String effectStrength(String bonus) {
-    return '$bonus до Сили';
-  }
-
-  @override
-  String effectDexterity(String bonus) {
-    return '$bonus до Спритності';
+  String effectAttribute(String bonus, String attribute) {
+    String _temp0 = intl.Intl.selectLogic(attribute, {
+      'COMMUNICATION': 'Спілкування',
+      'CONSTITUTION': 'Статури',
+      'CUNNING': 'Хитрості',
+      'DEXTERITY': 'Спритності',
+      'MAGIC': 'Магії',
+      'PERCEPTION': 'Сприйняття',
+      'STRENGTH': 'Сили',
+      'WILLPOWER': 'Сили волі',
+      'other': '$attribute',
+    });
+    return '$bonus до $_temp0';
   }
 
   @override
@@ -3233,7 +3253,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get effectImmuneToDamage => 'не отримує шкоди';
 
   @override
-  String get effectOverruled => 'діє сильніше таке саме';
+  String get effectOverruled => 'таке саме вже діє';
 
   @override
   String get effectAwaitsUpkeep => 'чекає на підтримку';
@@ -3470,7 +3490,17 @@ class AppLocalizationsUk extends AppLocalizations {
   String get battleMapLeave => 'Прибрати з поля';
 
   @override
-  String get battleMapUndo => 'Скасувати останню дію';
+  String get battleMapClearTitle => 'Очистити мапу?';
+
+  @override
+  String get battleMapClearQuestion =>
+      'Усі жетони й ефекти заклинань зникнуть. Повернути їх не вийде.';
+
+  @override
+  String get battleMapClearFight => 'Бій теж завершиться.';
+
+  @override
+  String get battleMapClearConfirm => 'Очистити';
 
   @override
   String get battleMapClear => 'Очистити поле';

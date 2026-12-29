@@ -73,12 +73,13 @@ BattleMap _fight() => [
 
 SpellEffect _effect({
   String castId = 'c1',
+  String spellId = 'haste',
   String casterId = 't1',
   String targetId = 'n1',
   int? endRound,
 }) => SpellEffect(
   castId: castId,
-  spellId: 'haste',
+  spellId: spellId,
   step: 1,
   casterId: casterId,
   targetId: targetId,
@@ -237,16 +238,10 @@ void main() {
 
       final state = _codec.decode(
         _json(
-          BattleMapStateSent(
-            id: 's1',
-            map: map,
-            revision: 7,
-            undoneId: 'a1',
-            afterId: 'a0',
-          ),
+          BattleMapStateSent(id: 's1', map: map, revision: 7, afterId: 'a0'),
         ),
       ) as BattleMapStateSent;
-      expect((state.revision, state.undoneId, state.afterId), (7, 'a1', 'a0'));
+      expect((state.revision, state.afterId), (7, 'a0'));
       expect(state.map, map);
       expect(state.map.tokens.map((t) => t.label), [
         'Алістер',
@@ -270,7 +265,9 @@ void main() {
     test('keeps the effects of the spells on the map', () {
       final map = [
         // The caster of this one leaves the map.
-        PutSpellEffects([_effect(castId: 'gone', casterId: 'n2')]),
+        PutSpellEffects([
+          _effect(castId: 'gone', casterId: 'n2', spellId: 'heroic_aura'),
+        ]),
         const RemoveBattleMapToken('n2'),
         PutSpellEffects([_effect(), _effect(targetId: 't1')]),
       ].fold(_fight(), (map, action) => map.apply(action, by: _gm)!);

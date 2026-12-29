@@ -5,13 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/theme/app_colors.dart';
 
-// What a token does in the action of the game master.
+// What a token does in an action.
 enum BattleMapTokenMark {
   // The NPC the dice roll for.
   roller(Icons.casino, AppColors.foreground),
 
-  // The one it acts against.
-  target(Icons.gps_fixed, AppColors.mapTarget);
+  // The one it acts against, or the main target of a spell being cast.
+  target(Icons.gps_fixed, AppColors.mapTarget),
+
+  // Whoever else that spell works on.
+  secondaryTarget(Icons.gps_fixed, AppColors.mapSecondaryTarget);
 
   final IconData icon;
   final Color color;

@@ -15,7 +15,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 4;
+  static const int version = 5;
 
   const BattleMapJsonCodec();
 
@@ -56,7 +56,6 @@ class BattleMapJsonCodec {
       BattleMapStateSent() => {
         'type': 'map.state',
         'revision': event.revision,
-        'undoneId': ?event.undoneId,
         'afterId': ?event.afterId,
         'emptyId': ?event.emptyId,
         if (event.silentIds.isNotEmpty) 'silentIds': [...event.silentIds],
@@ -565,23 +564,12 @@ class BattleMapJsonCodec {
     final map = _decodeMap(json);
     if (map == null) return null;
 
-    return switch ((
-      json['revision'],
-      json['undoneId'],
-      json['afterId'],
-      json['emptyId'],
-    )) {
-      (
-        final int revision,
-        final String? undoneId,
-        final String? afterId,
-        final String? emptyId,
-      ) =>
+    return switch ((json['revision'], json['afterId'], json['emptyId'])) {
+      (final int revision, final String? afterId, final String? emptyId) =>
         BattleMapStateSent(
           id: id,
           map: map,
           revision: revision,
-          undoneId: undoneId,
           afterId: afterId,
           emptyId: emptyId,
           silentIds: _decodeIds(json['silentIds']).toSet(),

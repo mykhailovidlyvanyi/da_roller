@@ -748,7 +748,7 @@ class CharacterActionsService {
     final speed = override != null
         ? override +
               combat.customValue(CombatStat.speed) +
-              spells.total((m) => m.dexterity)
+              spells.total((m) => m.attribute('DEXTERITY'))
         : combat.calculateSpeed(
             race: character.info.race,
             dexterity: character.attributes
