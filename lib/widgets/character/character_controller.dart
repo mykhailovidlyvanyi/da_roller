@@ -923,6 +923,10 @@ class _CharacterControllerState extends State<CharacterController> {
     final isDamage = spellRoll?.kind == SpellRollKind.damage;
     final isPenetrating = spellRoll?.isPenetrating ?? false;
     final isShared = spell.secondaryTargets != null || spell.area != null;
+    // TODO: Look closer at the spells whose damage or healing the battle map deals by
+    // itself (Inferno, Death Cloud, Stinging Swarm, both marks, Life Ward): this deals it
+    // too, so the targets may take it twice. While such a spell is on the map this could
+    // only roll the dice.
     final result = await _rollEffect(
       roll.withTarget(_rolls.spellTargets[spell.id]),
       _rolls.spellStages,

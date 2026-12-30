@@ -153,6 +153,9 @@ const _tempest = SpellZoneEventRule(
   damage: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   passedDamage: SpellRoll.damage(1, isPenetrating: true),
 );
+// TODO: Think over whether Earthquake and Grease are terrain. A spirit of Spirit Mark or
+// Lasting Mark ignores the effects of it, but makes these tests, falls and has the
+// penalties of the zone.
 const _slip = SpellZoneEventRule(hasTest: true, knocksDownFailed: true);
 const _hinders = SpellZoneEventRule(hasTest: true);
 const _leaves = SpellZoneEventRule(hasTest: true, leavesEffect: true);
