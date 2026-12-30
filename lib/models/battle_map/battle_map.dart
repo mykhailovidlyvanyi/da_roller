@@ -2226,6 +2226,9 @@ class _ZoneEvents {
   }
 
   // Out of the zone its spell goes on by itself, and inside the zone does the work.
+  //
+  // TODO: Review Spell Shield here: a mage under it who leaves an Inferno before it has
+  // done anything to them burns, and the shield does not pay for it.
   void _follow(SpellZone zone, BattleMapToken token, SpellZoneTrigger trigger) {
     if (trigger == SpellZoneTrigger.left) {
       final isInAnother = map.zones.any(
