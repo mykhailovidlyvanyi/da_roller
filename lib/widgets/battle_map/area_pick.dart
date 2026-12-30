@@ -141,6 +141,8 @@ class AreaPick {
     bool isTarget(BattleMapToken token) =>
         !token.isDefeated &&
         cells.contains(token.cell) &&
+        // TODO: Keep what the player has chosen for a token, and not that it is changed.
+        // When the token changes sides while the targets are picked, its mark turns over.
         _isMarked(token, caster) != changedIds.contains(token.id);
 
     return [
