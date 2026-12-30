@@ -9,6 +9,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
@@ -1088,6 +1089,281 @@ void main() {
       expect(gm.deaths.sparedHits.single.damage, 6);
       await next();
       expect(gm.deaths.sparedHits, isEmpty);
+    });
+  });
+
+  group('a death that waits for the game master', () {
+    Character sheet(String id) => ownerOf(id).sheet(id);
+    int health(String id) =>
+        id == 'g2' ? npcHealth(id)! : sheet(id).combat.currentHealth;
+    int mana(String id) => sheet(id).combat.currentMana!;
+    int spirits() => gm.map.map.tokens.where((token) => token.isSpirit).length;
+
+    // [mage] has cast the spell and is hurt, and the first Genlock is killed.
+    Future<void> kill(String mage, String spellId) async {
+      await meet();
+      final isMark = spellId.endsWith('mark');
+      await cast(
+        mage,
+        spellId,
+        on: isMark ? 'g1' : null,
+        passes: isMark ? false : null,
+      );
+      mage == 'g2' ? await setHealth(mage, 20) : await hurtHero(mage, 20);
+      ownerOf(mage).change(mage, (one) => one.combat.spendMana(20));
+      await pumpEventQueue();
+      await setHealth('g1', 0);
+      expect(gm.askedDeath, 'g1 $spellId');
+    }
+
+    bool isOnMap(String spellId) =>
+        gm.map.map.effects.any((effect) => effect.spellId == spellId);
+
+    Future<void> untilOver(String spellId) async {
+      for (var turn = 0; turn < 30 && isOnMap(spellId); turn++) {
+        await next();
+      }
+      expect(isOnMap(spellId), isFalse);
+    }
+
+    // What the death gives [mage] for [spellId], once.
+    Future<void> expectGain(String mage, String spellId) async {
+      final before = (health(mage), mana(mage), spirits());
+      await gm.confirmDeath();
+      final (oldHealth, oldMana, _) = before;
+      expect(
+        (health(mage), mana(mage), spirits()),
+        switch (spellId) {
+          'death_magic' => (oldHealth + 1, oldMana, 0),
+          'death_syphon' => (oldHealth, oldMana + 4, 0),
+          _ => (oldHealth, oldMana, 1),
+        },
+      );
+      expect(gm.askedDeath, null);
+      expectSameMaps();
+    }
+
+    const spellIds = [
+      'death_magic',
+      'death_syphon',
+      'spirit_mark',
+      'lasting_mark',
+    ];
+    for (final mage in ['aria', 'g2']) {
+      for (final spellId in spellIds) {
+        test('keeps $spellId of $mage when its rounds are over', () async {
+          await kill(mage, spellId);
+          await untilOver(spellId);
+          expect(ownerOf(mage).records(mage), isEmpty);
+          expect(gm.askedDeath, 'g1 $spellId');
+          await expectGain(mage, spellId);
+        });
+
+        test('keeps $spellId of $mage when it is over and cast anew', () async {
+          await kill(mage, spellId);
+          await untilOver(spellId);
+          final isMark = spellId.endsWith('mark');
+          await cast(
+            mage,
+            spellId,
+            on: isMark ? 'g1' : null,
+            passes: isMark ? false : null,
+          );
+          expect(isOnMap(spellId), isTrue);
+          await expectGain(mage, spellId);
+        });
+
+        test('forgets $spellId of $mage that was dispelled', () async {
+          await kill(mage, spellId);
+          final effect = gm.map.map.effects.single;
+          gm.map.perform(
+            DispelSpells(
+              casterId: 'g2',
+              spells: [(castId: effect.castId, targetId: effect.targetId)],
+            ),
+            by: gameMaster,
+          );
+          await pumpEventQueue();
+          expect(gm.map.map.deaths, isEmpty);
+          expect(gm.deaths.awaited, null);
+          expect(ownerOf(mage).records(mage), isEmpty);
+          expectSameMaps();
+        });
+
+        test('forgets $spellId of $mage that was ended by hand', () async {
+          await kill(mage, spellId);
+          ownerOf(mage).change(
+            mage,
+            (one) => one.combat.endSpell(one.combat.spells.single),
+          );
+          await pumpEventQueue();
+          expect(isOnMap(spellId), isFalse);
+          expect(gm.map.map.deaths, isEmpty);
+          expectSameMaps();
+        });
+
+        test(
+          'forgets $spellId of $mage that the game master has ended',
+          () async {
+            await kill(mage, spellId);
+            final effect = gm.map.map.effects.single;
+            gm.map.perform(
+              RemoveSpellEffects(effect.castId, targetId: effect.targetId),
+              by: gameMaster,
+            );
+            await pumpEventQueue();
+            expect(gm.map.map.deaths, isEmpty);
+            expectSameMaps();
+          },
+        );
+      }
+
+      for (final (first, second) in [
+        ('death_magic', 'death_syphon'),
+        ('death_syphon', 'death_magic'),
+      ]) {
+        test('keeps $first of $mage that gave way to $second', () async {
+          await kill(mage, first);
+          await cast(mage, second);
+          expect(isOnMap(first), isFalse);
+          expect(gm.askedDeath, 'g1 $first');
+          await expectGain(mage, first);
+        });
+      }
+    }
+
+    test('goes on for the spells that were not dispelled', () async {
+      await meet();
+      await cast('aria', 'death_magic');
+      await cast('bran', 'death_syphon');
+      bran.change('bran', (hero) => hero.combat.spendMana(10));
+      await setHealth('g1', 0);
+      expect(gm.askedDeath, 'g1 death_magic death_syphon');
+      final effect = gm.map.map.effectsOn('aria').single;
+      gm.map.perform(
+        DispelSpells(
+          casterId: 'g2',
+          spells: [(castId: effect.castId, targetId: 'aria')],
+        ),
+        by: gameMaster,
+      );
+      await pumpEventQueue();
+
+      expect(gm.askedDeath, 'g1 death_syphon');
+      await gm.confirmDeath();
+      expect(heroHealth('aria'), 40);
+      expect(bran.mana('bran'), 54);
+    });
+
+    test('is not asked about once the swarm has no rounds left', () async {
+      await meet();
+      await cast('aria', 'stinging_swarm', on: 'g1');
+      await setHealth('g1', 0);
+      expect(gm.askedDeath, 'g1 stinging_swarm');
+      await untilOver('stinging_swarm');
+
+      expect(gm.map.map.deaths, isEmpty);
+      expectSameMaps();
+    });
+
+    test('gives once to a mage who was away when the spell was over', () async {
+      await kill('aria', 'death_magic');
+      for (var turn = 0; turn < 10; turn++) {
+        await next();
+      }
+      aria.mapExchange.losesEvents = true;
+      aria.bus.isAway = true;
+      await untilOver('death_magic');
+      await gm.confirmDeath();
+      expect(heroHealth('aria'), 20);
+
+      aria.mapExchange
+        ..losesEvents = false
+        ..comeBack();
+      aria.bus.comeBack();
+      await pumpEventQueue();
+      expect(aria.records('aria'), isEmpty);
+      expect(heroHealth('aria'), 21);
+      expectSameMaps();
+      await next(3);
+      expect(heroHealth('aria'), 21);
+      expect(gm.askedDeath, null);
+    });
+
+    test('is the same for a device that was away', () async {
+      await kill('aria', 'death_magic');
+      bran.mapExchange.losesEvents = true;
+      await untilOver('death_magic');
+      bran.mapExchange
+        ..losesEvents = false
+        ..comeBack();
+      await pumpEventQueue();
+      expectSameMaps();
+      await expectGain('aria', 'death_magic');
+    });
+
+    test('waits again after the rewind of the turn, and gives once', () async {
+      await kill('aria', 'death_magic');
+      await untilOver('death_magic');
+      await gm.confirmDeath();
+      expect(heroHealth('aria'), 21);
+
+      gm.rewind();
+      await pumpEventQueue();
+      expect(heroHealth('aria'), 20);
+      expect(gm.askedDeath, 'g1 death_magic');
+      await expectGain('aria', 'death_magic');
+    });
+
+    // Whether the end of the turn asks first, for one with no action left.
+    Future<bool> asksOnEnd(
+      SpellDevice device, {
+      required BattleMapActor by,
+    }) async {
+      final id = gm.map.map.encounter!.currentId!;
+      ownerOf(id).change(id, (one) => one.combat.majorActionsUsed = 1);
+      await pumpEventQueue();
+      var hasAsked = false;
+      device.turns
+          .endOf(by: by)!
+          .ask(
+            confirm: () async {
+              hasAsked = true;
+              return false;
+            },
+            onFailed: () {},
+          );
+      await pumpEventQueue();
+      return hasAsked;
+    }
+
+    test('makes the end of the turn ask, on the device of a player', () async {
+      const byAria = BattleMapActor.hero('aria');
+      await kill('aria', 'death_magic');
+      expect(await asksOnEnd(aria, by: byAria), isTrue);
+      expect(gm.map.map.encounter!.currentId, 'aria');
+
+      await gm.confirmDeath();
+      expect(await asksOnEnd(aria, by: byAria), isFalse);
+      expect(gm.map.map.encounter!.currentId, 'bran');
+    });
+
+    test('a hit on a spirit makes it ask on the device of the game master '
+        'alone', () async {
+      const byAria = BattleMapActor.hero('aria');
+      await kill('aria', 'spirit_mark');
+      await gm.confirmDeath();
+      final id = gm.map.map.tokens.firstWhere((token) => token.isSpirit).id;
+      final sword = EquipmentCatalog.meleeWeapons.first;
+      await aria.hitWithWeapon('aria', sword, on: id, damage: 7);
+      expect(await asksOnEnd(gm, by: gameMaster), isTrue);
+      expect(gm.map.map.encounter!.currentId, 'aria');
+
+      gm.deaths.dismissHit(gm.deaths.sparedHits.single);
+      await aria.hitWithWeapon('aria', sword, on: id, damage: 7);
+      expect(await asksOnEnd(aria, by: byAria), isFalse);
+      expect(gm.map.map.encounter!.currentId, 'bran');
+      expect(await asksOnEnd(gm, by: gameMaster), isFalse);
     });
   });
 

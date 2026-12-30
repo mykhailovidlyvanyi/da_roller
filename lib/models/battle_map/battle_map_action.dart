@@ -154,7 +154,15 @@ class RemoveSpellEffects extends BattleMapAction {
   final String castId;
   final String? targetId;
 
-  const RemoveSpellEffects(this.castId, {this.targetId});
+  // Whether nobody has taken it off: its time is over, or another spell of the caster
+  // has taken its place. The deaths it has answered to still count then.
+  final bool isOverByItself;
+
+  const RemoveSpellEffects(
+    this.castId, {
+    this.targetId,
+    this.isOverByItself = false,
+  });
 }
 
 // One spell on one target, or a zone when [targetId] is null.

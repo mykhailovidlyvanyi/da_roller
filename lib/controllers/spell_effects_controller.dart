@@ -263,7 +263,8 @@ class SpellEffectsController extends ChangeNotifier {
 
     for (final MapEntry(key: castId, value: rounds) in before.entries) {
       if (!now.containsKey(castId)) {
-        _later(() => _endCast(sheetId, castId));
+        final isByHand = character.combat.endedCastIds.contains(castId);
+        _later(() => _endCast(sheetId, castId, isByHand: isByHand));
       } else if (now[castId] case final left? when left != rounds) {
         // The map counts the rounds of a fight by itself.
         if (left > (rounds ?? 0) || !_isFightOn) {
@@ -344,12 +345,15 @@ class SpellEffectsController extends ChangeNotifier {
     }
   }
 
-  // The caster has ended the spell, or could not pay for it.
-  void _endCast(String sheetId, String castId) {
+  // The caster has ended the spell, or it is over by itself.
+  void _endCast(String sheetId, String castId, {required bool isByHand}) {
     final token = _tokenOf(sheetId);
     if (token == null || !_isOnMap(castId)) return;
 
-    battleMap.perform(RemoveSpellEffects(castId), by: _actorOf(token));
+    battleMap.perform(
+      RemoveSpellEffects(castId, isOverByItself: !isByHand),
+      by: _actorOf(token),
+    );
   }
 
   void _setRounds(String sheetId, String castId) {

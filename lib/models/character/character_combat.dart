@@ -84,6 +84,9 @@ class CharacterCombat {
   /// those a spell put to sleep. It is not saved.
   int hitsTaken;
 
+  /// The casts the player has ended themselves, see [endSpell]. Not saved.
+  Set<String> endedCastIds;
+
   CharacterCombat({
     this.shieldActive = true,
     int maxHealth = 30,
@@ -111,6 +114,7 @@ class CharacterCombat {
     this.canMoveBecomeRun = false,
     this.tokenEffects,
     this.hitsTaken = 0,
+    this.endedCastIds = const {},
     Set<String> unloadedWeaponIds = const {},
     Map<CombatStat, int> customValues = const {},
   }) : _isMounted = isMounted,
@@ -166,6 +170,7 @@ class CharacterCombat {
     unloadedWeaponIds: unloadedWeaponIds,
     tokenEffects: tokenEffects,
     hitsTaken: hitsTaken,
+    endedCastIds: endedCastIds,
   );
 
   /// Whether the character rides a horse or another mount. Nobody is mounted
@@ -556,6 +561,15 @@ class CharacterCombat {
   void removeSpell(ActiveSpell spell) => _spells = List.unmodifiable(
     _spells.where((other) => !identical(other, spell)),
   );
+
+  /// The player ends [spell] before its time. It gives nothing for a death the game
+  /// master has not confirmed yet, unlike one that is over by itself.
+  void endSpell(ActiveSpell spell) {
+    if (spell.castId case final castId?) {
+      endedCastIds = Set.unmodifiable({...endedCastIds, castId});
+    }
+    removeSpell(spell);
+  }
 
   /// Puts [spell] on the caster or on someone else.
   void setSpellOnSelf(ActiveSpell spell, {required bool onSelf}) =>

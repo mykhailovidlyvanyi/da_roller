@@ -247,6 +247,7 @@ void main() {
           targetIds: const ['n1'],
         ),
       const RemoveSpellEffects('c1', targetId: 'n1'),
+      const RemoveSpellEffects('c1', isOverByItself: true),
       DispelSpells(
         casterId: 't1',
         spells: const [

@@ -9,6 +9,7 @@ import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/spell_casts_controller.dart';
+import 'package:da_roller/controllers/spell_deaths_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/turn_runner.dart';
@@ -85,6 +86,9 @@ class EncounterTurnsController extends ChangeNotifier {
 
   // What the casts of this turn still wait for. Null where nobody can stop them.
   final SpellCastsController? casts;
+
+  // The hits on spirits the game master may still count, which end with the turn.
+  final SpellDeathsController? deaths;
   final RollHistoryController rollHistory;
 
   // By the ids of the tokens.
@@ -146,6 +150,7 @@ class EncounterTurnsController extends ChangeNotifier {
     required this.rollHistory,
     this.tests,
     this.casts,
+    this.deaths,
   }) {
     battleMap.addListener(_onMapChanged);
     casts?.isTurnHeld = () => _holds > 0;
@@ -239,10 +244,13 @@ class EncounterTurnsController extends ChangeNotifier {
   }
 
   // Whether the one with this token has the major action left, or somebody still has
-  // to roll or to answer, for the spells on them too. Of a hero of another device only the tests
+  // to roll or to answer, for the spells on them too, or the game master to tell of a
+  // death or of a hit on a spirit. Of a hero of another device only the tests
   // and those spells are known here.
   bool _losesOnEnd(BattleMapToken token) {
     if (SpellTurnService.stepsOf(battleMap.map).isNotEmpty) return true;
+    if (battleMap.map.deaths.any((death) => death.isAwaited)) return true;
+    if (deaths?.sparedHits.isNotEmpty ?? false) return true;
     if (casts?.isAwaitedBy(token.id) ?? false) return true;
 
     final tests = this.tests;

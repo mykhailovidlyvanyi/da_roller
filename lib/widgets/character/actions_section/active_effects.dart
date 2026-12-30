@@ -158,7 +158,7 @@ class ActiveEffects extends StatelessWidget {
       color: needsUpkeep ? AppColors.warning : AppColors.mana,
       removeKey: 'end-spell-$key',
       removeTooltip: l10n.removeEffect,
-      onRemove: () => _change(() => combat.removeSpell(active)),
+      onRemove: () => _change(() => combat.endSpell(active)),
       actions: [
         if (hasChoiceOfTarget)
           _textButton(

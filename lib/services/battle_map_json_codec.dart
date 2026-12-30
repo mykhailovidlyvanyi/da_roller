@@ -18,7 +18,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 10;
+  static const int version = 11;
 
   const BattleMapJsonCodec();
 
@@ -169,11 +169,13 @@ class BattleMapJsonCodec {
       'rounds': action.rounds,
       if (action.hasUpkeep) 'hasUpkeep': true,
     },
-    RemoveSpellEffects(:final castId, :final targetId) => {
-      'type': 'removeEffects',
-      'castId': castId,
-      'targetId': ?targetId,
-    },
+    RemoveSpellEffects(:final castId, :final targetId, :final isOverByItself) =>
+      {
+        'type': 'removeEffects',
+        'castId': castId,
+        'targetId': ?targetId,
+        if (isOverByItself) 'isOver': true,
+      },
     DispelSpells(:final casterId, :final spells) => {
       'type': 'dispel',
       'casterId': casterId,
@@ -878,6 +880,7 @@ class BattleMapJsonCodec {
         (final String castId, final String? targetId) => RemoveSpellEffects(
           castId,
           targetId: targetId,
+          isOverByItself: json['isOver'] == true,
         ),
         _ => null,
       },

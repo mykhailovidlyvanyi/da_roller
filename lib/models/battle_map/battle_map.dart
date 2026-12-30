@@ -426,6 +426,7 @@ class BattleMap {
         ],
         deaths: _deathsWith(
           (reaction) =>
+              action.isOverByItself ||
               reaction.effect.castId != action.castId ||
               (action.targetId ?? reaction.effect.targetId) !=
                   reaction.effect.targetId ||
@@ -581,12 +582,14 @@ class BattleMap {
   SpellDeath? deathById(String id) =>
       deaths.firstWhereOrNull((death) => death.id == id);
 
-  // The deaths with only those of their reactions [isLeft] tells of.
+  // The deaths with only those of their reactions [isLeft] tells of. There is nothing to
+  // ask about one that is left with none.
   List<SpellDeath> _deathsWith(bool Function(DeathReaction) isLeft) => [
     for (final death in deaths)
-      death.reactions.every(isLeft)
-          ? death
-          : death.copyWith(reactions: death.reactions.where(isLeft)),
+      if (death.reactions.every(isLeft))
+        death
+      else if (!death.isAwaited || death.reactions.any(isLeft))
+        death.copyWith(reactions: death.reactions.where(isLeft)),
   ];
 
   // The spells that answer to the death of [dead], the same order on every device. With

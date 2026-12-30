@@ -251,6 +251,8 @@ void main() {
       ),
     );
     expect(chip('heroic_aura'), findsNothing);
+    // By hand, which a spell that is over by itself is told apart from.
+    expect(aria().combat.endedCastIds, hasLength(1));
     expect(CharacterStatusService.defence(bran()), before);
     expect(map.map.effects, isEmpty);
   });
