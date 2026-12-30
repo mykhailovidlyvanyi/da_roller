@@ -143,6 +143,8 @@ class SpellDeathsPanel extends StatelessWidget {
       case SpellDeathResult.move:
         return l10n.spellDeathMove(rule.meters, nameOf(effect.casterId));
       case SpellDeathResult.spirit:
+        // TODO: Rethink this text. In Ukrainian it reads like a form, and it tells of
+        // rounds, while a spirit has so many turns of its own.
         return l10n.spellDeathSpirit(
           nameOf(effect.casterId),
           BattleMap.spiritRounds(effect),
