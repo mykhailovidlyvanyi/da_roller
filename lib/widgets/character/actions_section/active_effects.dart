@@ -137,6 +137,9 @@ class ActiveEffects extends StatelessWidget {
   // cast again does not replace the first one, see ActiveSpellService.start, so
   // two Hallucinations in effect fail with "Duplicate keys found" and most of the
   // sheet turns into the red error screen of a debug build.
+  //
+  // TODO: Tell the zones of one spell apart, as two Entropic Clouds of a mage look the
+  // same here: light up the one on the map whose chip is under the mouse, or number them.
   Widget _spellChip(
     SpellInEffect inEffect,
     AppLocalizations l10n,
