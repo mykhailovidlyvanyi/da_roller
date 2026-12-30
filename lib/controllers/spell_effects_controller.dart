@@ -188,6 +188,10 @@ class SpellEffectsController extends ChangeNotifier {
 
   // The map does not know the Health of a hero, so it hears when that sets off a spell
   // on them, or brings them back.
+  //
+  // TODO: Compare the Health with the map also when the connection is back and after a
+  // rewind. It is told once: if that is not sent, or its turn is taken back while the
+  // damage stays, Life Ward does not work, nor the blast of a Walking Bomb on a hero.
   void _tellHealth(String heroId, {required bool isHurt}) {
     final map = battleMap.map;
     final token = map.heroToken(heroId);
