@@ -50,6 +50,9 @@ class SpellDeathsPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
+            // TODO: Think how to show the requests as a stack, so that the game master
+            // sees there are several. Now the next one takes the place of the last at
+            // once, and a double tap answers it too.
             if (deaths.awaited case final death?) _buildDeath(death, l10n),
             for (final hit in deaths.sparedHits) _buildHit(hit, l10n),
           ],
