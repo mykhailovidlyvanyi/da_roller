@@ -727,6 +727,28 @@ void main() {
       expectSameEverywhere();
     });
 
+    test('changes the sheet of a hero with their side, both ways', () async {
+      await meet();
+      await castCloud();
+      (int, int) onSheet() => (bonusOf('bran', attack), stuntPoints('bran'));
+      final helped = onSheet();
+      expect(helped, (2, 1));
+
+      await side('bran', BattleMapSide.enemies);
+      expect(onSheet(), (0, 0));
+      await testCloud('bran', passes: false);
+      expect(onSheet(), (-2, -1));
+
+      await side('bran', BattleMapSide.players);
+      expect(onSheet(), helped);
+      expectSameEverywhere();
+
+      // What changes nothing for them leaves the sheet as it is.
+      final before = sheet('bran');
+      await move('g2', away);
+      expect(sheet('bran'), same(before));
+    });
+
     test('forgets the test of one who leaves, passed or failed', () async {
       await meet();
       await castCloud();
