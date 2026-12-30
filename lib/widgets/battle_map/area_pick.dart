@@ -137,8 +137,12 @@ class AreaPick {
 
     final cells = cellsOn(map, caster);
     final main = mainOn(map, caster);
+    // The dead are only picked one by one.
     bool isTarget(BattleMapToken token) =>
+        !token.isDefeated &&
         cells.contains(token.cell) &&
+        // TODO: Keep what the player has chosen for a token, and not that it is changed.
+        // When the token changes sides while the targets are picked, its mark turns over.
         _isMarked(token, caster) != changedIds.contains(token.id);
 
     return [
@@ -153,8 +157,8 @@ class AreaPick {
   bool _isMarked(BattleMapToken token, BattleMapToken caster) =>
       switch (area.affects) {
         AreaSide.everyone => true,
-        AreaSide.enemies => token.kind != caster.kind,
-        AreaSide.allies => token.kind == caster.kind,
+        AreaSide.enemies => token.side != caster.side,
+        AreaSide.allies => token.side == caster.side,
       };
 
   // A tap on the field.

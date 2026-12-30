@@ -47,6 +47,10 @@ class SpellTurnPanel extends StatelessWidget {
     final title = switch (steps.firstOrNull) {
       SpellTurnTest(:final target) ||
       SpellTurnRoll(:final target) => l10n.spellTurnTitle(target.label),
+      SpellHoldTest() ||
+      SpellWardStep() ||
+      SpellBlastStep() ||
+      SpellMoveStep() => l10n.spellHealthPanelTitle,
       _ => l10n.spellZonesPanelTitle,
     };
 
@@ -137,10 +141,91 @@ class SpellTurnPanel extends StatelessWidget {
               onRoll: () => roller.rollZone(step, l10n),
             ),
           ],
+          SpellHoldTest() => [
+            _note(l10n.spellHoldFrom(step.target.label)),
+            ..._buildTest(
+              step,
+              l10n,
+              isRerollAwaited: step.isRerollAwaited,
+              onRoll: (roll) => roller.rollHoldTest(step, roll, l10n),
+            ),
+          ],
+          SpellWardStep() => [
+            _note(l10n.spellWardFired(step.target.label)),
+            ..._buildRoll(
+              step,
+              l10n,
+              caster: step.caster,
+              kind: step.roll.kind,
+              isReady: true,
+              roll: () => roller.wardRollOf(step, l10n),
+              onRoll: () => roller.rollWard(step, l10n),
+            ),
+          ],
+          SpellBlastStep() => [
+            _note(
+              l10n.spellBlastFrom(
+                step.target.label,
+                [for (final target in step.targets) target.label].join(', '),
+              ),
+            ),
+            ..._buildRoll(
+              step,
+              l10n,
+              caster: step.caster,
+              kind: step.roll.kind,
+              isReady: true,
+              roll: () => roller.blastRollOf(step, l10n),
+              onRoll: () => roller.rollBlast(step, l10n),
+            ),
+            ..._buildDrop(step, step.caster, l10n),
+          ],
+          SpellMoveStep() => [
+            ..._buildMove(step, l10n),
+            ..._buildDrop(step, step.caster, l10n),
+          ],
         },
       ],
     );
   }
+
+  List<Widget> _buildMove(SpellMoveStep step, AppLocalizations l10n) {
+    if (!roller.rollsFor(step.caster)) {
+      return [_note(l10n.spellMoveWaiting(step.caster.label))];
+    }
+
+    return [
+      _note(l10n.spellMoveFrom(step.target.label)),
+      if (step.targets.isEmpty) _note(l10n.spellMoveNobody),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final target in step.targets)
+            _button(
+              key: 'spell-turn-${step.key}-${target.id}',
+              label: target.label,
+              onPressed: () => roller.moveOn(step, target),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  // The caster may let it come to nothing, and so may the game master for one who is
+  // away.
+  List<Widget> _buildDrop(
+    SpellTurnStep step,
+    BattleMapToken caster,
+    AppLocalizations l10n,
+  ) => [
+    if (roller.rollsFor(caster) || roller.by().isGameMaster)
+      TextButton(
+        key: ValueKey('drop-${step.key}'),
+        onPressed: () => roller.drop(step),
+        child: Text(l10n.spellReactionDrop),
+      ),
+  ];
 
   static String _whoIsIn(SpellZoneRollStep step, AppLocalizations l10n) {
     final names = [for (final target in step.targets) target.label].join(', ');

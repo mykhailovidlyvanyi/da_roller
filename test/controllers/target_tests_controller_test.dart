@@ -597,6 +597,28 @@ void main() {
   group('TargetTestJsonCodec', () {
     const codec = TargetTestJsonCodec();
 
+    test('keeps what the damage comes from', () {
+      DamageDealt? read({Object? spellId, bool isOrdinaryWeapon = false}) {
+        final json = codec.encode(
+          DamageDealt(
+            id: 'd',
+            target: const RollTarget(name: 'Bran', tokenId: 'b'),
+            damage: 7,
+            isOrdinaryWeapon: isOrdinaryWeapon,
+          ),
+        );
+        if (spellId != null) json['spellId'] = spellId;
+
+        return codec.decode(jsonDecode(jsonEncode(json))) as DamageDealt?;
+      }
+
+      expect(read()!.spellId, isNull);
+      expect(read()!.isOrdinaryWeapon, isFalse);
+      expect(read(isOrdinaryWeapon: true)!.isOrdinaryWeapon, isTrue);
+      expect(read(spellId: 'walking_bomb')!.spellId, 'walking_bomb');
+      expect(read(spellId: 7), isNull);
+    });
+
     TargetTestEvent? sendAndRead(TargetTestEvent event) =>
         codec.decode(jsonDecode(jsonEncode(codec.encode(event))));
 

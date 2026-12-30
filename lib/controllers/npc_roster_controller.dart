@@ -9,6 +9,7 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/dm/npc_copy.dart';
+import 'package:da_roller/models/dm/spared_hit.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/mana_service.dart';
@@ -36,6 +37,9 @@ class NpcRosterController extends ChangeNotifier {
   // Hears of Mana that came to a copy or left it, before the copy changes. [replaced]
   // is what the change it takes the place of took.
   void Function(ManaChanged change, {ManaTook? replaced})? onManaChanged;
+
+  // Hears of a hit of an ordinary weapon that has not hurt a spirit.
+  void Function(SparedHit hit)? onHitSpared;
 
   // Hears of a spell that knocks a copy down, before the copy changes.
   void Function(KnockedDown knock)? onFall;

@@ -3304,6 +3304,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String zoneTestRollFirst(String spell) {
+    return 'Roll the test against the spell first: $spell';
+  }
+
+  @override
   String get zoneEventDismiss => 'Dismiss';
 
   @override
@@ -3697,7 +3702,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get battleMapClear => 'Clear the map';
 
   @override
-  String get battleMapTokens => 'On the map';
+  String get battleMapEnemies => 'Enemies';
+
+  @override
+  String get battleMapAllies => 'Allies of the players';
+
+  @override
+  String get battleMapEmptySide => 'Drag a token here';
 
   @override
   String get battleMapHideList => 'Hide the list of NPCs and characters';
@@ -3843,4 +3854,112 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get effectNoCasting => 'cannot cast spells';
+
+  @override
+  String get spellHealthPanelTitle => 'Spells and Health';
+
+  @override
+  String spellDyingTitle(String name) {
+    return '$name has fallen to 0 Health';
+  }
+
+  @override
+  String spellDeathTitle(String name) {
+    return '$name dies';
+  }
+
+  @override
+  String spellDeathBlast(String dice, String names) {
+    return 'Explodes for $dice damage: $names';
+  }
+
+  @override
+  String spellDeathBlastNobody(int meters) {
+    return 'Explodes, but there is nobody within $meters yards';
+  }
+
+  @override
+  String spellDeathMove(int meters, String caster) {
+    return 'Goes on to another enemy within $meters yards. $caster picks them';
+  }
+
+  @override
+  String spellDeathSpirit(String caster, int rounds) {
+    return 'A spirit rises and fights for $caster, rounds: $rounds';
+  }
+
+  @override
+  String spellDeathHealth(String name) {
+    return '$name gains Health for the Constitution of the dead';
+  }
+
+  @override
+  String spellDeathMana(String name) {
+    return '$name gains Mana for the Magic of the dead';
+  }
+
+  @override
+  String spellDeathWard(String spell) {
+    return '$spell may still heal them: wait for its roll first';
+  }
+
+  @override
+  String get spellDeathConfirm => 'Confirm';
+
+  @override
+  String get spellDeathDecline => 'Decline';
+
+  @override
+  String spellSpiritName(String name) {
+    return '$name (spirit)';
+  }
+
+  @override
+  String spellSparedHit(int damage) {
+    return 'An ordinary weapon does not hurt a spirit. Damage of the hit: $damage';
+  }
+
+  @override
+  String get spellSparedHitCount => 'Count the damage';
+
+  @override
+  String spellBlastFrom(String name, String targets) {
+    return '$name explodes. Hit: $targets';
+  }
+
+  @override
+  String spellMoveFrom(String name) {
+    return '$name is dead. Whom does the spell go on to?';
+  }
+
+  @override
+  String get spellMoveNobody => 'There is no enemy near';
+
+  @override
+  String spellMoveWaiting(String name) {
+    return '$name picks a new target';
+  }
+
+  @override
+  String get spellReactionDrop => 'Skip';
+
+  @override
+  String spellWardFired(String name) {
+    return '$name has little Health left';
+  }
+
+  @override
+  String spellHoldFrom(String name) {
+    return '$name was caught by the explosion';
+  }
+
+  @override
+  String battleMapMarkDead(String name) {
+    return '$name is dead';
+  }
+
+  @override
+  String effectDamage(String bonus) {
+    return '$bonus damage';
+  }
 }

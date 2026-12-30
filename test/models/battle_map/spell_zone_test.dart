@@ -40,7 +40,7 @@ SpellZone _zone({
   castId: castId,
   spellId: spellId,
   casterId: casterId,
-  casterKind: BattleMapTokenKind.hero,
+  casterSide: BattleMapSide.players,
   magic: 2,
   spellpower: 14,
   span: SpellEffectSpan.untilRemoved,
@@ -60,6 +60,40 @@ MoveTokensBySpell _throw(SpellMove move, List<String> ids, {int meters = 10}) =>
     );
 
 void main() {
+  for (final spellId in ['tempest', 'entropic_cloud']) {
+    test('$spellId asks nothing of a dead NPC until they are healed', () {
+      const dead = HexCell(15, 9);
+      BattleMap after(BattleMap map, List<BattleMapAction> actions) =>
+          actions.fold(map, (map, action) => map.apply(action, by: _gm)!);
+      List<String> awaited(BattleMap map) =>
+          [for (final event in map.zoneEvents) event.targetId]..sort();
+      const enter = [
+        MoveBattleMapToken(tokenId: 'dead', to: HexCell(25, 9)),
+        MoveBattleMapToken(tokenId: 'dead', to: dead),
+      ];
+
+      var map = after(
+        _map({
+          'hero': const HexCell(2, 2),
+          'dead': dead,
+          'alive': const HexCell(16, 10),
+        }),
+        [
+          const ChangeBattleMapTokenHealth(tokenId: 'dead', change: -10),
+          PutSpellZone(_zone(spellId: spellId)),
+        ],
+      );
+      map = after(map, enter);
+      expect(awaited(map), isNot(contains('dead')));
+
+      map = after(map, [
+        const ChangeBattleMapTokenHealth(tokenId: 'dead', change: 5),
+        ...enter,
+      ]);
+      expect(awaited(map), contains('dead'));
+    });
+  }
+
   group('a spell that moves tokens', () {
     test('pushes in every direction, straight away from the middle', () {
       final cells = {

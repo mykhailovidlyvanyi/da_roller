@@ -53,12 +53,13 @@ class TokenEffect {
       other.isFromAura == isFromAura &&
       other.isFromZone == isFromZone &&
       other.isOverruled == isOverruled &&
-      // Elemental Mastery of the caster changes it.
-      other.modifiers.weight == modifiers.weight;
+      // The side of the token and Elemental Mastery of the caster change them.
+      other.modifiers == modifiers;
 
   @override
   int get hashCode => Object.hash(
     effect,
+    modifiers,
     casterName,
     roundsLeft,
     isFromAura,

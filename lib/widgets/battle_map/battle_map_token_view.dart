@@ -40,7 +40,9 @@ enum BattleMapTokenMark {
 // one has a glowing ring. A token with Health of its own, see BattleMapToken,
 // shows it as a bar along the bottom of the circle, with [showsHealth] only:
 // the game master sees it, the players do not. A
-// defeated one is grey and crossed out for everyone.
+// defeated one is grey and crossed out for everyone. A flag for everyone too tells of one
+// on the side it does not have by default, in the colour of the side it is on. A cloud
+// marks a spirit.
 class BattleMapTokenView extends StatelessWidget {
   final BattleMapToken token;
   final double size;
@@ -85,11 +87,17 @@ class BattleMapTokenView extends StatelessWidget {
     BattleMapTokenKind.npc => AppColors.mapActiveNpc,
   };
 
+  static Color sideColorOf(BattleMapSide side) => switch (side) {
+    BattleMapSide.players => AppColors.success,
+    BattleMapSide.enemies => AppColors.error,
+  };
+
   // "Grey Warden" is GW, the second "Genlock" is G2.
   static String initialsOf(BattleMapToken token) {
     final letters = token.name
         .split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty)
+        // "(spirit)" is not a part of the name.
+        .where((word) => word.isNotEmpty && !word.startsWith('('))
         .map((word) => word.characters.first.toUpperCase());
 
     if (token.kind == BattleMapTokenKind.npc && token.number > 1) {
@@ -107,7 +115,12 @@ class BattleMapTokenView extends StatelessWidget {
         showsHealth && health != null && maxHealth != null && maxHealth > 0;
     final number = targetNumber;
     final mark = this.mark;
-    if (!showsBar && !hasSpells && number == null && mark == null) {
+    if (!showsBar &&
+        !hasSpells &&
+        !token.isOnOtherSide &&
+        !token.isSpirit &&
+        number == null &&
+        mark == null) {
       return circle;
     }
 
@@ -134,6 +147,46 @@ class BattleMapTokenView extends StatelessWidget {
                 Icons.auto_awesome,
                 size: badge * 0.75,
                 color: AppColors.mana,
+              ),
+            ),
+          ),
+        if (token.isSpirit)
+          Positioned(
+            key: ValueKey('token-spirit-${token.id}'),
+            left: -badge * 0.25,
+            // Above the bar of Health.
+            bottom: barHeight / 2,
+            width: badge,
+            height: badge,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.background,
+              ),
+              child: Icon(
+                Icons.cloud,
+                size: badge * 0.8,
+                color: AppColors.mana,
+              ),
+            ),
+          ),
+        if (token.isOnOtherSide)
+          Positioned(
+            key: ValueKey('token-side-${token.id}'),
+            right: -badge * 0.25,
+            // Above the bar of Health.
+            bottom: barHeight / 2,
+            width: badge,
+            height: badge,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.background,
+              ),
+              child: Icon(
+                Icons.flag,
+                size: badge * 0.8,
+                color: sideColorOf(token.side),
               ),
             ),
           ),

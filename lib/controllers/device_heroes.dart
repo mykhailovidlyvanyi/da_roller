@@ -29,5 +29,19 @@ class DeviceHeroes {
 
   void update(Character hero) => onChanged?.call(hero);
 
+  // Whether the change that goes on is [bringBack].
+  bool get isBringingBack => _isBringingBack;
+  bool _isBringingBack = false;
+
+  // Makes the hero what they were before the turn that is taken back.
+  void bringBack(Character hero) {
+    _isBringingBack = true;
+    try {
+      update(hero);
+    } finally {
+      _isBringingBack = false;
+    }
+  }
+
   TurnRolls? turnRollsOf(String characterId) => turnRolls?.call(characterId);
 }

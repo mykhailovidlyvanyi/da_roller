@@ -75,6 +75,51 @@ void main() {
       expect(targets(pick, map), ['foe']);
     });
 
+    test('of Shock marks a hero who is an enemy, and no hireling', () {
+      final sides = mapOf([
+        token(
+          'hireling',
+          const HexCell(15, 8),
+          isHero: false,
+        ).onSide(BattleMapSide.players),
+        token('traitor', const HexCell(16, 8)).onSide(BattleMapSide.enemies),
+      ]);
+      var pick = start('shock').tapCell(const HexCell(15, 8), sides, mage);
+      expect(targets(pick, sides), ['traitor']);
+      // A mark is still changed by hand.
+      pick = pick.tapToken(sides.tokenById('hireling')!, sides, mage);
+      expect(targets(pick, sides), ['hireling', 'traitor']);
+    });
+
+    test('leaves out a dead NPC, who is still a target on their own', () {
+      BattleMapToken npc(String id, HexCell cell, int health) => BattleMapToken(
+        id: id,
+        kind: BattleMapTokenKind.npc,
+        sourceId: id,
+        name: id,
+        cell: cell,
+        health: health,
+        maxHealth: 20,
+      );
+      BattleMap mapWith(int health) => mapOf([
+        npc('dead', const HexCell(13, 8), health),
+        npc('alive', const HexCell(12, 8), 20),
+        // A hero at 0 Health is only dying: the map does not even know.
+        token('friend', const HexCell(13, 9)),
+      ]);
+      final withDead = mapWith(0);
+      final fireball = start('fireball')
+          .tapCell(const HexCell(14, 8), withDead, mage);
+      expect(targets(fireball, withDead), ['alive', 'friend']);
+      expect(targets(fireball, mapWith(1)), ['dead', 'alive', 'friend']);
+
+      final picked = start(
+        'hallucination',
+        maxTargets: 2,
+      ).tapToken(withDead.tokenById('dead')!, withDead, mage);
+      expect(targets(picked, withDead), ['dead']);
+    });
+
     test('moves to a token outside it', () {
       final pick = start('shock')
           .tapCell(const HexCell(15, 8), map, mage)

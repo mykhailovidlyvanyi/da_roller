@@ -1,5 +1,7 @@
 //lib/models/spells/spell_modifiers.dart
 
+import 'package:collection/collection.dart';
+
 // What a spell forbids. The app greys these actions, the player may still take
 // them: the game master may allow more.
 enum SpellRestriction {
@@ -40,6 +42,9 @@ class SpellModifiers {
 
   // Added to the casting rolls only.
   final int spellcasting;
+
+  // Added to the damage of any weapon, and of bare hands.
+  final int damage;
   final int meleeDamage;
 
   // Melee damage that pierces armour, though the rest of the damage does not.
@@ -117,6 +122,7 @@ class SpellModifiers {
     this.meleeAttack = 0,
     this.rangedAttack = 0,
     this.spellcasting = 0,
+    this.damage = 0,
     this.meleeDamage = 0,
     this.penetratingMeleeDamage = 0,
     this.meleeDamageDice = 0,
@@ -163,6 +169,7 @@ class SpellModifiers {
     meleeAttack: meleeAttack,
     rangedAttack: rangedAttack,
     spellcasting: spellcasting,
+    damage: damage,
     meleeDamage: meleeDamage ?? this.meleeDamage,
     penetratingMeleeDamage:
         penetratingMeleeDamage ?? this.penetratingMeleeDamage,
@@ -202,6 +209,7 @@ class SpellModifiers {
     meleeAttack,
     rangedAttack,
     spellcasting,
+    damage,
     meleeDamage,
     penetratingMeleeDamage,
     meleeDamageDice,
@@ -228,22 +236,34 @@ class SpellModifiers {
         (one) => one.value.sign * other.attribute(one.key).sign < 0,
       );
 
-  // How much it changes in all, to tell whether that has changed for one cast, see
-  // TokenEffect.
-  int get weight => [
-    ..._numbers,
-    shieldDefence ?? 0,
-    ...attributes.values,
-    if (lightningAttackCost != null) 1,
-    restriction.index,
-    if (isImmuneToDamage) 1,
-    if (setDefence != null) 1,
-    if (setSpeed != null) 1,
-    if (losesDexterityToDefence) 1,
-    if (losesDexterityToSpeed) 1,
-    if (speedCutPercent != 0) 1,
-    if (blocksHealing) 1,
-    if (blocksStuntPoints) 1,
-    if (blocksCasting) 1,
-  ].fold(0, (sum, value) => sum + value.abs());
+  // The rest of what it changes, but for the attributes.
+  List<Object?> get _others => [
+    shieldDefence,
+    lightningAttackCost,
+    restriction,
+    isImmuneToDamage,
+    setDefence,
+    setSpeed,
+    losesDexterityToDefence,
+    losesDexterityToSpeed,
+    speedCutPercent,
+    blocksHealing,
+    blocksStuntPoints,
+    blocksCasting,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(other, this) ||
+      other is SpellModifiers &&
+          const ListEquality<int>().equals(other._numbers, _numbers) &&
+          const ListEquality<Object?>().equals(other._others, _others) &&
+          const MapEquality<String, int>().equals(other.attributes, attributes);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(_numbers),
+    Object.hashAll(_others),
+    const MapEquality<String, int>().hash(attributes),
+  );
 }

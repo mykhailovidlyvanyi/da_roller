@@ -410,6 +410,11 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
     final taken = HeroDamageService.apply(hero, event, replaced: replaced);
     _heroHits[event.id] = taken.hit;
     _updateCharacter(taken.hero);
+    final hasFallen =
+        taken.hit.healthLost > 0 && taken.hero.combat.currentHealth == 0;
+    if (event.spellId case final spellId? when hasFallen) {
+      widget.spellEffects?.heroFelled(hero.id, spellId);
+    }
     _rollHistory.add(taken.note, turnId: () => event.turnId);
     widget.targetTests
       ?..giveDrained(event, taken.dealt)

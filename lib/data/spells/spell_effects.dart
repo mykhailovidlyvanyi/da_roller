@@ -66,6 +66,68 @@ enum SpellEscape {
   bool get losesTurnOnFailure => this == onlyAction;
 }
 
+// What a spell does when a creature dies.
+enum SpellDeathResult {
+  // The dead one, who is under the spell, explodes.
+  blast,
+
+  // The spell goes on to another enemy near the dead one, with the rounds it has left.
+  move,
+
+  // The spirit of the dead one fights for the caster.
+  spirit,
+
+  // Whoever has the spell on them gains Health or Mana from one who dies near them.
+  health,
+  mana;
+
+  // Whether it is for one who stands near the dead one, and not for the dead one.
+  bool get isGain => this == health || this == mana;
+}
+
+// How a spell answers to a death, once the game master has confirmed it.
+class SpellDeathRule {
+  final SpellDeathResult result;
+
+  // How far from the dead one it reaches. 0 for a spirit.
+  final int meters;
+
+  // Whether it answers only to the damage of the spell itself that takes the last Health,
+  // and then to that of a dying hero too.
+  final bool isOfOwnDamage;
+
+  // What the caster rolls for a blast.
+  final SpellRoll? roll;
+
+  // Whether those the blast hits have to pass the test of the spell, or be under
+  // SpellEffectPart.spread of it, and what is added to the spellpower against them.
+  final bool spreads;
+  final int spreadSpellpower;
+
+  // How many turns of its own a spirit has for each point of the Willpower of the
+  // caster.
+  final int roundsPerWillpower;
+
+  const SpellDeathRule(
+    this.result, {
+    this.meters = 0,
+    this.isOfOwnDamage = false,
+    this.roll,
+    this.spreads = false,
+    this.spreadSpellpower = 0,
+    this.roundsPerWillpower = 0,
+  });
+}
+
+// What a spell gives its target once when damage leaves them less than [below] Health.
+// The caster rolls it, and the spell is over.
+class SpellWardRule {
+  final int below;
+  final SpellRoll roll;
+
+  const SpellWardRule({required this.below, required this.roll});
+}
+
 // What a spell does on each turn of its target while it lasts.
 class SpellTurnRule {
   final SpellEscape escape;
@@ -79,6 +141,12 @@ class SpellTurnRule {
   // Added to Speed for every failed test, on top of what was there.
   final int speedPerFailure;
 
+  // What it changes from a failed test on, until the next one.
+  final SpellModifiers? onFailure;
+
+  // Whether a passed test only spares the target [onFailure], and the spell goes on.
+  final bool goesOnWhenPassed;
+
   // Whether SpellEffectRule.resisted goes on after a test passed on a later turn.
   final bool staysResisted;
 
@@ -90,6 +158,8 @@ class SpellTurnRule {
     this.roll,
     this.isRollAfterFailure = false,
     this.speedPerFailure = 0,
+    this.onFailure,
+    this.goesOnWhenPassed = false,
     this.staysResisted = false,
     this.isSleep = false,
   });
@@ -163,6 +233,19 @@ class SpellEffectRule {
   // Null for a spell that does nothing by itself from turn to turn.
   final SpellTurnRule? turn;
 
+  // Null for a spell that does nothing when somebody dies.
+  final SpellDeathRule? death;
+
+  // Null for a spell that does not wait for a loss of Health.
+  final SpellWardRule? ward;
+
+  // Whether the battle map asks for the roll of the spell itself when the time comes, so
+  // the cast rolls nothing there.
+  final bool isRolledOnMap;
+
+  // Whether melee weapons under it hurt those whom only magic does.
+  final bool enchantsWeapons;
+
   // Added to the test a sleeping target makes when the spell is cast.
   final int sleeperTest;
 
@@ -188,6 +271,10 @@ class SpellEffectRule {
     this.halfMagicUpToDragonDie,
     this.isForOthers = false,
     this.turn,
+    this.death,
+    this.ward,
+    this.isRolledOnMap = false,
+    this.enchantsWeapons = false,
     this.sleeperTest = 0,
   });
 
@@ -198,12 +285,16 @@ const _onCaster = SpellEffectRule(
   modifiers: SpellModifiers(),
   isOnCasterOnly: true,
 );
-const _onOther = SpellEffectRule(
-  modifiers: SpellModifiers(),
-  isForOthers: true,
+
+// The damage of each turn of both Walking Bombs.
+const _bombTurn = SpellTurnRule(
+  escape: SpellEscape.startOfTurn,
+  roll: SpellRoll.damage(1, bonus: 1, isPenetrating: true),
+  isRollAfterFailure: true,
 );
 
-// By the ids of the spells. Those not here change no numbers by themselves.
+// By the ids of the spells, and of the other parts of them, see SpellEffect.ruleId. Those
+// not here change no numbers by themselves.
 const Map<String, SpellEffectRule> spellEffectRules = {
   // Good for their target.
   'haste': SpellEffectRule(
@@ -234,16 +325,19 @@ const Map<String, SpellEffectRule> spellEffectRules = {
     canBeOnOther: true,
   ),
   'frost_weapons': SpellEffectRule(
+    enchantsWeapons: true,
     modifiers: SpellModifiers(penetratingMeleeDamage: 2),
     includesCaster: true,
     canBeOnOther: true,
   ),
   'flaming_weapons': SpellEffectRule(
+    enchantsWeapons: true,
     modifiers: SpellModifiers(meleeDamageDice: 1),
     includesCaster: true,
     canBeOnOther: true,
   ),
   'telekinetic_weapons': SpellEffectRule(
+    enchantsWeapons: true,
     modifiers: SpellModifiers(pierceArmorDiscount: 1),
     magicBonus: SpellMagicBonus.meleeDamage,
     includesCaster: true,
@@ -292,12 +386,89 @@ const Map<String, SpellEffectRule> spellEffectRules = {
   'large_animal_form': SpellEffectRule(modifiers: SpellModifiers()),
   'vicious_beast_form': SpellEffectRule(modifiers: SpellModifiers()),
   'repulsion_field': _onCaster,
-  'death_magic': _onCaster,
-  'death_syphon': _onCaster,
-  'life_ward': SpellEffectRule(modifiers: SpellModifiers(), canBeOnOther: true),
-  'stinging_swarm': _onOther,
-  'spirit_mark': _onOther,
-  'lasting_mark': _onOther,
+
+  // They answer to a death, or to a loss of Health.
+  'death_magic': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    isOnCasterOnly: true,
+    death: SpellDeathRule(SpellDeathResult.health, meters: 6),
+  ),
+  'death_syphon': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    isOnCasterOnly: true,
+    death: SpellDeathRule(SpellDeathResult.mana, meters: 6),
+  ),
+  'life_ward': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    canBeOnOther: true,
+    isRolledOnMap: true,
+    ward: SpellWardRule(below: 10, roll: SpellRoll.healing(2)),
+  ),
+  'walking_bomb': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    isForOthers: true,
+    turn: _bombTurn,
+    death: SpellDeathRule(
+      SpellDeathResult.blast,
+      meters: 4,
+      isOfOwnDamage: true,
+      roll: SpellRoll.damage(2),
+    ),
+  ),
+  'virulent_walking_bomb': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    isForOthers: true,
+    turn: _bombTurn,
+    death: SpellDeathRule(
+      SpellDeathResult.blast,
+      meters: 4,
+      roll: SpellRoll.damage(2),
+      spreads: true,
+      spreadSpellpower: -2,
+    ),
+  ),
+  'virulent_walking_bomb.spread': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    turn: SpellTurnRule(
+      escape: SpellEscape.startOfTurn,
+      roll: SpellRoll.damage(1, attribute: 'MAGIC', isPenetrating: true),
+      isRollAfterFailure: true,
+    ),
+  ),
+  'stinging_swarm': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    isForOthers: true,
+    isRolledOnMap: true,
+    turn: SpellTurnRule(
+      escape: SpellEscape.startOfTurn,
+      roll: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
+      onFailure: SpellModifiers(attack: -2, spellcasting: -2),
+      goesOnWhenPassed: true,
+    ),
+    death: SpellDeathRule(SpellDeathResult.move, meters: 20),
+  ),
+  'spirit_mark': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    isForOthers: true,
+    isRolledOnMap: true,
+    turn: SpellTurnRule(
+      roll: SpellRoll.damage(1, attribute: 'WILLPOWER', isPenetrating: true),
+    ),
+    death: SpellDeathRule(SpellDeathResult.spirit, roundsPerWillpower: 1),
+  ),
+  'spirit_mark.spirit': SpellEffectRule(modifiers: SpellModifiers()),
+  'lasting_mark': SpellEffectRule(
+    modifiers: SpellModifiers(),
+    isForOthers: true,
+    isRolledOnMap: true,
+    turn: SpellTurnRule(
+      roll: SpellRoll.damage(2, attribute: 'WILLPOWER', isPenetrating: true),
+    ),
+    death: SpellDeathRule(SpellDeathResult.spirit, roundsPerWillpower: 2),
+  ),
+  'lasting_mark.spirit': SpellEffectRule(
+    modifiers: SpellModifiers(attack: 2, damage: 2),
+  ),
 
   // What they do to the casts of others is in SpellCastsController.
   'spell_shield': SpellEffectRule(modifiers: SpellModifiers()),

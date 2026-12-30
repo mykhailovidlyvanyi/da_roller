@@ -10,7 +10,7 @@ import 'package:da_roller/services/roll_record_json_codec.dart';
 class TargetTestJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 5;
+  static const int version = 6;
 
   static const _rolls = RollRecordJsonCodec();
 
@@ -136,6 +136,8 @@ class TargetTestJsonCodec {
           if (event.penetrating > 0) 'penetrating': event.penetrating,
           if (event.drainedBy case final mage?)
             'drainedBy': _encodeTarget(mage),
+          'spellId': ?event.spellId,
+          if (event.isOrdinaryWeapon) 'isOrdinaryWeapon': true,
           'replacesId': ?event.replacesId,
         },
       },
@@ -420,7 +422,9 @@ class TargetTestJsonCodec {
     final replacesId = json['replacesId'];
 
     if (id is! String || target == null || damage is! int) return null;
+    final spellId = json['spellId'];
     if (replacesId != null && replacesId is! String) return null;
+    if (spellId != null && spellId is! String) return null;
     final penetrating = json['penetrating'] ?? 0;
     if (penetrating is! int || penetrating < 0) return null;
 
@@ -431,6 +435,8 @@ class TargetTestJsonCodec {
       isPenetrating: json['isPenetrating'] == true,
       penetrating: penetrating,
       drainedBy: _decodeTarget(json['drainedBy']),
+      spellId: spellId as String?,
+      isOrdinaryWeapon: json['isOrdinaryWeapon'] == true,
       replacesId: replacesId as String?,
       turnId: _turnIdOf(json),
     );

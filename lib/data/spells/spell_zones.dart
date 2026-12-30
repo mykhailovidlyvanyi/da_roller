@@ -51,7 +51,12 @@ enum SpellZoneLimit { none, magic }
 class SpellZoneRule {
   // Metres around its middle, or around the caster.
   final int radius;
+
+  // Whether it moves with the caster.
   final bool isAroundCaster;
+
+  // Whether it stays where the caster stood at the cast: nobody picks a place for it.
+  final bool startsAtCaster;
 
   // Whom its events work on.
   final AreaSide affects;
@@ -62,8 +67,14 @@ class SpellZoneRule {
   final SpellModifiers? onAllies;
   final SpellModifiers? onEnemies;
 
-  // Whether [onEnemies] is only for those who failed the test of the cast.
-  final bool sparesPassed;
+  // Whether one of [affects] makes one test for each stay in it, and only those who failed
+  // get [onEnemies]. A stay begins when they come in, when it is cast over them and when
+  // they or its caster change sides. With its end the test is forgotten.
+  final bool testsStay;
+
+  // Whether its test changes what the one who makes it rolls, so a hero makes it before
+  // any other roll.
+  final bool testsBeforeRolls;
 
   // Whether one who leaves it takes what SpellEffectRule gives along, until they are
   // free of it or in the zone again.
@@ -97,11 +108,13 @@ class SpellZoneRule {
   const SpellZoneRule({
     required this.radius,
     this.isAroundCaster = false,
+    this.startsAtCaster = false,
     this.affects = AreaSide.everyone,
     this.events = const {},
     this.onAllies,
     this.onEnemies,
-    this.sparesPassed = false,
+    this.testsStay = false,
+    this.testsBeforeRolls = false,
     this.staysOnLeaving = false,
     this.isHidden = false,
     this.isSingleUse = false,
@@ -140,7 +153,11 @@ const _tempest = SpellZoneEventRule(
   damage: SpellRoll.damage(2, attribute: 'MAGIC', isPenetrating: true),
   passedDamage: SpellRoll.damage(1, isPenetrating: true),
 );
+// TODO: Think over whether Earthquake and Grease are terrain. A spirit of Spirit Mark or
+// Lasting Mark ignores the effects of it, but makes these tests, falls and has the
+// penalties of the zone.
 const _slip = SpellZoneEventRule(hasTest: true, knocksDownFailed: true);
+const _hinders = SpellZoneEventRule(hasTest: true);
 const _leaves = SpellZoneEventRule(hasTest: true, leavesEffect: true);
 
 const _manaLoss = SpellRoll.mana(3, isLoss: true, attribute: 'MAGIC');
@@ -214,6 +231,7 @@ const Map<String, SpellZoneRule> spellZoneRules = {
       SpellZoneTrigger.entered: _leaves,
       SpellZoneTrigger.turnStarted: _leaves,
     },
+    testsBeforeRolls: true,
   ),
   'wrath_of_the_elvhen': SpellZoneRule(
     radius: 4,
@@ -228,10 +246,17 @@ const Map<String, SpellZoneRule> spellZoneRules = {
   ),
   'entropic_cloud': SpellZoneRule(
     radius: 20,
-    isAroundCaster: true,
+    startsAtCaster: true,
+    affects: AreaSide.enemies,
+    events: {
+      SpellZoneTrigger.entered: _hinders,
+      // For those whose test was not made when they came in.
+      SpellZoneTrigger.turnStarted: _hinders,
+    },
     onAllies: SpellModifiers(attack: 2, stuntPoints: 1),
     onEnemies: SpellModifiers(attack: -2, stuntPoints: -1),
-    sparesPassed: true,
+    testsStay: true,
+    testsBeforeRolls: true,
   ),
   'glyph_of_warding': SpellZoneRule(
     radius: 3,

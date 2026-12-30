@@ -39,6 +39,16 @@ class TargetStats {
     this.isImmuneToDamage = false,
   });
 
+  // The same against what does no harm to the target at all.
+  TargetStats get immune => TargetStats(
+    defence: defence,
+    meleeDefence: meleeDefence,
+    rangedDefence: rangedDefence,
+    armor: armor,
+    penetratingArmor: penetratingArmor,
+    isImmuneToDamage: true,
+  );
+
   int defenceAgainst({required bool isMelee}) =>
       defence + (isMelee ? meleeDefence : rangedDefence);
 

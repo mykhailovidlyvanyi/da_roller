@@ -19,11 +19,13 @@ class SpellZone extends LastingSpell {
   // In metres.
   final int radius;
 
-  // The side of the caster, known after their token has left the map too.
-  final BattleMapTokenKind casterKind;
+  // The side of the caster now. Once their token has left the map, the last one it had.
+  final BattleMapSide casterSide;
 
-  // The tokens that failed the test of the cast, for a zone that works only on them.
+  // The tokens that failed the test of their stay in it, and those that passed it, see
+  // SpellZoneRule.testsStay. One who leaves is in neither.
   final List<String> failedIds;
+  final List<String> passedIds;
 
   // The Spell Shields that have paid for it, each once. It does nothing to their mages
   // while they last.
@@ -43,7 +45,7 @@ class SpellZone extends LastingSpell {
     required super.spellId,
     super.step = 0,
     required super.casterId,
-    required this.casterKind,
+    required this.casterSide,
     super.magic = 0,
     super.spellpower = 0,
     required super.span,
@@ -53,23 +55,43 @@ class SpellZone extends LastingSpell {
     required this.center,
     required this.radius,
     Iterable<String> failedIds = const [],
+    Iterable<String> passedIds = const [],
     Iterable<PaidShield> paidShields = const [],
     this.isBurning = false,
     this.isUsed = false,
     this.eventCount = 0,
   }) : failedIds = List.unmodifiable(failedIds),
+       passedIds = List.unmodifiable(passedIds),
        paidShields = List.unmodifiable(paidShields);
 
   // The cast id of what it leaves on those who were in it: that goes on when the zone
   // is over.
   String get leftCastId => '$castId left';
 
+  bool hasTested(String tokenId) =>
+      failedIds.contains(tokenId) || passedIds.contains(tokenId);
+
+  SpellZone withTested(String tokenId, {required bool hasPassed}) => copyWith(
+    failedIds: [
+      for (final id in failedIds)
+        if (id != tokenId) id,
+      if (!hasPassed) tokenId,
+    ],
+    passedIds: [
+      for (final id in passedIds)
+        if (id != tokenId) id,
+      if (hasPassed) tokenId,
+    ],
+  );
+
   SpellZone copyWith({
+    BattleMapSide? casterSide,
     SpellEffectSpan? span,
     int? rounds,
     int? Function()? endRound,
     bool? hasUpkeep,
     Iterable<String>? failedIds,
+    Iterable<String>? passedIds,
     Iterable<PaidShield>? paidShields,
     bool? isBurning,
     bool? isUsed,
@@ -79,7 +101,7 @@ class SpellZone extends LastingSpell {
     spellId: spellId,
     step: step,
     casterId: casterId,
-    casterKind: casterKind,
+    casterSide: casterSide ?? this.casterSide,
     magic: magic,
     spellpower: spellpower,
     span: span ?? this.span,
@@ -89,20 +111,21 @@ class SpellZone extends LastingSpell {
     center: center,
     radius: radius,
     failedIds: failedIds ?? this.failedIds,
+    passedIds: passedIds ?? this.passedIds,
     paidShields: paidShields ?? this.paidShields,
     isBurning: isBurning ?? this.isBurning,
     isUsed: isUsed ?? this.isUsed,
     eventCount: eventCount ?? this.eventCount,
   );
 
-  // All there is of it, in a form JSON takes. The order of [failedIds] and of
-  // [paidShields] does not matter.
+  // All there is of it, in a form JSON takes. The order of [failedIds], of
+  // [passedIds] and of [paidShields] does not matter.
   List<Object?> get signature => [
     castId,
     spellId,
     step,
     casterId,
-    casterKind.name,
+    casterSide.name,
     magic,
     spellpower,
     span.name,
@@ -117,6 +140,8 @@ class SpellZone extends LastingSpell {
     eventCount,
     failedIds.length,
     ...[...failedIds]..sort(),
+    passedIds.length,
+    ...[...passedIds]..sort(),
     ...[for (final paid in paidShields) '${paid.tokenId} ${paid.castId}']
       ..sort(),
   ];
@@ -131,7 +156,8 @@ class SpellZone extends LastingSpell {
 
 // What makes a zone work on a token.
 enum SpellZoneTrigger {
-  // Its move began outside and ended inside.
+  // Its move began outside and ended inside. For a zone that tests each stay in it also
+  // that the zone was cast over it, or that it became an enemy there.
   entered,
 
   // Its turn has started inside.

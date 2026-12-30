@@ -11,6 +11,7 @@ import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
@@ -18,6 +19,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
@@ -177,6 +179,7 @@ void main() {
             'fireball',
             'rejuvenate',
             'winters_grasp',
+            'stinging_swarm',
           ],
           combat: CharacterCombat(
             maxHealth: 40,
@@ -250,7 +253,42 @@ void main() {
       ),
     );
     expect(chip('heroic_aura'), findsNothing);
+    // By hand, which a spell that is over by itself is told apart from.
+    expect(aria().combat.endedCastIds, hasLength(1));
     expect(CharacterStatusService.defence(bran()), before);
+    expect(map.map.effects, isEmpty);
+  });
+
+  testWidgets('the cast of a Stinging Swarm on a token has its damage to '
+      'roll on the sheet, but not over the map', (tester) async {
+    await play(tester);
+    await tap(tester, token('t-bran'));
+    await openSpells(tester);
+    expect(onMap('action-effect-roll-stinging_swarm'), findsNothing);
+    await tap(tester, onMap('action-cast-stinging_swarm'));
+    expect(map.map.effects.single.spellId, 'stinging_swarm');
+    expect(onMap('action-effect-roll-stinging_swarm'), findsNothing);
+    await tap(tester, onMap('actions-open-grimoire'));
+    await tap(tester, key('spell_option_stinging_swarm'));
+    expect(key('grimoire-cast-stinging_swarm'), findsOne);
+    expect(key('grimoire-effect-roll-stinging_swarm'), findsNothing);
+    await tap(tester, key('close-grimoire'));
+
+    await tap(tester, find.byType(BackButton).last);
+    await tap(tester, key('actions-spells'));
+    expect(key('action-effect-roll-stinging_swarm'), findsOne);
+    await tap(tester, key('actions-open-grimoire'));
+    await tap(tester, key('spell_option_stinging_swarm'));
+    expect(key('grimoire-effect-roll-stinging_swarm'), findsOne);
+  });
+
+  testWidgets('the cast of a Stinging Swarm on nobody leaves its damage to be '
+      'counted by hand', (tester) async {
+    await play(tester);
+    await tap(tester, find.byType(BackButton).last);
+    await tap(tester, key('actions-spells'));
+    await tap(tester, key('action-cast-stinging_swarm'));
+    expect(key('action-effect-roll-stinging_swarm'), findsOne);
     expect(map.map.effects, isEmpty);
   });
 
@@ -746,6 +784,208 @@ void main() {
     map.perform(EndTurn(map.map.encounter!.turn), by: gm);
     await tester.pumpAndSettle();
     expect(rolls(), findsWidgets);
+  });
+
+  group('a hero in the zone of an enemy mage', () {
+    const refusals = {
+      'entropic_cloud': 'Roll the test against the spell first: Entropic Cloud',
+      'miasma': 'Roll the test against the spell first: Miasma',
+    };
+
+    // The zone of [spellId] around Bran, who is an enemy, with Aria in it.
+    Future<void> surround(WidgetTester tester, String spellId) async {
+      final rule = spellZoneRules[spellId]!;
+      map
+        ..perform(
+          const SetBattleMapTokenSide(
+            tokenId: 't-bran',
+            side: BattleMapSide.enemies,
+          ),
+          by: gm,
+        )
+        ..perform(
+          PutSpellZone(
+            SpellZone(
+              castId: 'zone-$spellId',
+              spellId: spellId,
+              casterId: 't-bran',
+              casterSide: BattleMapSide.enemies,
+              magic: 4,
+              spellpower: 14,
+              span: SpellEffectSpan.untilRemoved,
+              center: rule.isAroundCaster ? null : const HexCell(11, 8),
+              radius: rule.radius,
+            ),
+          ),
+          by: gm,
+        );
+      await tester.pumpAndSettle();
+    }
+
+    Finder testButton(String spellId) => find.descendant(
+      of: key(
+        'spell-turn-test-'
+        '${map.map.zoneEvents.singleWhere((event) => event.spellId == spellId).id}',
+      ),
+      matching: find.byType(OutlinedButton),
+    );
+
+    Future<void> attack(WidgetTester tester) async {
+      if (onMap('action-attack-melee_attack').evaluate().isEmpty) {
+        await tap(tester, onMap('map-actions-tab-major'));
+      }
+      await tap(tester, onMap('action-attack-melee_attack'));
+    }
+
+    Future<void> rollValue(WidgetTester tester, String attribute) =>
+        tap(tester, onMap('compact-value-$attribute'));
+
+    void requestTest() => tests.request(
+      initiator: TestParty(
+        characterId: branId,
+        name: 'Bran',
+        tokenId: 't-bran',
+      ),
+      target: TestParty(characterId: ariaId, name: 'Aria', tokenId: 't-aria'),
+      focusIds: const ['constitution_stamina'],
+      difficulty: const TestAgainst(14),
+      source: const SpellTestSource('paralyze'),
+    );
+
+    for (final MapEntry(key: spellId, value: refusal) in refusals.entries) {
+      testWidgets('makes the test against $spellId before an attack', (
+        tester,
+      ) async {
+        await play(tester);
+        await surround(tester, spellId);
+        await fight(tester, ['t-aria', 't-bran']);
+        await tap(tester, token('t-bran'));
+        await attack(tester);
+        expect(history.records, isEmpty);
+        expect(find.text(refusal), findsOne);
+
+        await tap(tester, testButton(spellId).first);
+        await tester.runAsync(pumpEventQueue);
+        await tester.pumpAndSettle();
+        expect(history.records, hasLength(1));
+        expect(map.map.zoneEvents, isEmpty);
+
+        await attack(tester);
+        expect(history.records, hasLength(2));
+      });
+    }
+
+    testWidgets('makes the tests in any order, on the sheet as well', (
+      tester,
+    ) async {
+      await play(tester);
+      for (final spellId in refusals.keys) {
+        await surround(tester, spellId);
+      }
+      await fight(tester, ['t-aria', 't-bran']);
+      requestTest();
+      await tester.pumpAndSettle();
+
+      // The usual test goes by the buttons of the sheet.
+      await rollValue(tester, 'DEXTERITY');
+      expect(history.records, isEmpty);
+      expect(
+        find.text('Roll the highlighted test against Bran first'),
+        findsOne,
+      );
+      await tap(tester, testButton('miasma').first);
+      expect(history.records, hasLength(1));
+      expect(tests.awaitingRollOf(ariaId), hasLength(1));
+      await rollValue(tester, 'CONSTITUTION');
+      expect(history.records, hasLength(2));
+      expect(tests.awaitingRollOf(ariaId), isEmpty);
+
+      await tap(tester, find.byType(BackButton).last);
+      await tap(tester, key('action-attack-melee_attack'));
+      expect(history.records, hasLength(2));
+      expect(find.text(refusals['entropic_cloud']!), findsOne);
+      await tap(tester, testButton('entropic_cloud').first);
+      expect(history.records, hasLength(3));
+      await tap(tester, key('action-attack-melee_attack'));
+      expect(history.records, hasLength(4));
+    });
+
+    const ways = <String, BattleMapAction>{
+      'they have left the zone': MoveBattleMapToken(
+        tokenId: 't-aria',
+        to: HexCell(0, 8),
+      ),
+      'the mage is on their side': SetBattleMapTokenSide(
+        tokenId: 't-bran',
+        side: BattleMapSide.players,
+      ),
+      'the zone is over': RemoveSpellEffects('zone-entropic_cloud'),
+    };
+    for (final MapEntry(key: way, value: action) in ways.entries) {
+      testWidgets('rolls anything once $way', (tester) async {
+        await play(tester);
+        await surround(tester, 'entropic_cloud');
+        await fight(tester, ['t-aria', 't-bran']);
+        await rollValue(tester, 'DEXTERITY');
+        expect(history.records, isEmpty);
+
+        expect(map.perform(action, by: gm), isTrue);
+        await tester.pumpAndSettle();
+        expect(map.map.zoneEvents, isEmpty);
+        await rollValue(tester, 'DEXTERITY');
+        expect(history.records, hasLength(1));
+      });
+    }
+
+    testWidgets('rolls anything once their turn has passed', (tester) async {
+      await play(tester);
+      await surround(tester, 'miasma');
+      await fight(tester, ['t-aria', 't-bran']);
+      await rollValue(tester, 'DEXTERITY');
+      expect(history.records, isEmpty);
+
+      map.perform(EndTurn(map.map.encounter!.turn), by: gm);
+      await tester.pumpAndSettle();
+      await rollValue(tester, 'DEXTERITY');
+      expect(history.records, hasLength(1));
+    });
+
+    testWidgets('rolls anything before the test against another zone', (
+      tester,
+    ) async {
+      await play(tester);
+      await surround(tester, 'wrath_of_the_elvhen');
+      await fight(tester, ['t-aria', 't-bran']);
+      expect(testButton('wrath_of_the_elvhen'), findsWidgets);
+      await rollValue(tester, 'DEXTERITY');
+      expect(history.records, hasLength(1));
+    });
+
+    testWidgets('rolls anything while the test of another waits', (
+      tester,
+    ) async {
+      await play(tester);
+      place('w', 'npc', 'Warden', 12);
+      map
+        ..perform(
+          const SetBattleMapTokenSide(
+            tokenId: 't-aria',
+            side: BattleMapSide.enemies,
+          ),
+          by: gm,
+        )
+        ..perform(
+          const SetBattleMapTokenSide(
+            tokenId: 'w',
+            side: BattleMapSide.players,
+          ),
+          by: gm,
+        );
+      await surround(tester, 'entropic_cloud');
+      expect(map.map.zoneEvents.single.targetId, 'w');
+      await rollValue(tester, 'DEXTERITY');
+      expect(history.records, hasLength(1));
+    });
   });
 
   for (final size in const [Size(1024, 768), Size(1600, 900)]) {

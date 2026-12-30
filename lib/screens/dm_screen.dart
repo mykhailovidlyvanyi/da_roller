@@ -9,6 +9,7 @@ import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/widgets/battle_map/roll_panels.dart';
 import 'package:da_roller/widgets/battle_map/spell_casts_panel.dart';
+import 'package:da_roller/widgets/battle_map/spell_deaths_panel.dart';
 import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/controllers/spell_turn_roller.dart';
@@ -29,6 +30,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/spell_casts_controller.dart';
+import 'package:da_roller/controllers/spell_deaths_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/models/spells/spell_cast.dart';
@@ -113,6 +115,9 @@ class DmScreen extends StatefulWidget {
   // See GameScreen.spellCasts.
   final SpellCastsController? spellCasts;
 
+  // Asks to confirm the deaths some spells answer to. Without it nothing comes of them.
+  final SpellDeathsController? spellDeaths;
+
   // The tests asked of the NPCs on the map, which the game master rolls.
   // Without it there are none.
   final TargetTestsController? targetTests;
@@ -137,6 +142,7 @@ class DmScreen extends StatefulWidget {
     this.turns,
     this.spellEffects,
     this.spellCasts,
+    this.spellDeaths,
     this.targetTests,
     this.heroById,
     this.resolvesAttacks = BattleRules.resolvesAttacks,
@@ -803,6 +809,7 @@ class _DmScreenState extends State<DmScreen> {
           targetTests,
           widget.battleMap,
           widget.spellCasts,
+          widget.spellDeaths,
           _dice,
         ]),
         builder: (context, _) {
@@ -820,7 +827,11 @@ class _DmScreenState extends State<DmScreen> {
             ),
             _ => null,
           };
-          if (tests.isEmpty && !hasSpells && casts == null) {
+          final deaths = switch (widget.spellDeaths) {
+            final deaths? => SpellDeathsPanel.of(deaths),
+            null => null,
+          };
+          if (tests.isEmpty && !hasSpells && casts == null && deaths == null) {
             return const SizedBox.shrink();
           }
 
@@ -830,6 +841,7 @@ class _DmScreenState extends State<DmScreen> {
             isAtTop: _showsBattleMap && !_isMapGrimoireOpen,
             panelWidth: NpcTestsPanel.width,
             children: [
+              ?deaths,
               ?casts,
               if (spellTurns != null && hasSpells)
                 SpellTurnPanel(

@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:da_roller/data/spells/spell_effects.dart';
 import 'package:da_roller/models/actions/effect_roll_stage.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
@@ -223,6 +224,13 @@ class SpellCasting {
       !spell.isCustom &&
       ActiveSpellService.isZone(spell.id) &&
       spell.test?.timing == SpellTestTiming.inArea;
+
+  // Whether the map asks for the damage or the healing of [spell] when its time comes,
+  // see SpellEffectRule.isRolledOnMap.
+  bool isEffectLater(Spell spell) =>
+      combat.tokenEffects != null &&
+      !spell.isCustom &&
+      (spellEffectRules[spell.id]?.isRolledOnMap ?? false);
 
   // The damage or healing counts once after a successful cast. It still can be
   // rolled, as the GM may allow it.

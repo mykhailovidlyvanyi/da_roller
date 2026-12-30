@@ -137,6 +137,9 @@ class ActiveEffects extends StatelessWidget {
   // cast again does not replace the first one, see ActiveSpellService.start, so
   // two Hallucinations in effect fail with "Duplicate keys found" and most of the
   // sheet turns into the red error screen of a debug build.
+  //
+  // TODO: Tell the zones of one spell apart, as two Entropic Clouds of a mage look the
+  // same here: light up the one on the map whose chip is under the mouse, or number them.
   Widget _spellChip(
     SpellInEffect inEffect,
     AppLocalizations l10n,
@@ -158,7 +161,7 @@ class ActiveEffects extends StatelessWidget {
       color: needsUpkeep ? AppColors.warning : AppColors.mana,
       removeKey: 'end-spell-$key',
       removeTooltip: l10n.removeEffect,
-      onRemove: () => _change(() => combat.removeSpell(active)),
+      onRemove: () => _change(() => combat.endSpell(active)),
       actions: [
         if (hasChoiceOfTarget)
           _textButton(
@@ -393,6 +396,7 @@ class ActiveEffects extends StatelessWidget {
       ..._changeDetail(modifiers.meleeAttack, l10n.effectMeleeAttack),
       ..._changeDetail(modifiers.rangedAttack, l10n.effectRangedAttack),
       ..._changeDetail(modifiers.spellcasting, l10n.effectSpellcasting),
+      ..._changeDetail(modifiers.damage, l10n.effectDamage),
       ..._changeDetail(modifiers.meleeDamage, l10n.effectMeleeDamage),
       ..._changeDetail(
         modifiers.penetratingMeleeDamage,

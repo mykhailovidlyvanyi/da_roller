@@ -104,7 +104,7 @@ SpellZone _zone({
   spellId: spellId,
   step: 1,
   casterId: 't1',
-  casterKind: BattleMapTokenKind.hero,
+  casterSide: BattleMapSide.players,
   magic: 4,
   spellpower: 15,
   span: SpellEffectSpan.rounds,
@@ -113,6 +113,7 @@ SpellZone _zone({
   center: center,
   radius: 6,
   failedIds: const ['n1', 'gone'],
+  passedIds: const ['n2'],
   paidShields: const [
     (tokenId: 'n1', castId: 'shield'),
     (tokenId: 'gone', castId: 'other'),
@@ -128,6 +129,49 @@ BattleMap _zones() {
     PutSpellZone(_zone(castId: 'z2', center: null, spellId: 'miasma')),
     const IgniteSpellZone('z1'),
   ].fold(map, (map, action) => map.apply(action, by: _gm)!);
+}
+
+// One dead NPC whose blast has passed the spell on and whose spirit has risen, and
+// another whose death is awaited.
+BattleMap _deaths() {
+  SpellEffect effect(String spellId, String targetId) => SpellEffect(
+    castId: 'cast-$spellId',
+    spellId: spellId,
+    casterId: 't1',
+    targetId: targetId,
+    magic: 4,
+    spellpower: 15,
+    willpower: 3,
+    span: SpellEffectSpan.untilRemoved,
+  );
+
+  final fight = _fight();
+  return [
+    MoveBattleMapToken(
+      tokenId: 't1',
+      to: fight
+          .tokenById('n1')!
+          .cell
+          .neighbours
+          .firstWhere(
+            (cell) => BattleMap.contains(cell) && fight.tokenAt(cell) == null,
+          ),
+    ),
+    PutSpellEffects([
+      effect('virulent_walking_bomb', 'n1'),
+      effect('spirit_mark', 'n1'),
+      effect('life_ward', 'n2'),
+      effect('death_magic', 't1'),
+    ]),
+    const ChangeBattleMapTokenHealth(tokenId: 'n1', change: -99),
+    const SettleSpellDeath(
+      'n1',
+      isConfirmed: true,
+      spirit: (tokenId: 'spirit', name: 'Genlock (spirit)'),
+    ),
+    const UseDeathReaction('n1', castId: 'cast-virulent_walking_bomb'),
+    const ChangeBattleMapTokenHealth(tokenId: 'n2', change: -99),
+  ].fold(fight, (map, action) => map.apply(action, by: _gm)!);
 }
 
 void main() {
@@ -152,7 +196,29 @@ void main() {
       ),
       const MoveBattleMapToken(tokenId: 't1', to: HexCell(5, 7)),
       const ChangeBattleMapTokenHealth(tokenId: 't1', change: -3),
+      const ChangeBattleMapTokenHealth(
+        tokenId: 't1',
+        change: -3,
+        spellId: 'walking_bomb',
+      ),
+      const FireSpellWard('c1', targetId: 'n1'),
+      const FireSpellWard('c1', targetId: 'n1', isFired: false),
+      const UseSpellWard('c1', targetId: 'n1'),
+      const TellHeroDying('t1', spellId: 'walking_bomb'),
+      const TellHeroDying('t1', spellId: null),
+      const MarkHeroDead('t1'),
+      const TellHeroRisen('t1'),
+      const SettleSpellDeath('n1', isConfirmed: false),
+      const SettleSpellDeath(
+        'n1',
+        isConfirmed: true,
+        spirit: (tokenId: 's1', name: 'Генлок (дух)'),
+      ),
+      const UseDeathReaction('n1', castId: 'c1', nextTargetId: 'n2'),
+      const UseDeathReaction('n1', castId: 'c1', isDropped: true),
       const SetBattleMapTokenHealth(tokenId: 't1', health: 5, maxHealth: 9),
+      for (final side in BattleMapSide.values)
+        SetBattleMapTokenSide(tokenId: 't1', side: side),
       const RemoveBattleMapToken('t1'),
       const RemoveNpcFromBattleMap('genlock'),
       PutSpellEffects([_effect(), _effect(targetId: 't1')]),
@@ -160,7 +226,6 @@ void main() {
       const RemoveSpellEffects('c1'),
       PutSpellZone(_zone()),
       PutSpellZone(_zone(center: null)),
-      MarkInSpellZone('z1', ['n1', 't1']),
       const IgniteSpellZone('z1'),
       const ShieldFromSpellZone('z1', targetId: 'n1'),
       const SettleSpellZoneTest(eventId: 'e', hasPassed: true),
@@ -183,6 +248,7 @@ void main() {
           targetIds: const ['n1'],
         ),
       const RemoveSpellEffects('c1', targetId: 'n1'),
+      const RemoveSpellEffects('c1', isOverByItself: true),
       DispelSpells(
         casterId: 't1',
         spells: const [
@@ -469,6 +535,113 @@ void main() {
       expectRefused((effects) => (effects[0] as List).removeLast());
     });
 
+    test('keeps the sides of the tokens and who has made a test', () {
+      final cloud = SpellZone(
+        castId: 'cloud',
+        spellId: 'entropic_cloud',
+        casterId: 't1',
+        casterSide: BattleMapSide.players,
+        span: SpellEffectSpan.encounter,
+        center: _fight().tokenById('n1')!.cell,
+        radius: 20,
+      );
+      var map = [
+        PutSpellZone(cloud),
+        const SetBattleMapTokenSide(tokenId: 'n2', side: BattleMapSide.players),
+      ].fold(_fight(), (map, action) => map.apply(action, by: _gm)!);
+      map = map.apply(
+        SettleSpellZoneTest(
+          eventId: map.zoneEvents.firstWhere((one) => one.targetId == 'n1').id,
+          hasPassed: true,
+        ),
+        by: _gm,
+      )!;
+      final read =
+          (_codec.decode(
+                    _json(BattleMapStateSent(id: 's1', map: map, revision: 7)),
+                  )!
+                  as BattleMapStateSent)
+              .map;
+
+      expect(read, map);
+      expect(read.checksum, map.checksum);
+      expect(read.tokenById('n2')!.side, BattleMapSide.players);
+      expect(read.tokenById('n1')!.side, BattleMapSide.enemies);
+      expect(read.zones.single.passedIds, ['n1']);
+    });
+
+    test('keeps the deaths, the spirits and the effects of the blasts', () {
+      final map = _deaths();
+      expect(map.deaths, hasLength(2));
+      expect(map.tokenById('spirit')!.isSpirit, isTrue);
+      expect(
+        {for (final effect in map.effects) (effect.part, effect.test)},
+        {
+          (SpellEffectPart.main, SpellEffectTest.none),
+          (SpellEffectPart.spirit, SpellEffectTest.none),
+          (SpellEffectPart.spread, SpellEffectTest.awaited),
+        },
+      );
+      expect(map.effects.any((effect) => effect.isFired), isTrue);
+      final json = _json(BattleMapStateSent(id: 's1', map: map, revision: 7));
+      final state = _codec.decode(json) as BattleMapStateSent;
+
+      expect(state.map, map);
+      expect(state.map.checksum, map.checksum);
+      final rewind = _codec.decode(
+        _json(_sent(RewindTurn(4, start: map))),
+      ) as BattleMapActionSent;
+      expect((rewind.action as RewindTurn).start, map);
+    });
+
+    test('refuses a map with a broken or doubled death', () {
+      void expectRefused(void Function(List<dynamic> deaths) change) {
+        final json = _json(
+          BattleMapStateSent(id: 's1', map: _deaths(), revision: 1),
+        );
+        expect(_codec.decode(json), isNotNull);
+        change(json['deaths'] as List<dynamic>);
+
+        expect(_codec.decode(json), isNull);
+      }
+
+      List<dynamic> reactionsOf(List<dynamic> deaths) =>
+          (deaths.last as List)[4] as List<dynamic>;
+
+      expectRefused((deaths) => deaths.add(deaths.first));
+      expectRefused((deaths) => deaths[0] = 'n1');
+      expectRefused((deaths) => (deaths[0] as List)[0] = 'nobody');
+      expectRefused((deaths) => (deaths[0] as List)[1] = 'maybe');
+      expectRefused((deaths) => (deaths[0] as List)[2] = null);
+      expectRefused((deaths) => (deaths[0] as List).removeLast());
+      expectRefused((deaths) => reactionsOf(deaths)[0] = 'bomb');
+      expectRefused((deaths) => (reactionsOf(deaths)[0] as List)[1] = [true]);
+      // A spell that does not answer to deaths.
+      expectRefused(
+        (deaths) => ((reactionsOf(deaths)[0] as List)[0] as List)[1] = 'haste',
+      );
+    });
+
+    test('refuses an effect with a broken part or test', () {
+      final map = _deaths();
+      void expectRefused(void Function(List<dynamic> extra) change) {
+        final json = _json(BattleMapStateSent(id: 's1', map: map, revision: 1));
+        change(
+          (json['effects'] as List)
+              .map((effect) => (effect as List).last)
+              .whereType<List<dynamic>>()
+              .first,
+        );
+
+        expect(_codec.decode(json), isNull);
+      }
+
+      expectRefused((extra) => extra[0] = 'strong');
+      expectRefused((extra) => extra[1] = 'half');
+      expectRefused((extra) => extra[2] = 'maybe');
+      expectRefused((extra) => extra.removeLast());
+    });
+
     test('keeps the zones and what they wait for', () {
       final map = _zones();
       expect(map.zones, hasLength(2));
@@ -504,7 +677,8 @@ void main() {
       expectRefused('zones', (zones) => (zones[0] as List)[10] = [99, 1]);
       expectRefused('zones', (zones) => (zones[0] as List).removeLast());
       expectRefused('zones', (zones) => (zones[0] as List)[14] = [true]);
-      expectRefused('zones', (zones) => (zones[0] as List)[15] = ['n1']);
+      expectRefused('zones', (zones) => (zones[0] as List)[15] = [true]);
+      expectRefused('zones', (zones) => (zones[0] as List)[16] = ['n1']);
       expectRefused('zoneEvents', (all) => all.add(all.first));
       expectRefused('zoneEvents', (all) => (all[0] as List)[0] = 'none');
       expectRefused('zoneEvents', (all) => (all[0] as List)[2] = 9);

@@ -18,6 +18,7 @@ import 'package:da_roller/models/battle_map/battle_map_target.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
@@ -769,7 +770,309 @@ void main() {
 
     map.perform(const RemoveBattleMapToken('a1'), by: _gm);
     await tester.pumpAndSettle();
-    expect(listed(), ['b1', 'b2', 'alistair', 'a2', 'a3']);
+    // The heroes are in the zone below.
+    expect(listed(), ['b1', 'b2', 'a2', 'a3', 'alistair']);
+  });
+
+  group('the sides of the tokens in the panel', () {
+    void addNpc(String id) => map.perform(
+      AddBattleMapToken(
+        tokenId: id,
+        kind: BattleMapTokenKind.npc,
+        sourceId: id,
+        name: id,
+        health: 5,
+        maxHealth: 5,
+      ),
+      by: _gm,
+    );
+    Finder zone(BattleMapSide side) =>
+        find.byKey(ValueKey('token-side-${side.name}'));
+    Finder row(String id) => find.descendant(
+      of: find.byType(BattleMapGmPanel),
+      matching: find.byKey(ValueKey(id)),
+    );
+    List<String> listed(WidgetTester tester, BattleMapSide side) => [
+      for (final tile in tester.widgetList<ListTile>(
+        find.descendant(of: zone(side), matching: find.byType(ListTile)),
+      ))
+        if (tile.key case ValueKey<String>(:final value)) value,
+    ];
+    BattleMapSide sideOf(String id) => map.map.tokenById(id)!.side;
+    Finder mark(String id) => find.byKey(ValueKey('token-side-$id'));
+
+    // As one does with a finger: holds the row, and drags it then.
+    Future<void> drag(
+      WidgetTester tester,
+      String id,
+      Offset to, {
+      PointerDeviceKind kind = PointerDeviceKind.touch,
+      Duration hold = const Duration(milliseconds: 600),
+    }) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.descendant(of: row(id), matching: find.text(id))),
+        kind: kind,
+      );
+      await tester.pump(hold);
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      await gesture.moveTo(to);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('are two zones, and a token is dragged both ways', (
+      tester,
+    ) async {
+      addHero('alistair');
+      addNpc('genlock');
+      addNpc('ogre');
+      await pump(tester, gmScreen());
+      expect(find.text('Enemies'), findsOneWidget);
+      expect(find.text('Allies of the players'), findsOneWidget);
+      expect(listed(tester, BattleMapSide.enemies), ['genlock', 'ogre']);
+      expect(listed(tester, BattleMapSide.players), ['alistair']);
+      expect(mark('ogre'), findsNothing);
+
+      await drag(tester, 'ogre', tester.getCenter(zone(BattleMapSide.players)));
+      expect(sideOf('ogre'), BattleMapSide.players);
+      expect(listed(tester, BattleMapSide.players), ['alistair', 'ogre']);
+      // On the map and in the panel.
+      expect(mark('ogre'), findsNWidgets(2));
+
+      // The empty bottom of the zone of the enemies takes a hero.
+      await drag(
+        tester,
+        'alistair',
+        tester.getBottomLeft(zone(BattleMapSide.enemies)) +
+            const Offset(40, -20),
+      );
+      expect(sideOf('alistair'), BattleMapSide.enemies);
+      await drag(tester, 'ogre', tester.getCenter(zone(BattleMapSide.enemies)));
+      expect(sideOf('ogre'), BattleMapSide.enemies);
+      expect(mark('ogre'), findsNothing);
+      expect(listed(tester, BattleMapSide.enemies), [
+        'alistair',
+        'genlock',
+        'ogre',
+      ]);
+
+      // Nobody is left there, but it still takes a token.
+      expect(listed(tester, BattleMapSide.players), isEmpty);
+      await drag(
+        tester,
+        'genlock',
+        tester.getCenter(find.text('Drag a token here')),
+      );
+      expect(sideOf('genlock'), BattleMapSide.players);
+
+      // Dropped off the panel or on its own side, it stays.
+      await drag(tester, 'ogre', const Offset(700, 400));
+      await drag(tester, 'ogre', tester.getCenter(row('alistair')));
+      expect(sideOf('ogre'), BattleMapSide.enemies);
+    });
+
+    testWidgets(
+      'a mouse drags without a hold, by a button too',
+      (tester) async {
+        addNpc('genlock');
+        await pump(tester, gmScreen());
+        await drag(
+          tester,
+          'genlock',
+          tester.getCenter(zone(BattleMapSide.players)),
+          kind: PointerDeviceKind.mouse,
+          hold: Duration.zero,
+        );
+        expect(sideOf('genlock'), BattleMapSide.players);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byTooltip('Remove from the map: genlock')),
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.moveBy(const Offset(0, -9));
+        await tester.pump();
+        await gesture.moveTo(tester.getCenter(zone(BattleMapSide.enemies)));
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(sideOf('genlock'), BattleMapSide.enemies);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.android,
+      }),
+    );
+
+    for (final pixels in [3.0, 7.0]) {
+      testWidgets('a click that moves by ${pixels.toInt()} pixels stays a '
+          'click', (tester) async {
+        addNpc('genlock');
+        map.perform(
+          PutSpellEffects([
+            const SpellEffect.magical(
+              castId: 'curse',
+              name: 'Curse',
+              targetId: 'genlock',
+              resistance: 15,
+            ),
+          ]),
+          by: _gm,
+        );
+        await pump(tester, gmScreen());
+        Future<void> click(Finder finder) async {
+          final gesture = await tester.startGesture(
+            tester.getCenter(finder),
+            kind: PointerDeviceKind.mouse,
+          );
+          // Pixel by pixel, as a mouse goes.
+          for (var moved = 0; moved < pixels; moved++) {
+            await gesture.moveBy(const Offset(0, 1));
+            await tester.pump();
+          }
+          await gesture.up();
+          await tester.pumpAndSettle();
+        }
+
+        await click(
+          find.descendant(of: row('genlock'), matching: find.text('genlock')),
+        );
+        expect(activeTokens(tester), ['genlock']);
+        await click(find.byTooltip('End the effect: Curse'));
+        expect(map.map.effectsOn('genlock'), isEmpty);
+        await click(find.byTooltip('Remove from the map: genlock'));
+        expect(map.map.tokenById('genlock'), isNull);
+      }, variant: TargetPlatformVariant.desktop());
+    }
+
+    testWidgets(
+      'a finger on a computer scrolls the allies, and drags one after '
+      'a hold',
+      (tester) async {
+        for (var index = 0; index < 9; index++) {
+          addHero('hero$index');
+        }
+        await pump(tester, gmScreen());
+        expect(row('hero8').hitTestable(), findsNothing);
+        // Up over the enemies.
+        await tester.drag(row('hero1'), const Offset(0, -600));
+        await tester.pumpAndSettle();
+        expect(row('hero8').hitTestable(), findsOneWidget);
+        expect(
+          {for (final token in map.map.tokens) token.side},
+          {BattleMapSide.players},
+        );
+
+        await drag(
+          tester,
+          'hero8',
+          tester.getCenter(zone(BattleMapSide.enemies)),
+        );
+        expect(sideOf('hero8'), BattleMapSide.enemies);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    );
+
+    testWidgets('all that a row does is there on both sides', (tester) async {
+      addHero('alistair');
+      addNpc('genlock');
+      for (final id in ['alistair', 'genlock']) {
+        map.perform(
+          PutSpellEffects([
+            SpellEffect.magical(
+              castId: 'curse',
+              name: 'Curse',
+              targetId: id,
+              resistance: 15,
+            ),
+          ]),
+          by: _gm,
+        );
+      }
+      map.perform(
+        const SetBattleMapTokenSide(
+          tokenId: 'genlock',
+          side: BattleMapSide.players,
+        ),
+        by: _gm,
+      );
+      await pump(tester, gmScreen());
+
+      for (final id in ['alistair', 'genlock']) {
+        await tester.ensureVisible(row(id));
+        await tester.tap(find.descendant(of: row(id), matching: find.text(id)));
+        await tester.pumpAndSettle();
+        expect(activeTokens(tester), [id]);
+        expect(find.byKey(ValueKey('add-magical-effect-$id')), findsOneWidget);
+
+        await tester.tap(
+          find.descendant(
+            of: row(id),
+            matching: find.byTooltip('End the effect: Curse'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(map.map.effectsOn(id), isEmpty);
+        await tester.tap(find.byTooltip('Remove from the map: $id'));
+        await tester.pumpAndSettle();
+        expect(map.map.tokenById(id), isNull);
+      }
+    });
+
+    testWidgets('the allies take a quarter of the panel at most and scroll', (
+      tester,
+    ) async {
+      addHero('hero0');
+      addNpc('genlock');
+      await pump(tester, gmScreen());
+      final panel = tester.getRect(find.byType(BattleMapGmPanel));
+      double height() => tester.getSize(zone(BattleMapSide.players)).height;
+      final low = height();
+      expect(low, lessThan(panel.height / 4));
+      expect(tester.getRect(zone(BattleMapSide.players)).bottom, panel.bottom);
+
+      addHero('hero1');
+      await tester.pumpAndSettle();
+      expect(height(), greaterThan(low));
+
+      for (var index = 2; index < 9; index++) {
+        addHero('hero$index');
+      }
+      await tester.pumpAndSettle();
+      expect(height(), moreOrLessEquals(panel.height / 4));
+
+      // A swipe scrolls them and drags nobody.
+      expect(row('hero8').hitTestable(), findsNothing);
+      await tester.drag(row('hero1'), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(row('hero8').hitTestable(), findsOneWidget);
+      expect([
+        for (final token in map.map.tokens) token.isOnOtherSide,
+      ], everyElement(isFalse));
+    });
+
+    testWidgets('a player sees who is on the other side', (tester) async {
+      addHero('alistair');
+      addHero('zevran');
+      addNpc('genlock');
+      addNpc('ogre');
+      for (final (id, side) in [
+        ('zevran', BattleMapSide.enemies),
+        ('ogre', BattleMapSide.players),
+      ]) {
+        map.perform(
+          SetBattleMapTokenSide(tokenId: id, side: side),
+          by: _gm,
+        );
+      }
+      await pump(tester, heroScreen());
+      expect(mark('zevran'), findsOneWidget);
+      expect(mark('ogre'), findsOneWidget);
+      expect(mark('alistair'), findsNothing);
+      expect(mark('genlock'), findsNothing);
+    });
   });
 
   testWidgets('the active token is red for an NPC and blue for a hero, for the '

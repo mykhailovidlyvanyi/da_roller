@@ -1,7 +1,7 @@
 //lib/models/spells/spell_area.dart
 
-// Whom a spell with an area works on. The heroes are one side and the NPCs the
-// other.
+// Whom a spell with an area works on, by the side of its caster, see
+// BattleMapToken.side.
 enum AreaSide {
   everyone,
   enemies,
