@@ -152,7 +152,7 @@ class SpellDeathsPanel extends StatelessWidget {
   }
 
   Widget _buildHit(SparedHit hit, AppLocalizations l10n) => Column(
-    key: ValueKey('spared-hit-${hit.target.tokenId}'),
+    key: ValueKey('spared-hit-${hit.key}'),
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 8,
     children: [

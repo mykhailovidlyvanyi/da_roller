@@ -248,6 +248,46 @@ void main() {
     );
   });
 
+  testWidgets(
+    'two hits on one spirit are told of apart, together with a death',
+    (tester) async {
+      await open(tester);
+      put('virulent_walking_bomb', by: 'w2', on: 'w1');
+      kill('w1');
+      final counted = <int>[];
+      for (final damage in [7, 9]) {
+        npcs.onHitSpared!((
+          key: 'hit $damage',
+          replacedKey: null,
+          target: const RollTarget(name: 'Warden (spirit)', tokenId: 'w3'),
+          damage: damage,
+          turnId: map.turnId,
+          count: () => counted.add(damage),
+        ));
+      }
+      await settle(tester);
+      Finder inHit(int damage, String button) => find.descendant(
+        of: key('spared-hit-hit $damage'),
+        matching: key(button),
+      );
+      for (final damage in [7, 9]) {
+        expect(inHit(damage, 'count-hit'), findsOne);
+        expect(inHit(damage, 'dismiss-hit'), findsOne);
+      }
+
+      await tap(tester, inHit(9, 'count-hit'));
+      expect(counted, [9]);
+      expect(key('spared-hit-hit 7'), findsOne);
+      expect(key('spared-hit-hit 9'), findsNothing);
+
+      await tap(tester, key('confirm-death'));
+      expect(map.map.deaths.any((death) => death.isAwaited), isFalse);
+      await tap(tester, inHit(7, 'dismiss-hit'));
+      expect(counted, [9]);
+      expect(key('spell-deaths-panel'), findsNothing);
+    },
+  );
+
   testWidgets('a hit of an ordinary weapon on a spirit can be counted', (
     tester,
   ) async {
