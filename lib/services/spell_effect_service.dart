@@ -100,9 +100,9 @@ class SpellEffectService {
         map.isShieldedFrom(zone, token.id)) {
       return null;
     }
-    if (token.kind == zone.casterKind) return rule.onAllies;
+    if (token.side == zone.casterSide) return rule.onAllies;
 
-    return rule.sparesPassed && !zone.failedIds.contains(token.id)
+    return rule.testsStay && !zone.failedIds.contains(token.id)
         ? null
         : rule.onEnemies;
   }
@@ -154,7 +154,7 @@ class SpellEffectService {
     final center = map.tokenById(effect.targetId);
     return radius != null &&
         center != null &&
-        center.kind == token.kind &&
+        center.side == token.side &&
         BattleMap.metersBetween(center.cell, token.cell) <= radius;
   }
 

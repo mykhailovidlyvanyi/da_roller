@@ -16,7 +16,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 8;
+  static const int version = 9;
 
   const BattleMapJsonCodec();
 
@@ -147,6 +147,11 @@ class BattleMapJsonCodec {
           'type': 'removeNpc',
           'npcId': npcId,
         },
+        SetBattleMapTokenSide(:final tokenId, :final side) => {
+          'type': 'setSide',
+          'tokenId': tokenId,
+          'side': side.name,
+        },
         ClearBattleMap() => {'type': 'clear'},
         PutSpellEffects(:final effects) => {
           'type': 'putEffects',
@@ -190,11 +195,6 @@ class BattleMapJsonCodec {
         PutSpellZone(:final zone) => {
           'type': 'putZone',
           'zone': _encodeZone(zone, (id) => id),
-        },
-        MarkInSpellZone(:final castId, :final targetIds) => {
-          'type': 'markInZone',
-          'castId': castId,
-          'targetIds': targetIds,
         },
         IgniteSpellZone(:final castId) => {'type': 'ignite', 'castId': castId},
         ShieldFromSpellZone(:final castId, :final targetId) => {
@@ -287,7 +287,7 @@ class BattleMapJsonCodec {
 
   // Cast, spell, step, caster and their side, Magic, spellpower, the span, the rounds,
   // the last round, the middle, the radius, the flags, the number of the events, those
-  // who failed and the shields that have paid.
+  // who failed, those who passed and the shields that have paid.
   List<Object?> _encodeZone(
     SpellZone zone,
     Object Function(String tokenId) encodeId,
@@ -296,7 +296,7 @@ class BattleMapJsonCodec {
     zone.spellId,
     zone.step,
     encodeId(zone.casterId),
-    zone.casterKind.name,
+    zone.casterSide.name,
     zone.magic,
     zone.spellpower,
     zone.span.name,
@@ -307,6 +307,7 @@ class BattleMapJsonCodec {
     (zone.hasUpkeep ? 1 : 0) + (zone.isBurning ? 2 : 0) + (zone.isUsed ? 4 : 0),
     zone.eventCount,
     [for (final id in zone.failedIds) encodeId(id)],
+    [for (final id in zone.passedIds) encodeId(id)],
     [
       for (final (:tokenId, :castId) in zone.paidShields)
         [encodeId(tokenId), castId],
@@ -389,7 +390,7 @@ class BattleMapJsonCodec {
       final String spellId,
       final int step,
       final casterJson,
-      final kindJson,
+      final sideJson,
       final int magic,
       final int spellpower,
       final spanJson,
@@ -400,22 +401,25 @@ class BattleMapJsonCodec {
       final int flags,
       final int eventCount,
       final failedJson,
+      final passedJson,
       final paidJson,
     ]) {
       final casterId = _decodeId(casterJson, ids);
-      final kind = _byName(BattleMapTokenKind.values, kindJson);
+      final side = _byName(BattleMapSide.values, sideJson);
       final span = _byName(SpellEffectSpan.values, spanJson);
       final center = _decodeCell(centerJson);
       final failedIds = _decodeAll(failedJson, (id) => _decodeId(id, ids));
+      final passedIds = _decodeAll(passedJson, (id) => _decodeId(id, ids));
       final paidShields = _decodeAll(
         paidJson,
         (json) => _decodePaid(json, ids),
       );
       if (casterId == null ||
-          kind == null ||
+          side == null ||
           span == null ||
           center == null && centerJson != null ||
           failedIds == null ||
+          passedIds == null ||
           paidShields == null) {
         return null;
       }
@@ -425,7 +429,7 @@ class BattleMapJsonCodec {
         spellId: spellId,
         step: step,
         casterId: casterId,
-        casterKind: kind,
+        casterSide: side,
         magic: magic,
         spellpower: spellpower,
         span: span,
@@ -435,6 +439,7 @@ class BattleMapJsonCodec {
         center: center,
         radius: radius,
         failedIds: failedIds,
+        passedIds: passedIds,
         paidShields: paidShields,
         isBurning: flags & 2 != 0,
         isUsed: flags & 4 != 0,
@@ -577,8 +582,8 @@ class BattleMapJsonCodec {
   }
 
   // Short keys, as the whole map has to fit into one message, which PubNub
-  // sends as a part of an address: id, kind, source, name, number, cell and
-  // Health.
+  // sends as a part of an address: id, kind, source, name, number, cell, Health,
+  // whether it has Mana and whether it is on the other side.
   Map<String, dynamic> _encodeToken(BattleMapToken token) => {
     'i': token.id,
     'k': token.kind.name,
@@ -589,6 +594,7 @@ class BattleMapJsonCodec {
     'h': ?token.health,
     'm': ?token.maxHealth,
     if (token.hasMana) 'g': 1,
+    if (token.isOnOtherSide) 'o': 1,
   };
 
   List<int>? _encodeCell(HexCell? cell) =>
@@ -710,6 +716,13 @@ class BattleMapJsonCodec {
         _ => null,
       },
       ('remove', final String tokenId) => RemoveBattleMapToken(tokenId),
+      ('setSide', final String tokenId) => switch (_byName(
+        BattleMapSide.values,
+        json['side'],
+      )) {
+        final side? => SetBattleMapTokenSide(tokenId: tokenId, side: side),
+        null => null,
+      },
       ('removeNpc', _) => switch (json['npcId']) {
         final String npcId => RemoveNpcFromBattleMap(npcId),
         _ => null,
@@ -775,16 +788,6 @@ class BattleMapJsonCodec {
       ('putZone', _) => switch (_decodeZone(json['zone'], const [])) {
         final zone? => PutSpellZone(zone),
         null => null,
-      },
-      ('markInZone', _) => switch ((
-        json['castId'],
-        _decodeAll(json['targetIds'], _asId),
-      )) {
-        (final String castId, final targetIds?) => MarkInSpellZone(
-          castId,
-          targetIds,
-        ),
-        _ => null,
       },
       ('ignite', _) => switch (json['castId']) {
         final String castId => IgniteSpellZone(castId),
@@ -1116,6 +1119,7 @@ class BattleMapJsonCodec {
           health: health,
           maxHealth: maxHealth,
           hasMana: json['g'] == 1,
+          isOnOtherSide: json['o'] == 1,
         ),
       _ => null,
     };

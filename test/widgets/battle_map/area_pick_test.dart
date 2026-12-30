@@ -75,6 +75,22 @@ void main() {
       expect(targets(pick, map), ['foe']);
     });
 
+    test('of Shock marks a hero who is an enemy, and no hireling', () {
+      final sides = mapOf([
+        token(
+          'hireling',
+          const HexCell(15, 8),
+          isHero: false,
+        ).onSide(BattleMapSide.players),
+        token('traitor', const HexCell(16, 8)).onSide(BattleMapSide.enemies),
+      ]);
+      var pick = start('shock').tapCell(const HexCell(15, 8), sides, mage);
+      expect(targets(pick, sides), ['traitor']);
+      // A mark is still changed by hand.
+      pick = pick.tapToken(sides.tokenById('hireling')!, sides, mage);
+      expect(targets(pick, sides), ['hireling', 'traitor']);
+    });
+
     test('moves to a token outside it', () {
       final pick = start('shock')
           .tapCell(const HexCell(15, 8), map, mage)

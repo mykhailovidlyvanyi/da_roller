@@ -175,8 +175,8 @@ class TargetActionResolver {
 
   // Asks [target], a hero or an NPC, for the test of [spell], from the token
   // of the one who acts, and returns the id of the request. The game master
-  // rolls for an NPC. Null when the one who acts has no token, there is no
-  // table of tests, or the target makes no test, see SpellTest.sparesAllies.
+  // rolls for an NPC. Null when the one who acts has no token or there is no
+  // table of tests.
   String? requestSpellTest(
     Spell spell,
     RollTarget target,
@@ -188,11 +188,6 @@ class TargetActionResolver {
     final test = spell.test;
     final token = _actorToken;
     if (tests == null || test == null || token == null) return null;
-    if (test.sparesAllies &&
-        (token.kind == BattleMapTokenKind.npc) ==
-            (target.characterId == null)) {
-      return null;
-    }
 
     return tests.request(
       initiator: TestParty(

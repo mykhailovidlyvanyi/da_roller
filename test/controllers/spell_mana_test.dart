@@ -627,10 +627,11 @@ void main() {
 
     test('pays for a zone that only changes its mage', () async {
       await cast('spell_shield', by: 'g1');
-      await cast('entropic_cloud', alsoOn: ['g1', 'g2']);
+      await cast('entropic_cloud');
       final left = 56 - costOf('entropic_cloud');
       expect(mana('g1'), left);
-      await answer('g2', passes: false);
+      expect(gm.awaited, ['entropic_cloud test g2']);
+      await zoneTest('g2', 'entropic_cloud', passes: false);
       expect((isUnderZones('g1'), isUnderZones('g2')), (false, true));
 
       // An ally of the mage pays too.
@@ -639,6 +640,41 @@ void main() {
       expect(isUnderZones('bran'), isFalse);
       await next(round);
       expect(mana('g1'), left);
+
+      // With the shield gone they are in the cloud again.
+      gm.map.perform(RemoveSpellEffects(map().shieldOn('g1')!), by: gameMaster);
+      await pumpEventQueue();
+      expect(gm.awaited, ['entropic_cloud test g1']);
+      expectSameEverywhere();
+    });
+
+    test(
+      'Entropic Cloud is where its mage cast it, though it waited',
+      () async {
+        await cast('mana_cleanse', by: 'bran');
+        await cast('entropic_cloud');
+        expect(zones(), isEmpty);
+        gm.map.perform(
+          const MoveBattleMapToken(tokenId: 'aria', to: away),
+          by: gameMaster,
+        );
+        await pumpEventQueue();
+        await bran.stopCast(isStopped: false);
+        expect(map().zones.single.center, const HexCell(8, 8));
+        expect(aria.records('aria').single.isOnMap, isTrue);
+        expectSameEverywhere();
+      },
+    );
+
+    test('Anti-Magic Burst takes off a cloud, Dispel Magic does not', () async {
+      await cast('entropic_cloud');
+      await zoneTest('g1', 'entropic_cloud', passes: false);
+      await cast('dispel_magic', by: 'bran', on: 'aria');
+      expect(bran.casts.dispelsFor((_) => true), isEmpty);
+      await cast('anti_magic_burst', by: 'bran');
+      await bran.dispel('bran');
+      expect(zones(), isEmpty);
+      expect(aria.records('aria'), isEmpty);
       expectSameEverywhere();
     });
   });
@@ -999,6 +1035,40 @@ void main() {
   group('Glyph of Neutralization', () {
     // Aria at (8, 8) draws it two metres to the left of her.
     const place = HexCell(7, 8);
+
+    test(
+      'is set off by a hero against the others, not by a hireling',
+      () async {
+        await meet();
+        for (final (id, side) in [
+          ('g1', BattleMapSide.players),
+          ('bran', BattleMapSide.enemies),
+        ]) {
+          gm.map.perform(
+            SetBattleMapTokenSide(tokenId: id, side: side),
+            by: gameMaster,
+          );
+        }
+        await cast('glyph_of_neutralization', place: place);
+        Future<void> come(String id, HexCell to) async {
+          gm.map.perform(
+            MoveBattleMapToken(tokenId: id, to: to),
+            by: gameMaster,
+          );
+          await pumpEventQueue();
+        }
+
+        await come('g1', const HexCell(6, 8));
+        expect(aria.awaited, isEmpty);
+        await come('bran', const HexCell(7, 7));
+        // All around lose Mana, whatever their side is.
+        expect(
+          aria.awaited.where((one) => one.contains('test')),
+          ids.map((id) => 'glyph_of_neutralization test $id'),
+        );
+        expectSameEverywhere();
+      },
+    );
 
     test('takes Mana from all around and keeps them from casting', () async {
       await meet();

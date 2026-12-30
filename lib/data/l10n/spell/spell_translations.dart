@@ -665,12 +665,15 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.entropic_cloud.name': 'Entropic Cloud',
     'spell.entropic_cloud.description':
         'You spread a cloud of entropic energy in a 20 yard radius from '
-        'your own body and command the chaos of battle. Allies inside the '
-        'cloud get +2 on all attacks and +1 SP on every roll that generates '
-        'stunt points. Enemies inside the cloud take a -2 penalty on all '
-        'attacks and -1 SP on every roll that generates stunt points, unless '
-        'they succeed on a Magic (Entropy) test against your spellpower. The '
-        'spell lasts until the end of the encounter.',
+        'your own body and command the chaos of battle. The cloud stays '
+        'where it was cast and does not move with you. While they are inside '
+        'the cloud, you and your allies get +2 on all attacks and +1 SP on '
+        'every roll that generates stunt points. Enemies inside the cloud '
+        'take a -2 penalty on all attacks and -1 SP on every roll that '
+        'generates stunt points, unless they succeed on a Magic (Entropy) '
+        'test against your spellpower. They make the test when you cast the '
+        'spell and each time they enter the cloud. The spell lasts until the '
+        'end of the encounter.',
     'spell.heroic_offense.name': 'Heroic Offense',
     'spell.heroic_offense.description':
         'Your touch fills an ally with magical might. The target gets +1 '
@@ -1540,12 +1543,14 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.entropic_cloud.name': 'Ентропійна хмара',
     'spell.entropic_cloud.description':
         'Ви розгортаєте хмару ентропійної енергії на 20 метрів довкола '
-        'себе й керуєте хаосом битви. Союзники в хмарі отримують +2 до всіх '
-        'атак і +1 очко трюків на кожному кидку, що дає очки трюків. Вороги '
-        'в хмарі отримують штраф -2 до всіх атак і -1 очко трюків на кожному '
-        'кидку, що дає очки трюків, якщо не пройдуть перевірку МАГІЇ '
-        '(ЕНТРОПІЯ) проти вашої сили заклинань. Заклинання діє до кінця '
-        'сутички.',
+        'себе й керуєте хаосом битви. Хмара лишається там, де її створено, і '
+        'не рухається з вами. Поки ви та ваші союзники в хмарі, ви отримуєте '
+        '+2 до всіх атак і +1 очко трюків на кожному кидку, що дає очки '
+        'трюків. Вороги в хмарі отримують штраф -2 до всіх атак і -1 очко '
+        'трюків на кожному кидку, що дає очки трюків, якщо не пройдуть '
+        'перевірку МАГІЇ (ЕНТРОПІЯ) проти вашої сили заклинань. Перевірку '
+        'вони роблять, коли ви створюєте хмару, і щоразу, коли входять у '
+        'неї. Заклинання діє до кінця сутички.',
     'spell.heroic_offense.name': 'Героїчний наступ',
     'spell.heroic_offense.description':
         'Ваш дотик сповнює союзника магічною міццю. Ціль отримує +1 до Сили '

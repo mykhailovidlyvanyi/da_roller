@@ -12,6 +12,7 @@ import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/spells/active_spell.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
@@ -105,6 +106,17 @@ void main() {
     expect(
       gm.map.perform(
         MoveBattleMapToken(tokenId: id, to: to),
+        by: gameMaster,
+      ),
+      isTrue,
+    );
+    await pumpEventQueue();
+  }
+
+  Future<void> side(String id, BattleMapSide side) async {
+    expect(
+      gm.map.perform(
+        SetBattleMapTokenSide(tokenId: id, side: side),
         by: gameMaster,
       ),
       isTrue,
@@ -677,42 +689,200 @@ void main() {
   });
 
   group('Entropic Cloud', () {
+    int stuntPoints(String id) => total(id, (m) => m.stuntPoints);
+    List<int> attacks() => [for (final id in ids) bonusOf(id, attack)];
+    Future<void> testCloud(String id, {required bool passes}) =>
+        zoneTest(id, 'entropic_cloud', passes: passes);
+
+    // Casts it over all four, where g1 fails the test and g2 passes it.
+    Future<String> castCloud({String by = 'aria'}) async {
+      final id = await cast('entropic_cloud', by: by);
+      await testCloud(by == 'aria' ? 'g1' : 'aria', passes: false);
+      await testCloud(by == 'aria' ? 'g2' : 'bran', passes: true);
+      return id;
+    }
+
     test('helps the allies in it and hinders those who failed', () async {
       await meet();
-      await cast('entropic_cloud', on: ['g1', 'g2'], passing: {'g2'});
-      expect([for (final id in ids) bonusOf(id, attack)], [2, 2, -2, 0]);
-      expect(
-        [for (final id in ids) total(id, (m) => m.stuntPoints)],
-        [1, 1, -1, 0],
-      );
-      await move('bran', const HexCell(28, 8));
-      expect(bonusOf('bran', attack), 0);
+      await cast('entropic_cloud');
+      expect(gm.awaited, ['entropic_cloud test g1', 'entropic_cloud test g2']);
+      expect(bran.awaited, isEmpty);
+      // Nothing until the test.
+      expect(attacks(), [2, 2, 0, 0]);
+      await testCloud('g1', passes: false);
+      await testCloud('g2', passes: true);
+      expect(attacks(), [2, 2, -2, 0]);
+      expect([for (final id in ids) stuntPoints(id)], [1, 1, -1, 0]);
 
+      // Nobody is asked again while they stay.
       await next(4 * round);
-      expect(bonusOf('g1', attack), -2);
+      expect(gm.awaited, isEmpty);
+      expect(attacks(), [2, 2, -2, 0]);
+
       gm.map.perform(const EndEncounter(), by: gameMaster);
       await pumpEventQueue();
       expect(zones(), isEmpty);
       expect(aria.records('aria'), isEmpty);
-      expect(bonusOf('g1', attack), 0);
+      expect(attacks(), [0, 0, 0, 0]);
       expectSameEverywhere();
     });
-  });
 
-  group('Two Entropic Clouds', () {
-    int stuntPoints(String id) => total(id, (m) => m.stuntPoints);
+    test('forgets the test of one who leaves, passed or failed', () async {
+      await meet();
+      await castCloud();
+      for (final id in ['g1', 'g2', 'bran']) {
+        await move(id, HexCell(22, 7 + ids.indexOf(id)));
+        expect(bonusOf(id, attack), 0);
+      }
+      expect(gm.awaited, isEmpty);
+
+      await move('g1', const HexCell(17, 8));
+      expect(gm.awaited, ['entropic_cloud test g1']);
+      expect(bonusOf('g1', attack), 0);
+      await testCloud('g1', passes: true);
+      expect(bonusOf('g1', attack), 0);
+      await move('g2', const HexCell(16, 8));
+      await testCloud('g2', passes: false);
+      expect(bonusOf('g2', attack), -2);
+      await move('bran', const HexCell(15, 8));
+      expect(bran.awaited, isEmpty);
+      expect(bonusOf('bran', attack), 2);
+
+      // About inside.
+      await move('g1', const HexCell(12, 8));
+      await move('g2', const HexCell(12, 7));
+      expect(gm.awaited, isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('asks no more of one who has left before the test', () async {
+      await meet();
+      await cast('entropic_cloud');
+      await move('g1', away);
+      expect(gm.awaited, ['entropic_cloud test g2']);
+      await move('g1', const HexCell(10, 8));
+      expect(gm.awaited, hasLength(2));
+    });
+
+    test('tests one who was pushed into it', () async {
+      await meet();
+      await move('g1', const HexCell(19, 8));
+      await move('bran', const HexCell(20, 8));
+      await cast('entropic_cloud');
+      await testCloud('g2', passes: true);
+      expect(gm.awaited, isEmpty);
+      await cast('glyph_of_repulsion', by: 'bran', on: ['g1']);
+      expect(map().isInZone(map().zones.first, cellOf('g1')), isTrue);
+      expect(gm.awaited, ['entropic_cloud test g1']);
+    });
+
+    test('stays where it was cast, without its mage too', () async {
+      await meet();
+      await castCloud();
+      await move('aria', away);
+      expect(map().zones.single.center, const HexCell(8, 8));
+      expect(attacks(), [0, 2, -2, 0]);
+      await move('g2', const HexCell(23, 8));
+      await move('aria', const HexCell(9, 7));
+      expect(attacks(), [2, 2, -2, 0]);
+
+      gm.map.perform(const RemoveBattleMapToken('aria'), by: gameMaster);
+      await pumpEventQueue();
+      expect(zones(), ['entropic_cloud']);
+      expect(bonusOf('bran', attack), 2);
+      expect(bonusOf('g1', attack), -2);
+      expectSameEverywhere();
+    });
+
+    test('of a mage who came to the map with it is where they came', () async {
+      aria.change('aria', (one) {
+        one.combat.addSpell(
+          const ActiveSpell(spellId: 'entropic_cloud', endsWithEncounter: true),
+        );
+      });
+      await meet(fights: false);
+      expect(map().zones.single.center, const HexCell(8, 8));
+      expect(aria.records('aria').single.isOnMap, isTrue);
+      expect(bonusOf('bran', attack), 2);
+    });
+
+    test('asks at the start of a turn those whose test the fight has taken '
+        'away', () async {
+      await meet(fights: false);
+      await cast('entropic_cloud');
+      await testCloud('g1', passes: false);
+      expect(gm.awaited, ['entropic_cloud test g2']);
+      await begin();
+      expect(gm.awaited, isEmpty);
+      expect(attacks(), [2, 2, -2, 0]);
+
+      await next(2);
+      expect(gm.awaited, isEmpty);
+      await next();
+      expect(gm.awaited, ['entropic_cloud test g2']);
+      await testCloud('g2', passes: false);
+      expect(bonusOf('g2', attack), -2);
+      await next(round);
+      expect(gm.awaited, isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('a test that may be made again waits for its end', () async {
+      await meet();
+      bran.learnToReroll();
+      await cast('entropic_cloud', by: 'g1');
+      await zoneTest('bran', 'entropic_cloud', passes: false);
+      expect(bonusOf('bran', attack), 0);
+      await bran.rerollTest(passes: true);
+      await pumpEventQueue();
+      expect(bran.awaited, isNot(contains('entropic_cloud test bran')));
+      expect(bonusOf('bran', attack), 0);
+    });
+
+    test('of one mage may be many, each with tests of its own', () async {
+      await meet();
+      // The first one covers all but g2.
+      await move('g2', const HexCell(20, 8));
+      final first = await cast('entropic_cloud');
+      await testCloud('g1', passes: false);
+      await move('aria', const HexCell(12, 8));
+      final second = await cast('entropic_cloud');
+      expect(map().zones.map((zone) => zone.castId), [first, second]);
+      expect(aria.records('aria').map((one) => one.castId), [first, second]);
+      expect(gm.awaited, ['entropic_cloud test g1', 'entropic_cloud test g2']);
+      await testCloud('g1', passes: true);
+      await testCloud('g2', passes: false);
+
+      // Where they lie over each other they count once, and one failure is enough.
+      expect(attacks(), [2, 2, -2, -2]);
+      expect(stuntPoints('g1'), -1);
+      expect(SpellEffectService.effectsOn(map(), 'bran'), hasLength(2));
+
+      // Only the first one is there, then only the second one.
+      await move('bran', const HexCell(0, 8));
+      expect(bonusOf('bran', attack), 2);
+      await move('bran', const HexCell(21, 8));
+      expect(bonusOf('bran', attack), 2);
+
+      // The caster ends the first one alone.
+      aria.change('aria', (one) {
+        one.combat.removeSpell(
+          one.combat.spells.firstWhere((spell) => spell.castId == first),
+        );
+      });
+      await pumpEventQueue();
+      expect(map().zones.single.castId, second);
+      expect(aria.records('aria').single.castId, second);
+      expect(attacks(), [2, 2, 0, -2]);
+      expectSameEverywhere();
+    });
 
     test('of an ally and of an enemy make nothing together', () async {
       await meet();
-      await cast('entropic_cloud', on: ['g1', 'g2'], passing: {'g2'});
-      await cast(
-        'entropic_cloud',
-        by: 'g1',
-        on: ['aria', 'bran'],
-        passing: {'bran'},
-      );
+      await castCloud();
+      await castCloud(by: 'g1');
       // Bran and g2 have passed the test of the enemy.
-      expect([for (final id in ids) bonusOf(id, attack)], [0, 2, 0, 2]);
+      expect(attacks(), [0, 2, 0, 2]);
       expect([for (final id in ids) stuntPoints(id)], [0, 1, 0, 1]);
       expectSameEverywhere();
     });
@@ -724,6 +894,211 @@ void main() {
       expect(zones(), hasLength(2));
       expect([bonusOf('aria', attack), bonusOf('bran', attack)], [2, 2]);
       expect([stuntPoints('aria'), stuntPoints('bran')], [1, 1]);
+    });
+
+    test('takes a change of side for an entry or an exit', () async {
+      await meet();
+      await castCloud();
+
+      await side('bran', BattleMapSide.enemies);
+      expect(bonusOf('bran', attack), 0);
+      expect(bran.awaited, ['entropic_cloud test bran']);
+      await testCloud('bran', passes: false);
+      expect(bonusOf('bran', attack), -2);
+
+      await side('g1', BattleMapSide.players);
+      expect(bonusOf('g1', attack), 2);
+      expect(gm.awaited, isEmpty);
+      // Back again, it is a new test.
+      await side('g1', BattleMapSide.enemies);
+      expect(bonusOf('g1', attack), 0);
+      expect(gm.awaited, ['entropic_cloud test g1']);
+      await side('g1', BattleMapSide.players);
+      expect(gm.awaited, isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('takes the change of side of its mage for that of all', () async {
+      await meet();
+      await castCloud();
+      await side('aria', BattleMapSide.enemies);
+      expect(attacks(), [2, 0, 2, 2]);
+      expect(aria.awaited, ['entropic_cloud test bran']);
+      await testCloud('bran', passes: false);
+      expect(attacks(), [2, -2, 2, 2]);
+      expectSameEverywhere();
+    });
+  });
+
+  group('the side of a token', () {
+    setUp(meet);
+
+    // A hireling of the heroes, and a hero against them.
+    Future<void> turnOver() async {
+      await side('g1', BattleMapSide.players);
+      await side('bran', BattleMapSide.enemies);
+    }
+
+    test('tells whom Miasma weakens', () async {
+      await turnOver();
+      await cast('miasma');
+      await next();
+      expect(bran.awaited, ['miasma test bran']);
+      await zoneTest('bran', 'miasma', passes: false);
+      expect(spellsOn('bran'), ['miasma']);
+      await next();
+      expect(gm.awaited, isEmpty);
+      await move('g1', away);
+      await move('g1', const HexCell(11, 7));
+      expect(gm.awaited, isEmpty);
+
+      // What is on them already stays, and what waits for a test does not.
+      await side('bran', BattleMapSide.players);
+      expect(spellsOn('bran'), ['miasma']);
+      await next();
+      expect(gm.awaited, ['miasma test g2']);
+      await side('g2', BattleMapSide.players);
+      expect(gm.awaited, isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('tells whom Wrath of the Elvhen hurts', () async {
+      await turnOver();
+      await cast('wrath_of_the_elvhen');
+      await next();
+      await zoneTest('bran', 'wrath_of_the_elvhen', passes: false);
+      expect(health('bran'), 38);
+      await next();
+      expect(gm.awaited, isEmpty);
+    });
+
+    test('tells who sets off Glyph of Paralysis', () async {
+      await turnOver();
+      await cast('glyph_of_paralysis', place: const HexCell(8, 1));
+      await move('g1', const HexCell(8, 2));
+      expect(zones(), ['glyph_of_paralysis']);
+      expect(map().zoneEvents, isEmpty);
+      await move('bran', const HexCell(9, 1));
+      // It is set off for good, whoever is an enemy now.
+      await side('bran', BattleMapSide.players);
+      expect(bran.awaited, ['glyph_of_paralysis test bran']);
+      await zoneTest('bran', 'glyph_of_paralysis', passes: false);
+      expect(spellsOn('bran'), ['glyph_of_paralysis']);
+      expect(zones(), isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('tells whom Glyph of Warding protects', () async {
+      const willpower = DiceRoll(
+        type: DiceRollType.attribute,
+        diceCount: 3,
+        subject: AttributeRollSubject('WILLPOWER'),
+      );
+      await turnOver();
+      await cast('glyph_of_warding', place: cellOf('bran'));
+      expect([for (final id in ids) bonusOf(id, willpower)], [2, 0, 2, 0]);
+      await side('aria', BattleMapSide.enemies);
+      expect([for (final id in ids) bonusOf(id, willpower)], [2, 2, 0, 0]);
+    });
+
+    test('tells whom Invigorate reaches', () async {
+      await turnOver();
+      await cast('invigorate');
+      int points(String id) => total(id, (m) => m.stuntPoints);
+      expect([for (final id in ids) points(id)], [1, 0, 1, 0]);
+      // It is on her still, and helps those she is with now.
+      await side('aria', BattleMapSide.enemies);
+      expect([for (final id in ids) points(id)], [1, 1, 0, 1]);
+      expectSameEverywhere();
+    });
+
+    test('tells whom Entropic Cloud tests', () async {
+      await turnOver();
+      await cast('entropic_cloud');
+      expect([for (final id in ids) bonusOf(id, attack)], [2, 0, 2, 0]);
+      expect(aria.awaited, [
+        'entropic_cloud test bran',
+        'entropic_cloud test g2',
+      ]);
+    });
+
+    test('tells whom a spell for all allies near its caster is on', () async {
+      await turnOver();
+      await cast('frost_weapons');
+      expect(
+        [for (final id in ids) spellsOn(id)],
+        [
+          ['frost_weapons'],
+          isEmpty,
+          ['frost_weapons'],
+          isEmpty,
+        ],
+      );
+    });
+
+    test('of a mage who is gone stays with their zones', () async {
+      await side('aria', BattleMapSide.enemies);
+      await cast('entropic_cloud');
+      gm.map.perform(const RemoveBattleMapToken('aria'), by: gameMaster);
+      await pumpEventQueue();
+      expect(map().zones.single.casterSide, BattleMapSide.enemies);
+      expect(bonusOf('g1', attack), 2);
+      await side('g1', BattleMapSide.players);
+      expect(bonusOf('g1', attack), 0);
+      expect(gm.awaited, ['entropic_cloud test g1']);
+      expectSameEverywhere();
+    });
+
+    test('changed in the middle of a turn comes back with it', () async {
+      await cast('entropic_cloud');
+      await zoneTest('g1', 'entropic_cloud', passes: false);
+      await zoneTest('g2', 'entropic_cloud', passes: true);
+      await next();
+      final before = map();
+
+      await turnOver();
+      await zoneTest('bran', 'entropic_cloud', passes: false);
+      expect([for (final id in ids) bonusOf(id, attack)], [2, -2, 2, 0]);
+      expectSameEverywhere();
+
+      gm.rewind();
+      await pumpEventQueue();
+      expect(map().tokens, before.tokens);
+      expect(map().tokens.any((token) => token.isOnOtherSide), isFalse);
+      expect([for (final id in ids) bonusOf(id, attack)], [2, 2, -2, 0]);
+      expect(map().zoneEvents, isEmpty);
+      expectSameEverywhere();
+    });
+
+    test('is known to one who comes later', () async {
+      await turnOver();
+      final late = SpellDevice(hero: spellHero('Cara'));
+      addTearDown(late.dispose);
+      await late.sit(maps, events, 'cara');
+      await pumpEventQueue();
+      expect(late.map.map, map());
+      expect(late.token('g1').side, BattleMapSide.players);
+      expect(late.token('bran').side, BattleMapSide.enemies);
+    });
+
+    test('is not changed by a player', () async {
+      for (final id in ['bran', 'g1']) {
+        expect(
+          bran.map.perform(
+            SetBattleMapTokenSide(
+              tokenId: id,
+              side: id == 'bran'
+                  ? BattleMapSide.enemies
+                  : BattleMapSide.players,
+            ),
+            by: const BattleMapActor.hero('bran'),
+          ),
+          isFalse,
+        );
+      }
+      await pumpEventQueue();
+      expect(map().tokens.any((token) => token.isOnOtherSide), isFalse);
+      expectSameEverywhere();
     });
   });
 
@@ -1229,7 +1604,7 @@ void main() {
       await cast('tempest', place: away);
       final zone = map().zones.single;
       expect((zone.casterId, zone.magic, zone.spellpower), ('aria', 4, 14));
-      expect(zone.casterKind, BattleMapTokenKind.hero);
+      expect(zone.casterSide, BattleMapSide.players);
     });
 
     test('a zone in a place stays when its caster leaves the map', () async {

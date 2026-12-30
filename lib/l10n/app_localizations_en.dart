@@ -3697,7 +3697,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get battleMapClear => 'Clear the map';
 
   @override
-  String get battleMapTokens => 'On the map';
+  String get battleMapEnemies => 'Enemies';
+
+  @override
+  String get battleMapAllies => 'Allies of the players';
+
+  @override
+  String get battleMapEmptySide => 'Drag a token here';
 
   @override
   String get battleMapHideList => 'Hide the list of NPCs and characters';

@@ -481,9 +481,16 @@ class BattleMap {
   static bool _isOnSide(SpellZone zone, AreaSide side, BattleMapToken token) =>
       switch (side) {
         AreaSide.everyone => true,
-        AreaSide.enemies => token.kind != zone.casterKind,
-        AreaSide.allies => token.kind == zone.casterKind,
+        AreaSide.enemies => token.side != zone.casterSide,
+        AreaSide.allies => token.side == zone.casterSide,
       };
+
+  // Whether the token stays in [zone] as one of those it tests, see
+  // SpellZoneRule.testsStay.
+  bool _isTestedIn(SpellZone zone, BattleMapToken token) =>
+      isInZone(zone, token.cell) &&
+      _isOnSide(zone, spellZoneRules[zone.spellId]!.affects, token) &&
+      !isShieldedFrom(zone, token.id);
 
   // One around the caster works once at a time: the old one stays, unless it only waits
   // for its upkeep. Of those a caster may keep only so many, the oldest goes.
@@ -515,18 +522,15 @@ class BattleMap {
       zones: [
         for (final old in zones)
           if (!gone.contains(old)) old,
-        zone.copyWith(endRound: () => null, eventCount: 0),
+        // The caster may have changed sides since they cast it.
+        zone.copyWith(
+          casterSide: tokenById(zone.casterId)!.side,
+          endRound: () => null,
+          eventCount: 0,
+        ),
       ],
     )._settled();
   }
-
-  BattleMap? _markInZone(MarkInSpellZone action, BattleMapActor by) =>
-      _changeZone(action.castId, by, (zone) {
-        final ids = {...zone.failedIds, ...action.targetIds.where(_isPresent)};
-        return ids.length == zone.failedIds.length
-            ? null
-            : zone.copyWith(failedIds: ids);
-      });
 
   BattleMap? _changeZone(
     String castId,
@@ -662,7 +666,12 @@ class BattleMap {
       isLeft
           ? _effectsWith(_leftBy(zone, target.id, rounds: action.rounds))
           : effects,
-      zones: _zonesWith(events),
+      zones: [
+        for (final one in _zonesWith(events))
+          one.castId == zone.castId && test.isOver && (rule?.testsStay ?? false)
+              ? one.withTested(target.id, hasPassed: action.hasPassed)
+              : one,
+      ],
       zoneEvents: events,
     );
   }
@@ -873,8 +882,23 @@ class BattleMap {
   // Encounter.turn, or 0 while no turn goes on.
   int get _turnNumber => encounter?.hasBegun ?? false ? encounter!.turn : 0;
 
+  // Whether the token of [event] is still one of those its zone works on: they or the
+  // caster may have changed sides. What has gone off already does not ask about it.
+  bool _concerns(SpellZoneEvent event) {
+    final zone = zoneOf(event.castId);
+    final token = tokenById(event.targetId);
+    final rule = zone == null ? null : spellZoneRules[zone.spellId];
+
+    return event.trigger == SpellZoneTrigger.bumped ||
+        zone == null ||
+        token == null ||
+        rule == null ||
+        rule.isSingleUse ||
+        _isOnSide(zone, rule.affects, token);
+  }
+
   // What the zones do because of the change from [before] to this map: the tokens that
-  // have moved, and the turn that has started.
+  // have moved or changed sides, and the turn that has started.
   BattleMap _withZonesSince(BattleMap before) {
     if (zones.isEmpty && zoneEvents.isEmpty) return this;
 
@@ -883,7 +907,7 @@ class BattleMap {
     final isSameTurn = _turnNumber == before._turnNumber;
     final events = _ZoneEvents(
       isSameTurn
-          ? this
+          ? _copy(zoneEvents: zoneEvents.where(_concerns))
           : _copy(
               zones: zones.where((zone) => !zone.isUsed),
               zoneEvents: zoneEvents.where(
@@ -893,7 +917,14 @@ class BattleMap {
     );
 
     // The same order on every device.
-    final castIds = [for (final zone in events.map.zones) zone.castId]..sort();
+    final castIds = <String>[];
+    final stayIds = <String>[];
+    for (final zone in events.map.zones) {
+      final testsStay = spellZoneRules[zone.spellId]?.testsStay ?? false;
+      (testsStay ? stayIds : castIds).add(zone.castId);
+    }
+    castIds.sort();
+    stayIds.sort();
     for (final token in tokens) {
       final from = before.tokenById(token.id)?.cell;
       if (from == null || from == token.cell) continue;
@@ -925,7 +956,16 @@ class BattleMap {
     }
 
     final current = currentToken;
-    if (current != null && turnsOf(current.id) > before.turnsOf(current.id)) {
+    final hasTurnStarted =
+        current != null && turnsOf(current.id) > before.turnsOf(current.id);
+    for (final castId in stayIds) {
+      events.followStays(
+        castId,
+        before,
+        startedId: hasTurnStarted ? current.id : null,
+      );
+    }
+    if (hasTurnStarted) {
       for (final castId in castIds) {
         final zone = events.map.zoneOf(castId);
         if (zone != null && _isSetOffAt(zone, current.cell)) {
@@ -1002,6 +1042,7 @@ class BattleMap {
           token.health,
           token.maxHealth,
           if (token.hasMana) true,
+          if (token.isOnOtherSide) token.side.name,
         ]),
     ]..sort();
     if (encounter case final encounter?) {
@@ -1137,6 +1178,7 @@ class BattleMap {
     RemoveBattleMapToken() => _remove(action, by),
     RemoveNpcFromBattleMap(:final npcId) =>
       by.isGameMaster && copiesOf(npcId).isNotEmpty ? withoutNpc(npcId) : null,
+    SetBattleMapTokenSide() => _setSide(action, by),
     ClearBattleMap() =>
       by.isGameMaster && tokens.isNotEmpty ? const BattleMap() : null,
     PutSpellEffects() => _putEffects(action, by),
@@ -1146,7 +1188,6 @@ class BattleMap {
     ResistSpellEffect() => _resistEffect(action, by),
     UseSpellEffectRoll() => _useEffectRoll(action, by),
     PutSpellZone() => _putZone(action, by),
-    MarkInSpellZone() => _markInZone(action, by),
     IgniteSpellZone() => _ignite(action, by),
     ShieldFromSpellZone() => _shieldFromZone(action, by),
     SettleSpellZoneTest() => _settleZoneTest(action, by),
@@ -1296,6 +1337,27 @@ class BattleMap {
       for (final other in tokens)
         other.id == token.id ? token.movedTo(action.to) : other,
     ]);
+  }
+
+  // The zones of the token follow it to its new side.
+  BattleMap? _setSide(SetBattleMapTokenSide action, BattleMapActor by) {
+    final token = tokenById(action.tokenId);
+    if (!by.isGameMaster || token == null || token.side == action.side) {
+      return null;
+    }
+
+    return _copy(
+      tokens: [
+        for (final other in tokens)
+          other.id == token.id ? token.onSide(action.side) : other,
+      ],
+      zones: [
+        for (final zone in zones)
+          zone.casterId == token.id
+              ? zone.copyWith(casterSide: action.side)
+              : zone,
+      ],
+    );
   }
 
   BattleMap? _withHealthOf(
@@ -1482,7 +1544,8 @@ class _ZoneEvents {
     final event = rule.eventOf(zone, trigger);
     if (event == null || token.isDefeated) return;
 
-    if (!_worked.add((token.id, zone.spellId))) return;
+    // Each of those that test a stay has a test of its own.
+    if (!rule.testsStay && !_worked.add((token.id, zone.spellId))) return;
 
     // One who has come near may set it off for all who stand in it.
     final targets = [
@@ -1521,6 +1584,44 @@ class _ZoneEvents {
           ),
       ],
     );
+  }
+
+  // Keeps the tests of those who stay in the zone [castId], see SpellZoneRule.testsStay.
+  // Those who stay no longer are free of theirs, and those who do since [before] have to
+  // make one. So does [startedId], whose turn has started, when they have none.
+  void followStays(String castId, BattleMap before, {String? startedId}) {
+    final zone = map.zoneOf(castId)!;
+    final old = before.zoneOf(castId);
+    final staying = [
+      for (final token in map.tokens)
+        if (map._isTestedIn(zone, token)) token,
+    ]..sort((a, b) => a.id.compareTo(b.id));
+    final ids = {for (final token in staying) token.id};
+
+    map = map._copy(
+      zones: [
+        for (final other in map.zones)
+          other.castId == castId
+              ? zone.copyWith(
+                  failedIds: zone.failedIds.where(ids.contains),
+                  passedIds: zone.passedIds.where(ids.contains),
+                )
+              : other,
+      ],
+      zoneEvents: map.zoneEvents.where(
+        (event) => event.castId != castId || ids.contains(event.targetId),
+      ),
+    );
+    for (final token in staying) {
+      final was = before.tokenById(token.id);
+      final hasCome =
+          old == null || was == null || !before._isTestedIn(old, was);
+      if (hasCome) {
+        add(castId, token, SpellZoneTrigger.entered);
+      } else if (token.id == startedId && !zone.hasTested(token.id)) {
+        add(castId, token, SpellZoneTrigger.turnStarted);
+      }
+    }
   }
 
   // Out of the zone its spell goes on by itself, and inside the zone does the work.

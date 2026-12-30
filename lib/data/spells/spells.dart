@@ -1053,7 +1053,10 @@ const List<Spell> spells = [
     manaCost: 20,
     castingTime: SpellCastingTime.majorAction,
     targetNumber: 19,
-    test: SpellTest(focusIds: ['magic_entropy'], sparesAllies: true),
+    test: SpellTest(
+      focusIds: ['magic_entropy'],
+      timing: SpellTestTiming.inArea,
+    ),
     prerequisites: [
       SpellPrerequisiteTalent('entropy_magic', TalentLevel.master),
     ],

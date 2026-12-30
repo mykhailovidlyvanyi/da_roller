@@ -5960,11 +5960,23 @@ abstract class AppLocalizations {
   /// **'Clear the map'**
   String get battleMapClear;
 
-  /// No description provided for @battleMapTokens.
+  /// No description provided for @battleMapEnemies.
   ///
   /// In en, this message translates to:
-  /// **'On the map'**
-  String get battleMapTokens;
+  /// **'Enemies'**
+  String get battleMapEnemies;
+
+  /// No description provided for @battleMapAllies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allies of the players'**
+  String get battleMapAllies;
+
+  /// No description provided for @battleMapEmptySide.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a token here'**
+  String get battleMapEmptySide;
 
   /// No description provided for @battleMapHideList.
   ///

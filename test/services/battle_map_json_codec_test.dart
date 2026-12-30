@@ -104,7 +104,7 @@ SpellZone _zone({
   spellId: spellId,
   step: 1,
   casterId: 't1',
-  casterKind: BattleMapTokenKind.hero,
+  casterSide: BattleMapSide.players,
   magic: 4,
   spellpower: 15,
   span: SpellEffectSpan.rounds,
@@ -113,6 +113,7 @@ SpellZone _zone({
   center: center,
   radius: 6,
   failedIds: const ['n1', 'gone'],
+  passedIds: const ['n2'],
   paidShields: const [
     (tokenId: 'n1', castId: 'shield'),
     (tokenId: 'gone', castId: 'other'),
@@ -153,6 +154,8 @@ void main() {
       const MoveBattleMapToken(tokenId: 't1', to: HexCell(5, 7)),
       const ChangeBattleMapTokenHealth(tokenId: 't1', change: -3),
       const SetBattleMapTokenHealth(tokenId: 't1', health: 5, maxHealth: 9),
+      for (final side in BattleMapSide.values)
+        SetBattleMapTokenSide(tokenId: 't1', side: side),
       const RemoveBattleMapToken('t1'),
       const RemoveNpcFromBattleMap('genlock'),
       PutSpellEffects([_effect(), _effect(targetId: 't1')]),
@@ -160,7 +163,6 @@ void main() {
       const RemoveSpellEffects('c1'),
       PutSpellZone(_zone()),
       PutSpellZone(_zone(center: null)),
-      MarkInSpellZone('z1', ['n1', 't1']),
       const IgniteSpellZone('z1'),
       const ShieldFromSpellZone('z1', targetId: 'n1'),
       const SettleSpellZoneTest(eventId: 'e', hasPassed: true),
@@ -469,6 +471,41 @@ void main() {
       expectRefused((effects) => (effects[0] as List).removeLast());
     });
 
+    test('keeps the sides of the tokens and who has made a test', () {
+      final cloud = SpellZone(
+        castId: 'cloud',
+        spellId: 'entropic_cloud',
+        casterId: 't1',
+        casterSide: BattleMapSide.players,
+        span: SpellEffectSpan.encounter,
+        center: _fight().tokenById('n1')!.cell,
+        radius: 20,
+      );
+      var map = [
+        PutSpellZone(cloud),
+        const SetBattleMapTokenSide(tokenId: 'n2', side: BattleMapSide.players),
+      ].fold(_fight(), (map, action) => map.apply(action, by: _gm)!);
+      map = map.apply(
+        SettleSpellZoneTest(
+          eventId: map.zoneEvents.firstWhere((one) => one.targetId == 'n1').id,
+          hasPassed: true,
+        ),
+        by: _gm,
+      )!;
+      final read =
+          (_codec.decode(
+                    _json(BattleMapStateSent(id: 's1', map: map, revision: 7)),
+                  )!
+                  as BattleMapStateSent)
+              .map;
+
+      expect(read, map);
+      expect(read.checksum, map.checksum);
+      expect(read.tokenById('n2')!.side, BattleMapSide.players);
+      expect(read.tokenById('n1')!.side, BattleMapSide.enemies);
+      expect(read.zones.single.passedIds, ['n1']);
+    });
+
     test('keeps the zones and what they wait for', () {
       final map = _zones();
       expect(map.zones, hasLength(2));
@@ -504,7 +541,8 @@ void main() {
       expectRefused('zones', (zones) => (zones[0] as List)[10] = [99, 1]);
       expectRefused('zones', (zones) => (zones[0] as List).removeLast());
       expectRefused('zones', (zones) => (zones[0] as List)[14] = [true]);
-      expectRefused('zones', (zones) => (zones[0] as List)[15] = ['n1']);
+      expectRefused('zones', (zones) => (zones[0] as List)[15] = [true]);
+      expectRefused('zones', (zones) => (zones[0] as List)[16] = ['n1']);
       expectRefused('zoneEvents', (all) => all.add(all.first));
       expectRefused('zoneEvents', (all) => (all[0] as List)[0] = 'none');
       expectRefused('zoneEvents', (all) => (all[0] as List)[2] = 9);

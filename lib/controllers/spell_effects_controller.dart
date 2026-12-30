@@ -423,7 +423,11 @@ class SpellEffectsController extends ChangeNotifier {
 
       final zoneRule = spellZoneRules[record.spellId];
       // Nobody knows where on the map it is.
-      if (zoneRule != null && !zoneRule.isAroundCaster) continue;
+      if (zoneRule != null &&
+          !zoneRule.isAroundCaster &&
+          !zoneRule.startsAtCaster) {
+        continue;
+      }
 
       final castId = record.castId ?? const Uuid().v4();
       final effectOn = _effectMaker(
@@ -438,7 +442,11 @@ class SpellEffectsController extends ChangeNotifier {
         zoneRule == null
             ? PutSpellEffects([effectOn(token.id, isResisted: false)])
             : PutSpellZone(
-                _zoneLike(effectOn(token.id, isResisted: false), token, null),
+                _zoneLike(
+                  effectOn(token.id, isResisted: false),
+                  token,
+                  zoneRule.startsAtCaster ? token.cell : null,
+                ),
               ),
         by: _actorOf(token),
       );
@@ -513,7 +521,7 @@ class SpellEffectsController extends ChangeNotifier {
     spellId: effect.spellId,
     step: effect.step,
     casterId: caster.id,
-    casterKind: caster.kind,
+    casterSide: caster.side,
     magic: effect.magic,
     spellpower: effect.spellpower,
     span: effect.span,
@@ -525,11 +533,14 @@ class SpellEffectsController extends ChangeNotifier {
 
   // The one with the token [casterId] has cast a spell. Without a token it stays on
   // their sheet alone. It does nothing to those [spared], by the ids of their tokens.
+  // [castFrom] is where they stood at the cast, when it had to wait. Null for where they
+  // are now.
   void cast(
     SpellCast cast, {
     required String? casterId,
     required Character character,
     Set<String> spared = const {},
+    HexCell? castFrom,
   }) {
     final spell = cast.spell;
     final rule = spell.isCustom ? null : spellEffectRules[spell.id];
@@ -553,14 +564,19 @@ class SpellEffectsController extends ChangeNotifier {
       token: token,
       caster: character,
     );
+    final center = zoneRule?.isAroundCaster ?? true
+        ? null
+        : zoneRule!.startsAtCaster
+        ? castFrom ?? token.cell
+        : cast.place;
     // Without a place it is not on the map, and the sheet alone keeps it.
-    if (zoneRule != null && (zoneRule.isAroundCaster || cast.place != null)) {
+    if (zoneRule != null && (zoneRule.isAroundCaster || center != null)) {
       final isPut = battleMap.perform(
         PutSpellZone(
           _zoneLike(
             effectOn(token.id, isResisted: false),
             token,
-            zoneRule.isAroundCaster ? null : cast.place,
+            center,
           ).copyWith(
             // They have paid for the cast, and with it for the zone.
             paidShields: [
@@ -665,7 +681,7 @@ class SpellEffectsController extends ChangeNotifier {
         picked.addAll(
           map.tokens.where(
             (token) =>
-                token.kind == caster.kind &&
+                token.side == caster.side &&
                 BattleMap.metersBetween(token.cell, caster.cell) <= radius,
           ),
         );
@@ -807,15 +823,6 @@ class SpellEffectsController extends ChangeNotifier {
     }
     for (final targetId in failed) {
       _hurtByDie(open, targetId);
-    }
-    if (spellZoneRules[open.cast.spell.id]?.sparesPassed ?? false) {
-      if (failed.isNotEmpty) {
-        battleMap.perform(
-          MarkInSpellZone(open.cast.id, failed),
-          by: open.by,
-          turnId: () => open.turnId,
-        );
-      }
     }
     if (rule.isLeftByZone) return;
 

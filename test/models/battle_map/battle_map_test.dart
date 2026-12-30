@@ -7,6 +7,7 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
 
 const _gm = BattleMapActor.gameMaster();
 const _alistair = BattleMapActor.hero('alistair');
@@ -274,6 +275,85 @@ void main() {
       ]) {
         expect(map.apply(action, by: _gm)!.checksum, isNot(map.checksum));
       }
+    });
+  });
+
+  group('BattleMap sides', () {
+    const hire = SetBattleMapTokenSide(
+      tokenId: 'n1',
+      side: BattleMapSide.players,
+    );
+    const betray = SetBattleMapTokenSide(
+      tokenId: 'alistair',
+      side: BattleMapSide.enemies,
+    );
+    BattleMapSide sideOf(BattleMap map, String id) => map.tokenById(id)!.side;
+    final before = _mapWith([_hero('alistair'), _npc('n1'), _npc('n2')]);
+
+    test('are the heroes and the NPCs, until the game master changes them', () {
+      expect(
+        [for (final token in before.tokens) token.side],
+        [BattleMapSide.players, BattleMapSide.enemies, BattleMapSide.enemies],
+      );
+      final after = [
+        hire,
+        betray,
+      ].fold(before, (map, action) => map.apply(action, by: _gm)!);
+      // Each copy on its own.
+      expect(
+        [for (final token in after.tokens) token.side],
+        [BattleMapSide.enemies, BattleMapSide.players, BattleMapSide.enemies],
+      );
+      expect(after, isNot(before));
+      expect(after.checksum, isNot(before.checksum));
+
+      expect(after.apply(hire, by: _gm), isNull);
+      final back = after.apply(
+        const SetBattleMapTokenSide(tokenId: 'n1', side: BattleMapSide.enemies),
+        by: _gm,
+      )!;
+      expect(back.tokenById('n1'), before.tokenById('n1'));
+    });
+
+    test('are not for a player to change, not even their own', () {
+      expect(before.apply(betray, by: _alistair), isNull);
+      expect(before.apply(hire, by: _alistair), isNull);
+    });
+
+    test('stay after a move, a step back and the end of the fight', () {
+      var map = before;
+      void perform(BattleMapAction action) => map = map.apply(action, by: _gm)!;
+
+      for (final id in ['alistair', 'n1', 'n2']) {
+        perform(
+          RollInitiative(
+            encounterId: 'f1',
+            tokenId: id,
+            roll: InitiativeRoll(dice: const [3, 3, 3], modifier: 0),
+          ),
+        );
+      }
+      perform(const BeginEncounter());
+      perform(const EndTurn(1));
+      perform(hire);
+      perform(const MoveBattleMapToken(tokenId: 'n1', to: HexCell(5, 5)));
+      perform(StepTurnBack(map.encounter!.turn));
+      expect(sideOf(map, 'n1'), BattleMapSide.players);
+      perform(const EndEncounter());
+      expect(sideOf(map, 'n1'), BattleMapSide.players);
+    });
+
+    test('are those by default for a token removed and added again', () {
+      final map = [
+        hire,
+        betray,
+        const RemoveBattleMapToken('n1'),
+        const RemoveBattleMapToken('alistair'),
+        _npc('n1'),
+        _hero('alistair'),
+      ].fold(before, (map, action) => map.apply(action, by: _gm)!);
+      expect(sideOf(map, 'n1'), BattleMapSide.enemies);
+      expect(sideOf(map, 'alistair'), BattleMapSide.players);
     });
   });
 

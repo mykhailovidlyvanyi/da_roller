@@ -501,6 +501,7 @@ class SpellCastsController extends ChangeNotifier {
       casterId: caster.id,
       character: spellEffects.characterOf(caster)!,
       spared: spared,
+      castFrom: castFrom,
     );
     _workOn(caster, plan, spared, castFrom: castFrom);
   }
@@ -880,8 +881,8 @@ class SpellCastsController extends ChangeNotifier {
       // tells of it before the test. It could be an "Unknown magic" with no spellpower.
       // The row has to stay, or there may be no test at all.
       //
-      // TODO: Let Dispel Magic take off a zone that moves with its mage (Entropic
-      // Cloud, Miasma, Wrath of the Elvhen) when the target is that mage.
+      // TODO: Let Dispel Magic take off a zone that moves with its mage (Miasma, Wrath of
+      // the Elvhen) when the target is that mage.
       if (isShared)
         for (final zone in _map.zones)
           if (_map.centerOf(zone) case final center?

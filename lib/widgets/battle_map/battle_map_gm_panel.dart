@@ -18,14 +18,20 @@ import 'package:da_roller/widgets/battle_map/magical_effect_dialog.dart';
 import 'package:uuid/uuid.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/common/adaptive_draggable.dart';
 
 // Over the left side of the field of the game master, in a SideDrawer: the NPCs to add, each as many times
-// as needed, and the tokens on the map to take off. The dice panel rolls for
+// as needed, and the tokens on the map to take off. The tokens lie in two zones, one for
+// each side of the fight, and are dragged from one to the other. The dice panel rolls for
 // the open NPC, so it is marked here and a tap opens another one. The active
 // token is marked too, and so is its target: a tap on a token makes it active,
 // as a double tap on the map does.
 class BattleMapGmPanel extends StatelessWidget {
   static const double width = 260;
+
+  // The most of the height of the panel that the allies of the players take. The rest
+  // of them scrolls.
+  static const double alliesShare = 0.25;
 
   // Of the background of a marked row, so the text on it stays readable.
   static const double _markAlpha = 0.3;
@@ -72,32 +78,86 @@ class BattleMapGmPanel extends StatelessWidget {
         width: width,
         child: ListenableBuilder(
           listenable: Listenable.merge([controller, roster]),
-          builder: (context, _) => ListView(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            children: [
-              _Title(l10n.dmTitle),
-              if (roster.npcs.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    l10n.battleMapNoNpcs,
-                    style: const TextStyle(color: AppColors.muted),
-                  ),
+          builder: (context, _) => LayoutBuilder(
+            builder: (context, constraints) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _zone(BattleMapSide.enemies, _buildEnemies(l10n)),
                 ),
-              for (final (index, npc) in roster.npcs.indexed)
-                _npcRow(l10n, npc, index),
-              if (controller.map.tokens.isNotEmpty) ...[
-                const Divider(color: AppColors.divider),
-                _Title(l10n.battleMapTokens),
-                for (final token in _grouped(controller.map.tokens))
-                  _tokenRow(l10n, token),
+                if (controller.map.tokens.isNotEmpty)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * alliesShare,
+                    ),
+                    child: _zone(BattleMapSide.players, _buildAllies(l10n)),
+                  ),
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  // The part of the panel that takes the tokens dropped anywhere on it to [side].
+  Widget _zone(BattleMapSide side, Widget child) => DragTarget<BattleMapToken>(
+    key: ValueKey('token-side-${side.name}'),
+    onWillAcceptWithDetails: (details) => details.data.side != side,
+    onAcceptWithDetails: (details) => controller.perform(
+      SetBattleMapTokenSide(tokenId: details.data.id, side: side),
+      by: _gameMaster,
+    ),
+    // Material, so the ink of the rows shows over its colour.
+    builder: (context, candidates, _) => Material(
+      color: candidates.isEmpty ? AppColors.surface : AppColors.surfaceRaised,
+      child: child,
+    ),
+  );
+
+  List<Widget> _tokenRows(AppLocalizations l10n, BattleMapSide side) {
+    final tokens = [
+      for (final token in _grouped(controller.map.tokens))
+        if (token.side == side) token,
+    ];
+
+    return [
+      if (tokens.isEmpty) _Hint(l10n.battleMapEmptySide),
+      for (final token in tokens) _tokenRow(l10n, token),
+    ];
+  }
+
+  Widget _buildEnemies(AppLocalizations l10n) => ListView(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    children: [
+      _Title(l10n.dmTitle),
+      if (roster.npcs.isEmpty) _Hint(l10n.battleMapNoNpcs),
+      for (final (index, npc) in roster.npcs.indexed) _npcRow(l10n, npc, index),
+      if (controller.map.tokens.isNotEmpty) ...[
+        const Divider(color: AppColors.divider),
+        _Title(l10n.battleMapEnemies),
+        ..._tokenRows(l10n, BattleMapSide.enemies),
+      ],
+    ],
+  );
+
+  // As high as its tokens need, see [alliesShare].
+  Widget _buildAllies(AppLocalizations l10n) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Divider(height: 1, color: AppColors.divider),
+      _Title(l10n.battleMapAllies),
+      Flexible(
+        child: ListView(
+          primary: false,
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 8),
+          children: _tokenRows(l10n, BattleMapSide.players),
+        ),
+      ),
+    ],
+  );
 
   Widget _npcRow(AppLocalizations l10n, Npc npc, int index) {
     final name = npc.name.trim().isEmpty ? l10n.npcUnnamed : npc.name.trim();
@@ -213,7 +273,15 @@ class BattleMapGmPanel extends StatelessWidget {
     );
   }
 
-  Widget _tokenRow(AppLocalizations l10n, BattleMapToken token) {
+  Widget _tokenRow(AppLocalizations l10n, BattleMapToken token) =>
+      AdaptiveDraggable<BattleMapToken>(
+        key: ValueKey('drag-token-${token.id}'),
+        data: token,
+        feedback: DragLabel(token.label),
+        child: _tokenTile(l10n, token),
+      );
+
+  Widget _tokenTile(AppLocalizations l10n, BattleMapToken token) {
     return ListTile(
       key: ValueKey(token.id),
       dense: true,
@@ -253,6 +321,20 @@ class BattleMapGmPanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Hint extends StatelessWidget {
+  final String text;
+
+  const _Hint(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Text(text, style: const TextStyle(color: AppColors.muted)),
     );
   }
 }

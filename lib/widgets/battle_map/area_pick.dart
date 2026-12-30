@@ -153,8 +153,8 @@ class AreaPick {
   bool _isMarked(BattleMapToken token, BattleMapToken caster) =>
       switch (area.affects) {
         AreaSide.everyone => true,
-        AreaSide.enemies => token.kind != caster.kind,
-        AreaSide.allies => token.kind == caster.kind,
+        AreaSide.enemies => token.side != caster.side,
+        AreaSide.allies => token.side == caster.side,
       };
 
   // A tap on the field.

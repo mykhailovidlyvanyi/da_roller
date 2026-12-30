@@ -101,6 +101,15 @@ class RemoveNpcFromBattleMap extends BattleMapAction {
   const RemoveNpcFromBattleMap(this.npcId);
 }
 
+// Moves the token to a side of the fight, see BattleMapToken.side. Only the game master
+// may.
+class SetBattleMapTokenSide extends BattleMapAction {
+  final String tokenId;
+  final BattleMapSide side;
+
+  const SetBattleMapTokenSide({required this.tokenId, required this.side});
+}
+
 // Takes every token off the map.
 class ClearBattleMap extends BattleMapAction {
   @override
@@ -206,17 +215,6 @@ class PutSpellZone extends BattleMapAction {
   final SpellZone zone;
 
   const PutSpellZone(this.zone);
-}
-
-// Those of [targetIds] have failed the test of the cast [castId], whose zone works
-// only on such, see SpellZoneRule.sparesPassed. The one who holds the token of the
-// caster may.
-class MarkInSpellZone extends BattleMapAction {
-  final String castId;
-  final List<String> targetIds;
-
-  MarkInSpellZone(this.castId, Iterable<String> targetIds)
-    : targetIds = List.unmodifiable(targetIds);
 }
 
 // Sets the zone of [castId] on fire. The one who holds the token of the caster may.

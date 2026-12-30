@@ -40,7 +40,7 @@ SpellZone _zone({
   castId: castId,
   spellId: spellId,
   casterId: casterId,
-  casterKind: BattleMapTokenKind.hero,
+  casterSide: BattleMapSide.players,
   magic: 2,
   spellpower: 14,
   span: SpellEffectSpan.untilRemoved,
