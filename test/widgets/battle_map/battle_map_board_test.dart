@@ -873,18 +873,107 @@ void main() {
       expect(sideOf('ogre'), BattleMapSide.enemies);
     });
 
-    testWidgets('a mouse drags at once', (tester) async {
-      addNpc('genlock');
-      await pump(tester, gmScreen());
-      await drag(
-        tester,
-        'genlock',
-        tester.getCenter(zone(BattleMapSide.players)),
-        kind: PointerDeviceKind.mouse,
-        hold: Duration.zero,
-      );
-      expect(sideOf('genlock'), BattleMapSide.players);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    testWidgets(
+      'a mouse drags without a hold, by a button too',
+      (tester) async {
+        addNpc('genlock');
+        await pump(tester, gmScreen());
+        await drag(
+          tester,
+          'genlock',
+          tester.getCenter(zone(BattleMapSide.players)),
+          kind: PointerDeviceKind.mouse,
+          hold: Duration.zero,
+        );
+        expect(sideOf('genlock'), BattleMapSide.players);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byTooltip('Remove from the map: genlock')),
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.moveBy(const Offset(0, -9));
+        await tester.pump();
+        await gesture.moveTo(tester.getCenter(zone(BattleMapSide.enemies)));
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(sideOf('genlock'), BattleMapSide.enemies);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.android,
+      }),
+    );
+
+    for (final pixels in [3.0, 7.0]) {
+      testWidgets('a click that moves by ${pixels.toInt()} pixels stays a '
+          'click', (tester) async {
+        addNpc('genlock');
+        map.perform(
+          PutSpellEffects([
+            const SpellEffect.magical(
+              castId: 'curse',
+              name: 'Curse',
+              targetId: 'genlock',
+              resistance: 15,
+            ),
+          ]),
+          by: _gm,
+        );
+        await pump(tester, gmScreen());
+        Future<void> click(Finder finder) async {
+          final gesture = await tester.startGesture(
+            tester.getCenter(finder),
+            kind: PointerDeviceKind.mouse,
+          );
+          // Pixel by pixel, as a mouse goes.
+          for (var moved = 0; moved < pixels; moved++) {
+            await gesture.moveBy(const Offset(0, 1));
+            await tester.pump();
+          }
+          await gesture.up();
+          await tester.pumpAndSettle();
+        }
+
+        await click(
+          find.descendant(of: row('genlock'), matching: find.text('genlock')),
+        );
+        expect(activeTokens(tester), ['genlock']);
+        await click(find.byTooltip('End the effect: Curse'));
+        expect(map.map.effectsOn('genlock'), isEmpty);
+        await click(find.byTooltip('Remove from the map: genlock'));
+        expect(map.map.tokenById('genlock'), isNull);
+      }, variant: TargetPlatformVariant.desktop());
+    }
+
+    testWidgets(
+      'a finger on a computer scrolls the allies, and drags one after '
+      'a hold',
+      (tester) async {
+        for (var index = 0; index < 9; index++) {
+          addHero('hero$index');
+        }
+        await pump(tester, gmScreen());
+        expect(row('hero8').hitTestable(), findsNothing);
+        // Up over the enemies.
+        await tester.drag(row('hero1'), const Offset(0, -600));
+        await tester.pumpAndSettle();
+        expect(row('hero8').hitTestable(), findsOneWidget);
+        expect(
+          {for (final token in map.map.tokens) token.side},
+          {BattleMapSide.players},
+        );
+
+        await drag(
+          tester,
+          'hero8',
+          tester.getCenter(zone(BattleMapSide.enemies)),
+        );
+        expect(sideOf('hero8'), BattleMapSide.enemies);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    );
 
     testWidgets('all that a row does is there on both sides', (tester) async {
       addHero('alistair');

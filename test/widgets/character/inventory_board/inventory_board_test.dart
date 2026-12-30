@@ -20,6 +20,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/character_controller.dart';
 import 'package:da_roller/widgets/character/inventory_board/equipment_slot_tile.dart';
 import 'package:da_roller/widgets/character/inventory_board/inventory_board.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -93,15 +94,19 @@ void main() {
     return () => latest;
   }
 
-  // Picks up [from] and holds it over [to].
+  // Picks up [from] and holds it over [to]: with a finger after [hold], or with a mouse.
   Future<TestGesture> drag(
     WidgetTester tester,
     Finder from,
     Finder to, {
     Duration hold = Duration.zero,
   }) async {
-    final gesture = await tester.startGesture(tester.getCenter(from));
-    if (hold > Duration.zero) await tester.pump(hold);
+    final isTouch = hold > Duration.zero;
+    final gesture = await tester.startGesture(
+      tester.getCenter(from),
+      kind: isTouch ? PointerDeviceKind.touch : PointerDeviceKind.mouse,
+    );
+    if (isTouch) await tester.pump(hold);
     await gesture.moveBy(const Offset(30, 0));
     await tester.pump();
     await gesture.moveTo(tester.getCenter(to));
@@ -513,6 +518,20 @@ void main() {
     }
     expect(quantity(), 0);
     expect(current().equipment.equippedAmmunitionId, bolts.id);
+  });
+
+  testWidgets('a finger drags both ways on a computer too', (tester) async {
+    final current = await pump(tester, armed, platform: TargetPlatform.windows);
+    const hold = Duration(milliseconds: 600);
+    final mainHand = slot(EquipmentSlot.mainHand);
+
+    await drop(
+      tester,
+      await drag(tester, inTable('Dagger'), mainHand, hold: hold),
+    );
+    expect(current().equipment.equippedMeleeWeaponId, dagger.id);
+    await drop(tester, await drag(tester, mainHand, table, hold: hold));
+    expect(current().equipment.equippedMeleeWeaponId, isNull);
   });
 
   testWidgets('on a touch screen a drag starts after a long press', (
