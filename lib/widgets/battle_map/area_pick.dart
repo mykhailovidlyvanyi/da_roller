@@ -137,7 +137,9 @@ class AreaPick {
 
     final cells = cellsOn(map, caster);
     final main = mainOn(map, caster);
+    // The dead are only picked one by one.
     bool isTarget(BattleMapToken token) =>
+        !token.isDefeated &&
         cells.contains(token.cell) &&
         _isMarked(token, caster) != changedIds.contains(token.id);
 

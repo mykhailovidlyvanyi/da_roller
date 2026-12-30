@@ -282,7 +282,9 @@ class SpellCastsController extends ChangeNotifier {
       switch (spell.area) {
         CircleAroundCaster(:final radius) => [
           for (final token in _map.tokens)
-            if (BattleMap.metersBetween(token.cell, center) <= radius) token,
+            if (!token.isDefeated &&
+                BattleMap.metersBetween(token.cell, center) <= radius)
+              token,
         ],
         _ => const [],
       };
