@@ -34,8 +34,13 @@ class SpellDeath {
   final SpellDeathStage stage;
 
   // Encounter.turn it came in, 0 out of a fight. One that is dealt with stays until the
-  // turn is over, so the same death does not work twice.
+  // turn is over, so the same death does not work twice. That of a hero stays until they
+  // have risen or the fight is over: the map does not know their Health, and the game
+  // master could mark them again.
   final int turn;
+
+  // Whether the Health of the hero has risen since: they may die once more.
+  final bool hasRisen;
 
   final List<DeathReaction> reactions;
 
@@ -44,6 +49,7 @@ class SpellDeath {
     this.isDying = false,
     this.stage = SpellDeathStage.awaited,
     required this.turn,
+    this.hasRisen = false,
     required Iterable<DeathReaction> reactions,
   }) : reactions = List.unmodifiable(reactions);
 
@@ -68,12 +74,14 @@ class SpellDeath {
 
   SpellDeath copyWith({
     SpellDeathStage? stage,
+    bool? hasRisen,
     Iterable<DeathReaction>? reactions,
   }) => SpellDeath(
     tokenId: tokenId,
     isDying: isDying,
     stage: stage ?? this.stage,
     turn: turn,
+    hasRisen: hasRisen ?? this.hasRisen,
     reactions: reactions ?? this.reactions,
   );
 
@@ -83,6 +91,7 @@ class SpellDeath {
     isDying,
     stage.name,
     turn,
+    if (hasRisen) 'risen',
     for (final reaction in reactions) reaction.signature,
   ];
 

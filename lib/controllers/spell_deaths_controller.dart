@@ -176,7 +176,8 @@ class SpellDeathsController extends ChangeNotifier {
   ) {
     final mage = battleMap.map.tokenById(effect.targetId);
     final turnId = battleMap.turnId;
-    final id = 'death ${death.id} ${effect.castId} $turnId';
+    // Of its own: a hero may die twice in a turn.
+    final id = const Uuid().v4();
     final isHealth = result == SpellDeathResult.health;
     final amount = max(
       1,

@@ -723,6 +723,168 @@ void main() {
     });
   });
 
+  group('a hero marked dead', () {
+    bool mayMark() {
+      expectSameMaps();
+      return gm.map.map.canMarkDead('bran');
+    }
+
+    Future<void> mark({bool isDeclined = false}) async {
+      expect(mayMark(), isTrue);
+      gm.map.perform(const MarkHeroDead('bran'), by: gameMaster);
+      await pumpEventQueue();
+      expect(gm.askedDeath, 'bran death_magic');
+      await gm.confirmDeath(isDeclined: isDeclined);
+      expect(gm.askedDeath, null);
+    }
+
+    // Genlock 1 gains from the deaths near it.
+    Future<void> prepare({bool fights = true}) async {
+      await meet(fights: fights);
+      await cast('g1', 'death_magic');
+      await setHealth('g1', 20);
+    }
+
+    for (final isDeclined in [false, true]) {
+      final paid = isDeclined ? 20 : 21;
+
+      for (final health in [0, 7]) {
+        test('with $health Health is remembered until it rises, '
+            '${isDeclined ? 'declined' : 'confirmed'}', () async {
+          await prepare();
+          await hurtHero('bran', health);
+          await mark(isDeclined: isDeclined);
+          expect(npcHealth('g1'), paid);
+          await next(5);
+          expect(spellsOn('g1'), ['death_magic']);
+          expect(mayMark(), isFalse);
+          expect(gm.askedDeath, null);
+          expect(gm.awaited, isEmpty);
+          expect(bran.awaited, isEmpty);
+
+          // Another wound and a change of something else tell of nothing.
+          await hurtHero('bran', 0);
+          bran.change('bran', (hero) => hero.combat.spendMana(1));
+          await pumpEventQueue();
+          expect(mayMark(), isFalse);
+
+          await hurtHero('bran', 5);
+          await mark();
+          expect(npcHealth('g1'), paid + 1);
+        });
+      }
+    }
+
+    test('pays twice in a turn when they were healed between', () async {
+      await prepare();
+      await mark();
+      await hurtHero('bran', 0);
+      await hurtHero('bran', 3);
+      await mark();
+      expect(npcHealth('g1'), 22);
+    });
+
+    test('and healed before the answer may be marked after it', () async {
+      await prepare();
+      await hurtHero('bran', 0);
+      aria.mapExchange.losesEvents = true;
+      gm.map.perform(const MarkHeroDead('bran'), by: gameMaster);
+      await pumpEventQueue();
+      await hurtHero('bran', 3);
+      aria.mapExchange
+        ..losesEvents = false
+        ..comeBack();
+      await pumpEventQueue();
+      expect(gm.map.map.deaths.single.hasRisen, isTrue);
+      expectSameMaps();
+      expect(gm.askedDeath, 'bran death_magic');
+      await gm.confirmDeath();
+      expect(npcHealth('g1'), 21);
+      expect(mayMark(), isTrue);
+    });
+
+    test('is not so after the rewind, with what it has paid', () async {
+      await prepare();
+      await next();
+      await mark();
+      expect(npcHealth('g1'), 21);
+      gm.rewind();
+      await pumpEventQueue();
+      expect(npcHealth('g1'), 20);
+      expect(gm.askedDeath, null);
+      expect(mayMark(), isTrue);
+    });
+
+    test('stays so after the rewind of a later turn', () async {
+      await prepare();
+      await hurtHero('bran', 10);
+      await mark();
+      await next();
+      // The Health that comes back with the turn is no rise.
+      await hurtHero('bran', 4);
+      gm.rewind();
+      await pumpEventQueue();
+      expect(heroHealth('bran'), 10);
+      expect(mayMark(), isFalse);
+
+      // The rise is taken back too.
+      await hurtHero('bran', 12);
+      expect(mayMark(), isTrue);
+      gm.rewind();
+      await pumpEventQueue();
+      expect(heroHealth('bran'), 10);
+      expect(mayMark(), isFalse);
+    });
+
+    test('is forgotten with the end of the fight', () async {
+      await prepare();
+      await mark();
+      gm.map.perform(const EndEncounter(), by: gameMaster);
+      await pumpEventQueue();
+      expect(gm.map.map.deaths, isEmpty);
+      expectSameMaps();
+    });
+
+    test('is remembered out of a fight as well', () async {
+      await prepare(fights: false);
+      await hurtHero('bran', 0);
+      await mark();
+      expect(npcHealth('g1'), 21);
+      await setHealth('g1', 25);
+      expect(mayMark(), isFalse);
+      await hurtHero('bran', 1);
+      await mark();
+      expect(npcHealth('g1'), 26);
+    });
+
+    test('is so for a device that was away', () async {
+      await prepare();
+      aria.mapExchange.losesEvents = true;
+      await mark();
+      await next(2);
+      aria.mapExchange
+        ..losesEvents = false
+        ..comeBack();
+      await pumpEventQueue();
+      expect(mayMark(), isFalse);
+      expect(aria.map.map.canMarkDead('bran'), isFalse);
+    });
+
+    test('and healed while away may be marked once they are back', () async {
+      await prepare();
+      await hurtHero('bran', 0);
+      await mark();
+      await next();
+      bran.mapExchange.losesEvents = true;
+      await hurtHero('bran', 5);
+      bran.mapExchange
+        ..losesEvents = false
+        ..comeBack();
+      await pumpEventQueue();
+      expect(mayMark(), isTrue);
+    });
+  });
+
   group('Life Ward', () {
     test(
       'of a hero waits for damage from another device that leaves less than 10 '

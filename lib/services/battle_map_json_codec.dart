@@ -18,7 +18,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 11;
+  static const int version = 12;
 
   const BattleMapJsonCodec();
 
@@ -215,6 +215,7 @@ class BattleMapJsonCodec {
       'spellId': ?spellId,
     },
     MarkHeroDead(:final tokenId) => {'type': 'heroDead', 'tokenId': tokenId},
+    TellHeroRisen(:final tokenId) => {'type': 'heroRisen', 'tokenId': tokenId},
     SettleSpellDeath() => {
       'type': 'settleDeath',
       'deathId': action.deathId,
@@ -325,7 +326,7 @@ class BattleMapJsonCodec {
     };
   }
 
-  // Token, stage, turn, whether they are only dying, and the spells that answer to it
+  // Token, stage, turn, 1 when they are only dying and 2 when they have risen, and the spells that answer to it
   // with those they hit.
   List<Object?> _encodeDeath(
     SpellDeath death,
@@ -334,7 +335,7 @@ class BattleMapJsonCodec {
     encodeId(death.tokenId),
     death.stage.name,
     death.turn,
-    death.isDying ? 1 : 0,
+    (death.isDying ? 1 : 0) | (death.hasRisen ? 2 : 0),
     [
       for (final reaction in death.reactions)
         [
@@ -631,7 +632,7 @@ class BattleMapJsonCodec {
       final tokenJson,
       final stageJson,
       final int turn,
-      final int isDying,
+      final int flags,
       final reactionsJson,
     ]) {
       final tokenId = _decodeId(tokenJson, ids);
@@ -644,7 +645,8 @@ class BattleMapJsonCodec {
 
       return SpellDeath(
         tokenId: tokenId,
-        isDying: isDying != 0,
+        isDying: flags & 1 != 0,
+        hasRisen: flags & 2 != 0,
         stage: stage,
         turn: turn,
         reactions: reactions,
@@ -939,6 +941,7 @@ class BattleMapJsonCodec {
         _ => null,
       },
       ('heroDead', final String tokenId) => MarkHeroDead(tokenId),
+      ('heroRisen', final String tokenId) => TellHeroRisen(tokenId),
       ('settleDeath', _) => switch ((
         json['deathId'],
         json['spiritId'],

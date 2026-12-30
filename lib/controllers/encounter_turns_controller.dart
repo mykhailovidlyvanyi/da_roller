@@ -947,7 +947,7 @@ class EncounterTurnsController extends ChangeNotifier {
       final now = heroes.turnRollsOf(id);
       if (hero == null || now == null) continue;
 
-      heroes.update(_bringBack(hero, state, now, rolls));
+      heroes.bringBack(_bringBack(hero, state, now, rolls));
     }
     // Before their copies, which share the values set by hand.
     for (final (:npc, :state) in saved.npcs) {

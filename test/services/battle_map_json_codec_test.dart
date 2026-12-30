@@ -207,6 +207,7 @@ void main() {
       const TellHeroDying('t1', spellId: 'walking_bomb'),
       const TellHeroDying('t1', spellId: null),
       const MarkHeroDead('t1'),
+      const TellHeroRisen('t1'),
       const SettleSpellDeath('n1', isConfirmed: false),
       const SettleSpellDeath(
         'n1',

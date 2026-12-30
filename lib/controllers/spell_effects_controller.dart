@@ -177,8 +177,12 @@ class SpellEffectsController extends ChangeNotifier {
     final isHurt =
         hero.combat.hitsTaken > (_hits[hero.id] ?? 0) &&
         health < (_health[hero.id] ?? health);
+    // The rewind of a turn takes back the change of the map too.
+    final hasRisen =
+        !heroes.isBringingBack && health > (_health[hero.id] ?? health);
     _health[hero.id] = health;
     _later(() => _tellHealth(hero.id, isHurt: isHurt));
+    if (hasRisen) _later(() => _tellRisen(hero.id));
     _onKept(hero.id, hero);
   }
 
@@ -210,6 +214,16 @@ class SpellEffectsController extends ChangeNotifier {
         by: _actorOf(token),
       );
     }
+  }
+
+  // One the game master has marked dead has Health again, and may be marked once more.
+  // Any rise of their Health tells of it: the mark may have come while the sheet still
+  // had some.
+  void _tellRisen(String heroId) {
+    final token = battleMap.map.heroToken(heroId);
+    if (token == null || battleMap.map.deathById(token.id) == null) return;
+
+    battleMap.perform(TellHeroRisen(token.id), by: _actorOf(token));
   }
 
   // The damage of the spell [spellId] has just taken the last Health of the hero.

@@ -326,6 +326,14 @@ class MarkHeroDead extends BattleMapAction {
   const MarkHeroDead(this.tokenId);
 }
 
+// The Health of the hero of [tokenId], whose death the game master has marked, has risen,
+// so they may be marked again. The one who holds the token may.
+class TellHeroRisen extends BattleMapAction {
+  final String tokenId;
+
+  const TellHeroRisen(this.tokenId);
+}
+
 // The game master confirms the death [deathId], see SpellDeath.id, or declines it: then
 // no spell answers to it.
 class SettleSpellDeath extends BattleMapAction {

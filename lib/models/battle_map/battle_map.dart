@@ -700,6 +700,25 @@ class BattleMap {
       ? _withDeathOf(tokenById(action.tokenId)!)
       : null;
 
+  BattleMap? _tellRisen(TellHeroRisen action, BattleMapActor by) {
+    final token = tokenById(action.tokenId);
+    final death = deathById(action.tokenId);
+    if (token == null ||
+        token.kind != BattleMapTokenKind.hero ||
+        !by.controls(token) ||
+        death == null ||
+        death.hasRisen) {
+      return null;
+    }
+
+    return _copy(
+      deaths: [
+        for (final other in deaths)
+          other.id == death.id ? death.copyWith(hasRisen: true) : other,
+      ],
+    );
+  }
+
   // The same map when nothing answers to it, or it is known already.
   BattleMap _withDeathOf(
     BattleMapToken dead, {
@@ -757,8 +776,10 @@ class BattleMap {
           return switch (death.stage) {
             SpellDeathStage.awaited =>
               !isAlive || token.kind == BattleMapTokenKind.hero,
-            _ when death.isOver => _turnNumber == 0 ? !isAlive : !isNewTurn,
-            _ => true,
+            _ when !death.isOver => true,
+            _ when token?.kind == BattleMapTokenKind.hero && !death.isDying =>
+              !death.hasRisen,
+            _ => _turnNumber == 0 ? !isAlive : !isNewTurn,
           };
         }),
       );
@@ -791,7 +812,9 @@ class BattleMap {
     ];
     if (!action.isConfirmed) {
       return _copy(
-        deaths: deathsWith(death.copyWith(stage: SpellDeathStage.declined)),
+        deaths: deathsWith(
+          death.copyWith(stage: SpellDeathStage.declined, reactions: const []),
+        ),
       );
     }
 
@@ -1754,6 +1777,7 @@ class BattleMap {
     UseSpellWard() => _useWard(action, by),
     TellHeroDying() => _tellDying(action, by),
     MarkHeroDead() => _markDead(action, by),
+    TellHeroRisen() => _tellRisen(action, by),
     SettleSpellDeath() => _settleDeath(action, by),
     UseDeathReaction() => _useReaction(action, by),
     PutSpellZone() => _putZone(action, by),
