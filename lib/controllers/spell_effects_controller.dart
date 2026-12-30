@@ -110,6 +110,10 @@ class SpellEffectsController extends ChangeNotifier {
 
   final List<_OpenCast> _open = [];
 
+  // The opposed tests that go on against the casts only the sheet of the caster keeps,
+  // such as Levitate: the caster and the id of the cast, by the id of the test.
+  final Map<String, ({BattleMapToken caster, String castId})> _opposed = {};
+
   // The casts of each sheet of this device whose effects are on the map, with the
   // rounds they had when it was kept last, by the token of an NPC or the id of a
   // hero.
@@ -638,7 +642,15 @@ class SpellEffectsController extends ChangeNotifier {
     final map = battleMap.map;
     final token = casterId == null ? null : map.tokenById(casterId);
     final zoneRule = spell.isCustom ? null : spellZoneRules[spell.id];
-    if (rule == null && zoneRule == null || token == null) return;
+    if (token == null) return;
+    if (rule == null && zoneRule == null) {
+      if (spell.test?.isOpposed ?? false) {
+        for (final testId in cast.testIds.values) {
+          _opposed[testId] = (caster: token, castId: cast.id);
+        }
+      }
+      return;
+    }
 
     // The turn was taken back while the dice rolled.
     final turnId = tests?.turnId ?? battleMap.turnId;
@@ -809,6 +821,23 @@ class SpellEffectsController extends ChangeNotifier {
     for (final open in _open) {
       if (_readTests(open)) _later(() => _settle(open));
     }
+    _opposed.removeWhere((testId, cast) {
+      final outcome = tests!.outcomeOf(testId);
+      if (outcome is! TestWon) return false;
+
+      if (outcome.winner == TestSide.target) _later(() => _loseCast(cast));
+      return true;
+    });
+  }
+
+  // The target has won the opposed test, so the caster holds nothing.
+  void _loseCast(({BattleMapToken caster, String castId}) cast) {
+    if (_recordOf(cast.caster, cast.castId) == null) return;
+
+    _changeSheet(cast.caster, (character) {
+      final record = _recordIn(character, cast.castId);
+      if (record != null) character.combat.removeSpell(record);
+    });
   }
 
   // Whether something has changed.

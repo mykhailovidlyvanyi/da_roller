@@ -16,6 +16,8 @@ import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
+import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/character_actions_service.dart';
@@ -182,8 +184,59 @@ void main() {
     expect(bran.map.map.effects, unorderedEquals(gm.map.map.effects));
   }
 
+  // One side of an opposed test rolls [die] on every die.
+  Future<void> oppose(String id, TestSide side, int die) async {
+    final tests = ownerOf(id).tests;
+    tests.submitRoll(
+      tests.involving(id).last.id,
+      side,
+      TestRoll(
+        record: RollRecord(
+          characterId: id,
+          characterName: id,
+          origin: RollOrigin.local,
+          diceResults: [die, die, die],
+          totalModifier: 0,
+        ),
+        attributeValue: 0,
+      ),
+    );
+    await pumpEventQueue();
+  }
+
   const others = ['bran', 'g1'];
   const everyone = ['aria', 'bran', 'g1', 'g2'];
+
+  group('Levitate', () {
+    setUp(meet);
+
+    for (final (casterId, holderId) in [('aria', 'g1'), ('g1', 'bran')]) {
+      Future<void> levitate() async {
+        ownerOf(casterId).cast(casterId, 'levitate', on: holderId);
+        await pumpEventQueue();
+        expect(sheet(casterId).combat.spells.single.spellId, 'levitate');
+      }
+
+      test(
+        'of $casterId is over once the holder wins the opposed test',
+        () async {
+          await levitate();
+          await oppose(holderId, TestSide.target, 5);
+          expect(sheet(casterId).combat.spells, hasLength(1));
+
+          await oppose(casterId, TestSide.initiator, 2);
+          expect(sheet(casterId).combat.spells, isEmpty);
+        },
+      );
+
+      test('of $casterId goes on when they win it', () async {
+        await levitate();
+        await oppose(casterId, TestSide.initiator, 5);
+        await oppose(holderId, TestSide.target, 2);
+        expect(sheet(casterId).combat.spells, hasLength(1));
+      });
+    }
+  });
 
   group('spells that help', () {
     setUp(meet);

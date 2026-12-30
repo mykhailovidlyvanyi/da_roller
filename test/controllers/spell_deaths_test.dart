@@ -1004,6 +1004,19 @@ void main() {
       expectSameMaps();
     });
 
+    for (final spellId in ['spirit_mark', 'lasting_mark']) {
+      test('of $spellId stands, though the dead one lay', () async {
+        await meet();
+        gm.change('g1', (npc) => npc.combat.isProne = true);
+        await cast('aria', spellId, on: 'g1', passes: false);
+        await setHealth('g1', 0);
+        await gm.confirmDeath();
+
+        expect(gm.sheet('g1').combat.isProne, isTrue);
+        expect(gm.sheet(spirit()!.id).combat.isProne, isFalse);
+      });
+    }
+
     // The one of [bonus] below 0 acts after all, and above 0 before all.
     Future<void> rollFor(String id, {required int bonus}) async {
       gm.map.perform(
