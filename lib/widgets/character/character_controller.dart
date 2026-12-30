@@ -1096,9 +1096,6 @@ class _CharacterControllerState extends State<CharacterController> {
         _rolls.castDragonDice[spell.id] ??
         widget.castTestOf?.call(spell.id)?.castDragonDie,
     targetTestOf: (spell) => widget.castTestOf?.call(spell.id)?.stage,
-    castTargetOf: (spell) =>
-        _rolls.spellTargets[spell.id] ??
-        widget.castTestOf?.call(spell.id)?.target,
     onStepChanged: (spell, step) {
       _rolls.spellSteps[spell.id] = step;
       // The battle map tells the picked targets even after this copy of an

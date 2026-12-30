@@ -211,11 +211,10 @@ class SpellCastButtons extends StatelessWidget {
         );
     // The map asks for the roll itself.
     final isLeftToMap =
-        casting.isLeftToMap(spell) ||
         onPickArea != null &&
-            (style == SpellCastButtonStyle.labelled &&
-                    casting.isEffectOfZone(spell) ||
-                casting.isEffectLater(spell));
+        (style == SpellCastButtonStyle.labelled &&
+                casting.isEffectOfZone(spell) ||
+            casting.isEffectLater(spell));
     // On the map the caster picks themselves by their token.
     final underCast = [
       if (areaButton == null || style == SpellCastButtonStyle.labelled)

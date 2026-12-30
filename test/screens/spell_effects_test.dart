@@ -259,19 +259,27 @@ void main() {
     expect(map.map.effects, isEmpty);
   });
 
-  testWidgets('the cast of a Stinging Swarm on a token has no damage to roll, '
-      'over the map or on the sheet', (tester) async {
+  testWidgets('the cast of a Stinging Swarm on a token has its damage to '
+      'roll on the sheet, but not over the map', (tester) async {
     await play(tester);
     await tap(tester, token('t-bran'));
     await openSpells(tester);
     expect(onMap('action-effect-roll-stinging_swarm'), findsNothing);
     await tap(tester, onMap('action-cast-stinging_swarm'));
     expect(map.map.effects.single.spellId, 'stinging_swarm');
+    expect(onMap('action-effect-roll-stinging_swarm'), findsNothing);
+    await tap(tester, onMap('actions-open-grimoire'));
+    await tap(tester, key('spell_option_stinging_swarm'));
+    expect(key('grimoire-cast-stinging_swarm'), findsOne);
+    expect(key('grimoire-effect-roll-stinging_swarm'), findsNothing);
+    await tap(tester, key('close-grimoire'));
 
     await tap(tester, find.byType(BackButton).last);
     await tap(tester, key('actions-spells'));
-    expect(key('action-cast-stinging_swarm'), findsOne);
-    expect(key('action-effect-roll-stinging_swarm'), findsNothing);
+    expect(key('action-effect-roll-stinging_swarm'), findsOne);
+    await tap(tester, key('actions-open-grimoire'));
+    await tap(tester, key('spell_option_stinging_swarm'));
+    expect(key('grimoire-effect-roll-stinging_swarm'), findsOne);
   });
 
   testWidgets('the cast of a Stinging Swarm on nobody leaves its damage to be '

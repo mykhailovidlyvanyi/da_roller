@@ -54,9 +54,6 @@ class SpellCasting {
   // when it was cast on no one who tests against it.
   final TargetTestStage? Function(Spell spell) targetTestOf;
 
-  // Whom the last cast of [spell] was made on, or null for no one on the map.
-  final RollTarget? Function(Spell spell) castTargetOf;
-
   // The Dragon Die of the last cast of [spell], or null when it is not known.
   final int? Function(Spell spell) castDragonDieOf;
 
@@ -103,7 +100,6 @@ class SpellCasting {
     this.steps = const {},
     this.effectStages = const {},
     this.targetTestOf = _noTest,
-    this.castTargetOf = _noTarget,
     this.castDragonDieOf = _noDragonDie,
     this.secondaryTestsOf = _noSecondaryTests,
     required this.onStepChanged,
@@ -119,8 +115,6 @@ class SpellCasting {
   static List<RollTarget> _noTargets(Spell spell) => const [];
 
   static TargetTestStage? _noTest(Spell spell) => null;
-
-  static RollTarget? _noTarget(Spell spell) => null;
 
   static int? _noDragonDie(Spell spell) => null;
 
@@ -141,7 +135,6 @@ class SpellCasting {
       steps: {...steps, spell.id: targets - 1},
       effectStages: effectStages,
       targetTestOf: targetTestOf,
-      castTargetOf: castTargetOf,
       castDragonDieOf: castDragonDieOf,
       secondaryTestsOf: secondaryTestsOf,
       onStepChanged: onStepChanged,
@@ -238,10 +231,6 @@ class SpellCasting {
       combat.tokenEffects != null &&
       !spell.isCustom &&
       (spellEffectRules[spell.id]?.isRolledOnMap ?? false);
-
-  // Whether the last cast of [spell] is on a token, for which the map asks later.
-  bool isLeftToMap(Spell spell) =>
-      isEffectLater(spell) && castTargetOf(spell)?.tokenId != null;
 
   // The damage or healing counts once after a successful cast. It still can be
   // rolled, as the GM may allow it.
