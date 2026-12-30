@@ -177,6 +177,7 @@ void main() {
             'fireball',
             'rejuvenate',
             'winters_grasp',
+            'stinging_swarm',
           ],
           combat: CharacterCombat(
             maxHealth: 40,
@@ -251,6 +252,31 @@ void main() {
     );
     expect(chip('heroic_aura'), findsNothing);
     expect(CharacterStatusService.defence(bran()), before);
+    expect(map.map.effects, isEmpty);
+  });
+
+  testWidgets('the cast of a Stinging Swarm on a token has no damage to roll, '
+      'over the map or on the sheet', (tester) async {
+    await play(tester);
+    await tap(tester, token('t-bran'));
+    await openSpells(tester);
+    expect(onMap('action-effect-roll-stinging_swarm'), findsNothing);
+    await tap(tester, onMap('action-cast-stinging_swarm'));
+    expect(map.map.effects.single.spellId, 'stinging_swarm');
+
+    await tap(tester, find.byType(BackButton).last);
+    await tap(tester, key('actions-spells'));
+    expect(key('action-cast-stinging_swarm'), findsOne);
+    expect(key('action-effect-roll-stinging_swarm'), findsNothing);
+  });
+
+  testWidgets('the cast of a Stinging Swarm on nobody leaves its damage to be '
+      'counted by hand', (tester) async {
+    await play(tester);
+    await tap(tester, find.byType(BackButton).last);
+    await tap(tester, key('actions-spells'));
+    await tap(tester, key('action-cast-stinging_swarm'));
+    expect(key('action-effect-roll-stinging_swarm'), findsOne);
     expect(map.map.effects, isEmpty);
   });
 

@@ -5,6 +5,7 @@ import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/spell_death.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
@@ -151,6 +152,108 @@ class SpellZoneRollStep extends SpellTurnStep {
   String get key => 'roll-${events.first.id}';
 }
 
+// One caught by a blast makes the test that decides whether the spell takes hold of them,
+// whoever has the turn.
+class SpellHoldTest extends SpellTurnStep {
+  final SpellEffect effect;
+
+  const SpellHoldTest({
+    required this.effect,
+    required super.spell,
+    required super.target,
+  });
+
+  bool get isRerollAwaited => effect.test == SpellEffectTest.rerollable;
+
+  @override
+  LastingSpell get source => effect;
+
+  @override
+  BattleMapToken get roller => target;
+
+  @override
+  String get key => 'test-${effect.id}';
+}
+
+// The Health of the target has fallen low enough for the caster to roll what the spell
+// gives them, see SpellWardRule.
+class SpellWardStep extends SpellTurnStep {
+  final SpellEffect effect;
+  final BattleMapToken caster;
+  final SpellRoll roll;
+
+  const SpellWardStep({
+    required this.effect,
+    required this.caster,
+    required this.roll,
+    required super.spell,
+    required super.target,
+  });
+
+  @override
+  LastingSpell get source => effect;
+
+  @override
+  BattleMapToken get roller => caster;
+
+  @override
+  String get key => 'ward-${effect.id}';
+}
+
+// The caster rolls the blast of the dead [target], once for all of [targets].
+class SpellBlastStep extends SpellTurnStep {
+  final SpellDeath death;
+  final SpellEffect effect;
+  final List<BattleMapToken> targets;
+  final BattleMapToken caster;
+  final SpellRoll roll;
+
+  const SpellBlastStep({
+    required this.death,
+    required this.effect,
+    required this.targets,
+    required this.caster,
+    required this.roll,
+    required super.spell,
+    required super.target,
+  });
+
+  @override
+  LastingSpell get source => effect;
+
+  @override
+  BattleMapToken get roller => caster;
+
+  @override
+  String get key => 'blast-${death.id}-${effect.castId}';
+}
+
+// The caster tells to which of [targets] the spell goes on from the dead [target].
+class SpellMoveStep extends SpellTurnStep {
+  final SpellDeath death;
+  final SpellEffect effect;
+  final List<BattleMapToken> targets;
+  final BattleMapToken caster;
+
+  const SpellMoveStep({
+    required this.death,
+    required this.effect,
+    required this.targets,
+    required this.caster,
+    required super.spell,
+    required super.target,
+  });
+
+  @override
+  LastingSpell get source => effect;
+
+  @override
+  BattleMapToken get roller => caster;
+
+  @override
+  String get key => 'move-${death.id}-${effect.castId}';
+}
+
 // Whether the target may try to break free of a spell now.
 enum SpellEscapeState {
   open,
@@ -174,7 +277,82 @@ class SpellTurnService {
   static List<SpellTurnStep> stepsOf(BattleMap map) => [
     ..._stepsOfTurn(map),
     ..._stepsOfZones(map),
+    ..._stepsOfHealth(map),
+    ..._stepsOfDeaths(map),
   ];
+
+  static List<SpellTurnStep> _stepsOfHealth(BattleMap map) => [
+    for (final effect in map.effects)
+      if ((
+            findSpellById(effect.spellId),
+            map.tokenById(effect.targetId),
+            map.tokenById(effect.casterId),
+          )
+          case (final spell?, final target?, final caster))
+        if (effect.test != SpellEffectTest.none)
+          SpellHoldTest(effect: effect, spell: spell, target: target)
+        else if ((spellEffectRules[effect.ruleId]?.ward, caster)
+            case (final ward?, final caster?)
+            when effect.isFired && map.isWorking(effect))
+          SpellWardStep(
+            effect: effect,
+            spell: spell,
+            target: target,
+            caster: caster,
+            roll: ward.roll,
+          ),
+  ];
+
+  // What the confirmed deaths wait for from the casters. Those who gain from one get
+  // theirs from the device that has the dead one.
+  static List<SpellTurnStep> _stepsOfDeaths(BattleMap map) {
+    final steps = <SpellTurnStep>[];
+    for (final death in map.deaths) {
+      if (death.stage != SpellDeathStage.confirmed) continue;
+
+      for (final DeathReaction(:effect, :targetIds) in death.reactions) {
+        final rule = spellEffectRules[effect.ruleId]?.death;
+        final spell = findSpellById(effect.spellId);
+        final dead = map.tokenById(death.tokenId);
+        final caster = map.tokenById(effect.casterId);
+        if (rule == null || spell == null || dead == null || caster == null) {
+          continue;
+        }
+
+        if (rule.result == SpellDeathResult.move) {
+          steps.add(
+            SpellMoveStep(
+              death: death,
+              effect: effect,
+              targets: map.nextTargetsOf(dead.id, effect),
+              caster: caster,
+              spell: spell,
+              target: dead,
+            ),
+          );
+        } else if (rule.roll case final roll?) {
+          steps.add(
+            SpellBlastStep(
+              death: death,
+              effect: effect,
+              // One killed since then takes no more.
+              targets: [
+                for (final id in targetIds)
+                  if (map.tokenById(id) case final token?
+                      when !token.isDefeated)
+                    token,
+              ],
+              caster: caster,
+              roll: roll,
+              spell: spell,
+              target: dead,
+            ),
+          );
+        }
+      }
+    }
+    return steps;
+  }
 
   // Those that a spell pushed into something, for the game master to deal with.
   static List<SpellBump> bumpsOf(BattleMap map) => [
@@ -263,7 +441,7 @@ class SpellTurnService {
     return [
       for (final effect in _workingOn(map, target.id))
         if (effect.putAt < turn)
-          if (spellEffectRules[effect.spellId]?.turn case final rule?)
+          if (spellEffectRules[effect.ruleId]?.turn case final rule?)
             if (findSpellById(effect.spellId) case final spell?)
               ..._stepsOfEffect(map, effect, spell, rule, target, turn),
     ];
@@ -317,11 +495,12 @@ class SpellTurnService {
   // they like while they have no turns.
   static SpellTurnRule? escapeRuleOf(BattleMap map, TokenEffect one) {
     final effect = one.effect;
-    final rule = spellEffectRules[effect.spellId]?.turn;
+    final rule = spellEffectRules[effect.ruleId]?.turn;
     if (rule == null ||
         !one.isWorking ||
         one.isFromAura ||
         effect.isResisted ||
+        rule.goesOnWhenPassed ||
         rule.escape == SpellEscape.none ||
         rule.escape == SpellEscape.startOfTurn &&
             _hasTurns(map, effect.targetId)) {

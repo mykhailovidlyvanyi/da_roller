@@ -1,5 +1,6 @@
 //lib/services/battle_map_json_codec.dart
 
+import 'package:da_roller/data/spells/spell_effects.dart';
 import 'package:da_roller/models/battle_map/battle_map.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
@@ -7,6 +8,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/battle_map/spell_death.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
@@ -16,7 +18,7 @@ import 'package:da_roller/models/table/battle_map_event.dart';
 class BattleMapJsonCodec {
   // Raise it when the layout changes in a way older versions of the app
   // cannot read.
-  static const int version = 9;
+  static const int version = 10;
 
   const BattleMapJsonCodec();
 
@@ -109,161 +111,193 @@ class BattleMapJsonCodec {
     for (final token in map.tokens) _encodeToken(token),
   ];
 
-  Map<String, dynamic> _encodeAction(BattleMapAction action) =>
-      switch (action) {
-        AddBattleMapToken() => {
-          'type': 'add',
-          'tokenId': action.tokenId,
-          'kind': action.kind.name,
-          'sourceId': action.sourceId,
-          'name': action.name,
-          'health': ?action.health,
-          'maxHealth': ?action.maxHealth,
-          if (action.hasMana) 'hasMana': true,
-          'cell': ?_encodeCell(action.cell),
-          'number': ?action.number,
-        },
-        MoveBattleMapToken(:final tokenId, :final to) => {
-          'type': 'move',
-          'tokenId': tokenId,
-          'to': _encodeCell(to),
-        },
-        ChangeBattleMapTokenHealth(:final tokenId, :final change) => {
-          'type': 'changeHealth',
-          'tokenId': tokenId,
-          'change': change,
-        },
-        SetBattleMapTokenHealth() => {
-          'type': 'setHealth',
-          'tokenId': action.tokenId,
-          'health': action.health,
-          'maxHealth': action.maxHealth,
-        },
-        RemoveBattleMapToken(:final tokenId) => {
-          'type': 'remove',
-          'tokenId': tokenId,
-        },
-        RemoveNpcFromBattleMap(:final npcId) => {
-          'type': 'removeNpc',
-          'npcId': npcId,
-        },
-        SetBattleMapTokenSide(:final tokenId, :final side) => {
-          'type': 'setSide',
-          'tokenId': tokenId,
-          'side': side.name,
-        },
-        ClearBattleMap() => {'type': 'clear'},
-        PutSpellEffects(:final effects) => {
-          'type': 'putEffects',
-          'effects': [
-            for (final effect in effects) _encodeEffect(effect, (id) => id),
-          ],
-        },
-        SetSpellEffectRounds() => {
-          'type': 'effectRounds',
-          'castId': action.castId,
-          'rounds': action.rounds,
-          if (action.hasUpkeep) 'hasUpkeep': true,
-        },
-        RemoveSpellEffects(:final castId, :final targetId) => {
-          'type': 'removeEffects',
-          'castId': castId,
-          'targetId': ?targetId,
-        },
-        DispelSpells(:final casterId, :final spells) => {
-          'type': 'dispel',
-          'casterId': casterId,
-          'spells': [
-            for (final (:castId, :targetId) in spells) [castId, ?targetId],
-          ],
-        },
-        ResistSpellEffect() => {
-          'type': 'resistEffect',
-          'castId': action.castId,
-          'targetId': action.targetId,
-          'turn': ?action.turn,
-          if (action.hasPassed) 'hasPassed': true,
-          if (action.staysResisted) 'staysResisted': true,
-          if (action.canReroll) 'canReroll': true,
-        },
-        UseSpellEffectRoll() => {
-          'type': 'effectRoll',
-          'castId': action.castId,
-          'targetId': action.targetId,
-          'turn': action.turn,
-        },
-        PutSpellZone(:final zone) => {
-          'type': 'putZone',
-          'zone': _encodeZone(zone, (id) => id),
-        },
-        IgniteSpellZone(:final castId) => {'type': 'ignite', 'castId': castId},
-        ShieldFromSpellZone(:final castId, :final targetId) => {
-          'type': 'shieldFromZone',
-          'castId': castId,
-          'targetId': targetId,
-        },
-        SettleSpellZoneTest() => {
-          'type': 'zoneTest',
-          'eventId': action.eventId,
-          if (action.hasPassed) 'hasPassed': true,
-          if (action.canReroll) 'canReroll': true,
-          'rounds': ?action.rounds,
-        },
-        UseSpellZoneRoll(:final eventIds) => {
-          'type': 'zoneRoll',
-          'eventIds': eventIds,
-        },
-        DismissSpellZoneEvent(:final eventId) => {
-          'type': 'dismissZoneEvent',
-          'eventId': eventId,
-        },
-        MoveTokensBySpell() => {
-          'type': 'moveBySpell',
-          'castId': action.castId,
-          'spellId': action.spellId,
-          'casterId': action.casterId,
-          'center': _encodeCell(action.center),
-          'move': action.move.name,
-          'meters': action.meters,
-          'targetIds': action.targetIds,
-        },
-        RollInitiative() => {
-          'type': 'initiative',
-          'tokenId': action.tokenId,
-          'fightId': action.encounterId,
-          'roll': _encodeRoll(action.roll),
-          if (action.isReroll) 'isReroll': true,
-        },
-        BeginEncounter() => {'type': 'beginFight'},
-        EndEncounter() => {'type': 'endFight'},
-        EndTurn(:final turn) => {'type': 'endTurn', 'turn': turn},
-        StepTurnBack(:final turn) => {'type': 'stepBack', 'turn': turn},
-        RewindTurn(:final turn, :final start) => {
-          'type': 'rewind',
-          'turn': turn,
-          'tokens': _encodeTokens(start),
-          'fight': ?_encodeEncounter(start.encounter),
-          ..._encodeSpells(start),
-        },
-        SeizeInitiative(:final tokenId) => {
-          'type': 'seize',
-          'tokenId': tokenId,
-        },
-        SetInitiative(:final tokenId, :final total) => {
-          'type': 'setInitiative',
-          'tokenId': tokenId,
-          'total': total,
-        },
-        PlaceInOrder(:final tokenId, :final beforeId) => {
-          'type': 'place',
-          'tokenId': tokenId,
-          'beforeId': ?beforeId,
-        },
-        SettleInitiativeTie(:final tokenId) => {
-          'type': 'settleTie',
-          'tokenId': tokenId,
-        },
-      };
+  Map<String, dynamic> _encodeAction(
+    BattleMapAction action,
+  ) => switch (action) {
+    AddBattleMapToken() => {
+      'type': 'add',
+      'tokenId': action.tokenId,
+      'kind': action.kind.name,
+      'sourceId': action.sourceId,
+      'name': action.name,
+      'health': ?action.health,
+      'maxHealth': ?action.maxHealth,
+      if (action.hasMana) 'hasMana': true,
+      'cell': ?_encodeCell(action.cell),
+      'number': ?action.number,
+    },
+    MoveBattleMapToken(:final tokenId, :final to) => {
+      'type': 'move',
+      'tokenId': tokenId,
+      'to': _encodeCell(to),
+    },
+    ChangeBattleMapTokenHealth() => {
+      'type': 'changeHealth',
+      'tokenId': action.tokenId,
+      'change': action.change,
+      'spellId': ?action.spellId,
+    },
+    SetBattleMapTokenHealth() => {
+      'type': 'setHealth',
+      'tokenId': action.tokenId,
+      'health': action.health,
+      'maxHealth': action.maxHealth,
+    },
+    RemoveBattleMapToken(:final tokenId) => {
+      'type': 'remove',
+      'tokenId': tokenId,
+    },
+    RemoveNpcFromBattleMap(:final npcId) => {
+      'type': 'removeNpc',
+      'npcId': npcId,
+    },
+    SetBattleMapTokenSide(:final tokenId, :final side) => {
+      'type': 'setSide',
+      'tokenId': tokenId,
+      'side': side.name,
+    },
+    ClearBattleMap() => {'type': 'clear'},
+    PutSpellEffects(:final effects) => {
+      'type': 'putEffects',
+      'effects': [
+        for (final effect in effects) _encodeEffect(effect, (id) => id),
+      ],
+    },
+    SetSpellEffectRounds() => {
+      'type': 'effectRounds',
+      'castId': action.castId,
+      'rounds': action.rounds,
+      if (action.hasUpkeep) 'hasUpkeep': true,
+    },
+    RemoveSpellEffects(:final castId, :final targetId) => {
+      'type': 'removeEffects',
+      'castId': castId,
+      'targetId': ?targetId,
+    },
+    DispelSpells(:final casterId, :final spells) => {
+      'type': 'dispel',
+      'casterId': casterId,
+      'spells': [
+        for (final (:castId, :targetId) in spells) [castId, ?targetId],
+      ],
+    },
+    ResistSpellEffect() => {
+      'type': 'resistEffect',
+      'castId': action.castId,
+      'targetId': action.targetId,
+      'turn': ?action.turn,
+      if (action.hasPassed) 'hasPassed': true,
+      if (action.staysResisted) 'staysResisted': true,
+      if (action.canReroll) 'canReroll': true,
+    },
+    UseSpellEffectRoll() => {
+      'type': 'effectRoll',
+      'castId': action.castId,
+      'targetId': action.targetId,
+      'turn': action.turn,
+    },
+    FireSpellWard() => {
+      'type': 'fireWard',
+      'castId': action.castId,
+      'targetId': action.targetId,
+      if (action.isFired) 'isFired': true,
+    },
+    UseSpellWard(:final castId, :final targetId) => {
+      'type': 'useWard',
+      'castId': castId,
+      'targetId': targetId,
+    },
+    TellHeroDying(:final tokenId, :final spellId) => {
+      'type': 'heroDying',
+      'tokenId': tokenId,
+      'spellId': ?spellId,
+    },
+    MarkHeroDead(:final tokenId) => {'type': 'heroDead', 'tokenId': tokenId},
+    SettleSpellDeath() => {
+      'type': 'settleDeath',
+      'deathId': action.deathId,
+      if (action.isConfirmed) 'isConfirmed': true,
+      if (action.spirit case (:final tokenId, :final name)) ...{
+        'spiritId': tokenId,
+        'spiritName': name,
+      },
+    },
+    UseDeathReaction() => {
+      'type': 'useDeath',
+      'deathId': action.deathId,
+      'castId': action.castId,
+      'nextTargetId': ?action.nextTargetId,
+      if (action.isDropped) 'isDropped': true,
+    },
+    PutSpellZone(:final zone) => {
+      'type': 'putZone',
+      'zone': _encodeZone(zone, (id) => id),
+    },
+    IgniteSpellZone(:final castId) => {'type': 'ignite', 'castId': castId},
+    ShieldFromSpellZone(:final castId, :final targetId) => {
+      'type': 'shieldFromZone',
+      'castId': castId,
+      'targetId': targetId,
+    },
+    SettleSpellZoneTest() => {
+      'type': 'zoneTest',
+      'eventId': action.eventId,
+      if (action.hasPassed) 'hasPassed': true,
+      if (action.canReroll) 'canReroll': true,
+      'rounds': ?action.rounds,
+    },
+    UseSpellZoneRoll(:final eventIds) => {
+      'type': 'zoneRoll',
+      'eventIds': eventIds,
+    },
+    DismissSpellZoneEvent(:final eventId) => {
+      'type': 'dismissZoneEvent',
+      'eventId': eventId,
+    },
+    MoveTokensBySpell() => {
+      'type': 'moveBySpell',
+      'castId': action.castId,
+      'spellId': action.spellId,
+      'casterId': action.casterId,
+      'center': _encodeCell(action.center),
+      'move': action.move.name,
+      'meters': action.meters,
+      'targetIds': action.targetIds,
+    },
+    RollInitiative() => {
+      'type': 'initiative',
+      'tokenId': action.tokenId,
+      'fightId': action.encounterId,
+      'roll': _encodeRoll(action.roll),
+      if (action.isReroll) 'isReroll': true,
+    },
+    BeginEncounter() => {'type': 'beginFight'},
+    EndEncounter() => {'type': 'endFight'},
+    EndTurn(:final turn) => {'type': 'endTurn', 'turn': turn},
+    StepTurnBack(:final turn) => {'type': 'stepBack', 'turn': turn},
+    RewindTurn(:final turn, :final start) => {
+      'type': 'rewind',
+      'turn': turn,
+      'tokens': _encodeTokens(start),
+      'fight': ?_encodeEncounter(start.encounter),
+      ..._encodeSpells(start),
+    },
+    SeizeInitiative(:final tokenId) => {'type': 'seize', 'tokenId': tokenId},
+    SetInitiative(:final tokenId, :final total) => {
+      'type': 'setInitiative',
+      'tokenId': tokenId,
+      'total': total,
+    },
+    PlaceInOrder(:final tokenId, :final beforeId) => {
+      'type': 'place',
+      'tokenId': tokenId,
+      'beforeId': ?beforeId,
+    },
+    SettleInitiativeTie(:final tokenId) => {
+      'type': 'settleTie',
+      'tokenId': tokenId,
+    },
+  };
 
   // The spells that last on the map, without the lists that are empty. The tokens are
   // places in the list of the tokens, but for those who have left the map.
@@ -282,8 +316,31 @@ class BattleMapJsonCodec {
         'zoneEvents': [
           for (final event in map.zoneEvents) _encodeZoneEvent(event, encodeId),
         ],
+      if (map.deaths.isNotEmpty)
+        'deaths': [
+          for (final death in map.deaths) _encodeDeath(death, encodeId),
+        ],
     };
   }
+
+  // Token, stage, turn, whether they are only dying, and the spells that answer to it
+  // with those they hit.
+  List<Object?> _encodeDeath(
+    SpellDeath death,
+    Object Function(String tokenId) encodeId,
+  ) => [
+    encodeId(death.tokenId),
+    death.stage.name,
+    death.turn,
+    death.isDying ? 1 : 0,
+    [
+      for (final reaction in death.reactions)
+        [
+          _encodeEffect(reaction.effect, encodeId),
+          [for (final id in reaction.targetIds) encodeId(id)],
+        ],
+    ],
+  ];
 
   // Cast, spell, step, caster and their side, Magic, spellpower, the span, the rounds,
   // the last round, the middle, the radius, the flags, the number of the events, those
@@ -332,7 +389,8 @@ class BattleMapJsonCodec {
   // Short as the tokens are: cast, spell, step, caster, target, Magic, spellpower,
   // the span, the rounds, the last round and the flags. Then, unless all of them are
   // 0, the turns it was put, tested, rolled for and last failed but could be rolled
-  // again in, and the failed tests. Last the name of one that comes from no spell.
+  // again in, and the failed tests. Then the name of one that comes from no spell. Last,
+  // unless all of them are as usual, the Willpower, the part and the test.
   List<Object?> _encodeEffect(
     SpellEffect effect,
     Object Function(String tokenId) encodeId,
@@ -349,10 +407,15 @@ class BattleMapJsonCodec {
     effect.endRound,
     (effect.isResisted ? 1 : 0) +
         (effect.hasUpkeep ? 2 : 0) +
-        (effect.endsOnDamage ? 4 : 0),
+        (effect.endsOnDamage ? 4 : 0) +
+        (effect.isFired ? 8 : 0),
     if (_turnsOf(effect) case final turns when turns.any((turn) => turn != 0))
       ...turns,
     ?effect.name,
+    if (effect.willpower != 0 ||
+        effect.part != SpellEffectPart.main ||
+        effect.test != SpellEffectTest.none)
+      [effect.willpower, effect.part.name, effect.test.name],
   ];
 
   static List<int> _turnsOf(SpellEffect effect) => [
@@ -500,8 +563,25 @@ class BattleMapJsonCodec {
       final int? rounds,
       final int? endRound,
       final int flags,
-      ...final rest,
+      ...final tail,
     ]) {
+      final extra = tail.lastOrNull;
+      final rest = extra is List ? tail.sublist(0, tail.length - 1) : tail;
+      final (:willpower, :part, :test) = switch (extra) {
+        [final int willpower, final part, final test] => (
+          willpower: willpower,
+          part: _byName(SpellEffectPart.values, part),
+          test: _byName(SpellEffectTest.values, test),
+        ),
+        List() => (willpower: 0, part: null, test: null),
+        _ => (
+          willpower: 0,
+          part: SpellEffectPart.main,
+          test: SpellEffectTest.none,
+        ),
+      };
+      if (part == null || test == null) return null;
+
       final name = rest.lastOrNull;
       final turnsJson = name is String
           ? rest.sublist(0, rest.length - 1)
@@ -523,6 +603,10 @@ class BattleMapJsonCodec {
         targetId: targetId,
         magic: magic,
         spellpower: spellpower,
+        willpower: willpower,
+        part: part,
+        test: test,
+        isFired: flags & 8 != 0,
         isResisted: flags & 1 != 0,
         span: span,
         rounds: rounds,
@@ -536,6 +620,48 @@ class BattleMapJsonCodec {
         failures: turns[4],
         name: name is String ? name : null,
       );
+    }
+    return null;
+  }
+
+  SpellDeath? _decodeDeath(Object? json, List<String> ids) {
+    if (json case [
+      final tokenJson,
+      final stageJson,
+      final int turn,
+      final int isDying,
+      final reactionsJson,
+    ]) {
+      final tokenId = _decodeId(tokenJson, ids);
+      final stage = _byName(SpellDeathStage.values, stageJson);
+      final reactions = _decodeAll(
+        reactionsJson,
+        (one) => _decodeReaction(one, ids),
+      );
+      if (tokenId == null || stage == null || reactions == null) return null;
+
+      return SpellDeath(
+        tokenId: tokenId,
+        isDying: isDying != 0,
+        stage: stage,
+        turn: turn,
+        reactions: reactions,
+      );
+    }
+    return null;
+  }
+
+  // Only of a spell that has a rule for it, or nobody could tell what it does.
+  DeathReaction? _decodeReaction(Object? json, List<String> ids) {
+    if (json case [final effectJson, final targetsJson]) {
+      final effect = _decodeEffect(effectJson, ids);
+      final targetIds = _decodeAll(targetsJson, (id) => _decodeId(id, ids));
+
+      return effect == null ||
+              targetIds == null ||
+              spellEffectRules[effect.ruleId]?.death == null
+          ? null
+          : DeathReaction(effect, targetIds: targetIds);
     }
     return null;
   }
@@ -583,7 +709,7 @@ class BattleMapJsonCodec {
 
   // Short keys, as the whole map has to fit into one message, which PubNub
   // sends as a part of an address: id, kind, source, name, number, cell, Health,
-  // whether it has Mana and whether it is on the other side.
+  // whether it has Mana, whether it is on the other side and whether it is a spirit.
   Map<String, dynamic> _encodeToken(BattleMapToken token) => {
     'i': token.id,
     'k': token.kind.name,
@@ -595,6 +721,7 @@ class BattleMapJsonCodec {
     'm': ?token.maxHealth,
     if (token.hasMana) 'g': 1,
     if (token.isOnOtherSide) 'o': 1,
+    if (token.isSpirit) 'p': 1,
   };
 
   List<int>? _encodeCell(HexCell? cell) =>
@@ -697,10 +824,14 @@ class BattleMapJsonCodec {
         final to? => MoveBattleMapToken(tokenId: tokenId, to: to),
         null => null,
       },
-      ('changeHealth', final String tokenId) => switch (json['change']) {
-        final int change => ChangeBattleMapTokenHealth(
+      ('changeHealth', final String tokenId) => switch ((
+        json['change'],
+        json['spellId'],
+      )) {
+        (final int change, final String? spellId) => ChangeBattleMapTokenHealth(
           tokenId: tokenId,
           change: change,
+          spellId: spellId,
         ),
         _ => null,
       },
@@ -783,6 +914,59 @@ class BattleMapJsonCodec {
       )) {
         (final String castId, final String targetId, final int turn) =>
           UseSpellEffectRoll(castId: castId, targetId: targetId, turn: turn),
+        _ => null,
+      },
+      ('fireWard', _) => switch ((json['castId'], json['targetId'])) {
+        (final String castId, final String targetId) => FireSpellWard(
+          castId,
+          targetId: targetId,
+          isFired: json['isFired'] == true,
+        ),
+        _ => null,
+      },
+      ('useWard', _) => switch ((json['castId'], json['targetId'])) {
+        (final String castId, final String targetId) => UseSpellWard(
+          castId,
+          targetId: targetId,
+        ),
+        _ => null,
+      },
+      ('heroDying', final String tokenId) => switch (json['spellId']) {
+        final String? spellId => TellHeroDying(tokenId, spellId: spellId),
+        _ => null,
+      },
+      ('heroDead', final String tokenId) => MarkHeroDead(tokenId),
+      ('settleDeath', _) => switch ((
+        json['deathId'],
+        json['spiritId'],
+        json['spiritName'],
+      )) {
+        (final String deathId, final String? spiritId, final String? name) =>
+          SettleSpellDeath(
+            deathId,
+            isConfirmed: json['isConfirmed'] == true,
+            spirit: spiritId == null || name == null
+                ? null
+                : (tokenId: spiritId, name: name),
+          ),
+        _ => null,
+      },
+      ('useDeath', _) => switch ((
+        json['deathId'],
+        json['castId'],
+        json['nextTargetId'],
+      )) {
+        (
+          final String deathId,
+          final String castId,
+          final String? nextTargetId,
+        ) =>
+          UseDeathReaction(
+            deathId,
+            castId: castId,
+            nextTargetId: nextTargetId,
+            isDropped: json['isDropped'] == true,
+          ),
         _ => null,
       },
       ('putZone', _) => switch (_decodeZone(json['zone'], const [])) {
@@ -985,7 +1169,16 @@ class BattleMapJsonCodec {
       json['zoneEvents'] ?? const <Object>[],
       (one) => _decodeZoneEvent(one, ids),
     );
-    if (effects == null || zones == null || zoneEvents == null) return null;
+    final deaths = _decodeAll(
+      json['deaths'] ?? const <Object>[],
+      (one) => _decodeDeath(one, ids),
+    );
+    if (effects == null ||
+        zones == null ||
+        zoneEvents == null ||
+        deaths == null) {
+      return null;
+    }
 
     return BattleMap.ofTokens(
       tokens,
@@ -993,6 +1186,7 @@ class BattleMapJsonCodec {
       effects: effects,
       zones: zones,
       zoneEvents: zoneEvents,
+      deaths: deaths,
     );
   }
 
@@ -1120,6 +1314,7 @@ class BattleMapJsonCodec {
           maxHealth: maxHealth,
           hasMana: json['g'] == 1,
           isOnOtherSide: json['o'] == 1,
+          isSpirit: json['p'] == 1,
         ),
       _ => null,
     };

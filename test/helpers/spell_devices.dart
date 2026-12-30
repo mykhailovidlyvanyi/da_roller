@@ -12,6 +12,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/spell_casts_controller.dart';
+import 'package:da_roller/controllers/spell_deaths_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/spell_launcher.dart';
 import 'package:da_roller/controllers/spell_turn_roller.dart';
@@ -45,6 +46,7 @@ import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/models/talents/talent_level.dart';
+import 'package:da_roller/models/weapons/weapon.dart';
 import 'package:da_roller/repositories/target_test_exchange.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
@@ -162,6 +164,7 @@ class SpellDevice {
   );
   late final SpellEffectsController effects;
   late final SpellCastsController casts;
+  late final SpellDeathsController deaths;
   final stopped = <String>[];
   late final DeviceTargetController targets;
   late final EncounterTurnsController turns;
@@ -314,6 +317,12 @@ class SpellDevice {
       rollHistory: history,
       gameTable: table,
     );
+    deaths = SpellDeathsController(
+      battleMap: map,
+      npcs: npcs,
+      heroes: heroes,
+      tests: tests,
+    );
     turns = EncounterTurnsController(
       battleMap: map,
       npcs: npcs,
@@ -331,6 +340,11 @@ class SpellDevice {
       final taken = HeroDamageService.apply(own, event, replaced: replaced);
       _hits[event.id] = taken.hit;
       heroes.update(taken.hero);
+      if (event.spellId case final spellId?
+          when taken.hit.healthLost > 0 &&
+              taken.hero.combat.currentHealth == 0) {
+        effects.heroFelled(own.id, spellId);
+      }
       tests.confirmDamage(event.id);
     });
     tests.healthGiven.listen((event) {
@@ -561,16 +575,162 @@ class SpellDevice {
   List<String> get awaited => [
     for (final step in roller.steps)
       '${step.spell.id} '
-          '${step is SpellTurnTest || step is SpellZoneTestStep ? 'test' : 'roll'} '
+          '${_kindOf(step)} '
           '${step.roller.id}'
           '${_isReady(step) ? '' : '?'}',
   ];
+
+  static String _kindOf(SpellTurnStep step) => switch (step) {
+    SpellTurnTest() || SpellZoneTestStep() || SpellHoldTest() => 'test',
+    SpellTurnRoll() || SpellZoneRollStep() => 'roll',
+    SpellWardStep() => 'ward',
+    SpellBlastStep() => 'blast',
+    SpellMoveStep() => 'move',
+  };
 
   static bool _isReady(SpellTurnStep step) => switch (step) {
     SpellTurnRoll(:final isReady) ||
     SpellZoneRollStep(:final isReady) => isReady,
     _ => true,
   };
+
+  // -- Deaths -----------------------------------------------------------------
+
+  // Whose death the game master is asked about, and the spells that answer to it.
+  String? get askedDeath => switch (deaths.awaited) {
+    final death? => [
+      death.id,
+      for (final reaction in death.reactions) reaction.effect.spellId,
+    ].join(' '),
+    null => null,
+  };
+
+  Future<void> confirmDeath({bool isDeclined = false}) async {
+    isDeclined
+        ? deaths.decline(deaths.awaited!)
+        : deaths.confirm(deaths.awaited!, spiritNameOf: _l10n.spellSpiritName);
+    await pumpEventQueue();
+  }
+
+  // Every die of the blast shows [die].
+  Future<void> blast({required int die}) async {
+    this.die = die;
+    await roller.rollBlast(
+      roller.steps.whereType<SpellBlastStep>().first,
+      _l10n,
+    );
+    await pumpEventQueue();
+  }
+
+  Future<void> ward({required int die}) async {
+    this.die = die;
+    await roller.rollWard(roller.steps.whereType<SpellWardStep>().first, _l10n);
+    await pumpEventQueue();
+  }
+
+  Future<void> moveOn(String tokenId) async {
+    roller.moveOn(
+      roller.steps.whereType<SpellMoveStep>().first,
+      token(tokenId),
+    );
+    await pumpEventQueue();
+  }
+
+  // The one caught by a blast makes the test against it.
+  Future<void> holdTest(String tokenId, {required bool passes}) async {
+    die = passes ? 6 : 1;
+    final step = roller.steps.whereType<SpellHoldTest>().firstWhere(
+      (step) => step.target.id == tokenId,
+    );
+    await roller.rollHoldTest(
+      step,
+      _makesRerollableTests
+          ? _rerollable
+          : allowedTestRolls(
+              step.spell.test!.focusIds,
+              roller.characterOf(step.target)!,
+              _l10n,
+            ).first.roll,
+      _l10n,
+    );
+    await pumpEventQueue();
+  }
+
+  // [casterId] deals [damage] of the spell to [on], as with the damage of a cast.
+  Future<DiceRollResult> hitWithSpell(
+    String casterId,
+    String spellId, {
+    required String on,
+    required int damage,
+  }) => _hitWith(
+    casterId,
+    SpellEffectRollSubject(spellId: spellId, isHealing: false),
+    on: on,
+    damage: damage,
+  );
+
+  Future<DiceRollResult> hitWithWeapon(
+    String attackerId,
+    Weapon weapon, {
+    required String on,
+    required int damage,
+  }) => _hitWith(
+    attackerId,
+    DamageRollSubject(weaponName: weapon.name, weapon: weapon),
+    on: on,
+    damage: damage,
+  );
+
+  // The one that dealt the last of those hits, which only it can roll again.
+  late TargetActionResolver lastResolver;
+
+  DiceRollResult sameRoll(DiceRollResult first, {required int die}) =>
+      DiceRollService().createResult(
+        roll: first.roll,
+        diceResults: List.filled(first.roll.diceCount, die),
+      );
+
+  // It pierces armour.
+  Future<DiceRollResult> _hitWith(
+    String attackerId,
+    DiceRollSubject subject, {
+    required String on,
+    required int damage,
+  }) async {
+    final result = _damage(subject, targetOf(token(on)), damage);
+    lastResolver = resolverOf(attackerId)
+      ..hitTarget(result, isPenetrating: true);
+    await pumpEventQueue();
+    return result;
+  }
+
+  static DiceRollResult _damage(
+    DiceRollSubject subject,
+    RollTarget? target,
+    int damage,
+  ) => DiceRollResult(
+    roll: DiceRoll(
+      type: DiceRollType.damage,
+      diceCount: 1,
+      modifier: damage - 1,
+      subject: subject,
+      target: target,
+    ),
+    diceResults: const [1],
+  );
+
+  // The same hit with the dice rolled again.
+  Future<void> rerollDamage(
+    TargetActionResolver by,
+    DiceRollResult first, {
+    required int damage,
+  }) async {
+    by.rerollHit(
+      first,
+      _damage(first.roll.subject!, first.roll.target, damage),
+    );
+    await pumpEventQueue();
+  }
 
   // The one in a zone makes the test against it.
   Future<void> zoneTest(String spellId, {String? by, required bool passes}) {
@@ -707,6 +867,7 @@ class SpellDevice {
   void dispose() {
     turns.dispose();
     targets.dispose();
+    deaths.dispose();
     casts.dispose();
     effects.dispose();
     table.dispose();

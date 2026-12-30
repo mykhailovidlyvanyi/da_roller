@@ -40,6 +40,9 @@ class SpellModifiers {
 
   // Added to the casting rolls only.
   final int spellcasting;
+
+  // Added to the damage of any weapon, and of bare hands.
+  final int damage;
   final int meleeDamage;
 
   // Melee damage that pierces armour, though the rest of the damage does not.
@@ -117,6 +120,7 @@ class SpellModifiers {
     this.meleeAttack = 0,
     this.rangedAttack = 0,
     this.spellcasting = 0,
+    this.damage = 0,
     this.meleeDamage = 0,
     this.penetratingMeleeDamage = 0,
     this.meleeDamageDice = 0,
@@ -163,6 +167,7 @@ class SpellModifiers {
     meleeAttack: meleeAttack,
     rangedAttack: rangedAttack,
     spellcasting: spellcasting,
+    damage: damage,
     meleeDamage: meleeDamage ?? this.meleeDamage,
     penetratingMeleeDamage:
         penetratingMeleeDamage ?? this.penetratingMeleeDamage,
@@ -202,6 +207,7 @@ class SpellModifiers {
     meleeAttack,
     rangedAttack,
     spellcasting,
+    damage,
     meleeDamage,
     penetratingMeleeDamage,
     meleeDamageDice,

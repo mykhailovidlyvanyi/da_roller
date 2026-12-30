@@ -207,6 +207,10 @@ class BattleMapController extends ChangeNotifier {
             action is ShieldFromSpellZone ||
             action is MoveTokensBySpell ||
             action is DispelSpells ||
+            action is UseSpellWard ||
+            action is MarkHeroDead ||
+            action is SettleSpellDeath ||
+            action is UseDeathReaction ||
             _changesSheets(action))) {
       return false;
     }

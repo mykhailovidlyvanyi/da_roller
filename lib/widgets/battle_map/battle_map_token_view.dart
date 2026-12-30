@@ -41,7 +41,8 @@ enum BattleMapTokenMark {
 // shows it as a bar along the bottom of the circle, with [showsHealth] only:
 // the game master sees it, the players do not. A
 // defeated one is grey and crossed out for everyone. A flag for everyone too tells of one
-// on the side it does not have by default, in the colour of the side it is on.
+// on the side it does not have by default, in the colour of the side it is on. A cloud
+// marks a spirit.
 class BattleMapTokenView extends StatelessWidget {
   final BattleMapToken token;
   final double size;
@@ -95,7 +96,8 @@ class BattleMapTokenView extends StatelessWidget {
   static String initialsOf(BattleMapToken token) {
     final letters = token.name
         .split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty)
+        // "(spirit)" is not a part of the name.
+        .where((word) => word.isNotEmpty && !word.startsWith('('))
         .map((word) => word.characters.first.toUpperCase());
 
     if (token.kind == BattleMapTokenKind.npc && token.number > 1) {
@@ -116,6 +118,7 @@ class BattleMapTokenView extends StatelessWidget {
     if (!showsBar &&
         !hasSpells &&
         !token.isOnOtherSide &&
+        !token.isSpirit &&
         number == null &&
         mark == null) {
       return circle;
@@ -143,6 +146,26 @@ class BattleMapTokenView extends StatelessWidget {
               child: Icon(
                 Icons.auto_awesome,
                 size: badge * 0.75,
+                color: AppColors.mana,
+              ),
+            ),
+          ),
+        if (token.isSpirit)
+          Positioned(
+            key: ValueKey('token-spirit-${token.id}'),
+            left: -badge * 0.25,
+            // Above the bar of Health.
+            bottom: barHeight / 2,
+            width: badge,
+            height: badge,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.background,
+              ),
+              child: Icon(
+                Icons.cloud,
+                size: badge * 0.8,
                 color: AppColors.mana,
               ),
             ),

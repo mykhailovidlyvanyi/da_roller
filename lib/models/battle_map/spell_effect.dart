@@ -4,6 +4,29 @@ import 'package:da_roller/models/battle_map/lasting_spell.dart';
 
 export 'package:da_roller/models/battle_map/lasting_spell.dart';
 
+// Which part of its spell an effect is. Each has rules of its own, see
+// SpellEffect.ruleId.
+enum SpellEffectPart {
+  // What the cast puts on its target.
+  main,
+
+  // What a death under the spell has passed on to those around.
+  spread,
+
+  // What keeps the spirit the spell has raised, on the token of that spirit.
+  spirit,
+}
+
+// A test that decides whether an effect works on its target at all. It lives within one
+// turn, whoever has it.
+enum SpellEffectTest {
+  none,
+  awaited,
+
+  // It has failed, but the target may still make it again.
+  rerollable,
+}
+
 // A spell that lasts on a token of the battle map: a hero or a copy of an NPC. What it
 // does to the target is in the catalog, see spellEffectRules.
 class SpellEffect extends LastingSpell {
@@ -18,6 +41,18 @@ class SpellEffect extends LastingSpell {
 
   // Whether the target passed the test against the spell. False without one.
   final bool isResisted;
+
+  final SpellEffectPart part;
+
+  // The Willpower of the caster at the cast.
+  final int willpower;
+
+  // Until it is over the effect does nothing.
+  final SpellEffectTest test;
+
+  // Whether the Health of the target has fallen so low that the caster rolls for the
+  // spell, see SpellWardRule.
+  final bool isFired;
 
   // Whether it ends once the target takes any damage.
   final bool endsOnDamage;
@@ -45,6 +80,10 @@ class SpellEffect extends LastingSpell {
     required this.targetId,
     super.magic = 0,
     super.spellpower = 0,
+    this.willpower = 0,
+    this.part = SpellEffectPart.main,
+    this.test = SpellEffectTest.none,
+    this.isFired = false,
     this.isResisted = false,
     required super.span,
     super.rounds,
@@ -67,6 +106,10 @@ class SpellEffect extends LastingSpell {
     required this.targetId,
     required int resistance,
   }) : isResisted = false,
+       part = SpellEffectPart.main,
+       willpower = 0,
+       test = SpellEffectTest.none,
+       isFired = false,
        endsOnDamage = false,
        putAt = 0,
        triedAt = 0,
@@ -87,6 +130,10 @@ class SpellEffect extends LastingSpell {
 
   String get id => '$castId $targetId';
 
+  // Its key in spellEffectRules.
+  String get ruleId =>
+      part == SpellEffectPart.main ? spellId : '$spellId.${part.name}';
+
   // Whether it is the same spell on the same target as [other], whoever has cast
   // them. A token has only one of these. Of the effects with a [name] it may have
   // many.
@@ -96,6 +143,13 @@ class SpellEffect extends LastingSpell {
       (name == null || other.castId == castId);
 
   SpellEffect copyWith({
+    String? castId,
+    String? targetId,
+    int? spellpower,
+    SpellEffectPart? part,
+    SpellEffectTest? test,
+    bool? isFired,
+    SpellEffectSpan? span,
     int? rounds,
     int? Function()? endRound,
     bool? hasUpkeep,
@@ -106,15 +160,19 @@ class SpellEffect extends LastingSpell {
     int? rerollAt,
     int? failures,
   }) => SpellEffect(
-    castId: castId,
+    castId: castId ?? this.castId,
     spellId: spellId,
     step: step,
     casterId: casterId,
-    targetId: targetId,
+    targetId: targetId ?? this.targetId,
     magic: magic,
-    spellpower: spellpower,
+    spellpower: spellpower ?? this.spellpower,
+    willpower: willpower,
+    part: part ?? this.part,
+    test: test ?? this.test,
+    isFired: isFired ?? this.isFired,
     isResisted: isResisted ?? this.isResisted,
-    span: span,
+    span: span ?? this.span,
     rounds: rounds ?? this.rounds,
     endRound: endRound == null ? this.endRound : endRound(),
     hasUpkeep: hasUpkeep ?? this.hasUpkeep,
@@ -136,6 +194,10 @@ class SpellEffect extends LastingSpell {
     targetId,
     magic,
     spellpower,
+    willpower,
+    part.name,
+    test.name,
+    isFired,
     isResisted,
     span.name,
     rounds,
@@ -160,6 +222,10 @@ class SpellEffect extends LastingSpell {
       other.targetId == targetId &&
       other.magic == magic &&
       other.spellpower == spellpower &&
+      other.willpower == willpower &&
+      other.part == part &&
+      other.test == test &&
+      other.isFired == isFired &&
       other.isResisted == isResisted &&
       other.span == span &&
       other.rounds == rounds &&

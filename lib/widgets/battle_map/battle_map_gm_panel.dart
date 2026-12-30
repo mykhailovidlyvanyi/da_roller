@@ -303,6 +303,15 @@ class BattleMapGmPanel extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // A hero at 0 Health is only dying, so nobody else can tell.
+          if (controller.map.canMarkDead(token.id))
+            IconButton(
+              key: ValueKey('mark-dead-${token.id}'),
+              tooltip: l10n.battleMapMarkDead(token.label),
+              icon: const Icon(Icons.heart_broken, size: 18),
+              onPressed: () =>
+                  controller.perform(MarkHeroDead(token.id), by: _gameMaster),
+            ),
           Builder(
             builder: (context) => IconButton(
               key: ValueKey('add-magical-effect-${token.id}'),

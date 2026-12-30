@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:collection/collection.dart';
 
+import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/spells/spell_durations.dart';
 import 'package:da_roller/data/spells/spell_effects.dart';
 import 'package:da_roller/data/spells/spell_zones.dart';
@@ -352,7 +353,7 @@ class ActiveSpellService {
     SpellModifiers modifiers,
     TokenEffect one,
     Character character,
-  ) => switch (spellEffectRules[one.effect.spellId]) {
+  ) => switch (spellEffectRules[one.effect.ruleId]) {
     final rule? => _forArmor(rule, character, modifiers),
     null => modifiers,
   };
@@ -455,8 +456,10 @@ class ActiveSpellService {
                 _ => _isOfWillpower(subject) ? modifiers.willpowerTests : 0,
               },
         );
-      } else if (subject is DamageRollSubject &&
-          subject.weapon is MeleeWeapon) {
+      } else if (subject is DamageRollSubject) {
+        add(modifiers.damage);
+        if (subject.weapon is! MeleeWeapon) continue;
+
         // Weapon spells need a weapon; Aura of Might works with fists too.
         final isUnarmed = subject.weapon!.id == character.unarmedWeapon.id;
         final worksUnarmed = spellEffectRules[spell.id]?.worksUnarmed ?? false;
@@ -477,6 +480,24 @@ class ActiveSpellService {
     }
 
     return effects;
+  }
+
+  // Whether the damage [roll] of [character] is of a weapon that hurts those only magic
+  // does: a melee one a spell has enchanted, or the Arcane Lance.
+  static bool isOfMagicWeapon(DiceRoll roll, Character character) {
+    final subject = roll.subject;
+
+    if (subject is! DamageRollSubject) return false;
+    if (subject.weapon?.id == EquipmentCatalog.arcaneLance.id) return true;
+
+    return subject.weapon is MeleeWeapon &&
+        subject.weapon!.id != character.unarmedWeapon.id &&
+        spellsInEffect(character).any(
+          (one) =>
+              (spellEffectRules[one.spell.id]?.enchantsWeapons ?? false) &&
+              one.active?.needsUpkeep != true &&
+              (one.onToken?.isWorking ?? true),
+        );
   }
 
   // An attack of a weapon nobody told of is one at close range.

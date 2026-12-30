@@ -12,6 +12,7 @@ import 'package:da_roller/controllers/device_target_controller.dart';
 import 'package:da_roller/controllers/encounter_turns_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/spell_casts_controller.dart';
+import 'package:da_roller/controllers/spell_deaths_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
@@ -72,6 +73,9 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
   // What becomes of their casts after the roll.
   late final SpellCastsController _spellCasts;
 
+  // What the deaths on the map set off.
+  late final SpellDeathsController _spellDeaths;
+
   // The phone may have slept, and missed what the table did.
   late final AppLifecycleListener _lifecycle;
 
@@ -122,6 +126,12 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
       rollHistory: _rollHistory,
       gameTable: _gameTable,
     );
+    _spellDeaths = SpellDeathsController(
+      battleMap: _battleMap,
+      npcs: _npcRoster,
+      heroes: _heroes,
+      tests: _targetTests,
+    );
     _turns = EncounterTurnsController(
       battleMap: _battleMap,
       npcs: _npcRoster,
@@ -138,6 +148,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
     _lifecycle.dispose();
     _deviceTargets.dispose();
     _turns.dispose();
+    _spellDeaths.dispose();
     _spellCasts.dispose();
     _spellEffects.dispose();
     _gameTable.dispose();
@@ -195,6 +206,7 @@ class _DiceRollerAppState extends State<DiceRollerApp> {
                 turns: _turns,
                 spellEffects: _spellEffects,
                 spellCasts: _spellCasts,
+                spellDeaths: _spellDeaths,
               ),
             },
           );

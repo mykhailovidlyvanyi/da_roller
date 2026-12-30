@@ -19,6 +19,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/battle_rules.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/spell_death.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
@@ -120,6 +121,9 @@ class SpellEffectsController extends ChangeNotifier {
   // CharacterCombat.hitsTaken of each sheet when it was kept last.
   final Map<String, int> _hits = {};
 
+  // The Health of each hero when they were kept last.
+  final Map<String, int> _health = {};
+
   bool _isTidying = false;
   bool _isFollowingMap = false;
   bool _isDisposed = false;
@@ -168,7 +172,61 @@ class SpellEffectsController extends ChangeNotifier {
     );
   }
 
-  void _onHeroKept(Character hero) => _onKept(hero.id, hero);
+  void _onHeroKept(Character hero) {
+    final health = hero.combat.currentHealth;
+    final isHurt =
+        hero.combat.hitsTaken > (_hits[hero.id] ?? 0) &&
+        health < (_health[hero.id] ?? health);
+    _health[hero.id] = health;
+    _later(() => _tellHealth(hero.id, isHurt: isHurt));
+    _onKept(hero.id, hero);
+  }
+
+  // The map does not know the Health of a hero, so it hears when that sets off a spell
+  // on them, or brings them back.
+  void _tellHealth(String heroId, {required bool isHurt}) {
+    final map = battleMap.map;
+    final token = map.heroToken(heroId);
+    final health = heroes.byId(heroId)?.combat.currentHealth;
+    if (token == null || health == null) return;
+
+    for (final effect in map.effectsOn(token.id)) {
+      final ward = spellEffectRules[effect.ruleId]?.ward;
+      if (ward == null) continue;
+
+      final isLow = health < ward.below;
+      if (effect.isFired != isLow && (isHurt || !isLow)) {
+        battleMap.perform(
+          FireSpellWard(effect.castId, targetId: token.id, isFired: isLow),
+          by: _actorOf(token),
+        );
+      }
+    }
+
+    final dying = map.deathById(SpellDeath.idOf(token.id, isDying: true));
+    if (health > 0 && (dying?.isAwaited ?? false)) {
+      battleMap.perform(
+        TellHeroDying(token.id, spellId: null),
+        by: _actorOf(token),
+      );
+    }
+  }
+
+  // The damage of the spell [spellId] has just taken the last Health of the hero.
+  void heroFelled(String heroId, String spellId) {
+    if (!(spellEffectRules[spellId]?.death?.isOfOwnDamage ?? false)) return;
+
+    _later(() {
+      final token = battleMap.map.heroToken(heroId);
+      if (token == null || heroes.byId(heroId)?.combat.currentHealth != 0) {
+        return;
+      }
+      battleMap.perform(
+        TellHeroDying(token.id, spellId: spellId),
+        by: _actorOf(token),
+      );
+    });
+  }
 
   // The sheet has changed: what it tells of its casts goes to the map. Not at once,
   // as the map may be telling of a change itself.
@@ -320,11 +378,16 @@ class SpellEffectsController extends ChangeNotifier {
           .firstWhereOrNull((spell) => spell.castId == castId);
 
   // The zone of the cast, or its effect on any of the targets.
+  // One that has still to do something because of a death is there too.
   LastingSpell? _onMap(String castId) =>
       battleMap.map.zoneOf(castId) ??
       battleMap.map.effects.firstWhereOrNull(
         (effect) => effect.castId == castId,
-      );
+      ) ??
+      battleMap.map.deaths
+          .map((death) => death.reactionOf(castId)?.effect)
+          .nonNulls
+          .firstOrNull;
 
   bool _isOnMap(String castId) => _onMap(castId) != null;
 
@@ -336,6 +399,8 @@ class SpellEffectsController extends ChangeNotifier {
     var hasChanged = false;
     _isFollowingMap = true;
     for (final hero in heroes.all) {
+      _health.putIfAbsent(hero.id, () => hero.combat.currentHealth);
+      _hits.putIfAbsent(hero.id, () => hero.combat.hitsTaken);
       final now = _withEffects(hero);
       if (identical(now, hero)) continue;
 
@@ -503,6 +568,10 @@ class SpellEffectsController extends ChangeNotifier {
         SpellRollService.magicAttribute,
       ),
       spellpower: SpellRollService.spellpower(spell, caster.attributes) + bonus,
+      willpower: SpellRollService.attributeValue(
+        caster.attributes,
+        SpellRollService.willpowerAttribute,
+      ),
       isResisted: isResisted,
       span: span,
       rounds: rounds,
@@ -682,6 +751,7 @@ class SpellEffectsController extends ChangeNotifier {
           map.tokens.where(
             (token) =>
                 token.side == caster.side &&
+                !token.isDefeated &&
                 BattleMap.metersBetween(token.cell, caster.cell) <= radius,
           ),
         );

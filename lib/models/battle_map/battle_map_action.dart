@@ -64,9 +64,14 @@ class ChangeBattleMapTokenHealth extends BattleMapAction {
   final String tokenId;
   final int change;
 
+  // The spell whose damage it is, for those that answer to their own damage only. Null
+  // for all the rest, the blast of such a spell too.
+  final String? spellId;
+
   const ChangeBattleMapTokenHealth({
     required this.tokenId,
     required this.change,
+    this.spellId,
   });
 }
 
@@ -270,6 +275,85 @@ class DismissSpellZoneEvent extends BattleMapAction {
   final String eventId;
 
   const DismissSpellZoneEvent(this.eventId);
+}
+
+// The Health of the hero [targetId] has fallen so low that the spell [castId] on them
+// works, see SpellWardRule, or is no longer that low when not [isFired]. The one who holds the token of the hero may: the map knows
+// only the Health of the NPCs.
+class FireSpellWard extends BattleMapAction {
+  final String castId;
+  final String targetId;
+
+  final bool isFired;
+
+  const FireSpellWard(
+    this.castId, {
+    required this.targetId,
+    this.isFired = true,
+  });
+}
+
+// The caster of [castId] has rolled what it gives [targetId], and the spell is over. The
+// one who holds the token of the caster may.
+class UseSpellWard extends BattleMapAction {
+  final String castId;
+  final String targetId;
+
+  const UseSpellWard(this.castId, {required this.targetId});
+}
+
+// The damage of [spellId] has brought the hero [tokenId] to 0 Health, or they are above
+// it again when it is null. The one who holds the token of the hero may.
+class TellHeroDying extends BattleMapAction {
+  final String tokenId;
+  final String? spellId;
+
+  const TellHeroDying(this.tokenId, {required this.spellId});
+}
+
+// The game master tells that the hero [tokenId] is dead.
+class MarkHeroDead extends BattleMapAction {
+  final String tokenId;
+
+  const MarkHeroDead(this.tokenId);
+}
+
+// The game master confirms the death [deathId], see SpellDeath.id, or declines it: then
+// no spell answers to it.
+class SettleSpellDeath extends BattleMapAction {
+  final String deathId;
+  final bool isConfirmed;
+
+  // The token of the spirit that rises and its name. Null when none does.
+  final ({String tokenId, String name})? spirit;
+
+  const SettleSpellDeath(
+    this.deathId, {
+    required this.isConfirmed,
+    this.spirit,
+  });
+}
+
+// What the spell [castId] does after the confirmed death [deathId] is done: its blast is
+// rolled, it has gone on to [nextTargetId], or the mage gets what the death gives. The
+// one who holds the token of the caster may, and the owner of the dead one for the last
+// of these.
+class UseDeathReaction extends BattleMapAction {
+  final String deathId;
+  final String castId;
+
+  // Null for a spell that goes nowhere.
+  final String? nextTargetId;
+
+  // Whether it comes to nothing.
+  final bool isDropped;
+
+  const UseDeathReaction(
+    this.deathId, {
+    required this.castId,
+    this.nextTargetId,
+    this.isDropped = false,
+  });
 }
 
 // Which way a spell moves the tokens, along the straight line through [center] of

@@ -15,6 +15,7 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/spell_death.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
@@ -299,6 +300,119 @@ class SpellTurnRoller {
     }
   }
 
+  // The one caught by a blast makes [test] not to be held by its spell.
+  Future<void> rollHoldTest(
+    SpellHoldTest step,
+    DiceRoll test,
+    AppLocalizations l10n,
+  ) async {
+    final effect = step.effect;
+    final turnId = battleMap.turnId;
+    final result = await _rollAgainst(
+      effect,
+      step.spell,
+      step.target,
+      test,
+      l10n,
+    );
+    if (result == null) return;
+
+    final hasPassed = result.isSuccess ?? false;
+    if (!hasPassed && canReroll(result)) {
+      _open[result.id] = ({required hasPassed}) =>
+          _resist(effect, null, turnId, hasPassed: hasPassed);
+      _resist(effect, null, turnId, hasPassed: false, canReroll: true);
+    } else {
+      _resist(effect, null, turnId, hasPassed: hasPassed);
+    }
+  }
+
+  // -- Losses of Health and deaths --------------------------------------------
+
+  // The caster rolls the healing of a spell that has waited for the loss of Health.
+  Future<void> rollWard(SpellWardStep step, AppLocalizations l10n) async {
+    if (!rollsFor(step.caster)) return;
+
+    final turnId = battleMap.turnId;
+    final result = await roll(step.caster, wardRollOf(step, l10n));
+    if (result == null) return;
+
+    final isCounted = battleMap.perform(
+      UseSpellWard(step.effect.castId, targetId: step.effect.targetId),
+      by: by(),
+      turnId: () => turnId,
+    );
+    if (isCounted && resolvesAttacks) targets.healTarget(result);
+  }
+
+  DiceRoll wardRollOf(SpellWardStep step, AppLocalizations l10n) => _rollBy(
+    step.effect,
+    step.spell,
+    step.caster,
+    step.roll,
+    step.target,
+    l10n,
+  );
+
+  // The caster rolls the damage of a blast. It pierces no armour, and is not that of the
+  // spell itself for those that answer only to theirs.
+  Future<void> rollBlast(SpellBlastStep step, AppLocalizations l10n) async {
+    if (!rollsFor(step.caster)) return;
+
+    final turnId = battleMap.turnId;
+    final result = await roll(step.caster, blastRollOf(step, l10n));
+    if (result == null) return;
+
+    final isCounted = _useReaction(step.death, step.effect, turnId: turnId);
+    if (!isCounted || !resolvesAttacks) return;
+
+    targets.hitTargets(
+      result,
+      [
+        for (final target in step.targets)
+          (
+            target: TargetActionResolver.targetOf(target),
+            share: (dice: result.diceResults.length, bonus: 0),
+          ),
+      ],
+      isPenetrating: step.roll.isPenetrating,
+      isBlast: true,
+    );
+  }
+
+  DiceRoll blastRollOf(SpellBlastStep step, AppLocalizations l10n) =>
+      _rollBy(step.effect, step.spell, step.caster, step.roll, null, l10n);
+
+  // The spell goes on to [next].
+  void moveOn(SpellMoveStep step, BattleMapToken next) =>
+      _useReaction(step.death, step.effect, nextTargetId: next.id);
+
+  // Nothing comes of what the spell of [step] still has to do because of a death.
+  void drop(SpellTurnStep step) {
+    if (step
+        case SpellBlastStep(:final death, :final effect) ||
+            SpellMoveStep(:final death, :final effect)) {
+      _useReaction(death, effect, isDropped: true);
+    }
+  }
+
+  bool _useReaction(
+    SpellDeath death,
+    SpellEffect effect, {
+    String? nextTargetId,
+    bool isDropped = false,
+    String? turnId,
+  }) => battleMap.perform(
+    UseDeathReaction(
+      death.id,
+      castId: effect.castId,
+      nextTargetId: nextTargetId,
+      isDropped: isDropped,
+    ),
+    by: by(),
+    turnId: () => turnId ?? battleMap.turnId,
+  );
+
   // The caster rolls the damage of a zone. Magic is that of the cast.
   //
   // TODO: Think over how to deal it only once. When the connection is lost for long
@@ -411,7 +525,7 @@ class SpellTurnRoller {
   }
 
   static SpellTurnRule? _ruleOf(SpellEffect effect) =>
-      spellEffectRules[effect.spellId]?.turn;
+      spellEffectRules[effect.ruleId]?.turn;
 
   static void _pay(CharacterCombat combat, SpellEffect effect) {
     final cost = _ruleOf(effect)?.escape.cost ?? ActionCost.free;
@@ -474,6 +588,11 @@ class SpellTurnRoller {
               name: SpellRollService.magicAttribute,
               baseValue: source.magic,
             ),
+            if (source is SpellEffect)
+              CharacterAttribute(
+                name: SpellRollService.willpowerAttribute,
+                baseValue: source.willpower,
+              ),
           ],
           attributeLabel: l10n.attribute,
           bonusLabel: l10n.spellBonus,

@@ -29,7 +29,8 @@ class SpellEffectService {
     bool isResisted = false,
     int failures = 0,
   }) {
-    final given = isResisted ? rule.resisted : rule.modifiers;
+    final onFailure = failures == 0 ? null : rule.turn?.onFailure;
+    final given = isResisted ? rule.resisted : onFailure ?? rule.modifiers;
     if (given == null) return const SpellModifiers();
 
     final perFailure = rule.turn?.speedPerFailure ?? 0;
@@ -63,7 +64,7 @@ class SpellEffectService {
 
     final found = <TokenEffect>[
       for (final effect in map.effects)
-        if (spellEffectRules[effect.spellId] case final rule?
+        if (spellEffectRules[effect.ruleId] case final rule?
             when _reaches(map, effect, rule, token))
           _resolve(map, effect, rule, token),
       for (final zone in map.zones)

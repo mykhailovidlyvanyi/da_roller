@@ -19,6 +19,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/dice/dice_roll_result.dart';
+import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
@@ -27,6 +28,7 @@ import 'package:da_roller/models/spells/spell_test.dart';
 import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/mana_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
@@ -37,6 +39,9 @@ import 'package:da_roller/services/target_test_service.dart';
 // against on the battle map: what protects a target, the Health a hit takes and
 // a spell gives, and the tests of spells. The same for a hero and for the NPCs
 // of the game master.
+// Where damage comes from: the spell it is of, or a weapon no spell has enchanted.
+typedef DamageSource = ({String? spellId, bool isOrdinaryWeapon});
+
 class TargetActionResolver {
   final BattleMapController? battleMap;
   final NpcRosterController? npcs;
@@ -85,6 +90,7 @@ class TargetActionResolver {
       int healthBefore,
       int? step,
       RollTarget? drainedBy,
+      DamageSource source,
     })
   >
   _hits = {};
@@ -92,7 +98,12 @@ class TargetActionResolver {
   // The same for the damage sent to other devices, with its id.
   final Map<
     DiceRollResult,
-    ({bool isPenetrating, String id, RollTarget? drainedBy})
+    ({
+      bool isPenetrating,
+      String id,
+      RollTarget? drainedBy,
+      DamageSource source,
+    })
   >
   _sentHits = {};
 
@@ -144,6 +155,30 @@ class TargetActionResolver {
         ? const []
         : SpellEffectService.effectsOn(map, token.id);
   }
+
+  // What the damage [roll] of the one who acts comes from.
+  DamageSource _sourceOf(DiceRollResult roll) {
+    final subject = roll.roll.subject;
+    if (subject is SpellEffectRollSubject) {
+      return (spellId: subject.spellId, isOrdinaryWeapon: false);
+    }
+    if (subject is! DamageRollSubject) return _noSource;
+
+    final token = _actorToken;
+    final attacker = switch (_casterId) {
+      final id? => heroById?.call(id),
+      null => token == null ? null : npcs?.copyOf(token)?.character,
+    };
+    final isMagic =
+        attacker != null &&
+        ActiveSpellService.isOfMagicWeapon(roll.roll, attacker);
+    return (spellId: null, isOrdinaryWeapon: !isMagic);
+  }
+
+  static const DamageSource _noSource = (
+    spellId: null,
+    isOrdinaryWeapon: false,
+  );
 
   static RollTarget targetOf(BattleMapToken token) => RollTarget(
     name: token.label,
@@ -368,6 +403,7 @@ class TargetActionResolver {
         penetrating: damage.roll.penetratingBonus,
         turnId: _turnId,
         drainedBy: drainedBy,
+        source: _sourceOf(damage),
       );
       _giveDrained(damage, dealt, drainedBy);
     }
@@ -409,6 +445,10 @@ class TargetActionResolver {
     final target = event.target;
     if (target.characterId != null || statsOf(target) == null) return null;
 
+    final source = (
+      spellId: event.spellId,
+      isOrdinaryWeapon: event.isOrdinaryWeapon,
+    );
     final replacesId = event.replacesId;
     if (replacesId != null && _hits.containsKey(replacesId)) {
       return _replaceHit(
@@ -427,8 +467,52 @@ class TargetActionResolver {
       isPenetrating: event.isPenetrating,
       penetrating: event.penetrating,
       turnId: event.turnId,
+      source: source,
     );
   }
+
+  // Whether nothing of a hit from [source] hurts [target], see BattleMapToken.isSpirit.
+  bool _isSpared(RollTarget target, DamageSource source) =>
+      source.isOrdinaryWeapon &&
+      (battleMap?.map.tokenById(target.tokenId)?.isSpirit ?? false);
+
+  // Tells the game master of a hit that has done nothing, who may count it after all.
+  void _noteSpared(
+    Object key,
+    RollTarget target,
+    int damage, {
+    required int penetrating,
+    required String? turnId,
+    Object? replaced,
+  }) => npcs?.onHitSpared?.call((
+    key: key,
+    replacedKey: replaced,
+    target: target,
+    damage: damage,
+    turnId: turnId,
+    count: () {
+      final hit = _hits[key];
+      if (hit == null || _isTurnRewound) return;
+
+      _hits[key] = (
+        isPenetrating: hit.isPenetrating,
+        healthLost: hit.healthLost,
+        bonusLost: hit.bonusLost,
+        healthBefore: hit.healthBefore,
+        step: hit.step,
+        drainedBy: hit.drainedBy,
+        source: _noSource,
+      );
+      _replaceHit(
+        key,
+        key,
+        target,
+        damage,
+        penetrating: penetrating,
+        turnId: turnId,
+      );
+    },
+  ));
 
   // Returns how much of the damage got through the armour, though the target may
   // have had less Health, and 0 when it did nothing. So does [_replaceHit].
@@ -440,16 +524,24 @@ class TargetActionResolver {
     int penetrating = 0,
     required String? turnId,
     RollTarget? drainedBy,
+    DamageSource source = _noSource,
   }) {
-    final stats = statsOf(target);
-    if (stats == null) return 0;
+    final own = statsOf(target);
+    if (own == null) return 0;
 
+    final isSpared = _isSpared(target, source);
+    final stats = isSpared ? own.immune : own;
     final healthLost = stats.healthLost(
       damage,
       isPenetrating: isPenetrating,
       penetrating: penetrating,
     );
-    final health = _changeHealth(target, -healthLost, turnId: turnId);
+    final health = _changeHealth(
+      target,
+      -healthLost,
+      turnId: turnId,
+      spellId: source.spellId,
+    );
     if (health == null) return 0;
 
     _hits[key] = (
@@ -459,7 +551,17 @@ class TargetActionResolver {
       healthBefore: health.before,
       step: health.step,
       drainedBy: drainedBy,
+      source: source,
     );
+    if (isSpared) {
+      _noteSpared(
+        key,
+        target,
+        damage,
+        penetrating: penetrating,
+        turnId: turnId,
+      );
+    }
     _noteHealth(
       target,
       before: health.before,
@@ -476,8 +578,8 @@ class TargetActionResolver {
   }
 
   // The rolls several targets shared, by DiceRollResult.id, for their rerolls.
-  final Map<String, ({List<TargetHit> hits, bool isPenetrating})> _sharedHits =
-      {};
+  final Map<String, ({List<TargetHit> hits, bool isPenetrating, bool isBlast})>
+  _sharedHits = {};
   final Map<String, List<RollTarget>> _sharedHealings = {};
 
   // The id of what [target] gets from the roll it shares with others.
@@ -491,16 +593,24 @@ class TargetActionResolver {
   // The damage each target takes from [damage], as the targets of an area and the
   // secondary targets of a spell share one roll. A hero gets it on their own
   // sheet, an NPC of this device on its token, and the device of another NPC gets
-  // it from the table. [replaced] is the roll it is made again for.
+  // it from the table. With [isBlast] a death under the spell has caused it, which does
+  // not count as the damage of the spell itself. [replaced] is the roll it is made again
+  // for.
   void hitTargets(
     DiceRollResult damage,
     List<TargetHit> hits, {
     required bool isPenetrating,
+    bool isBlast = false,
     DiceRollResult? replaced,
   }) {
     if (_isTurnRewound) return;
 
-    _sharedHits[damage.id] = (hits: hits, isPenetrating: isPenetrating);
+    _sharedHits[damage.id] = (
+      hits: hits,
+      isPenetrating: isPenetrating,
+      isBlast: isBlast,
+    );
+    final source = isBlast ? _noSource : _sourceOf(damage);
     final tests = this.tests;
     final turnId = _turnId;
     for (final (:target, :share) in hits) {
@@ -514,13 +624,22 @@ class TargetActionResolver {
           target: target,
           damage: amount,
           isPenetrating: isPenetrating,
+          spellId: source.spellId,
+          isOrdinaryWeapon: source.isOrdinaryWeapon,
           damageId: id,
           replacesId: replacesId,
         );
       } else if (replacesId != null) {
         _replaceHit(replacesId, id, target, amount, turnId: turnId);
       } else {
-        _hit(id, target, amount, isPenetrating: isPenetrating, turnId: turnId);
+        _hit(
+          id,
+          target,
+          amount,
+          isPenetrating: isPenetrating,
+          turnId: turnId,
+          source: source,
+        );
       }
     }
   }
@@ -545,8 +664,18 @@ class TargetActionResolver {
       healTargets(reroll, targets, replaced: first);
       return;
     }
-    if (_sharedHits.remove(first.id) case (:final hits, :final isPenetrating)) {
-      hitTargets(reroll, hits, isPenetrating: isPenetrating, replaced: first);
+    if (_sharedHits.remove(first.id) case (
+      :final hits,
+      :final isPenetrating,
+      :final isBlast,
+    )) {
+      hitTargets(
+        reroll,
+        hits,
+        isPenetrating: isPenetrating,
+        isBlast: isBlast,
+        replaced: first,
+      );
       return;
     }
 
@@ -557,6 +686,7 @@ class TargetActionResolver {
         isPenetrating: sent.isPenetrating,
         replacesId: sent.id,
         drainedBy: sent.drainedBy,
+        source: sent.source,
       );
       return;
     }
@@ -586,9 +716,11 @@ class TargetActionResolver {
     final hit = _hits[first];
     if (hit == null) return 0;
 
-    final stats = statsOf(target);
-    if (stats == null) return 0;
+    final own = statsOf(target);
+    if (own == null) return 0;
 
+    final isSpared = _isSpared(target, hit.source);
+    final stats = isSpared ? own.immune : own;
     final healthLost = stats.healthLost(
       damage,
       isPenetrating: hit.isPenetrating,
@@ -602,6 +734,7 @@ class TargetActionResolver {
       stillLost - healthLost,
       turnId: turnId,
       replaced: (healthLost: stillLost, bonusLost: hit.bonusLost),
+      spellId: hit.source.spellId,
     );
     if (health == null) return 0;
 
@@ -617,7 +750,18 @@ class TargetActionResolver {
       healthBefore: healthBefore,
       step: health.step,
       drainedBy: hit.drainedBy,
+      source: hit.source,
     );
+    if (isSpared) {
+      _noteSpared(
+        key,
+        target,
+        damage,
+        penetrating: penetrating,
+        turnId: turnId,
+        replaced: first,
+      );
+    }
     _noteHealth(
       target,
       before: healthBefore,
@@ -950,6 +1094,7 @@ class TargetActionResolver {
     String? replacesId,
     String? damageId,
     RollTarget? drainedBy,
+    DamageSource? source,
   }) {
     final tests = this.tests;
     final target = damage.roll.target;
@@ -957,12 +1102,16 @@ class TargetActionResolver {
       return false;
     }
 
+    final from = source ?? _sourceOf(damage);
+
     final id = tests.dealDamage(
       target: target,
       damage: damage.total,
       isPenetrating: isPenetrating,
       penetrating: damage.roll.penetratingBonus,
       drainedBy: drainedBy,
+      spellId: from.spellId,
+      isOrdinaryWeapon: from.isOrdinaryWeapon,
       replacesId: replacesId,
       damageId: damageId,
     );
@@ -970,6 +1119,7 @@ class TargetActionResolver {
       isPenetrating: isPenetrating,
       id: id,
       drainedBy: drainedBy,
+      source: from,
     );
     return true;
   }
@@ -984,6 +1134,7 @@ class TargetActionResolver {
     int change, {
     required String? turnId,
     ({int healthLost, int bonusLost})? replaced,
+    String? spellId,
   }) {
     final battleMap = this.battleMap;
     final actor = isGameMaster
@@ -1011,6 +1162,7 @@ class TargetActionResolver {
         ChangeBattleMapTokenHealth(
           tokenId: token.id,
           change: change + bonusLost,
+          spellId: spellId,
         ),
         by: actor,
         turnId: () => turnId,

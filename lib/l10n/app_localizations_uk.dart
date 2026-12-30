@@ -3858,4 +3858,112 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get effectNoCasting => 'не може накладати заклинання';
+
+  @override
+  String get spellHealthPanelTitle => 'Заклинання і Здоров\'я';
+
+  @override
+  String spellDyingTitle(String name) {
+    return '$name: Здоров\'я впало до 0';
+  }
+
+  @override
+  String spellDeathTitle(String name) {
+    return '$name: смерть';
+  }
+
+  @override
+  String spellDeathBlast(String dice, String names) {
+    return 'Вибух, шкода $dice: $names';
+  }
+
+  @override
+  String spellDeathBlastNobody(int meters) {
+    return 'Вибух, але в радіусі $meters м нікого немає';
+  }
+
+  @override
+  String spellDeathMove(int meters, String caster) {
+    return 'Переходить на іншого ворога в радіусі $meters м. Вибирає $caster';
+  }
+
+  @override
+  String spellDeathSpirit(String caster, int rounds) {
+    return 'З\'являється дух. На чиєму боці: $caster. Раундів: $rounds';
+  }
+
+  @override
+  String spellDeathHealth(String name) {
+    return '$name отримує Здоров\'я за Статуру померлого';
+  }
+
+  @override
+  String spellDeathMana(String name) {
+    return '$name отримує ману за Магію померлого';
+  }
+
+  @override
+  String spellDeathWard(String spell) {
+    return '$spell ще може вилікувати: спершу дочекайся кидка';
+  }
+
+  @override
+  String get spellDeathConfirm => 'Підтвердити';
+
+  @override
+  String get spellDeathDecline => 'Відхилити';
+
+  @override
+  String spellSpiritName(String name) {
+    return '$name (дух)';
+  }
+
+  @override
+  String spellSparedHit(int damage) {
+    return 'Звичайна зброя не шкодить духу. Шкода влучання: $damage';
+  }
+
+  @override
+  String get spellSparedHitCount => 'Зарахувати шкоду';
+
+  @override
+  String spellBlastFrom(String name, String targets) {
+    return 'Вибух: $name. Зачепило: $targets';
+  }
+
+  @override
+  String spellMoveFrom(String name) {
+    return '$name: смерть. На кого переходить заклинання?';
+  }
+
+  @override
+  String get spellMoveNobody => 'Поруч немає ворога';
+
+  @override
+  String spellMoveWaiting(String name) {
+    return '$name вибирає нову ціль';
+  }
+
+  @override
+  String get spellReactionDrop => 'Пропустити';
+
+  @override
+  String spellWardFired(String name) {
+    return '$name: лишилося мало Здоров\'я';
+  }
+
+  @override
+  String spellHoldFrom(String name) {
+    return '$name: зачепило вибухом';
+  }
+
+  @override
+  String battleMapMarkDead(String name) {
+    return '$name: позначити смерть';
+  }
+
+  @override
+  String effectDamage(String bonus) {
+    return '$bonus до шкоди';
+  }
 }

@@ -13,6 +13,7 @@ import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/spell_death.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/spells/spell_area.dart';
@@ -49,12 +50,16 @@ class BattleMap {
   // What the zones wait for now, and the tokens a spell pushed into something.
   final List<SpellZoneEvent> zoneEvents;
 
+  // The deaths some spells answer to.
+  final List<SpellDeath> deaths;
+
   const BattleMap()
     : tokens = const [],
       encounter = null,
       effects = const [],
       zones = const [],
-      zoneEvents = const [];
+      zoneEvents = const [],
+      deaths = const [];
 
   factory BattleMap._(
     Iterable<BattleMapToken> tokens,
@@ -62,6 +67,7 @@ class BattleMap {
     Iterable<SpellEffect> effects,
     Iterable<SpellZone> zones,
     Iterable<SpellZoneEvent> zoneEvents,
+    Iterable<SpellDeath> deaths,
   ) {
     final ids = {for (final token in tokens) token.id};
     // A zone around the caster goes with their token.
@@ -87,6 +93,7 @@ class BattleMap {
                   castIds.contains(event.castId)),
         ),
       ),
+      List.unmodifiable(deaths.where((death) => ids.contains(death.tokenId))),
     );
   }
 
@@ -96,6 +103,7 @@ class BattleMap {
     this.effects,
     this.zones,
     this.zoneEvents,
+    this.deaths,
   );
 
   BattleMap _copy({
@@ -104,12 +112,14 @@ class BattleMap {
     Iterable<SpellEffect>? effects,
     Iterable<SpellZone>? zones,
     Iterable<SpellZoneEvent>? zoneEvents,
+    Iterable<SpellDeath>? deaths,
   }) => BattleMap._(
     tokens ?? this.tokens,
     encounter == null ? this.encounter : encounter(),
     effects ?? this.effects,
     zones ?? this.zones,
     zoneEvents ?? this.zoneEvents,
+    deaths ?? this.deaths,
   );
 
   // This map with other tokens, and the fight that goes on with them.
@@ -127,7 +137,25 @@ class BattleMap {
         ? this
         : _copy(encounter: () => settled);
 
-    return map._withoutEnded();
+    final left = map._withoutEnded()._withoutSpirits();
+    return left.tokens.length == tokens.length ? left : left._settled();
+  }
+
+  // A spirit stays only as long as the spell that keeps it.
+  BattleMap _withoutSpirits() {
+    if (!tokens.any((token) => token.isSpirit)) return this;
+
+    final kept = {
+      for (final effect in effects)
+        if (effect.part == SpellEffectPart.spirit) effect.targetId,
+    };
+    return tokens.every((token) => !token.isSpirit || kept.contains(token.id))
+        ? this
+        : _copy(
+            tokens: tokens.where(
+              (token) => !token.isSpirit || kept.contains(token.id),
+            ),
+          );
   }
 
   // -- Spell effects ----------------------------------------------------------
@@ -183,7 +211,8 @@ class BattleMap {
       _canAct(tokenId) && encounter?.combatantOf(tokenId) != null;
 
   BattleMap _withoutEnded() {
-    if (effects.isEmpty && zones.isEmpty || encounter?.hasBegun != true) {
+    if (effects.isEmpty && zones.isEmpty && deaths.isEmpty ||
+        encounter?.hasBegun != true) {
       return this;
     }
 
@@ -203,10 +232,17 @@ class BattleMap {
               ? zone
               : zone.copyWith(endRound: () => endRound),
     ];
+    // The rounds of a spell that has still to go on to somebody run too.
+    final leftDeaths = _deathsWith((reaction) {
+      final effect = reaction.effect;
+      return _deathRuleOf(effect)?.result != SpellDeathResult.move ||
+          !_hasEnded(effect, _endRoundOf(effect));
+    });
     return const ListEquality<SpellEffect>().equals(leftEffects, effects) &&
-            const ListEquality<SpellZone>().equals(leftZones, zones)
+            const ListEquality<SpellZone>().equals(leftZones, zones) &&
+            const ListEquality<SpellDeath>().equals(leftDeaths, deaths)
         ? this
-        : _copy(effects: leftEffects, zones: leftZones);
+        : _copy(effects: leftEffects, zones: leftZones, deaths: leftDeaths);
   }
 
   // The last round of [spell], once a fight counts them.
@@ -264,11 +300,13 @@ class BattleMap {
     Iterable<SpellEffect> effects, {
     Iterable<SpellZone>? zones,
     Iterable<SpellZoneEvent>? zoneEvents,
+    Iterable<SpellDeath>? deaths,
   }) {
     final next = _copy(
       effects: effects,
       zones: zones,
       zoneEvents: zoneEvents,
+      deaths: deaths,
     )._settled();
     return next == this ? null : next;
   }
@@ -349,6 +387,13 @@ class BattleMap {
                 !_controlsCaster(zone, by))
               zone,
         ],
+        deaths: _deathsWith(
+          (reaction) =>
+              reaction.effect.castId != action.castId ||
+              (action.targetId ?? reaction.effect.targetId) !=
+                  reaction.effect.targetId ||
+              !_controlsCaster(reaction.effect, by),
+        ),
       );
 
   BattleMap? _dispel(DispelSpells action, BattleMapActor by) {
@@ -368,6 +413,12 @@ class BattleMap {
         for (final zone in zones)
           if (!gone.contains((castId: zone.castId, targetId: null))) zone,
       ],
+      deaths: _deathsWith(
+        (reaction) => !gone.contains((
+          castId: reaction.effect.castId,
+          targetId: reaction.effect.targetId,
+        )),
+      ),
     );
   }
 
@@ -390,8 +441,19 @@ class BattleMap {
       for (final effect in effects)
         if (effect.castId != action.castId || effect.targetId != target.id)
           effect
-        else if (action.hasPassed) ...[
-          if (action.staysResisted)
+        // The test that decides whether it works at all.
+        else if (turn == null && effect.test != SpellEffectTest.none) ...[
+          if (!action.hasPassed)
+            effect.copyWith(
+              test: action.canReroll
+                  ? SpellEffectTest.rerollable
+                  : SpellEffectTest.none,
+              putAt: turnsOf(target.id),
+            ),
+        ] else if (action.hasPassed) ...[
+          if (spellEffectRules[effect.ruleId]?.turn?.goesOnWhenPassed ?? false)
+            effect.copyWith(triedAt: turn, rerollAt: 0, failures: 0)
+          else if (action.staysResisted)
             effect.copyWith(
               isResisted: true,
               triedAt: turn,
@@ -424,6 +486,450 @@ class BattleMap {
               effect,
         ])
       : null;
+
+  // -- Losses of Health and deaths --------------------------------------------
+
+  // Whether [effect] does what it does now.
+  bool isWorking(SpellEffect effect) =>
+      effect.test == SpellEffectTest.none &&
+      !effect.isResisted &&
+      roundsLeftOf(effect) != 0;
+
+  // The effects of the token with those that wait for its Health to fall below their
+  // threshold set off by [health], or no longer when it is above that again.
+  List<SpellEffect> _wardsAt(
+    String tokenId,
+    int health, {
+    required bool isHurt,
+  }) => [
+    for (final effect in effects)
+      if (spellEffectRules[effect.ruleId]?.ward case final ward?
+          when effect.targetId == tokenId)
+        health >= ward.below
+            ? effect.copyWith(isFired: false)
+            : isHurt && isWorking(effect)
+            ? effect.copyWith(isFired: true)
+            : effect
+      else
+        effect,
+  ];
+
+  BattleMap? _fireWard(FireSpellWard action, BattleMapActor by) {
+    final target = tokenById(action.targetId);
+    if (target == null || !by.controls(target)) return null;
+
+    return _withEffects([
+      for (final effect in effects)
+        effect.castId == action.castId &&
+                effect.targetId == target.id &&
+                spellEffectRules[effect.ruleId]?.ward != null &&
+                (!action.isFired || isWorking(effect))
+            ? effect.copyWith(isFired: action.isFired)
+            : effect,
+    ]);
+  }
+
+  BattleMap? _useWard(UseSpellWard action, BattleMapActor by) => _withEffects([
+    for (final effect in effects)
+      if (effect.castId != action.castId ||
+          effect.targetId != action.targetId ||
+          !effect.isFired ||
+          !_controlsCaster(effect, by))
+        effect,
+  ]);
+
+  static SpellDeathRule? _deathRuleOf(SpellEffect effect) =>
+      spellEffectRules[effect.ruleId]?.death;
+
+  SpellDeath? deathById(String id) =>
+      deaths.firstWhereOrNull((death) => death.id == id);
+
+  // The deaths with only those of their reactions [isLeft] tells of.
+  List<SpellDeath> _deathsWith(bool Function(DeathReaction) isLeft) => [
+    for (final death in deaths)
+      death.reactions.every(isLeft)
+          ? death
+          : death.copyWith(reactions: death.reactions.where(isLeft)),
+  ];
+
+  // The spells that answer to the death of [dead], the same order on every device. With
+  // [spellId] it was the damage of that spell. [isDying] is for a hero who has only
+  // fallen to 0 Health.
+  List<SpellEffect> _answersTo(
+    BattleMapToken dead, {
+    String? spellId,
+    bool isDying = false,
+  }) {
+    final answers = <SpellEffect>[];
+    for (final effect in effects) {
+      final rule = _deathRuleOf(effect);
+      final target = tokenById(effect.targetId);
+      if (rule == null || target == null || !isWorking(effect)) continue;
+      if (isDying && !rule.isOfOwnDamage) continue;
+      if (rule.isOfOwnDamage && effect.spellId != spellId) continue;
+
+      final isAnswer = switch (rule.result) {
+        SpellDeathResult.blast => target.id == dead.id,
+        SpellDeathResult.move =>
+          target.id == dead.id && nextTargetsOf(dead.id, effect).isNotEmpty,
+        SpellDeathResult.spirit =>
+          target.id == dead.id &&
+              dead.kind == BattleMapTokenKind.npc &&
+              !dead.isSpirit,
+        SpellDeathResult.health || SpellDeathResult.mana =>
+          target.id != dead.id &&
+              !dead.isSpirit &&
+              !target.isDefeated &&
+              metersBetween(target.cell, dead.cell) <= rule.meters,
+      };
+      if (isAnswer) answers.add(effect);
+    }
+    answers.sort((a, b) => a.id.compareTo(b.id));
+
+    // Only one spirit rises from a body: the one that stays longer.
+    int spiritRoundsOf(SpellEffect effect) =>
+        _deathRuleOf(effect)!.result == SpellDeathResult.spirit
+        ? spiritRounds(effect)
+        : 0;
+    final best = answers.fold<SpellEffect?>(
+      null,
+      (best, effect) =>
+          spiritRoundsOf(effect) > (best == null ? 0 : spiritRoundsOf(best))
+          ? effect
+          : best,
+    );
+    return [
+      for (final effect in answers)
+        if (spiritRoundsOf(effect) == 0 || effect == best) effect,
+    ];
+  }
+
+  // For how long the spirit [effect] raises stays.
+  static int spiritRounds(SpellEffect effect) =>
+      max(1, effect.willpower) *
+      (_deathRuleOf(effect)?.roundsPerWillpower ?? 0);
+
+  // The enemies of the caster [effect] may go on to from the dead [tokenId].
+  List<BattleMapToken> nextTargetsOf(String tokenId, SpellEffect effect) {
+    final dead = tokenById(tokenId);
+    final caster = tokenById(effect.casterId);
+    final meters = _deathRuleOf(effect)?.meters ?? 0;
+
+    return [
+      if (dead != null && caster != null)
+        for (final token in tokens)
+          if (token.id != dead.id &&
+              !token.isDefeated &&
+              token.side != caster.side &&
+              metersBetween(token.cell, dead.cell) <= meters &&
+              !effects.any(
+                (old) =>
+                    old.spellId == effect.spellId && old.targetId == token.id,
+              ))
+            token,
+    ];
+  }
+
+  // Those the blast of [effect] on the dead [tokenId] hits.
+  List<BattleMapToken> blastTargetsOf(String tokenId, SpellEffect effect) {
+    final dead = tokenById(tokenId);
+    final meters = _deathRuleOf(effect)?.meters ?? 0;
+
+    return [
+      if (dead != null)
+        for (final token in tokens)
+          if (token.id != dead.id &&
+              !token.isDefeated &&
+              metersBetween(token.cell, dead.cell) <= meters)
+            token,
+    ]..sort((a, b) => a.id.compareTo(b.id));
+  }
+
+  // Whether some spell would answer to the death of the hero [tokenId], which nobody has
+  // told of yet.
+  bool canMarkDead(String tokenId) {
+    final token = tokenById(tokenId);
+    return token != null &&
+        token.kind == BattleMapTokenKind.hero &&
+        deathById(token.id) == null &&
+        _answersTo(token).isNotEmpty;
+  }
+
+  BattleMap? _markDead(MarkHeroDead action, BattleMapActor by) =>
+      by.isGameMaster && canMarkDead(action.tokenId)
+      ? _withDeathOf(tokenById(action.tokenId)!)
+      : null;
+
+  // The same map when nothing answers to it, or it is known already.
+  BattleMap _withDeathOf(
+    BattleMapToken dead, {
+    String? spellId,
+    bool isDying = false,
+  }) {
+    if (deathById(SpellDeath.idOf(dead.id, isDying: isDying)) != null) {
+      return this;
+    }
+    final answers = _answersTo(dead, spellId: spellId, isDying: isDying);
+    return answers.isEmpty
+        ? this
+        : _copy(
+            deaths: [
+              ...deaths,
+              SpellDeath(
+                tokenId: dead.id,
+                isDying: isDying,
+                turn: _turnNumber,
+                reactions: answers.map(DeathReaction.new),
+              ),
+            ],
+          );
+  }
+
+  BattleMap? _tellDying(TellHeroDying action, BattleMapActor by) {
+    final token = tokenById(action.tokenId);
+    if (token == null ||
+        token.kind != BattleMapTokenKind.hero ||
+        !by.controls(token)) {
+      return null;
+    }
+
+    if (action.spellId case final spellId?) {
+      final next = _withDeathOf(token, spellId: spellId, isDying: true);
+      return identical(next, this) ? null : next;
+    }
+    final id = SpellDeath.idOf(token.id, isDying: true);
+    return deathById(id)?.isAwaited ?? false
+        ? _copy(deaths: deaths.where((death) => death.id != id))
+        : null;
+  }
+
+  // The deaths this action has brought, and without those that are over.
+  BattleMap _withDeathsSince(BattleMap before, {String? spellId}) {
+    var map = this;
+    final isNewTurn = _turnNumber != before._turnNumber;
+
+    if (deaths.isNotEmpty) {
+      map = map._copy(
+        deaths: deaths.where((death) {
+          final token = tokenById(death.tokenId);
+          final isAlive = token != null && !token.isDefeated;
+
+          return switch (death.stage) {
+            SpellDeathStage.awaited =>
+              !isAlive || token.kind == BattleMapTokenKind.hero,
+            _ when death.isOver => _turnNumber == 0 ? !isAlive : !isNewTurn,
+            _ => true,
+          };
+        }),
+      );
+    }
+    // A test nobody has made in its turn gives nothing.
+    if (isNewTurn &&
+        effects.any((effect) => effect.test != SpellEffectTest.none)) {
+      map = map._copy(
+        effects: map.effects.where(
+          (effect) => effect.test == SpellEffectTest.none,
+        ),
+      );
+    }
+
+    for (final token in tokens) {
+      final was = before.tokenById(token.id);
+      if (token.isDefeated && was != null && !was.isDefeated) {
+        map = map._withDeathOf(token, spellId: spellId);
+      }
+    }
+    return map;
+  }
+
+  BattleMap? _settleDeath(SettleSpellDeath action, BattleMapActor by) {
+    final death = deathById(action.deathId);
+    if (!by.isGameMaster || death == null || !death.isAwaited) return null;
+
+    List<SpellDeath> deathsWith(SpellDeath changed) => [
+      for (final other in deaths) other.id == changed.id ? changed : other,
+    ];
+    if (!action.isConfirmed) {
+      return _copy(
+        deaths: deathsWith(death.copyWith(stage: SpellDeathStage.declined)),
+      );
+    }
+
+    final reactions = <DeathReaction>[];
+    SpellEffect? raising;
+    for (final reaction in death.reactions) {
+      final effect = reaction.effect;
+      switch (_deathRuleOf(effect)?.result) {
+        case SpellDeathResult.blast:
+          final targets = blastTargetsOf(death.tokenId, effect);
+          if (targets.isNotEmpty) {
+            reactions.add(
+              DeathReaction(
+                effect,
+                targetIds: targets.map((target) => target.id),
+              ),
+            );
+          }
+        case SpellDeathResult.move:
+          if (nextTargetsOf(death.tokenId, effect).isNotEmpty) {
+            reactions.add(reaction);
+          }
+        case SpellDeathResult.spirit:
+          raising = effect;
+        case SpellDeathResult.health || SpellDeathResult.mana:
+          reactions.add(reaction);
+        case null:
+      }
+    }
+
+    // What was on the dead one has done its work.
+    final used = {
+      for (final reaction in death.reactions)
+        if (reaction.effect.targetId == death.tokenId) reaction.effect.id,
+    };
+    final next = _copy(
+      deaths: deathsWith(
+        death.copyWith(stage: SpellDeathStage.confirmed, reactions: reactions),
+      ),
+      effects: effects.where((effect) => !used.contains(effect.id)),
+    );
+    final spirit = action.spirit;
+    return (raising == null || spirit == null
+            ? next
+            : next._withSpirit(death.tokenId, raising, spirit))
+        ._settled();
+  }
+
+  // The spirit of the dead one stands on the free hexagon closest to them.
+  BattleMap _withSpirit(
+    String deadId,
+    SpellEffect effect,
+    ({String tokenId, String name}) spirit,
+  ) {
+    final dead = tokenById(deadId)!;
+    final maxHealth = dead.maxHealth;
+    final caster = tokenById(effect.casterId);
+    if (tokenById(spirit.tokenId) != null ||
+        maxHealth == null ||
+        caster == null) {
+      return this;
+    }
+
+    final free = [
+      for (var row = 0; row < rows; row++)
+        for (var column = 0; column < columns; column++)
+          if (HexCell(column, row) case final cell
+              when tokenAt(cell) == null &&
+                  zonesClosing(cell, spirit.tokenId).isEmpty)
+            cell,
+    ];
+    if (free.isEmpty) return this;
+
+    // The first of those equally near, as they go from row to row.
+    final cell = free.reduce(
+      (best, cell) =>
+          cell.distanceTo(dead.cell) < best.distanceTo(dead.cell) ? cell : best,
+    );
+    return _copy(
+      tokens: [
+        ...tokens,
+        BattleMapToken(
+          id: spirit.tokenId,
+          kind: BattleMapTokenKind.npc,
+          sourceId: dead.sourceId,
+          name: spirit.name,
+          number: _nextNpcNumber(spirit.name),
+          cell: cell,
+          health: maxHealth,
+          maxHealth: maxHealth,
+          hasMana: dead.hasMana,
+          isSpirit: true,
+        ).onSide(caster.side),
+      ],
+      effects: [
+        ...effects,
+        effect.copyWith(
+          castId: '${effect.castId} ${SpellEffectPart.spirit.name}',
+          targetId: spirit.tokenId,
+          part: SpellEffectPart.spirit,
+          span: SpellEffectSpan.rounds,
+          rounds: spiritRounds(effect),
+          endRound: () => null,
+          putAt: 0,
+          triedAt: 0,
+          rolledAt: 0,
+          rerollAt: 0,
+          failures: 0,
+        ),
+      ],
+    );
+  }
+
+  BattleMap? _useReaction(UseDeathReaction action, BattleMapActor by) {
+    final death = deathById(action.deathId);
+    final reaction = death?.reactionOf(action.castId);
+    final dead = death == null ? null : tokenById(death.tokenId);
+    if (death == null ||
+        reaction == null ||
+        dead == null ||
+        death.stage != SpellDeathStage.confirmed) {
+      return null;
+    }
+
+    final effect = reaction.effect;
+    final rule = _deathRuleOf(effect)!;
+    if (!_controlsCaster(effect, by) &&
+        !(rule.result.isGain && by.controls(dead))) {
+      return null;
+    }
+
+    final passedOn = <SpellEffect>[];
+    if (!action.isDropped) {
+      if (rule.result == SpellDeathResult.move) {
+        final next = nextTargetsOf(
+          dead.id,
+          effect,
+        ).firstWhereOrNull((token) => token.id == action.nextTargetId);
+        if (next == null) return null;
+
+        passedOn.add(_passedOn(effect, next.id));
+      } else if (rule.spreads) {
+        for (final id in reaction.targetIds) {
+          final target = tokenById(id);
+          if (target == null || target.isDefeated) continue;
+
+          final spread = _passedOn(effect, id).copyWith(
+            part: SpellEffectPart.spread,
+            spellpower: effect.spellpower + rule.spreadSpellpower,
+            test: SpellEffectTest.awaited,
+          );
+          if (!effects.any(spread.isSameOnTarget)) passedOn.add(spread);
+        }
+      }
+    }
+
+    return _copy(
+      effects: [...effects, ...passedOn],
+      deaths: [
+        for (final other in deaths)
+          other.id == death.id
+              ? death.copyWith(
+                  reactions: death.reactions.where((one) => one != reaction),
+                )
+              : other,
+      ],
+    )._settled();
+  }
+
+  // [effect] with the rounds it has left, on somebody it has not worked on yet.
+  SpellEffect _passedOn(SpellEffect effect, String targetId) => effect.copyWith(
+    targetId: targetId,
+    putAt: turnsOf(targetId),
+    triedAt: 0,
+    rolledAt: 0,
+    rerollAt: 0,
+    failures: 0,
+  );
 
   // -- Zones ------------------------------------------------------------------
 
@@ -989,6 +1495,7 @@ class BattleMap {
     List<SpellEffect> effects = const [],
     List<SpellZone> zones = const [],
     List<SpellZoneEvent> zoneEvents = const [],
+    List<SpellDeath> deaths = const [],
   }) {
     final castIds = {for (final zone in zones) zone.castId};
     final ids = {for (final token in tokens) token.id};
@@ -1016,10 +1523,13 @@ class BattleMap {
               (event.trigger == SpellZoneTrigger.bumped ||
                   castIds.contains(event.castId)),
         ) &&
-        {for (final event in zoneEvents) event.id}.length == zoneEvents.length;
+        {for (final event in zoneEvents) event.id}.length ==
+            zoneEvents.length &&
+        deaths.every((death) => ids.contains(death.tokenId)) &&
+        {for (final death in deaths) death.id}.length == deaths.length;
 
     return isValid
-        ? BattleMap._(tokens, encounter, effects, zones, zoneEvents)
+        ? BattleMap._(tokens, encounter, effects, zones, zoneEvents, deaths)
         : null;
   }
 
@@ -1043,6 +1553,7 @@ class BattleMap {
           token.maxHealth,
           if (token.hasMana) true,
           if (token.isOnOtherSide) token.side.name,
+          if (token.isSpirit) 'spirit',
         ]),
     ]..sort();
     if (encounter case final encounter?) {
@@ -1056,6 +1567,9 @@ class BattleMap {
     );
     lines.addAll(
       [for (final event in zoneEvents) jsonEncode(event.signature)]..sort(),
+    );
+    lines.addAll(
+      [for (final death in deaths) jsonEncode(death.signature)]..sort(),
     );
 
     var hash = 0x811c9dc5;
@@ -1155,7 +1669,16 @@ class BattleMap {
     final next = _apply(action, by);
 
     // The start of a turn has what waited at it.
-    return action is RewindTurn ? next : next?._withZonesSince(this);
+    return action is RewindTurn
+        ? next
+        : next
+              ?._withZonesSince(this)
+              ._withDeathsSince(
+                this,
+                spellId: action is ChangeBattleMapTokenHealth
+                    ? action.spellId
+                    : null,
+              );
   }
 
   BattleMap? _apply(
@@ -1187,6 +1710,12 @@ class BattleMap {
     DispelSpells() => _dispel(action, by),
     ResistSpellEffect() => _resistEffect(action, by),
     UseSpellEffectRoll() => _useEffectRoll(action, by),
+    FireSpellWard() => _fireWard(action, by),
+    UseSpellWard() => _useWard(action, by),
+    TellHeroDying() => _tellDying(action, by),
+    MarkHeroDead() => _markDead(action, by),
+    SettleSpellDeath() => _settleDeath(action, by),
+    UseDeathReaction() => _useReaction(action, by),
     PutSpellZone() => _putZone(action, by),
     IgniteSpellZone() => _ignite(action, by),
     ShieldFromSpellZone() => _shieldFromZone(action, by),
@@ -1233,7 +1762,8 @@ class BattleMap {
         effects: effects.map(_afterFight).nonNulls,
         zones: const [],
         zoneEvents: const [],
-      ),
+        deaths: const [],
+      )._settled(),
       BeginEncounter() => _withFight(fight.begun(canAct: _canAct)),
       EndTurn(:final turn) => _withFight(
         fight.withTurnEnded(turn, canAct: _canAct),
@@ -1381,7 +1911,11 @@ class BattleMap {
         for (final other in tokens) other.id == token.id ? changed : other,
       ],
       effects: [
-        for (final effect in effects)
+        for (final effect in _wardsAt(
+          tokenId,
+          changed.health ?? 0,
+          isHurt: isHurt,
+        ))
           if (!isHurt || !effect.endsOnDamage || effect.targetId != tokenId)
             effect,
       ],
@@ -1492,6 +2026,7 @@ class BattleMap {
   static const _effectsEquality = UnorderedIterableEquality<SpellEffect>();
   static const _zonesEquality = UnorderedIterableEquality<SpellZone>();
   static const _eventsEquality = UnorderedIterableEquality<SpellZoneEvent>();
+  static const _deathsEquality = UnorderedIterableEquality<SpellDeath>();
 
   // The order of the tokens, the effects and the zones does not matter.
   @override
@@ -1502,7 +2037,8 @@ class BattleMap {
       other.tokens.every((token) => tokenById(token.id) == token) &&
       _effectsEquality.equals(other.effects, effects) &&
       _zonesEquality.equals(other.zones, zones) &&
-      _eventsEquality.equals(other.zoneEvents, zoneEvents);
+      _eventsEquality.equals(other.zoneEvents, zoneEvents) &&
+      _deathsEquality.equals(other.deaths, deaths);
 
   @override
   int get hashCode => Object.hash(
@@ -1511,6 +2047,7 @@ class BattleMap {
     Object.hashAllUnordered(effects),
     Object.hashAllUnordered(zones),
     Object.hashAllUnordered(zoneEvents),
+    Object.hashAllUnordered(deaths),
   );
 }
 

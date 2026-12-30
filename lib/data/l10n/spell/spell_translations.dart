@@ -579,7 +579,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'If a target dies while marked, their spirit rises to fight for the '
         "caster for a number of turns equal to the mage's Willpower. The "
         'spirit has the stats of the dead, but ignores terrain effects, and '
-        'only magical attacks can harm it.',
+        'only spells and enchanted weapons can harm it.',
     'spell.lasting_mark.name': 'Lasting Mark',
     'spell.lasting_mark.description':
         'As Spirit Mark, but it marks an enemy within 40 yards, and the '
@@ -1455,7 +1455,7 @@ const Map<String, Map<String, String>> spellTranslations = {
         'вашій Магії. Якщо ціль помирає з міткою, її дух повстає й б\'ється '
         'за заклинача кількість ходів, що дорівнює Силі волі мага. Дух має '
         'характеристики померлого, але не зважає на ефекти місцевості, і '
-        'поранити його можуть лише магічні атаки.',
+        'поранити його можуть лише заклинання й зачарована зброя.',
     'spell.lasting_mark.name': 'Тривка мітка',
     'spell.lasting_mark.description':
         'Як Мітка духу, але позначає ворога в межах 40 метрів, і ціль щоходу '

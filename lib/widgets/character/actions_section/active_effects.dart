@@ -393,6 +393,7 @@ class ActiveEffects extends StatelessWidget {
       ..._changeDetail(modifiers.meleeAttack, l10n.effectMeleeAttack),
       ..._changeDetail(modifiers.rangedAttack, l10n.effectRangedAttack),
       ..._changeDetail(modifiers.spellcasting, l10n.effectSpellcasting),
+      ..._changeDetail(modifiers.damage, l10n.effectDamage),
       ..._changeDetail(modifiers.meleeDamage, l10n.effectMeleeDamage),
       ..._changeDetail(
         modifiers.penetratingMeleeDamage,

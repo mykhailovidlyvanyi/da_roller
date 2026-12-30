@@ -333,6 +333,12 @@ class DamageDealt extends HealthEvent {
   // much it is. Null for other damage.
   final RollTarget? drainedBy;
 
+  // The spell whose damage it is, see ChangeBattleMapTokenHealth.spellId.
+  final String? spellId;
+
+  // Whether it is of a weapon no spell has enchanted, which does not hurt a spirit.
+  final bool isOrdinaryWeapon;
+
   @override
   final String? replacesId;
 
@@ -347,6 +353,8 @@ class DamageDealt extends HealthEvent {
     this.isPenetrating = false,
     this.penetrating = 0,
     this.drainedBy,
+    this.spellId,
+    this.isOrdinaryWeapon = false,
     this.replacesId,
     this.turnId,
   });

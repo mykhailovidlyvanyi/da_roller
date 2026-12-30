@@ -21,6 +21,7 @@ class SpellRollService {
   const SpellRollService._();
 
   static const String magicAttribute = 'MAGIC';
+  static const String willpowerAttribute = 'WILLPOWER';
 
   // The Magic focus of the school of the spell, such as magic_primal.
   static String focusId(Spell spell) => 'magic_${spell.school.name}';

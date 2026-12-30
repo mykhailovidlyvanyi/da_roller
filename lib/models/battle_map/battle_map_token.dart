@@ -51,6 +51,11 @@ class BattleMapToken {
   // hireling of the heroes, or a hero against them.
   final bool isOnOtherSide;
 
+  // Whether it is the spirit of a dead one, raised by a spell. Ordinary weapons do not
+  // hurt it, and it is gone with the effect of that spell on it, see
+  // SpellEffectPart.spirit.
+  final bool isSpirit;
+
   const BattleMapToken({
     required this.id,
     required this.kind,
@@ -62,6 +67,7 @@ class BattleMapToken {
     this.maxHealth,
     this.hasMana = false,
     this.isOnOtherSide = false,
+    this.isSpirit = false,
   });
 
   // The first NPC goes without a number: "Genlock", then "Genlock 2".
@@ -112,6 +118,7 @@ class BattleMapToken {
     maxHealth: maxHealth ?? this.maxHealth,
     hasMana: hasMana,
     isOnOtherSide: isOnOtherSide ?? this.isOnOtherSide,
+    isSpirit: isSpirit,
   );
 
   @override
@@ -126,7 +133,8 @@ class BattleMapToken {
       other.health == health &&
       other.maxHealth == maxHealth &&
       other.hasMana == hasMana &&
-      other.isOnOtherSide == isOnOtherSide;
+      other.isOnOtherSide == isOnOtherSide &&
+      other.isSpirit == isSpirit;
 
   @override
   int get hashCode => Object.hash(
@@ -140,5 +148,6 @@ class BattleMapToken {
     maxHealth,
     hasMana,
     isOnOtherSide,
+    isSpirit,
   );
 }

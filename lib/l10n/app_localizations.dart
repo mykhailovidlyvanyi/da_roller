@@ -6205,6 +6205,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'cannot cast spells'**
   String get effectNoCasting;
+
+  /// No description provided for @spellHealthPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spells and Health'**
+  String get spellHealthPanelTitle;
+
+  /// No description provided for @spellDyingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has fallen to 0 Health'**
+  String spellDyingTitle(String name);
+
+  /// No description provided for @spellDeathTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} dies'**
+  String spellDeathTitle(String name);
+
+  /// No description provided for @spellDeathBlast.
+  ///
+  /// In en, this message translates to:
+  /// **'Explodes for {dice} damage: {names}'**
+  String spellDeathBlast(String dice, String names);
+
+  /// No description provided for @spellDeathBlastNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Explodes, but there is nobody within {meters} yards'**
+  String spellDeathBlastNobody(int meters);
+
+  /// No description provided for @spellDeathMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on to another enemy within {meters} yards. {caster} picks them'**
+  String spellDeathMove(int meters, String caster);
+
+  /// No description provided for @spellDeathSpirit.
+  ///
+  /// In en, this message translates to:
+  /// **'A spirit rises and fights for {caster}, rounds: {rounds}'**
+  String spellDeathSpirit(String caster, int rounds);
+
+  /// No description provided for @spellDeathHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gains Health for the Constitution of the dead'**
+  String spellDeathHealth(String name);
+
+  /// No description provided for @spellDeathMana.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gains Mana for the Magic of the dead'**
+  String spellDeathMana(String name);
+
+  /// No description provided for @spellDeathWard.
+  ///
+  /// In en, this message translates to:
+  /// **'{spell} may still heal them: wait for its roll first'**
+  String spellDeathWard(String spell);
+
+  /// No description provided for @spellDeathConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get spellDeathConfirm;
+
+  /// No description provided for @spellDeathDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get spellDeathDecline;
+
+  /// No description provided for @spellSpiritName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (spirit)'**
+  String spellSpiritName(String name);
+
+  /// No description provided for @spellSparedHit.
+  ///
+  /// In en, this message translates to:
+  /// **'An ordinary weapon does not hurt a spirit. Damage of the hit: {damage}'**
+  String spellSparedHit(int damage);
+
+  /// No description provided for @spellSparedHitCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the damage'**
+  String get spellSparedHitCount;
+
+  /// No description provided for @spellBlastFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} explodes. Hit: {targets}'**
+  String spellBlastFrom(String name, String targets);
+
+  /// No description provided for @spellMoveFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is dead. Whom does the spell go on to?'**
+  String spellMoveFrom(String name);
+
+  /// No description provided for @spellMoveNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no enemy near'**
+  String get spellMoveNobody;
+
+  /// No description provided for @spellMoveWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} picks a new target'**
+  String spellMoveWaiting(String name);
+
+  /// No description provided for @spellReactionDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get spellReactionDrop;
+
+  /// No description provided for @spellWardFired.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has little Health left'**
+  String spellWardFired(String name);
+
+  /// No description provided for @spellHoldFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was caught by the explosion'**
+  String spellHoldFrom(String name);
+
+  /// No description provided for @battleMapMarkDead.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is dead'**
+  String battleMapMarkDead(String name);
+
+  /// No description provided for @effectDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'{bonus} damage'**
+  String effectDamage(String bonus);
 }
 
 class _AppLocalizationsDelegate
