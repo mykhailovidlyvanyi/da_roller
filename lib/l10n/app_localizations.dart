@@ -5355,6 +5355,12 @@ abstract class AppLocalizations {
   /// **'{name} was pushed into an obstacle. You decide the damage'**
   String zoneEventBumped(String name);
 
+  /// No description provided for @zoneTestRollFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll the test against the spell first: {spell}'**
+  String zoneTestRollFirst(String spell);
+
   /// No description provided for @zoneEventDismiss.
   ///
   /// In en, this message translates to:

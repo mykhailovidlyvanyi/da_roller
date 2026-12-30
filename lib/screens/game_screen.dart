@@ -26,8 +26,10 @@ import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
+import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/data/stunts/stunt_tables.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -416,22 +418,43 @@ class _GameScreenState extends State<GameScreen> {
           ),
         );
 
-  // A hero with a test to make may make only that one. A magic mishap comes
+  // The test against a zone that the hero makes before other rolls, see
+  // SpellZoneRule.testsBeforeRolls. One that has failed and may be made again is made.
+  SpellZoneTestStep? get _awaitedZoneTest =>
+      _spellTurns?.steps.whereType<SpellZoneTestStep>().firstWhereOrNull(
+        (step) =>
+            _isOwn(step.target) &&
+            !step.isRerollAwaited &&
+            (spellZoneRules[step.zone.spellId]?.testsBeforeRolls ?? false),
+      );
+
+  // A hero with tests to make may make only them. A magic mishap comes
   // first, and so may a reroll, which the next roll would take away.
   bool _allowsRoll(DiceRoll roll) {
     if (_followUps.mishap != null || roll.reroll != null || _isSpellTurnRoll) {
       return true;
     }
 
-    final awaited = _awaitedTests;
-    if (awaited.isEmpty || _testOf(roll) != null) return true;
+    if (_testOf(roll) != null) return true;
 
-    final other = awaited.first.request.partyOf(awaited.first.side.other);
+    final l10n = context.l10n;
+    final awaited = _awaitedTests.firstOrNull;
+    final zoneTest = _awaitedZoneTest;
+    final String text;
+    if (awaited != null) {
+      final other = awaited.request.partyOf(awaited.side.other);
+      text = l10n.targetTestRollFirst(other.name);
+    } else if (zoneTest != null) {
+      text = l10n.zoneTestRollFirst(
+        getSpellName(zoneTest.spell, l10n.localeName),
+      );
+    } else {
+      return true;
+    }
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(context.l10n.targetTestRollFirst(other.name))),
-      );
+      ..showSnackBar(SnackBar(content: Text(text)));
     return false;
   }
 

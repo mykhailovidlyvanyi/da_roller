@@ -3304,6 +3304,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String zoneTestRollFirst(String spell) {
+    return 'Roll the test against the spell first: $spell';
+  }
+
+  @override
   String get zoneEventDismiss => 'Dismiss';
 
   @override

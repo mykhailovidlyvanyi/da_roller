@@ -72,6 +72,10 @@ class SpellZoneRule {
   // they or its caster change sides. With its end the test is forgotten.
   final bool testsStay;
 
+  // Whether its test changes what the one who makes it rolls, so a hero makes it before
+  // any other roll.
+  final bool testsBeforeRolls;
+
   // Whether one who leaves it takes what SpellEffectRule gives along, until they are
   // free of it or in the zone again.
   final bool staysOnLeaving;
@@ -110,6 +114,7 @@ class SpellZoneRule {
     this.onAllies,
     this.onEnemies,
     this.testsStay = false,
+    this.testsBeforeRolls = false,
     this.staysOnLeaving = false,
     this.isHidden = false,
     this.isSingleUse = false,
@@ -223,6 +228,7 @@ const Map<String, SpellZoneRule> spellZoneRules = {
       SpellZoneTrigger.entered: _leaves,
       SpellZoneTrigger.turnStarted: _leaves,
     },
+    testsBeforeRolls: true,
   ),
   'wrath_of_the_elvhen': SpellZoneRule(
     radius: 4,
@@ -247,6 +253,7 @@ const Map<String, SpellZoneRule> spellZoneRules = {
     onAllies: SpellModifiers(attack: 2, stuntPoints: 1),
     onEnemies: SpellModifiers(attack: -2, stuntPoints: -1),
     testsStay: true,
+    testsBeforeRolls: true,
   ),
   'glyph_of_warding': SpellZoneRule(
     radius: 3,

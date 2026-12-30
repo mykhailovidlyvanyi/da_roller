@@ -890,6 +890,7 @@
   "zoneEventMoved": "{name}: рух у зоні",
   "zoneEventIgnited": "Загорілося: {name}",
   "zoneEventBumped": "{name}: удар об перешкоду. Шкоду визначаєш ти",
+  "zoneTestRollFirst": "Спершу киньте перевірку проти заклинання: {spell}",
   "zoneEventDismiss": "Прибрати",
   "zoneAwaitsUpkeep": "чекає на ману",
   "zoneRemove": "Прибрати зону: {name}",

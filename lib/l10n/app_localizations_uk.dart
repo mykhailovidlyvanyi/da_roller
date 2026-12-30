@@ -3317,6 +3317,11 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String zoneTestRollFirst(String spell) {
+    return 'Спершу киньте перевірку проти заклинання: $spell';
+  }
+
+  @override
   String get zoneEventDismiss => 'Прибрати';
 
   @override

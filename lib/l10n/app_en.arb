@@ -1420,6 +1420,8 @@
   "@zoneEventIgnited": { "placeholders": { "name": { "type": "String" } } },
   "zoneEventBumped": "{name} was pushed into an obstacle. You decide the damage",
   "@zoneEventBumped": { "placeholders": { "name": { "type": "String" } } },
+  "zoneTestRollFirst": "Roll the test against the spell first: {spell}",
+  "@zoneTestRollFirst": { "placeholders": { "spell": { "type": "String" } } },
   "zoneEventDismiss": "Dismiss",
   "zoneAwaitsUpkeep": "awaits Mana",
   "zoneRemove": "Remove the zone: {name}",
