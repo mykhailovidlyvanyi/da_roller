@@ -841,16 +841,149 @@ void main() {
       expectSameMaps();
     });
 
-    test('leaves after Willpower rounds of the mage', () async {
-      await raise('spirit_mark');
-      // Bran and the second Genlock.
-      await next(2);
-      expect(spirit(), isNotNull);
+    // The one of [bonus] below 0 acts after all, and above 0 before all.
+    Future<void> rollFor(String id, {required int bonus}) async {
+      gm.map.perform(
+        RollInitiative(
+          tokenId: id,
+          roll: InitiativeRoll(dice: const [3, 3, 3], modifier: bonus),
+        ),
+        by: gameMaster,
+      );
+      await pumpEventQueue();
+    }
 
-      await next();
+    int? roundsLeft(String id) =>
+        gm.map.map.roundsLeftOf(gm.map.map.effectsOn(id).single);
+
+    // What the map says is left in each of its turns, until it is gone.
+    Future<List<int?>> turnsOf(String id) async {
+      final left = <int?>[];
+      for (var turn = 0; turn < 20 && spirit() != null; turn++) {
+        if (gm.map.map.encounter!.currentId == id) left.add(roundsLeft(id));
+        await next();
+        expectSameMaps();
+      }
       expect(spirit(), null);
-      expectSameMaps();
+      return left;
+    }
+
+    for (final (spellId, turns) in [
+      ('spirit_mark', [1]),
+      ('lasting_mark', [2, 1]),
+    ]) {
+      for (final hasMageActed in [true, false]) {
+        for (final isBeforeMage in [true, false]) {
+          test('of $spellId has ${turns.length} turns of its own: the mage has '
+              '${hasMageActed ? '' : 'not '}acted this round, the spirit goes '
+              '${isBeforeMage ? 'before' : 'after'} them', () async {
+            await meet();
+            await cast('bran', spellId, on: 'g1', passes: false);
+            // To the turn of the second Genlock.
+            if (hasMageActed) await next(3);
+            await setHealth('g1', 0);
+            await gm.confirmDeath();
+            final id = spirit()!.id;
+            expect(roundsLeft(id), turns.first);
+            await rollFor(id, bonus: isBeforeMage ? 20 : -5);
+
+            expect(await turnsOf(id), turns);
+          });
+        }
+      }
+    }
+
+    test('has all its turns when its initiative is rolled late', () async {
+      await raise('lasting_mark');
+      final id = spirit()!.id;
+      // Aria acts again.
+      await next(3);
+      expect(roundsLeft(id), 1);
+      await rollFor(id, bonus: -5);
+      expect(roundsLeft(id), 2);
+
+      expect(await turnsOf(id), [2, 1]);
     });
+
+    test(
+      'is back in its last turn after a step back, and has it once',
+      () async {
+        await raise('spirit_mark');
+        final id = spirit()!.id;
+        await rollFor(id, bonus: -5);
+        await next(3);
+        expect(gm.map.map.encounter!.currentId, id);
+        void stepBack() => gm.map.perform(
+          StepTurnBack(gm.map.map.encounter!.turn),
+          by: gameMaster,
+        );
+
+        // To the second Genlock, before the turn of the spirit.
+        stepBack();
+        await pumpEventQueue();
+        expect(roundsLeft(id), 1);
+        await next(2);
+        // It has no turns left, and stays until the next one would start.
+        expect(gm.map.map.encounter!.currentId, 'aria');
+        expect(roundsLeft(id), null);
+        stepBack();
+        await pumpEventQueue();
+        expect(gm.map.map.encounter!.currentId, id);
+        expect(roundsLeft(id), 1);
+
+        expect(await turnsOf(id), [1]);
+      },
+    );
+
+    test('has its last turn again after the rewind of it', () async {
+      await raise('spirit_mark');
+      final id = spirit()!.id;
+      await rollFor(id, bonus: -5);
+      await next(3);
+      await setHealth(id, 7);
+      gm.rewind();
+      await pumpEventQueue();
+      expect(npcHealth(id), 40);
+      expectSameMaps();
+
+      expect(await turnsOf(id), [1]);
+    });
+
+    test(
+      'that is defeated leaves by the rounds of the mage, but may be let live '
+      'by a reroll first',
+      () async {
+        await raise('spirit_mark');
+        final id = spirit()!.id;
+        await rollFor(id, bonus: -5);
+        // After its only turn.
+        await next(4);
+        await setHealth(id, 0);
+        expect(spirit(), isNotNull);
+        await setHealth(id, 3);
+        expect(spirit(), isNotNull);
+        await setHealth(id, 0);
+
+        await next(3);
+        expect(gm.map.map.encounter!.currentId, 'aria');
+        expect(spirit(), null);
+        expectSameMaps();
+      },
+    );
+
+    test(
+      'without initiative leaves after Willpower rounds of the mage',
+      () async {
+        await raise('spirit_mark');
+        // Bran and the second Genlock.
+        await next(2);
+        expect(spirit(), isNotNull);
+
+        await next();
+        expect(spirit(), null);
+        expectSameMaps();
+      },
+    );
 
     test(
       'of Lasting Mark stays twice as long, with +2 to attack and damage',

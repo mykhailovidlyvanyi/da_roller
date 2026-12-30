@@ -104,7 +104,8 @@ class SpellDeathRule {
   final bool spreads;
   final int spreadSpellpower;
 
-  // For how many rounds a spirit stays, for each point of the Willpower of the caster.
+  // How many turns of its own a spirit has for each point of the Willpower of the
+  // caster.
   final int roundsPerWillpower;
 
   const SpellDeathRule(

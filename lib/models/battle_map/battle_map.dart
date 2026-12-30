@@ -169,12 +169,16 @@ class BattleMap {
   // The rounds [spell] still has, the current one included: 0 when it waits for
   // its upkeep. Null for one that is not counted in rounds now.
   int? roundsLeftOf(LastingSpell spell) {
-    if (spell case SpellEffect(
-      span: SpellEffectSpan.targetTurn,
-      :final targetId,
-      :final putAt,
-      :final rounds?,
-    )) {
+    if (_ownTurnsLeftOf(spell) case final left?) return left > 0 ? left : null;
+    if (spell
+        case SpellEffect(
+          span: SpellEffectSpan.targetTurn,
+          :final targetId,
+          :final part,
+          :final putAt,
+          :final rounds?,
+        )
+        when part != SpellEffectPart.spirit || spell.endRound == null) {
       final isTheirTurn = encounter?.currentId == targetId;
       return max(1, putAt + rounds - turnsOf(targetId) + (isTheirTurn ? 1 : 0));
     }
@@ -209,6 +213,28 @@ class BattleMap {
 
   bool _hasTurns(String tokenId) =>
       _canAct(tokenId) && encounter?.combatantOf(tokenId) != null;
+
+  // The turns a spirit still has, the one that goes on included: its spell lasts for so
+  // many of its own. After the last of them it stays until its next one would start.
+  // Null for any other spell, and for a spirit that has no turns: without initiative or
+  // defeated. The rounds of the caster count for that one, or it would never leave.
+  int? _ownTurnsLeftOf(LastingSpell spell) {
+    if (spell is! SpellEffect ||
+        spell.part != SpellEffectPart.spirit ||
+        !_hasTurns(spell.targetId)) {
+      return null;
+    }
+
+    final fight = encounter!;
+    final one = fight.combatantOf(spell.targetId)!;
+    // The one that goes on, or has started but was stepped back from.
+    final isOpen =
+        one.startedRound > fight.round ||
+        one.startedRound == fight.round &&
+            one.turns > 0 &&
+            !fight.endedIds.contains(one.tokenId);
+    return (spell.rounds ?? 0) - one.turns + (isOpen ? 1 : 0);
+  }
 
   BattleMap _withoutEnded() {
     if (effects.isEmpty && zones.isEmpty && deaths.isEmpty ||
@@ -247,14 +273,25 @@ class BattleMap {
 
   // The last round of [spell], once a fight counts them.
   int? _endRoundOf(LastingSpell spell) {
+    // When a spirit leaves should it be defeated now. One round at least, as a reroll
+    // may still let it live.
+    if (_ownTurnsLeftOf(spell) case final left?) {
+      return _roundOf(spell.casterId) + max(1, left);
+    }
+
     final rounds = spell.rounds;
-    return rounds == null || !spell.countsRounds || spell.endRound != null
+    final countsRounds =
+        spell.countsRounds ||
+        spell is SpellEffect && spell.part == SpellEffectPart.spirit;
+    return rounds == null || !countsRounds || spell.endRound != null
         ? spell.endRound
         : _roundOf(spell.casterId) + rounds;
   }
 
   bool _hasEnded(LastingSpell spell, int? endRound) {
-    if (spell is SpellEffect && spell.span == SpellEffectSpan.targetTurn) {
+    if (spell is SpellEffect &&
+        spell.span == SpellEffectSpan.targetTurn &&
+        (spell.part != SpellEffectPart.spirit || _hasTurns(spell.targetId))) {
       return turnsOf(spell.targetId) > spell.putAt + (spell.rounds ?? 0);
     }
     if (endRound == null) return false;
@@ -604,7 +641,7 @@ class BattleMap {
     ];
   }
 
-  // For how long the spirit [effect] raises stays.
+  // How many turns the spirit [effect] raises has.
   static int spiritRounds(SpellEffect effect) =>
       max(1, effect.willpower) *
       (_deathRuleOf(effect)?.roundsPerWillpower ?? 0);
@@ -852,7 +889,7 @@ class BattleMap {
           castId: '${effect.castId} ${SpellEffectPart.spirit.name}',
           targetId: spirit.tokenId,
           part: SpellEffectPart.spirit,
-          span: SpellEffectSpan.rounds,
+          span: SpellEffectSpan.targetTurn,
           rounds: spiritRounds(effect),
           endRound: () => null,
           putAt: 0,
