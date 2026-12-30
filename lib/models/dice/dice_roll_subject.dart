@@ -76,12 +76,16 @@ class SpellEffectRollSubject extends DiceRollSubject {
   final String spellId;
   final bool isHealing;
 
+  // Whether it is for Mana, given or taken, and not for Health.
+  final bool isMana;
+
   // The name of a custom spell, which the catalog does not know.
   final String? spellName;
 
   const SpellEffectRollSubject({
     required this.spellId,
     required this.isHealing,
+    this.isMana = false,
     this.spellName,
   });
 }

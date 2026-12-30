@@ -12,6 +12,7 @@ import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/table/battle_map_event.dart';
 import 'package:da_roller/services/battle_map_json_codec.dart';
 
@@ -94,6 +95,41 @@ SpellEffect _effect({
   endsOnDamage: endsOnDamage,
 );
 
+SpellZone _zone({
+  String castId = 'z1',
+  String spellId = 'tempest',
+  HexCell? center = const HexCell(10, 5),
+}) => SpellZone(
+  castId: castId,
+  spellId: spellId,
+  step: 1,
+  casterId: 't1',
+  casterKind: BattleMapTokenKind.hero,
+  magic: 4,
+  spellpower: 15,
+  span: SpellEffectSpan.rounds,
+  rounds: 2,
+  hasUpkeep: true,
+  center: center,
+  radius: 6,
+  failedIds: const ['n1', 'gone'],
+  paidShields: const [
+    (tokenId: 'n1', castId: 'shield'),
+    (tokenId: 'gone', castId: 'other'),
+  ],
+);
+
+// With zones in a place and around a hero, on fire, and what they wait for.
+BattleMap _zones() {
+  final map = _fight();
+  final cell = map.tokenById('n1')!.cell;
+  return [
+    PutSpellZone(_zone(castId: 'z1', center: cell, spellId: 'grease')),
+    PutSpellZone(_zone(castId: 'z2', center: null, spellId: 'miasma')),
+    const IgniteSpellZone('z1'),
+  ].fold(map, (map, action) => map.apply(action, by: _gm)!);
+}
+
 void main() {
   group('BattleMapJsonCodec', () {
     final actions = <BattleMapAction>[
@@ -112,6 +148,7 @@ void main() {
         kind: BattleMapTokenKind.hero,
         sourceId: 'alistair',
         name: 'Alistair',
+        hasMana: true,
       ),
       const MoveBattleMapToken(tokenId: 't1', to: HexCell(5, 7)),
       const ChangeBattleMapTokenHealth(tokenId: 't1', change: -3),
@@ -121,7 +158,46 @@ void main() {
       PutSpellEffects([_effect(), _effect(targetId: 't1')]),
       const SetSpellEffectRounds(castId: 'c1', rounds: 2, hasUpkeep: false),
       const RemoveSpellEffects('c1'),
+      PutSpellZone(_zone()),
+      PutSpellZone(_zone(center: null)),
+      MarkInSpellZone('z1', ['n1', 't1']),
+      const IgniteSpellZone('z1'),
+      const ShieldFromSpellZone('z1', targetId: 'n1'),
+      const SettleSpellZoneTest(eventId: 'e', hasPassed: true),
+      const SettleSpellZoneTest(eventId: 'e', hasPassed: false, rounds: 2),
+      const SettleSpellZoneTest(
+        eventId: 'e',
+        hasPassed: false,
+        canReroll: true,
+      ),
+      UseSpellZoneRoll(['e', 'f']),
+      const DismissSpellZoneEvent('e'),
+      for (final move in SpellMove.values)
+        MoveTokensBySpell(
+          castId: 'c1',
+          spellId: 'ensnare',
+          casterId: 't1',
+          center: const HexCell(3, 4),
+          move: move,
+          meters: 10,
+          targetIds: const ['n1'],
+        ),
       const RemoveSpellEffects('c1', targetId: 'n1'),
+      DispelSpells(
+        casterId: 't1',
+        spells: const [
+          (castId: 'c1', targetId: 'n1'),
+          (castId: 'z1', targetId: null),
+        ],
+      ),
+      PutSpellEffects(const [
+        SpellEffect.magical(
+          castId: 'curse',
+          name: 'Прокляття',
+          targetId: 'n1',
+          resistance: 17,
+        ),
+      ]),
       const ResistSpellEffect(
         castId: 'c1',
         targetId: 'n1',
@@ -303,6 +379,42 @@ void main() {
       expect(state.map.checksum, map.checksum);
     });
 
+    test('keeps a magical effect put by hand and who has Mana', () {
+      final map = [
+        PutSpellEffects(const [
+          SpellEffect.magical(
+            castId: 'curse',
+            name: 'Прокляття',
+            targetId: 'n1',
+            resistance: 17,
+          ),
+        ]),
+        const RemoveBattleMapToken('n2'),
+        AddBattleMapToken(
+          tokenId: 'mage',
+          kind: BattleMapTokenKind.npc,
+          sourceId: 'mage',
+          name: 'Mage',
+          health: 9,
+          maxHealth: 9,
+          hasMana: true,
+        ),
+      ].fold(_fight(), (map, action) => map.apply(action, by: _gm)!);
+      final read =
+          (_codec.decode(
+                    _json(BattleMapStateSent(id: 's1', map: map, revision: 7)),
+                  )!
+                  as BattleMapStateSent)
+              .map;
+
+      expect(read, map);
+      expect(read.checksum, map.checksum);
+      expect(read.effects.single.name, 'Прокляття');
+      expect(read.effects.single.spellpower, 17);
+      expect(read.tokenById('mage')!.hasMana, isTrue);
+      expect(read.tokenById('n1')!.hasMana, isFalse);
+    });
+
     test('keeps what happened to an effect from turn to turn', () {
       final fight = _fight();
       final id = fight.encounter!.currentId!;
@@ -355,6 +467,49 @@ void main() {
       expectRefused((effects) => (effects[0] as List)[4] = 'nobody');
       expectRefused((effects) => (effects[0] as List)[7] = 'for ever');
       expectRefused((effects) => (effects[0] as List).removeLast());
+    });
+
+    test('keeps the zones and what they wait for', () {
+      final map = _zones();
+      expect(map.zones, hasLength(2));
+      expect(map.zoneEvents, isNotEmpty);
+      final json = _json(BattleMapStateSent(id: 's1', map: map, revision: 7));
+      final state = _codec.decode(json) as BattleMapStateSent;
+
+      expect(state.map, map);
+      expect(state.map.checksum, map.checksum);
+      final rewind = _codec.decode(
+        _json(_sent(RewindTurn(4, start: map))),
+      ) as BattleMapActionSent;
+      expect((rewind.action as RewindTurn).start, map);
+    });
+
+    test('refuses a map with a broken or doubled zone or event', () {
+      void expectRefused(String list, void Function(List<dynamic>) change) {
+        final json = _json(
+          BattleMapStateSent(id: 's1', map: _zones(), revision: 1),
+        );
+        expect(_codec.decode(json), isNotNull);
+        change(json[list] as List<dynamic>);
+
+        expect(_codec.decode(json), isNull, reason: list);
+      }
+
+      expectRefused('zones', (zones) => zones.add(zones.first));
+      expectRefused('zones', (zones) => zones[0] = 'tempest');
+      expectRefused('zones', (zones) => (zones[0] as List)[1] = 7);
+      expectRefused('zones', (zones) => (zones[0] as List)[4] = 'elf');
+      expectRefused('zones', (zones) => (zones[0] as List)[7] = 'for ever');
+      expectRefused('zones', (zones) => (zones[0] as List)[10] = 'here');
+      expectRefused('zones', (zones) => (zones[0] as List)[10] = [99, 1]);
+      expectRefused('zones', (zones) => (zones[0] as List).removeLast());
+      expectRefused('zones', (zones) => (zones[0] as List)[14] = [true]);
+      expectRefused('zones', (zones) => (zones[0] as List)[15] = ['n1']);
+      expectRefused('zoneEvents', (all) => all.add(all.first));
+      expectRefused('zoneEvents', (all) => (all[0] as List)[0] = 'none');
+      expectRefused('zoneEvents', (all) => (all[0] as List)[2] = 9);
+      expectRefused('zoneEvents', (all) => (all[0] as List)[3] = 'flew');
+      expectRefused('zoneEvents', (all) => (all[0] as List)[6] = null);
     });
 
     test('refuses a map with a broken fight', () {

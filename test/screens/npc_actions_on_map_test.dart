@@ -7,19 +7,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/device_heroes.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
+import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_equipment.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/character/character_inventory.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/data/equipment_catalog.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/table/target_test.dart';
@@ -50,6 +55,7 @@ void main() {
   late BattleMapController map;
   late RollHistoryController history;
   late TargetTestsController tests;
+  SpellCastsController? casts;
   late List<DamageDealt> dealt;
   late List<int> dice;
 
@@ -146,6 +152,7 @@ void main() {
           rollHistory: history,
           battleMap: map,
           targetTests: tests,
+          spellCasts: casts,
           heroById: (id) => id == aria.id ? aria : null,
           diceRoller: (roll) async {
             if (rolling case final rolling?) await rolling;
@@ -176,6 +183,68 @@ void main() {
 
   CharacterCombat combatOf(String id) =>
       roster.copyOf(map.map.tokenById(id)!)!.character.combat;
+
+  testWidgets('the panel asks whether an NPC stops a cast, and it pays', (
+    tester,
+  ) async {
+    final heroes = DeviceHeroes();
+    final effects = SpellEffectsController(
+      battleMap: map,
+      npcs: roster,
+      heroes: heroes,
+      tests: tests,
+    );
+    addTearDown(effects.dispose);
+    final kept = casts = SpellCastsController(
+      battleMap: map,
+      npcs: roster,
+      heroes: heroes,
+      tests: tests,
+      spellEffects: effects,
+      rollHistory: history,
+    );
+    addTearDown(() {
+      kept.dispose();
+      casts = null;
+    });
+    await openMap(tester);
+    map.perform(
+      PutSpellEffects([
+        const SpellEffect(
+          castId: 'cleanse',
+          spellId: 'mana_cleanse',
+          step: 0,
+          casterId: 'w2',
+          targetId: 'w2',
+          magic: 6,
+          spellpower: 16,
+          isResisted: false,
+          span: SpellEffectSpan.encounter,
+        ),
+      ]),
+      by: gameMaster,
+    );
+    final before = combatOf('w2').availableMana;
+    tests.askCast(
+      CastAsked(
+        id: 'ask',
+        castId: 'cast',
+        kind: CastStopKind.cleanse,
+        mage: const RollTarget(name: 'Warden 2', tokenId: 'w2'),
+        caster: RollTarget(name: 'Aria', tokenId: 'aria', characterId: aria.id),
+        cost: 4,
+        turnId: map.turnId,
+      ),
+    );
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(find.text('Aria spends 4 MP'), findsOne);
+
+    await tap(tester, find.byKey(const ValueKey('stop-cast-ask')));
+    expect(combatOf('w2').availableMana, before - 4);
+    expect(tests.castAnswerTo('ask'), isTrue);
+    expect(find.text('Aria spends 4 MP'), findsNothing);
+  });
 
   testWidgets('an attack hits the Defence of a hero and its damage goes to '
       'their sheet', (tester) async {
@@ -894,6 +963,46 @@ void main() {
     expect(panel, findsNothing);
   });
 
+  testWidgets('the grimoire over the map casts on the target of the map, while '
+      'the spell reaches it', (tester) async {
+    Finder key(String name) => find.byKey(ValueKey(name));
+    bool canCast() =>
+        tester
+            .widget<OutlinedButton>(key('grimoire-cast-lightning'))
+            .onPressed !=
+        null;
+
+    await openMap(tester);
+    await target(tester, 'w2');
+    await tap(tester, onMap('map-actions-tab-major'));
+    await tap(tester, onMap('actions-open-grimoire'));
+    await tap(tester, key('spell_option_lightning'));
+    expect(
+      tester.widget<Text>(key('grimoire-map-target')).data,
+      'Target: Warden 2',
+    );
+
+    // It goes away and comes back while the grimoire is open.
+    void moveTarget(HexCell cell) => map.perform(
+      MoveBattleMapToken(tokenId: 'w2', to: cell),
+      by: gameMaster,
+    );
+    moveTarget(const HexCell(29, 8));
+    await tester.pumpAndSettle();
+    expect(canCast(), isFalse);
+    expect(
+      tester.widget<Text>(key('grimoire-cast-note')).data,
+      contains('Warden 2'),
+    );
+    moveTarget(const HexCell(11, 8));
+    await tester.pumpAndSettle();
+    expect(canCast(), isTrue);
+
+    await tap(tester, key('grimoire-cast-lightning'));
+    expect(history.records.whereType<RollRecord>().last.target?.tokenId, 'w2');
+    expect(tests.involving('w2'), hasLength(1));
+  });
+
   testWidgets('a waiting test leaves the buttons of the grimoire over the map '
       'free', (tester) async {
     await openMap(tester);
@@ -993,6 +1102,25 @@ void main() {
       await tap(tester, key('grimoire-effect-roll-regeneration'));
       // 6 + 6 of Magic.
       expect(healthOf('w2'), 22);
+    });
+
+    testWidgets('offers the target of the map in the grimoire first', (
+      tester,
+    ) async {
+      await openMap(tester);
+      await target(tester, 'w2');
+      await tap(tester, onMap('map-actions-tab-major'));
+      await tap(tester, onMap('actions-open-grimoire'));
+      Finder key(String name) => find.byKey(ValueKey(name));
+      await tap(tester, key('spell_option_regeneration'));
+      bool isPicked(String id) =>
+          tester.widget<ChoiceChip>(key('grimoire-target-$id')).selected;
+      expect((isPicked('w2'), isPicked('aria')), (true, false));
+
+      await tap(tester, key('grimoire-target-aria'));
+      expect((isPicked('w2'), isPicked('aria')), (false, true));
+      await tap(tester, key('grimoire-target-aria'));
+      expect((isPicked('w2'), isPicked('aria')), (false, false));
     });
   });
 }

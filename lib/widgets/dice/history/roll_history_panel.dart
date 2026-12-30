@@ -10,6 +10,7 @@ import 'package:da_roller/data/l10n/character_focus/character_focus_name_transla
 import 'package:da_roller/data/l10n/equipment/equipment_name_translations.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/l10n/talent/talent_name_translations.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/dice/dice_roll_subject.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
@@ -54,9 +55,12 @@ String rollSubjectLabel(
     SpellEffectRollSubject(
       :final spellId,
       :final isHealing,
+      :final isMana,
       :final spellName,
     ) =>
-      isHealing
+      isMana
+          ? l10n.rollHistoryMana(spellName ?? _spellName(spellId, languageCode))
+          : isHealing
           ? l10n.rollHistoryHealing(
               spellName ?? _spellName(spellId, languageCode),
             )
@@ -176,11 +180,27 @@ class RollHistoryPanel extends StatelessWidget {
                           final HealthNote note => HealthNoteRow(
                             name: note.name,
                             isRewound: note.isRewound,
+                            label: context.l10n.healthNoteLabel,
                             result: _healthResult(context.l10n, note),
+                          ),
+                          final ManaNote note => HealthNoteRow(
+                            name: note.name,
+                            isRewound: note.isRewound,
+                            label: context.l10n.manaNoteLabel,
+                            result: _manaResult(note),
+                          ),
+                          final SpellNote note => HealthNoteRow(
+                            name: note.name,
+                            isRewound: note.isRewound,
+                            label: null,
+                            result: [
+                              TextSpan(text: _spellNoteText(context, note)),
+                            ],
                           ),
                           final HealthRefusedNote note => HealthNoteRow(
                             name: note.name,
                             isRewound: note.isRewound,
+                            label: context.l10n.healthNoteLabel,
                             result: [
                               TextSpan(
                                 text: switch (note.reason) {
@@ -352,9 +372,42 @@ List<InlineSpan> _healthResult(AppLocalizations l10n, HealthNote note) => [
   if (note.isFull) TextSpan(text: ' (${l10n.healthNoteFull})'),
 ];
 
+// "12 - 6 = 6": the Mana before, the change and the Mana after it.
+List<InlineSpan> _manaResult(ManaNote note) => [
+  TextSpan(
+    text:
+        '${note.before} ${note.change < 0 ? '-' : '+'} '
+        '${note.change.abs()} = ',
+  ),
+  TextSpan(
+    text: '${note.after}',
+    style: const TextStyle(color: AppColors.mana, fontWeight: FontWeight.bold),
+  ),
+];
+
+String _spellNoteText(BuildContext context, SpellNote note) {
+  final l10n = context.l10n;
+
+  return switch (note.kind) {
+    SpellNoteKind.shielded => l10n.spellNoteShielded,
+    SpellNoteKind.withoutMana => l10n.spellNoteWithoutMana,
+    SpellNoteKind.stopped => l10n.spellNoteStopped,
+    SpellNoteKind.dispelled => l10n.spellNoteDispelled(switch (note.spell) {
+      final id? when findSpellById(id) != null => _spellName(
+        id,
+        l10n.localeName,
+      ),
+      final name => name ?? '',
+    }),
+  };
+}
+
 class HealthNoteRow extends StatelessWidget {
   final String name;
   final bool isRewound;
+
+  // What of theirs has changed. Null when that is not a number of theirs.
+  final String? label;
 
   // What comes after the name.
   final List<InlineSpan> result;
@@ -363,6 +416,7 @@ class HealthNoteRow extends StatelessWidget {
     super.key,
     required this.name,
     required this.isRewound,
+    required this.label,
     required this.result,
   });
 
@@ -384,7 +438,12 @@ class HealthNoteRow extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            TextSpan(text: ' - ${l10n.healthNoteLabel}: '),
+            TextSpan(
+              text: [
+                if (name.isNotEmpty) ' - ',
+                if (label case final label?) '$label: ',
+              ].join(),
+            ),
             ...result,
             if (isRewound)
               TextSpan(

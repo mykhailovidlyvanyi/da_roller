@@ -563,9 +563,10 @@ class CharacterCombat {
 
   /// Pays the upkeep of [spell] for one more round. Does nothing and returns
   /// false when it cannot be extended or Mana is not enough. Armour strain is
-  /// paid on a cast only.
-  bool extendSpell(ActiveSpell spell) {
-    if (!spell.canExtend || !spendMana(spell.upkeep!)) return false;
+  /// paid on a cast only. With [isPaid] the Mana was spent before.
+  bool extendSpell(ActiveSpell spell, {bool isPaid = false}) {
+    if (!spell.canExtend) return false;
+    if (!isPaid && !spendMana(spell.upkeep!)) return false;
 
     final left = spell.extensionsLeft;
     _replaceSpell(

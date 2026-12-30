@@ -7,6 +7,7 @@ import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/initiative_roll.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 
 // One change of the battle map. BattleMap.apply decides whether it is
 // allowed and what comes out of it.
@@ -28,6 +29,9 @@ class AddBattleMapToken extends BattleMapAction {
   final int? health;
   final int? maxHealth;
 
+  // See BattleMapToken.hasMana.
+  final bool hasMana;
+
   // Where the token is wanted and its number, see BattleMapToken. When they
   // are taken by then, or null, the map gives it the next free ones.
   final HexCell? cell;
@@ -40,6 +44,7 @@ class AddBattleMapToken extends BattleMapAction {
     required this.name,
     this.health,
     this.maxHealth,
+    this.hasMana = false,
     this.cell,
     this.number,
   }) : tokenId = tokenId ?? const Uuid().v4();
@@ -113,8 +118,8 @@ class PutSpellEffects extends BattleMapAction {
     : effects = List.unmodifiable(effects);
 }
 
-// Tells how many rounds the cast [castId] still has on all its targets, as when
-// its upkeep is paid. The one who holds the token of the caster may.
+// Tells how many rounds the cast [castId] still has on all its targets, or its zone,
+// as when its upkeep is paid. The one who holds the token of the caster may.
 class SetSpellEffectRounds extends BattleMapAction {
   final String castId;
   final int rounds;
@@ -129,13 +134,25 @@ class SetSpellEffectRounds extends BattleMapAction {
   });
 }
 
-// Ends the cast [castId] on [targetId], or on all its targets when it is null. The
-// one who holds the token of the caster may.
+// Ends the cast [castId] on [targetId], or on all its targets and with its zone when
+// it is null. The one who holds the token of the caster may.
 class RemoveSpellEffects extends BattleMapAction {
   final String castId;
   final String? targetId;
 
   const RemoveSpellEffects(this.castId, {this.targetId});
+}
+
+// One spell on one target, or a zone when [targetId] is null.
+typedef DispelledSpell = ({String castId, String? targetId});
+
+// The one with the token [casterId] has dispelled the spells of others, or their own.
+// The one who holds that token may.
+class DispelSpells extends BattleMapAction {
+  final String casterId;
+  final List<DispelledSpell> spells;
+
+  const DispelSpells({required this.casterId, required this.spells});
 }
 
 // The target [targetId] has tried to break free of the cast [castId], or has got rid
@@ -181,6 +198,116 @@ class UseSpellEffectRoll extends BattleMapAction {
     required this.targetId,
     required this.turn,
   });
+}
+
+// Puts a spell in a place of the map, or around its caster. The one who holds the token
+// of the caster may.
+class PutSpellZone extends BattleMapAction {
+  final SpellZone zone;
+
+  const PutSpellZone(this.zone);
+}
+
+// Those of [targetIds] have failed the test of the cast [castId], whose zone works
+// only on such, see SpellZoneRule.sparesPassed. The one who holds the token of the
+// caster may.
+class MarkInSpellZone extends BattleMapAction {
+  final String castId;
+  final List<String> targetIds;
+
+  MarkInSpellZone(this.castId, Iterable<String> targetIds)
+    : targetIds = List.unmodifiable(targetIds);
+}
+
+// Sets the zone of [castId] on fire. The one who holds the token of the caster may.
+class IgniteSpellZone extends BattleMapAction {
+  final String castId;
+
+  const IgniteSpellZone(this.castId);
+}
+
+// The Spell Shield of the token [targetId] has paid for the zone of [castId], see
+// SpellZone.paidShields. The one who holds that token may.
+class ShieldFromSpellZone extends BattleMapAction {
+  final String castId;
+  final String targetId;
+
+  const ShieldFromSpellZone(this.castId, {required this.targetId});
+}
+
+// The target of the event [eventId], see SpellZoneEvent, has made its test. The one who
+// holds the token of the target may.
+class SettleSpellZoneTest extends BattleMapAction {
+  final String eventId;
+  final bool hasPassed;
+
+  // Whether the failed test may still be made again: another SettleSpellZoneTest then
+  // tells how it came out.
+  final bool canReroll;
+
+  // How long what the zone leaves lasts, see SpellEffectRule.roundsDie. Null for one
+  // with no die.
+  final int? rounds;
+
+  const SettleSpellZoneTest({
+    required this.eventId,
+    required this.hasPassed,
+    this.canReroll = false,
+    this.rounds,
+  });
+}
+
+// The caster has rolled the damage of the events [eventIds], one roll for all of them.
+// The one who holds the token of the caster may.
+class UseSpellZoneRoll extends BattleMapAction {
+  final List<String> eventIds;
+
+  UseSpellZoneRoll(Iterable<String> eventIds)
+    : eventIds = List.unmodifiable(eventIds);
+}
+
+// The game master takes an event off the map, as when they have dealt with it or it
+// should not have happened.
+class DismissSpellZoneEvent extends BattleMapAction {
+  final String eventId;
+
+  const DismissSpellZoneEvent(this.eventId);
+}
+
+// Which way a spell moves the tokens, along the straight line through [center] of
+// MoveTokensBySpell.
+enum SpellMove {
+  // Away from the middle for so many metres.
+  away,
+
+  // Away from the middle until they are so many metres from it.
+  toEdge,
+
+  // To the middle, as near as they can come.
+  toMiddle,
+}
+
+// The cast [castId] moves [targetIds]. Each of them goes straight and stops before
+// a taken hexagon or the end of the map. It is no walk of theirs, so the one who holds
+// the token of the caster may.
+class MoveTokensBySpell extends BattleMapAction {
+  final String castId;
+  final String spellId;
+  final String casterId;
+  final HexCell center;
+  final SpellMove move;
+  final int meters;
+  final List<String> targetIds;
+
+  MoveTokensBySpell({
+    required this.castId,
+    required this.spellId,
+    required this.casterId,
+    required this.center,
+    required this.move,
+    this.meters = 0,
+    required Iterable<String> targetIds,
+  }) : targetIds = List.unmodifiable(targetIds);
 }
 
 // One change of the fight on the map, see Encounter. Only RewindTurn changes the

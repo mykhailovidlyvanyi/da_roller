@@ -4,6 +4,7 @@ import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_combat.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 
 // Hears of an attack, with its TurnAttack.id, or a cast that came to nothing. [rollId]
 // is DiceRollResult.id.
@@ -102,7 +103,7 @@ class TurnRunner {
   }
 
   // The same for the last cast of [spellId]. One that has worked on somebody
-  // stands.
+  // stands, and so does a zone.
   static void dropCast(
     CharacterCombat combat,
     TurnRolls rolls,
@@ -115,7 +116,10 @@ class TurnRunner {
 
     rolls.forgetCast(spellId);
     for (final spell in combat.spells) {
-      if (spell.castId == cast.rollId) combat.removeSpell(spell);
+      if (spell.castId == cast.rollId &&
+          !ActiveSpellService.isZoneOnMap(spell)) {
+        combat.removeSpell(spell);
+      }
     }
     onDropped(cast.rollId);
   }

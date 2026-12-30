@@ -283,6 +283,7 @@ void main() {
         'then lets the mishap end', (tester) async {
       final harness = await _pump(
         tester,
+        mishap: MagicMishap(spell: findSpellById('fist_of_the_maker')!),
         dice: [
           [1, 2, 4],
           [5],

@@ -3116,6 +3116,31 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String effectRangedDefence(String bonus) {
+    return '$bonus до Захисту від дальніх атак';
+  }
+
+  @override
+  String effectMeleeAttack(String bonus) {
+    return '$bonus до ближніх атак';
+  }
+
+  @override
+  String effectRangedAttack(String bonus) {
+    return '$bonus до дальніх атак';
+  }
+
+  @override
+  String effectSpellcasting(String bonus) {
+    return '$bonus до чаклування';
+  }
+
+  @override
+  String effectWillpowerTests(String bonus) {
+    return '$bonus до перевірок Сили волі';
+  }
+
+  @override
   String effectAttack(String bonus) {
     return '$bonus до атаки';
   }
@@ -3267,6 +3292,58 @@ class AppLocalizationsUk extends AppLocalizations {
   String get effectAwaitsUpkeep => 'чекає на підтримку';
 
   @override
+  String zoneEventEntered(String name) {
+    return '$name: вхід у зону';
+  }
+
+  @override
+  String zoneEventTurnStarted(String name) {
+    return '$name: початок ходу в зоні';
+  }
+
+  @override
+  String zoneEventMoved(String name) {
+    return '$name: рух у зоні';
+  }
+
+  @override
+  String zoneEventIgnited(String name) {
+    return 'Загорілося: $name';
+  }
+
+  @override
+  String zoneEventBumped(String name) {
+    return '$name: удар об перешкоду. Шкоду визначаєш ти';
+  }
+
+  @override
+  String get zoneEventDismiss => 'Прибрати';
+
+  @override
+  String get zoneAwaitsUpkeep => 'чекає на ману';
+
+  @override
+  String zoneRemove(String name) {
+    return 'Прибрати зону: $name';
+  }
+
+  @override
+  String get zoneIgnite => 'Підпалити';
+
+  @override
+  String get zoneIgniteTooltip =>
+      '1d6 проникної шкоди всім у зоні, далі щоходу, доки не вигорить';
+
+  @override
+  String get battleMapClosedBeforeFight => 'До початку бою сюди не можна стати';
+
+  @override
+  String get zonesTitle => 'Зони';
+
+  @override
+  String get spellZonesPanelTitle => 'Що відбувається в зонах';
+
+  @override
   String spellTurnTitle(String name) {
     return 'Початок ходу: $name';
   }
@@ -3374,6 +3451,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String effectStuntPointsAgainst(String bonus) {
     return 'нападникам: $bonus до очок трюків за влучання';
   }
+
+  @override
+  String get effectNoRun => 'без бігу';
 
   @override
   String get effectNoMove => 'без руху';
@@ -3677,4 +3757,99 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get moveCostOver => 'понад основну й другорядну дії';
+
+  @override
+  String rollHistoryMana(String spell) {
+    return 'Мана ($spell)';
+  }
+
+  @override
+  String spellTurnMana(String dice) {
+    return 'Мана $dice';
+  }
+
+  @override
+  String get manaNoteLabel => 'Мана';
+
+  @override
+  String get spellNoteShielded => 'магічний щит, заклинання не діє';
+
+  @override
+  String get spellNoteWithoutMana => 'немає мани, заклинання не діє';
+
+  @override
+  String get spellNoteStopped => 'скасовано заклинання';
+
+  @override
+  String spellNoteDispelled(String spell) {
+    return 'розвіяно: $spell';
+  }
+
+  @override
+  String castAwaitsStop(String spell, String names) {
+    return '$spell: чекаємо, чи його не скасують ($names)';
+  }
+
+  @override
+  String castQuestion(String caster, int cost) {
+    return '$caster витрачає $cost ОМ';
+  }
+
+  @override
+  String castQuestionStop(int cost) {
+    return 'Скасувати за $cost ОМ';
+  }
+
+  @override
+  String get castQuestionLet => 'Не заважати';
+
+  @override
+  String dispelOn(String spell, String name, int number) {
+    return '$spell ($name), перевірка проти $number';
+  }
+
+  @override
+  String dispelZone(String spell, int number) {
+    return '$spell (зона), перевірка проти $number';
+  }
+
+  @override
+  String get dispelSkip => 'Пропустити';
+
+  @override
+  String bloomDismiss(int points) {
+    return 'За $points ОТ';
+  }
+
+  @override
+  String get bloomDismissTooltip =>
+      'Розвіяти заклинання за очки трюків: лише для магічних трюків, до кінця ходу';
+
+  @override
+  String bloomPoints(int points) {
+    return '$points ОТ на магічні трюки до кінця ходу';
+  }
+
+  @override
+  String get bloomStunts => 'Магічні трюки';
+
+  @override
+  String zoneEventCaught(String names) {
+    return 'В області: $names';
+  }
+
+  @override
+  String get magicalEffectAdd => 'Додати магічний ефект';
+
+  @override
+  String get magicalEffectName => 'Назва';
+
+  @override
+  String get magicalEffectResistance => 'Сила опору';
+
+  @override
+  String get magicalEffectConfirm => 'Додати';
+
+  @override
+  String get effectNoCasting => 'не може накладати заклинання';
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/l10n/l10n.dart';
 import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
@@ -25,6 +26,7 @@ import 'package:da_roller/widgets/battle_map/area_pick_bar.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_action_tabs.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_gm_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_zones.dart';
 import 'package:da_roller/widgets/battle_map/initiative_strip.dart';
 import 'package:da_roller/widgets/battle_map/turn_dialogs.dart';
 import 'package:da_roller/widgets/common/side_drawer.dart';
@@ -86,6 +88,12 @@ class BattleMapBoard extends StatefulWidget {
   final MoveAllowance? moveAllowance;
   final ValueChanged<int>? onWalked;
 
+  // What ends a zone for stunt points. Null where nobody casts.
+  final SpellCastsController? casts;
+
+  // See BattleMapToken.hasMana, for the token of the hero.
+  final bool hasMana;
+
   // The NPCs the game master can add; null for a hero.
   final NpcRosterController? roster;
 
@@ -112,6 +120,8 @@ class BattleMapBoard extends StatefulWidget {
     this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
+    this.casts,
+    this.hasMana = false,
   }) : roster = null,
        activeToken = null,
        canChangeActive = null;
@@ -132,7 +142,9 @@ class BattleMapBoard extends StatefulWidget {
     this.turnNumber = 0,
     this.moveAllowance,
     this.onWalked,
-  }) : characterId = null,
+    this.casts,
+  }) : hasMana = false,
+       characterId = null,
        characterName = '';
 
   @override
@@ -293,8 +305,9 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
         AreaPick.rollTargetOf(token),
     ];
     final mainTargetId = pick.mainOn(controller.map, caster)?.id;
+    final place = pick.placeOn(controller.map, caster);
     _closeArea();
-    pick.request.onCast(targets, mainTargetId: mainTargetId);
+    pick.request.onCast(targets, mainTargetId: mainTargetId, place: place);
   }
 
   void _pickAreaToken(BattleMapToken token) {
@@ -495,6 +508,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     HexCell turnStart, {
     List<BattleMapTarget> secondaries = const [],
     SecondaryTargetPicking? picking,
+    BattleMapTarget? Function()? latest,
   }) => BattleMapTarget(
     tokenId: token.id,
     name: token.label,
@@ -504,6 +518,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
     turnStart: turnStart,
     secondaries: secondaries,
     picking: picking,
+    latest: latest,
   );
 
   // Kept as it is while the token moves, and while another NPC acts.
@@ -546,7 +561,15 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
         start: _startPicking,
         stop: _stopPicking,
       ),
+      latest: _targetNow,
     );
+  }
+
+  BattleMapTarget? _targetNow() {
+    if (!mounted) return null;
+
+    final acting = _actingToken;
+    return _targetOf(acting, _turnStartOf(acting));
   }
 
   @override
@@ -773,6 +796,26 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
                                     ),
                                   ),
                                 ),
+                              if (area == null)
+                                Positioned(
+                                  right: _side,
+                                  bottom: 0,
+                                  child: ZoneControls(
+                                    map: controller.map,
+                                    actor: actor,
+                                    onRemove: (zone) => controller.perform(
+                                      RemoveSpellEffects(zone.castId),
+                                      by: actor,
+                                    ),
+                                    onIgnite: (zone) => controller.perform(
+                                      IgniteSpellZone(zone.castId),
+                                      by: actor,
+                                    ),
+                                    pointsOf: widget.casts?.pointsOf,
+                                    onDismissForPoints: (zone) => widget.casts
+                                        ?.dismissForPoints(zone, by: actor),
+                                  ),
+                                ),
                               if (area != null) _buildAreaBar(area, acting!),
                             ],
                           ),
@@ -892,6 +935,7 @@ class _BattleMapBoardState extends State<BattleMapBoard> {
           kind: BattleMapTokenKind.hero,
           sourceId: characterId,
           name: name.isEmpty ? l10n.unnamedCharacter : name,
+          hasMana: widget.hasMana,
         ),
         by: actor,
       ),

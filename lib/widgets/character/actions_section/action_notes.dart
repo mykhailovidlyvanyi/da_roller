@@ -28,7 +28,8 @@ String? actionUsedNote(
 }
 
 // What the spells in effect say against an action of [cost], or null when they allow
-// it. [isMove] is for one that takes the character somewhere. The second minor action
+// it. [isMove] is for one that takes the character somewhere, [isRun] for one that
+// takes them there at a run. The second minor action
 // of a turn is taken in place of the major one.
 String? spellRestrictionNote(
   AppLocalizations l10n,
@@ -36,6 +37,7 @@ String? spellRestrictionNote(
   CharacterCombat combat, {
   required ActionCost cost,
   bool isMove = false,
+  bool isRun = false,
   required bool isAttack,
 }) {
   final takesMajorAction =
@@ -44,6 +46,7 @@ String? spellRestrictionNote(
   final forbidding =
       spells.forbiddingAll.firstOrNull ??
       (isMove ? spells.forbiddingMoves.firstOrNull : null) ??
+      (isRun ? spells.forbiddingRuns.firstOrNull : null) ??
       (isAttack ? spells.forbiddingAttacks.firstOrNull : null) ??
       (takesMajorAction ? spells.forbiddingMajorActions.firstOrNull : null);
 

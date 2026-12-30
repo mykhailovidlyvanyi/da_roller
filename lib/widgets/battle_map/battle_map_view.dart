@@ -22,6 +22,7 @@ import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_zones.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
 
 // The field with its tokens. The wheel zooms, dragging the field moves it
@@ -217,10 +218,25 @@ class _BattleMapViewState extends State<BattleMapView> {
     final drag = _drag;
     if (drag == null) return;
 
-    final from = widget.controller.map.tokenById(drag.tokenId)?.cell;
+    final map = widget.controller.map;
+    final from = map.tokenById(drag.tokenId)?.cell;
     final to = HexLayout.cellAt(drag.center);
+    final isClosed =
+        from != to &&
+        BattleMap.contains(to) &&
+        map.tokenAt(to) == null &&
+        map.zonesClosing(to, drag.tokenId).isNotEmpty;
 
     setState(() => _drag = null);
+    if (isClosed) {
+      // The same words for all, or they would tell of a hidden zone.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.l10n.battleMapClosedBeforeFight)),
+        );
+      return;
+    }
     final onWalked = _acts(drag.tokenId) ? widget.onWalked : null;
     widget.controller.perform(
       MoveBattleMapToken(tokenId: drag.tokenId, to: to),
@@ -277,6 +293,11 @@ class _BattleMapViewState extends State<BattleMapView> {
             ),
           ),
         ),
+        if (visibleZones(map, widget.actor) case final zones
+            when zones.isNotEmpty)
+          Positioned.fill(
+            child: BattleMapZones(map: map, zones: zones),
+          ),
         if ((widget.reach, hero, widget.turnStart) case (
           final reach?,
           final hero?,
@@ -358,11 +379,15 @@ class _BattleMapViewState extends State<BattleMapView> {
     );
   }
 
-  // Whether the token can be put down on [to]. Its own hexagon is fine: it
-  // just stays.
-  static bool _canStand(BattleMap map, BattleMapToken token, HexCell to) {
+  // Whether the token can be put down on [to], as far as this player knows: a zone
+  // hidden from them is not given away. Its own hexagon is fine: it just stays.
+  bool _canStand(BattleMap map, BattleMapToken token, HexCell to) {
     final other = map.tokenAt(to);
-    return BattleMap.contains(to) && (other == null || other.id == token.id);
+    if (other != null) return other.id == token.id;
+
+    final known = visibleZones(map, widget.actor);
+    return BattleMap.contains(to) &&
+        !map.zonesClosing(to, token.id).any(known.contains);
   }
 
   static Color _colorOf(MoveStep step) => step == MoveStep.over

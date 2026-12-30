@@ -5,8 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/battle_map_controller.dart';
 import 'package:da_roller/controllers/device_heroes.dart';
+import 'package:da_roller/controllers/device_target_controller.dart';
+import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/controllers/user_preferences_controller.dart';
@@ -14,11 +17,15 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
+import 'package:da_roller/models/battle_map/initiative_roll.dart';
+import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
 import 'package:da_roller/models/character/character_combat.dart';
 import 'package:da_roller/models/character/character_info.dart';
 import 'package:da_roller/models/dice/roll_record.dart';
+import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/screens/character_selection_screen.dart';
@@ -27,7 +34,13 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_painters.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_token_view.dart';
+import 'package:da_roller/widgets/battle_map/battle_map_zones.dart';
 import 'package:da_roller/widgets/battle_map/hex_layout.dart';
+import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
+import 'package:da_roller/widgets/dice/stunts/stunts_table.dart';
+
+import '../helpers/token_taps.dart';
+import '../repositories/fake_game_table_repository.dart';
 
 // The spells of Aria on several targets, picked on the battle map: Aria herself
 // and Bran of this device, Cara of another one, and a Genlock of the game master.
@@ -42,6 +55,7 @@ void main() {
   late TargetTestsController tests;
   late DeviceHeroes heroes;
   SpellEffectsController? effects;
+  SpellCastsController? casts;
   late List<DamageDealt> dealt;
   late List<HealthGiven> given;
   late List<int> dice;
@@ -55,6 +69,7 @@ void main() {
     tests = TargetTestsController();
     heroes = DeviceHeroes();
     effects = null;
+    casts = null;
     dealt = [];
     given = [];
     tests.damageDealt.listen(dealt.add);
@@ -62,6 +77,7 @@ void main() {
     dice = success;
   });
   tearDown(() {
+    casts?.dispose();
     effects?.dispose();
     map.dispose();
     history.dispose();
@@ -148,7 +164,21 @@ void main() {
 
   // The map with Aria on it, Bran one hexagon to the right of her, Cara two and
   // the Genlock three.
-  Future<void> play(WidgetTester tester, {bool isInEncounter = false}) async {
+  Future<void> play(
+    WidgetTester tester, {
+    bool isInEncounter = false,
+    int magic = 2,
+    List<String> spellIds = const [
+      'group_heal',
+      'flame_blast',
+      'shock',
+      'hallucination',
+      'fireball',
+      'fist_of_the_maker',
+      'mass_rejuvenation',
+      'affliction_hex',
+    ],
+  }) async {
     tester.view.physicalSize = const Size(1600, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -191,17 +221,8 @@ void main() {
         first.copyWith(
           status: CharacterStatus.completed,
           info: const CharacterInfo(name: 'Aria', characterClassId: 'mage'),
-          attributes: attributes(magic: 2),
-          spellIds: const [
-            'group_heal',
-            'flame_blast',
-            'shock',
-            'hallucination',
-            'fireball',
-            'fist_of_the_maker',
-            'mass_rejuvenation',
-            'affliction_hex',
-          ],
+          attributes: attributes(magic: magic),
+          spellIds: spellIds,
           combat: CharacterCombat(
             maxHealth: 40,
             currentHealth: 20,
@@ -232,6 +253,7 @@ void main() {
               heroById: heroes.byId,
               targetTests: tests,
               spellEffects: effects,
+              spellCasts: casts,
               diceRoller: (roll) async => dice.take(roll.diceCount).toList(),
             ),
           ),
@@ -661,5 +683,478 @@ void main() {
     await tap(tester, key('grimoire-cast-hallucination'));
     expect(mana(), 45);
     expect(asked(), {'Bran'});
+  });
+
+  group('a spell that stays in its place', () {
+    void keepEffects() {
+      final npcs = NpcRosterController();
+      addTearDown(npcs.dispose);
+      effects = SpellEffectsController(
+        battleMap: map,
+        npcs: npcs,
+        heroes: heroes,
+        tests: tests,
+      );
+    }
+
+    testWidgets(
+      'the cast of an Inferno asks nobody, and only the grimoire over '
+      'the map leaves its damage to the zone',
+      (tester) async {
+        keepEffects();
+        await play(tester, magic: 4, spellIds: const ['inferno', 'fireball']);
+        await showSpell(tester, 'action-pick-area-inferno');
+        expect(onMap('action-effect-roll-inferno'), findsOne);
+        await tap(tester, onMap('actions-open-grimoire'));
+        await tap(tester, key('spell_option_fireball'));
+        expect(key('grimoire-effect-roll-fireball'), findsOne);
+        await tap(tester, key('spell_option_inferno'));
+        expect(key('grimoire-effect-roll-inferno'), findsNothing);
+        await tap(tester, key('close-grimoire'));
+        await pick(tester, 'inferno');
+        await tapCell(tester, beside(2));
+        await cast(tester);
+        await tester.runAsync(pumpEventQueue);
+        await tester.pumpAndSettle();
+
+        expect(map.map.zones.single.spellId, 'inferno');
+        expect(asked(), isEmpty);
+        expect(dealt, isEmpty);
+        expect(health(bran()), 20);
+        expect(key('spell-turn-panel'), findsNothing);
+
+        // Back on the sheet it is there, with the zone on the map.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(BattleMapBoard), findsNothing);
+        await tap(tester, key('actions-open-grimoire'));
+        await tap(tester, key('spell_option_inferno'));
+        expect(key('grimoire-effect-roll-inferno'), findsOne);
+      },
+    );
+
+    testWidgets('Grease is on the map with its name, and is set on fire and '
+        'removed there', (tester) async {
+      keepEffects();
+      await play(tester, spellIds: const ['grease']);
+      expect(onMap('zone-controls'), findsNothing);
+      await pick(tester, 'grease');
+      await tapCell(tester, beside(4));
+      await cast(tester);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+
+      final zone = map.map.zones.single;
+      expect((zone.spellId, zone.center), ('grease', beside(4)));
+      expect(onMap('map-zone-${zone.castId}'), findsOne);
+      expect(
+        tester.widget<Text>(onMap('map-zone-label-${zone.castId}')).data,
+        'Grease',
+      );
+
+      // The panel of the spells lies over the field.
+      await tap(tester, onMap('ignite-zone-${zone.castId}'));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+      expect(map.map.zones.single.isBurning, isTrue);
+      expect(onMap('ignite-zone-${zone.castId}'), findsNothing);
+      expect(key('spell-turn-panel'), findsOne);
+      expect(find.text('What happens in the zones'), findsOne);
+
+      await tap(tester, onMap('remove-zone-${zone.castId}'));
+      expect(map.map.zones, isEmpty);
+      expect(onMap('zone-controls'), findsNothing);
+    });
+
+    testWidgets('Glyph of Paralysis is placed from the grimoire, and other '
+        'heroes do not see it', (tester) async {
+      keepEffects();
+      await play(tester, spellIds: const ['glyph_of_paralysis']);
+      await tap(tester, onMap('map-actions-tab-major'));
+      await tap(tester, onMap('actions-open-grimoire'));
+      await tap(tester, key('grimoire-cast-glyph_of_paralysis'));
+      expect(onMap('area-pick-bar'), findsOne);
+      expect(mana(), 60);
+      // Out of the two metres it reaches.
+      await tapCell(tester, beside(-2));
+      expect(canCast(tester), isFalse);
+      await tapCell(tester, beside(-1));
+      await cast(tester);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+
+      expect(mana(), 57);
+      final zone = map.map.zones.single;
+      expect(zone.center, beside(-1));
+      expect(onMap('map-zone-${zone.castId}'), findsOne);
+      expect(visibleZones(map.map, BattleMapActor.hero(branId)), isEmpty);
+      expect(visibleZones(map.map, gm), [zone]);
+    });
+
+    testWidgets('a move to a hidden glyph before a fight is refused, and does '
+        'not tell of it', (tester) async {
+      await play(tester);
+      // Of the Genlock, so Aria does not see it.
+      final glyph = beside(4);
+      map.perform(
+        PutSpellZone(
+          SpellZone(
+            castId: 'hidden',
+            spellId: 'glyph_of_paralysis',
+            casterId: 'Genlock',
+            casterKind: BattleMapTokenKind.npc,
+            magic: 2,
+            spellpower: 12,
+            span: SpellEffectSpan.untilRemoved,
+            center: glyph,
+            radius: 2,
+          ),
+        ),
+        by: gm,
+      );
+      await tester.pumpAndSettle();
+      expect(onMap('map-zone-hidden'), findsNothing);
+
+      final own = map.map.tokens.first;
+      final field = tester.renderObject<RenderBox>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint && widget.painter is BattleMapGridPainter,
+        ),
+      );
+      Offset at(HexCell cell) => field.localToGlobal(HexLayout.centerOf(cell));
+      final gesture = await tester.startGesture(at(own.cell));
+      await gesture.moveBy(const Offset(0, 40));
+      await gesture.moveTo(at(HexCell(glyph.column, glyph.row + 1)));
+      await tester.pump();
+      final way = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<BattleMapMovePainter>()
+          .single;
+      expect(
+        way.stretches.map((stretch) => stretch.color),
+        isNot(contains(AppColors.mapTooFar)),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(map.map.tokenById(own.id)!.cell, own.cell);
+      expect(
+        find.text('You cannot stand here before the fight begins'),
+        findsOne,
+      );
+      expect(find.textContaining('Glyph'), findsNothing);
+    });
+  });
+
+  group('casts that others may stop, and those that take spells off', () {
+    late List<CastAsked> questions;
+
+    void keepCasts() {
+      final npcs = NpcRosterController();
+      addTearDown(npcs.dispose);
+      final kept = effects = SpellEffectsController(
+        battleMap: map,
+        npcs: npcs,
+        heroes: heroes,
+        tests: tests,
+      );
+      casts = SpellCastsController(
+        battleMap: map,
+        npcs: npcs,
+        heroes: heroes,
+        tests: tests,
+        spellEffects: kept,
+        rollHistory: history,
+      );
+      final table = GameTableController(
+        rollHistory: history,
+        repository: FakeGameTableRepository(),
+      );
+      addTearDown(table.dispose);
+      final targets = DeviceTargetController(
+        battleMap: map,
+        npcs: npcs,
+        heroById: heroes.byId,
+        tests: tests,
+        rollHistory: history,
+        gameTable: table,
+      );
+      addTearDown(targets.dispose);
+      questions = [];
+      tests.castsAsked.listen(questions.add);
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+    }
+
+    // A spell of the Genlock on the token, as another device has put it.
+    Future<void> enchant(
+      WidgetTester tester,
+      String tokenId,
+      String spellId, {
+      String casterId = 'Genlock',
+    }) async {
+      map.perform(
+        PutSpellEffects([
+          SpellEffect(
+            castId: 'other-$spellId',
+            spellId: spellId,
+            step: 0,
+            casterId: casterId,
+            targetId: tokenId,
+            magic: 2,
+            spellpower: 12,
+            isResisted: false,
+            span: SpellEffectSpan.encounter,
+          ),
+        ]),
+        by: gm,
+      );
+      await settle(tester);
+    }
+
+    testWidgets('a cast waits for the one who may stop it, and is stopped', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      await enchant(tester, 'Genlock', 'mana_cleanse');
+      await pick(tester, 'flame_blast');
+      await tapCell(tester, beside(6));
+      await cast(tester);
+      await settle(tester);
+
+      expect(mana(), 57);
+      expect(asked(), isEmpty);
+      await tester.pump(AwaitedActions.delay);
+      expect(
+        find.text('Flame Blast: waiting whether it is stopped (Genlock)'),
+        findsWidgets,
+      );
+      expect(questions.single.cost, 3);
+
+      tests.answerCast(questions.single.id, isStopped: true);
+      await settle(tester);
+      expect(asked(), isEmpty);
+      expect(mana(), 57);
+      expect(find.textContaining('waiting whether'), findsNothing);
+      expect(
+        history.entries.whereType<SpellNote>().single.kind,
+        SpellNoteKind.stopped,
+      );
+      expect(history.records.last.isCancelled, isTrue);
+    });
+
+    testWidgets('a cast that is let be asks its targets for their tests', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      await enchant(tester, 'Genlock', 'mana_cleanse');
+      await pick(tester, 'flame_blast');
+      await tapCell(tester, beside(6));
+      await cast(tester);
+      await settle(tester);
+      tests.answerCast(questions.single.id, isStopped: false);
+      await settle(tester);
+
+      expect(asked(), {'Bran', 'Cara', 'Genlock'});
+      for (final name in ['Bran', 'Cara', 'Genlock']) {
+        await answer(tester, name, passes: false);
+      }
+      await rollEffect(tester, 'flame_blast', const [5, 2]);
+      expect(damageTo('Genlock'), greaterThan(0));
+    });
+
+    testWidgets('the panel asks whether to stop the cast of another', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      final ariaToken = map.map.heroToken(ariaId)!;
+      await enchant(
+        tester,
+        ariaToken.id,
+        'mana_cleanse',
+        casterId: ariaToken.id,
+      );
+      expect(key('spell-casts-panel'), findsNothing);
+      tests.askCast(
+        CastAsked(
+          id: 'ask',
+          castId: 'cast',
+          kind: CastStopKind.cleanse,
+          mage: RollTarget(
+            name: 'Aria',
+            tokenId: ariaToken.id,
+            characterId: ariaId,
+          ),
+          caster: const RollTarget(name: 'Genlock', tokenId: 'Genlock'),
+          cost: 8,
+          turnId: map.turnId,
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Genlock spends 8 MP'), findsOne);
+
+      await tap(tester, key('stop-cast-ask'));
+      await settle(tester);
+      expect(mana(), 52);
+      expect(tests.castAnswerTo('ask'), isTrue);
+      expect(key('spell-casts-panel'), findsNothing);
+      expect(history.entries.whereType<ManaNote>().single.after, 52);
+      await tap(tester, find.byTooltip('Roll history'));
+      expect(find.textContaining('60 - 8 = 52'), findsOne);
+    });
+
+    testWidgets('the panel asks about two casts at once, each apart', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester);
+      final token = map.map.heroToken(ariaId)!;
+      await enchant(tester, token.id, 'mana_cleanse', casterId: token.id);
+      for (final (id, cost) in [('one', 8), ('two', 5)]) {
+        tests.askCast(
+          CastAsked(
+            id: id,
+            castId: 'cast $id',
+            kind: CastStopKind.cleanse,
+            mage: RollTarget(
+              name: 'Aria',
+              tokenId: token.id,
+              characterId: ariaId,
+            ),
+            caster: const RollTarget(name: 'Genlock', tokenId: 'Genlock'),
+            cost: cost,
+            turnId: map.turnId,
+          ),
+        );
+      }
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Genlock spends 8 MP'), findsOne);
+      expect(find.text('Genlock spends 5 MP'), findsOne);
+
+      await tap(tester, key('stop-cast-two'));
+      await settle(tester);
+      expect(
+        (tests.castAnswerTo('one'), tests.castAnswerTo('two')),
+        (null, true),
+      );
+      expect(mana(), 55);
+      await tap(tester, key('let-cast-one'));
+      await settle(tester);
+      expect(tests.castAnswerTo('one'), isFalse);
+      expect(mana(), 55);
+      expect(key('spell-casts-panel'), findsNothing);
+    });
+
+    testWidgets(
+      'Dispel Magic goes from the grimoire to the target of the map',
+      (tester) async {
+        keepCasts();
+        await play(tester, spellIds: const ['dispel_magic']);
+        await enchant(tester, 'Genlock', 'arcane_shield');
+        final genlock = find.byWidgetPredicate(
+          (widget) =>
+              widget is BattleMapTokenView && widget.token.id == 'Genlock',
+        );
+        await tester.targetAt(tester.getCenter(genlock.first));
+        await tap(tester, onMap('map-actions-tab-major'));
+        await tap(tester, onMap('actions-open-grimoire'));
+        expect(
+          tester.widget<Text>(key('grimoire-map-target')).data,
+          'Target: Genlock',
+        );
+        dice = const [6, 6, 6];
+        await tap(tester, key('grimoire-cast-dispel_magic'));
+        await settle(tester);
+        expect(history.records.last.target?.tokenId, 'Genlock');
+        expect(find.text('Arcane Shield on Genlock, test vs 12'), findsOne);
+      },
+    );
+
+    testWidgets('Dispel Magic rolls for each spell in the panel', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester, spellIds: const ['anti_magic_burst']);
+      await enchant(tester, 'Bran', 'weakness');
+      await pick(tester, 'anti_magic_burst');
+      // Its target number is 20.
+      dice = const [6, 6, 6];
+      await tap(tester, onMap('area-pick-cast'));
+      await settle(tester);
+      expect(mana(), 40);
+      expect(find.text('Weakness on Bran, test vs 12'), findsOne);
+
+      // Magic 2.
+      dice = const [3, 3, 4];
+      await tap(
+        tester,
+        find
+            .descendant(
+              of: key('spell-casts-panel'),
+              matching: find.byType(OutlinedButton),
+            )
+            .first,
+      );
+      await settle(tester);
+      expect(map.map.effects, isEmpty);
+      expect(key('spell-casts-panel'), findsNothing);
+    });
+
+    testWidgets('Spellbloom ends for stunt points in the turn of its mage', (
+      tester,
+    ) async {
+      keepCasts();
+      await play(tester, spellIds: const ['spellbloom']);
+      final ariaToken = map.map.heroToken(ariaId)!;
+      map
+        ..perform(
+          RollInitiative(
+            tokenId: ariaToken.id,
+            roll: InitiativeRoll(dice: const [6, 6, 6], modifier: 0),
+          ),
+          by: gm,
+        )
+        ..perform(const BeginEncounter(), by: gm)
+        ..perform(
+          PutSpellZone(
+            SpellZone(
+              castId: 'bloom',
+              spellId: 'spellbloom',
+              casterId: ariaToken.id,
+              casterKind: BattleMapTokenKind.hero,
+              magic: 2,
+              spellpower: 12,
+              span: SpellEffectSpan.rounds,
+              rounds: 2,
+              center: beside(4),
+              radius: 4,
+            ),
+          ),
+          by: gm,
+        );
+      await settle(tester);
+      await tap(tester, onMap('dismiss-zone-bloom'));
+      await settle(tester);
+
+      expect(map.map.zones, isEmpty);
+      expect(
+        find.text('2 SP for spell stunts until the end of the turn'),
+        findsOne,
+      );
+      await tap(tester, key('bloom-stunts-${ariaToken.id}'));
+      expect(
+        tester.widget<StuntsTable>(find.byType(StuntsTable)).stuntPoints,
+        2,
+      );
+    });
   });
 }

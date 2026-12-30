@@ -33,7 +33,7 @@ void main() {
         ),
     ],
     onStepChanged: (_, _) {},
-    onCast: (_, {target, secondaries = const [], mainTargetId}) {},
+    onCast: (_, {target, secondaries = const [], mainTargetId, place}) {},
     onRollEffect: (_) {},
   );
 

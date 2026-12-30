@@ -28,6 +28,7 @@ import 'package:da_roller/models/table/cast_test.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/healing_service.dart';
+import 'package:da_roller/services/mana_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/services/target_stats_service.dart';
 import 'package:da_roller/services/target_test_service.dart';
@@ -377,6 +378,35 @@ class TargetActionResolver {
     }
   }
 
+  // Deals the token [damage] nobody rolls for. The same [damageId] counts once.
+  void dealFixed(
+    BattleMapToken token,
+    int damage, {
+    required bool isPenetrating,
+    required String damageId,
+  }) {
+    if (_isTurnRewound || damage <= 0) return;
+
+    final target = targetOf(token);
+    final tests = this.tests;
+    if (tests != null && _isElsewhere(target)) {
+      tests.dealDamage(
+        target: target,
+        damage: damage,
+        isPenetrating: isPenetrating,
+        damageId: damageId,
+      );
+    } else {
+      _hit(
+        damageId,
+        target,
+        damage,
+        isPenetrating: isPenetrating,
+        turnId: _turnId,
+      );
+    }
+  }
+
   // Takes the damage another device dealt to an NPC of this one, and returns how
   // much got through its armour. Does nothing and returns null for any other
   // target.
@@ -506,6 +536,11 @@ class TargetActionResolver {
   // nothing on the map, the Health is back already, but not the bonus.
   void rerollHit(DiceRollResult first, DiceRollResult reroll) {
     if (_isTurnRewound) return;
+
+    if (_manaRolls.remove(first.id) case (:final targets, :final isLoss)) {
+      changeMana(reroll, targets, isLoss: isLoss, replaced: first);
+      return;
+    }
 
     if (_healingRolls.remove(first.id)) {
       healTarget(reroll, replacesId: first.id);
@@ -752,6 +787,56 @@ class TargetActionResolver {
             (healed) => npcs?.update(npc.copyWith(character: healed)),
           )
         : _healToken(token, npc.character, given);
+  }
+
+  // Whose Mana a roll of this device has changed, by DiceRollResult.id.
+  final Map<String, ({List<RollTarget> targets, bool isLoss})> _manaRolls = {};
+
+  // Each of [targets] gains as much Mana as was rolled, or loses it. Those who have
+  // none change nothing.
+  void changeMana(
+    DiceRollResult roll,
+    List<RollTarget> targets, {
+    required bool isLoss,
+    DiceRollResult? replaced,
+  }) {
+    if (_isTurnRewound) return;
+
+    String idOf(DiceRollResult roll, RollTarget target) =>
+        'mana ${roll.id} ${target.tokenId}';
+    final amount = max(0, roll.total);
+    _manaRolls[roll.id] = (targets: targets, isLoss: isLoss);
+    for (final target in targets) {
+      tests?.changeMana(
+        ManaChanged(
+          id: idOf(roll, target),
+          target: target,
+          amount: isLoss ? -amount : amount,
+          replacesId: replaced == null ? null : idOf(replaced, target),
+          turnId: _turnId,
+        ),
+      );
+    }
+  }
+
+  // What the changes of the Mana of the NPCs took, by ManaChanged.id.
+  final Map<String, ManaTook> _manaTaken = {};
+
+  // Changes the Mana of an NPC of this device. False for any other target.
+  bool takeMana(ManaChanged change) {
+    final token = _npcTokenOf(change.target);
+    final npc = token == null ? null : npcs?.copyOf(token);
+    if (token == null || npc == null) return false;
+
+    final replaced = _manaTaken.remove(change.replacesId);
+    npcs!.onManaChanged?.call(change, replaced: replaced);
+    final taken = ManaService.apply(npc.character, change, replaced: replaced);
+    if (taken == null) return true;
+
+    _manaTaken[change.id] = taken.took;
+    npcs!.updateCopy(token.id, npc);
+    rollHistory.add(taken.note, turnId: () => change.turnId);
+    return true;
   }
 
   // Knocks an NPC of this device down. False for any other target.

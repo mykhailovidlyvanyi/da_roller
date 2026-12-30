@@ -179,6 +179,10 @@ sealed class SheetEvent extends TargetTestEvent {
   const SheetEvent();
 
   RollTarget get target;
+
+  // The one this replaces, as a reroll does: what that one did is taken back
+  // first. Null for none.
+  String? get replacesId => null;
 }
 
 // A spell knocked [target] down. The same on every device for one cast and target,
@@ -217,13 +221,96 @@ class KnockTaken extends TargetTestEvent {
   String get id => 'taken $knockId';
 }
 
+// Mana [target] gains, or loses when [amount] is below 0. Who sends it never learns how
+// much of it they had.
+class ManaChanged extends SheetEvent {
+  @override
+  final String id;
+  @override
+  final RollTarget target;
+  final int amount;
+
+  @override
+  final String? replacesId;
+
+  // That of the cast, as for damage.
+  @override
+  final String? turnId;
+
+  const ManaChanged({
+    required this.id,
+    required this.target,
+    required this.amount,
+    this.replacesId,
+    this.turnId,
+  });
+}
+
+// The device with the sheet of the target has changed their Mana.
+class ManaTaken extends TargetTestEvent {
+  final String changeId;
+
+  const ManaTaken(this.changeId);
+
+  @override
+  String get id => 'taken $changeId';
+}
+
+// Somebody has cast a spell or paid its upkeep, and [mage] may stop it: the device
+// with their sheet answers with CastAnswered. It does not tell what spell it is.
+class CastAsked extends TargetTestEvent {
+  @override
+  final String id;
+
+  // What waits for the answer: DiceRollResult.id of the cast, or an id of its own for
+  // an upkeep.
+  final String castId;
+
+  final CastStopKind kind;
+  final RollTarget mage;
+
+  // Who has cast it.
+  final RollTarget caster;
+
+  // The Mana it takes to stop it.
+  final int cost;
+
+  @override
+  final String? turnId;
+
+  const CastAsked({
+    required this.id,
+    required this.castId,
+    required this.kind,
+    required this.mage,
+    required this.caster,
+    required this.cost,
+    this.turnId,
+  });
+}
+
+// How a spell is stopped.
+enum CastStopKind {
+  // By Mana Cleanse, for everyone. The mage may choose.
+  cleanse,
+
+  // By Spell Shield, for the mage alone. It works by itself.
+  shield,
+}
+
+class CastAnswered extends TargetTestEvent {
+  final String askId;
+  final bool isStopped;
+
+  const CastAnswered(this.askId, {required this.isStopped});
+
+  @override
+  String get id => 'answered $askId';
+}
+
 // What changes the Health of [target].
 sealed class HealthEvent extends SheetEvent {
   const HealthEvent();
-
-  // The one this replaces, as a reroll does: what that one did is taken back
-  // first.
-  String? get replacesId;
 }
 
 // Damage dealt to a hero or an NPC, sent to the device that holds their sheet:

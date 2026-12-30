@@ -11,16 +11,20 @@ import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
+import 'package:da_roller/controllers/spell_launcher.dart';
 import 'package:da_roller/controllers/spell_turn_roller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
+import 'package:da_roller/data/spells/spell_mana.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/app_localizations_en.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -36,6 +40,7 @@ import 'package:da_roller/models/dice/roll_record.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/spells/active_spell.dart';
+import 'package:da_roller/models/spells/cast_plan.dart';
 import 'package:da_roller/models/table/pubnub_keys.dart';
 import 'package:da_roller/models/table/target_test.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
@@ -45,12 +50,15 @@ import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/dice_roll_service.dart';
 import 'package:da_roller/services/healing_service.dart';
 import 'package:da_roller/services/hero_damage_service.dart';
+import 'package:da_roller/services/mana_service.dart';
 import 'package:da_roller/services/spell_effect_service.dart';
 import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/services/target_test_json_codec.dart';
 import 'package:da_roller/services/target_test_service.dart';
 import 'package:da_roller/widgets/character/attributes/allowed_test_rolls.dart';
 import 'package:da_roller/widgets/character/attributes/attribute_rolls.dart';
+
+import 'package:flutter_test/flutter_test.dart' show pumpEventQueue;
 
 import '../repositories/fake_battle_map_table.dart';
 import '../repositories/fake_game_table_repository.dart';
@@ -153,12 +161,15 @@ class SpellDevice {
     repository: FakeGameTableRepository(),
   );
   late final SpellEffectsController effects;
+  late final SpellCastsController casts;
+  final stopped = <String>[];
   late final DeviceTargetController targets;
   late final EncounterTurnsController turns;
   late FakeBattleMapExchange mapExchange;
   late SpellBusExchange bus;
   final _hits = <String, HeroHit>{};
   final _healings = <String, Healing>{};
+  final _manas = <String, ManaTook>{};
   final refusals = <HealthRefusalReason>[];
 
   // As the screen of this device rolls, every die falling on [die].
@@ -172,8 +183,18 @@ class SpellDevice {
     isGameMaster: hero == null,
     onHealthRefused: (_, reason) => refusals.add(reason),
   );
+  TargetActionResolver resolverOf(String tokenId) => TargetActionResolver(
+    battleMap: map,
+    npcs: npcs,
+    heroById: heroes.byId,
+    tests: tests,
+    rollHistory: history,
+    actorId: () => tokenId,
+    isGameMaster: hero == null,
+  );
   late final roller = SpellTurnRoller(
     battleMap: map,
+    casts: casts,
     targets: resolver,
     resolvesAttacks: true,
     by: () => hero == null ? gameMaster : BattleMapActor.hero(hero!.id),
@@ -181,6 +202,7 @@ class SpellDevice {
         ? (token.sourceId == hero?.id ? heroes.byId(token.sourceId) : null)
         : npcs.copyOf(token)?.character,
     canReroll: followUps.canReroll,
+    rollDie: (sides) => rounds ?? sides,
     roll: (token, roll) => _roll(token.id, roll),
     changeCombat: (token, change) =>
         this.change(token.id, (character) => change(character.combat)),
@@ -230,11 +252,17 @@ class SpellDevice {
   }
 
   int die = 1;
+
+  // What the die of the rounds of a glyph shows. The most of it when null.
+  int? rounds;
   Future<void> Function()? whileRolling;
   DiceRollResult? lastResult;
   int _casts = 0;
 
-  SpellDevice({this.hero}) {
+  // Whether [cast] takes its price, as it does in the app.
+  final bool spendsMana;
+
+  SpellDevice({this.hero, this.spendsMana = false}) {
     if (hero == null) {
       npcs.addAll([
         Npc(
@@ -269,6 +297,15 @@ class SpellDevice {
       heroes: heroes,
       tests: tests,
     );
+    casts = SpellCastsController(
+      battleMap: map,
+      npcs: npcs,
+      heroes: heroes,
+      tests: tests,
+      spellEffects: effects,
+      rollHistory: history,
+      gameTable: table,
+    )..stoppedCasts.listen(stopped.add);
     targets = DeviceTargetController(
       battleMap: map,
       npcs: npcs,
@@ -283,6 +320,7 @@ class SpellDevice {
       heroes: heroes,
       rollHistory: history,
       tests: tests,
+      casts: casts,
     );
     tests.damageDealt.listen((event) {
       final own = heroes.byId(event.target.characterId ?? '');
@@ -308,6 +346,20 @@ class SpellDevice {
         heroes.update(healed.hero);
       }
       tests.confirmHealth(event.id, refusal: refusal);
+    });
+    tests.manaChanged.listen((event) {
+      final own = heroes.byId(event.target.characterId ?? '');
+      if (own == null) return;
+
+      final replaced = _manas[event.replacesId];
+      turns.addManaToStarts(event, replaced: replaced);
+      final taken = ManaService.apply(own, event, replaced: replaced);
+      if (taken != null) {
+        _manas[event.id] = taken.took;
+        heroes.update(own.copyWith());
+        history.add(taken.note, turnId: () => event.turnId);
+      }
+      tests.confirmMana(event.id);
     });
     tests.healthRefused.listen((refusal) => refusals.add(refusal.reason));
     tests.knockedDown.listen((event) {
@@ -359,6 +411,7 @@ class SpellDevice {
     String? on,
     List<String> alsoOn = const [],
     String? main,
+    HexCell? place,
     int step = 0,
     int dragonDie = 3,
   }) {
@@ -376,42 +429,57 @@ class SpellDevice {
       ),
       diceResults: [6, 5, dragonDie],
     );
-    final testIds = <String, String>{
-      if (spell.test?.isAskedOnCast ?? false)
-        for (final one in [?target, ...secondaries])
-          one.tokenId: tests.request(
-            initiator: TestParty(
-              characterId: hero?.id,
-              name: casterId,
-              tokenId: casterId,
-            ),
-            target: TestParty(
-              characterId: one.characterId,
-              name: one.name,
-              tokenId: one.tokenId,
-            ),
-            focusIds: spell.test!.focusIds,
-            difficulty: const TestAgainst(14),
-            source: SpellTestSource(spellId),
-          ),
-    };
-    change(casterId, (character) {
-      final active = ActiveSpellService.fromCastingRoll(result, caster);
-      if (active != null) ActiveSpellService.start(active, character);
-    });
-    effects.cast(
-      (
+    final baseCost = spell.manaCostAt(step);
+    final cost =
+        baseCost +
+        ActiveSpellService.spellsInEffect(caster)
+            .total((modifiers) => modifiers.castingCost);
+    final plan = CastPlan(
+      cast: (
         id: result.id,
         spell: spell,
         step: step,
         target: target,
         secondaries: secondaries,
         mainTargetId: main,
-        testIds: testIds,
+        place: place,
+        testIds: const {},
       ),
+      spellpower: 14,
+      castDragonDie: dragonDie,
+      cost: cost,
+      baseCost: baseCost,
+      revival: null,
+    );
+    final spells = casts.casterOf(casterId);
+    spells?.forget(spellId);
+    final isHeld = spells?.mayBeStopped(plan) ?? false;
+    final spared = spells?.sparedBy(plan) ?? const <String>{};
+    final launched = isHeld
+        ? null
+        : SpellLauncher.start(
+            plan,
+            hero == null ? npcs.turnRollsOf(casterId) : rolls,
+            spared: spared,
+            requestTest: resolverOf(casterId).requestSpellTest,
+          );
+    change(casterId, (character) {
+      if (spendsMana) character.combat.spendMana(cost);
+      final active = ActiveSpellService.fromCastingRoll(result, caster);
+      if (active != null) ActiveSpellService.start(active, character);
+    });
+    spells?.onPaid(result.id);
+    if (launched == null) {
+      spells!.hold(plan);
+      return result.id;
+    }
+    effects.cast(
+      launched,
       casterId: casterId,
       character: sheet(casterId),
+      spared: spared,
     );
+    spells?.onLaunched(plan, spared);
     return result.id;
   }
 
@@ -492,10 +560,47 @@ class SpellDevice {
   // after those that cannot be made yet.
   List<String> get awaited => [
     for (final step in roller.steps)
-      '${step.effect.spellId} ${step is SpellTurnTest ? 'test' : 'roll'} '
+      '${step.spell.id} '
+          '${step is SpellTurnTest || step is SpellZoneTestStep ? 'test' : 'roll'} '
           '${step.roller.id}'
-          '${step is SpellTurnRoll && !step.isReady ? '?' : ''}',
+          '${_isReady(step) ? '' : '?'}',
   ];
+
+  static bool _isReady(SpellTurnStep step) => switch (step) {
+    SpellTurnRoll(:final isReady) ||
+    SpellZoneRollStep(:final isReady) => isReady,
+    _ => true,
+  };
+
+  // The one in a zone makes the test against it.
+  Future<void> zoneTest(String spellId, {String? by, required bool passes}) {
+    die = passes ? 6 : 1;
+    final step = roller.steps.whereType<SpellZoneTestStep>().firstWhere(
+      (step) =>
+          step.spell.id == spellId && step.target.id == (by ?? step.target.id),
+    );
+    final rolls = allowedTestRolls(
+      step.spell.test!.focusIds,
+      roller.characterOf(step.target)!,
+      _l10n,
+    );
+    return roller.rollZoneTest(
+      step,
+      _makesRerollableTests ? _rerollable : rolls.first.roll,
+      _l10n,
+    );
+  }
+
+  // Rolls the damage of a zone of this caster, every die [die].
+  Future<void> zoneRoll(String spellId, {required int die}) {
+    this.die = die;
+    return roller.rollZone(
+      roller.steps.whereType<SpellZoneRollStep>().firstWhere(
+        (step) => step.spell.id == spellId,
+      ),
+      _l10n,
+    );
+  }
 
   // Makes the test the target has to make at the start of their turn.
   Future<void> turnTest(String spellId, {required bool passes}) {
@@ -553,6 +658,47 @@ class SpellDevice {
     return followUps.rollAgain();
   }
 
+  int mana(String tokenId) => sheet(tokenId).combat.availableMana;
+
+  // The notes of the history of this device: whose, and what of theirs.
+  List<String> get notes => [
+    for (final entry in history.entries)
+      switch (entry) {
+        SpellNote(:final kind, :final name) => '${kind.name} $name',
+        _ => null,
+      },
+  ].nonNulls.toList();
+
+  // The mage of this device tells whether they stop the cast they are asked about.
+  Future<void> stopCast({required bool isStopped}) async {
+    casts.answer(casts.questionsFor((_) => true).single, isStopped: isStopped);
+    await pumpEventQueue();
+  }
+
+  // Rolls against the spells to take off whose texts are given, or all.
+  Future<void> dispel(String casterId, {int die = 6, String? spellId}) async {
+    final dispel = casts
+        .dispelsFor((token) => token.id == casterId)
+        .firstWhere((_) => true);
+    this.die = die;
+    await roller.rollDispel(
+      dispel,
+      [
+        for (final item in dispel.items)
+          if (spellId == null || item.spellId == spellId) item,
+      ],
+      _makesRerollableTests
+          ? _rerollable
+          : allowedTestRolls(
+              const [dispelFocusId],
+              sheet(casterId),
+              _l10n,
+            ).first.roll,
+      _l10n,
+    );
+    await pumpEventQueue();
+  }
+
   List<ActiveSpell> records(String tokenId) => sheet(tokenId).combat.spells;
 
   void next() => map.perform(EndTurn(map.map.encounter!.turn), by: gameMaster);
@@ -561,6 +707,7 @@ class SpellDevice {
   void dispose() {
     turns.dispose();
     targets.dispose();
+    casts.dispose();
     effects.dispose();
     table.dispose();
     tests.dispose();

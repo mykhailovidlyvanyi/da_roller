@@ -5,12 +5,17 @@ import 'dart:math';
 
 import 'package:collection/collection.dart';
 
+import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_mana.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/encounter.dart';
 import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
+import 'package:da_roller/models/spells/spell_area.dart';
 
 // A field of hexagons with tokens on it, at most one on each hexagon. It
 // never changes: every action gives a new map.
@@ -38,42 +43,89 @@ class BattleMap {
   // The spells that last on the tokens. A token that leaves the map loses its own.
   final List<SpellEffect> effects;
 
-  const BattleMap() : tokens = const [], encounter = null, effects = const [];
+  // The spells that last in places of the map, or around their casters.
+  final List<SpellZone> zones;
 
-  BattleMap._(
+  // What the zones wait for now, and the tokens a spell pushed into something.
+  final List<SpellZoneEvent> zoneEvents;
+
+  const BattleMap()
+    : tokens = const [],
+      encounter = null,
+      effects = const [],
+      zones = const [],
+      zoneEvents = const [];
+
+  factory BattleMap._(
     Iterable<BattleMapToken> tokens,
     Encounter? encounter,
     Iterable<SpellEffect> effects,
-  ) : tokens = List.unmodifiable(tokens),
-      encounter = tokens.isEmpty ? null : encounter,
-      effects = _effectsOn(tokens, effects);
-
-  static List<SpellEffect> _effectsOn(
-    Iterable<BattleMapToken> tokens,
-    Iterable<SpellEffect> effects,
+    Iterable<SpellZone> zones,
+    Iterable<SpellZoneEvent> zoneEvents,
   ) {
-    if (effects.isEmpty) return const [];
-
     final ids = {for (final token in tokens) token.id};
-    return List.unmodifiable(
-      effects.where((effect) => ids.contains(effect.targetId)),
+    // A zone around the caster goes with their token.
+    final left = [
+      for (final zone in zones)
+        if (zone.center != null || ids.contains(zone.casterId)) zone,
+    ];
+    final castIds = {for (final zone in left) zone.castId};
+
+    return BattleMap._raw(
+      List.unmodifiable(tokens),
+      ids.isEmpty ? null : encounter,
+      List.unmodifiable(
+        effects.where((effect) => ids.contains(effect.targetId)),
+      ),
+      // Nobody is left to see them.
+      List.unmodifiable(ids.isEmpty ? const [] : left),
+      List.unmodifiable(
+        zoneEvents.where(
+          (event) =>
+              ids.contains(event.targetId) &&
+              (event.trigger == SpellZoneTrigger.bumped ||
+                  castIds.contains(event.castId)),
+        ),
+      ),
     );
   }
 
+  const BattleMap._raw(
+    this.tokens,
+    this.encounter,
+    this.effects,
+    this.zones,
+    this.zoneEvents,
+  );
+
+  BattleMap _copy({
+    Iterable<BattleMapToken>? tokens,
+    Encounter? Function()? encounter,
+    Iterable<SpellEffect>? effects,
+    Iterable<SpellZone>? zones,
+    Iterable<SpellZoneEvent>? zoneEvents,
+  }) => BattleMap._(
+    tokens ?? this.tokens,
+    encounter == null ? this.encounter : encounter(),
+    effects ?? this.effects,
+    zones ?? this.zones,
+    zoneEvents ?? this.zoneEvents,
+  );
+
   // This map with other tokens, and the fight that goes on with them.
   BattleMap _withTokens(Iterable<BattleMapToken> tokens) =>
-      BattleMap._(tokens, encounter, effects)._settled();
+      _copy(tokens: tokens)._settled();
 
   BattleMap withEncounter(Encounter? encounter) =>
-      BattleMap._(tokens, encounter, effects)._settled();
+      _copy(encounter: () => encounter)._settled();
 
-  // The turn never stays with a token that has left the map, and no effect stays
+  // The turn never stays with a token that has left the map, and no spell stays
   // when its rounds are over.
   BattleMap _settled() {
     final settled = encounter?.settled(isPresent: _isPresent, canAct: _canAct);
     final map = identical(settled, encounter)
         ? this
-        : BattleMap._(tokens, settled, effects);
+        : _copy(encounter: () => settled);
 
     return map._withoutEnded();
   }
@@ -86,66 +138,102 @@ class BattleMap {
       if (effect.targetId == tokenId) effect,
   ];
 
-  // The rounds [effect] still has, the current one included: 0 when it waits for
+  // The rounds [spell] still has, the current one included: 0 when it waits for
   // its upkeep. Null for one that is not counted in rounds now.
-  int? roundsLeftOf(SpellEffect effect) {
-    if (effect.endRound case final endRound?) {
-      return max(0, endRound - _roundOf(effect.casterId));
+  int? roundsLeftOf(LastingSpell spell) {
+    if (spell case SpellEffect(
+      span: SpellEffectSpan.targetTurn,
+      :final targetId,
+      :final putAt,
+      :final rounds?,
+    )) {
+      final isTheirTurn = encounter?.currentId == targetId;
+      return max(1, putAt + rounds - turnsOf(targetId) + (isTheirTurn ? 1 : 0));
     }
-    return effect.span == SpellEffectSpan.minutes ? null : effect.rounds;
+    if (spell.endRound case final endRound?) {
+      return max(0, endRound - _roundOf(spell.casterId));
+    }
+    return spell.span == SpellEffectSpan.minutes ? null : spell.rounds;
   }
 
-  // The round as [casterId] counts it: a new one comes with their turn. For one who
+  // TODO: Count right after StepTurnBack goes back to the round before. It lowers the
+  // round, but Combatant.startedRound and turns stay as in the turn that was undone. So
+  // what counts the turns of the target (both glyphs, Miasma) or the rounds of the
+  // caster lasts a turn longer. And a spell put in the turn gone back to on one who had
+  // started the next round asks for nothing at the start of their turn (Winter's Grasp,
+  // Horror, Sleep, Paralyze, Mass Paralysis, Waking Nightmare, Curse of Mortality,
+  // Rejuvenate, Mass Rejuvenation), see SpellTurnService. The idea: take the lesser of
+  // startedRound and round here, and a putAt lower by 1 in [_putEffects] when the
+  // startedRound of the target is past the round.
+  //
+  // The round as [tokenId] counts it: a new one comes with their turn. For one who
   // has no turns any more it comes with the round itself, or their effects would
   // never end.
-  int _roundOf(String casterId) {
+  int _roundOf(String tokenId) {
     final fight = encounter;
     if (fight == null) return 0;
 
-    final started = _hasTurns(casterId)
-        ? fight.combatantOf(casterId)!.startedRound
+    final started = _hasTurns(tokenId)
+        ? fight.combatantOf(tokenId)!.startedRound
         : 0;
     return started > 0 ? started : max(1, fight.round);
   }
 
-  bool _hasTurns(String casterId) =>
-      _canAct(casterId) && encounter?.combatantOf(casterId) != null;
+  bool _hasTurns(String tokenId) =>
+      _canAct(tokenId) && encounter?.combatantOf(tokenId) != null;
 
   BattleMap _withoutEnded() {
-    if (effects.isEmpty || encounter?.hasBegun != true) return this;
-
-    final left = [
-      for (final effect in effects)
-        if (_counted(effect) case final counted when !_hasEnded(counted))
-          counted,
-    ];
-    return const ListEquality<SpellEffect>().equals(left, effects)
-        ? this
-        : BattleMap._(tokens, encounter, left);
-  }
-
-  // [effect] with its last round, once a fight counts them.
-  SpellEffect _counted(SpellEffect effect) {
-    final rounds = effect.rounds;
-    if (rounds == null || !effect.countsRounds || effect.endRound != null) {
-      return effect;
+    if (effects.isEmpty && zones.isEmpty || encounter?.hasBegun != true) {
+      return this;
     }
-    return effect.copyWith(endRound: () => _roundOf(effect.casterId) + rounds);
+
+    final leftEffects = [
+      for (final effect in effects)
+        if (_endRoundOf(effect) case final endRound
+            when !_hasEnded(effect, endRound))
+          endRound == effect.endRound
+              ? effect
+              : effect.copyWith(endRound: () => endRound),
+    ];
+    final leftZones = [
+      for (final zone in zones)
+        if (_endRoundOf(zone) case final endRound
+            when !_hasEnded(zone, endRound))
+          endRound == zone.endRound
+              ? zone
+              : zone.copyWith(endRound: () => endRound),
+    ];
+    return const ListEquality<SpellEffect>().equals(leftEffects, effects) &&
+            const ListEquality<SpellZone>().equals(leftZones, zones)
+        ? this
+        : _copy(effects: leftEffects, zones: leftZones);
   }
 
-  bool _hasEnded(SpellEffect effect) {
-    final endRound = effect.endRound;
+  // The last round of [spell], once a fight counts them.
+  int? _endRoundOf(LastingSpell spell) {
+    final rounds = spell.rounds;
+    return rounds == null || !spell.countsRounds || spell.endRound != null
+        ? spell.endRound
+        : _roundOf(spell.casterId) + rounds;
+  }
+
+  bool _hasEnded(LastingSpell spell, int? endRound) {
+    if (spell is SpellEffect && spell.span == SpellEffectSpan.targetTurn) {
+      return turnsOf(spell.targetId) > spell.putAt + (spell.rounds ?? 0);
+    }
     if (endRound == null) return false;
 
-    final left = endRound - _roundOf(effect.casterId);
+    final left = endRound - _roundOf(spell.casterId);
     return left < 0 ||
-        left == 0 && !(effect.hasUpkeep && _hasTurns(effect.casterId));
+        left == 0 && !(spell.hasUpkeep && _hasTurns(spell.casterId));
   }
 
   // What is left of [effect] when the fight is over, or null.
   // A new fight counts on the rounds that a spell of minutes has not used up.
   SpellEffect? _afterFight(SpellEffect effect) => switch (effect.span) {
-    SpellEffectSpan.rounds || SpellEffectSpan.encounter => null,
+    SpellEffectSpan.rounds ||
+    SpellEffectSpan.encounter ||
+    SpellEffectSpan.targetTurn => null,
     SpellEffectSpan.minutes => effect.copyWith(
       rounds: max(1, roundsLeftOf(effect) ?? effect.rounds ?? 1),
       endRound: () => null,
@@ -163,14 +251,25 @@ class BattleMap {
   };
 
   // A hero ends and extends only their own spells, whoever is under them.
-  bool _controlsCaster(SpellEffect effect, BattleMapActor by) {
-    final caster = tokenById(effect.casterId);
+  bool _controlsCaster(LastingSpell spell, BattleMapActor by) =>
+      _controls(spell.casterId, by);
+
+  bool _controls(String casterId, BattleMapActor by) {
+    final caster = tokenById(casterId);
 
     return by.isGameMaster || caster != null && by.controls(caster);
   }
 
-  BattleMap? _withEffects(Iterable<SpellEffect> effects) {
-    final next = BattleMap._(tokens, encounter, effects)._settled();
+  BattleMap? _withEffects(
+    Iterable<SpellEffect> effects, {
+    Iterable<SpellZone>? zones,
+    Iterable<SpellZoneEvent>? zoneEvents,
+  }) {
+    final next = _copy(
+      effects: effects,
+      zones: zones,
+      zoneEvents: zoneEvents,
+    )._settled();
     return next == this ? null : next;
   }
 
@@ -204,28 +303,73 @@ class BattleMap {
   }
 
   BattleMap? _setEffectRounds(SetSpellEffectRounds action, BattleMapActor by) =>
-      _withEffects([
-        for (final effect in effects)
-          if (effect.castId == action.castId &&
-              effect.countsRounds &&
-              _controlsCaster(effect, by))
-            effect.copyWith(
-              rounds: action.rounds,
-              endRound: () => null,
-              hasUpkeep: action.hasUpkeep,
-            )
-          else
-            effect,
-      ]);
+      _withEffects(
+        [
+          for (final effect in effects)
+            if (effect.castId == action.castId &&
+                effect.countsRounds &&
+                _controlsCaster(effect, by))
+              effect.copyWith(
+                rounds: action.rounds,
+                endRound: () => null,
+                hasUpkeep: action.hasUpkeep,
+              )
+            else
+              effect,
+        ],
+        zones: [
+          for (final zone in zones)
+            if (zone.castId == action.castId &&
+                zone.countsRounds &&
+                !zone.isBurning &&
+                _controlsCaster(zone, by))
+              zone.copyWith(
+                rounds: action.rounds,
+                endRound: () => null,
+                hasUpkeep: action.hasUpkeep,
+              )
+            else
+              zone,
+        ],
+      );
 
   BattleMap? _removeEffects(RemoveSpellEffects action, BattleMapActor by) =>
-      _withEffects([
+      _withEffects(
+        [
+          for (final effect in effects)
+            if (effect.castId != action.castId ||
+                (action.targetId ?? effect.targetId) != effect.targetId ||
+                !_controlsCaster(effect, by))
+              effect,
+        ],
+        zones: [
+          for (final zone in zones)
+            if (zone.castId != action.castId ||
+                action.targetId != null ||
+                !_controlsCaster(zone, by))
+              zone,
+        ],
+      );
+
+  BattleMap? _dispel(DispelSpells action, BattleMapActor by) {
+    if (!_controls(action.casterId, by)) return null;
+
+    final gone = {...action.spells};
+    return _withEffects(
+      [
         for (final effect in effects)
-          if (effect.castId != action.castId ||
-              (action.targetId ?? effect.targetId) != effect.targetId ||
-              !_controlsCaster(effect, by))
+          if (!gone.contains((
+            castId: effect.castId,
+            targetId: effect.targetId,
+          )))
             effect,
-      ]);
+      ],
+      zones: [
+        for (final zone in zones)
+          if (!gone.contains((castId: zone.castId, targetId: null))) zone,
+      ],
+    );
+  }
 
   // The turns the token has started in the fight that goes on, 0 without one.
   int turnsOf(String tokenId) => encounter?.hasBegun ?? false
@@ -281,18 +425,532 @@ class BattleMap {
         ])
       : null;
 
+  // -- Zones ------------------------------------------------------------------
+
+  // The middle of [zone] now.
+  HexCell? centerOf(SpellZone zone) =>
+      zone.center ?? tokenById(zone.casterId)?.cell;
+
+  bool isInZone(SpellZone zone, HexCell cell) => switch (centerOf(zone)) {
+    final center? => metersBetween(center, cell) <= zone.radius,
+    null => false,
+  };
+
+  // Whether one who stands on [cell] sets [zone] off.
+  bool _isSetOffAt(SpellZone zone, HexCell cell) =>
+      switch ((spellZoneRules[zone.spellId]?.triggerMeters, centerOf(zone))) {
+        (final meters?, final center?) => metersBetween(center, cell) <= meters,
+        _ => isInZone(zone, cell),
+      };
+
+  SpellZone? zoneOf(String castId) =>
+      zones.firstWhereOrNull((zone) => zone.castId == castId);
+
+  // The cast id of the Spell Shield that works on the token. Null for none.
+  String? shieldOn(String tokenId) => effects
+      .firstWhereOrNull(
+        (effect) =>
+            effect.spellId == spellShieldId &&
+            effect.targetId == tokenId &&
+            roundsLeftOf(effect) != 0,
+      )
+      ?.castId;
+
+  // Whether the Spell Shield of the token has paid for [zone], which then does nothing
+  // to them while that shield lasts.
+  bool isShieldedFrom(SpellZone zone, String tokenId) {
+    if (zone.paidShields.isEmpty) return false;
+
+    final shield = shieldOn(tokenId);
+    return shield != null &&
+        zone.paidShields.contains((tokenId: tokenId, castId: shield));
+  }
+
+  // The zones that keep the token [tokenId] from being put on [cell]. Only until a
+  // fight begins, see SpellZoneRule.keepsAwayMeters.
+  List<SpellZone> zonesClosing(HexCell cell, String tokenId) => [
+    if (encounter?.hasBegun != true)
+      for (final zone in zones)
+        if ((spellZoneRules[zone.spellId]?.keepsAwayMeters, centerOf(zone))
+            case (final meters?, final center?)
+            when zone.casterId != tokenId &&
+                metersBetween(center, cell) <= meters)
+          zone,
+  ];
+
+  static bool _isOnSide(SpellZone zone, AreaSide side, BattleMapToken token) =>
+      switch (side) {
+        AreaSide.everyone => true,
+        AreaSide.enemies => token.kind != zone.casterKind,
+        AreaSide.allies => token.kind == zone.casterKind,
+      };
+
+  // One around the caster works once at a time: the old one stays, unless it only waits
+  // for its upkeep. Of those a caster may keep only so many, the oldest goes.
+  BattleMap? _putZone(PutSpellZone action, BattleMapActor by) {
+    final zone = action.zone;
+    final rule = spellZoneRules[zone.spellId];
+    final center = zone.center;
+    if (rule == null ||
+        !_isPresent(zone.casterId) ||
+        !_controlsCaster(zone, by) ||
+        center != null && !contains(center) ||
+        zoneOf(zone.castId) != null) {
+      return null;
+    }
+
+    final own = [
+      for (final old in zones)
+        if (old.spellId == zone.spellId && old.casterId == zone.casterId) old,
+    ];
+    final gone = <SpellZone>{};
+    if (center == null) {
+      if (own.any((old) => roundsLeftOf(old) != 0)) return null;
+      gone.addAll(own);
+    } else if (rule.limit == SpellZoneLimit.magic) {
+      gone.addAll(own.take(max(0, own.length + 1 - max(1, zone.magic))));
+    }
+
+    return _copy(
+      zones: [
+        for (final old in zones)
+          if (!gone.contains(old)) old,
+        zone.copyWith(endRound: () => null, eventCount: 0),
+      ],
+    )._settled();
+  }
+
+  BattleMap? _markInZone(MarkInSpellZone action, BattleMapActor by) =>
+      _changeZone(action.castId, by, (zone) {
+        final ids = {...zone.failedIds, ...action.targetIds.where(_isPresent)};
+        return ids.length == zone.failedIds.length
+            ? null
+            : zone.copyWith(failedIds: ids);
+      });
+
+  BattleMap? _changeZone(
+    String castId,
+    BattleMapActor by,
+    SpellZone? Function(SpellZone zone) change,
+  ) {
+    final zone = zoneOf(castId);
+    final changed = zone == null || !_controlsCaster(zone, by)
+        ? null
+        : change(zone);
+    return changed == null
+        ? null
+        : _copy(
+            zones: [
+              for (final other in zones)
+                other.castId == castId ? changed : other,
+            ],
+          )._settled();
+  }
+
+  // The fire takes hold of all inside at once, and burns for Magic rounds.
+  BattleMap? _ignite(IgniteSpellZone action, BattleMapActor by) {
+    final lit = _changeZone(
+      action.castId,
+      by,
+      (zone) => spellZoneRules[zone.spellId]?.fire == null || zone.isBurning
+          ? null
+          : zone.copyWith(
+              isBurning: true,
+              span: SpellEffectSpan.rounds,
+              rounds: max(1, zone.magic),
+              endRound: () => null,
+              hasUpkeep: false,
+            ),
+    );
+    if (lit == null) return null;
+
+    final events = _ZoneEvents(lit);
+    for (final token in lit.tokens) {
+      if (lit.isInZone(lit.zoneOf(action.castId)!, token.cell)) {
+        events.add(action.castId, token, SpellZoneTrigger.ignited);
+      }
+    }
+    return events.map;
+  }
+
+  // What the zone has still to do to the token comes to nothing too. A shield never
+  // keeps off the zones of its own mage.
+  BattleMap? _shieldFromZone(ShieldFromSpellZone action, BattleMapActor by) {
+    final zone = zoneOf(action.castId);
+    final target = tokenById(action.targetId);
+    final shield = shieldOn(action.targetId);
+    if (zone == null ||
+        target == null ||
+        shield == null ||
+        zone.casterId == target.id ||
+        !by.controls(target)) {
+      return null;
+    }
+
+    final paid = (tokenId: target.id, castId: shield);
+    final shielded = _copy(
+      zones: [
+        for (final other in zones)
+          if (other.castId != zone.castId || zone.paidShields.contains(paid))
+            other
+          else
+            zone.copyWith(paidShields: [...zone.paidShields, paid]),
+      ],
+    );
+    final left = [
+      for (final event in zoneEvents)
+        if (!event.isOfZone(zone, target.id)) event,
+    ];
+    final next = shielded._copy(
+      zones: shielded._zonesWith(left),
+      zoneEvents: left,
+    );
+    return next == this ? null : next;
+  }
+
+  SpellZoneEvent? _eventOf(String id) =>
+      zoneEvents.firstWhereOrNull((event) => event.id == id);
+
+  // What the event waits for from the caster, once the test of the target is over.
+  static bool _awaitsRoll(SpellZoneEvent event, SpellZoneEventRule rule) =>
+      !event.isRolled &&
+      (event.test == SpellZoneTest.passed ? rule.passedDamage : rule.damage) !=
+          null;
+
+  // The event with a change, or none once nobody has to roll for it any more.
+  List<SpellZoneEvent> _eventsWith(SpellZoneEvent changed) {
+    final zone = zoneOf(changed.castId);
+    final rule = zone == null
+        ? null
+        : spellZoneRules[zone.spellId]?.eventOf(zone, changed.trigger);
+    final isOver =
+        rule == null ||
+        changed.test != SpellZoneTest.awaited &&
+            changed.test != SpellZoneTest.rerollable &&
+            !_awaitsRoll(changed, rule);
+
+    return [
+      for (final event in zoneEvents)
+        if (event.id != changed.id) event else if (!isOver) changed,
+    ];
+  }
+
+  BattleMap? _settleZoneTest(SettleSpellZoneTest action, BattleMapActor by) {
+    final event = _eventOf(action.eventId);
+    final target = event == null ? null : tokenById(event.targetId);
+    final zone = event == null ? null : zoneOf(event.castId);
+    if (event == null || target == null || zone == null) return null;
+    if (!by.controls(target) ||
+        event.test == SpellZoneTest.none ||
+        event.test.isOver) {
+      return null;
+    }
+
+    final test = action.hasPassed
+        ? SpellZoneTest.passed
+        : action.canReroll
+        ? SpellZoneTest.rerollable
+        : SpellZoneTest.failed;
+    if (test == event.test) return null;
+
+    final events = _eventsWith(event.copyWith(test: test));
+    final rule = spellZoneRules[zone.spellId];
+    final isLeft =
+        test == SpellZoneTest.failed &&
+        (rule?.eventOf(zone, event.trigger)?.leavesEffect ?? false);
+    return _withEffects(
+      isLeft
+          ? _effectsWith(_leftBy(zone, target.id, rounds: action.rounds))
+          : effects,
+      zones: _zonesWith(events),
+      zoneEvents: events,
+    );
+  }
+
+  // A zone that works once is over when nobody has to roll for it any more.
+  List<SpellZone> _zonesWith(List<SpellZoneEvent> events) => [
+    for (final zone in zones)
+      if (!zone.isUsed || events.any((event) => event.castId == zone.castId))
+        zone,
+  ];
+
+  // What [zone] leaves on the token, see SpellEffectRule.isLeftByZone.
+  SpellEffect _leftBy(SpellZone zone, String targetId, {int? rounds}) {
+    final rule = spellEffectRules[zone.spellId];
+    final dieSides = rule?.roundsDie;
+    final turns = turnsOf(targetId);
+
+    return SpellEffect(
+      castId: zone.leftCastId,
+      spellId: zone.spellId,
+      step: zone.step,
+      casterId: zone.casterId,
+      targetId: targetId,
+      magic: zone.magic,
+      spellpower: zone.spellpower,
+      span: dieSides != null || (rule?.lastsUntilNextTurn ?? false)
+          ? SpellEffectSpan.targetTurn
+          : SpellEffectSpan.untilRemoved,
+      rounds: dieSides == null ? null : (rounds ?? 1).clamp(1, dieSides),
+      // The turn that goes on is the first of those it lasts.
+      putAt: dieSides != null && isTurnOf(targetId, turns) ? turns - 1 : turns,
+    );
+  }
+
+  // The old one stays, as in [_putEffects].
+  List<SpellEffect> _effectsWith(SpellEffect effect) => [
+    ...effects,
+    if (!effects.any(effect.isSameOnTarget)) effect,
+  ];
+
+  BattleMap? _useZoneRoll(UseSpellZoneRoll action, BattleMapActor by) {
+    var map = this;
+    for (final id in action.eventIds) {
+      final event = map._eventOf(id);
+      final zone = event == null ? null : map.zoneOf(event.castId);
+      final rule = zone == null || !_controlsCaster(zone, by)
+          ? null
+          : spellZoneRules[zone.spellId]?.eventOf(zone, event!.trigger);
+      if (event == null ||
+          rule == null ||
+          !_awaitsRoll(event, rule) ||
+          !rule.isRollFree && !event.test.isOver) {
+        continue;
+      }
+      final events = map._eventsWith(event.copyWith(isRolled: true));
+      map = map._copy(zones: map._zonesWith(events), zoneEvents: events);
+    }
+    return identical(map, this) ? null : map;
+  }
+
+  BattleMap? _dismissEvent(DismissSpellZoneEvent action, BattleMapActor by) {
+    final event = _eventOf(action.eventId);
+    if (event == null || !by.isGameMaster) return null;
+
+    return _copy(
+      zoneEvents: zoneEvents.where((other) => other.id != event.id),
+      zones: zones.where((zone) => zone.castId != event.castId || !zone.isUsed),
+    );
+  }
+
+  // -- Moves by spells --------------------------------------------------------
+
+  // The farthest from the middle go first when they are pushed, and the nearest when
+  // they are pulled, so that they do not stand in the way of each other.
+  BattleMap? _moveBySpell(MoveTokensBySpell action, BattleMapActor by) {
+    if (!_controls(action.casterId, by) || !contains(action.center)) {
+      return null;
+    }
+
+    final center = action.center;
+    final isPull = action.move == SpellMove.toMiddle;
+    int rankOf(BattleMapToken token) =>
+        center.distanceTo(token.cell) * (isPull ? 1 : -1);
+    final moving =
+        [
+          for (final id in {...action.targetIds}) ?tokenById(id),
+        ]..sort(
+          (a, b) => _firstOf([
+            rankOf(a).compareTo(rankOf(b)),
+            a.cell.row.compareTo(b.cell.row),
+            a.cell.column.compareTo(b.cell.column),
+          ]),
+        );
+
+    final cells = {for (final token in tokens) token.id: token.cell};
+    final bumped = <String>[];
+    for (final token in moving) {
+      final from = token.cell;
+      cells.remove(token.id);
+      final taken = cells.values.toSet();
+      final steps = switch (action.move) {
+        SpellMove.away => action.meters ~/ metersPerCell,
+        SpellMove.toEdge =>
+          action.meters ~/ metersPerCell - center.distanceTo(from),
+        SpellMove.toMiddle => center.distanceTo(from),
+      };
+      bool isClosed(HexCell cell) => zonesClosing(cell, token.id).isNotEmpty;
+      final (:way, :isBlocked) = isPull || from != center
+          ? _wayOf(from, center, steps, taken, isClosed, isPull: isPull)
+          : _wayOutOf(center, steps, taken, isClosed);
+
+      cells[token.id] = way.lastOrNull ?? from;
+      if (!isPull && isBlocked) bumped.add(token.id);
+    }
+
+    final next = _withTokens([
+      for (final token in tokens)
+        cells[token.id] == token.cell ? token : token.movedTo(cells[token.id]!),
+    ]);
+    final known = {for (final event in zoneEvents) event.id};
+    final bumps = [
+      for (final id in bumped)
+        SpellZoneEvent(
+          castId: action.castId,
+          spellId: action.spellId,
+          targetId: id,
+          trigger: SpellZoneTrigger.bumped,
+          turn: _turnNumber,
+          serial: 0,
+        ),
+    ].where((bump) => !known.contains(bump.id));
+    final moved = next._copy(zoneEvents: [...next.zoneEvents, ...bumps]);
+    return moved == this ? null : moved;
+  }
+
+  static int _firstOf(List<int> ranks) =>
+      ranks.firstWhere((rank) => rank != 0, orElse: () => 0);
+
+  // The hexagons a token goes through on the straight line through [from] and
+  // [center], up to [steps] of them, until something is in the way. It also stops
+  // before a closed hexagon, with nothing hit there: one who stood on such may go
+  // through them, but only all the way out.
+  static ({List<HexCell> way, bool isBlocked}) _wayOf(
+    HexCell from,
+    HexCell center,
+    int steps,
+    Set<HexCell> taken,
+    bool Function(HexCell cell) isClosed, {
+    required bool isPull,
+    HexCell? through,
+  }) {
+    final lineEnd = through ?? from;
+    bool isOpen(HexCell cell) => contains(cell) && !taken.contains(cell);
+
+    final way = <HexCell>[];
+    var cell = from;
+    var isLeaving = isClosed(from);
+    var isBlocked = false;
+    bool isFree(HexCell cell) => isOpen(cell) && (isLeaving || !isClosed(cell));
+
+    while (way.length < steps) {
+      final distance = center.distanceTo(cell) + (isPull ? -1 : 1);
+      // Of two right beside the line the free one, or else the first.
+      final next = cell.neighbours
+          .where((next) => center.distanceTo(next) == distance)
+          .reduce((best, next) {
+            final off = HexCell.offLine(next, center, lineEnd);
+            final bestOff = HexCell.offLine(best, center, lineEnd);
+            return off < bestOff ||
+                    off == bestOff && !isFree(best) && isFree(next)
+                ? next
+                : best;
+          });
+      if (!isFree(next)) {
+        isBlocked = !isOpen(next);
+        break;
+      }
+
+      way.add(next);
+      cell = next;
+      isLeaving = isLeaving && isClosed(next);
+    }
+    return (way: isLeaving ? const [] : way, isBlocked: isBlocked);
+  }
+
+  // One in the very middle has no direction of its own: it goes where the way is the
+  // longest.
+  static ({List<HexCell> way, bool isBlocked}) _wayOutOf(
+    HexCell center,
+    int steps,
+    Set<HexCell> taken,
+    bool Function(HexCell cell) isClosed,
+  ) => [
+    for (final through in center.neighbours)
+      _wayOf(
+        center,
+        center,
+        steps,
+        taken,
+        isClosed,
+        isPull: false,
+        through: through,
+      ),
+  ].reduce((best, one) => one.way.length > best.way.length ? one : best);
+
+  // -- What happens in the zones ----------------------------------------------
+
+  // Encounter.turn, or 0 while no turn goes on.
+  int get _turnNumber => encounter?.hasBegun ?? false ? encounter!.turn : 0;
+
+  // What the zones do because of the change from [before] to this map: the tokens that
+  // have moved, and the turn that has started.
+  BattleMap _withZonesSince(BattleMap before) {
+    if (zones.isEmpty && zoneEvents.isEmpty) return this;
+
+    // The first roll of initiative makes a fight, but only its begin takes away what
+    // is left to do, as with the attacks.
+    final isSameTurn = _turnNumber == before._turnNumber;
+    final events = _ZoneEvents(
+      isSameTurn
+          ? this
+          : _copy(
+              zones: zones.where((zone) => !zone.isUsed),
+              zoneEvents: zoneEvents.where(
+                (event) => event.trigger == SpellZoneTrigger.bumped,
+              ),
+            ),
+    );
+
+    // The same order on every device.
+    final castIds = [for (final zone in events.map.zones) zone.castId]..sort();
+    for (final token in tokens) {
+      final from = before.tokenById(token.id)?.cell;
+      if (from == null || from == token.cell) continue;
+
+      for (final castId in castIds) {
+        final old = before.zoneOf(castId);
+        final zone = events.map.zoneOf(castId);
+        // Whom the caster has come to has not entered.
+        if (old == null ||
+            zone == null ||
+            before.centerOf(old) != centerOf(zone)) {
+          continue;
+        }
+
+        final wasInside = before._isSetOffAt(old, from);
+        final isInside = _isSetOffAt(zone, token.cell);
+        if (!wasInside && !isInside) continue;
+
+        events.add(
+          castId,
+          token,
+          isInside
+              ? wasInside
+                    ? SpellZoneTrigger.moved
+                    : SpellZoneTrigger.entered
+              : SpellZoneTrigger.left,
+        );
+      }
+    }
+
+    final current = currentToken;
+    if (current != null && turnsOf(current.id) > before.turnsOf(current.id)) {
+      for (final castId in castIds) {
+        final zone = events.map.zoneOf(castId);
+        if (zone != null && _isSetOffAt(zone, current.cell)) {
+          events.add(castId, current, SpellZoneTrigger.turnStarted);
+        }
+      }
+    }
+    return events.map;
+  }
+
   bool _isPresent(String tokenId) => tokenById(tokenId) != null;
 
   bool _canAct(String tokenId) => tokenById(tokenId)?.isDefeated == false;
 
   // The map another device sent. Null when no map can be like that: with two
   // tokens of one id, of one hero or on one hexagon, a token off the map, or an
-  // effect twice or on nobody.
+  // effect or a zone twice or on nobody.
   static BattleMap? ofTokens(
     List<BattleMapToken> tokens, {
     Encounter? encounter,
     List<SpellEffect> effects = const [],
+    List<SpellZone> zones = const [],
+    List<SpellZoneEvent> zoneEvents = const [],
   }) {
+    final castIds = {for (final zone in zones) zone.castId};
     final ids = {for (final token in tokens) token.id};
     final heroIds = [
       for (final token in tokens)
@@ -304,9 +962,25 @@ class BattleMap {
         ids.length == tokens.length &&
         tokens.map((token) => token.cell).toSet().length == tokens.length &&
         effects.every((effect) => ids.contains(effect.targetId)) &&
-        {for (final effect in effects) effect.id}.length == effects.length;
+        {for (final effect in effects) effect.id}.length == effects.length &&
+        castIds.length == zones.length &&
+        zones.every(
+          (zone) => switch (zone.center) {
+            final center? => contains(center),
+            null => ids.contains(zone.casterId),
+          },
+        ) &&
+        zoneEvents.every(
+          (event) =>
+              ids.contains(event.targetId) &&
+              (event.trigger == SpellZoneTrigger.bumped ||
+                  castIds.contains(event.castId)),
+        ) &&
+        {for (final event in zoneEvents) event.id}.length == zoneEvents.length;
 
-    return isValid ? BattleMap._(tokens, encounter, effects) : null;
+    return isValid
+        ? BattleMap._(tokens, encounter, effects, zones, zoneEvents)
+        : null;
   }
 
   // The same on every device for the same tokens and effects in any order and the
@@ -327,6 +1001,7 @@ class BattleMap {
           token.cell.row,
           token.health,
           token.maxHealth,
+          if (token.hasMana) true,
         ]),
     ]..sort();
     if (encounter case final encounter?) {
@@ -334,6 +1009,12 @@ class BattleMap {
     }
     lines.addAll(
       [for (final effect in effects) jsonEncode(effect.signature)]..sort(),
+    );
+    lines.addAll(
+      [for (final zone in zones) jsonEncode(zone.signature)]..sort(),
+    );
+    lines.addAll(
+      [for (final event in zoneEvents) jsonEncode(event.signature)]..sort(),
     );
 
     var hash = 0x811c9dc5;
@@ -383,11 +1064,10 @@ class BattleMap {
 
     final left = tokens.where((token) => !copies.contains(token));
     final ids = {for (final copy in copies) copy.id};
-    return BattleMap._(
-      left,
-      encounter?.without(ids) ?? encounter,
-      effects,
-    )._settled();
+    return _copy(
+      tokens: left,
+      encounter: () => encounter?.without(ids) ?? encounter,
+    )._settled()._withZonesSince(this);
   }
 
   // -- The fight ------------------------------------------------------------
@@ -430,10 +1110,17 @@ class BattleMap {
 
   // The map after [action], or null when [by] may not do it or it changes
   // nothing, like a move to a taken hexagon.
-  BattleMap? apply(
-    BattleMapAction action, {
-    required BattleMapActor by,
-  }) => switch (action) {
+  BattleMap? apply(BattleMapAction action, {required BattleMapActor by}) {
+    final next = _apply(action, by);
+
+    // The start of a turn has what waited at it.
+    return action is RewindTurn ? next : next?._withZonesSince(this);
+  }
+
+  BattleMap? _apply(
+    BattleMapAction action,
+    BattleMapActor by,
+  ) => switch (action) {
     AddBattleMapToken() => _add(action, by),
     MoveBattleMapToken() => _move(action, by),
     ChangeBattleMapTokenHealth(:final tokenId, :final change) => _withHealthOf(
@@ -455,8 +1142,17 @@ class BattleMap {
     PutSpellEffects() => _putEffects(action, by),
     SetSpellEffectRounds() => _setEffectRounds(action, by),
     RemoveSpellEffects() => _removeEffects(action, by),
+    DispelSpells() => _dispel(action, by),
     ResistSpellEffect() => _resistEffect(action, by),
     UseSpellEffectRoll() => _useEffectRoll(action, by),
+    PutSpellZone() => _putZone(action, by),
+    MarkInSpellZone() => _markInZone(action, by),
+    IgniteSpellZone() => _ignite(action, by),
+    ShieldFromSpellZone() => _shieldFromZone(action, by),
+    SettleSpellZoneTest() => _settleZoneTest(action, by),
+    UseSpellZoneRoll() => _useZoneRoll(action, by),
+    DismissSpellZoneEvent() => _dismissEvent(action, by),
+    MoveTokensBySpell() => _moveBySpell(action, by),
     EncounterAction() => _fight(action, by),
   };
 
@@ -491,10 +1187,11 @@ class BattleMap {
 
     return switch (action) {
       RollInitiative() => null,
-      EndEncounter() => BattleMap._(
-        tokens,
-        null,
-        effects.map(_afterFight).nonNulls,
+      EndEncounter() => _copy(
+        encounter: () => null,
+        effects: effects.map(_afterFight).nonNulls,
+        zones: const [],
+        zoneEvents: const [],
       ),
       BeginEncounter() => _withFight(fight.begun(canAct: _canAct)),
       EndTurn(:final turn) => _withFight(
@@ -508,7 +1205,9 @@ class BattleMap {
       // rewind brings it back to everyone. It can only be removed by hand.
       RewindTurn(:final turn, :final start) =>
         turn == fight.turn
-            ? start._withFight(start.encounter?.rewoundFrom(fight))
+            ? start
+                  ._withFight(start.encounter?.rewoundFrom(fight))
+                  ?._withEventsOfNow()
             : null,
       SeizeInitiative(:final tokenId) => _withFight(fight.withSeized(tokenId)),
       SetInitiative(:final tokenId, :final total) => _withFight(
@@ -522,6 +1221,18 @@ class BattleMap {
       ),
     };
   }
+
+  // The events of the turn that starts again are those of its new number.
+  BattleMap _withEventsOfNow() => zoneEvents.isEmpty
+      ? this
+      : _copy(
+          zoneEvents: [
+            for (final event in zoneEvents)
+              event.trigger == SpellZoneTrigger.bumped
+                  ? event
+                  : event.copyWith(turn: _turnNumber),
+          ],
+        );
 
   BattleMap? _withFight(Encounter? fight) =>
       fight == null ? null : withEncounter(fight);
@@ -540,6 +1251,7 @@ class BattleMap {
             name: action.name,
             health: action.health,
             maxHealth: action.maxHealth,
+            hasMana: action.hasMana,
             cell: cell,
             number: _numberFor(action),
           );
@@ -566,6 +1278,7 @@ class BattleMap {
         cell: cell,
         health: isHero ? null : action.health,
         maxHealth: isHero ? null : action.maxHealth,
+        hasMana: action.hasMana,
       ),
     ]);
   }
@@ -573,7 +1286,11 @@ class BattleMap {
   BattleMap? _move(MoveBattleMapToken action, BattleMapActor by) {
     final token = tokenById(action.tokenId);
     if (token == null || !by.controls(token)) return null;
-    if (!contains(action.to) || tokenAt(action.to) != null) return null;
+    if (!contains(action.to) ||
+        tokenAt(action.to) != null ||
+        zonesClosing(action.to, token.id).isNotEmpty) {
+      return null;
+    }
 
     return _withTokens([
       for (final other in tokens)
@@ -597,10 +1314,11 @@ class BattleMap {
     final isHurt =
         changed.maxHealth == token.maxHealth &&
         (changed.health ?? 0) < (token.health ?? 0);
-    return BattleMap._(
-      [for (final other in tokens) other.id == token.id ? changed : other],
-      encounter,
-      [
+    return _copy(
+      tokens: [
+        for (final other in tokens) other.id == token.id ? changed : other,
+      ],
+      effects: [
         for (final effect in effects)
           if (!isHurt || !effect.endsOnDamage || effect.targetId != tokenId)
             effect,
@@ -618,9 +1336,12 @@ class BattleMap {
   HexCell? _cellFor(AddBattleMapToken action) {
     final wanted = action.cell;
 
-    return wanted != null && contains(wanted) && tokenAt(wanted) == null
+    return wanted != null &&
+            contains(wanted) &&
+            tokenAt(wanted) == null &&
+            zonesClosing(wanted, action.tokenId).isEmpty
         ? wanted
-        : _freeSpawnCell(action.kind);
+        : _freeSpawnCell(action.kind, action.tokenId);
   }
 
   int _numberFor(AddBattleMapToken action) {
@@ -663,7 +1384,7 @@ class BattleMap {
 
   // The free hexagon closest to the middle of the spawn zone. When the zone
   // is full, the closest one next to it. Null when the whole map is taken.
-  HexCell? _freeSpawnCell(BattleMapTokenKind kind) {
+  HexCell? _freeSpawnCell(BattleMapTokenKind kind, String tokenId) {
     final taken = {for (final token in tokens) token.cell};
     final middle = HexCell(switch (kind) {
       BattleMapTokenKind.hero => heroZoneFirstColumn + spawnZoneColumns ~/ 2,
@@ -676,7 +1397,9 @@ class BattleMap {
     for (var row = 0; row < rows; row++) {
       for (var column = 0; column < columns; column++) {
         final cell = HexCell(column, row);
-        if (taken.contains(cell)) continue;
+        if (taken.contains(cell) || zonesClosing(cell, tokenId).isNotEmpty) {
+          continue;
+        }
 
         final rank = (_columnsToSpawnZone(cell, kind), cell.distanceTo(middle));
         if (best == null ||
@@ -705,20 +1428,118 @@ class BattleMap {
       };
 
   static const _effectsEquality = UnorderedIterableEquality<SpellEffect>();
+  static const _zonesEquality = UnorderedIterableEquality<SpellZone>();
+  static const _eventsEquality = UnorderedIterableEquality<SpellZoneEvent>();
 
-  // The order of the tokens and the effects does not matter.
+  // The order of the tokens, the effects and the zones does not matter.
   @override
   bool operator ==(Object other) =>
       other is BattleMap &&
       other.encounter == encounter &&
       other.tokens.length == tokens.length &&
       other.tokens.every((token) => tokenById(token.id) == token) &&
-      _effectsEquality.equals(other.effects, effects);
+      _effectsEquality.equals(other.effects, effects) &&
+      _zonesEquality.equals(other.zones, zones) &&
+      _eventsEquality.equals(other.zoneEvents, zoneEvents);
 
   @override
   int get hashCode => Object.hash(
     Object.hashAllUnordered(tokens),
     encounter,
     Object.hashAllUnordered(effects),
+    Object.hashAllUnordered(zones),
+    Object.hashAllUnordered(zoneEvents),
   );
+}
+
+// Adds events to the zones of a map, one after another.
+class _ZoneEvents {
+  BattleMap map;
+
+  // Zones of one spell may lie over each other, but it works on a token once.
+  final Set<(String, String)> _worked = {};
+
+  _ZoneEvents(this.map);
+
+  void add(String castId, BattleMapToken token, SpellZoneTrigger trigger) {
+    final zone = map.zoneOf(castId);
+    final rule = zone == null ? null : spellZoneRules[zone.spellId];
+    if (zone == null || rule == null || zone.isUsed) return;
+    if (!BattleMap._isOnSide(zone, rule.affects, token)) return;
+    if (map.isShieldedFrom(zone, token.id)) return;
+
+    // It does nothing until its upkeep is paid. The caster may still pay for the turn
+    // that has just started, and starts it inside then.
+    final isWaiting = map.roundsLeftOf(zone) == 0;
+    if (isWaiting &&
+        !(trigger == SpellZoneTrigger.turnStarted &&
+            token.id == zone.casterId)) {
+      return;
+    }
+
+    if (rule.staysOnLeaving) _follow(zone, token, trigger);
+
+    final event = rule.eventOf(zone, trigger);
+    if (event == null || token.isDefeated) return;
+
+    if (!_worked.add((token.id, zone.spellId))) return;
+
+    // One who has come near may set it off for all who stand in it.
+    final targets = [
+      for (final target in rule.triggerMeters == null ? [token] : map.tokens)
+        if (!target.isDefeated &&
+            !map.isShieldedFrom(zone, target.id) &&
+            (target.hasMana || !event.needsMana) &&
+            (rule.triggerMeters == null || map.isInZone(zone, target.cell)) &&
+            (target.id == token.id || _worked.add((target.id, zone.spellId))))
+          target,
+    ];
+    if (targets.isEmpty && !rule.isSingleUse) return;
+
+    map = map._copy(
+      zones: [
+        for (final other in map.zones)
+          if (other.castId != castId)
+            other
+          else if (targets.isNotEmpty)
+            other.copyWith(
+              eventCount: other.eventCount + 1,
+              isUsed: rule.isSingleUse,
+            ),
+      ],
+      zoneEvents: [
+        ...map.zoneEvents,
+        for (final target in targets)
+          SpellZoneEvent(
+            castId: castId,
+            spellId: zone.spellId,
+            targetId: target.id,
+            trigger: trigger,
+            turn: map._turnNumber,
+            serial: zone.eventCount + 1,
+            test: event.hasTest ? SpellZoneTest.awaited : SpellZoneTest.none,
+          ),
+      ],
+    );
+  }
+
+  // Out of the zone its spell goes on by itself, and inside the zone does the work.
+  void _follow(SpellZone zone, BattleMapToken token, SpellZoneTrigger trigger) {
+    if (trigger == SpellZoneTrigger.left) {
+      final isInAnother = map.zones.any(
+        (other) =>
+            other.spellId == zone.spellId && map.isInZone(other, token.cell),
+      );
+      if (!isInAnother && !token.isDefeated) {
+        map = map._copy(effects: map._effectsWith(map._leftBy(zone, token.id)));
+      }
+    } else if (trigger == SpellZoneTrigger.entered) {
+      map = map._copy(
+        effects: map.effects.where(
+          (effect) =>
+              effect.spellId != zone.spellId || effect.targetId != token.id,
+        ),
+      );
+    }
+  }
 }

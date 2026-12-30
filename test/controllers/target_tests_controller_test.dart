@@ -600,6 +600,76 @@ void main() {
     TargetTestEvent? sendAndRead(TargetTestEvent event) =>
         codec.decode(jsonDecode(jsonEncode(codec.encode(event))));
 
+    test('reads back the changes of Mana and the casts to stop', () {
+      const target = RollTarget(name: 'Bran', tokenId: 't', characterId: 'b');
+      const mage = RollTarget(name: 'Genlock', tokenId: 'g');
+      final change =
+          sendAndRead(
+                const ManaChanged(
+                  id: 'm',
+                  target: target,
+                  amount: -6,
+                  replacesId: 'old',
+                  turnId: 'turn',
+                ),
+              )!
+              as ManaChanged;
+      expect((change.id, change.target, change.amount), ('m', target, -6));
+      expect((change.replacesId, change.turnId), ('old', 'turn'));
+      expect((sendAndRead(const ManaTaken('m'))! as ManaTaken).changeId, 'm');
+
+      for (final kind in CastStopKind.values) {
+        final ask =
+            sendAndRead(
+                  CastAsked(
+                    id: 'a',
+                    castId: 'c',
+                    kind: kind,
+                    mage: mage,
+                    caster: target,
+                    cost: 8,
+                    turnId: 'turn',
+                  ),
+                )!
+                as CastAsked;
+        expect((ask.id, ask.castId, ask.kind), ('a', 'c', kind));
+        expect((ask.mage, ask.caster), (mage, target));
+        expect((ask.cost, ask.turnId), (8, 'turn'));
+      }
+      for (final isStopped in [true, false]) {
+        final answer =
+            sendAndRead(CastAnswered('a', isStopped: isStopped))!
+                as CastAnswered;
+        expect((answer.askId, answer.isStopped), ('a', isStopped));
+      }
+    });
+
+    test('reads nothing from broken changes of Mana and casts', () {
+      const target = RollTarget(name: 'Bran', tokenId: 't');
+      void expectRefused(TargetTestEvent event, String key, Object? value) {
+        final json =
+            jsonDecode(jsonEncode(codec.encode(event))) as Map<String, dynamic>;
+        expect(json, contains(key));
+        expect(codec.decode({...json, key: value}), isNull, reason: key);
+      }
+
+      const change = ManaChanged(id: 'm', target: target, amount: 3);
+      const ask = CastAsked(
+        id: 'a',
+        castId: 'c',
+        kind: CastStopKind.shield,
+        mage: target,
+        caster: target,
+        cost: 1,
+      );
+      expectRefused(change, 'amount', 'much');
+      expectRefused(change, 'target', 5);
+      expectRefused(ask, 'kind', 'other');
+      expectRefused(ask, 'mage', null);
+      expectRefused(ask, 'cost', -1);
+      expectRefused(const CastAnswered('a', isStopped: true), 'isStopped', 1);
+    });
+
     test('reads back what came to nothing and what is taken', () {
       final cancelled =
           sendAndRead(const RollCancelled('r', attackId: 'a'))!

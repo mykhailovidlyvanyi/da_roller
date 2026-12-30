@@ -6,6 +6,7 @@ import 'package:collection/collection.dart';
 
 import 'package:da_roller/data/spells/spell_durations.dart';
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
@@ -121,6 +122,16 @@ extension SpellsInEffect on Iterable<SpellInEffect> {
   ].sorted((a, b) => a.value - b.value).firstOrNull;
 
   // The spells that forbid each part of a turn, see SpellRestriction.
+  Iterable<SpellInEffect> get forbiddingRuns => _with({
+    SpellRestriction.noActions,
+    SpellRestriction.noMoveOrAttack,
+    SpellRestriction.noMove,
+    SpellRestriction.noRun,
+  });
+
+  Iterable<SpellInEffect> get forbiddingCasts =>
+      where((one) => one.modifiers.blocksCasting);
+
   Iterable<SpellInEffect> get forbiddingAll =>
       _with({SpellRestriction.noActions});
 
@@ -221,9 +232,15 @@ class ActiveSpellService {
   static bool _excludes(String a, String b) =>
       a != b && const {'death_magic', 'death_syphon'}.containsAll({a, b});
 
-  // Whether what the spell does is kept on the tokens of the battle map.
+  // Whether what the spell does is kept on the battle map: on its tokens or in a zone.
   static bool isPutOnTokens(String spellId) =>
-      spellEffectRules[spellId]?.isZone == false;
+      spellEffectRules.containsKey(spellId) || isZone(spellId);
+
+  static bool isZone(String spellId) => spellZoneRules.containsKey(spellId);
+
+  // Whether [active] is there on the map, whatever comes of the tests of its cast.
+  static bool isZoneOnMap(ActiveSpell active) =>
+      active.isOnMap && isZone(active.spellId);
 
   // What the spells the character cast and those on their token change. A spell
   // that is in both counts once.
@@ -232,7 +249,7 @@ class ActiveSpellService {
     final onToken = combat.tokenEffects ?? const <TokenEffect>[];
     final own = {
       for (final one in onToken)
-        if (one.isOwn) one.effect.castId: one,
+        if (one.isOwn || one.isFromZone) one.effect.castId: one,
     };
     final spellpowerBonus = combat.spells
         .where((active) => _countsBySheet(active, combat))
@@ -263,7 +280,9 @@ class ActiveSpellService {
             ),
       for (final one in onToken)
         if (!combat.spells.any(
-          (active) => one.isOwn && active.castId == one.effect.castId,
+          (active) =>
+              (one.isOwn || one.isFromZone) &&
+              active.castId == one.effect.castId,
         ))
           if (findSpellById(one.effect.spellId) case final spell?)
             (
@@ -333,7 +352,10 @@ class ActiveSpellService {
     SpellModifiers modifiers,
     TokenEffect one,
     Character character,
-  ) => _forArmor(spellEffectRules[one.effect.spellId]!, character, modifiers);
+  ) => switch (spellEffectRules[one.effect.spellId]) {
+    final rule? => _forArmor(rule, character, modifiers),
+    null => modifiers,
+  };
 
   // Rock Armor does nothing for a mage in armour.
   static SpellModifiers _forArmor(
@@ -423,7 +445,15 @@ class ActiveSpellService {
       if (CombatEffectService.isTest(roll)) {
         add(
           modifiers.tests +
-              (roll.type == DiceRollType.attack ? modifiers.attack : 0),
+              switch (roll.type) {
+                DiceRollType.attack =>
+                  modifiers.attack +
+                      (_isMelee(subject)
+                          ? modifiers.meleeAttack
+                          : modifiers.rangedAttack),
+                DiceRollType.spellcasting => modifiers.spellcasting,
+                _ => _isOfWillpower(subject) ? modifiers.willpowerTests : 0,
+              },
         );
       } else if (subject is DamageRollSubject &&
           subject.weapon is MeleeWeapon) {
@@ -434,7 +464,9 @@ class ActiveSpellService {
 
         add(modifiers.meleeDamage, extraDice: modifiers.meleeDamageDice);
         add(modifiers.penetratingMeleeDamage, isPenetrating: true);
-      } else if (subject is SpellEffectRollSubject && !subject.isHealing) {
+      } else if (subject is SpellEffectRollSubject &&
+          !subject.isHealing &&
+          !subject.isMana) {
         final rolled = findSpellById(subject.spellId);
 
         if (rolled?.school == SpellSchool.primal &&
@@ -446,6 +478,18 @@ class ActiveSpellService {
 
     return effects;
   }
+
+  // An attack of a weapon nobody told of is one at close range.
+  static bool _isMelee(DiceRollSubject? subject) => switch (subject) {
+    AttackRollSubject(:final weapon?) => weapon is MeleeWeapon,
+    _ => true,
+  };
+
+  static bool _isOfWillpower(DiceRollSubject? subject) => switch (subject) {
+    AttributeRollSubject(:final attributeName) ||
+    FocusRollSubject(:final attributeName) => attributeName == 'WILLPOWER',
+    _ => false,
+  };
 
   // [roll], a test made apart from the sheet, with what the spells add to it.
   static DiceRoll withTestEffects(

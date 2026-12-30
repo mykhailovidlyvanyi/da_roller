@@ -1,55 +1,23 @@
 //lib/models/battle_map/spell_effect.dart
 
-// What a spell effect lasts for.
-enum SpellEffectSpan {
-  // Rounds counted by the turns of the caster.
-  rounds,
+import 'package:da_roller/models/battle_map/lasting_spell.dart';
 
-  // Minutes: rounds while a fight goes on, and until somebody ends it out of one.
-  minutes,
+export 'package:da_roller/models/battle_map/lasting_spell.dart';
 
-  // The rest of the fight.
-  encounter,
+// A spell that lasts on a token of the battle map: a hero or a copy of an NPC. What it
+// does to the target is in the catalog, see spellEffectRules.
+class SpellEffect extends LastingSpell {
+  // [spellId] of a magical effect that comes from no spell.
+  static const magicalEffectId = 'magical_effect';
 
-  // Until somebody ends it.
-  untilRemoved,
-}
+  // What the game master has called such an effect. Null for a spell.
+  final String? name;
 
-// A spell that lasts on a token of the battle map: a hero or a copy of an NPC. It
-// keeps what the cast gave, so a later change of the caster does not change it.
-// What it does to the target is in the catalog, see spellEffectRules.
-class SpellEffect {
-  // DiceRollResult.id of the cast, the same for all its targets.
-  final String castId;
-  final String spellId;
-
-  // The power step it was cast at.
-  final int step;
-
-  // The tokens. That of the caster may have left the map.
-  final String casterId;
+  // The token it is on.
   final String targetId;
-
-  // Of the caster, at the cast.
-  final int magic;
-  final int spellpower;
 
   // Whether the target passed the test against the spell. False without one.
   final bool isResisted;
-
-  final SpellEffectSpan span;
-
-  // How many rounds it lasts, for the spans that count them, while no fight that
-  // has begun counts them, see [endRound].
-  final int? rounds;
-
-  // The round in which it ends, at the start of the turn of the caster. Null until
-  // a fight counts it. So nothing has to change from round to round.
-  final int? endRound;
-
-  // Whether the caster may still pay for one more round. Such an effect waits for
-  // the Mana for a turn when its rounds are over, and does nothing meanwhile.
-  final bool hasUpkeep;
 
   // Whether it ends once the target takes any damage.
   final bool endsOnDamage;
@@ -70,35 +38,62 @@ class SpellEffect {
   final int failures;
 
   const SpellEffect({
-    required this.castId,
-    required this.spellId,
-    this.step = 0,
-    required this.casterId,
+    required super.castId,
+    required super.spellId,
+    super.step = 0,
+    required super.casterId,
     required this.targetId,
-    this.magic = 0,
-    this.spellpower = 0,
+    super.magic = 0,
+    super.spellpower = 0,
     this.isResisted = false,
-    required this.span,
-    this.rounds,
-    this.endRound,
-    this.hasUpkeep = false,
+    required super.span,
+    super.rounds,
+    super.endRound,
+    super.hasUpkeep = false,
     this.endsOnDamage = false,
     this.putAt = 0,
     this.triedAt = 0,
     this.rolledAt = 0,
     this.rerollAt = 0,
     this.failures = 0,
+    this.name,
   });
+
+  // An effect the game master has put on the token by hand. It changes nothing by
+  // itself, and [resistance] is what a test has to reach to take it off.
+  const SpellEffect.magical({
+    required super.castId,
+    required String this.name,
+    required this.targetId,
+    required int resistance,
+  }) : isResisted = false,
+       endsOnDamage = false,
+       putAt = 0,
+       triedAt = 0,
+       rolledAt = 0,
+       rerollAt = 0,
+       failures = 0,
+       super(
+         spellId: magicalEffectId,
+         step: 0,
+         casterId: targetId,
+         magic: 0,
+         spellpower: resistance,
+         span: SpellEffectSpan.untilRemoved,
+         rounds: null,
+         endRound: null,
+         hasUpkeep: false,
+       );
 
   String get id => '$castId $targetId';
 
-  bool get countsRounds =>
-      span == SpellEffectSpan.rounds || span == SpellEffectSpan.minutes;
-
   // Whether it is the same spell on the same target as [other], whoever has cast
-  // them. A token has only one of these.
+  // them. A token has only one of these. Of the effects with a [name] it may have
+  // many.
   bool isSameOnTarget(SpellEffect other) =>
-      other.spellId == spellId && other.targetId == targetId;
+      other.spellId == spellId &&
+      other.targetId == targetId &&
+      (name == null || other.castId == castId);
 
   SpellEffect copyWith({
     int? rounds,
@@ -129,6 +124,7 @@ class SpellEffect {
     rolledAt: rolledAt ?? this.rolledAt,
     rerollAt: rerollAt ?? this.rerollAt,
     failures: failures ?? this.failures,
+    name: name,
   );
 
   // All there is of it, in a form JSON takes.
@@ -151,6 +147,7 @@ class SpellEffect {
     rolledAt,
     rerollAt,
     failures,
+    ?name,
   ];
 
   @override
@@ -173,7 +170,8 @@ class SpellEffect {
       other.triedAt == triedAt &&
       other.rolledAt == rolledAt &&
       other.rerollAt == rerollAt &&
-      other.failures == failures;
+      other.failures == failures &&
+      other.name == name;
 
   @override
   int get hashCode => Object.hashAll(signature);

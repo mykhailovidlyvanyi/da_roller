@@ -5,6 +5,9 @@
 enum SpellRestriction {
   none,
 
+  // No Run and no charge. The Move is free.
+  noRun,
+
   // The turn has no major action.
   noMajorAction,
 
@@ -24,9 +27,19 @@ class SpellModifiers {
 
   // Defence set to the spellpower, as Arcane Shield does. Null otherwise.
   final int? shieldDefence;
+
+  // Added to Defence against ranged attacks only.
+  final int rangedDefence;
   final int armor;
   final int speed;
   final int attack;
+
+  // Added to the attacks with melee weapons or with ranged ones only.
+  final int meleeAttack;
+  final int rangedAttack;
+
+  // Added to the casting rolls only.
+  final int spellcasting;
   final int meleeDamage;
 
   // Melee damage that pierces armour, though the rest of the damage does not.
@@ -53,6 +66,9 @@ class SpellModifiers {
 
   // Added to the tests against the spellpower of somebody's spell only.
   final int testsAgainstSpellpower;
+
+  // Added to the tests of Willpower and of its focuses only.
+  final int willpowerTests;
 
   // Added to the attributes, by their names, and so to all that depends on them.
   final Map<String, int> attributes;
@@ -82,6 +98,9 @@ class SpellModifiers {
   // Whether no roll gives stunt points.
   final bool blocksStuntPoints;
 
+  // Whether the target can cast no spells.
+  final bool blocksCasting;
+
   // What everybody who attacks the target gets: added to the attack, to the damage,
   // and the stunt points of a hit, without doubles too.
   final int attackAgainst;
@@ -91,9 +110,13 @@ class SpellModifiers {
   const SpellModifiers({
     this.defence = 0,
     this.shieldDefence,
+    this.rangedDefence = 0,
     this.armor = 0,
     this.speed = 0,
     this.attack = 0,
+    this.meleeAttack = 0,
+    this.rangedAttack = 0,
+    this.spellcasting = 0,
     this.meleeDamage = 0,
     this.penetratingMeleeDamage = 0,
     this.meleeDamageDice = 0,
@@ -104,6 +127,7 @@ class SpellModifiers {
     this.pierceArmorDiscount = 0,
     this.tests = 0,
     this.testsAgainstSpellpower = 0,
+    this.willpowerTests = 0,
     this.attributes = const {},
     this.lightningAttackCost,
     this.restriction = SpellRestriction.none,
@@ -115,6 +139,7 @@ class SpellModifiers {
     this.speedCutPercent = 0,
     this.blocksHealing = false,
     this.blocksStuntPoints = false,
+    this.blocksCasting = false,
     this.attackAgainst = 0,
     this.damageAgainst = 0,
     this.stuntPointsAgainst = 0,
@@ -131,9 +156,13 @@ class SpellModifiers {
   }) => SpellModifiers(
     defence: defence,
     shieldDefence: shieldDefence ?? this.shieldDefence,
+    rangedDefence: rangedDefence,
     armor: armor ?? this.armor,
     speed: speed ?? this.speed,
     attack: attack,
+    meleeAttack: meleeAttack,
+    rangedAttack: rangedAttack,
+    spellcasting: spellcasting,
     meleeDamage: meleeDamage ?? this.meleeDamage,
     penetratingMeleeDamage:
         penetratingMeleeDamage ?? this.penetratingMeleeDamage,
@@ -145,6 +174,7 @@ class SpellModifiers {
     pierceArmorDiscount: pierceArmorDiscount,
     tests: tests,
     testsAgainstSpellpower: testsAgainstSpellpower,
+    willpowerTests: willpowerTests,
     attributes: attributes,
     lightningAttackCost: lightningAttackCost,
     restriction: restriction,
@@ -156,19 +186,22 @@ class SpellModifiers {
     speedCutPercent: speedCutPercent,
     blocksHealing: blocksHealing,
     blocksStuntPoints: blocksStuntPoints,
+    blocksCasting: blocksCasting,
     attackAgainst: attackAgainst,
     damageAgainst: damageAgainst,
     stuntPointsAgainst: stuntPointsAgainst,
   );
 
-  // How much it changes in all, to tell whether that has changed for one cast, see
-  // TokenEffect.
-  int get weight => [
+  // The numbers it adds or takes, for which more is always the same way.
+  List<int> get _numbers => [
     defence,
-    shieldDefence ?? 0,
+    rangedDefence,
     armor,
     speed,
     attack,
+    meleeAttack,
+    rangedAttack,
+    spellcasting,
     meleeDamage,
     penetratingMeleeDamage,
     meleeDamageDice,
@@ -179,6 +212,27 @@ class SpellModifiers {
     pierceArmorDiscount,
     tests,
     testsAgainstSpellpower,
+    willpowerTests,
+    attackAgainst,
+    damageAgainst,
+    stuntPointsAgainst,
+  ];
+
+  // Whether one adds to what the other takes from, as an Entropic Cloud does for the
+  // two sides.
+  bool isOppositeOf(SpellModifiers other) =>
+      _numbers.indexed.any(
+        (one) => one.$2.sign * other._numbers[one.$1].sign < 0,
+      ) ||
+      attributes.entries.any(
+        (one) => one.value.sign * other.attribute(one.key).sign < 0,
+      );
+
+  // How much it changes in all, to tell whether that has changed for one cast, see
+  // TokenEffect.
+  int get weight => [
+    ..._numbers,
+    shieldDefence ?? 0,
     ...attributes.values,
     if (lightningAttackCost != null) 1,
     restriction.index,
@@ -190,8 +244,6 @@ class SpellModifiers {
     if (speedCutPercent != 0) 1,
     if (blocksHealing) 1,
     if (blocksStuntPoints) 1,
-    attackAgainst,
-    damageAgainst,
-    stuntPointsAgainst,
+    if (blocksCasting) 1,
   ].fold(0, (sum, value) => sum + value.abs());
 }

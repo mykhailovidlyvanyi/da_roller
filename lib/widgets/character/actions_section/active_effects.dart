@@ -18,6 +18,7 @@ import 'package:da_roller/services/action_roll_service.dart';
 import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
@@ -41,6 +42,9 @@ class ActiveEffects extends StatelessWidget {
   // The tries to break free of a spell, see spellEscapeButtons.
   final List<SpellEscapeButton> Function(TokenEffect effect)? escapesOf;
 
+  // Pays the upkeep of a spell that others may stop.
+  final SpellCaster? caster;
+
   // Attributes as rolls use them, for the tests of Stand Firm.
   final List<CharacterAttribute> attributes;
   final ValueChanged<DiceRoll> onRoll;
@@ -59,6 +63,7 @@ class ActiveEffects extends StatelessWidget {
     required this.onChanged,
     this.endSpell,
     this.escapesOf,
+    this.caster,
     required this.attributes,
     required this.onRoll,
   });
@@ -173,9 +178,14 @@ class ActiveEffects extends StatelessWidget {
                 ? '${l10n.spellExtendTooltip}\n'
                       '${l10n.actionBlockNotEnoughMana}'
                 : l10n.spellExtendTooltip,
-            onPressed: active.upkeep! > combat.availableMana
+            onPressed:
+                active.upkeep! > combat.availableMana ||
+                    (caster?.isUpkeepHeld(active) ?? false)
                 ? null
-                : () => _change(() => combat.extendSpell(active)),
+                : () {
+                    if (caster?.holdUpkeep(active) ?? false) return;
+                    _change(() => combat.extendSpell(active));
+                  },
           ),
       ],
     );
@@ -199,7 +209,7 @@ class ActiveEffects extends StatelessWidget {
       color: AppColors.mana,
       removeKey: 'end-spell-$key',
       removeTooltip: l10n.removeEffect,
-      onRemove: endSpell?.call(onToken),
+      onRemove: onToken.isFromZone ? null : endSpell?.call(onToken),
       actions: _escapes(onToken),
     );
   }
@@ -348,6 +358,8 @@ class ActiveEffects extends StatelessWidget {
         ? l10n.spellRoundsLeft(rounds)
         : endsWithEncounter
         ? l10n.effectEncounter
+        : onToken?.effect.span == SpellEffectSpan.targetTurn
+        ? l10n.effectNextTurn
         : switch (spell.scaling?.unit) {
             SpellScalingUnit.minute when amount != null && amount > 0 =>
               l10n.spellMinutes(amount),
@@ -362,6 +374,7 @@ class ActiveEffects extends StatelessWidget {
       if (modifiers.shieldDefence case final defence?)
         (text: l10n.effectShieldDefence(defence), change: 1),
       ..._changeDetail(modifiers.defence, l10n.effectDefence),
+      ..._changeDetail(modifiers.rangedDefence, l10n.effectRangedDefence),
       ..._changeDetail(modifiers.armor, l10n.effectArmor),
       ..._changeDetail(modifiers.speed, l10n.effectSpeed),
       for (final MapEntry(key: attribute, :value)
@@ -375,7 +388,11 @@ class ActiveEffects extends StatelessWidget {
         modifiers.testsAgainstSpellpower,
         l10n.effectTestsAgainstSpellpower,
       ),
+      ..._changeDetail(modifiers.willpowerTests, l10n.effectWillpowerTests),
       ..._changeDetail(modifiers.attack, l10n.effectAttack),
+      ..._changeDetail(modifiers.meleeAttack, l10n.effectMeleeAttack),
+      ..._changeDetail(modifiers.rangedAttack, l10n.effectRangedAttack),
+      ..._changeDetail(modifiers.spellcasting, l10n.effectSpellcasting),
       ..._changeDetail(modifiers.meleeDamage, l10n.effectMeleeDamage),
       ..._changeDetail(
         modifiers.penetratingMeleeDamage,
@@ -407,6 +424,7 @@ class ActiveEffects extends StatelessWidget {
       if (modifiers.speedCutPercent != 0)
         (text: l10n.effectSpeedCut(modifiers.speedCutPercent), change: -1),
       if (modifiers.blocksHealing) (text: l10n.effectNoHealing, change: -1),
+      if (modifiers.blocksCasting) (text: l10n.effectNoCasting, change: -1),
       if (modifiers.blocksStuntPoints)
         (text: l10n.effectNoStuntPoints, change: -1),
       // They help the others.
@@ -421,6 +439,7 @@ class ActiveEffects extends StatelessWidget {
         (text: l10n.effectImmuneToDamage, change: 1),
       ...switch (modifiers.restriction) {
         SpellRestriction.none => const [],
+        SpellRestriction.noRun => [(text: l10n.effectNoRun, change: -1)],
         SpellRestriction.noMajorAction => [
           (text: l10n.effectNoMajorAction, change: -1),
         ],

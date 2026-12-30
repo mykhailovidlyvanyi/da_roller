@@ -11,6 +11,7 @@ import 'package:da_roller/models/dm/npc.dart';
 import 'package:da_roller/models/dm/npc_copy.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:da_roller/services/active_spell_service.dart';
+import 'package:da_roller/services/mana_service.dart';
 
 // The game master's NPCs, one tab each, kept while the app runs.
 class NpcRosterController extends ChangeNotifier {
@@ -31,6 +32,10 @@ class NpcRosterController extends ChangeNotifier {
   // Hears how much bonus Health the hits of the turn [turnId] took from the copy
   // [tokenId], below 0 when a reroll gave some back.
   void Function(String tokenId, int bonusLost, String? turnId)? onBonusLost;
+
+  // Hears of Mana that came to a copy or left it, before the copy changes. [replaced]
+  // is what the change it takes the place of took.
+  void Function(ManaChanged change, {ManaTook? replaced})? onManaChanged;
 
   // Hears of a spell that knocks a copy down, before the copy changes.
   void Function(KnockedDown knock)? onFall;

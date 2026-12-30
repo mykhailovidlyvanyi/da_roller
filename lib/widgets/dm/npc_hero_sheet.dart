@@ -7,6 +7,7 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/data/l10n/stunt/stunt_translations.dart';
 import 'package:da_roller/data/stunts/combat_stunts.dart';
 import 'package:da_roller/data/stunts/spell_stunts.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/controllers/turn_runner.dart';
 import 'package:da_roller/l10n/l10n.dart';
@@ -51,6 +52,7 @@ class NpcHeroSheet extends StatelessWidget {
   final ValueChanged<bool>? onMapGrimoireChanged;
   final OnRollDropped? onRollDropped;
   final ValueChanged<SpellCast>? onSpellCast;
+  final SpellCaster? caster;
   final VoidCallback? Function(TokenEffect effect)? endSpell;
 
   // The tries to break free of a spell, see spellEscapeButtons.
@@ -78,6 +80,7 @@ class NpcHeroSheet extends StatelessWidget {
     this.onMapGrimoireChanged,
     this.onRollDropped,
     this.onSpellCast,
+    this.caster,
     this.endSpell,
     this.escapesOf,
   });
@@ -140,6 +143,7 @@ class NpcHeroSheet extends StatelessWidget {
       awaitedTargetsOf: tests?.awaitedTargetsOf,
       onRollDropped: onRollDropped,
       onSpellCast: onSpellCast,
+      caster: caster,
       endSpell: endSpell,
       escapesOf: escapesOf,
       turnRolls: turnRolls,

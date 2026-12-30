@@ -158,12 +158,14 @@ class RollRecordJsonCodec {
       SpellEffectRollSubject(
         :final spellId,
         :final isHealing,
+        :final isMana,
         :final spellName,
       ) =>
         {
           'kind': 'spellEffect',
           'spellId': spellId,
           'isHealing': isHealing,
+          if (isMana) 'isMana': true,
           'spellName': ?spellName,
         },
       InitiativeRollSubject() => {'kind': 'initiative'},
@@ -218,6 +220,7 @@ class RollRecordJsonCodec {
         SpellEffectRollSubject(
           spellId: spellId,
           isHealing: isHealing,
+          isMana: json['isMana'] == true,
           spellName: text('spellName'),
         ),
       'initiative' => const InitiativeRollSubject(),

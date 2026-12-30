@@ -3104,6 +3104,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String effectRangedDefence(String bonus) {
+    return '$bonus Defence against ranged attacks';
+  }
+
+  @override
+  String effectMeleeAttack(String bonus) {
+    return '$bonus to melee attacks';
+  }
+
+  @override
+  String effectRangedAttack(String bonus) {
+    return '$bonus to ranged attacks';
+  }
+
+  @override
+  String effectSpellcasting(String bonus) {
+    return '$bonus to spellcasting';
+  }
+
+  @override
+  String effectWillpowerTests(String bonus) {
+    return '$bonus to Willpower tests';
+  }
+
+  @override
   String effectAttack(String bonus) {
     return '$bonus to attacks';
   }
@@ -3254,6 +3279,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectAwaitsUpkeep => 'waits for its upkeep';
 
   @override
+  String zoneEventEntered(String name) {
+    return '$name has entered';
+  }
+
+  @override
+  String zoneEventTurnStarted(String name) {
+    return '$name starts the turn inside';
+  }
+
+  @override
+  String zoneEventMoved(String name) {
+    return '$name has moved inside';
+  }
+
+  @override
+  String zoneEventIgnited(String name) {
+    return 'On fire: $name';
+  }
+
+  @override
+  String zoneEventBumped(String name) {
+    return '$name was pushed into an obstacle. You decide the damage';
+  }
+
+  @override
+  String get zoneEventDismiss => 'Dismiss';
+
+  @override
+  String get zoneAwaitsUpkeep => 'awaits Mana';
+
+  @override
+  String zoneRemove(String name) {
+    return 'Remove the zone: $name';
+  }
+
+  @override
+  String get zoneIgnite => 'Set on fire';
+
+  @override
+  String get zoneIgniteTooltip =>
+      '1d6 penetrating damage to all inside, then each turn until it burns down';
+
+  @override
+  String get battleMapClosedBeforeFight =>
+      'You cannot stand here before the fight begins';
+
+  @override
+  String get zonesTitle => 'Zones';
+
+  @override
+  String get spellZonesPanelTitle => 'What happens in the zones';
+
+  @override
   String spellTurnTitle(String name) {
     return 'Start of the turn: $name';
   }
@@ -3361,6 +3439,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String effectStuntPointsAgainst(String bonus) {
     return 'attackers: $bonus stunt points on a hit';
   }
+
+  @override
+  String get effectNoRun => 'cannot run';
 
   @override
   String get effectNoMove => 'cannot move';
@@ -3667,4 +3748,99 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveCostOver => 'over major and minor actions';
+
+  @override
+  String rollHistoryMana(String spell) {
+    return 'Mana ($spell)';
+  }
+
+  @override
+  String spellTurnMana(String dice) {
+    return 'Mana $dice';
+  }
+
+  @override
+  String get manaNoteLabel => 'Mana';
+
+  @override
+  String get spellNoteShielded => 'spell shield, the spell does not work';
+
+  @override
+  String get spellNoteWithoutMana => 'no mana, the spell does not work';
+
+  @override
+  String get spellNoteStopped => 'stopped the spell';
+
+  @override
+  String spellNoteDispelled(String spell) {
+    return '$spell is dispelled';
+  }
+
+  @override
+  String castAwaitsStop(String spell, String names) {
+    return '$spell: waiting whether it is stopped ($names)';
+  }
+
+  @override
+  String castQuestion(String caster, int cost) {
+    return '$caster spends $cost MP';
+  }
+
+  @override
+  String castQuestionStop(int cost) {
+    return 'Stop for $cost MP';
+  }
+
+  @override
+  String get castQuestionLet => 'Let it be';
+
+  @override
+  String dispelOn(String spell, String name, int number) {
+    return '$spell on $name, test vs $number';
+  }
+
+  @override
+  String dispelZone(String spell, int number) {
+    return '$spell, the zone, test vs $number';
+  }
+
+  @override
+  String get dispelSkip => 'Skip';
+
+  @override
+  String bloomDismiss(int points) {
+    return 'For $points SP';
+  }
+
+  @override
+  String get bloomDismissTooltip =>
+      'Dismiss the spell for stunt points: only for spell stunts, until the end of the turn';
+
+  @override
+  String bloomPoints(int points) {
+    return '$points SP for spell stunts until the end of the turn';
+  }
+
+  @override
+  String get bloomStunts => 'Spell stunts';
+
+  @override
+  String zoneEventCaught(String names) {
+    return 'In the area: $names';
+  }
+
+  @override
+  String get magicalEffectAdd => 'Add a magical effect';
+
+  @override
+  String get magicalEffectName => 'Name';
+
+  @override
+  String get magicalEffectResistance => 'Resistance';
+
+  @override
+  String get magicalEffectConfirm => 'Add';
+
+  @override
+  String get effectNoCasting => 'cannot cast spells';
 }

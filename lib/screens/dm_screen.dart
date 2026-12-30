@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/services/spell_turn_service.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/widgets/battle_map/roll_panels.dart';
+import 'package:da_roller/widgets/battle_map/spell_casts_panel.dart';
 import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/controllers/spell_turn_roller.dart';
@@ -27,6 +28,7 @@ import 'package:da_roller/controllers/game_table_controller.dart';
 import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/models/spells/spell_cast.dart';
@@ -108,6 +110,9 @@ class DmScreen extends StatefulWidget {
   // sheet of its caster.
   final SpellEffectsController? spellEffects;
 
+  // See GameScreen.spellCasts.
+  final SpellCastsController? spellCasts;
+
   // The tests asked of the NPCs on the map, which the game master rolls.
   // Without it there are none.
   final TargetTestsController? targetTests;
@@ -131,6 +136,7 @@ class DmScreen extends StatefulWidget {
     this.battleMap,
     this.turns,
     this.spellEffects,
+    this.spellCasts,
     this.targetTests,
     this.heroById,
     this.resolvesAttacks = BattleRules.resolvesAttacks,
@@ -213,6 +219,7 @@ class _DmScreenState extends State<DmScreen> {
               );
       },
       canReroll: (result) => _followUps.canReroll(result),
+      casts: widget.spellCasts,
       changeCombat: (token, change) {
         final npc = _npcOfToken(token.id);
         if (npc == null) return;
@@ -315,6 +322,7 @@ class _DmScreenState extends State<DmScreen> {
     _refusals = widget.targetTests?.healthRefused.listen(
       (refusal) => _tellHealthRefused(refusal.given.target, refusal.reason),
     );
+    _stoppedCasts = widget.spellCasts?.stoppedCasts.listen(_forgetRoll);
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
     _restoreAwaitedStunts();
@@ -337,6 +345,7 @@ class _DmScreenState extends State<DmScreen> {
     _dice.removeListener(_followTurn);
     unawaited(_answers?.cancel());
     unawaited(_refusals?.cancel());
+    unawaited(_stoppedCasts?.cancel());
     unawaited(_cancelledRolls?.cancel());
     unawaited(_rewinds?.cancel());
     _roster.removeListener(_closeCopyOfOther);
@@ -533,6 +542,7 @@ class _DmScreenState extends State<DmScreen> {
   StreamSubscription<AttackAnswered>? _answers;
   StreamSubscription<HealthRefusal>? _refusals;
   StreamSubscription<String>? _cancelledRolls;
+  StreamSubscription<String>? _stoppedCasts;
   StreamSubscription<void>? _rewinds;
 
   // The turn was taken back, and what the dice panel shows of it goes too.
@@ -789,12 +799,30 @@ class _DmScreenState extends State<DmScreen> {
 
   Widget _buildAwaitedRolls(TargetTestsController targetTests) =>
       ListenableBuilder(
-        listenable: Listenable.merge([targetTests, widget.battleMap, _dice]),
+        listenable: Listenable.merge([
+          targetTests,
+          widget.battleMap,
+          widget.spellCasts,
+          _dice,
+        ]),
         builder: (context, _) {
           final tests = _npcTests(targetTests);
           final spellTurns = _spellTurns;
           final steps = spellTurns?.steps ?? const <SpellTurnStep>[];
-          if (tests.isEmpty && steps.isEmpty) return const SizedBox.shrink();
+          final bumps = spellTurns?.bumps ?? const <SpellBump>[];
+          final hasSpells = steps.isNotEmpty || bumps.isNotEmpty;
+          final casts = switch ((widget.spellCasts, spellTurns)) {
+            (final casts?, final roller?) => SpellCastsPanel.of(
+              casts,
+              roller,
+              onOpenStunts: _openBloomStunts,
+              canRoll: !_dice.isRolling,
+            ),
+            _ => null,
+          };
+          if (tests.isEmpty && !hasSpells && casts == null) {
+            return const SizedBox.shrink();
+          }
 
           return RollPanels(
             isHistoryOpen: _showRollHistory,
@@ -802,10 +830,12 @@ class _DmScreenState extends State<DmScreen> {
             isAtTop: _showsBattleMap && !_isMapGrimoireOpen,
             panelWidth: NpcTestsPanel.width,
             children: [
-              if (spellTurns != null && steps.isNotEmpty)
+              ?casts,
+              if (spellTurns != null && hasSpells)
                 SpellTurnPanel(
                   roller: spellTurns,
                   steps: steps,
+                  bumps: bumps,
                   canRoll: !_dice.isRolling,
                 ),
               if (tests.isNotEmpty)
@@ -859,6 +889,20 @@ class _DmScreenState extends State<DmScreen> {
 
     setState(() {
       _stunts = rolled;
+      _showRollHistory = false;
+    });
+  }
+
+  // The stunt points of a dismissed Spellbloom are for spell stunts only.
+  void _openBloomStunts(BloomPoints bloom) {
+    if (_followUps.mishap != null) return;
+
+    _stuntsNpcId = bloom.token.sourceId;
+    setState(() {
+      _stunts = (
+        stuntPoints: bloom.points,
+        roll: const DiceRoll(type: DiceRollType.spellcasting, diceCount: 3),
+      );
       _showRollHistory = false;
     });
   }
@@ -1015,6 +1059,7 @@ class _DmScreenState extends State<DmScreen> {
         widget.battleMap,
         widget.targetTests,
         widget.turns,
+        widget.spellCasts,
         _activeToken,
         _followUps,
       ]),
@@ -1225,6 +1270,7 @@ class _DmScreenState extends State<DmScreen> {
       onSpellCast: openToken == null
           ? null
           : (cast) => _castOnMap(openToken.id, cast),
+      caster: widget.spellCasts?.casterOf(openToken?.id),
       endSpell: (effect) => widget.spellEffects?.endOf(
         effect,
         by: const BattleMapActor.gameMaster(),
@@ -1266,6 +1312,7 @@ class _DmScreenState extends State<DmScreen> {
         onClose: _closeBattleMap,
         roster: _roster,
         activeToken: _activeToken,
+        casts: widget.spellCasts,
         canChangeActive: () => !_dice.isRolling,
         status: acting == null
             ? null

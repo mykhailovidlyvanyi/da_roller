@@ -56,6 +56,9 @@ class TargetTestsController extends ChangeNotifier {
   final _damage = StreamController<DamageDealt>.broadcast(sync: true);
   final _health = StreamController<HealthGiven>.broadcast(sync: true);
   final _knocks = StreamController<KnockedDown>.broadcast(sync: true);
+  final _mana = StreamController<ManaChanged>.broadcast(sync: true);
+  final _castsAsked = StreamController<CastAsked>.broadcast(sync: true);
+  final _castsAnswered = StreamController<CastAnswered>.broadcast(sync: true);
   final _healthRefused = StreamController<HealthRefusal>.broadcast(sync: true);
 
   final _attacksRolled = StreamController<AttackRolled>.broadcast(sync: true);
@@ -73,6 +76,13 @@ class TargetTestsController extends ChangeNotifier {
   // The attacks that came to nothing: an answer to one comes too late.
   final Set<String> _cancelledAttacks = {};
   final _rollsCancelled = StreamController<RollCancelled>.broadcast(sync: true);
+
+  // The same for the casts of this device that somebody may stop, by CastAsked.id.
+  final Map<String, CastAsked> _awaitedCasts = {};
+
+  // Every answer to a cast so far, by CastAsked.id, and those given here.
+  final Map<String, bool> _castAnswers = {};
+  final Set<String> _ownCastAnswers = {};
 
   // The damage this device dealt, the Health it gave and the falls it caused to
   // those of the others, until their device tells that it took it, by its id,
@@ -168,6 +178,7 @@ class TargetTestsController extends ChangeNotifier {
   List<TargetTestEvent> _ownOpenEvents() => [
     ..._ownTestsForOthers(),
     ..._awaitedAttacks.values,
+    ..._awaitedCasts.values,
     ..._untaken.values,
   ];
 
@@ -283,6 +294,16 @@ class TargetTestsController extends ChangeNotifier {
 
   // Those a spell knocks down, for the device that holds their sheet.
   Stream<KnockedDown> get knockedDown => _knocks.stream;
+
+  // Mana changed, for the device that holds the sheet of the target.
+  Stream<ManaChanged> get manaChanged => _mana.stream;
+
+  // The casts that somebody may stop, for the device that holds their sheet. One
+  // comes again when it is asked again.
+  Stream<CastAsked> get castsAsked => _castsAsked.stream;
+
+  // The answers to those of this device.
+  Stream<CastAnswered> get castsAnswered => _castsAnswered.stream;
 
   // The Health this device gave that changed nothing, see HealthTaken.isRefused.
   Stream<HealthRefusal> get healthRefused => _healthRefused.stream;
@@ -451,6 +472,10 @@ class TargetTestsController extends ChangeNotifier {
     _untaken.removeWhere((_, event) => event.turnId == turnId);
     _givenHealth.removeWhere((_, one) => one.given.turnId == turnId);
 
+    if (!leavesOwn) {
+      _awaitedCasts.removeWhere((_, ask) => ask.turnId == turnId);
+    }
+
     final ids = [
       for (final MapEntry(key: id, value: test) in _tests.entries)
         if (test.turnId == turnId && !(leavesOwn && test.isOwn)) id,
@@ -501,9 +526,30 @@ class TargetTestsController extends ChangeNotifier {
   void answerAttack(String attackId, bool? isHit) =>
       _send(AttackAnswered(attackId, isHit: isHit));
 
+  // Asks whether somebody stops a cast of this device.
+  void askCast(CastAsked ask) {
+    _awaitedCasts[ask.id] = ask;
+    _send(ask);
+  }
+
+  // The one asked by [askId] has told. Nobody but the caster needs it, and the first
+  // answer stands.
+  void answerCast(String askId, {required bool isStopped}) {
+    _ownCastAnswers.add(askId);
+    _send(CastAnswered(askId, isStopped: isStopped));
+  }
+
+  // Null while nobody has told.
+  bool? castAnswerTo(String askId) => _castAnswers[askId];
+
+  // Nobody waits any more for what was asked about the cast [castId].
+  void forgetCastAsks(String castId) =>
+      _awaitedCasts.removeWhere((_, ask) => ask.castId == castId);
+
   // The attack or the cast [rollId] came to nothing while it waited.
   void cancelRoll(String rollId, {String? attackId}) {
     if (attackId != null) _forgetAttack(attackId);
+    forgetCastAsks(rollId);
     final cancelled = RollCancelled(rollId, attackId: attackId);
     _ownCancelledRolls.add(cancelled);
     _send(cancelled);
@@ -528,6 +574,9 @@ class TargetTestsController extends ChangeNotifier {
 
   // The one hit by the fall [knockId] lies on a sheet of this device.
   void confirmKnock(String knockId) => _confirm(KnockTaken(knockId), knockId);
+
+  // The Mana of a sheet of this device was changed by [changeId].
+  void confirmMana(String changeId) => _confirm(ManaTaken(changeId), changeId);
 
   void _confirm(
     TargetTestEvent taken,
@@ -561,7 +610,8 @@ class TargetTestsController extends ChangeNotifier {
 
   // Sends [damage] to the device of [target], which may be this one, and
   // returns its id, so a reroll can replace it. Damage with the same [damageId]
-  // is dealt once. While that device is away the damage waits for it.
+  // is dealt once. While that device is away the damage waits for it. [turnId] is the
+  // turn it belongs to, the one that goes on when null.
   String dealDamage({
     required RollTarget target,
     required int damage,
@@ -570,6 +620,7 @@ class TargetTestsController extends ChangeNotifier {
     RollTarget? drainedBy,
     String? replacesId,
     String? damageId,
+    String? turnId,
   }) {
     final id = damageId ?? const Uuid().v4();
 
@@ -582,7 +633,7 @@ class TargetTestsController extends ChangeNotifier {
         penetrating: penetrating,
         drainedBy: drainedBy,
         replacesId: replacesId,
-        turnId: turnId,
+        turnId: turnId ?? this.turnId,
       ),
     );
     return id;
@@ -594,6 +645,9 @@ class TargetTestsController extends ChangeNotifier {
     _givenHealth[given.id] = (given: given, casterId: casterId);
     _sendSheetEvent(given);
   }
+
+  // The same for Mana.
+  void changeMana(ManaChanged change) => _sendSheetEvent(change);
 
   // The same for a fall.
   void knockDown(KnockedDown knock) => _sendSheetEvent(knock);
@@ -629,7 +683,7 @@ class TargetTestsController extends ChangeNotifier {
 
     _ownSheetEvents.add(event.id);
     // It is enough by itself, for one who has missed the first one too.
-    if (event is HealthEvent) _untaken.remove(event.replacesId);
+    _untaken.remove(event.replacesId);
     if (isForOthers) _untaken[event.id] = event;
     _send(event, toTable: isForOthers);
   }
@@ -663,6 +717,7 @@ class TargetTestsController extends ChangeNotifier {
             DamageDealt() => DamageTaken(id),
             HealthGiven() => HealthTaken(id),
             KnockedDown() => KnockTaken(id),
+            ManaChanged() => ManaTaken(id),
           },
         ]);
       }
@@ -741,6 +796,18 @@ class TargetTestsController extends ChangeNotifier {
       case HealthTaken(:final givenId, :final refusal):
         _onTaken(givenId, refusal: refusal);
         return;
+      case ManaTaken(:final changeId):
+        _onTaken(changeId);
+        return;
+      case CastAsked():
+        _castsAsked.add(event);
+        return;
+      case CastAnswered(:final askId, :final isStopped):
+        _castAnswers[askId] = isStopped;
+        if (_awaitedCasts.remove(askId) == null) return;
+        _castsAnswered.add(event);
+      case ManaChanged():
+        _mana.add(event);
       case AttackAnswered(:final attackId, :final isHit):
         if (_cancelledAttacks.contains(attackId)) return;
         _awaitedAttacks.remove(attackId);
@@ -778,6 +845,14 @@ class TargetTestsController extends ChangeNotifier {
     switch (event) {
       case AttackRolled():
         _hearAttack(event);
+      case CastAsked(:final id):
+        if (_castAnswers[id] case final isStopped?) {
+          if (_ownCastAnswers.contains(id)) {
+            _sendToTable([CastAnswered(id, isStopped: isStopped)]);
+          }
+        } else {
+          _castsAsked.add(event);
+        }
       // The table brings back what this device asked for.
       case TestRequested(:final request) when _ownTests.contains(request.id):
         return;
@@ -801,6 +876,8 @@ class TargetTestsController extends ChangeNotifier {
               _health.add(event);
             case KnockedDown():
               _knocks.add(event);
+            case ManaChanged():
+              _mana.add(event);
           }
         }
       default:
@@ -820,6 +897,9 @@ class TargetTestsController extends ChangeNotifier {
     unawaited(_damage.close());
     unawaited(_health.close());
     unawaited(_knocks.close());
+    unawaited(_mana.close());
+    unawaited(_castsAsked.close());
+    unawaited(_castsAnswered.close());
     unawaited(_healthRefused.close());
     unawaited(_attacksRolled.close());
     unawaited(_attacksAnswered.close());

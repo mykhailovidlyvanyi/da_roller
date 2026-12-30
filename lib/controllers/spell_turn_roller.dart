@@ -1,10 +1,14 @@
 //lib/controllers/spell_turn_roller.dart
 
+import 'dart:math';
+
 import 'package:da_roller/controllers/battle_map_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
 import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/app_localizations.dart';
 import 'package:da_roller/models/actions/game_action.dart';
@@ -12,6 +16,7 @@ import 'package:da_roller/models/battle_map/battle_map_action.dart';
 import 'package:da_roller/models/battle_map/battle_map_actor.dart';
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/models/battle_map/spell_effect.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/character/character.dart';
 import 'package:da_roller/models/character/character_attribute.dart';
@@ -24,8 +29,9 @@ import 'package:da_roller/services/combat_effect_service.dart';
 import 'package:da_roller/services/spell_roll_service.dart';
 import 'package:da_roller/services/spell_turn_service.dart';
 
-// Rolls for the characters of one screen what the spells on the tokens wait for from
-// turn to turn: the tests of their targets, the tries to break free, and the damage
+// Rolls for the characters of one screen what the spells on the map wait for from
+// turn to turn and in their zones: the tests of their targets, the tries to break
+// free, and the damage
 // and the healing of their casters. What comes of a test goes to the map, so every
 // device knows of it, and the damage goes the way of any other.
 class SpellTurnRoller {
@@ -54,10 +60,16 @@ class SpellTurnRoller {
   // RollFollowUpController.canReroll.
   final bool Function(DiceRollResult result) canReroll;
 
-  // The failed tests that may be made again, by the ids of their rolls, with the turn
-  // of the target and that of the fight they were made in.
-  final Map<String, ({SpellEffect effect, int? turn, String? turnId})> _open =
-      {};
+  // The casts that take off the spells of others. Null where nobody rolls for them.
+  final SpellCastsController? casts;
+
+  // One of so many sides, for how long a zone holds the one who failed. The dice of
+  // the screen are not thrown for it.
+  final int Function(int sides) rollDie;
+
+  // What the failed tests that may be made again end with, by the ids of their rolls.
+  final Map<String, void Function({required bool hasPassed})> _open = {};
+  final Map<String, void Function(DiceRollResult reroll)> _openDispels = {};
 
   SpellTurnRoller({
     required this.battleMap,
@@ -68,24 +80,32 @@ class SpellTurnRoller {
     required this.roll,
     required this.changeCombat,
     required this.canReroll,
-  });
+    this.casts,
+    int Function(int sides)? rollDie,
+  }) : rollDie = rollDie ?? _randomDie;
+
+  static final _random = Random();
+
+  static int _randomDie(int sides) => _random.nextInt(sides) + 1;
 
   // What is awaited of the characters of this screen, or because of them.
   List<SpellTurnStep> get steps => [
     for (final step in SpellTurnService.stepsOf(battleMap.map))
-      if (rollsFor(step.target) || _rollsForCasterOf(step.effect)) step,
+      if (rollsFor(step.target) || _rollsForCasterOf(step.source)) step,
   ];
 
   bool rollsFor(BattleMapToken token) => characterOf(token) != null;
 
-  bool _rollsForCasterOf(SpellEffect effect) {
-    final caster = battleMap.map.tokenById(effect.casterId);
+  List<SpellBump> get bumps => SpellTurnService.bumpsOf(battleMap.map);
+
+  bool _rollsForCasterOf(LastingSpell spell) {
+    final caster = battleMap.map.tokenById(spell.casterId);
     return caster != null && rollsFor(caster);
   }
 
-  // The number the target of [effect] has to reach.
-  static int targetNumberOf(SpellEffect effect, Spell spell) =>
-      effect.spellpower + (spell.test?.spellpowerModifier ?? 0);
+  // The number one has to reach in a test against [source].
+  static int targetNumberOf(LastingSpell source, Spell spell) =>
+      source.spellpower + (spell.test?.spellpowerModifier ?? 0);
 
   // The target of [effect] makes [test] to be free of it.
   Future<void> rollTest(
@@ -95,13 +115,37 @@ class SpellTurnRoller {
   ) async {
     final map = battleMap.map;
     final target = map.tokenById(effect.targetId);
-    final caster = map.tokenById(effect.casterId);
-    final character = target == null ? null : characterOf(target);
     final spell = findSpellById(effect.spellId);
-    if (target == null || character == null || spell == null) return;
+    if (target == null || spell == null) return;
 
     final turnId = battleMap.turnId;
     final turn = SpellTurnService.turnOfTry(map, target.id);
+    final result = await _rollAgainst(effect, spell, target, test, l10n);
+    if (result == null) return;
+
+    changeCombat(target, (combat) => _pay(combat, effect));
+    final hasPassed = result.isSuccess ?? false;
+    if (!hasPassed && canReroll(result)) {
+      _open[result.id] = ({required hasPassed}) =>
+          _settle(effect, turn, turnId, hasPassed: hasPassed);
+      _resist(effect, turn, turnId, hasPassed: false, canReroll: true);
+    } else {
+      _settle(effect, turn, turnId, hasPassed: hasPassed);
+    }
+  }
+
+  // The target makes [test] against [source].
+  Future<DiceRollResult?> _rollAgainst(
+    LastingSpell source,
+    Spell spell,
+    BattleMapToken target,
+    DiceRoll test,
+    AppLocalizations l10n,
+  ) async {
+    final caster = battleMap.map.tokenById(source.casterId);
+    final character = characterOf(target);
+    if (character == null) return null;
+
     final made = ActiveSpellService.withTestEffects(
       CombatEffectService.applyTo(
         test,
@@ -118,22 +162,200 @@ class SpellTurnRoller {
           .withTarget(
             caster == null ? null : TargetActionResolver.targetOf(caster),
           )
-          .withTargetNumber(targetNumberOf(effect, spell)),
+          .withTargetNumber(targetNumberOf(source, spell)),
+    );
+    if (result != null) {
+      changeCombat(target, (combat) => combat.endNextTestEffects());
+    }
+    return result;
+  }
+
+  // The caster of [dispel] makes [test] against [items], and takes off those whose
+  // spellpower it reaches. One that fails against any of them may be made again, and
+  // then takes off what it reaches too.
+  Future<void> rollDispel(
+    SpellDispel dispel,
+    List<DispelItem> items,
+    DiceRoll test,
+    AppLocalizations l10n,
+  ) async {
+    final caster = battleMap.map.tokenById(dispel.casterId);
+    final character = caster == null ? null : characterOf(caster);
+    if (caster == null || character == null || items.isEmpty) return;
+
+    final made = ActiveSpellService.withTestEffects(
+      CombatEffectService.applyTo(
+        test,
+        character: character,
+        nameOf: (one) => getCombatEffectName(one.kind, l10n.localeName),
+      ),
+      character: character,
+      nameOf: (one) => getSpellName(one, l10n.localeName),
+      // It is the caster who acts, and resists nothing.
+      isAgainstSpellpower: false,
+    );
+    final result = await roll(
+      caster,
+      made.withTargetNumber(
+        [for (final item in items) item.spellpower].reduce(max),
+      ),
     );
     if (result == null) return;
 
-    changeCombat(target, (combat) {
-      combat.endNextTestEffects();
-      _pay(combat, effect);
-    });
-    final hasPassed = result.isSuccess ?? false;
-    if (!hasPassed && canReroll(result)) {
-      _open[result.id] = (effect: effect, turn: turn, turnId: turnId);
-      _resist(effect, turn, turnId, hasPassed: false, canReroll: true);
-    } else {
-      _settle(effect, turn, turnId, hasPassed: hasPassed);
+    changeCombat(caster, (combat) => combat.endNextTestEffects());
+    casts?.endDispel(dispel, items);
+    void takeOff(DiceRollResult result, List<DispelItem> items) =>
+        casts?.takeOff(dispel, [
+          for (final item in items)
+            if (result.total >= item.spellpower) item,
+        ]);
+    takeOff(result, items);
+    if (!(result.isSuccess ?? false) && canReroll(result)) {
+      final left = [
+        for (final item in items)
+          if (result.total < item.spellpower) item,
+      ];
+      _openDispels[result.id] = (reroll) => takeOff(reroll, left);
     }
   }
+
+  // -- Zones ------------------------------------------------------------------
+
+  // The one in a zone makes [test] against it.
+  Future<void> rollZoneTest(
+    SpellZoneTestStep step,
+    DiceRoll test,
+    AppLocalizations l10n,
+  ) async {
+    final turnId = battleMap.turnId;
+    final result = await _rollAgainst(
+      step.zone,
+      step.spell,
+      step.target,
+      test,
+      l10n,
+    );
+    if (result == null) return;
+
+    final hasPassed = result.isSuccess ?? false;
+    if (!hasPassed && canReroll(result)) {
+      _open[result.id] = ({required hasPassed}) =>
+          _settleZone(step, result.id, turnId, hasPassed: hasPassed);
+      _tellZone(step, turnId, hasPassed: false, canReroll: true);
+    } else {
+      _settleZone(step, result.id, turnId, hasPassed: hasPassed);
+    }
+  }
+
+  bool _tellZone(
+    SpellZoneTestStep step,
+    String? turnId, {
+    required bool hasPassed,
+    bool canReroll = false,
+    int? rounds,
+  }) => battleMap.perform(
+    SettleSpellZoneTest(
+      eventId: step.event.id,
+      hasPassed: hasPassed,
+      canReroll: canReroll,
+      rounds: rounds,
+    ),
+    by: by(),
+    turnId: () => turnId,
+  );
+
+  // The test is over for good: the target falls or takes the damage that needs no
+  // roll. A turn that is over or was taken back loses nothing.
+  void _settleZone(
+    SpellZoneTestStep step,
+    String rollId,
+    String? turnId, {
+    required bool hasPassed,
+  }) {
+    final zone = step.zone;
+    final dieSides = spellEffectRules[zone.spellId]?.roundsDie;
+    final isCounted = _tellZone(
+      step,
+      turnId,
+      hasPassed: hasPassed,
+      rounds: hasPassed || dieSides == null ? null : rollDie(dieSides),
+    );
+    final rule = spellZoneRules[zone.spellId]?.eventOf(
+      zone,
+      step.event.trigger,
+    );
+    if (!isCounted || rule == null) return;
+
+    if (hasPassed ? rule.knocksDownPassed : rule.knocksDownFailed) {
+      changeCombat(step.target, (combat) => combat.fall());
+    }
+    if (!hasPassed && rule.dealsHalfMagic && resolvesAttacks) {
+      targets.dealFixed(
+        step.target,
+        SpellRollService.halfMagic(zone.magic),
+        isPenetrating: true,
+        damageId: 'zone $rollId',
+      );
+    }
+  }
+
+  // The caster rolls the damage of a zone. Magic is that of the cast.
+  //
+  // TODO: Think over how to deal it only once. When the connection is lost for long
+  // while the dice roll, the map takes [UseSpellZoneRoll] back and the button is there
+  // again, but the damage of the first roll still comes, so a second roll deals it
+  // twice. The same goes for [rollEffect] and for the Mana. An id made of the event
+  // and the turn would tell a repeat, but a turn taken back has to deal it anew, and
+  // TargetActionResolver._hit does not check the ids on its own device.
+  Future<void> rollZone(SpellZoneRollStep step, AppLocalizations l10n) async {
+    if (!rollsFor(step.caster) || !step.isReady) return;
+
+    final turnId = battleMap.turnId;
+    final result = await roll(step.caster, zoneRollOf(step, l10n));
+    if (result == null) return;
+
+    final isCounted = battleMap.perform(
+      UseSpellZoneRoll([for (final event in step.events) event.id]),
+      by: by(),
+      turnId: () => turnId,
+    );
+    if (!isCounted || !resolvesAttacks) return;
+
+    if (step.roll.kind.isMana) {
+      targets.changeMana(result, [
+        for (final target in step.targets)
+          TargetActionResolver.targetOf(target),
+      ], isLoss: step.roll.kind == SpellRollKind.manaLoss);
+      return;
+    }
+
+    final isPenetrating = step.roll.isPenetrating;
+    if (step.targets.length == 1) {
+      targets.hitTarget(result, isPenetrating: isPenetrating);
+      return;
+    }
+    targets.hitTargets(result, [
+      for (final target in step.targets)
+        (
+          target: TargetActionResolver.targetOf(target),
+          share: (dice: result.diceResults.length, bonus: 0),
+        ),
+    ], isPenetrating: isPenetrating);
+  }
+
+  DiceRoll zoneRollOf(SpellZoneRollStep step, AppLocalizations l10n) => _rollBy(
+    step.zone,
+    step.spell,
+    step.caster,
+    step.roll,
+    step.targets.length == 1 ? step.target : null,
+    l10n,
+  );
+
+  void dismiss(SpellZoneEvent event) =>
+      battleMap.perform(DismissSpellZoneEvent(event.id), by: by());
+
+  // -- Turns ------------------------------------------------------------------
 
   bool _resist(
     SpellEffect effect,
@@ -224,21 +446,41 @@ class SpellTurnRoller {
     }
   }
 
-  DiceRoll rollOf(SpellTurnRoll step, AppLocalizations l10n) {
-    final caster = characterOf(step.caster);
-    final made = SpellRollService.createEffectRoll(
-      spell: step.spell,
-      step: step.effect.step,
-      attributes: [
-        CharacterAttribute(
-          name: SpellRollService.magicAttribute,
-          baseValue: step.effect.magic,
-        ),
-      ],
-      attributeLabel: l10n.attribute,
-      bonusLabel: l10n.spellBonus,
-      roll: step.roll,
-    )!.withTarget(TargetActionResolver.targetOf(step.target));
+  DiceRoll rollOf(SpellTurnRoll step, AppLocalizations l10n) => _rollBy(
+    step.effect,
+    step.spell,
+    step.caster,
+    step.roll,
+    step.target,
+    l10n,
+  );
+
+  // What [casterToken] rolls for [source]. Magic is that of the cast.
+  DiceRoll _rollBy(
+    LastingSpell source,
+    Spell spell,
+    BattleMapToken casterToken,
+    SpellRoll spellRoll,
+    BattleMapToken? target,
+    AppLocalizations l10n,
+  ) {
+    final caster = characterOf(casterToken);
+    final made =
+        SpellRollService.createEffectRoll(
+          spell: spell,
+          step: source.step,
+          attributes: [
+            CharacterAttribute(
+              name: SpellRollService.magicAttribute,
+              baseValue: source.magic,
+            ),
+          ],
+          attributeLabel: l10n.attribute,
+          bonusLabel: l10n.spellBonus,
+          roll: spellRoll,
+        )!.withTarget(
+          target == null ? null : TargetActionResolver.targetOf(target),
+        );
 
     return caster == null
         ? made
@@ -250,17 +492,11 @@ class SpellTurnRoller {
   }
 
   // The roll [first] was made again as [reroll], or stands as it is. Does nothing for
-  // any roll but a failed test of [rollTest].
+  // any roll but a failed test of [rollTest], [rollZoneTest] or [rollDispel].
   void settleRoll(DiceRollResult first, {DiceRollResult? reroll}) {
-    final test = _open.remove(first.id);
-    if (test == null) return;
-
-    _settle(
-      test.effect,
-      test.turn,
-      test.turnId,
-      hasPassed: reroll?.isSuccess ?? false,
-    );
+    _open.remove(first.id)?.call(hasPassed: reroll?.isSuccess ?? false);
+    final takeOff = _openDispels.remove(first.id);
+    if (reroll != null) takeOff?.call(reroll);
   }
 
   // How the one with the effect [one] on them may break free of it by a try of their

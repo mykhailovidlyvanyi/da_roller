@@ -5,7 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:da_roller/controllers/spell_turn_roller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
 import 'package:da_roller/data/spells/spell_effects.dart';
+import 'package:da_roller/data/spells/spell_zones.dart';
+import 'package:da_roller/data/spells/spells.dart';
 import 'package:da_roller/l10n/l10n.dart';
+import 'package:da_roller/models/battle_map/battle_map_token.dart';
+import 'package:da_roller/models/battle_map/spell_zone.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
 import 'package:da_roller/models/dice/dice_roll.dart';
 import 'package:da_roller/models/spells/spell.dart';
@@ -14,16 +18,17 @@ import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/attributes/allowed_test_rolls.dart';
 import 'package:da_roller/widgets/character/weapons/weapon_modifiers.dart';
-import 'package:da_roller/data/spells/spells.dart';
 
-// What the spells on the one whose turn goes on still wait for: a button for every
-// roll of this screen, and a word on whom the others are awaited from. The turn goes
-// on beside it.
+// What the spells on the map still wait for: a button for every roll of this screen,
+// and a word on whom the others are awaited from. The turn goes on beside it.
 class SpellTurnPanel extends StatelessWidget {
   static const double width = 300;
 
   final SpellTurnRoller roller;
   final List<SpellTurnStep> steps;
+
+  // Whom the spells pushed into something, for the game master, who puts them away.
+  final List<SpellBump> bumps;
 
   // False while other dice are still rolling.
   final bool canRoll;
@@ -32,11 +37,19 @@ class SpellTurnPanel extends StatelessWidget {
     super.key,
     required this.roller,
     required this.steps,
+    this.bumps = const [],
     required this.canRoll,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final title = switch (steps.firstOrNull) {
+      SpellTurnTest(:final target) ||
+      SpellTurnRoll(:final target) => l10n.spellTurnTitle(target.label),
+      _ => l10n.spellZonesPanelTitle,
+    };
+
     return Container(
       key: const ValueKey('spell-turn-panel'),
       width: width,
@@ -53,13 +66,14 @@ class SpellTurnPanel extends StatelessWidget {
           spacing: 12,
           children: [
             Text(
-              context.l10n.spellTurnTitle(steps.first.target.label),
+              title,
               style: const TextStyle(
                 color: AppColors.secondary,
                 fontWeight: FontWeight.bold,
               ),
             ),
             for (final step in steps) _buildStep(context, step),
+            for (final bump in bumps) _buildBump(bump, l10n),
           ],
         ),
       ),
@@ -83,30 +97,117 @@ class SpellTurnPanel extends StatelessWidget {
           ),
         ),
         ...switch (step) {
-          SpellTurnTest() => _buildTest(step, l10n),
-          SpellTurnRoll() => _buildRoll(step, l10n),
+          SpellTurnTest() => _buildTest(
+            step,
+            l10n,
+            isRerollAwaited: step.isRerollAwaited,
+            onRoll: (roll) => roller.rollTest(step.effect, roll, l10n),
+          ),
+          SpellTurnRoll() => _buildRoll(
+            step,
+            l10n,
+            caster: step.caster,
+            kind: step.roll.kind,
+            isReady: step.isReady,
+            roll: () => roller.rollOf(step, l10n),
+            onRoll: () => roller.rollEffect(step, l10n),
+          ),
+          SpellZoneTestStep() => [
+            _note(
+              spellZoneRules[step.zone.spellId]?.triggerMeters != null
+                  ? l10n.zoneEventCaught(step.target.label)
+                  : _whatHappened(step.event.trigger, step.target.label, l10n),
+            ),
+            ..._buildTest(
+              step,
+              l10n,
+              isRerollAwaited: step.isRerollAwaited,
+              onRoll: (roll) => roller.rollZoneTest(step, roll, l10n),
+            ),
+          ],
+          SpellZoneRollStep() => [
+            _note(_whoIsIn(step, l10n)),
+            ..._buildRoll(
+              step,
+              l10n,
+              caster: step.caster,
+              kind: step.roll.kind,
+              isReady: step.isReady,
+              roll: () => roller.zoneRollOf(step, l10n),
+              onRoll: () => roller.rollZone(step, l10n),
+            ),
+          ],
         },
       ],
     );
   }
 
-  List<Widget> _buildTest(SpellTurnTest step, AppLocalizations l10n) {
+  static String _whoIsIn(SpellZoneRollStep step, AppLocalizations l10n) {
+    final names = [for (final target in step.targets) target.label].join(', ');
+    // Only one of them has come to a glyph, and it works on all around it.
+    final isGlyph = spellZoneRules[step.zone.spellId]?.triggerMeters != null;
+
+    return isGlyph
+        ? l10n.zoneEventCaught(names)
+        : _whatHappened(step.events.first.trigger, names, l10n);
+  }
+
+  static String _whatHappened(
+    SpellZoneTrigger trigger,
+    String name,
+    AppLocalizations l10n,
+  ) => switch (trigger) {
+    SpellZoneTrigger.entered => l10n.zoneEventEntered(name),
+    SpellZoneTrigger.turnStarted => l10n.zoneEventTurnStarted(name),
+    SpellZoneTrigger.moved => l10n.zoneEventMoved(name),
+    SpellZoneTrigger.ignited => l10n.zoneEventIgnited(name),
+    SpellZoneTrigger.bumped => l10n.zoneEventBumped(name),
+    // Nobody rolls for it.
+    SpellZoneTrigger.left => name,
+  };
+
+  Widget _buildBump(SpellBump bump, AppLocalizations l10n) => Column(
+    key: ValueKey('spell-bump-${bump.event.id}'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        getSpellName(bump.spell, l10n.localeName),
+        style: const TextStyle(
+          color: AppColors.foreground,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      _note(_whatHappened(bump.event.trigger, bump.target.label, l10n)),
+      TextButton(
+        key: ValueKey('dismiss-${bump.event.id}'),
+        onPressed: () => roller.dismiss(bump.event),
+        child: Text(l10n.zoneEventDismiss),
+      ),
+    ],
+  );
+
+  List<Widget> _buildTest(
+    SpellTurnStep step,
+    AppLocalizations l10n, {
+    required bool isRerollAwaited,
+    required void Function(DiceRoll roll) onRoll,
+  }) {
     final character = roller.characterOf(step.target);
     if (character == null) {
       return [
         _note(
-          step.isRerollAwaited
+          isRerollAwaited
               ? l10n.targetTestMayReroll(step.target.label)
               : l10n.targetTestWaitingFor(step.target.label),
         ),
       ];
     }
-    if (step.isRerollAwaited) return [_note(l10n.testMayReroll)];
+    if (isRerollAwaited) return [_note(l10n.testMayReroll)];
 
     return [
       _note(
         l10n.spellTurnTest(
-          SpellTurnRoller.targetNumberOf(step.effect, step.spell),
+          SpellTurnRoller.targetNumberOf(step.source, step.spell),
         ),
       ),
       Wrap(
@@ -121,33 +222,44 @@ class SpellTurnPanel extends StatelessWidget {
             _button(
               key: 'spell-turn-${step.key}-$key',
               label: label,
-              onPressed: () => roller.rollTest(step.effect, roll, l10n),
+              onPressed: () => onRoll(roll),
             ),
         ],
       ),
     ];
   }
 
-  List<Widget> _buildRoll(SpellTurnRoll step, AppLocalizations l10n) {
-    if (!roller.rollsFor(step.caster)) {
+  List<Widget> _buildRoll(
+    SpellTurnStep step,
+    AppLocalizations l10n, {
+    required BattleMapToken caster,
+    required SpellRollKind kind,
+    required bool isReady,
+    required DiceRoll Function() roll,
+    required VoidCallback onRoll,
+  }) {
+    if (!roller.rollsFor(caster)) {
       return [
         _note(
-          step.isReady
-              ? l10n.spellTurnWaitingForRoll(step.caster.label)
+          isReady
+              ? l10n.spellTurnWaitingForRoll(caster.label)
               : l10n.spellTurnAfterTest(step.target.label),
         ),
       ];
     }
 
-    final dice = _diceText(roller.rollOf(step, l10n));
+    final dice = _diceText(roll());
     return [
-      if (!step.isReady) _note(l10n.spellTurnAfterTest(step.target.label)),
+      if (!isReady) _note(l10n.spellTurnAfterTest(step.target.label)),
       _button(
         key: 'spell-turn-${step.key}',
-        label: step.roll.kind == SpellRollKind.healing
-            ? l10n.spellTurnHealing(dice)
-            : l10n.spellTurnDamage(dice),
-        onPressed: step.isReady ? () => roller.rollEffect(step, l10n) : null,
+        label: switch (kind) {
+          SpellRollKind.damage => l10n.spellTurnDamage(dice),
+          SpellRollKind.healing => l10n.spellTurnHealing(dice),
+          SpellRollKind.manaGain ||
+          SpellRollKind.manaLoss => l10n.spellTurnMana(dice),
+        },
+        onPressed: isReady ? onRoll : null,
       ),
     ];
   }

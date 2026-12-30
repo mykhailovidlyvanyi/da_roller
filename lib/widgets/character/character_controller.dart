@@ -7,6 +7,8 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/controllers/encounter_turns_controller.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
+import 'package:da_roller/controllers/spell_launcher.dart';
 import 'package:da_roller/controllers/turn_runner.dart';
 import 'package:da_roller/data/l10n/action/combat_effect_name.dart';
 import 'package:da_roller/data/l10n/attribute/attribute_name_translations.dart';
@@ -20,9 +22,11 @@ import 'package:da_roller/models/actions/game_action.dart';
 import 'package:da_roller/models/actions/move_allowance.dart';
 import 'package:da_roller/models/actions/turn_attacks.dart';
 import 'package:da_roller/models/actions/turn_rolls.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/table/target_test_event.dart';
 import 'package:uuid/uuid.dart';
 import 'package:da_roller/models/battle_map/token_effect.dart';
+import 'package:da_roller/models/spells/cast_plan.dart';
 import 'package:da_roller/models/spells/spell_cast.dart';
 import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/battle_map/battle_map_board.dart';
@@ -77,6 +81,7 @@ import 'package:da_roller/services/class_level_power_service.dart';
 import 'package:da_roller/services/shield_defence_service.dart';
 import 'package:da_roller/services/armor_penalty_service.dart';
 import 'package:da_roller/services/target_stats_service.dart';
+import 'package:da_roller/widgets/character/actions_section/action_target.dart';
 import 'package:da_roller/widgets/character/actions_section/actions_section.dart';
 import 'package:da_roller/widgets/character/actions_section/awaited_actions.dart';
 import 'package:da_roller/widgets/character/actions_section/turn_controls.dart';
@@ -179,12 +184,17 @@ class CharacterController extends StatefulWidget {
     this.awaitedTargetsOf,
     this.onRollDropped,
     this.onSpellCast,
+    this.caster,
     this.endSpell,
     this.escapesOf,
   });
 
   // Hears of every spell cast with success, once the sheet keeps it.
   final ValueChanged<SpellCast>? onSpellCast;
+
+  // Holds the casts and the upkeeps that others may stop. Null without a token on the
+  // battle map.
+  final SpellCaster? caster;
 
   // What ends a spell on the token of the character that is not kept on this sheet.
   // Null when they may not end it.
@@ -329,8 +339,14 @@ class _CharacterControllerState extends State<CharacterController> {
 
   // The open grimoire and the spell it opened on, null for the first one. It
   // is over the sheet or over the battle map, wherever it was opened. Over the map
-  // it can go on to [onPickArea], see SpellCastButtons.
-  ({String? spellId, bool isOverMap, AreaPickStarter? onPickArea})? _grimoire;
+  // it can go on to [onPickArea], see SpellCastButtons, and casts on [target].
+  ({
+    String? spellId,
+    bool isOverMap,
+    AreaPickStarter? onPickArea,
+    BattleMapTarget? target,
+  })?
+  _grimoire;
 
   // The resistance the player turned on for the next test, by its id.
   String? _activeResistanceId;
@@ -703,6 +719,7 @@ class _CharacterControllerState extends State<CharacterController> {
       onDropped: _onRollDropped,
     );
     _updateCombat(combat);
+    widget.caster?.forgetAll();
     widget.onEncounterEnd?.call();
   }
 
@@ -736,6 +753,9 @@ class _CharacterControllerState extends State<CharacterController> {
             id: cast.rollId,
             text: l10n.castAwaitsTests(nameOf(spellId), names.join(', ')),
           ),
+      for (final (:id, :spellId, :names)
+          in widget.caster?.awaited ?? const <AwaitedStop>[])
+        (id: id, text: l10n.castAwaitsStop(nameOf(spellId), names.join(', '))),
     ];
   }
 
@@ -746,6 +766,7 @@ class _CharacterControllerState extends State<CharacterController> {
     RollTarget? target,
     List<RollTarget> secondaries = const [],
     String? mainTargetId,
+    HexCell? place,
   }) async {
     final l10n = context.l10n;
 
@@ -762,7 +783,7 @@ class _CharacterControllerState extends State<CharacterController> {
     if (casting.blockOf(spell) != null) return;
 
     // One picked in the grimoire has moved away since it was built.
-    if (casting.isCastInGrimoire(spell)) {
+    if (casting.isPickedInGrimoire(spell)) {
       final inReach = {...casting.targetsInReach(spell), ?casting.selfTarget};
       if (![?target, ...secondaries].every(inReach.contains)) {
         return setState(() {});
@@ -797,85 +818,78 @@ class _CharacterControllerState extends State<CharacterController> {
       isCastOpen: widget.isCastOpen,
       onDropped: _onRollDropped,
     );
-    _setTarget(_rolls.spellTargets, spell.id, target);
-    final isCast = result.isSuccess ?? true;
-    final dragonDie = MagicMishapService.dragonDieOf(result);
-    if (isCast && dragonDie != null) {
-      _rolls.castDragonDice[spell.id] = dragonDie;
-    } else {
-      _rolls.castDragonDice.remove(spell.id);
-    }
-    _rolls.spellStages[spell.id] = isCast
-        ? EffectRollStage.ready
-        : EffectRollStage.failed;
-
-    if (arcs.isNotEmpty) {
-      _rolls.spellSecondaries[spell.id] = arcs;
-    } else {
-      _rolls.spellSecondaries.remove(spell.id);
-    }
-
+    final caster = widget.caster;
+    caster?.forget(spell.id);
     widget.onSpellTestsClosed?.call(spell.id);
-    _rolls.casts.remove(spell.id);
-    final testIds = <String?>[];
-    final testIdsByToken = <String, String>{};
-    if (isCast && spell.test?.isAskedOnCast == true) {
-      final spellpower =
-          casting.spellpower(spell) + spell.test!.spellpowerModifier;
-      final dragonDie = _rolls.castDragonDice[spell.id];
-      if (target != null) {
-        final id = widget.onRequestTest?.call(
-          spell,
-          target,
-          spellpower,
-          dragonDie,
-        );
-        testIds.add(id);
-        if (id != null) testIdsByToken[target.tokenId] = id;
-      }
-      for (final arc in arcs) {
-        final id = widget.onRequestTest?.call(
-          spell,
-          arc,
-          spellpower,
-          dragonDie,
-          isSecondary: true,
-        );
-        testIds.add(id);
-        if (id != null) testIdsByToken[arc.tokenId] = id;
-      }
-    }
-    final combat = _character.combat..spendMana(manaCost);
-    if (casting.takesMajorAction(spell)) combat.useAction(ActionCost.major);
-    if (testIds.nonNulls.toList() case final testIds when testIds.isNotEmpty) {
-      _rolls.casts[spell.id] = (rollId: result.id, testIds: testIds);
-    }
-    _updateCombat(combat);
+    _rolls.forgetCast(spell.id);
 
-    if (spell.healing case final RevivingHealing healing
-        when isCast && target != null) {
-      widget.onTargetRevived?.call(
-        target,
-        healing.base +
-            SpellRollService.attributeValue(
-              _character.attributes,
-              healing.casterAttribute,
+    final isCast = result.isSuccess ?? true;
+    final plan = !isCast
+        ? null
+        : CastPlan(
+            cast: (
+              id: result.id,
+              spell: spell,
+              step: casting.stepOf(spell),
+              target: target,
+              secondaries: arcs,
+              mainTargetId: mainTargetId,
+              place: place,
+              testIds: const {},
             ),
-        targetAttribute: healing.targetAttribute,
+            spellpower:
+                casting.spellpower(spell) +
+                (spell.test?.spellpowerModifier ?? 0),
+            castDragonDie: MagicMishapService.dragonDieOf(result),
+            cost: manaCost,
+            baseCost: spell.manaCostAt(casting.stepOf(spell)),
+            revival: switch (spell.healing) {
+              final RevivingHealing healing =>
+                healing.base +
+                    SpellRollService.attributeValue(
+                      _character.attributes,
+                      healing.casterAttribute,
+                    ),
+              _ => null,
+            },
+          );
+    // Somebody may stop it: nothing of it happens before they have told.
+    final isHeld = plan != null && (caster?.mayBeStopped(plan) ?? false);
+    final spared = plan == null
+        ? const <String>{}
+        : caster?.sparedBy(plan) ?? const <String>{};
+    SpellCast? launched;
+    if (plan == null) {
+      _setTarget(_rolls.spellTargets, spell.id, target);
+      _rolls.spellStages[spell.id] = EffectRollStage.failed;
+      if (arcs.isNotEmpty) _rolls.spellSecondaries[spell.id] = arcs;
+    } else if (!isHeld) {
+      launched = SpellLauncher.start(
+        plan,
+        _rolls,
+        spared: spared,
+        requestTest: widget.onRequestTest,
       );
     }
 
-    if (isCast) {
-      widget.onSpellCast?.call((
-        id: result.id,
-        spell: spell,
-        step: casting.stepOf(spell),
-        target: target,
-        secondaries: arcs,
-        mainTargetId: mainTargetId,
-        testIds: testIdsByToken,
-      ));
+    final combat = _character.combat..spendMana(manaCost);
+    if (casting.takesMajorAction(spell)) combat.useAction(ActionCost.major);
+    _updateCombat(combat);
+    caster?.onPaid(result.id);
+
+    if (plan == null) return;
+    if (launched == null) return caster?.hold(plan);
+
+    if (spell.healing case final RevivingHealing healing
+        when target != null && plan.revival != null) {
+      widget.onTargetRevived?.call(
+        target,
+        plan.revival!,
+        targetAttribute: healing.targetAttribute,
+      );
     }
+    widget.onSpellCast?.call(launched);
+    caster?.onLaunched(plan, spared);
   }
 
   Future<void> _rollSpellEffect(Spell spell) async {
@@ -1134,14 +1148,26 @@ class _CharacterControllerState extends State<CharacterController> {
 
   void _openGrimoire(String? spellId) {
     setState(
-      () => _grimoire = (spellId: spellId, isOverMap: false, onPickArea: null),
+      () => _grimoire = (
+        spellId: spellId,
+        isOverMap: false,
+        onPickArea: null,
+        target: null,
+      ),
     );
   }
 
-  void _openGrimoireOverMap(AreaPickStarter? onPickArea) {
+  void _openGrimoireOverMap(
+    AreaPickStarter? onPickArea,
+    BattleMapTarget? target,
+  ) {
     setState(
-      () =>
-          _grimoire = (spellId: null, isOverMap: true, onPickArea: onPickArea),
+      () => _grimoire = (
+        spellId: null,
+        isOverMap: true,
+        onPickArea: onPickArea,
+        target: target,
+      ),
     );
     widget.onMapGrimoireChanged?.call(true);
   }
@@ -1543,35 +1569,9 @@ class _CharacterControllerState extends State<CharacterController> {
                     speedOverride: widget.speedOverride,
                   ),
           ),
-          onOpenGrimoire: () => _openGrimoireOverMap(onPickArea),
+          onOpenGrimoire: () => _openGrimoireOverMap(onPickArea, target),
           onPickArea: onPickArea,
-          target: target == null
-              ? null
-              : (
-                  token: target.rollTarget,
-                  meters: target.meters,
-                  reachOf: (action) =>
-                      ActionReachService.hasUnknownReach(action)
-                      ? TargetReach.inReach
-                      : target.reachOf(
-                          ActionReachService.reachOf(
-                            action,
-                            _character,
-                            speedOverride: widget.speedOverride,
-                          ),
-                        ),
-                  secondaries: [
-                    for (final secondary in target.secondaries)
-                      (
-                        token: secondary.rollTarget,
-                        fromTarget: BattleMap.metersBetween(
-                          target.cell,
-                          secondary.cell,
-                        ),
-                      ),
-                  ],
-                  picking: target.picking,
-                ),
+          target: _actionTargetOf(target),
         ),
       ),
       turnNumber: _rolls.turnNumber,
@@ -1591,6 +1591,33 @@ class _CharacterControllerState extends State<CharacterController> {
       casting: casting,
     );
   }
+
+  ActionTarget? _actionTargetOf(BattleMapTarget? target) => target == null
+      ? null
+      : (
+          token: target.rollTarget,
+          meters: target.meters,
+          reachOf: (action) => ActionReachService.hasUnknownReach(action)
+              ? TargetReach.inReach
+              : target.reachOf(
+                  ActionReachService.reachOf(
+                    action,
+                    _character,
+                    speedOverride: widget.speedOverride,
+                  ),
+                ),
+          secondaries: [
+            for (final secondary in target.secondaries)
+              (
+                token: secondary.rollTarget,
+                fromTarget: BattleMap.metersBetween(
+                  target.cell,
+                  secondary.cell,
+                ),
+              ),
+          ],
+          picking: target.picking,
+        );
 
   // Back closes an open grimoire before it leaves the screen.
   Widget _withGrimoire(
@@ -1616,6 +1643,10 @@ class _CharacterControllerState extends State<CharacterController> {
                 initialSpellId: _grimoire?.spellId,
                 casting: casting,
                 onClose: _closeGrimoire,
+                target: _actionTargetOf(switch (_grimoire?.target) {
+                  BattleMapTarget(:final latest?) => latest(),
+                  final target => target,
+                }),
                 onPickArea: switch (_grimoire?.onPickArea) {
                   final start? => (request) {
                     _closeGrimoire();
@@ -1699,6 +1730,7 @@ class _CharacterControllerState extends State<CharacterController> {
     return CharacterSheet(
       endSpell: widget.endSpell,
       escapesOf: widget.escapesOf,
+      caster: widget.caster,
       attributesFolded: widget.attributesFolded,
       onAttributesFoldedChanged: widget.onAttributesFoldedChanged,
       onRoll: _roll,

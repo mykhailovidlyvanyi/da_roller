@@ -1,6 +1,7 @@
 //lib/models/battle_map/area_pick_request.dart
 
 import 'package:da_roller/models/actions/reach_zone.dart';
+import 'package:da_roller/models/battle_map/hex_cell.dart';
 import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell_area.dart';
 
@@ -30,8 +31,14 @@ class AreaPickRequest {
   final AreaPickTerms Function(int targets) termsOf;
 
   // Casts the spell on those it covers now. [mainTargetId] is the token of the one
-  // among them the area is around, see CircleAtPoint.isAroundTarget.
-  final void Function(List<RollTarget> targets, {String? mainTargetId}) onCast;
+  // among them the area is around, see CircleAtPoint.isAroundTarget, and [place] the
+  // middle of the area.
+  final void Function(
+    List<RollTarget> targets, {
+    String? mainTargetId,
+    HexCell? place,
+  })
+  onCast;
 
   const AreaPickRequest({
     required this.spellName,

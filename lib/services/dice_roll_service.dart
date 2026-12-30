@@ -34,20 +34,19 @@ class DiceRollService {
         final hasDoubles = _hasStunts(validatedResult.diceResults);
         hasStunts = isHit && (hasDoubles || roll.sureStuntPoints.isNotEmpty);
 
-        // TODO: Change the number of stunt points from the spells of others:
-        // - Entropic Cloud of another mage: +1 for the allies in the cloud, -1
-        //   for the enemies.
-        // - Invigorate: +1 for the allies near the mage.
         if (hasStunts) {
           // Without doubles neither the dragon die nor what adds to it counts.
-          stuntCount =
+          final count =
               [
                 if (hasDoubles) ...roll.stuntPointBonuses,
                 ...roll.sureStuntPoints,
               ].fold(
                 hasDoubles ? validatedResult.diceResults[2] : 0,
-                (sum, source) => sum! + source.bonus,
+                (sum, source) => sum + source.bonus,
               );
+          // A penalty, as of Entropic Cloud, may leave none.
+          hasStunts = count > 0;
+          stuntCount = hasStunts ? count : null;
         }
         break;
 

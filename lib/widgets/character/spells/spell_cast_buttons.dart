@@ -14,6 +14,7 @@ import 'package:da_roller/models/dice/roll_target.dart';
 import 'package:da_roller/models/spells/spell.dart';
 import 'package:da_roller/models/spells/spell_area.dart';
 import 'package:da_roller/models/spells/spell_test.dart';
+import 'package:da_roller/services/active_spell_service.dart';
 import 'package:da_roller/theme/app_colors.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/widgets/character/common/captioned_icon_button.dart';
@@ -52,13 +53,18 @@ String? spellRestrictionOf(
   AppLocalizations l10n,
   SpellCasting casting,
   Spell spell,
-) => spellRestrictionNote(
-  l10n,
-  casting.spellsInEffect,
-  casting.combat,
-  cost: casting.takesMajorAction(spell) ? ActionCost.major : ActionCost.free,
-  isAttack: spell.type == SpellType.attack,
-);
+) => switch (casting.spellsInEffect.forbiddingCasts.firstOrNull) {
+  final forbidding? => l10n.actionForbiddenBySpell(
+    getSpellName(forbidding.spell, l10n.localeName),
+  ),
+  null => spellRestrictionNote(
+    l10n,
+    casting.spellsInEffect,
+    casting.combat,
+    cost: casting.takesMajorAction(spell) ? ActionCost.major : ActionCost.free,
+    isAttack: spell.type == SpellType.attack,
+  ),
+};
 
 // "Constitution (Stamina) vs 17": the test of the targets against the
 // spellpower, or "Strength (Might) vs Magic (Spirit)" for an opposed test.
@@ -203,6 +209,11 @@ class SpellCastButtons extends StatelessWidget {
                   secondaries: secondaryTargets,
                 ),
         );
+    // Over the map the zone of the spell asks for its damage itself.
+    final isLeftToZone =
+        style == SpellCastButtonStyle.labelled &&
+        onPickArea != null &&
+        casting.isEffectOfZone(spell);
     // On the map the caster picks themselves by their token.
     final underCast = [
       if (areaButton == null || style == SpellCastButtonStyle.labelled)
@@ -224,7 +235,7 @@ class SpellCastButtons extends StatelessWidget {
           spacing: 4,
           children: [castButton, ...underCast],
         ),
-      if (effect != null)
+      if (effect != null && !isLeftToZone)
         _button(
           key: '$keyPrefix-effect-roll-${spell.id}',
           label: '$rollLabel (${spellEffectText(l10n, casting, spell)})',
@@ -279,7 +290,7 @@ class SpellCastButtons extends StatelessWidget {
     if (onPickArea == null ||
         area == null ||
         !spell.isPickedOnMap ||
-        casting.isCastInGrimoire(spell)) {
+        casting.isPickedInGrimoire(spell)) {
       return null;
     }
 
@@ -344,10 +355,11 @@ class SpellCastButtons extends StatelessWidget {
                       (casting.latest?.call() ?? casting).maxTargetsOf(spell),
                   canPickSelf: spell.canTargetSelf,
                   termsOf: termsOf,
-                  onCast: (targets, {mainTargetId}) => casting.onCast(
+                  onCast: (targets, {mainTargetId, place}) => casting.onCast(
                     spell,
                     secondaries: targets,
                     mainTargetId: mainTargetId,
+                    place: place,
                   ),
                 ),
               ),

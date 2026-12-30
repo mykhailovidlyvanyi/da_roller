@@ -55,7 +55,7 @@ class CharacterActionsService {
         ...CharacterSpellService.knownSpells(character),
         ...extraSpells,
       ])
-        if (spell.castingTime == SpellCastingTime.majorAction) _spell(spell),
+        if (spell.castingTime == SpellCastingTime.majorAction) ofSpell(spell),
     ];
 
     if (!character.combat.isDying) return actions;
@@ -332,7 +332,9 @@ class CharacterActionsService {
         run: 0,
       );
     }
-    final run = combat.isProne ? 0 : max(0, combat.calculateRun(speed));
+    final run = combat.isProne || spells.forbiddingRuns.isNotEmpty
+        ? 0
+        : max(0, combat.calculateRun(speed));
 
     final runInstead =
         !hasNoMajorAction &&
@@ -642,7 +644,7 @@ class CharacterActionsService {
 
   // SpellCasting tells whether the Mana is enough, as the cost depends on the
   // power step.
-  static GameAction _spell(Spell spell) =>
+  static GameAction ofSpell(Spell spell) =>
       GameAction(id: 'spell.${spell.id}', cost: ActionCost.major, spell: spell);
 
   static GameAction _blocked(GameAction action, ActionBlock block) {

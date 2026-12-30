@@ -406,7 +406,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.glyph_of_neutralization.name': 'Glyph of Neutralization',
     'spell.glyph_of_neutralization.description':
         "The bane of mages, this glyph draws mana out of its target and "
-        'keeps them from casting spells. The first enemy to come within 2 '
+        'keeps them from casting spells. You draw it on the ground within 2 '
+        'yards of you. The first enemy to come within 2 '
         'yards of the glyph triggers it. When that happens, everyone within '
         '10 yards loses 3d6 + Magic MP and must make a Magic (Creation) '
         'test against your spellpower. On a failure, they lose the ability '
@@ -423,7 +424,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'or leather.',
     'spell.glyph_of_paralysis.name': 'Glyph of Paralysis',
     'spell.glyph_of_paralysis.description':
-        'You draw an invisible glyph on the ground. The first enemy to come '
+        'You draw an invisible glyph on the ground within 2 yards of you. '
+        'The first enemy to come '
         'within 2 yards of the glyph triggers it. When the glyph triggers, '
         'the target must succeed on a Constitution (Stamina) test against '
         'your spellpower or be paralyzed for 1d3 rounds. A paralyzed '
@@ -449,7 +451,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'seal the object once more.',
     'spell.glyph_of_warding.name': 'Glyph of Warding',
     'spell.glyph_of_warding.description':
-        'You trace a glyph on the ground. Allies within 3 yards of the '
+        'You trace a glyph on the ground within 2 yards of you. Allies '
+        'within 3 yards of the '
         'glyph of warding get +2 on Willpower tests and to Defense against '
         'ranged attacks as long as they stay inside the area of the glyph. '
         'The glyph lasts until the end of the encounter. You can keep a '
@@ -601,7 +604,9 @@ const Map<String, Map<String, String>> spellTranslations = {
         'A sickly green mist rises from your feet and spreads in a 10 yard '
         'radius around you. All enemies who enter the miasma or start their '
         'turn in it must make a Constitution (Stamina) test against your '
-        'spellpower or take a -2 penalty to attacks and Defense. The spell '
+        'spellpower or take a -2 penalty to attacks and Defense until the '
+        'start of their next turn, even once they have left the mist. The '
+        'spell '
         'lasts one round, but you can extend it by spending 2 MP as a free '
         'action at the start of your following turns.',
     'spell.weather_weaving.name': 'Weather Weaving',
@@ -763,11 +768,11 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.mana_cleanse.description':
         'You use your mana to block the mana of other mages. For the rest of '
         'the encounter, if anyone spends mana points within 16 yards of '
-        'you, you can spend your own mana points to cancel the spell, one '
-        'for one. For example, if a mage spends 4 MP to cast a spell within '
-        '16 yards of you, you can spend 4 MP to cancel it. This spell does '
-        'not reveal what the other mage is trying to cast, only how many MP '
-        'are being spent.',
+        'you to cast a spell or keep one going, you can spend your own mana '
+        'points to cancel the spell, one for one. For example, if a mage '
+        'spends 4 MP to cast a spell within 16 yards of you, you can spend 4 '
+        'MP to cancel it. This spell does not reveal what the other mage is '
+        'trying to cast, only how many MP are being spent.',
     'spell.pull_of_the_abyss.name': 'Pull of the Abyss',
     'spell.pull_of_the_abyss.description':
         'You use telekinetic force to bunch your enemies together and slow '
@@ -850,8 +855,9 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.tempest.name': 'Tempest',
     'spell.tempest.description':
         'You create a small electrical storm with a 4 yard radius centered '
-        'anywhere within 40 yards. Anyone in the storm area takes 2d6 + '
-        'Magic penetrating damage from the lightning. Targets who succeed on '
+        'anywhere within 40 yards. Anyone who is in the storm area on the '
+        'cast, enters it or starts their turn in it takes 2d6 + Magic '
+        'penetrating damage from the lightning. Targets who succeed on '
         'a Constitution (Stamina) test against your spellpower take only 1d6 '
         'penetrating damage. The spell lasts one round, but you can extend '
         'it by spending 10 MP per extra round, paid as a free action at the '
@@ -860,8 +866,10 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.earthquake.description':
         'The ground shakes in an area with a 6 yard radius centered '
         'anywhere within 30 yards. Anyone in the area takes a -2 penalty to '
-        'Defense and a -5 penalty to Speed. Targets must also succeed on a '
-        'Dexterity (Acrobatics) test against your spellpower or fall. The '
+        'Defense and a -5 penalty to Speed. On the cast, on entering the '
+        'area and at the start of their turn in it, targets must also '
+        'succeed on a Dexterity (Acrobatics) test against your spellpower or '
+        'fall. The '
         'spell lasts one round, but you can extend it by spending 5 MP per '
         'extra round, paid as a free action at the start of each turn.',
     'spell.dowse.name': 'Dowse',
@@ -1271,7 +1279,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.glyph_of_neutralization.name': 'Гліф нейтралізації',
     'spell.glyph_of_neutralization.description':
         'Цей гліф, жах магів, висмоктує ману з цілі й не дає їй накладати '
-        'заклинання. Перший ворог, що наблизиться до гліфа на 2 метри, '
+        'заклинання. Ви малюєте його на землі в межах 2 метрів від себе. '
+        'Перший ворог, що наблизиться до гліфа на 2 метри, '
         'активує його. Тоді кожен у межах 10 метрів втрачає 3d6 + Магія ОМ і '
         'має пройти перевірку МАГІЇ (ТВОРЕННЯ) проти вашої сили заклинань. У '
         'разі провалу він на 1d3 раунди втрачає здатність накладати '
@@ -1288,7 +1297,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'шкіри.',
     'spell.glyph_of_paralysis.name': 'Гліф паралічу',
     'spell.glyph_of_paralysis.description':
-        'Ви малюєте на землі невидимий гліф. Перший ворог, що наблизиться до '
+        'Ви малюєте на землі невидимий гліф у межах 2 метрів від себе. '
+        'Перший ворог, що наблизиться до '
         'гліфа на 2 метри, активує його. Тоді ціль має пройти перевірку '
         'СТАТУРИ (ВИТРИВАЛІСТЬ) проти вашої сили заклинань, інакше її '
         'паралізує на 1d3 раунди. Паралізований персонаж не може діяти й '
@@ -1313,7 +1323,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         'запечатати предмет ще раз.',
     'spell.glyph_of_warding.name': 'Гліф пильності',
     'spell.glyph_of_warding.description':
-        'Ви креслите на землі гліф. Союзники в межах 3 метрів від гліфа '
+        'Ви креслите на землі гліф у межах 2 метрів від себе. Союзники в '
+        'межах 3 метрів від гліфа '
         'пильності отримують +2 до перевірок Сили волі й до Захисту від атак '
         'на відстані, поки лишаються в зоні гліфа. Гліф діє до кінця '
         'сутички. Ви можете підтримувати стільки гліфів пильності, скільки '
@@ -1468,7 +1479,8 @@ const Map<String, Map<String, String>> spellTranslations = {
         '10 метрів довкола вас. Усі вороги, що заходять у міазми або '
         'починають у них свій хід, мають пройти перевірку СТАТУРИ '
         '(ВИТРИВАЛІСТЬ) проти вашої сили заклинань, інакше отримують штраф '
-        '-2 до атак і Захисту. Заклинання діє один раунд, але ви можете '
+        '-2 до атак і Захисту до початку свого наступного ходу, навіть '
+        'якщо вийшли з міазмів. Заклинання діє один раунд, але ви можете '
         'продовжити його, витрачаючи 2 ОМ вільною дією на початку наступних '
         'ходів.',
     'spell.weather_weaving.name': 'Плетіння погоди',
@@ -1633,8 +1645,9 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.mana_cleanse.name': 'Очищення мани',
     'spell.mana_cleanse.description':
         'Ви використовуєте свою ману, щоб блокувати ману інших магів. До '
-        'кінця сутички, якщо хтось витрачає очки мани в межах 16 метрів від '
-        'вас, ви можете витратити власні очки мани, щоб скасувати заклинання, '
+        'кінця сутички, якщо хтось у межах 16 метрів від вас витрачає очки '
+        'мани, щоб накласти чи продовжити заклинання, ви можете витратити '
+        'власні очки мани, щоб скасувати заклинання, '
         'одне до одного. Наприклад, якщо маг витрачає 4 ОМ на заклинання в '
         'межах 16 метрів від вас, ви можете витратити 4 ОМ, щоб скасувати '
         'його. Це заклинання не показує, що саме намагається накласти інший '
@@ -1724,7 +1737,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.tempest.name': 'Буря',
     'spell.tempest.description':
         'Ви створюєте невелику грозу з радіусом 4 метри з центром у '
-        'будь-якому місці в межах 40 метрів. Кожен у зоні бурі отримує '
+        'будь-якому місці в межах 40 метрів. Кожен, хто перебуває в зоні '
+        'бурі під час накладання, заходить у неї чи починає в ній хід, отримує '
         '2d6 + Магія проникної шкоди від блискавок. Цілі, що пройшли '
         'перевірку СТАТУРИ (ВИТРИВАЛІСТЬ) проти вашої сили заклинань, '
         'отримують лише 1d6 проникної шкоди. Заклинання діє один раунд, але '
@@ -1734,7 +1748,8 @@ const Map<String, Map<String, String>> spellTranslations = {
     'spell.earthquake.description':
         'Земля здригається на ділянці з радіусом 6 метрів із центром у '
         'будь-якому місці в межах 30 метрів. Кожен на ділянці отримує штраф '
-        '-2 до Захисту й штраф -5 до Швидкості. Цілі також мають пройти '
+        '-2 до Захисту й штраф -5 до Швидкості. Під час накладання, на '
+        'вході в зону й на початку ходу в ній цілі також мають пройти '
         'перевірку СПРИТНОСТІ (АКРОБАТИКА) проти вашої сили заклинань, '
         'інакше падають. Заклинання діє один раунд, але ви можете '
         'продовжити його, витрачаючи 5 ОМ за кожен додатковий раунд вільною '

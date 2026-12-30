@@ -129,6 +129,9 @@ class SpellRollService {
     };
   }
 
+  // The damage of half the Magic of the caster, rounded down.
+  static int halfMagic(int magic) => max(0, magic) ~/ 2;
+
   // The damage [share] is of [result], see [shareOf].
   static int damageOfShare(DiceRollResult result, DamageShare share) =>
       max(0, damageOfFirstDice(result, share.dice) + share.bonus);
@@ -171,6 +174,7 @@ class SpellRollService {
           SpellEffectRollSubject(
             spellId: spell.id,
             isHealing: roll.kind == SpellRollKind.healing,
+            isMana: roll.kind.isMana,
             spellName: spell.customName,
           ),
     );

@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:da_roller/models/battle_map/battle_map_token.dart';
 import 'package:da_roller/services/healing_service.dart';
+import 'package:da_roller/services/mana_service.dart';
 import 'package:da_roller/widgets/battle_map/roll_panels.dart';
+import 'package:da_roller/widgets/battle_map/spell_casts_panel.dart';
 import 'package:da_roller/widgets/battle_map/spell_turn_panel.dart';
 import 'package:da_roller/widgets/character/actions_section/action_notes.dart';
 import 'package:da_roller/theme/app_colors.dart';
@@ -20,6 +22,7 @@ import 'package:da_roller/controllers/npc_roster_controller.dart';
 import 'package:da_roller/controllers/roll_follow_up_controller.dart';
 import 'package:da_roller/controllers/roll_history_controller.dart';
 import 'package:da_roller/controllers/target_action_resolver.dart';
+import 'package:da_roller/controllers/spell_casts_controller.dart';
 import 'package:da_roller/controllers/spell_effects_controller.dart';
 import 'package:da_roller/controllers/target_tests_controller.dart';
 import 'package:da_roller/data/l10n/spell/spell_translations.dart';
@@ -114,6 +117,10 @@ class GameScreen extends StatefulWidget {
   // sheet. Without it a spell stays on the sheet of its caster.
   final SpellEffectsController? spellEffects;
 
+  // Holds the casts that somebody may stop, and those that take off other spells.
+  // Without it nobody can.
+  final SpellCastsController? spellCasts;
+
   // Rolls the dice in place of the dice animation, so tests choose them.
   @visibleForTesting
   final DiceRoller? diceRoller;
@@ -133,6 +140,7 @@ class GameScreen extends StatefulWidget {
     this.turnRolls,
     this.turns,
     this.spellEffects,
+    this.spellCasts,
     this.diceRoller,
   });
 
@@ -175,6 +183,7 @@ class _GameScreenState extends State<GameScreen> {
       characterOf: (token) => _isOwn(token) ? _character : null,
       roll: (_, roll) => _executeRoll(roll, isAwaitedElsewhere: true),
       canReroll: (result) => _followUps.canReroll(result),
+      casts: widget.spellCasts,
       changeCombat: (_, change) {
         if (!mounted) {
           // A failed test comes to stand when the screen is left.
@@ -294,6 +303,8 @@ class _GameScreenState extends State<GameScreen> {
     );
     widget.turns?.addListener(_followTurns);
     widget.spellEffects?.addListener(_followTurns);
+    widget.spellCasts?.addListener(_followTurns);
+    _stoppedCasts = widget.spellCasts?.stoppedCasts.listen(_forgetRoll);
     _cancelledRolls = widget.turns?.cancelledRolls.listen(_forgetRoll);
     _rewinds = widget.turns?.turnsRewound.listen((_) => _forgetRewound());
     _restoreAwaitedStunts();
@@ -303,6 +314,7 @@ class _GameScreenState extends State<GameScreen> {
   StreamSubscription<AttackAnswered>? _answers;
   StreamSubscription<HealthRefusal>? _refusals;
   StreamSubscription<String>? _cancelledRolls;
+  StreamSubscription<String>? _stoppedCasts;
   StreamSubscription<void>? _rewinds;
 
   // The turn was taken back, and what the dice panel shows of it goes too.
@@ -494,6 +506,8 @@ class _GameScreenState extends State<GameScreen> {
     unawaited(_refusals?.cancel());
     widget.turns?.removeListener(_followTurns);
     widget.spellEffects?.removeListener(_followTurns);
+    widget.spellCasts?.removeListener(_followTurns);
+    unawaited(_stoppedCasts?.cancel());
     unawaited(_cancelledRolls?.cancel());
     unawaited(_rewinds?.cancel());
     _followUps.dispose();
@@ -657,6 +671,18 @@ class _GameScreenState extends State<GameScreen> {
 
     setState(() {
       _stunts = rolled;
+      _showRollHistory = false;
+    });
+  }
+
+  // The stunt points of a dismissed Spellbloom are for spell stunts only.
+  void _openBloomStunts(int points) {
+    const roll = DiceRoll(type: DiceRollType.spellcasting, diceCount: 3);
+    final stunts = stuntTableFor(roll.type);
+    if (stunts == null || _followUps.mishap != null) return;
+
+    setState(() {
+      _stunts = (stuntPoints: points, roll: roll, stunts: stunts);
       _showRollHistory = false;
     });
   }
@@ -851,10 +877,19 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _buildSpellTurn(SpellTurnRoller roller) => ListenableBuilder(
-    listenable: Listenable.merge([widget.battleMap, _dice]),
+    listenable: Listenable.merge([widget.battleMap, widget.spellCasts, _dice]),
     builder: (context, _) {
       final steps = roller.steps;
-      if (steps.isEmpty) return const SizedBox.shrink();
+      final casts = switch (widget.spellCasts) {
+        final casts? => SpellCastsPanel.of(
+          casts,
+          roller,
+          onOpenStunts: (bloom) => _openBloomStunts(bloom.points),
+          canRoll: !_dice.isRolling,
+        ),
+        null => null,
+      };
+      if (steps.isEmpty && casts == null) return const SizedBox.shrink();
 
       return RollPanels(
         isHistoryOpen: _showRollHistory,
@@ -862,11 +897,13 @@ class _GameScreenState extends State<GameScreen> {
         isAtTop: _showsBattleMap && !_isMapGrimoireOpen,
         panelWidth: SpellTurnPanel.width,
         children: [
-          SpellTurnPanel(
-            roller: roller,
-            steps: steps,
-            canRoll: !_dice.isRolling,
-          ),
+          ?casts,
+          if (steps.isNotEmpty)
+            SpellTurnPanel(
+              roller: roller,
+              steps: steps,
+              canRoll: !_dice.isRolling,
+            ),
         ],
       );
     },
@@ -947,6 +984,7 @@ class _GameScreenState extends State<GameScreen> {
                     casterId: _tokenId,
                     character: _character,
                   ),
+                  caster: widget.spellCasts?.casterOf(_tokenId),
                   endSpell: _endOfSpell,
                   escapesOf: _escapesOf,
                   onMapGrimoireChanged: (isOpen) =>
@@ -974,6 +1012,8 @@ class _GameScreenState extends State<GameScreen> {
                         onClose: _closeBattleMap,
                         characterId: _character.id,
                         characterName: _character.info.name,
+                        hasMana: ManaService.hasMana(_character),
+                        casts: widget.spellCasts,
                         status: BattleMapStatus(
                           card: CharacterStatusCard.of(turn.character),
                           attributes: turn.attributes,
