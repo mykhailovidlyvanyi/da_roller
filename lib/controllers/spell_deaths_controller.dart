@@ -79,7 +79,11 @@ class SpellDeathsController extends ChangeNotifier {
     final copy = spirit == null ? null : npcs.copyOf(dead!);
 
     // First, as whoever hears of the token may ask for its sheet.
-    if (spirit != null && copy != null) npcs.startCopy(spirit.tokenId, copy);
+    if (spirit != null && copy != null) {
+      // It rises on its feet, however the dead one lay.
+      copy.character.combat.isProne = false;
+      npcs.startCopy(spirit.tokenId, copy);
+    }
     battleMap.perform(
       SettleSpellDeath(death.id, isConfirmed: true, spirit: spirit),
       by: const BattleMapActor.gameMaster(),
